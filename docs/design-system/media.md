@@ -228,7 +228,7 @@ The now-playing track can play from a file instead of the YouTube embed.
   been changed.
 - Bands: `audioBands.getBands()` returns smoothed 0..1 `bass` (20-250 Hz), `mid` (250 Hz-2 kHz),
   `high` (2-12 kHz) and `energy`, all 0 when nothing plays. Under `prefers-reduced-motion` the four
-  collapse to one slow energy value capped at 0.5. `?tune=1` shows the four as read-only bars.
+  collapse to one slow energy value capped at 0.5. In dev builds `?tune=1` shows the four as read-only bars (the tuner is not in the production bundle).
 
 ## What fails the build
 

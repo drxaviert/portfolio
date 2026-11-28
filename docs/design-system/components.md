@@ -33,16 +33,18 @@ The same `HomeNav` is the home bar and the reader's top row; one dock in the roo
 
 | Item | Value | Source |
 | --- | --- | --- |
-| `--wd-frame-pad` | `16px`; `md` `32px`; `xl` `60px` | `src/components/nav/nav-dock.css:16`, `:39`, `:52` |
-| `--wd-nav-offset` | `824px`; `md` `804px`; `lg` `604px`; `xl` `716px` | `nav-dock.css:17`, `:40`, `:46`, `:53` |
-| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))` | `nav-dock.css:20-23` |
-| Left | `max(var(--wd-frame-pad), calc(50% - 568px))` | `nav-dock.css:24` |
-| Width | `min(1136px, 100% - var(--wd-frame-pad) * 2)` | `nav-dock.css:25` |
-| z-index | `60` | `nav-dock.css:28` |
-| Reader position | `fixed`, `top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css:59-62` |
+| `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
+| `--wd-nav-offset` | `824px` below `md`; from `md` `calc(var(--card-h-xl) + 12px + 416px + 12px)` = `716px` | `nav-dock.css:19`, `:42` |
+| 768-1279 home slot | `top: calc(50dvh / var(--home-fit) + 370px)`, `left: max(32px, calc(50% - 352px))`, `width: min(704px, 100% - 64px)` | `nav-dock.css:72-77` |
+| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))` | `nav-dock.css:21-25` |
+| Left | `max(var(--wd-frame-pad), calc(50% - 568px))` | `nav-dock.css:26` |
+| Width | `min(1136px, 100% - var(--wd-frame-pad) * 2)` | `nav-dock.css:27` |
+| z-index | `60` | `nav-dock.css:30` |
+| Reader position | `fixed`, `top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css:82-85` |
 
 The offset is described in the file as tracker + 12px gap + card band + 12px gap (`nav-dock.css:9-12`);
-the literal at 375 (`824px`) does not equal that sum (`604px`), and the dock corrects against
+from `md` it is derived from the shared `--card-h-xl` token (`276px`, `globals.css:664`). The literal below
+`md` (`824px`) does not equal that sum (`604px`), and the dock corrects against
 `[data-nav-slot]` at runtime when it is off by more than `0.5px`
 (`src/components/nav/nav-dock.tsx:205-220`).
 
@@ -82,8 +84,8 @@ on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx:
 
 | Item | 375 | `md` (768) | `lg` (1024) | `xl` (1280) | Source |
 | --- | --- | --- | --- | --- | --- |
-| Tracker card | `160 × 160` | `220 × 220` | `220 × 220` | `276h × 275w` | `src/components/home/tracker-widget.tsx:77` |
-| Tracker card padding | `22px` block | `26px` top | same | same | `tracker-widget.tsx:77` |
+| Tracker card | `160 × 160` | `220 × 220` | `220 × 220` | `275w × 276h` | `src/components/home/tracker-widget.tsx:78` (`h-(--card-h) w-(--card-w)`; the now-playing card uses the same pair, `now-playing-card.tsx:95`; vars at `src/app/globals.css:661-664`, `:706-707`, `:713-714`) |
+| Tracker card padding | `22px` block | `26px` top | same | same | `tracker-widget.tsx:78` |
 | Tracker grid width | `98px` | `165px` | `165px` | `223px` | `tracker-widget.tsx:80`, `:84` |
 | Tracker cell gap | `3px` | `3px` | `3px` | `3px` | `tracker-widget.tsx:53`, `:64` |
 | Gap between tracker bands | — | `9px` | `9px` | `9px` | `tracker-widget.tsx:84` |
@@ -118,9 +120,9 @@ The carousel remembers its position in memory for the life of the document (`src
 
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |
-| Drawer layer | `fixed`, `inset: 0`, `z-index: 50` | `src/components/work/expand-shell.css:25-28` | — |
-| Backdrop | `rgb(8 8 8 / 0.4)`; Night `rgb(0 0 0 / 0.62)` | `expand-shell.css:34`, `:40` | — |
-| Panel at `md`+ | `12px` radius; `shadow-card` + `0 30px 70px -30px rgb(0 0 0 / 0.45)` | `src/components/work/reader.css:23-29` | `--shadow-card` |
+| Drawer layer | `fixed`, `inset: 0`, `z-index: 50` | `src/components/work/drawer-shell.css:29-31` | — |
+| Backdrop | `var(--scrim)` (`rgb(8 8 8 / 0.4)`); Night `var(--scrim-night)` (`rgb(0 0 0 / 0.62)`) | `drawer-shell.css:101`, `:107` | `--scrim`, `--scrim-night` |
+| Panel at `md`+ | `12px` radius; `shadow-card` + `var(--shadow-ambient-panel)` (`0 30px 70px -30px rgb(0 0 0 / 0.45)`) | `src/components/work/reader.css:23-29`; `drawer-shell.css:75` | `--shadow-card`, `--shadow-ambient-panel` |
 | Panel inset | `0px`; `md` `16px` | `src/app/globals.css:208`, `:217` | `--wd-panel-inset` |
 | Nav inset | `16px`; `md` `28px` | `globals.css:209`, `:218` | `--wd-nav-inset` |
 | Nav height | `64px` (`4rem`) | `globals.css:210` | `--wd-nav-height` |
@@ -227,8 +229,8 @@ host, so they stay under their own card rather than under the page.
 | Card scene / fade / title | `0` / `1` / `10` | `src/components/home/home-cards.tsx:82`, `:90`, `:96` |
 | Carousel title | `10` | `home-carousel.css:208` |
 | Entrance veil | `10` | `src/components/home/home-entrance.css:44` |
-| Drawer layer and backdrop | `50` | `src/components/work/expand-shell.css:27` |
-| Nav dock | `60` | `src/components/nav/nav-dock.css:28` |
+| Drawer layer and backdrop | `50` | `src/components/work/drawer-shell.css:31` |
+| Nav dock | `60` | `src/components/nav/nav-dock.css:30` |
 | Work hover thumbnail (above the nav, below nothing) | `70` | `src/components/work/work-list.css` |
 | View-transition old root | `1` | `src/app/globals.css:109` |
 | Faux-UI cursor / panel (inside the 753 × 416 scene) | `6` / `50` | `src/components/faux-ui/faux-ui.css:313`, `:904-912` |

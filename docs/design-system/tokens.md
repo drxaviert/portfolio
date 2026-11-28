@@ -1,5 +1,12 @@
 # Design system tokens — 2026-11-14
 
+> **Figma record, sampled 2026-11-14. `src/app/globals.css` is the source of truth.** This file is not
+> updated when the code changes; where a value here disagrees with the code, the code wins. Tokens added
+> since (`--text-2xs`, `--text-xs-plus`, `--tracking-label`, `--ease-*` / `--duration-*` additions,
+> `--art-*`, `--hc-*`, `--scrim*`, `--shadow-ambient-*`, `--card-w` / `--card-h`, `--home-fit`, `--frame-line-*`)
+> are not in Figma and are documented in `color.md`, `typography.md`, `motion-tokens.md` and
+> `spacing-layout.md`. Known value differences are listed in `color.md`, section 4.
+
 Figma file `18bX1w3gLtGeKJ2KS2K2BT`. Sampled from the Design page sections: Dawn 121:3828, Day 121:1349, Dusk 121:5067, Night 121:2589.
 
 ## Collections

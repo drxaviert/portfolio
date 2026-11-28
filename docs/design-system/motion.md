@@ -11,7 +11,7 @@ The shipped motion of the theme toggle, the Day phase row, the home nav's Glide 
 - Entrances stagger left to right; exits leave together. Nothing waits on the pointer.
 - Hover never restarts the entrance: it replays the icon settle once from its resting pose and ends at rest.
 - Reduced motion keeps the state change and drops the movement: one opacity fade, no icon motion.
-- Exception, 2026-11-14: the home page entrance settles by 1710ms, over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick.
+- Exception, 2026-11-14: the home page entrance settles by 1710ms, over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) and the drawer content entrance (900ms, on the carousel step's own curve); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
 
 ## Tokens
 
@@ -30,6 +30,10 @@ Every curve and duration here is either a shipped token in `src/app/globals.css`
 | `--ease-spring-follow` | `cubic-bezier(0.16, 1, 0.3, 1)` | ring glow follow |
 | `--ease-calm` | `cubic-bezier(0.4, 0, 0.2, 1)` | home entrance veil, cards, glow |
 | `--ease-step` | `steps(1)` | z-index raise |
+| `--ease-default` | `ease` | the drawer close: backdrop, content out, shadow crossfade |
+| `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | work-list row geometry |
+| `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | work-list filter exit |
+| `--ease-canvas-chrome` | `cubic-bezier(0.45, 0, 0.55, 1)` | canvas bottom-bar chrome rise (not `ease-in-out`, which is `0.42, 0, 0.58, 1`) |
 
 | Duration token | Value | Duration token | Value |
 | --- | --- | --- | --- |
@@ -41,6 +45,8 @@ Every curve and duration here is either a shipped token in `src/app/globals.css`
 | `--duration-short-6` | 180ms | `--duration-long-2` | 600ms |
 | `--duration-short-7` | 220ms | `--duration-long-3` | 800ms |
 | `--duration-short-8` | 230ms | `--duration-long-4` | 1000ms |
+| `--duration-short-9` | 200ms | `--duration-medium-8` | 700ms |
+| `--duration-stagger-1` | 40ms | | |
 | `--duration-medium-1` | 240ms | `--duration-extra-long-1` | 4000ms |
 | `--duration-medium-2` | 250ms | `--duration-extra-long-2` | 7800ms |
 | `--duration-medium-3` | 270ms | `--duration-extra-long-3` | 8000ms |
@@ -1184,7 +1190,7 @@ Reduced motion returns the children with no `<ViewTransition>` at all when the p
 
 ## Work reader — Lenis smooth scroll (2026-11-27)
 
-Approved 2026-11-27 (bd pf-9cv.18; trial merged in PR #133). The case-study reader inside the work drawer is the only surface with Lenis. The window, the index, the canvas and every overlay keep native scrolling. One `SmoothScroll` component is mounted in the root layout, but it binds a single Lenis to the live `#wd-reader-scroll` element: `wrapper`, `content` (`.wd-reader-column`) and `eventsTarget` are all the reader, so Lenis never sees a wheel outside it. The classes land on the reader, not `<html>`.
+Approved 2026-11-27 (bd pf-9cv.18; trial merged in PR #133). The case-study reader inside the work drawer is the only surface with Lenis. The window, the index, the canvas and every overlay keep native scrolling. One `SmoothScroll` component is mounted inside the drawer shell (`src/components/work/drawer-shell.tsx`, since pf-5lp.15.2; it used to sit in the root layout and observe the whole body on every page), and it binds a single Lenis to the live `#wd-reader-scroll` element: `wrapper`, `content` (`.wd-reader-column`) and `eventsTarget` are all the reader, so Lenis never sees a wheel outside it. The classes land on the reader, not `<html>`.
 
 | Setting | Value | Why |
 | --- | --- | --- |
@@ -1208,7 +1214,7 @@ Approved 2026-11-27 (bd pf-9cv.18; trial merged in PR #133). The case-study read
 - `src/components/motion/smooth-scroll.css` — the standard Lenis rules and the `html.lenis` overscroll lock
 - `src/components/work/reader.tsx` — the reader scroller and `.wd-reader-column` the instance binds to
 - `src/components/canvas/infinite-canvas.tsx` / `focus-viewer.tsx`, `src/components/home/art-card/art-dialog.tsx` — `data-lenis-prevent` on the excluded surfaces
-- `src/app/layout.tsx` — the single `SmoothScroll` mount
+- `src/components/work/drawer-shell.tsx` — the single `SmoothScroll` mount (drawer-scoped; no longer in `src/app/layout.tsx`)
 - `src/components/motion/smooth-scroll.test.tsx` — scope, rebind, reduced-motion, pointer/key stop, native-yield, CSS and exclusion coverage
 
 ## Horizon listening swell (2026-11-27)
@@ -1243,6 +1249,7 @@ Final `HORIZON_HOME_LISTENING` values (the shipping preset at the panel's defaul
 - **The shader owns the ramp.** A 0..1 `listen` value chases its target on the shader's rAF clock, on `inDuration` / `outDuration` with `--ease-calm` (or one `reducedDuration` crossfade with `--ease-standard`). Nothing transitions a `--horizon-*` token in CSS: the shader observes the attribute and integrates its own clock, so the swell survives a route change and a retarget keeps the current value.
 - **The blob blur is a crossfade, not a rebuild.** A second coverage texture is baked once at `blurScale` (`softTexture`); each frame mixes the two samples by `uListen`. The per-frame cost is one extra texture sample, not a filter over the viewport.
 - **The edge blur animates the radius.** `--edge-blur-frame-max` and `--edge-blur-frame-height` are registered `<length>` properties, transitioned 3.5s in / 1.2s out on `--ease-calm` (400ms under reduced motion). Do not crossfade two edge stacks: Chrome renders a `backdrop-filter` inside an opacity group against an empty backdrop, so the incoming stack paints nothing until opacity reaches 1 and the blur pops in at the end of the ramp. Interpolating the registered lengths keeps all six band filters live on every frame.
+- **The CSS floor stops once the shader owns the picture.** After the shader canvas has fully faded in over the CSS horizon (it is opaque, `alpha: false`) it sets `html[data-horizon-shader-ready]`, and `horizon-motion.css` pauses the drift, breathe and intensity animations (`animation-play-state: paused`; `src/components/horizon/horizon-shader.tsx:1266-1276`, `horizon-motion.css:188-193`). The flag is removed when the shader unmounts, so the floor animates again after a context loss (a small phase jump is possible in that rare case).
 - **The CSS fallback agrees.** `HorizonBackground` paints a second pre-styled blob layer and transitions only its `opacity`; its in/out/reduced durations come from the same preset (`--horizon-listen-in/out/reduced`), so the fallback and the shader match without a token transition.
 
 - `src/components/horizon/listening-sync.tsx:34` — mirrors the player status onto `<html data-listening="true">`
@@ -1290,10 +1297,10 @@ The canvases draw at full strength; nothing inside ramps, so the sky cannot drif
 - **Ambient motion.** Star twinkle period 4-9s per star (rest depth 0.4); drift a full lap in about 13 min (far 0.2x, mid 0.5x, near 1x); aurora curtain fold cycle about 20s (rates 0.33 and 0.45 rad/s) with brightness pulses every 16s and 23s; a shooting star every 40-75s, night and dusk only.
 - **Audio bands** (smoothed, from `audioBands`): bass sways the aurora (x1 + 0.7 bass); mid brightens it (x1 + 0.4 mid) and deepens twinkle (+0.3); high adds shimmer and twinkle (+0.15, gain 3 by default); energy lifts overall brightness (x1 + 0.22 energy). All zeros give the resting values, so the time-driven motion is the whole picture. Production audio is still YouTube, so bands read 0 until the R2 upload is approved.
 - **Progressive aurora blur.** The sharp aurora is composed through 5 blur levels crossfaded by height: 1px at the hem (62% of the layer) up to 28px at the top, curve exponent 1.4. A padded copy stops the rim from fading. Falls back to the unblurred aurora if the 2D context has no `filter`.
-- **Budget.** About 30fps (30ms frames), DPR capped at 1.5, aurora at 1/3+ resolution, rAF stops when not listening, fully faded or the tab is hidden. Resize repaints in the same frame; stars use normalised coordinates, so a resize never re-seeds or stretches.
+- **Budget.** About 30fps (30ms frames), DPR capped at 1.5, aurora at 1/3+ resolution, rAF stops when not listening, fully faded, the tab is hidden or the work drawer covers it (`html[data-overlay-open="true"]`, the same flag the horizon shader holds on; `src/components/horizon/cosmic-sky-layer.tsx:713-739`), and resumes on close. Resize repaints in the same frame; stars use normalised coordinates, so a resize never re-seeds or stretches.
 - **Reduced motion.** Frozen clock (t = 11), no drift, no shooting star, no band reactivity, no per-frame loop once the 400ms fade lands.
 - **No 2D context.** `.cosmic-sky-fallback` paints a static CSS version of the same two looks.
-- **Tune panel (`?tune=1`, Cosmic sky section).** Star density (default 3.5), star brightness, aurora opacity, aurora speed, blur min 1 / max 28 / curve 1.4, gain bass / mid / high (3) / energy, and a phase override (auto, day, dawn, dusk, night). Stored in `horizon-sky-tuning:v3`; production reads the defaults only.
+- **Tune panel (`?tune=1`, Cosmic sky section).** Star density (default 3.5), star brightness, aurora opacity, aurora speed, blur min 1 / max 28 / curve 1.4, gain bass / mid / high (3) / energy, and a phase override (auto, day, dawn, dusk, night). Stored in `horizon-sky-tuning:v3`. The panel is dev-only: `ListeningTunerDev` mounts it behind `process.env.NODE_ENV !== "production"` (`src/components/horizon/listening-tuner-dev.tsx`), so `?tune=1` does nothing in a production build and production reads the defaults only.
 
 - `src/components/horizon/cosmic-sky.ts` - `SKY_PHASE_PRESET`, `SKY_TUNING_DEFAULTS`, `mapBands`, star pool, `maskGradient`, `edgeBlurAt`
 - `src/components/horizon/cosmic-sky-layer.tsx` - the canvases, rAF loop, aurora blur, cleanup

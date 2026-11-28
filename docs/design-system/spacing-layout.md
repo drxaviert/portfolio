@@ -6,7 +6,7 @@ do not sit on a single scale.
 
 ## Base unit
 
-`--spacing: 0.25rem` (`src/app/globals.css:755`) is Tailwind's 4px step. The utilities actually used:
+`--spacing: 0.25rem` (`src/app/globals.css:1185`) is Tailwind's 4px step. The utilities actually used:
 
 | Utility | px | Where |
 | --- | --- | --- |
@@ -27,51 +27,82 @@ do not sit on a single scale.
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Outer frame max width | `1200px` | `src/components/home/home-layout.tsx:113` |
-| Frame padding | `16px`; `md` `32px`/`48px`; `xl` top/bottom `60px` | `home-layout.tsx:113` (`px-4 py-4 md:px-8 md:py-12 xl:py-15`) |
-| Frame gap (vertical breathing above/below the content column) | `clamp(0px, calc((100dvh - 780px) / 2), 64px)` | `home-layout.tsx:23-25` |
-| Content column | `max-width: 1136px`, `gap: 12px` | `home-layout.tsx:129` |
-| Vertical frame lines | `1px`, on the content column's edges, from `1440px` | `home-layout.tsx:118-127` |
-| Horizontal frame lines | `1px`, `-inset-x-8` (32px each side), at `calc(var(--frame-gap) * -1 - 1px)` top and `calc(var(--frame-gap) * -1)` bottom | `home-layout.tsx:133-144` |
-| Nav slot | `h-16` (64px) | `home-layout.tsx:216` |
+| Outer frame max width | `1200px` | `src/components/home/home-layout.tsx:132` |
+| Frame padding | `16px`; from `md` `32px` inline and `60px` block (`md:py-15`, no `xl` step) | `home-layout.tsx:132` (`px-4 py-4 md:px-8 md:py-15`) |
+| 768-1279 frame override | `width` / `max-width: 768px`, `height: 964px`, `padding: 48px 32px`, `margin-block: auto` | `src/app/globals.css:473-489` |
+| Frame scale | `zoom: var(--home-fit)` on `[data-home-frame]` from `md` | `globals.css:442` |
+| Content column | `max-width: 1136px`, `gap: 12px` | `home-layout.tsx:172` |
+| Vertical frame lines | `1px`, on the frame's left/right edges, from `md`; `top: var(--frame-line-v-top)`, `height: var(--frame-line-v-height)` | `home-layout.tsx:138-156` |
+| Horizontal frame lines | `1px`, `inset-x-0`, from `md`; top at `var(--frame-line-top)`, bottom at `calc(var(--frame-line-top) + var(--frame-line-height) - 1px)` | `home-layout.tsx:157-170` |
+| Nav slot | `h-16` (64px) | `home-layout.tsx:236` |
 
-The comment at `home-layout.tsx:17-22` records the nominal frame as 780px content + 2 × 64px gaps =
-908px; a 900px-tall viewport overflows by 8px, which is why the gap shrinks.
+`--frame-gap` no longer exists. The frame lines are placed by four custom properties set on
+`[data-home-frame]` in `globals.css`:
+
+| Property | `>=1280` (xl) | `768-1279` (tablet) | Source |
+| --- | --- | --- | --- |
+| `--frame-line-top` | `calc((100% - 910px) / 2)` | `0px` | `src/app/globals.css:437`, `:483` |
+| `--frame-line-height` | `909px` | `964px` | `:438`, `:484` |
+| `--frame-line-v-top` | `calc((100% - 100dvh / var(--home-fit)) / 2)` | same | `:439` |
+| `--frame-line-v-height` | `calc(100dvh / var(--home-fit))` | same | `:440` |
+
+The xl box is the 910px ink frame (780px content + 64px bottom gap + 65px top gap including the 1px
+top line, plus 1px of centring slack; comment at `globals.css:396-403`, `:434-436`). The tablet box is the
+768 × 964 artboard. The verticals run the full viewport height in both.
+
+### Home fit (`--home-fit`)
+
+`--home-fit: 1` on `:root` (`globals.css:364`); `zoom: var(--home-fit)` scales the frame
+(`globals.css:442`). It never grows past 1.
+
+| Viewport | Value | Source |
+| --- | --- | --- |
+| below 768 | `1` | `globals.css:364` |
+| `768-1279` | `min(1, tan(atan2(100vw, 768px)), tan(atan2(100dvh, 964px)))` | `globals.css:457-461` |
+| `>=1280` | `var(--fit)` = `min(1, tan(atan2(100vw, 1440px)), tan(atan2(100dvh, 910px)))` | `globals.css:411`, `:405-409` |
+
+The other fixed compositions (drawer, play lab, message screens) keep `--fit`: they are still the xl
+composition at every desktop width (comment at `globals.css:358-363`). The nav dock takes `--home-fit`
+on the home route at 768-1279 and `--fit` otherwise (`nav-dock.css:63-77`).
 
 ## Nav dock
 
 | Item | Value | Source |
 | --- | --- | --- |
-| `--wd-frame-pad` | `16px`; `md` `32px`; `xl` `60px` | `src/components/nav/nav-dock.css:16`, `:39`, `:52` |
-| `--wd-nav-offset` | `824px`; `md` `804px`; `lg` `604px`; `xl` `716px` | `nav-dock.css:17`, `:40`, `:46`, `:53` |
-| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))` | `nav-dock.css:20-23` |
-| Left | `max(var(--wd-frame-pad), calc(50% - 568px))` | `nav-dock.css:24` |
-| Width | `min(1136px, 100% - var(--wd-frame-pad) * 2)` | `nav-dock.css:25` |
-| z-index | `60` | `nav-dock.css:28` |
-| Reader position | `position: fixed; top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css:59-62` |
+| `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
+| `--wd-nav-offset` | `824px` below `md` (literal); from `md` `calc(var(--card-h-xl) + 12px + 416px + 12px)` = `716px` | `nav-dock.css:19`, `:42` |
+| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`; from `md` in the home state the `50dvh` term is `50dvh / var(--fit)` | `nav-dock.css:21-25`, `:54-57` |
+| Left | `max(var(--wd-frame-pad), calc(50% - 568px))` | `nav-dock.css:26`, `:58` |
+| Width | `min(1136px, 100% - var(--wd-frame-pad) * 2)` | `nav-dock.css:27`, `:59` |
+| Zoom | `zoom: var(--fit)` from `md` | `nav-dock.css:43` |
+| 768-1279 home slot | `zoom: var(--home-fit)`, `top: calc(50dvh / var(--home-fit) + 370px)`, `left: max(32px, calc(50% - 352px))`, `width: min(704px, 100% - 64px)` | `nav-dock.css:72-77` |
+| z-index | `60` | `nav-dock.css:30` |
+| Reader position | `position: fixed; top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css:82-85` |
 | Nav box | `h-16`, `px-4`, `rounded-lg` | `src/components/home/home-nav.tsx:42` |
 
-The comment at `nav-dock.css:9-12` spells out the offset as tracker + 12px gap + card band + 12px gap.
-Those terms give 804 at `md` (220 + 12 + 560 + 12), 604 at `lg` (220 + 12 + 360 + 12) and 716 at `xl`
-(276 + 12 + 416 + 12). Below `md` the literal is **824px** while the same sum is 604px
-(160 + 12 + 420 + 12); the dock corrects a mismatch against `[data-nav-slot]` at runtime when it is
-over `0.5px` (`src/components/nav/nav-dock.tsx:205-220`).
+The xl offset is derived from the shared card-size token: tracker card `--card-h-xl` (276px) + 12px
+gap + 416px card band + 12px gap = 716px (`nav-dock.css:42`; `--card-h-xl` at `globals.css:664`). The
+768-1279 slot is its own rule: 48px frame inset + 220px top band + 12px + 560px band + 12px = 852px
+from the frame's top, which is 370px below the 482px frame centre at fit 1 (`nav-dock.css:63-70`
+comment). The below-`md` `824px` is left as a literal: it does not equal the same sum for the 160px
+card (160 + 12 + 420 + 12 = 604px) and its derivation is unclear; the dock corrects any drift against
+`[data-nav-slot]` at runtime when it is over `0.5px` (`src/components/nav/nav-dock.tsx:205-220`).
 
 ## Viewport edge blur
 
 Fixed progressive blur at the top and bottom of the viewport on the homepage only
 (`src/components/edge-blur/viewport-edge-blur.tsx`, mounted by `<ViewportEdgeBlur />` in
-`src/app/page.tsx`, not in the root layout; `/work*` composes the home screen from its own layout and
+`src/app/(site)/page.tsx:13`, not in the root layout; `/work*` composes the home screen from its own layout and
 gets no bands): content scrolling under an edge blurs more the closer it gets to it. PR #81 scoped it
 to the homepage and raised the band from `64px` to `172px`.
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Band height | `172px` (`--edge-blur-height`; `viewport-edge-blur.css` falls back to `172px`) | `src/app/globals.css:217` (`:root`, beside the reader geometry) |
-| Bottom band | `172px + env(safe-area-inset-bottom)` | `viewport-edge-blur.css:31` |
-| Peak band blur | `8px` (`--edge-blur-max`); ramp `0.5/1/2/4/6/8px` | `viewport-edge-blur.css` |
+| Band height | `172px` on `:root` (`--edge-blur-height`; the CSS falls back to `172px`); from `md` `min(172px, (100dvh - 780px * var(--fit)) / 2)`, at 768-1279 `min(172px, (100dvh - 868px * var(--home-fit)) / 2)` | `src/app/globals.css:381`, `:419`, `:464-467`; `viewport-edge-blur.css:41-42` |
+| Bottom band | `172px + env(safe-area-inset-bottom)` | `viewport-edge-blur.css:57` |
+| Peak band blur | `8px` (`--edge-blur-max`; from `md` `8px * var(--fit)`, at 768-1279 `8px * var(--home-fit)`); ramp `0.5/1/2/4/6/8px` | `globals.css:382`, `:420`, `:468`; `viewport-edge-blur.css:88-95` |
 | Bands per edge | six, the reader's stops (percentages of the band) | `src/components/work/blur-stack.css` |
-| z-index | `40` | `viewport-edge-blur.css` |
+| z-index | `40` | `viewport-edge-blur.css:37` |
 
 ## Layer order (fixed overlays)
 
@@ -89,7 +120,8 @@ the top band, and an open study's panel covers both bands rather than stacking u
 
 | Element | 375 | `md` (768) | `lg` (1024) | `xl` (1280) | Source |
 | --- | --- | --- | --- | --- | --- |
-| Tracker card | `160×160`, `padding-block: 22px` | `220×220`, `26px` top | `220×220` | `276h × 275w` | `src/components/home/tracker-widget.tsx:77` |
+| Tracker card | `160×160`, `padding-block: 22px` | `220×220`, `26px` top | `220×220` | `275w × 276h` | `src/components/home/tracker-widget.tsx:78` (`h-(--card-h) w-(--card-w)`) |
+| Now-playing card | same size as the tracker card | same | same | same | `src/components/home/now-playing-card.tsx:95` (`h-(--card-h) w-(--card-w)`) |
 | Tracker grid | `98px` wide (7×7) | `165px` (two 7×16 bands) | same | `223px` | `tracker-widget.tsx:80-87` |
 | Tracker cell gap | `3px` | `3px` | `3px` | `3px` | `tracker-widget.tsx:53`, `:64` |
 | Gap between tracker bands | — | `9px` | `9px` | `9px` | `tracker-widget.tsx:84` |
@@ -98,15 +130,17 @@ the top band, and an open study's panel covers both bands rather than stacking u
 | Empty-work band | `420px` | `560px` | `360px` | `416px` | `home-layout.tsx:169` |
 | Featured card padding | `20px` (`p-5`) | `32px` (`md:p-8`) | same | same | `src/components/home/home-cards.tsx:65` |
 | Card-fade inset | `32px` (`inset-8`) | same | same | same | `home-cards.tsx:90` |
-| Play card (home) | `849×276` at 1440 | same | same | same | the home `PlayCard` is `flex-1` (`src/components/home/home-cards.tsx:193`; cell `min-w-0 flex-1` at `src/components/home/home-layout.tsx:156-162`), so its width is `1136 − 275 − 12 = 849` at 1440 and the height `276` follows the tracker card (`src/components/home/tracker-widget.tsx:77`); `/play` has its own fixed 849×276 at `src/components/play/play-card.tsx:30` |
+| Play card (home) | `849×276` at 1440 | same | same | same | the home `PlayCard` is `flex-1` (`src/components/home/home-cards.tsx:193`; cell `min-w-0 flex-1` at `src/components/home/home-layout.tsx:156-162`), so its width is `1136 − 275 − 12 = 849` at 1440 and the height `276` follows the tracker card (`src/components/home/tracker-widget.tsx:78`); `/play` has its own fixed 849×276 at `src/components/play/play-card.tsx:30` |
 | Nav orb | `36px` | same | same | same | `src/components/home/gaze-orb.tsx:258` |
 | Orb eyes | `8×3.4px` at `top: 10.5px`, `left: 13.5px` / `20.6px` | same | same | same | `gaze-orb.tsx:27-30`, `:251-278` |
 | Nav item | `h-8` (32px), `px-2` | same | same | same | `src/components/home/nav-items.tsx:25` |
 | Nav divider | `mx-6` (24px), `h-5` (20px), `w-px` | visible | visible | visible | `nav-items.tsx:539` |
 | Nav glyph | `size-8` (32px) | visible | visible | visible | `nav-items.tsx:37` |
 
-The tracker card's `w-[275px]` at `xl` against `xl:h-[276px]` is literal in the source
-(`tracker-widget.tsx:77`).
+The two cards share `--card-w` / `--card-h`: `160px` / `160px` by default, `220px` / `220px` from
+`48rem`, and `var(--card-w-xl)` / `var(--card-h-xl)` = `275px` / `276px` from `80rem`
+(`src/app/globals.css:661-664`, `:706-707`, `:713-714`). The xl pair stays defined separately because
+the nav dock's offset is derived from `--card-h-xl` (see Nav dock).
 
 ## Carousel
 
@@ -147,11 +181,11 @@ The tracker card's `w-[275px]` at `xl` against `xl:h-[276px]` is literal in the 
 
 | Item | Below 768 | 768+ | Source |
 | --- | --- | --- | --- |
-| `--wd-panel-inset` | `0px` | `16px` | `src/app/globals.css:208`, `:217` |
-| `--wd-nav-inset` | `16px` | `28px` | `:209`, `:218` |
-| `--wd-nav-height` | `4rem` | `4rem` | `:210` |
-| `--wd-nav-content-gap` | `24px` | `32px` | `:211`, `:219` |
-| `--wd-phase-row-gap` | `4px` | `4px` | `:212` |
+| `--wd-panel-inset` | `0px` | `16px` | `src/app/globals.css:348`, `:391` |
+| `--wd-nav-inset` | `16px` | `28px` | `:349`, `:392` |
+| `--wd-nav-height` | `4rem` | `4rem` | `:350` |
+| `--wd-nav-content-gap` | `24px` | `32px` | `:351`, `:393` |
+| `--wd-phase-row-gap` | `4px` | `4px` | `:352` |
 | Panel radius / elevation | none | `12px`, `--shadow-card` + ambient shadow | `src/components/work/reader.css:23-29` |
 | Column max width | `582px` (550 measure + 2 × 16 gutters) | same | `reader.css:63` |
 | Column padding | top `calc(--wd-nav-inset + --wd-nav-height + --wd-nav-content-gap)`, inline `16px`, bottom `64px` | same | `reader.css:66-69` |
@@ -207,15 +241,15 @@ Hero scale relationship: `689 = 753 − 2 × 32`; the faux-UI canvas is shifted 
 | --- | --- |
 | `375px` | design reference for `--text-title-sm`, tracker and card sizes |
 | `min-width: 559px` → contact grid 4 columns (below it 3) | `src/components/work/reader.css:973` |
-| `min-width: 768px` | `md`: home carousel, 32px frame pad, 16px panel inset, rail absent, hero radius |
+| `min-width: 768px` | `md`: home carousel, 32px inline / 60px block frame pad, `--fit` zoom, 16px panel inset, rail absent, hero radius |
 | `min-width: 1024px` | `lg`: rail, margin notes, 360px carousel, panel inset |
-| `min-width: 1280px` | `xl`: 60px frame pad, 416px carousel, 753/180/83/84 slots |
-| `min-width: 1440px` | frame lines and spotlight (`src/components/home/home-layout.tsx:121`; `src/components/home/frame-line-spotlight.css:19`) |
+| `min-width: 1280px` | `xl`: `--home-fit` returns to `--fit`, 416px carousel, 753/180/83/84 slots, `275×276` cards |
+| `min-width: 768px` | frame lines (`src/components/home/home-layout.tsx:138-170`) and, with `(hover: hover) and (pointer: fine)`, the spotlight (`src/components/home/frame-line-spotlight.css:25`) |
 | `max-width: 1023px` | thumb targets replace the rail (`reader.css:215`) |
 | `max-width: 559px` | 3-column contact sheet (`reader.css:973`) |
 | `(hover: hover) and (pointer: fine)` | hover states: ring, glide, peek, spotlight, ruler |
 | `(pointer: coarse)` | +6px invisible hit areas on nav items, segments, glyph (`src/components/home/nav-items.css:107-120`; `src/components/theme/theme-toggle.css:361-369`) |
-| `height` (`dvh`) | `--frame-gap`, nav top, panel max height |
+| `height` (`dvh`) | nav top (`50dvh`), `--fit` / `--home-fit` (`100dvh` term), `--edge-blur-height`, panel max height |
 | `prefers-reduced-motion` / `prefers-reduced-transparency` | motion drops / blur-stack fallback |
 
 No `@theme` overrides of `--breakpoint-*` exist; these are Tailwind's defaults plus the explicit
@@ -248,9 +282,10 @@ its horizon.
 | Carousel slot left/width | `c-off + u·Σc + 12n`, `u·cn` | `home-carousel.css:217-237` |
 | Peek shift | `lastSlot.w + gap` | `src/components/home/carousel/hover-peek.ts:112` |
 | Peek fade widths | `max(8, round(slot.w · 40 / 100))` | `src/components/home/carousel/home-carousel.tsx:1788-1799` |
-| Nav dock top | `max(pad + offset, 50dvh + offset/2 − 2rem)` | `nav-dock.css:20-23` |
-| Nav dock width | `min(1136, 100% − 2·pad)` | `nav-dock.css:25` |
-| Frame gap | `clamp(0, (100dvh − 780)/2, 64)` | `home-layout.tsx:24` |
+| Nav dock top | `max(pad + offset, 50dvh + offset/2 − 2rem)` | `nav-dock.css:21-25` |
+| Nav dock xl offset | `--card-h-xl + 12 + 416 + 12` = `716px` | `nav-dock.css:42` |
+| Nav dock width | `min(1136, 100% − 2·pad)` | `nav-dock.css:27` |
+| Frame fit | `min(1, 100vw / 1440, 100dvh / 910)`; tablet `min(1, 100vw / 768, 100dvh / 964)` | `globals.css:404-409`, `:457-461` |
 | Column top / rail top / scroll margin | `nav inset + nav height + content gap` | `reader.css:66-69`, `:122-124`; `scroll-ruler.css:207-211` |
 | Ring inner radius | `--radius-lg − 1px` | `ring-hover.css:26` |
 | Ruler gap | `max(40, (room − width)/2)`, then `room − gap − width` written to `--wd-ruler-right` | `scroll-ruler.tsx:354-357` |
@@ -271,9 +306,9 @@ its horizon.
 
 ## Notes
 
-- The home band heights (`420/560/360/416`) and the nav offsets (`824/804/604/716`) are independent
-  literals, not one scale.
-- `--wd-nav-offset` at 375 is the one term that does not equal the comment's own sum; recorded above
-  as it is.
+- The home band heights (`420/560/360/416`) are independent literals, not one scale; the nav offset
+  below `md` (`824`) is a literal too, while from `md` it is derived from `--card-h-xl`.
+- `--wd-nav-offset` below `md` (824px) is the one term that does not equal its own sum; recorded above
+  as it is. From `md` it is derived from `--card-h-xl`.
 - The reader's 582px column is 550px of measure plus two 16px gutters, while the measure itself is
   capped again at `68ch` for body text.

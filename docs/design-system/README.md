@@ -38,7 +38,7 @@ constants that own timings and geometry (`carousel-settings.ts`, `carousel-math.
   `color.md` (horizon tokens) and `spacing-layout.md` (blob geometry).
 - `tokens.md` came from Figma and `motion.md` from an earlier reading of the code. Where either
   disagrees with today's source, the disagreement is listed in `color.md` (Figma-sampled values) and
-  `motion-tokens.md` (motion). Neither file was edited.
+  `motion-tokens.md` (motion). `tokens.md` carries a banner (2026-11-28) that `globals.css` is the source of truth; its values were not edited.
 
 ## Phase model
 
