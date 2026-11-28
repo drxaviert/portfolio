@@ -192,6 +192,13 @@ const CAMERA_DRAG_Z = 475;
 const FRAME_MS = 1000 / 60;
 /** Above this many target pixels, the 1.6x downsample replaces MSAA. */
 const RT_MSAA_MAX_PIXELS = 10_000_000;
+/**
+ * pf-5lp.15.3 GPU trial, selected per page load with ?gpu=trial. Live
+ * settings stay the default; the trial caps DPR at 1.5, drops MSAA on every
+ * target above 1M pixels and turns off the canvas backbuffer antialiasing.
+ */
+const GPU_TRIAL_DPR_CAP = 1.5;
+const GPU_TRIAL_MSAA_MAX_PIXELS = 1_000_000;
 const TEXTURE_TARGET_WIDTH = 640;
 const TEXTURE_ZOOM = 1.06;
 const PARALLAX_LIMIT = 0.025;
@@ -930,11 +937,19 @@ export const InfiniteCanvas = forwardRef<
     }
 
     let renderer: THREE.WebGLRenderer;
+    const gpuMode = new URLSearchParams(window.location.search).get("gpu");
+    const gpuTrial = gpuMode === "trial";
+    // ?gpu=noaa keeps live DPR and MSAA, only dropping canvas backbuffer AA.
+    const backbufferAa = !gpuTrial && gpuMode !== "noaa";
+    const dprCap = gpuTrial ? GPU_TRIAL_DPR_CAP : 2;
+    const msaaMaxPixels = gpuTrial
+      ? GPU_TRIAL_MSAA_MAX_PIXELS
+      : RT_MSAA_MAX_PIXELS;
 
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
-        antialias: true,
+        antialias: backbufferAa,
         powerPreference: "high-performance",
       });
     } catch {
@@ -945,7 +960,7 @@ export const InfiniteCanvas = forwardRef<
 
     if (perfEnabled) instrumentWebGL(renderer.getContext());
 
-    const readDpr = () => Math.min(window.devicePixelRatio || 1, 2);
+    const readDpr = () => Math.min(window.devicePixelRatio || 1, dprCap);
     let dpr = readDpr();
     renderer.setPixelRatio(dpr);
     renderer.setClearColor(0x000000, 0);
@@ -5226,7 +5241,7 @@ export const InfiniteCanvas = forwardRef<
       // The 1.6x target already supersamples plane edges when the post pass
       // samples it back down. MSAA is only kept while the buffer is small
       // enough to be cheap; a 5K retina target would be hundreds of MB.
-      const samples = rtWidth * rtHeight <= RT_MSAA_MAX_PIXELS ? 4 : 0;
+      const samples = rtWidth * rtHeight <= msaaMaxPixels ? 4 : 0;
 
       if (renderTarget.samples !== samples) {
         renderTarget.samples = samples;
@@ -5269,6 +5284,22 @@ export const InfiniteCanvas = forwardRef<
           1 / edgeHeight,
         );
         compositeMaterial.uniforms.uEdgeRadius.value = edgeRadius;
+      }
+
+      if (new URLSearchParams(window.location.search).has("gpuinfo")) {
+        (window as unknown as { __cvGpu?: unknown }).__cvGpu = {
+          gpuMode,
+          dpr,
+          css: [width, height],
+          canvas: [renderer.domElement.width, renderer.domElement.height],
+          backbufferAa: renderer.getContextAttributes()?.antialias,
+          rt: [renderTarget.width, renderTarget.height, renderTarget.samples],
+          screen: screenTarget
+            ? [screenTarget.width, screenTarget.height]
+            : null,
+          edge: edgeTargetA ? [edgeTargetA.width, edgeTargetA.height] : null,
+          edgeType: edgeTargetType,
+        };
       }
 
       const transitionPlaneIndex = transition.plane?.itemIndex ?? null;
