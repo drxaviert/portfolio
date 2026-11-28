@@ -95,7 +95,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .wd-work-row {
-    transition: background-color 200ms var(--ease-decelerate);
+    transition: background-color var(--duration-short-9) var(--ease-decelerate);
   }
 
   .wd-work-row:hover {
@@ -131,7 +131,7 @@
   height: 1px;
   background: var(--outline-variant);
   opacity: 1;
-  transition: opacity 200ms var(--ease-emphasized-decelerate);
+  transition: opacity var(--duration-short-9) var(--ease-emphasized-decelerate);
   pointer-events: none;
 }
 
@@ -152,8 +152,8 @@
  */
 .wd-work-row-item > .wd-work-row {
   transition:
-    opacity 200ms var(--ease-emphasized-decelerate),
-    background-color 200ms var(--ease-decelerate);
+    opacity var(--duration-short-9) var(--ease-emphasized-decelerate),
+    background-color var(--duration-short-9) var(--ease-decelerate);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -198,7 +198,7 @@
 
 .wd-work-panel[data-work-active] {
   opacity: 1;
-  transition: opacity 200ms var(--ease-emphasized-decelerate);
+  transition: opacity var(--duration-short-9) var(--ease-emphasized-decelerate);
 }
 
 /* A row-to-row ratio change: the box reshapes from its top-right corner on the
@@ -206,18 +206,18 @@
    edge (translate) with the width, so both ride the same curve. */
 .wd-work-panel[data-work-active][data-work-reshape] {
   transition:
-    opacity 200ms var(--ease-emphasized-decelerate),
-    width 1000ms cubic-bezier(0.19, 1, 0.22, 1),
-    height 1000ms cubic-bezier(0.19, 1, 0.22, 1),
-    transform 1000ms cubic-bezier(0.19, 1, 0.22, 1);
+    opacity var(--duration-short-9) var(--ease-emphasized-decelerate),
+    width var(--duration-long-4) var(--ease-expo-out),
+    height var(--duration-long-4) var(--ease-expo-out),
+    transform var(--duration-long-4) var(--ease-expo-out);
 }
 
 /* The panel's swap: 1s on an expo-out fade, both layers together, so the two
    images are always blended rather than stepping. Opacity retargets, so a fast
    sweep across rows interrupts the fade in place. */
 .wd-work-panel .wd-work-thumb-img {
-  transition-duration: 1000ms;
-  transition-timing-function: cubic-bezier(0.19, 1, 0.22, 1);
+  transition-duration: var(--duration-long-4);
+  transition-timing-function: var(--ease-expo-out);
 }
 
 /* Reduced motion: instant swap. The panel's own enter/exit keeps the shipped
@@ -268,8 +268,8 @@
   }
 
   .wd-work-column[data-work-anim="on"] .wd-work-row-item[data-work-enter] {
-    animation: wd-work-soft 700ms var(--ease-calm) backwards;
-    animation-delay: calc(var(--work-enter-i, 0) * 40ms);
+    animation: wd-work-soft var(--duration-medium-8) var(--ease-calm) backwards;
+    animation-delay: calc(var(--work-enter-i, 0) * var(--duration-stagger-1));
   }
 
   /* The shared Breadcrumb and the Motion/3D pill beside it are the list's
@@ -281,7 +281,7 @@
 
   .wd-work-column[data-work-anim="on"] .wd-breadcrumb,
   .wd-work-column[data-work-anim="on"] .wd-work-pill {
-    animation: wd-work-soft 700ms var(--ease-calm) backwards;
+    animation: wd-work-soft var(--duration-medium-8) var(--ease-calm) backwards;
   }
 }
 
@@ -330,8 +330,8 @@
   opacity: 0;
   transform: scale(0.96);
   transition:
-    opacity 150ms var(--ease-decelerate),
-    transform 200ms var(--ease-emphasized-decelerate);
+    opacity var(--duration-short-3) var(--ease-decelerate),
+    transform var(--duration-short-9) var(--ease-emphasized-decelerate);
 }
 
 /*
@@ -348,10 +348,10 @@
 .wd-work-thumb-clip[data-work-active] .wd-work-thumb-in {
   opacity: 1;
   transform: scale(1);
-  animation: wd-work-thumb-enter 200ms var(--ease-emphasized-decelerate);
+  animation: wd-work-thumb-enter var(--duration-short-9) var(--ease-emphasized-decelerate);
   transition:
-    opacity 200ms var(--ease-emphasized-decelerate),
-    transform 200ms var(--ease-emphasized-decelerate);
+    opacity var(--duration-short-9) var(--ease-emphasized-decelerate),
+    transform var(--duration-short-9) var(--ease-emphasized-decelerate);
 }
 
 /* Two stacked images; the front one is the row's cover. Moving rows crossfades
@@ -360,7 +360,7 @@
   position: absolute;
   inset: 0;
   opacity: 0;
-  transition: opacity 200ms var(--ease-emphasized-decelerate);
+  transition: opacity var(--duration-short-9) var(--ease-emphasized-decelerate);
 }
 
 .wd-work-thumb-img[data-front] {
@@ -368,7 +368,7 @@
 }
 
 .wd-work-thumb[data-work-fast] .wd-work-thumb-img {
-  transition-duration: 120ms;
+  transition-duration: var(--duration-short-2);
 }
 
 .wd-work-thumb-img > * {
@@ -387,28 +387,28 @@
 @media (prefers-reduced-motion: reduce) {
   .wd-work-row-item > .wd-work-row {
     transition:
-      opacity 120ms ease-out,
-      background-color 120ms ease-out;
+      opacity var(--duration-short-2) var(--ease-decelerate),
+      background-color var(--duration-short-2) var(--ease-decelerate);
   }
 
   .wd-work-row-item::before {
-    transition: opacity 120ms ease-out;
+    transition: opacity var(--duration-short-2) var(--ease-decelerate);
   }
 
   .wd-work-thumb-in,
   .wd-work-thumb-clip[data-work-active] .wd-work-thumb-in {
     transform: none;
-    transition: opacity 120ms ease-out;
+    transition: opacity var(--duration-short-2) var(--ease-decelerate);
   }
 
   /* The 0.6 start is kept: the hidden cursor still lands on a visible image. */
   .wd-work-thumb-clip[data-work-active] .wd-work-thumb-in {
-    animation-duration: 120ms;
-    animation-timing-function: ease-out;
+    animation-duration: var(--duration-short-2);
+    animation-timing-function: var(--ease-decelerate);
   }
 
   .wd-work-thumb-img {
-    transition-duration: 120ms;
+    transition-duration: var(--duration-short-2);
   }
 }
 
@@ -436,15 +436,15 @@
   .wd-work-column
     .wd-work-list-column
     .wd-work-row-item[data-work-filter="out"] {
-    animation: wd-work-filter-out 360ms cubic-bezier(0.4, 0, 1, 1) both;
+    animation: wd-work-filter-out var(--duration-medium-7) var(--ease-exit-in) both;
     animation-delay: calc(var(--work-filter-i, 0) * 24ms);
   }
 
   .wd-work-column
     .wd-work-list-column
     .wd-work-row-item[data-work-filter="in"] {
-    animation: wd-work-soft 700ms var(--ease-calm) backwards;
-    animation-delay: calc(var(--work-filter-i, 0) * 40ms);
+    animation: wd-work-soft var(--duration-medium-8) var(--ease-calm) backwards;
+    animation-delay: calc(var(--work-filter-i, 0) * var(--duration-stagger-1));
   }
 }
 
@@ -452,13 +452,13 @@
   .wd-work-column
     .wd-work-list-column
     .wd-work-row-item[data-work-filter="out"] {
-    animation: wd-work-filter-fade 150ms ease-out reverse both;
+    animation: wd-work-filter-fade var(--duration-short-3) var(--ease-decelerate) reverse both;
   }
 
   .wd-work-column
     .wd-work-list-column
     .wd-work-row-item[data-work-filter="in"] {
-    animation: wd-work-filter-fade 150ms ease-out backwards;
+    animation: wd-work-filter-fade var(--duration-short-3) var(--ease-decelerate) backwards;
   }
 }
 

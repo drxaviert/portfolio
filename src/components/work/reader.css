@@ -155,7 +155,7 @@
   opacity: 1;
   visibility: visible;
   transition:
-    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity var(--duration-short-3) var(--ease-emphasized-decelerate),
     visibility 0s linear 0s;
 }
 
@@ -166,7 +166,7 @@
   /* An invisible control is not a control: no click target either. */
   pointer-events: none;
   transition:
-    opacity 150ms ease-in,
+    opacity var(--duration-short-3) var(--ease-accelerate),
     visibility 0s linear 150ms;
 }
 
@@ -192,9 +192,9 @@
    block is what is left of the rule it used to have in the entrance cascade. */
 .wd-reader-actions,
 .wd-ruler {
-  --wd-actions-in: 240ms cubic-bezier(0.23, 1, 0.32, 1);
-  --wd-actions-out: 140ms ease-in;
-  --wd-actions-reduced: 120ms ease-out;
+  --wd-actions-in: var(--duration-medium-1) var(--ease-emphasized-decelerate);
+  --wd-actions-out: 140ms var(--ease-accelerate);
+  --wd-actions-reduced: var(--duration-short-2) var(--ease-decelerate);
 }
 
 /*
@@ -215,7 +215,7 @@
  * strength shows for as long as a paragraph's does.
  */
 .wd-ruler {
-  --wd-ruler-out: 160ms ease-out;
+  --wd-ruler-out: var(--duration-short-4) var(--ease-decelerate);
   --wd-ruler-blur: 8px;
   /* The last block's 480ms beat plus the same 80ms step (entrance.css), so the
      ruler is the next beat after the content, not a fade of its own. */
@@ -300,14 +300,14 @@
   .wd-rail-top,
   .wd-reader-action {
     transition:
-      opacity 120ms ease-out,
+      opacity var(--duration-short-2) var(--ease-decelerate),
       visibility 0s linear 0s;
   }
 
   .wd-rail-top[data-visible="false"],
   .wd-reader-action[data-visible="false"] {
     transition:
-      opacity 120ms ease-out,
+      opacity var(--duration-short-2) var(--ease-decelerate),
       visibility 0s linear 120ms;
   }
 

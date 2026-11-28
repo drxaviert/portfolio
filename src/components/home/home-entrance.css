@@ -77,7 +77,7 @@
   --ring-edge-hold: 175ms;
   --ring-fill-delay: 80ms;
   --ring-fill-duration: var(--duration-medium-1);
-  --ring-stagger: 40ms;
+  --ring-stagger: var(--duration-stagger-1);
 
   --sky-glow-duration: var(--duration-medium-5);
   --sky-delay: var(--duration-short-2);
@@ -96,10 +96,10 @@
   --step-count: 3;
   --step-distance: 5px;
   --step-duration: var(--duration-short-6);
-  --step-stagger: 40ms;
+  --step-stagger: var(--duration-stagger-1);
   --step-marker-size: 6px;
   --step-marker-hold: var(--duration-short-1);
-  --step-marker-fade: 200ms;
+  --step-marker-fade: var(--duration-short-9);
   /* Design-tool marker: the glow's own blob hue, blue by Day, mint by Night. */
   --step-marker-color: var(--horizon-2);
 

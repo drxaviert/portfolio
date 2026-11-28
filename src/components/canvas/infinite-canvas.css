@@ -49,7 +49,7 @@
   border-radius: var(--radius-lg);
   background: var(--surface-container-low);
   color: var(--on-surface);
-  font-size: 13px;
+  font-size: var(--text-xs-plus);
   line-height: 1.5;
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -58,7 +58,7 @@
   opacity: 0;
   pointer-events: none;
   user-select: none;
-  transition: opacity 150ms var(--ease-decelerate);
+  transition: opacity var(--duration-short-3) var(--ease-decelerate);
   will-change: transform;
 }
 
@@ -93,7 +93,7 @@
   margin: 0;
   place-items: center;
   color: var(--on-surface-variant);
-  font-size: 13px;
+  font-size: var(--text-xs-plus);
   text-align: center;
   pointer-events: none;
 }
@@ -117,7 +117,7 @@
   border-radius: 999px;
   background: var(--surface-container-low);
   color: var(--on-surface-variant);
-  font-size: 12px;
+  font-size: var(--text-xs);
   box-shadow: var(--shadow-card);
 }
 
