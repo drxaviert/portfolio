@@ -1,59 +1,69 @@
 import { describe, expect, it } from "vitest";
 import {
   EXIT,
+  TILE_MS,
+  cellJitter,
   cubicBezier,
-  easeOutRow,
+  easeDrop,
+  easeFade,
   escapeDecision,
   exitDropPx,
   exitEndMs,
   exitOpacity,
-  exitStep,
-  exitTileStart,
+  exitTileDelay,
   pxToWorld,
-  rankRows,
 } from "./exit";
 import { INTRO } from "./intro";
-import {
-  FILTER_OUT_MS,
-  FILTER_OUT_STEP_MS,
-  FILTER_STAGGER_CAP,
-} from "@/components/work/work-filter";
 
-describe("exit matches the index filter-out", () => {
-  it("uses the rows' duration, stagger and cap", () => {
-    expect(EXIT.tileDurationMs).toBe(FILTER_OUT_MS);
-    expect(EXIT.stepMs).toBe(FILTER_OUT_STEP_MS);
-    expect(EXIT.stepCap).toBe(FILTER_STAGGER_CAP);
-    expect(EXIT.dropPx).toBe(10);
-  });
+/** A 6 x 5 visible grid, as a typical viewport shows. */
+const GRID = Array.from({ length: 30 }, (_, i) => ({
+  col: (i % 6) - 2,
+  row: Math.floor(i / 6) + 3,
+  yFrac: (Math.floor(i / 6) + 0.5) / 5,
+}));
 
-  it("eases on cubic-bezier(0.4, 0, 1, 1)", () => {
-    expect(easeOutRow(0)).toBe(0);
-    expect(easeOutRow(1)).toBe(1);
-    // Accelerating: well behind linear at the midpoint.
-    expect(easeOutRow(0.5)).toBeLessThan(0.4);
-    // Linear bezier is the identity.
+describe("exit curves", () => {
+  it("drops on an ease-out and fades on an ease-in", () => {
+    expect(easeDrop(0)).toBe(0);
+    expect(easeDrop(1)).toBe(1);
+    expect(easeDrop(0.5)).toBeGreaterThan(0.8);
+    expect(easeFade(0.5)).toBeLessThan(0.4);
     expect(cubicBezier(0, 0, 1, 1, 0.37)).toBeCloseTo(0.37, 4);
     // CSS `ease` at 0.5 is ~0.8024.
     expect(cubicBezier(0.25, 0.1, 0.25, 1, 0.5)).toBeCloseTo(0.8024, 3);
   });
+});
 
-  it("drops 10px down over one tile run and holds the fade for 30%", () => {
-    const start = exitTileStart(0);
-    const holdEnd = start + EXIT.tileDurationMs * EXIT.fadeHold;
-
-    expect(exitDropPx(start, 0, false)).toBe(0);
-    expect(exitDropPx(start + EXIT.tileDurationMs, 0, false)).toBe(10);
-    expect(exitOpacity(holdEnd - 1, 0, 1, false)).toBe(1);
-    expect(exitOpacity(holdEnd + 60, 0, 1, false)).toBeLessThan(1);
-    expect(exitOpacity(start + EXIT.tileDurationMs, 0, 1, false)).toBe(0);
+describe("one tile: drop, then fade", () => {
+  it("drops 10px at full opacity before the fade begins", () => {
+    expect(exitDropPx(0, 0, false)).toBe(0);
+    expect(exitDropPx(EXIT.dropMs, 0, false)).toBe(10);
+    // At the fade's start the drop has mostly landed, still fully opaque.
+    expect(exitDropPx(EXIT.fadeAtMs, 0, false)).toBeGreaterThan(9.5);
+    expect(exitOpacity(EXIT.fadeAtMs, 0, 1, false)).toBe(1);
+    expect(exitOpacity(EXIT.fadeAtMs + EXIT.fadeMs, 0, 1, false)).toBe(0);
   });
 
-  it("moves monotonically: down and out", () => {
+  it("overlaps the beats a little so it never stalls", () => {
+    expect(EXIT.fadeAtMs).toBeLessThan(EXIT.dropMs);
+    expect(EXIT.dropMs - EXIT.fadeAtMs).toBeLessThanOrEqual(60);
+  });
+
+  it("runs 400-450ms per tile", () => {
+    expect(TILE_MS).toBeGreaterThanOrEqual(400);
+    expect(TILE_MS).toBeLessThanOrEqual(450);
+  });
+
+  it("waits for its own start time", () => {
+    expect(exitDropPx(150, 160, false)).toBe(0);
+    expect(exitOpacity(150 + EXIT.fadeAtMs, 160, 1, false)).toBe(1);
+  });
+
+  it("moves monotonically: down, then out", () => {
     let drop = 0;
     let opacity = 1;
 
-    for (let t = 0; t <= exitEndMs(0, false); t += 10) {
+    for (let t = 0; t <= TILE_MS; t += 5) {
       const d = exitDropPx(t, 0, false);
       const a = exitOpacity(t, 0, 1, false);
 
@@ -65,60 +75,76 @@ describe("exit matches the index filter-out", () => {
   });
 });
 
-describe("exit stagger and length", () => {
-  it("staggers rows top-down by 24ms, capped at 10 steps", () => {
-    expect(exitTileStart(1) - exitTileStart(0)).toBe(24);
-    expect(exitStep(14)).toBe(10);
-    expect(exitTileStart(14)).toBe(exitTileStart(10));
+describe("per-tile stagger", () => {
+  const delays = GRID.map((tile) =>
+    exitTileDelay(tile.yFrac, tile.col, tile.row),
+  );
+
+  it("gives every visible tile its own start", () => {
+    expect(new Set(delays.map((d) => d.toFixed(3))).size).toBe(delays.length);
   });
 
-  it("lets the chrome lead the first row", () => {
-    expect(exitTileStart(0)).toBeGreaterThan(0);
-    expect(exitTileStart(0)).toBeLessThan(EXIT.chromeDurationMs);
+  it("is deterministic for a layout", () => {
+    expect(GRID.map((t) => exitTileDelay(t.yFrac, t.col, t.row))).toEqual(
+      delays,
+    );
+    expect(cellJitter(3, -7)).toBe(cellJitter(3, -7));
+    expect(cellJitter(3, -7)).not.toBe(cellJitter(-7, 3));
   });
 
-  it("stays short and quicker than the intro", () => {
-    // A typical viewport shows 4-6 rows: 556-604ms.
-    expect(exitEndMs(4, false)).toBe(556);
-    expect(exitEndMs(5, false)).toBe(580);
-    // Even the capped worst case is under 700ms.
-    expect(exitEndMs(99, false)).toBe(700);
-    expect(exitEndMs(99, false)).toBeLessThan(INTRO.endMs);
+  it("keeps the starts inside the spread, after the chrome begins", () => {
+    for (const d of delays) {
+      expect(d).toBeGreaterThanOrEqual(EXIT.tileDelayMs);
+      expect(d).toBeLessThanOrEqual(EXIT.tileDelayMs + EXIT.spreadMs);
+    }
+    expect(EXIT.spreadMs).toBeGreaterThanOrEqual(250);
+    expect(EXIT.spreadMs).toBeLessThanOrEqual(300);
+    // Even with centres 0.1-0.9 of the screen, the starts spread widely.
+    expect(Math.max(...delays) - Math.min(...delays)).toBeGreaterThan(150);
   });
 
-  it("ranks the visible rows by screen y, top first", () => {
-    const ranks = rankRows([
-      { key: 7, y: 420 },
-      { key: 3, y: -40 },
-      { key: 5, y: 180 },
-      { key: 7, y: 421 },
-    ]);
+  it("runs top-down on average", () => {
+    const rowMean = (row: number) => {
+      const own = GRID.flatMap((t, i) => (t.row === row ? [delays[i]] : []));
+      return own.reduce((a, b) => a + b, 0) / own.length;
+    };
 
-    expect(ranks.get(3)).toBe(0);
-    expect(ranks.get(5)).toBe(1);
-    expect(ranks.get(7)).toBe(2);
+    expect(rowMean(3)).toBeLessThan(rowMean(5));
+    expect(rowMean(5)).toBeLessThan(rowMean(7));
+  });
+
+  it("does not fire a row as one line", () => {
+    const top = GRID.flatMap((t, i) => (t.row === 3 ? [delays[i]] : []));
+    expect(Math.max(...top) - Math.min(...top)).toBeGreaterThan(40);
+  });
+
+  it("finishes within 800ms of the chrome starting, quicker than the intro", () => {
+    const worst = exitEndMs(EXIT.tileDelayMs + EXIT.spreadMs, false);
+
+    expect(exitEndMs(Math.max(...delays), false)).toBeLessThanOrEqual(worst);
+    expect(worst).toBeLessThanOrEqual(800);
+    expect(worst).toBeGreaterThanOrEqual(700);
+    expect(worst).toBeLessThan(INTRO.endMs);
   });
 
   it("converts the px drop to world units at the held camera", () => {
     expect(pxToWorld(10, 500, 500)).toBe(10);
-    // Camera further back mid-intro: the same 10px needs more world distance.
     expect(pxToWorld(10, 700, 500)).toBe(14);
-    expect(pxToWorld(10, 475, 500)).toBe(9.5);
   });
 });
 
 describe("exit interruption and reduced motion", () => {
   it("fades from a mid-intro opacity without a jump", () => {
     expect(exitOpacity(0, 0, 0.35, false)).toBe(0.35);
-    expect(exitOpacity(exitEndMs(0, false), 0, 0.35, false)).toBe(0);
+    expect(exitOpacity(TILE_MS, 0, 0.35, false)).toBe(0);
   });
 
   it("is opacity-only under reduced motion, in 160-200ms", () => {
     expect(EXIT.reducedFadeMs).toBeGreaterThanOrEqual(160);
     expect(EXIT.reducedFadeMs).toBeLessThanOrEqual(200);
-    expect(exitEndMs(6, true)).toBe(EXIT.reducedFadeMs);
+    expect(exitEndMs(370, true)).toBe(EXIT.reducedFadeMs);
     expect(exitDropPx(120, 0, true)).toBe(0);
-    expect(exitOpacity(90, 4, 1, true)).toBeCloseTo(0.5, 5);
+    expect(exitOpacity(90, 300, 1, true)).toBeCloseTo(0.5, 5);
   });
 });
 

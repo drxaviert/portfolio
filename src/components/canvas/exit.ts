@@ -1,42 +1,54 @@
 import { clamp01 } from "./intro";
 
 /**
- * The canvas exit: each tile drops and fades the way a /work index row leaves
- * when the Motion/3D filter removes it (work-list.css `wd-work-filter-out`,
- * work-filter.ts): 10px over 360ms on cubic-bezier(0.4, 0, 1, 1), opacity
- * held for the first 30% then faded on the same curve, rows staggered 24ms
- * apart, capped at 10 steps. The bottom chrome leaves first; the camera and
- * grid spread hold where they are, so an exit mid-intro just stops the intro
- * and drops from that pose.
+ * The canvas exit: every tile drops, then fades, on its own start time.
  *
- * Direction: the index rows rise; the canvas tiles drop (Dat's call,
- * pf-9cv.26 iteration 1), so the stagger runs top-down, the mirror of the
- * rows' bottom-up wave. The rows' 8px blur has no per-plane equivalent in the
- * WebGL pipeline and is left out.
+ * Two beats per tile (pf-9cv.26 iteration 2): a 10px drop at full opacity on
+ * an ease-out (it settles into a pose before it leaves), then a fade on an
+ * ease-in that starts as the drop has mostly landed, with a short overlap so
+ * the tile never stalls. The drop distance is the /work index filter-out's
+ * 10px (work-list.css `wd-work-filter-out`); the index rows rise, the tiles
+ * drop, as Dat asked.
+ *
+ * Each visible tile starts at its own delay: ordered top-down by screen
+ * position, with a seeded jitter keyed on the tile's grid cell so neighbours
+ * do not fire together. The delay is a pure function of the layout, never
+ * Math.random, so the same pose always plays the same exit.
+ *
+ * The bottom chrome leaves first. Camera, grid spread and grey hold where they
+ * are, so an exit mid-intro just stops the intro and drops from that pose.
  */
 export const EXIT = {
   /** The chrome goes first, on an accelerating curve: it is leaving. */
   chromeDurationMs: 200,
-  /** The first tile row starts once the chrome is under way. */
+  /** The earliest tile starts once the chrome is under way. */
   tileDelayMs: 100,
-  /** One tile's drop + fade (FILTER_OUT_MS). */
-  tileDurationMs: 360,
-  /** Row-to-row stagger (FILTER_OUT_STEP_MS). */
-  stepMs: 24,
-  /** Stagger cap (FILTER_STAGGER_CAP). */
-  stepCap: 10,
-  /** The drop in CSS px, the rows' 10px. */
+  /** Visible tiles' start times spread over this window. */
+  spreadMs: 270,
+  /** How much of a tile's place in the order is its screen y vs jitter. */
+  jitter: 0.45,
+  /** Beat one: the drop, 10px on an ease-out, full opacity. */
   dropPx: 10,
-  /** Opacity holds at 1 for this share of the tile's run (the 30% keyframe). */
-  fadeHold: 0.3,
+  dropMs: 260,
+  /** Beat two: the fade, on an ease-in, starting as the drop lands. */
+  fadeAtMs: 220,
+  fadeMs: 200,
   /** Reduced motion: no movement, one opacity pass for grid and chrome. */
   reducedFadeMs: 180,
   /** The route leaves even if frames stop (hidden tab, lost context). */
-  capMs: 1000,
+  capMs: 1200,
 } as const;
 
-/** cubic-bezier(0.4, 0, 1, 1), the rows' accelerating out curve. */
-export function easeOutRow(t: number): number {
+/** One tile's run: drop start to fade end. */
+export const TILE_MS = EXIT.fadeAtMs + EXIT.fadeMs;
+
+/** The drop's ease-out: quick start, soft landing. */
+export function easeDrop(t: number): number {
+  return cubicBezier(0.23, 1, 0.32, 1, clamp01(t));
+}
+
+/** The fade's ease-in: holds, then goes. */
+export function easeFade(t: number): number {
   return cubicBezier(0.4, 0, 1, 1, clamp01(t));
 }
 
@@ -83,46 +95,56 @@ export function cubicBezier(
   return ((ay * s + by) * s + cy) * s;
 }
 
-/** The stagger step for a tile row at `rank` (0 = top visible row). */
-export function exitStep(rank: number): number {
-  return Math.min(Math.max(0, Math.round(rank)), EXIT.stepCap);
+/**
+ * A stable 0-1 value for a grid cell (an integer hash, not Math.random): the
+ * same cell always gets the same jitter.
+ */
+export function cellJitter(col: number, row: number): number {
+  let h = Math.imul(col | 0, 0x27d4eb2d) ^ Math.imul(row | 0, 0x165667b1);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  h ^= h >>> 16;
+
+  return (h >>> 0) / 0x100000000;
 }
 
-/** When the tile at stagger `step` starts. */
-export function exitTileStart(step: number): number {
-  return EXIT.tileDelayMs + exitStep(step) * EXIT.stepMs;
+/**
+ * One visible tile's start delay. `yFrac` is its centre's screen y, 0 at the
+ * top and 1 at the bottom (clamped): the order runs top-down, loosened by the
+ * cell's jitter so a row never fires as one line.
+ */
+export function exitTileDelay(yFrac: number, col: number, row: number): number {
+  const order =
+    (1 - EXIT.jitter) * clamp01(yFrac) + EXIT.jitter * cellJitter(col, row);
+
+  return EXIT.tileDelayMs + EXIT.spreadMs * order;
 }
 
-/** When the whole exit has finished, given the last row's step. */
-export function exitEndMs(lastStep: number, reduced: boolean): number {
+/** When the whole exit has finished, given the latest tile start. */
+export function exitEndMs(lastDelayMs: number, reduced: boolean): number {
   if (reduced) return EXIT.reducedFadeMs;
 
-  return exitTileStart(lastStep) + EXIT.tileDurationMs;
+  return lastDelayMs + TILE_MS;
 }
 
-/** Progress 0-1 through one tile's 360ms run. */
-function tileProgress(elapsedMs: number, step: number): number {
-  return clamp01((elapsedMs - exitTileStart(step)) / EXIT.tileDurationMs);
-}
-
-/** How far the tile has dropped, in CSS px (0 -> 10). Reduced: none. */
+/** How far a tile has dropped, in CSS px (0 -> 10). Reduced: none. */
 export function exitDropPx(
   elapsedMs: number,
-  step: number,
+  delayMs: number,
   reduced: boolean,
 ): number {
   if (reduced) return 0;
 
-  return EXIT.dropPx * easeOutRow(tileProgress(elapsedMs, step));
+  return EXIT.dropPx * easeDrop((elapsedMs - delayMs) / EXIT.dropMs);
 }
 
 /**
- * One tile's opacity, from its own start value to 0. Like the rows' keyframes
- * it holds for the first 30% of the run, then fades on the same curve.
+ * A tile's opacity, from its own start value to 0: full through most of the
+ * drop, then out on the fade's ease-in.
  */
 export function exitOpacity(
   elapsedMs: number,
-  step: number,
+  delayMs: number,
   fromOpacity: number,
   reduced: boolean,
 ): number {
@@ -130,8 +152,7 @@ export function exitOpacity(
     return fromOpacity * (1 - clamp01(elapsedMs / EXIT.reducedFadeMs));
   }
 
-  const p = tileProgress(elapsedMs, step);
-  const fade = easeOutRow((p - EXIT.fadeHold) / (1 - EXIT.fadeHold));
+  const fade = easeFade((elapsedMs - delayMs - EXIT.fadeAtMs) / EXIT.fadeMs);
 
   return fromOpacity * (1 - fade);
 }
@@ -143,28 +164,6 @@ export function exitOpacity(
  */
 export function pxToWorld(px: number, cameraZ: number, restZ: number): number {
   return (px * cameraZ) / restZ;
-}
-
-/**
- * Rank the visible tile rows top-down for the stagger. `rows` are the rows'
- * screen-space centre y (px from the viewport top, any order, repeats fine);
- * the result maps each distinct row key to its step.
- */
-export function rankRows<K>(
-  rows: ReadonlyArray<{ key: K; y: number }>,
-): Map<K, number> {
-  const tops = new Map<K, number>();
-
-  for (const row of rows) {
-    const seen = tops.get(row.key);
-    if (seen === undefined || row.y < seen) tops.set(row.key, row.y);
-  }
-
-  const ordered = [...tops.entries()].sort((a, b) => a[1] - b[1]);
-  const ranks = new Map<K, number>();
-  ordered.forEach(([key], index) => ranks.set(key, exitStep(index)));
-
-  return ranks;
 }
 
 export type EscapeDecision =

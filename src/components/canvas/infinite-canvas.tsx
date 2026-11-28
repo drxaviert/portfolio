@@ -45,7 +45,7 @@ import {
   exitEndMs,
   exitOpacity,
   pxToWorld,
-  rankRows,
+  exitTileDelay,
 } from "./exit";
 import {
   TRANSITION,
@@ -510,6 +510,8 @@ type Plane = {
   /** Grey and opacity when the exit started; the exit holds / fades these. */
   exitFromGray?: number;
   exitFromOpacity?: number;
+  /** This tile's exit start, ms; off-screen copies start at once. */
+  exitDelay?: number;
 };
 
 type CanvasTransition = {
@@ -595,7 +597,7 @@ type CanvasDebug = {
   gray: number;
   introZoom: number;
   /** The running exit: clock, length, staggered rows, brightest tile. */
-  exit?: { ms: number; endMs: number; rows: number; maxOpacity: number };
+  exit?: { ms: number; endMs: number; tiles: number; maxOpacity: number };
   lens: "flat" | "globe";
   lensApplied: number;
   lensTarget: number;
@@ -1263,10 +1265,8 @@ export const InfiniteCanvas = forwardRef<
       reduced: boolean;
       /** The camera is held here; the drop's px -> world scale uses it. */
       cameraZ: number;
-      /** Stagger step per grid row (plane.row), top visible row first. */
-      steps: Map<number, number>;
-      /** Off-screen rows go with the last visible row, so all end together. */
-      lastStep: number;
+      /** Tiles on screen at the start; each has its own exitDelay. */
+      tiles: number;
       endMs: number;
       ended: boolean;
       done: Promise<void>;
@@ -2632,7 +2632,7 @@ export const InfiniteCanvas = forwardRef<
         ? {
             ms: Math.round(exit.elapsed),
             endMs: exit.endMs,
-            rows: exit.steps.size,
+            tiles: exit.tiles,
             maxOpacity: Number(
               Math.max(0, ...planes.map((plane) => plane.opacity)).toFixed(3),
             ),
@@ -3429,15 +3429,13 @@ export const InfiniteCanvas = forwardRef<
       halfY = (rows * pitchY) / 2;
       placePlanes();
 
-      // The exit drops each tile row on its own staggered clock. The drop is
-      // in screen px, so it is scaled to world units at the held camera.
+      // The exit drops each tile on its own start time. The drop is in screen
+      // px, so it is scaled to world units at the held camera.
       if (exit) {
-        const lastStep = exit.lastStep;
-
         for (const plane of planes) {
           const drop = exitDropPx(
             exit.elapsed,
-            exit.steps.get(plane.row) ?? lastStep,
+            plane.exitDelay ?? 0,
             exit.reduced,
           );
 
@@ -3590,7 +3588,7 @@ export const InfiniteCanvas = forwardRef<
         for (const plane of planes) {
           plane.opacity = exitOpacity(
             exit.elapsed,
-            exit.steps.get(plane.row) ?? exit.lastStep,
+            plane.exitDelay ?? 0,
             plane.exitFromOpacity ?? 0,
             exit.reduced,
           );
@@ -4611,32 +4609,34 @@ export const InfiniteCanvas = forwardRef<
 
       const cameraZ = camera.position.z;
       const pxPerWorld = CAMERA_Z / cameraZ;
-      const onScreen: { key: number; y: number }[] = [];
+      let tiles = 0;
+      let lastDelay = 0;
 
       for (const plane of planes) {
         plane.exitFromGray = plane.material.uniforms.uGray.value;
         plane.exitFromOpacity = plane.opacity;
+        plane.exitDelay = 0;
 
-        // Screen y of the tile's centre, px from the top. Only rows that are
-        // on screen take part in the stagger, as on the index.
+        // Screen y of the tile's centre, px from the top. Only tiles on
+        // screen get a place in the stagger; off-screen copies go at once.
         const y = height / 2 - plane.mesh.position.y * pxPerWorld;
         const reach = (plane.tileHeight * pxPerWorld) / 2;
-        if (plane.mesh.visible && y + reach > 0 && y - reach < height) {
-          onScreen.push({ key: plane.row, y });
+        if (!plane.mesh.visible || y + reach <= 0 || y - reach >= height) {
+          continue;
         }
-      }
 
-      const steps = rankRows(onScreen);
-      const lastStep = Math.max(0, ...steps.values());
+        plane.exitDelay = exitTileDelay(y / height, plane.col, plane.row);
+        lastDelay = Math.max(lastDelay, plane.exitDelay);
+        tiles += 1;
+      }
 
       exit = {
         startedAt: -1,
         elapsed: 0,
         reduced,
         cameraZ,
-        steps,
-        lastStep,
-        endMs: exitEndMs(lastStep, reduced),
+        tiles,
+        endMs: exitEndMs(lastDelay, reduced),
         ended: false,
         done,
         resolve,
