@@ -35,18 +35,29 @@ describe("exit curves", () => {
 });
 
 describe("one tile: drop, then fade", () => {
-  it("drops 10px at full opacity before the fade begins", () => {
+  it("drops 50px, fully opaque through the first half", () => {
+    expect(EXIT.dropPx).toBe(50);
     expect(exitDropPx(0, 0, false)).toBe(0);
-    expect(exitDropPx(EXIT.dropMs, 0, false)).toBe(10);
-    // At the fade's start the drop has mostly landed, still fully opaque.
-    expect(exitDropPx(EXIT.fadeAtMs, 0, false)).toBeGreaterThan(9.5);
+    expect(exitDropPx(EXIT.dropMs, 0, false)).toBe(50);
+    // Ease-out: most of the travel is done by the midpoint, still opaque.
+    expect(exitDropPx(EXIT.fadeAtMs, 0, false)).toBeGreaterThan(40);
     expect(exitOpacity(EXIT.fadeAtMs, 0, 1, false)).toBe(1);
-    expect(exitOpacity(EXIT.fadeAtMs + EXIT.fadeMs, 0, 1, false)).toBe(0);
   });
 
-  it("overlaps the beats a little so it never stalls", () => {
-    expect(EXIT.fadeAtMs).toBeLessThan(EXIT.dropMs);
-    expect(EXIT.dropMs - EXIT.fadeAtMs).toBeLessThanOrEqual(60);
+  it("starts the fade at exactly half the drop and ends both together", () => {
+    expect(EXIT.fadeAtMs).toBe(EXIT.dropMs / 2);
+    expect(EXIT.fadeMs).toBe(EXIT.dropMs / 2);
+    expect(EXIT.fadeAtMs + EXIT.fadeMs).toBe(EXIT.dropMs);
+    expect(TILE_MS).toBe(EXIT.dropMs);
+    // Just before the end both are still moving; at the end both are done.
+    expect(exitDropPx(EXIT.dropMs - 10, 0, false)).toBeLessThan(50);
+    expect(exitOpacity(EXIT.dropMs - 10, 0, 1, false)).toBeGreaterThan(0);
+    expect(exitOpacity(EXIT.dropMs, 0, 1, false)).toBe(0);
+  });
+
+  it("converts the 50px drop to world units at the held camera", () => {
+    expect(pxToWorld(EXIT.dropPx, 500, 500)).toBe(50);
+    expect(pxToWorld(EXIT.dropPx, 700, 500)).toBe(70);
   });
 
   it("runs 400-450ms per tile", () => {

@@ -3,12 +3,11 @@ import { clamp01 } from "./intro";
 /**
  * The canvas exit: every tile drops, then fades, on its own start time.
  *
- * Two beats per tile (pf-9cv.26 iteration 2): a 10px drop at full opacity on
- * an ease-out (it settles into a pose before it leaves), then a fade on an
- * ease-in that starts as the drop has mostly landed, with a short overlap so
- * the tile never stalls. The drop distance is the /work index filter-out's
- * 10px (work-list.css `wd-work-filter-out`); the index rows rise, the tiles
- * drop, as Dat asked.
+ * One drop, one fade per tile (pf-9cv.26 iteration 3): the tile drops 50px
+ * on an ease-out across its whole run; the fade starts at the drop's exact
+ * midpoint, on an ease-in, and ends on the same frame as the drop. The
+ * ease-out does most of the travel at full opacity, and the ease-in holds the
+ * tile visible a little longer, so the two read as move-then-go.
  *
  * Each visible tile starts at its own delay: ordered top-down by screen
  * position, with a seeded jitter keyed on the tile's grid cell so neighbours
@@ -27,12 +26,12 @@ export const EXIT = {
   spreadMs: 270,
   /** How much of a tile's place in the order is its screen y vs jitter. */
   jitter: 0.45,
-  /** Beat one: the drop, 10px on an ease-out, full opacity. */
-  dropPx: 10,
-  dropMs: 260,
-  /** Beat two: the fade, on an ease-in, starting as the drop lands. */
-  fadeAtMs: 220,
-  fadeMs: 200,
+  /** The drop: 50px on screen, ease-out, the tile's whole run. */
+  dropPx: 50,
+  dropMs: 420,
+  /** The fade: ease-in over the drop's second half, ending with it. */
+  fadeAtMs: 210,
+  fadeMs: 210,
   /** Reduced motion: no movement, one opacity pass for grid and chrome. */
   reducedFadeMs: 180,
   /** The route leaves even if frames stop (hidden tab, lost context). */
@@ -127,7 +126,7 @@ export function exitEndMs(lastDelayMs: number, reduced: boolean): number {
   return lastDelayMs + TILE_MS;
 }
 
-/** How far a tile has dropped, in CSS px (0 -> 10). Reduced: none. */
+/** How far a tile has dropped, in CSS px (0 -> 50). Reduced: none. */
 export function exitDropPx(
   elapsedMs: number,
   delayMs: number,
