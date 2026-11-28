@@ -758,13 +758,13 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 - `src/components/work/use-morph.ts:417` — `flyOpen`: the pose, the flight and the nav's flight
 - `src/components/work/use-morph.ts:481` — the dock flies on the drawer's own open timing
 - `src/components/work/use-morph.ts:86` — `FADE_S = 0.12`, the reduced-motion opacity path
-- `src/components/work/drawer-shell.tsx:148` — the frozen copy is marked `data-leave`
-- `src/components/work/drawer-shell.tsx:157` — the copy's 160ms fade
+- `src/components/work/drawer-shell.tsx:170` — the frozen copy is marked `data-leave`
+- `src/components/work/drawer-shell.tsx:179` — the copy's 160ms fade
 - `src/components/work/drawer-shell.css:163` — the incoming view's 240ms `wd-view-in`
-- `src/components/work/drawer-shell.tsx:194` — `requestExit`: step back on a study, close on the index
-- `src/components/work/drawer-shell.tsx:211` — the logo's close registration
-- `src/components/work/drawer-shell.tsx:28` — `ESC_BURST_MS = 350`
-- `src/components/work/drawer-shell.tsx:205` — the burst window after the index lands
+- `src/components/work/drawer-shell.tsx:216` — `requestExit`: step back on a study, close on the index
+- `src/components/work/drawer-shell.tsx:233` — the logo's close registration
+- `src/components/work/drawer-shell.tsx:44` — `ESC_BURST_MS = 350`
+- `src/components/work/drawer-shell.tsx:209` — the burst window after the index lands
 - `src/components/work/drawer-actions.tsx:53` — auto-repeat is not a fresh press
 - `src/components/work/use-morph.ts:673` — `stepBack`
 - `src/components/work/use-morph.ts:676` — uses history only when the index is the entry behind
@@ -989,8 +989,8 @@ The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro cloc
 
 - `src/components/work/canvas-reader.css:123` — `cv-chrome-in`, the 700ms rise and defocus
 - `src/components/work/canvas-reader.css:212` — reduced-motion `cv-chrome-fade`, 160ms opacity only
-- `src/components/work/canvas-reader.tsx:99` — `markIntroStarted`
-- `src/components/work/canvas-reader.tsx:141` — `data-chrome` pending/in
+- `src/components/work/canvas-reader.tsx:117` — `markIntroStarted`
+- `src/components/work/canvas-reader.tsx:159` — `data-chrome` pending/in
 - `src/components/canvas/infinite-canvas.tsx:690` — `onIntroStart` fires when the intro clock starts
 
 ### Keyboard (approved 2026-11-27)
@@ -1093,8 +1093,8 @@ Leaving the study plays an exit before the route changes. Triggers: breadcrumb H
 - `src/components/canvas/exit.ts:17` — `EXIT`: chrome 200, tile delay 100, spread 270, jitter 0.45, fade 300, reduced 180, cap 1200
 - `src/components/canvas/exit.ts:100` — `exitTileDelay`, the per-tile start time; `:141` `escapeDecision`
 - `src/components/canvas/infinite-canvas.tsx:4636` — `startExit`; `:4704` `startOpenLeave`, the open tile's fade
-- `src/components/work/canvas-reader.tsx:67` — chrome and tile-fade curves; `:182` `leave`, the hand-off and cap
-- `src/components/work/canvas-reader.tsx:292` — the Esc guard; `:321` the Navigation API hold and replay
+- `src/components/work/canvas-reader.tsx:85` — chrome and tile-fade curves; `:182` `leave`, the hand-off and cap
+- `src/components/work/canvas-reader.tsx:310` — the Esc guard; `:321` the Navigation API hold and replay
 - `src/components/work/drawer-actions.tsx:59` — `useEscToClose`: one window (bubble) listener runs the study's guard before the drawer's Esc, after any popover's document listener
 - `src/components/canvas/teardown.ts:11` — `TEARDOWN`, the deferred context loss
 
@@ -1335,7 +1335,7 @@ Approved 2026-11-27 (bd pf-9cv.20; PR #137). The Motion & Stills drag canvas blu
 - `src/components/canvas/infinite-canvas.tsx:4512` - `edgeBlurTarget` and the viewer suppression
 - `src/components/canvas/infinite-canvas.tsx:4521` - `updateEdgeBlur`, the 200ms fade and the reduced-motion snap
 - `src/components/canvas/infinite-canvas.tsx:4881` - `resize`: screen and blur target sizes, depth and radius
-- `src/components/work/canvas-reader.tsx:166` - passes `edgeBlur` / `edgeBlurSuppressed` to the canvas
+- `src/components/work/canvas-reader.tsx:184` - passes `edgeBlur` / `edgeBlurSuppressed` to the canvas
 - `src/app/(site)/work/[slug]/page.tsx:60` - `?edgeblur=off` maps to `edgeBlur={false}`
 
 ## Work index — Motion/3D filter

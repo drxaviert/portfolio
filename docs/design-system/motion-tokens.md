@@ -172,7 +172,7 @@ the shipped number, not as a proposal to tokenise.
 
 | Curve | Occurrences | Source |
 | --- | --- | --- |
-| `cubic-bezier(0.23, 1, 0.32, 1)` | the token `--ease-emphasized-decelerate`; still literal in the drawer's content swap WAAPI call and `LAYOUT_SWITCH_EASE` | `src/components/work/drawer-shell.tsx:178-179`; `src/components/work/work-index.tsx:30`; `src/components/faux-ui/faux-ui.css:14` (comment) |
+| `cubic-bezier(0.23, 1, 0.32, 1)` | the token `--ease-emphasized-decelerate`; still literal in the drawer's content swap WAAPI call and `LAYOUT_SWITCH_EASE` | `src/components/work/drawer-shell.tsx:179-180`; `src/components/work/work-index.tsx:30`; `src/components/faux-ui/faux-ui.css:14` (comment) |
 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | drawer content entrance (move and defocus) | `src/components/work/entrance.css:47-48` |
 | `ease` = `cubic-bezier(0.25, 0.1, 0.25, 1)` | the whole drawer close: panel and nav flight (`DRAWER_CLOSE_EASE`, TS literal), backdrop out, desktop shadow crossfade, content out (CSS via `--ease-default`) | `src/components/work/carousel-step.ts:36`; `src/components/work/drawer-shell.css:25-26`, `:94` |
 | `cubic-bezier(0.34, 1.3, 0.64, 1)` | icon settle in CSS transitions | `src/components/theme/theme-toggle.css:214`, `:229`, `:244`, `:259` |
@@ -208,7 +208,7 @@ The drawer is two different curves, not one (`motion.md:10` states the same):
 | Close: backdrop, shadow | `300ms` | `var(--ease-default)` | `drawer-shell.css:25`, `:94` |
 | Close: content out | `260ms` | `var(--ease-default)` | `drawer-shell.css:26` |
 | Open: backdrop in | `320ms` | `var(--ease-decelerate)` | `drawer-shell.css:24` |
-| Content swap inside an open drawer | `160ms` out, `240ms` in | `cubic-bezier(0.23, 1, 0.32, 1)` | `drawer-shell.css:17-18` (comment); `drawer-shell.tsx:178-179` |
+| Content swap inside an open drawer | `160ms` out, `240ms` in | `cubic-bezier(0.23, 1, 0.32, 1)` | `drawer-shell.css:17-18` (comment); `drawer-shell.tsx:179-180` |
 | Nav default flight (no drawer behind it) | `MORPH_OPEN_S` `0.48` s / `MORPH_CLOSE_S` `0.3` s | `cubic-bezier(0.32, 0.72, 0, 1)` | `src/components/work/morph.ts:22-24` |
 
 `cubic-bezier(0.32, 0.72, 0, 1)` is therefore not the drawer's panel curve; it is the nav's own flight
