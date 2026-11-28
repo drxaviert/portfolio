@@ -1,79 +1,124 @@
 import { describe, expect, it } from "vitest";
 import {
   EXIT,
+  cubicBezier,
+  easeOutRow,
   escapeDecision,
-  exitEnded,
-  exitGray,
+  exitDropPx,
+  exitEndMs,
   exitOpacity,
-  exitPose,
+  exitStep,
+  exitTileStart,
+  pxToWorld,
+  rankRows,
 } from "./exit";
 import { INTRO } from "./intro";
+import {
+  FILTER_OUT_MS,
+  FILTER_OUT_STEP_MS,
+  FILTER_STAGGER_CAP,
+} from "@/components/work/work-filter";
 
-const REST = { cameraZ: INTRO.cameraToZ, gap: 1 };
-
-describe("exit timeline", () => {
-  it("is quicker than the intro and lands in the 600-700ms window", () => {
-    expect(EXIT.endMs).toBeGreaterThanOrEqual(600);
-    expect(EXIT.endMs).toBeLessThanOrEqual(700);
-    expect(EXIT.endMs).toBeLessThan(INTRO.endMs);
-    expect(EXIT.cameraDelayMs + EXIT.cameraDurationMs).toBe(EXIT.endMs);
-    expect(EXIT.opacityDelayMs + EXIT.opacityDurationMs).toBe(EXIT.endMs);
-    expect(EXIT.gapDelayMs + EXIT.gapDurationMs).toBeLessThanOrEqual(
-      EXIT.endMs,
-    );
+describe("exit matches the index filter-out", () => {
+  it("uses the rows' duration, stagger and cap", () => {
+    expect(EXIT.tileDurationMs).toBe(FILTER_OUT_MS);
+    expect(EXIT.stepMs).toBe(FILTER_OUT_STEP_MS);
+    expect(EXIT.stepCap).toBe(FILTER_STAGGER_CAP);
+    expect(EXIT.dropPx).toBe(10);
   });
 
-  it("lets the chrome lead: it starts before the grid moves and ends first", () => {
-    expect(EXIT.gapDelayMs).toBeGreaterThan(0);
-    expect(EXIT.chromeDurationMs).toBeLessThan(EXIT.opacityDelayMs);
+  it("eases on cubic-bezier(0.4, 0, 1, 1)", () => {
+    expect(easeOutRow(0)).toBe(0);
+    expect(easeOutRow(1)).toBe(1);
+    // Accelerating: well behind linear at the midpoint.
+    expect(easeOutRow(0.5)).toBeLessThan(0.4);
+    // Linear bezier is the identity.
+    expect(cubicBezier(0, 0, 1, 1, 0.37)).toBeCloseTo(0.37, 4);
+    // CSS `ease` at 0.5 is ~0.8024.
+    expect(cubicBezier(0.25, 0.1, 0.25, 1, 0.5)).toBeCloseTo(0.8024, 3);
   });
 
-  it("starts exactly at the resting pose and ends at the intro's start", () => {
-    expect(exitPose(0, REST, false)).toEqual(REST);
-    expect(exitPose(EXIT.endMs, REST, false)).toEqual({
-      cameraZ: INTRO.cameraFromZ,
-      gap: 0,
-    });
-    expect(exitGray(0, 0, false)).toBe(0);
-    expect(exitGray(EXIT.endMs, 0, false)).toBe(1);
-    expect(exitOpacity(0, 1, false)).toBe(1);
-    expect(exitOpacity(EXIT.endMs, 1, false)).toBe(0);
+  it("drops 10px down over one tile run and holds the fade for 30%", () => {
+    const start = exitTileStart(0);
+    const holdEnd = start + EXIT.tileDurationMs * EXIT.fadeHold;
+
+    expect(exitDropPx(start, 0, false)).toBe(0);
+    expect(exitDropPx(start + EXIT.tileDurationMs, 0, false)).toBe(10);
+    expect(exitOpacity(holdEnd - 1, 0, 1, false)).toBe(1);
+    expect(exitOpacity(holdEnd + 60, 0, 1, false)).toBeLessThan(1);
+    expect(exitOpacity(start + EXIT.tileDurationMs, 0, 1, false)).toBe(0);
   });
 
-  it("moves monotonically, camera back and tiles out", () => {
-    let z: number = REST.cameraZ;
+  it("moves monotonically: down and out", () => {
+    let drop = 0;
     let opacity = 1;
 
-    for (let t = 0; t <= EXIT.endMs; t += 10) {
-      const pose = exitPose(t, REST, false);
-      const alpha = exitOpacity(t, 1, false);
+    for (let t = 0; t <= exitEndMs(0, false); t += 10) {
+      const d = exitDropPx(t, 0, false);
+      const a = exitOpacity(t, 0, 1, false);
 
-      expect(pose.cameraZ).toBeGreaterThanOrEqual(z);
-      expect(alpha).toBeLessThanOrEqual(opacity);
-      z = pose.cameraZ;
-      opacity = alpha;
+      expect(d).toBeGreaterThanOrEqual(drop);
+      expect(a).toBeLessThanOrEqual(opacity);
+      drop = d;
+      opacity = a;
     }
   });
+});
 
-  it("retargets from a mid-intro pose without a jump", () => {
-    const midIntro = { cameraZ: 640, gap: 0.2 };
-
-    expect(exitPose(0, midIntro, false)).toEqual(midIntro);
-    expect(exitPose(1, midIntro, false).cameraZ).toBeCloseTo(640, 3);
-    expect(exitGray(0, 0.7, false)).toBe(0.7);
-    expect(exitOpacity(0, 0.35, false)).toBe(0.35);
-    expect(exitOpacity(EXIT.endMs, 0.35, false)).toBe(0);
+describe("exit stagger and length", () => {
+  it("staggers rows top-down by 24ms, capped at 10 steps", () => {
+    expect(exitTileStart(1) - exitTileStart(0)).toBe(24);
+    expect(exitStep(14)).toBe(10);
+    expect(exitTileStart(14)).toBe(exitTileStart(10));
   });
 
-  it("holds the pose under reduced motion and only fades, in 160-200ms", () => {
+  it("lets the chrome lead the first row", () => {
+    expect(exitTileStart(0)).toBeGreaterThan(0);
+    expect(exitTileStart(0)).toBeLessThan(EXIT.chromeDurationMs);
+  });
+
+  it("stays short and quicker than the intro", () => {
+    // A typical viewport shows 4-6 rows: 556-604ms.
+    expect(exitEndMs(4, false)).toBe(556);
+    expect(exitEndMs(5, false)).toBe(580);
+    // Even the capped worst case is under 700ms.
+    expect(exitEndMs(99, false)).toBe(700);
+    expect(exitEndMs(99, false)).toBeLessThan(INTRO.endMs);
+  });
+
+  it("ranks the visible rows by screen y, top first", () => {
+    const ranks = rankRows([
+      { key: 7, y: 420 },
+      { key: 3, y: -40 },
+      { key: 5, y: 180 },
+      { key: 7, y: 421 },
+    ]);
+
+    expect(ranks.get(3)).toBe(0);
+    expect(ranks.get(5)).toBe(1);
+    expect(ranks.get(7)).toBe(2);
+  });
+
+  it("converts the px drop to world units at the held camera", () => {
+    expect(pxToWorld(10, 500, 500)).toBe(10);
+    // Camera further back mid-intro: the same 10px needs more world distance.
+    expect(pxToWorld(10, 700, 500)).toBe(14);
+    expect(pxToWorld(10, 475, 500)).toBe(9.5);
+  });
+});
+
+describe("exit interruption and reduced motion", () => {
+  it("fades from a mid-intro opacity without a jump", () => {
+    expect(exitOpacity(0, 0, 0.35, false)).toBe(0.35);
+    expect(exitOpacity(exitEndMs(0, false), 0, 0.35, false)).toBe(0);
+  });
+
+  it("is opacity-only under reduced motion, in 160-200ms", () => {
     expect(EXIT.reducedFadeMs).toBeGreaterThanOrEqual(160);
     expect(EXIT.reducedFadeMs).toBeLessThanOrEqual(200);
-    expect(exitPose(90, REST, true)).toEqual(REST);
-    expect(exitGray(90, 0, true)).toBe(0);
-    expect(exitOpacity(90, 1, true)).toBeCloseTo(0.5, 5);
-    expect(exitEnded(EXIT.reducedFadeMs, true)).toBe(true);
-    expect(exitEnded(EXIT.reducedFadeMs, false)).toBe(false);
-    expect(exitEnded(EXIT.endMs, false)).toBe(true);
+    expect(exitEndMs(6, true)).toBe(EXIT.reducedFadeMs);
+    expect(exitDropPx(120, 0, true)).toBe(0);
+    expect(exitOpacity(90, 4, 1, true)).toBeCloseTo(0.5, 5);
   });
 });
 

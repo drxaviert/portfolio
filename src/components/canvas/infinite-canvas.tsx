@@ -40,8 +40,13 @@ import {
   reducedIntroEnded,
   reducedOpacity,
 } from "./intro";
-import { exitEnded, exitGray, exitOpacity, exitPose } from "./exit";
-import type { ExitStart } from "./exit";
+import {
+  exitDropPx,
+  exitEndMs,
+  exitOpacity,
+  pxToWorld,
+  rankRows,
+} from "./exit";
 import {
   TRANSITION,
   boxInsideViewport,
@@ -137,7 +142,7 @@ export type InfiniteCanvasHandle = {
   /** The viewer landed; reveal the prepared tile and resume the grid. */
   landClose: () => void;
   /**
-   * Play the exit (reverse intro) from the current pose. Resolves when the
+   * Play the exit (tiles drop and fade) from the current pose. Resolves when the
    * grid has gone; null when the canvas cannot play it (paused behind the
    * viewer, mid-transition, or no WebGL), so the caller fades instead.
    */
@@ -502,7 +507,7 @@ type Plane = {
   isVideo: boolean;
   loaded: boolean;
   opacity: number;
-  /** Grey and opacity when the exit started; the exit lerps from these. */
+  /** Grey and opacity when the exit started; the exit holds / fades these. */
   exitFromGray?: number;
   exitFromOpacity?: number;
 };
@@ -589,6 +594,8 @@ type CanvasDebug = {
   gap: number;
   gray: number;
   introZoom: number;
+  /** The running exit: clock, length, staggered rows, brightest tile. */
+  exit?: { ms: number; endMs: number; rows: number; maxOpacity: number };
   lens: "flat" | "globe";
   lensApplied: number;
   lensTarget: number;
@@ -1254,7 +1261,13 @@ export const InfiniteCanvas = forwardRef<
       startedAt: number;
       elapsed: number;
       reduced: boolean;
-      start: ExitStart;
+      /** The camera is held here; the drop's px -> world scale uses it. */
+      cameraZ: number;
+      /** Stagger step per grid row (plane.row), top visible row first. */
+      steps: Map<number, number>;
+      /** Off-screen rows go with the last visible row, so all end together. */
+      lastStep: number;
+      endMs: number;
       ended: boolean;
       done: Promise<void>;
       resolve: () => void;
@@ -2615,6 +2628,16 @@ export const InfiniteCanvas = forwardRef<
       debug.gap = Number(pitchX ? (pitchX - baseWidth).toFixed(1) : INTRO_GAP);
       debug.gray = Number(introGrayValue.toFixed(3));
       debug.introZoom = Number(introZoomValue.toFixed(3));
+      debug.exit = exit
+        ? {
+            ms: Math.round(exit.elapsed),
+            endMs: exit.endMs,
+            rows: exit.steps.size,
+            maxOpacity: Number(
+              Math.max(0, ...planes.map((plane) => plane.opacity)).toFixed(3),
+            ),
+          }
+        : undefined;
       debug.lens = lensRef.current.mode;
       debug.lensApplied = Number(lensApplied.toFixed(3));
       debug.lensTarget = Number(lensWanted.toFixed(3));
@@ -3406,11 +3429,28 @@ export const InfiniteCanvas = forwardRef<
       halfY = (rows * pitchY) / 2;
       placePlanes();
 
+      // The exit drops each tile row on its own staggered clock. The drop is
+      // in screen px, so it is scaled to world units at the held camera.
+      if (exit) {
+        const lastStep = exit.lastStep;
+
+        for (const plane of planes) {
+          const drop = exitDropPx(
+            exit.elapsed,
+            exit.steps.get(plane.row) ?? lastStep,
+            exit.reduced,
+          );
+
+          plane.mesh.position.y -= pxToWorld(drop, exit.cameraZ, CAMERA_Z);
+        }
+      }
+
       // The colour reveal is per plane: a tile starts grey at its own opacity
       // delay and finishes 900ms later. After the intro every plane is colour.
+      // An exit holds each tile's grey where it was (colour, once settled).
       for (const plane of planes) {
         const gray = exit
-          ? exitGray(exit.elapsed, plane.exitFromGray ?? 0, exit.reduced)
+          ? (plane.exitFromGray ?? 0)
           : reduced
             ? 0
             : introElapsed < 0
@@ -3550,6 +3590,7 @@ export const InfiniteCanvas = forwardRef<
         for (const plane of planes) {
           plane.opacity = exitOpacity(
             exit.elapsed,
+            exit.steps.get(plane.row) ?? exit.lastStep,
             plane.exitFromOpacity ?? 0,
             exit.reduced,
           );
@@ -4553,8 +4594,9 @@ export const InfiniteCanvas = forwardRef<
     }
 
     /**
-     * Start the exit from whatever is on screen: the intro's current camera,
-     * spread, grey and opacity (mid-intro included), or the resting grid.
+     * Start the exit from whatever is on screen (mid-intro included): camera,
+     * spread and grey hold where they are, and each visible row drops and
+     * fades from its current opacity, staggered top-down.
      */
     function startExit(): Promise<void> | null {
       if (exit) return exit.done;
@@ -4567,16 +4609,34 @@ export const InfiniteCanvas = forwardRef<
         resolve = settle;
       });
 
+      const cameraZ = camera.position.z;
+      const pxPerWorld = CAMERA_Z / cameraZ;
+      const onScreen: { key: number; y: number }[] = [];
+
       for (const plane of planes) {
         plane.exitFromGray = plane.material.uniforms.uGray.value;
         plane.exitFromOpacity = plane.opacity;
+
+        // Screen y of the tile's centre, px from the top. Only rows that are
+        // on screen take part in the stagger, as on the index.
+        const y = height / 2 - plane.mesh.position.y * pxPerWorld;
+        const reach = (plane.tileHeight * pxPerWorld) / 2;
+        if (plane.mesh.visible && y + reach > 0 && y - reach < height) {
+          onScreen.push({ key: plane.row, y });
+        }
       }
+
+      const steps = rankRows(onScreen);
+      const lastStep = Math.max(0, ...steps.values());
 
       exit = {
         startedAt: -1,
         elapsed: 0,
         reduced,
-        start: { cameraZ: camera.position.z, gap: introGap },
+        cameraZ,
+        steps,
+        lastStep,
+        endMs: exitEndMs(lastStep, reduced),
         ended: false,
         done,
         resolve,
@@ -4601,11 +4661,8 @@ export const InfiniteCanvas = forwardRef<
       // The first frame is the pose the exit started from.
       if (exit.startedAt < 0) exit.startedAt = now;
       exit.elapsed = now - exit.startedAt;
-      const pose = exitPose(exit.elapsed, exit.start, exit.reduced);
-      introCamera = pose.cameraZ;
-      introGap = pose.gap;
 
-      if (exitEnded(exit.elapsed, exit.reduced)) {
+      if (exit.elapsed >= exit.endMs) {
         exit.ended = true;
         exit.resolve();
         return false;
