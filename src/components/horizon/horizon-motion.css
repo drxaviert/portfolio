@@ -181,6 +181,17 @@
 }
 
 /*
+ * The shader owns the picture once it has faded in over this floor, so the
+ * floor stops animating. If the canvas goes away (context lost) the flag is
+ * removed and the floor runs again.
+ */
+:root[data-horizon-shader-ready] .horizon-motion-drift,
+:root[data-horizon-shader-ready] .horizon-motion-breathe,
+:root[data-horizon-shader-ready] .horizon-motion-intensity {
+  animation-play-state: paused;
+}
+
+/*
  * Listening swell, CSS fallback.
  *
  * HorizonBackground renders a second, pre-styled blob layer: the preset's extra

@@ -1264,6 +1264,17 @@ export function HorizonShader({
       // Let the 0-opacity state paint once so the fade has a start value.
       requestAnimationFrame(() => {
         layer.dataset.ready = "true";
+        // Once the canvas has faded in over the CSS floor it is fully opaque
+        // (alpha: false), so the floor can stop animating. Pausing before the
+        // fade ends would show a frozen floor through the blend.
+        const fades = layer
+          .getAnimations()
+          .filter((animation) => animation instanceof CSSTransition)
+          .map((animation) => animation.finished.catch(() => {}));
+
+        void Promise.all(fades).then(() => {
+          if (!disposed) root.dataset.horizonShaderReady = "true";
+        });
       });
     };
 
@@ -1340,6 +1351,7 @@ export function HorizonShader({
 
     return () => {
       disposed = true;
+      delete root.dataset.horizonShaderReady;
       requestFrameRef.current = () => {};
       rebuildTextureRef.current = () => {};
       unsubscribeLiveTuning();
