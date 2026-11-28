@@ -16,7 +16,7 @@ const READER_SELECTOR =
   '.wd-expand-layer:not([data-phase="closed"]) .wd-drawer-view:not([data-leave]) #wd-reader-scroll';
 
 /**
- * Trial (pf-9cv.18): Lenis smooth scrolling, scoped to the work reader.
+ * Lenis smooth scrolling, scoped to the work reader.
  *
  * The shipped routes are fitted to the viewport, so the window itself does not
  * scroll on `/` or `/work*`; the case studies scroll inside the drawer's
