@@ -19,6 +19,30 @@ function read(name: string) {
 const shell = read("drawer-shell.css");
 const reader = read("reader.css");
 const entrance = read("entrance.css");
+const globals = readFileSync(
+  join(process.cwd(), "src", "app", "globals.css"),
+  "utf8",
+);
+
+/** The tokens the drawer CSS now names must still resolve to the old literals. */
+describe("motion tokens resolve to the shipped literals", () => {
+  it.each([
+    ["--ease-decelerate", "ease-out"],
+    ["--ease-accelerate", "ease-in"],
+    ["--ease-default", "ease"],
+    ["--ease-emphasized-decelerate", "cubic-bezier(0.23, 1, 0.32, 1)"],
+    ["--ease-expo-out", "cubic-bezier(0.19, 1, 0.22, 1)"],
+    ["--ease-exit-in", "cubic-bezier(0.4, 0, 1, 1)"],
+    ["--ease-canvas-chrome", "cubic-bezier(0.45, 0, 0.55, 1)"],
+    ["--duration-short-2", "120ms"],
+    ["--duration-medium-1", "240ms"],
+    ["--duration-medium-5", "300ms"],
+    ["--duration-medium-8", "700ms"],
+    ["--duration-long-4", "1000ms"],
+  ])("%s is %s", (name, value) => {
+    expect(globals).toContain(`${name}: ${value};`);
+  });
+});
 
 function reducedMotionBlock(css: string) {
   const at = css.indexOf("@media (prefers-reduced-motion: reduce)");
@@ -28,13 +52,17 @@ function reducedMotionBlock(css: string) {
 
 describe("drawer motion values", () => {
   it("pins the backdrop and content fades by name", () => {
-    expect(shell).toMatch(/--wd-backdrop-in: 320ms ease-out;/);
+    expect(shell).toMatch(
+      /--wd-backdrop-in: 320ms var\(--ease-decelerate\);/,
+    );
     // The close fades run on the close flight's own Stripe timing (carousel-
     // step.ts): backdrop 300ms ease, content 260ms ease (~86% of the 300ms).
-    expect(shell).toMatch(/--wd-backdrop-out: 300ms ease;/);
-    expect(shell).toMatch(/--wd-content-out: 260ms ease;/);
+    expect(shell).toMatch(
+      /--wd-backdrop-out: var\(--duration-medium-5\) var\(--ease-default\);/,
+    );
+    expect(shell).toMatch(/--wd-content-out: 260ms var\(--ease-default\);/);
     // The desktop shadow crossfade lands with the 300ms close flight.
-    expect(shell).toContain("transition: box-shadow 300ms ease;");
+    expect(shell).toContain("transition: box-shadow var(--duration-medium-5) var(--ease-default);");
 
     expect(shell).toContain(
       "animation: wd-backdrop-in var(--wd-backdrop-in) both;",
@@ -46,7 +74,7 @@ describe("drawer motion values", () => {
   });
 
   it("gives the thumb pair the same 140ms ease-in exit", () => {
-    expect(reader).toMatch(/--wd-actions-out: 140ms ease-in;/);
+    expect(reader).toMatch(/--wd-actions-out: 140ms var\(--ease-accelerate\);/);
     expect(reader).toContain("transition: opacity var(--wd-actions-out);");
   });
 
@@ -56,7 +84,7 @@ describe("drawer motion values", () => {
     // the whole close. It now joins the content cascade, blurred and on its
     // clock, and leaves on the reader chrome's phase law.
     expect(reader).toMatch(
-      /\.wd-reader-actions,\s*\.wd-ruler \{\s*--wd-actions-in: 240ms cubic-bezier\(0\.23, 1, 0\.32, 1\);\s*--wd-actions-out: 140ms ease-in;\s*--wd-actions-reduced: 120ms ease-out;/,
+      /\.wd-reader-actions,\s*\.wd-ruler \{\s*--wd-actions-in: var\(--duration-medium-1\) var\(--ease-emphasized-decelerate\);\s*--wd-actions-out: 140ms var\(--ease-accelerate\);\s*--wd-actions-reduced: var\(--duration-short-2\) var\(--ease-decelerate\);/,
     );
     // 8px of its own: the article's 10px is for paragraphs, and Dat chose a
     // strength that visibly smears the ticks at the start.
@@ -72,7 +100,7 @@ describe("drawer motion values", () => {
       /\[data-reveal="on"\]:not\(\[data-phase="closing"\]\) \.wd-ruler \{\s*opacity: 1;\s*filter: none;\s*transition:\s*opacity var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\),\s*filter var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\);\s*transition-delay: var\(--wd-ruler-enter-delay\);/,
     );
     // Out: its own 160ms ease-out, not the thumbs' 140ms ease-in.
-    expect(reader).toMatch(/--wd-ruler-out: 160ms ease-out;/);
+    expect(reader).toMatch(/--wd-ruler-out: var\(--duration-short-4\) var\(--ease-decelerate\);/);
     expect(reader).toMatch(
       /\[data-phase="closing"\] \.wd-ruler \{\s*transition:\s*opacity var\(--wd-ruler-out\),\s*filter var\(--wd-ruler-out\);/,
     );
@@ -89,7 +117,9 @@ describe("drawer motion values", () => {
   it("restates the whole transition under reduced motion", () => {
     const reduced = reducedMotionBlock(shell);
 
-    expect(shell).toMatch(/--wd-fade-reduced: 120ms ease-out;/);
+    expect(shell).toMatch(
+      /--wd-fade-reduced: var\(--duration-short-2\) var\(--ease-decelerate\);/,
+    );
     expect(reduced).toContain("transition: opacity var(--wd-fade-reduced);");
     expect(reduced).not.toContain("transition-duration");
     expect(reduced).toContain(
@@ -100,7 +130,9 @@ describe("drawer motion values", () => {
   it("keeps the reduced thumb-pair close at 120ms ease-out", () => {
     const reduced = reducedMotionBlock(reader);
 
-    expect(reader).toMatch(/--wd-actions-reduced: 120ms ease-out;/);
+    expect(reader).toMatch(
+      /--wd-actions-reduced: var\(--duration-short-2\) var\(--ease-decelerate\);/,
+    );
     expect(reduced).toContain("transition: opacity var(--wd-actions-reduced);");
     expect(reduced).not.toContain("transition-duration");
   });

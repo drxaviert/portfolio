@@ -330,7 +330,7 @@ describe("work list", () => {
     );
 
     expect(css).toMatch(
-      /\.wd-work-panel \.wd-work-thumb-img \{[^}]*transition-duration: 1000ms;[^}]*transition-timing-function: cubic-bezier\(0\.19, 1, 0\.22, 1\);/,
+      /\.wd-work-panel \.wd-work-thumb-img \{[^}]*transition-duration: var\(--duration-long-4\);[^}]*transition-timing-function: var\(--ease-expo-out\);/,
     );
     // Reduced motion swaps on the same frame.
     expect(css).toMatch(
