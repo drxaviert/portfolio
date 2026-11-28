@@ -1070,6 +1070,28 @@ Dat approved the original invariant on 2026-11-25 (bd pf-9cv.13, PR #121); the 8
 - `src/components/canvas/focus-viewer.css:174` — chrome out 150ms `--ease-decelerate`
 - `src/components/canvas/focus-viewer.css:185` — close button in 180ms after a 200ms delay; the title chip is inline in `focus-viewer.tsx`, on `growDelayMs`/`growMs`
 
+### Exit (approved 2026-11-28)
+
+Leaving the study plays an exit before the route changes. Triggers: breadcrumb Home or Work, Esc on the idle grid, and browser Back/Forward (the Navigation API holds the traverse, the exit plays, then the same entry is traversed to again; where the traverse cannot be cancelled the drawer's own close plays). Camera, gap and grey hold: the bottom chrome leaves first, then each visible tile fades in place on its own start time, ordered mostly top to bottom with per-cell jitter. With the viewer open, the viewer chrome leaves with the pill and only the open tile fades (the grid behind stays hidden). An open popover (theme row or menu) takes Esc first. A 1.2s cap moves the route on if frames stop. If the study is no longer active when the exit ends (Back landed elsewhere, or it unmounted), the held action is dropped. The GPU release is deferred past the next route's entrance so it never lands on its first frames.
+
+| Trigger | Property | Duration | Delay | Easing | From -> to |
+| --- | --- | --- | --- | --- | --- |
+| Home / Work / Esc / Back | chrome pill `opacity` | 200ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
+| Same | each tile's opacity | 300ms | `100 + 270 × (0.55 × yFrac + 0.45 × cellJitter)` | `cubic-bezier(0.4, 0, 1, 1)` | 1 -> 0 (max end 670ms) |
+| Viewer open | viewer caption, title chip, close + pill | 200ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
+| Viewer open | open tile (canvas plane or DOM slide) | 300ms | 100ms | `cubic-bezier(0.4, 0, 1, 1)` | current -> 0 |
+| Frames stop | route hand-off | cap 1200ms | — | — | — |
+| Reduced motion | grid and chrome `opacity` | 180ms | 0 | linear | 1 -> 0 |
+| Unmount | WebGL context loss | idle | 1200ms, then `requestIdleCallback` (timeout 1000ms) | — | — |
+
+- `src/components/canvas/exit.ts:17` — `EXIT`: chrome 200, tile delay 100, spread 270, jitter 0.45, fade 300, reduced 180, cap 1200
+- `src/components/canvas/exit.ts:100` — `exitTileDelay`, the per-tile start time; `:141` `escapeDecision`
+- `src/components/canvas/infinite-canvas.tsx:4636` — `startExit`; `:4704` `startOpenLeave`, the open tile's fade
+- `src/components/work/canvas-reader.tsx:67` — chrome and tile-fade curves; `:182` `leave`, the hand-off and cap
+- `src/components/work/canvas-reader.tsx:292` — the Esc guard; `:321` the Navigation API hold and replay
+- `src/components/work/drawer-actions.tsx:59` — `useEscToClose`: one window (bubble) listener runs the study's guard before the drawer's Esc, after any popover's document listener
+- `src/components/canvas/teardown.ts:11` — `TEARDOWN`, the deferred context loss
+
 ### Breathing
 
 | Value | Setting |

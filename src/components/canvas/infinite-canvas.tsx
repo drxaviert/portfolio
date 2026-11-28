@@ -597,7 +597,7 @@ type CanvasDebug = {
   gap: number;
   gray: number;
   introZoom: number;
-  /** The running exit: clock, length, staggered rows, brightest tile. */
+  /** The running exit: clock, length, tiles fading in place, brightest tile. */
   exit?: { ms: number; endMs: number; tiles: number; maxOpacity: number };
   /** Leaving with the tile open: clock, focused plane, the rest (hidden). */
   openLeave?: { ms: number; focused: number; others: number };
@@ -5515,6 +5515,9 @@ export const InfiniteCanvas = forwardRef<
       api.closeTo = () => null;
       api.cancelClose = () => {};
       api.landClose = () => {};
+      api.exit = () => null;
+      api.fadeOpen = () => null;
+      api.tileSelected = () => false;
 
       // Synchronous: what the visitor could see or hear. Nothing decodes or
       // paints after this.

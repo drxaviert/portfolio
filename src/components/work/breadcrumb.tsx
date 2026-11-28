@@ -15,7 +15,7 @@ export type BreadcrumbProps = {
   title?: string;
   /**
    * Runs the study's own exit before the drawer acts: `go` is the drawer
-   * action, called once the exit has played (the canvas's reverse intro).
+   * action, called once the exit has played (each tile fades in place).
    */
   leave?: (go: () => void) => void;
 };

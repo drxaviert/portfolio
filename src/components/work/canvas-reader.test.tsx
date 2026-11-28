@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -7,23 +8,30 @@ import {
 } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { ForwardedRef } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ForwardedRef, ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CanvasItem } from "@/components/canvas/infinite-canvas";
 import type { ImageMedia } from "@/lib/media-types";
 import type { WorkMeta } from "@/lib/work";
 import { CanvasReader } from "./canvas-reader";
-import { DrawerActionsProvider } from "./drawer-actions";
+import {
+  DrawerActionsProvider,
+  useEscToClose,
+  type DrawerActions,
+} from "./drawer-actions";
 
 const releaseOpen = vi.hoisted(() => vi.fn());
-const canvasExit = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const route = vi.hoisted(() => ({ pathname: "/work/motion-and-stills" }));
+const canvasExit = vi.hoisted(() =>
+  vi.fn<() => Promise<void> | null>(() => Promise.resolve()),
+);
 const tileSelected = vi.hoisted(() => vi.fn(() => false));
 const fadeOpen = vi.hoisted(() =>
   vi.fn<() => Promise<void> | null>(() => Promise.resolve()),
 );
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/work/motion-and-stills",
+  usePathname: () => route.pathname,
 }));
 
 vi.mock("@/components/canvas/infinite-canvas", async () => {
@@ -151,11 +159,32 @@ const viewerItem: CanvasItem = {
   media: imageMedia,
 };
 
+/** The drawer shell's Esc wiring around the reader, as in drawer-shell.tsx. */
+function Drawer({
+  close,
+  stepBack,
+  exit,
+  children,
+}: DrawerActions & { children: ReactNode }) {
+  const guardEscape = useEscToClose(exit);
+
+  return (
+    <DrawerActionsProvider
+      close={close}
+      stepBack={stepBack}
+      exit={exit}
+      guardEscape={guardEscape}
+    >
+      {children}
+    </DrawerActionsProvider>
+  );
+}
+
 function renderViewerReader() {
   render(
-    <DrawerActionsProvider close={vi.fn()} stepBack={vi.fn()} exit={vi.fn()}>
+    <Drawer close={vi.fn()} stepBack={vi.fn()} exit={vi.fn()}>
       <CanvasReader meta={meta} items={[viewerItem]} />
-    </DrawerActionsProvider>,
+    </Drawer>,
   );
 
   const reader = document.querySelector<HTMLElement>(".cv-reader");
@@ -169,13 +198,20 @@ function renderReader({ edgeBlur }: { edgeBlur?: boolean } = {}) {
   const stepBack = vi.fn();
   const exit = vi.fn();
 
-  const view = render(
-    <DrawerActionsProvider close={close} stepBack={stepBack} exit={exit}>
+  const tree = () => (
+    <Drawer close={close} stepBack={stepBack} exit={exit}>
       <CanvasReader meta={meta} items={items} edgeBlur={edgeBlur} />
-    </DrawerActionsProvider>,
+    </Drawer>
   );
+  const view = render(tree());
 
-  return { close, stepBack, exit, unmount: view.unmount };
+  return {
+    close,
+    stepBack,
+    exit,
+    unmount: view.unmount,
+    rerender: () => view.rerender(tree()),
+  };
 }
 
 function bottomBar() {
@@ -187,7 +223,9 @@ function bottomBar() {
 }
 
 beforeEach(() => {
-  canvasExit.mockClear();
+  route.pathname = "/work/motion-and-stills";
+  canvasExit.mockReset();
+  canvasExit.mockImplementation(() => Promise.resolve());
   fadeOpen.mockReset();
   fadeOpen.mockImplementation(() => Promise.resolve());
   tileSelected.mockReset();
@@ -302,21 +340,37 @@ describe("CanvasReader Esc", () => {
   it("leaves Esc to a selected tile", async () => {
     tileSelected.mockReturnValue(true);
     const { exit } = renderReader();
+    // The canvas's own grid handler takes Esc to clear the selection.
+    const clearSelection = (event: KeyboardEvent) => event.preventDefault();
+    window.addEventListener("keydown", clearSelection, true);
 
-    const passed = fireEvent.keyDown(window, { key: "Escape" });
+    try {
+      fireEvent.keyDown(window, { key: "Escape" });
+    } finally {
+      window.removeEventListener("keydown", clearSelection, true);
+    }
 
-    expect(passed).toBe(true);
     expect(canvasExit).not.toHaveBeenCalled();
     await Promise.resolve();
     expect(exit).not.toHaveBeenCalled();
   });
 
+  it("hands a passed Esc straight to the drawer, with no exit", () => {
+    tileSelected.mockReturnValue(true);
+    const { exit } = renderReader();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(canvasExit).not.toHaveBeenCalled();
+    expect(exit).toHaveBeenCalledTimes(1);
+  });
+
   function renderOpenTile() {
     const stepBack = vi.fn();
     render(
-      <DrawerActionsProvider close={vi.fn()} stepBack={stepBack} exit={vi.fn()}>
+      <Drawer close={vi.fn()} stepBack={stepBack} exit={vi.fn()}>
         <CanvasReader meta={meta} items={[viewerItem]} />
-      </DrawerActionsProvider>,
+      </Drawer>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Simulate tile open" }));
 
@@ -407,10 +461,10 @@ describe("CanvasReader Esc", () => {
     renderViewerReader();
     fireEvent.click(screen.getByRole("button", { name: "Simulate tile open" }));
 
-    const passed = fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(window, { key: "Escape" });
 
-    expect(passed).toBe(true);
     expect(canvasExit).not.toHaveBeenCalled();
+    expect(fadeOpen).not.toHaveBeenCalled();
   });
 });
 
@@ -535,5 +589,206 @@ describe("CanvasReader edge blur", () => {
       "data-edge-blur",
       "off",
     );
+  });
+});
+
+/** An exit the test finishes by hand, as the canvas's last tile fading out. */
+function heldExit() {
+  let finish = () => {};
+  canvasExit.mockImplementation(
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
+
+  return () => act(async () => finish());
+}
+
+describe("CanvasReader exit hand-off", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("leaves Esc to a popover that took it first", async () => {
+    const { exit } = renderReader();
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === "Escape") event.preventDefault();
+    };
+    document.addEventListener("keydown", dismiss);
+
+    try {
+      fireEvent.keyDown(document.body, { key: "Escape" });
+    } finally {
+      document.removeEventListener("keydown", dismiss);
+    }
+
+    expect(canvasExit).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  it("plays the exit even after the drawer re-registers its Esc listener", async () => {
+    const tree = (exit: () => void) => (
+      <Drawer close={vi.fn()} stepBack={vi.fn()} exit={exit}>
+        <CanvasReader meta={meta} items={items} />
+      </Drawer>
+    );
+    const first = vi.fn();
+    const view = render(tree(first));
+    // A new drawer exit (e.g. onIndex flipped) re-adds its window listener
+    // after the reader's effects: the order must not decide who goes first.
+    const next = vi.fn();
+    view.rerender(tree(next));
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(canvasExit).toHaveBeenCalledTimes(1);
+    expect(next).not.toHaveBeenCalled();
+    await waitFor(() => expect(next).toHaveBeenCalledTimes(1));
+    expect(first).not.toHaveBeenCalled();
+  });
+
+  it("drops the held Home close when Back lands elsewhere mid-exit", async () => {
+    const finish = heldExit();
+    const { close, rerender } = renderReader();
+
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    expect(canvasExit).toHaveBeenCalledTimes(1);
+
+    // Back went through (the exit's own hand-off is not held) and the route
+    // is now /work; the canvas is disposed, which ends its exit.
+    route.pathname = "/work";
+    rerender();
+    await finish();
+
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("drops the held action when the reader unmounts mid-exit", async () => {
+    vi.useFakeTimers();
+    const finish = heldExit();
+    const { close, unmount } = renderReader();
+
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    unmount();
+    await finish();
+    vi.advanceTimersByTime(2000);
+
+    expect(close).not.toHaveBeenCalled();
+  });
+
+  it("caps the exit at 1.2s when frames stop", () => {
+    vi.useFakeTimers();
+    heldExit();
+    const { close } = renderReader();
+
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    act(() => {
+      vi.advanceTimersByTime(1199);
+    });
+    expect(close).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CanvasReader browser Back (Navigation API)", () => {
+  function stubNavigation() {
+    const navigation = Object.assign(new EventTarget(), {
+      traverseTo: vi.fn((key: string) => {
+        void key;
+        return { finished: Promise.resolve() };
+      }),
+    });
+    vi.stubGlobal("navigation", navigation);
+
+    return navigation;
+  }
+
+  function traverse(
+    navigation: EventTarget,
+    { key = "entry-work", cancelable = true } = {},
+  ) {
+    const event = Object.assign(new Event("navigate", { cancelable }), {
+      navigationType: "traverse",
+      destination: { key, url: "http://localhost/work" },
+    });
+    navigation.dispatchEvent(event);
+
+    return event;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("holds Back, plays the exit, then replays the same traversal once", async () => {
+    const navigation = stubNavigation();
+    const finish = heldExit();
+    const { close, stepBack } = renderReader();
+
+    const held = traverse(navigation);
+    expect(held.defaultPrevented).toBe(true);
+    expect(canvasExit).toHaveBeenCalledTimes(1);
+    expect(navigation.traverseTo).not.toHaveBeenCalled();
+
+    await finish();
+    expect(navigation.traverseTo).toHaveBeenCalledWith("entry-work");
+
+    // The replayed traversal is let through, and does not restart the exit.
+    const replay = traverse(navigation);
+    expect(replay.defaultPrevented).toBe(false);
+    expect(canvasExit).toHaveBeenCalledTimes(1);
+    expect(close).not.toHaveBeenCalled();
+    expect(stepBack).not.toHaveBeenCalled();
+  });
+
+  it("lets a non-cancelable traversal through without the exit", () => {
+    const navigation = stubNavigation();
+    renderReader();
+
+    const passed = traverse(navigation, { cancelable: false });
+
+    expect(passed.defaultPrevented).toBe(false);
+    expect(canvasExit).not.toHaveBeenCalled();
+  });
+
+  it("lets Back through during an exit already running", () => {
+    const navigation = stubNavigation();
+    heldExit();
+    renderReader();
+
+    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    const passed = traverse(navigation);
+
+    expect(passed.defaultPrevented).toBe(false);
+    expect(canvasExit).toHaveBeenCalledTimes(1);
+    expect(navigation.traverseTo).not.toHaveBeenCalled();
+  });
+
+  it("forgets a pending replay when the study is shown again", async () => {
+    const navigation = stubNavigation();
+    const finish = heldExit();
+    const { rerender } = renderReader();
+
+    traverse(navigation);
+    await finish();
+    expect(navigation.traverseTo).toHaveBeenCalledTimes(1);
+
+    // The replay never fired a navigate (it went to the current entry). The
+    // study leaves and comes back: the next Back to that key plays the exit.
+    route.pathname = "/work";
+    rerender();
+    route.pathname = "/work/motion-and-stills";
+    rerender();
+    heldExit();
+
+    const again = traverse(navigation);
+    expect(again.defaultPrevented).toBe(true);
+    expect(canvasExit).toHaveBeenCalledTimes(2);
   });
 });

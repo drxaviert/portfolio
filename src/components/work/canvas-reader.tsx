@@ -136,6 +136,10 @@ export function CanvasReader({
   const viewerUpRef = useRef(false);
   /** Our own retried traversal, let through once the exit has played. */
   const retryRef = useRef<string | null>(null);
+  /** Whether the study is on screen now, read when a held exit finishes. */
+  const activeRef = useRef(active);
+  /** Drops the running exit's hand-off (the cap timer and the held action). */
+  const cancelLeaveRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     viewerUpRef.current = shownViewer !== null || viewerClosing;
@@ -149,20 +153,31 @@ export function CanvasReader({
   }
 
   useEffect(() => {
-    if (!active) return;
+    activeRef.current = active;
 
-    leavingRef.current = false;
-    delete rootRef.current?.dataset.left;
-    for (const fade of fadesRef.current) fade.cancel();
-    fadesRef.current = [];
+    if (active) {
+      leavingRef.current = false;
+      retryRef.current = null;
+      delete rootRef.current?.dataset.left;
+      for (const fade of fadesRef.current) fade.cancel();
+      fadesRef.current = [];
+    }
+
+    // The study left (another navigation won, e.g. Back during a Home exit) or
+    // unmounted: a held action must not navigate a second time from there.
+    return () => {
+      activeRef.current = false;
+      cancelLeaveRef.current?.();
+      cancelLeaveRef.current = null;
+    };
   }, [active]);
 
   /**
    * Play the exit, then run `go` (the drawer's close, step-back or the held
-   * traversal). The chrome leaves first; the canvas then plays its reverse
-   * intro. With the viewer up the canvas is paused under it, so the whole
-   * reader fades from where it is instead. The cap keeps the route moving if
-   * frames stop (a hidden tab).
+   * traversal). The chrome leaves first; the tiles then fade in place on a
+   * per-tile stagger. With the viewer up only the open tile fades. The cap
+   * keeps the route moving if frames stop (a hidden tab). If the study is no
+   * longer active when the exit ends, `go` is dropped.
    */
   const leave = useCallback(
     (go: () => void) => {
@@ -243,46 +258,49 @@ export function CanvasReader({
         if (went) return;
         went = true;
         window.clearTimeout(cap);
+        cancelLeaveRef.current = null;
+        if (!activeRef.current) return;
         // The end state, set on the DOM at once (not via React) so the
         // drawer's swap copy, taken as the route changes, carries it.
         if (root) root.dataset.left = "";
         go();
       };
       const cap = window.setTimeout(once, EXIT.capMs);
+      cancelLeaveRef.current = () => {
+        went = true;
+        window.clearTimeout(cap);
+      };
 
       void (done ?? Promise.resolve()).then(once, once);
     },
     [reduce],
   );
 
-  // Esc on the idle grid plays the exit, then runs the drawer's own Esc. It
-  // listens in the capture phase so it decides before the drawer's window
-  // listener; the viewer and the tile selection keep their own Esc.
+  // Esc on the idle grid plays the exit, then runs the drawer's own Esc. The
+  // guard runs inside the drawer's window (bubble) listener, so a popover that
+  // took Esc first (ThemeToggle's document listeners call preventDefault)
+  // still wins, and the exit always comes before the drawer acts. The viewer
+  // and the tile selection keep their own Esc.
+  const guardEscape = actions?.guardEscape;
+  const exitDrawer = actions?.exit;
+
   useEffect(() => {
-    if (!active || !actions) return;
+    if (!active || !guardEscape || !exitDrawer) return;
 
-    const exitDrawer = actions.exit;
+    const go = exitDrawer;
 
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Escape" || event.defaultPrevented || event.repeat) {
-        return;
-      }
-
+    return guardEscape(() => {
       const decision = escapeDecision({
         viewerOpen: viewerUpRef.current,
         tileSelected: canvasRef.current?.tileSelected() ?? false,
         leaving: leavingRef.current,
       });
 
-      if (decision === "pass") return;
-
-      event.preventDefault();
-      if (decision === "exit") leave(exitDrawer);
-    }
-
-    window.addEventListener("keydown", onKeyDown, true);
-    return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [actions, active, leave]);
+      if (decision === "pass") return false;
+      if (decision === "exit") leave(go);
+      return true;
+    });
+  }, [active, exitDrawer, guardEscape, leave]);
 
   // Browser Back/Forward away from the study: the traversal is held (the
   // Navigation API lets a same-document traverse be cancelled), the exit

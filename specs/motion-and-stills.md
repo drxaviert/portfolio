@@ -1,0 +1,25 @@
+# Motion & Stills (study route)
+
+Route: `/work/motion-and-stills` (`CanvasReader` -> `InfiniteCanvas`). Canvas layout, content
+and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/motion.md`
+("Drag canvas - Motion & Stills").
+
+## On the page
+- Full-bleed drag canvas; bottom pill with the breadcrumb (Home / Work / Motion & Stills) and hint.
+- Focus viewer over the canvas when a tile is open.
+
+## Actions
+- Breadcrumb Home closes the drawer; Work steps back to `/work`.
+- Esc: an open popover (theme row/menu) first, then an open viewer, then a selected tile;
+  on the idle grid it leaves like the drawer's own Esc.
+- Browser Back/Forward away from the study.
+
+## States
+- Intro: the grid plays its intro; the chrome enters once the intro clock starts.
+- Leaving (`data-leaving`): every action above plays the exit first. The chrome fades, then
+  tiles fade in place on a per-tile stagger (max 670ms); with the viewer up only the open tile
+  fades. Reduced motion: a 180ms opacity fade. The route moves on after at most 1.2s.
+- Back during a running exit lands where the browser goes; the held action is dropped.
+- Left (`data-left`): end state kept for the drawer's swap copy; cleared when the study shows again.
+- After unmount the WebGL context is released in idle time ~1.2s later, not on the next
+  route's entrance frames.
