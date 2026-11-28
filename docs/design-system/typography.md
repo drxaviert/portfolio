@@ -4,7 +4,7 @@
 
 | Family | Definition | Where | Consumers |
 | --- | --- | --- | --- |
-| Work Sans | `next/font/google`, subset `latin`, styles `normal` + `italic`, `display: "swap"`, variable `--font-work-sans` | `src/app/layout.tsx:10-15` | the whole app; `<html class={workSans.variable}>` at `:57` |
+| Work Sans | `next/font/google`, subset `latin`, styles `normal` + `italic`, `display: "swap"`, variable `--font-work-sans` | `src/app/layout.tsx:13-18` | the whole app; `<html class={workSans.variable}>` at `:67` |
 | Sans stack | `var(--font-work-sans), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"` | `src/app/globals.css:732-734` (`--font-sans` in `@theme inline`) | default via Tailwind's `font-sans`; `body` inherits |
 | Mono stack | `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` | `src/components/work/reader.css:578`, `:798` | `.wd-code`, `.wd-pre`, `.wd-brief pre` |
 

@@ -132,7 +132,7 @@ block; the block ranges are Day `379-469`, Dawn `471-548`, Dusk `550-628`, Night
 | `--frame-spot-opacity` | `1` | `1` | `1` | `0.85` | `:455` |
 
 `--frame-line` resolves to `var(--palette-white-a8)` in Night (`:692`), not a literal.
-`src/app/layout.tsx:43-46` repeats `#e5e5e5` / `#0d0d0d` as the browser `themeColor`.
+`src/app/layout.tsx:43-47` repeats `#e5e5e5` / `#0d0d0d` as the browser `themeColor`.
 
 ### Tracker ramp
 
