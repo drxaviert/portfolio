@@ -41,6 +41,7 @@ import {
   reducedOpacity,
 } from "./intro";
 import { EXIT, exitEndMs, exitOpacity, exitTileDelay } from "./exit";
+import { deferTeardown } from "./teardown";
 import {
   TRANSITION,
   boxInsideViewport,
@@ -2337,7 +2338,6 @@ export const InfiniteCanvas = forwardRef<
         pauseAllVideos();
         return false;
       }
-
       if (pausedRef.current) {
         // The canvas-owned open keeps the clicked clip live through the glide
         // so no decoder restarts on the landing frame.
@@ -5516,14 +5516,29 @@ export const InfiniteCanvas = forwardRef<
       api.cancelClose = () => {};
       api.landClose = () => {};
 
+      // Synchronous: what the visitor could see or hear. Nothing decodes or
+      // paints after this.
       pauseAllVideos();
-
-      for (const itemIndex of [...videoEntries.keys()]) {
-        disposeVideoEntry(itemIndex);
-      }
+      for (const entry of focusVideos.values()) entry.element.pause();
 
       for (const entry of preloaded.values()) cancelPreload(entry);
       preloaded.clear();
+
+      renderer.domElement.remove();
+
+      // Deferred: the GPU release. This cleanup runs in the React task that
+      // commits the next route, so forceContextLoss() (11-69ms measured) and
+      // the video unloads landed on the first frames of the /work entrance.
+      // They wait until it has played; see teardown.ts.
+      deferTeardown(() => {
+        releaseGpu();
+      });
+    };
+
+    function releaseGpu(): void {
+      for (const itemIndex of [...videoEntries.keys()]) {
+        disposeVideoEntry(itemIndex);
+      }
 
       videoHost.remove();
       disposePlanes();
@@ -5552,8 +5567,7 @@ export const InfiniteCanvas = forwardRef<
 
       renderer.dispose();
       renderer.forceContextLoss();
-      renderer.domElement.remove();
-    };
+    }
   }, [
     items,
     edgeBlur,
