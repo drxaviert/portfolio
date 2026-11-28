@@ -13,6 +13,11 @@ import "./breadcrumb.css";
 export type BreadcrumbProps = {
   /** The study's title. Omit on the /work index. */
   title?: string;
+  /**
+   * Runs the study's own exit before the drawer acts: `go` is the drawer
+   * action, called once the exit has played (the canvas's reverse intro).
+   */
+  leave?: (go: () => void) => void;
 };
 
 /**
@@ -31,18 +36,18 @@ export type BreadcrumbProps = {
  * drawer and Work runs `stepBack` (the browser-Back path that keeps the panel
  * and restores the index's scroll). A modified click follows the href.
  */
-export function Breadcrumb({ title }: BreadcrumbProps) {
+export function Breadcrumb({ title, leave }: BreadcrumbProps) {
   const actions = useDrawerActions();
   const reader = title !== undefined;
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
-  const homeAction = actions
-    ? reader
-      ? () => void actions.close()
-      : actions.exit
-    : undefined;
-  const workAction = reader ? actions?.stepBack : undefined;
+  const after = (go: (() => void) | undefined) =>
+    go && leave ? () => leave(go) : go;
+  const homeAction = after(
+    actions ? (reader ? () => void actions.close() : actions.exit) : undefined,
+  );
+  const workAction = after(reader ? actions?.stepBack : undefined);
 
   function onLinkClick(
     event: MouseEvent<HTMLAnchorElement>,

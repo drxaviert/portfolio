@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { ForwardedRef } from "react";
@@ -10,6 +16,8 @@ import { CanvasReader } from "./canvas-reader";
 import { DrawerActionsProvider } from "./drawer-actions";
 
 const releaseOpen = vi.hoisted(() => vi.fn());
+const canvasExit = vi.hoisted(() => vi.fn(() => Promise.resolve()));
+const tileSelected = vi.hoisted(() => vi.fn(() => false));
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/work/motion-and-stills",
@@ -47,6 +55,8 @@ vi.mock("@/components/canvas/infinite-canvas", async () => {
           closeTo: () => null,
           cancelClose: () => {},
           landClose: () => {},
+          exit: canvasExit,
+          tileSelected,
         }),
         [],
       );
@@ -150,14 +160,15 @@ function renderViewerReader() {
 function renderReader({ edgeBlur }: { edgeBlur?: boolean } = {}) {
   const close = vi.fn();
   const stepBack = vi.fn();
+  const exit = vi.fn();
 
-  render(
-    <DrawerActionsProvider close={close} stepBack={stepBack} exit={vi.fn()}>
+  const view = render(
+    <DrawerActionsProvider close={close} stepBack={stepBack} exit={exit}>
       <CanvasReader meta={meta} items={items} edgeBlur={edgeBlur} />
     </DrawerActionsProvider>,
   );
 
-  return { close, stepBack };
+  return { close, stepBack, exit, unmount: view.unmount };
 }
 
 function bottomBar() {
@@ -169,6 +180,9 @@ function bottomBar() {
 }
 
 beforeEach(() => {
+  canvasExit.mockClear();
+  tileSelected.mockReset();
+  tileSelected.mockReturnValue(false);
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
@@ -217,15 +231,24 @@ describe("CanvasReader breadcrumb bar", () => {
     );
   });
 
-  it("keeps the breadcrumb's drawer actions", () => {
+  it("plays the canvas exit before Work steps back", async () => {
     const { close, stepBack } = renderReader();
 
     fireEvent.click(screen.getByRole("link", { name: "Work" }));
-    expect(stepBack).toHaveBeenCalledTimes(1);
+    expect(canvasExit).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(stepBack).toHaveBeenCalledTimes(1));
     expect(close).not.toHaveBeenCalled();
+    expect(document.querySelector(".cv-reader")).toHaveAttribute(
+      "data-leaving",
+      "canvas",
+    );
+  });
+
+  it("plays the canvas exit before Home closes the drawer", async () => {
+    const { close } = renderReader();
 
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
-    expect(close).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(close).toHaveBeenCalledTimes(1));
   });
 
   it("keeps the breadcrumb's glide animation inside the chip", () => {
@@ -252,6 +275,59 @@ describe("CanvasReader breadcrumb bar", () => {
 
     expect(screen.queryByText(/Cathy Dolle/)).toBeNull();
     expect(document.querySelector(".cv-reader__credit")).toBeNull();
+  });
+});
+
+describe("CanvasReader Esc", () => {
+  it("exits from the idle grid, then runs the drawer's Esc once", async () => {
+    const { exit } = renderReader();
+
+    const first = fireEvent.keyDown(window, { key: "Escape" });
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(first).toBe(false);
+    expect(canvasExit).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(exit).toHaveBeenCalledTimes(1));
+  });
+
+  it("leaves Esc to a selected tile", async () => {
+    tileSelected.mockReturnValue(true);
+    const { exit } = renderReader();
+
+    const passed = fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(passed).toBe(true);
+    expect(canvasExit).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(exit).not.toHaveBeenCalled();
+  });
+
+  it("fades from the viewer's pose instead of running the paused canvas", async () => {
+    const stepBack = vi.fn();
+    render(
+      <DrawerActionsProvider close={vi.fn()} stepBack={stepBack} exit={vi.fn()}>
+        <CanvasReader meta={meta} items={[viewerItem]} />
+      </DrawerActionsProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Simulate tile open" }));
+    fireEvent.click(screen.getByRole("link", { name: "Work" }));
+
+    expect(canvasExit).not.toHaveBeenCalled();
+    expect(document.querySelector(".cv-reader")).toHaveAttribute(
+      "data-leaving",
+      "fade",
+    );
+    await waitFor(() => expect(stepBack).toHaveBeenCalledTimes(1));
+  });
+
+  it("leaves Esc to an open viewer", () => {
+    renderViewerReader();
+    fireEvent.click(screen.getByRole("button", { name: "Simulate tile open" }));
+
+    const passed = fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(passed).toBe(true);
+    expect(canvasExit).not.toHaveBeenCalled();
   });
 });
 

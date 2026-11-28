@@ -26,11 +26,7 @@ import {
   type MediaManifest,
 } from "@/lib/media-types";
 import type { Box } from "@/components/work/morph";
-import {
-  gridMetrics,
-  INTRO_GAP,
-  orientationRatio,
-} from "./grid";
+import { gridMetrics, INTRO_GAP, orientationRatio } from "./grid";
 import { clusterLayout } from "./clusters";
 import {
   INTRO,
@@ -44,6 +40,8 @@ import {
   reducedIntroEnded,
   reducedOpacity,
 } from "./intro";
+import { exitEnded, exitGray, exitOpacity, exitPose } from "./exit";
+import type { ExitStart } from "./exit";
 import {
   TRANSITION,
   boxInsideViewport,
@@ -138,6 +136,14 @@ export type InfiniteCanvasHandle = {
   cancelClose: () => void;
   /** The viewer landed; reveal the prepared tile and resume the grid. */
   landClose: () => void;
+  /**
+   * Play the exit (reverse intro) from the current pose. Resolves when the
+   * grid has gone; null when the canvas cannot play it (paused behind the
+   * viewer, mid-transition, or no WebGL), so the caller fades instead.
+   */
+  exit: () => Promise<void> | null;
+  /** A keyboard-selected tile is lifted (Esc clears it, not the route). */
+  tileSelected: () => boolean;
 };
 
 export type LensSettings = {
@@ -496,6 +502,9 @@ type Plane = {
   isVideo: boolean;
   loaded: boolean;
   opacity: number;
+  /** Grey and opacity when the exit started; the exit lerps from these. */
+  exitFromGray?: number;
+  exitFromOpacity?: number;
 };
 
 type CanvasTransition = {
@@ -787,6 +796,7 @@ export const InfiniteCanvas = forwardRef<
   const [webglFailed, setWebglFailed] = useState(false);
   const [introReady, setIntroReady] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const lensRef = useRef(lens);
   const breathRef = useRef(breath);
   const hoverRef = useRef(hover);
@@ -800,6 +810,8 @@ export const InfiniteCanvas = forwardRef<
     closeTo: () => null,
     cancelClose: () => {},
     landClose: () => {},
+    exit: () => null,
+    tileSelected: () => false,
   });
   const wakeRef = useRef<() => void>(() => {});
   const pickRef = useRef<(x: number, y: number) => void>(() => {});
@@ -868,7 +880,7 @@ export const InfiniteCanvas = forwardRef<
 
   const pan = usePan({
     reduceMotion,
-    disabled: paused || !introReady || transitioning,
+    disabled: paused || !introReady || transitioning || leaving,
     onTap: (x, y) => {
       if (!pausedRef.current) pickRef.current(x, y);
     },
@@ -1236,6 +1248,17 @@ export const InfiniteCanvas = forwardRef<
     let introVideos = false;
     let introAnnounced = false;
     let introStartAnnounced = false;
+    /** The leave animation, once started; the canvas never comes back from it. */
+    let exit: {
+      /** Wall clock, not summed frame time: a slow frame must not stretch it. */
+      startedAt: number;
+      elapsed: number;
+      reduced: boolean;
+      start: ExitStart;
+      ended: boolean;
+      done: Promise<void>;
+      resolve: () => void;
+    } | null = null;
     /** The barrel strength currently drawn; picking uses this same value. */
     let lensBase = 0;
     let lensApplied = 0;
@@ -2961,8 +2984,7 @@ export const InfiniteCanvas = forwardRef<
         return image;
       });
 
-      const ready
- = Promise.all(
+      const ready = Promise.all(
         images.map((image) =>
           image.decode().then(
             () => true,
@@ -2977,7 +2999,7 @@ export const InfiniteCanvas = forwardRef<
     }
 
     function openPlane(plane: Plane): void {
-      if (!introEndedFlag || pausedRef.current) return;
+      if (!introEndedFlag || pausedRef.current || exit) return;
       if (!canOpen(transition.phase)) return;
 
       const media = items[plane.itemIndex]?.media;
@@ -3252,6 +3274,11 @@ export const InfiniteCanvas = forwardRef<
     }
 
     function updateCamera(dt: number): boolean {
+      if (exit) {
+        camera.position.z = introCamera;
+        return !exit.ended;
+      }
+
       if (!introEndedFlag) {
         camera.position.z = introCamera;
         return true;
@@ -3382,11 +3409,13 @@ export const InfiniteCanvas = forwardRef<
       // The colour reveal is per plane: a tile starts grey at its own opacity
       // delay and finishes 900ms later. After the intro every plane is colour.
       for (const plane of planes) {
-        const gray = reduced
-          ? 0
-          : introElapsed < 0
-            ? 1
-            : introGray(introElapsed, plane.opacityDelay);
+        const gray = exit
+          ? exitGray(exit.elapsed, plane.exitFromGray ?? 0, exit.reduced)
+          : reduced
+            ? 0
+            : introElapsed < 0
+              ? 1
+              : introGray(introElapsed, plane.opacityDelay);
 
         plane.material.uniforms.uGray.value = gray;
       }
@@ -3516,6 +3545,19 @@ export const InfiniteCanvas = forwardRef<
 
       const opacityEase = 1 - Math.pow(0.72, dt);
       const introRunning = introElapsed >= 0 && !introEndedFlag;
+
+      if (exit) {
+        for (const plane of planes) {
+          plane.opacity = exitOpacity(
+            exit.elapsed,
+            plane.exitFromOpacity ?? 0,
+            exit.reduced,
+          );
+          plane.material.uniforms.uOpacity.value = plane.opacity;
+        }
+
+        return !exit.ended;
+      }
 
       for (const plane of planes) {
         const alpha =
@@ -3804,12 +3846,14 @@ export const InfiniteCanvas = forwardRef<
      */
     function updateHover(now: number, moving: boolean): boolean {
       const keyboard =
+        !exit &&
         keyboardFocused &&
         focusedPlane !== null &&
         introEndedFlag &&
         transition.phase === "idle" &&
         !pausedRef.current;
       const allowed =
+        !exit &&
         !keyboard &&
         !keyGlide &&
         introEndedFlag &&
@@ -4508,7 +4552,72 @@ export const InfiniteCanvas = forwardRef<
       wake();
     }
 
+    /**
+     * Start the exit from whatever is on screen: the intro's current camera,
+     * spread, grey and opacity (mid-intro included), or the resting grid.
+     */
+    function startExit(): Promise<void> | null {
+      if (exit) return exit.done;
+      if (disposed || pausedRef.current || transition.phase !== "idle") {
+        return null;
+      }
+
+      let resolve: () => void = () => undefined;
+      const done = new Promise<void>((settle) => {
+        resolve = settle;
+      });
+
+      for (const plane of planes) {
+        plane.exitFromGray = plane.material.uniforms.uGray.value;
+        plane.exitFromOpacity = plane.opacity;
+      }
+
+      exit = {
+        startedAt: -1,
+        elapsed: 0,
+        reduced,
+        start: { cameraZ: camera.position.z, gap: introGap },
+        ended: false,
+        done,
+        resolve,
+      };
+      introCamera = camera.position.z;
+      // The lifted tile settles on its own tween; only the label and cursor
+      // go at once, since nothing under the pointer can be opened now.
+      clearKeyboardFocus();
+      hoverPoint = null;
+      hoverDirty = true;
+      setHoverLabel(false);
+      setHoverCursor(false);
+      setLeaving(true);
+      wake();
+
+      return done;
+    }
+
+    function updateExit(now: number): boolean {
+      if (!exit || exit.ended) return false;
+
+      // The first frame is the pose the exit started from.
+      if (exit.startedAt < 0) exit.startedAt = now;
+      exit.elapsed = now - exit.startedAt;
+      const pose = exitPose(exit.elapsed, exit.start, exit.reduced);
+      introCamera = pose.cameraZ;
+      introGap = pose.gap;
+
+      if (exitEnded(exit.elapsed, exit.reduced)) {
+        exit.ended = true;
+        exit.resolve();
+        return false;
+      }
+
+      return true;
+    }
+
     function updateIntro(now: number, dtMs: number): boolean {
+      // The exit owns camera and spread; the intro clock stops where it is.
+      if (exit) return false;
+
       if (introElapsed < 0) {
         // Wait for the posters (or a failed one) before starting the clock.
         if (textureLoadMs !== null || now - textureStartedAt > 2500) {
@@ -4622,6 +4731,7 @@ export const InfiniteCanvas = forwardRef<
       last = now;
 
       const introActive = updateIntro(now, dtMs);
+      const exitActive = updateExit(now);
       const edgeUpdated = updateEdgeBlur(dtMs);
       const transitionRunning = updateTransition(now);
       const gliding = updateKeyGlide(now);
@@ -4631,7 +4741,10 @@ export const InfiniteCanvas = forwardRef<
       const videosActive = syncVideos(now);
       const lensActive = updateLens(dt, now);
       const breathMoving =
-        gliding || panIsDragging() || panSpeed() > BREATH.settleSpeed;
+        exit !== null ||
+        gliding ||
+        panIsDragging() ||
+        panSpeed() > BREATH.settleSpeed;
       const hovering = updateHover(now, breathMoving);
       const breathing = updateBreathing(now, breathMoving, dtMs);
 
@@ -4651,6 +4764,7 @@ export const InfiniteCanvas = forwardRef<
         videosActive ||
         lensActive ||
         introActive ||
+        exitActive ||
         transitionRunning ||
         transitionActive ||
         hovering ||
@@ -5219,11 +5333,16 @@ export const InfiniteCanvas = forwardRef<
     api.closeTo = closeTo;
     api.cancelClose = cancelClose;
     api.landClose = landClose;
+    api.exit = startExit;
+    api.tileSelected = () => keyboardFocused && focusedPlane !== null;
 
     resize();
 
     return () => {
       disposed = true;
+      // A hidden route tears this scene down; the next one replays the intro.
+      exit?.resolve();
+      setLeaving(false);
       cancelFocusUpgrade();
 
       if (raf !== 0) cancelAnimationFrame(raf);

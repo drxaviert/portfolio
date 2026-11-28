@@ -58,8 +58,7 @@
   transition: none;
 }
 
-.cv-reader[data-closing]:not([data-canvas-viewing])
-  .cv-reader__stage::after {
+.cv-reader[data-closing]:not([data-canvas-viewing]) .cv-reader__stage::after {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -230,4 +229,25 @@
       opacity: 0;
     }
   }
+}
+
+/*
+ * Leaving (pf-9cv.26). The exit itself is scripted from the current pose (the
+ * pill can be mid-entrance); these are the end states it settles on, so the
+ * drawer's swap copy, which clones attributes but not animations, keeps them.
+ * Nothing in a leaving reader takes a click. Kept last: it must beat the
+ * reduced-motion entrance rule above.
+ */
+.cv-reader[data-leaving] .cv-reader__bottom-bar {
+  opacity: 0;
+  animation: none;
+  pointer-events: none;
+}
+
+.cv-reader[data-leaving] .cv-reader__stage {
+  pointer-events: none;
+}
+
+.cv-reader[data-leaving="fade"] {
+  opacity: 0;
 }
