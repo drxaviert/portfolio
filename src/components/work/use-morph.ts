@@ -73,6 +73,8 @@ type NavigationApi = {
 type NavigationEvent = {
   navigationType: string;
   canIntercept: boolean;
+  /** A study held this traversal to play its own exit; it retries it after. */
+  defaultPrevented: boolean;
   destination: { url: string };
   intercept: (options: { handler: () => Promise<void> }) => void;
 };
@@ -876,6 +878,8 @@ export function useDrawerMorph(
     if (!navigation) return;
 
     function onNavigate(event: NavigationEvent) {
+      if (event.defaultPrevented) return;
+
       const destination = new URL(event.destination.url);
       const m = machine.current;
 

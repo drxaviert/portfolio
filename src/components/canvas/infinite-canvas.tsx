@@ -26,11 +26,7 @@ import {
   type MediaManifest,
 } from "@/lib/media-types";
 import type { Box } from "@/components/work/morph";
-import {
-  gridMetrics,
-  INTRO_GAP,
-  orientationRatio,
-} from "./grid";
+import { gridMetrics, INTRO_GAP, orientationRatio } from "./grid";
 import { clusterLayout } from "./clusters";
 import {
   INTRO,
@@ -44,6 +40,8 @@ import {
   reducedIntroEnded,
   reducedOpacity,
 } from "./intro";
+import { EXIT, exitEndMs, exitOpacity, exitTileDelay } from "./exit";
+import { deferTeardown } from "./teardown";
 import {
   TRANSITION,
   boxInsideViewport,
@@ -138,6 +136,20 @@ export type InfiniteCanvasHandle = {
   cancelClose: () => void;
   /** The viewer landed; reveal the prepared tile and resume the grid. */
   landClose: () => void;
+  /**
+   * Play the exit (tiles fade out in place) from the current pose. Resolves when the
+   * grid has gone; null when the canvas cannot play it (paused behind the
+   * viewer, mid-transition, or no WebGL), so the caller fades instead.
+   */
+  exit: () => Promise<void> | null;
+  /**
+   * Leaving with the tile open: fade the canvas-owned focused plane in place.
+   * Null when the open media is a DOM slide (after an Arrow step) or no tile
+   * is open on the canvas, so the caller fades the DOM media instead.
+   */
+  fadeOpen: () => Promise<void> | null;
+  /** A keyboard-selected tile is lifted (Esc clears it, not the route). */
+  tileSelected: () => boolean;
 };
 
 export type LensSettings = {
@@ -496,6 +508,11 @@ type Plane = {
   isVideo: boolean;
   loaded: boolean;
   opacity: number;
+  /** Grey and opacity when the exit started; the exit holds / fades these. */
+  exitFromGray?: number;
+  exitFromOpacity?: number;
+  /** This tile's exit start, ms; off-screen copies start at once. */
+  exitDelay?: number;
 };
 
 type CanvasTransition = {
@@ -580,6 +597,10 @@ type CanvasDebug = {
   gap: number;
   gray: number;
   introZoom: number;
+  /** The running exit: clock, length, tiles fading in place, brightest tile. */
+  exit?: { ms: number; endMs: number; tiles: number; maxOpacity: number };
+  /** Leaving with the tile open: clock, focused plane, the rest (hidden). */
+  openLeave?: { ms: number; focused: number; others: number };
   lens: "flat" | "globe";
   lensApplied: number;
   lensTarget: number;
@@ -787,6 +808,7 @@ export const InfiniteCanvas = forwardRef<
   const [webglFailed, setWebglFailed] = useState(false);
   const [introReady, setIntroReady] = useState(false);
   const [transitioning, setTransitioning] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const lensRef = useRef(lens);
   const breathRef = useRef(breath);
   const hoverRef = useRef(hover);
@@ -800,6 +822,9 @@ export const InfiniteCanvas = forwardRef<
     closeTo: () => null,
     cancelClose: () => {},
     landClose: () => {},
+    exit: () => null,
+    fadeOpen: () => null,
+    tileSelected: () => false,
   });
   const wakeRef = useRef<() => void>(() => {});
   const pickRef = useRef<(x: number, y: number) => void>(() => {});
@@ -868,7 +893,7 @@ export const InfiniteCanvas = forwardRef<
 
   const pan = usePan({
     reduceMotion,
-    disabled: paused || !introReady || transitioning,
+    disabled: paused || !introReady || transitioning || leaving,
     onTap: (x, y) => {
       if (!pausedRef.current) pickRef.current(x, y);
     },
@@ -1236,6 +1261,27 @@ export const InfiniteCanvas = forwardRef<
     let introVideos = false;
     let introAnnounced = false;
     let introStartAnnounced = false;
+    /** The leave animation, once started; the canvas never comes back from it. */
+    let exit: {
+      /** Wall clock from the trigger: slow frames must not stretch the exit. */
+      startedAt: number;
+      elapsed: number;
+      reduced: boolean;
+      /** Tiles on screen at the start; each has its own exitDelay. */
+      tiles: number;
+      endMs: number;
+      ended: boolean;
+      done: Promise<void>;
+      resolve: () => void;
+    } | null = null;
+    /** Leaving with the canvas-owned tile open: that one plane fades. */
+    let openLeave: {
+      startedAt: number;
+      reduced: boolean;
+      ended: boolean;
+      done: Promise<void>;
+      resolve: () => void;
+    } | null = null;
     /** The barrel strength currently drawn; picking uses this same value. */
     let lensBase = 0;
     let lensApplied = 0;
@@ -2292,7 +2338,6 @@ export const InfiniteCanvas = forwardRef<
         pauseAllVideos();
         return false;
       }
-
       if (pausedRef.current) {
         // The canvas-owned open keeps the clicked clip live through the glide
         // so no decoder restarts on the landing frame.
@@ -2592,6 +2637,30 @@ export const InfiniteCanvas = forwardRef<
       debug.gap = Number(pitchX ? (pitchX - baseWidth).toFixed(1) : INTRO_GAP);
       debug.gray = Number(introGrayValue.toFixed(3));
       debug.introZoom = Number(introZoomValue.toFixed(3));
+      debug.exit = exit
+        ? {
+            ms: Math.round(exit.elapsed),
+            endMs: exit.endMs,
+            tiles: exit.tiles,
+            maxOpacity: Number(
+              Math.max(0, ...planes.map((plane) => plane.opacity)).toFixed(3),
+            ),
+          }
+        : undefined;
+      debug.openLeave = openLeave
+        ? {
+            ms: Math.round(performance.now() - openLeave.startedAt),
+            focused: Number((transition.plane?.opacity ?? -1).toFixed(3)),
+            others: Number(
+              Math.max(
+                0,
+                ...planes
+                  .filter((plane) => plane !== transition.plane)
+                  .map((plane) => plane.opacity),
+              ).toFixed(3),
+            ),
+          }
+        : undefined;
       debug.lens = lensRef.current.mode;
       debug.lensApplied = Number(lensApplied.toFixed(3));
       debug.lensTarget = Number(lensWanted.toFixed(3));
@@ -2961,8 +3030,7 @@ export const InfiniteCanvas = forwardRef<
         return image;
       });
 
-      const ready
- = Promise.all(
+      const ready = Promise.all(
         images.map((image) =>
           image.decode().then(
             () => true,
@@ -2977,7 +3045,7 @@ export const InfiniteCanvas = forwardRef<
     }
 
     function openPlane(plane: Plane): void {
-      if (!introEndedFlag || pausedRef.current) return;
+      if (!introEndedFlag || pausedRef.current || exit) return;
       if (!canOpen(transition.phase)) return;
 
       const media = items[plane.itemIndex]?.media;
@@ -3252,6 +3320,11 @@ export const InfiniteCanvas = forwardRef<
     }
 
     function updateCamera(dt: number): boolean {
+      if (exit) {
+        camera.position.z = introCamera;
+        return !exit.ended;
+      }
+
       if (!introEndedFlag) {
         camera.position.z = introCamera;
         return true;
@@ -3381,12 +3454,15 @@ export const InfiniteCanvas = forwardRef<
 
       // The colour reveal is per plane: a tile starts grey at its own opacity
       // delay and finishes 900ms later. After the intro every plane is colour.
+      // An exit holds each tile's grey where it was (colour, once settled).
       for (const plane of planes) {
-        const gray = reduced
-          ? 0
-          : introElapsed < 0
-            ? 1
-            : introGray(introElapsed, plane.opacityDelay);
+        const gray = exit
+          ? (plane.exitFromGray ?? 0)
+          : reduced
+            ? 0
+            : introElapsed < 0
+              ? 1
+              : introGray(introElapsed, plane.opacityDelay);
 
         plane.material.uniforms.uGray.value = gray;
       }
@@ -3438,13 +3514,38 @@ export const InfiniteCanvas = forwardRef<
       }
 
       if (transition.phase === "open") {
+        let leaving = false;
+
         if (transition.plane) {
           const hand =
             transition.handoffAt >= 0
               ? 1 - handoffProgress(now - transition.handoffAt)
               : 1;
-          transition.plane.opacity = hand;
-          transition.plane.material.uniforms.uOpacity.value = hand;
+          // Leaving with the tile open: it fades in place on the grid's
+          // per-tile treatment, as the one tile on screen (no stagger).
+          let leave = 1;
+
+          if (openLeave) {
+            const elapsed = Math.max(0, now - openLeave.startedAt);
+            leave = exitOpacity(
+              elapsed,
+              EXIT.tileDelayMs,
+              1,
+              openLeave.reduced,
+            );
+
+            if (!openLeave.ended) {
+              if (elapsed >= exitEndMs(EXIT.tileDelayMs, openLeave.reduced)) {
+                openLeave.ended = true;
+                openLeave.resolve();
+              } else {
+                leaving = true;
+              }
+            }
+          }
+
+          transition.plane.opacity = hand * leave;
+          transition.plane.material.uniforms.uOpacity.value = hand * leave;
         }
 
         // A fast viewer handoff can arrive before the 900ms grid fade ends.
@@ -3467,7 +3568,10 @@ export const InfiniteCanvas = forwardRef<
         }
 
         return (
-          transition.waitingForViewer || transition.handoffAt >= 0 || fading
+          transition.waitingForViewer ||
+          transition.handoffAt >= 0 ||
+          fading ||
+          leaving
         );
       }
 
@@ -3516,6 +3620,20 @@ export const InfiniteCanvas = forwardRef<
 
       const opacityEase = 1 - Math.pow(0.72, dt);
       const introRunning = introElapsed >= 0 && !introEndedFlag;
+
+      if (exit) {
+        for (const plane of planes) {
+          plane.opacity = exitOpacity(
+            exit.elapsed,
+            plane.exitDelay ?? 0,
+            plane.exitFromOpacity ?? 0,
+            exit.reduced,
+          );
+          plane.material.uniforms.uOpacity.value = plane.opacity;
+        }
+
+        return !exit.ended;
+      }
 
       for (const plane of planes) {
         const alpha =
@@ -3804,12 +3922,14 @@ export const InfiniteCanvas = forwardRef<
      */
     function updateHover(now: number, moving: boolean): boolean {
       const keyboard =
+        !exit &&
         keyboardFocused &&
         focusedPlane !== null &&
         introEndedFlag &&
         transition.phase === "idle" &&
         !pausedRef.current;
       const allowed =
+        !exit &&
         !keyboard &&
         !keyGlide &&
         introEndedFlag &&
@@ -4508,7 +4628,128 @@ export const InfiniteCanvas = forwardRef<
       wake();
     }
 
+    /**
+     * Start the exit from whatever is on screen (mid-intro included): camera,
+     * spread and grey hold where they are, and each visible tile fades in
+     * place from its current opacity, on its own staggered start.
+     */
+    function startExit(): Promise<void> | null {
+      if (exit) return exit.done;
+      if (disposed || pausedRef.current || transition.phase !== "idle") {
+        return null;
+      }
+
+      let resolve: () => void = () => undefined;
+      const done = new Promise<void>((settle) => {
+        resolve = settle;
+      });
+
+      // The fov makes one world unit one px at CAMERA_Z.
+      const pxPerWorld = CAMERA_Z / camera.position.z;
+      let tiles = 0;
+      let lastDelay = 0;
+
+      for (const plane of planes) {
+        plane.exitFromGray = plane.material.uniforms.uGray.value;
+        plane.exitFromOpacity = plane.opacity;
+        plane.exitDelay = 0;
+
+        // Screen y of the tile's centre, px from the top. Only tiles on
+        // screen get a place in the stagger; off-screen copies go at once.
+        const y = height / 2 - plane.mesh.position.y * pxPerWorld;
+        const reach = (plane.tileHeight * pxPerWorld) / 2;
+        if (!plane.mesh.visible || y + reach <= 0 || y - reach >= height) {
+          continue;
+        }
+
+        plane.exitDelay = exitTileDelay(y / height, plane.col, plane.row);
+        lastDelay = Math.max(lastDelay, plane.exitDelay);
+        tiles += 1;
+      }
+
+      exit = {
+        startedAt: performance.now(),
+        elapsed: 0,
+        reduced,
+        tiles,
+        endMs: exitEndMs(lastDelay, reduced),
+        ended: false,
+        done,
+        resolve,
+      };
+      introCamera = camera.position.z;
+      // The lifted tile settles on its own tween; only the label and cursor
+      // go at once, since nothing under the pointer can be opened now.
+      clearKeyboardFocus();
+      hoverPoint = null;
+      hoverDirty = true;
+      setHoverLabel(false);
+      setHoverCursor(false);
+      setLeaving(true);
+      wake();
+
+      return done;
+    }
+
+    function openLeaveRunning(): boolean {
+      return openLeave !== null && !openLeave.ended;
+    }
+
+    /**
+     * Leaving with the tile open full screen on the canvas: the focused plane
+     * fades in place, as the grid's tiles do, while the grid behind it stays
+     * hidden. Null when the canvas is not showing the open media (a DOM slide
+     * after an Arrow step, or no open), so the caller fades the DOM instead.
+     */
+    function startOpenLeave(): Promise<void> | null {
+      if (openLeave) return openLeave.done;
+      if (
+        disposed ||
+        transition.phase !== "open" ||
+        transition.viewerOwned ||
+        !transition.plane
+      ) {
+        return null;
+      }
+
+      let resolve: () => void = () => undefined;
+      const done = new Promise<void>((settle) => {
+        resolve = settle;
+      });
+
+      openLeave = {
+        startedAt: performance.now(),
+        reduced,
+        ended: false,
+        done,
+        resolve,
+      };
+      wake();
+
+      return done;
+    }
+
+    function updateExit(now: number): boolean {
+      if (!exit || exit.ended) return false;
+
+      // The clock runs from the trigger, not the first frame, so a late first
+      // frame cannot push the route out. Tiles hold for their 100ms+ delay,
+      // so a first frame inside that window shows no jump.
+      exit.elapsed = Math.max(0, now - exit.startedAt);
+
+      if (exit.elapsed >= exit.endMs) {
+        exit.ended = true;
+        exit.resolve();
+        return false;
+      }
+
+      return true;
+    }
+
     function updateIntro(now: number, dtMs: number): boolean {
+      // The exit owns camera and spread; the intro clock stops where it is.
+      if (exit) return false;
+
       if (introElapsed < 0) {
         // Wait for the posters (or a failed one) before starting the clock.
         if (textureLoadMs !== null || now - textureStartedAt > 2500) {
@@ -4605,7 +4846,8 @@ export const InfiniteCanvas = forwardRef<
         transition.phase === "opening" ||
         (transition.phase === "closing" && !transition.viewerOwned) ||
         (transition.phase === "open" &&
-          (transition.waitingForViewer || transition.handoffAt >= 0));
+          (transition.waitingForViewer || transition.handoffAt >= 0)) ||
+        openLeaveRunning();
 
       if (
         pausedRef.current &&
@@ -4622,6 +4864,7 @@ export const InfiniteCanvas = forwardRef<
       last = now;
 
       const introActive = updateIntro(now, dtMs);
+      const exitActive = updateExit(now);
       const edgeUpdated = updateEdgeBlur(dtMs);
       const transitionRunning = updateTransition(now);
       const gliding = updateKeyGlide(now);
@@ -4631,7 +4874,10 @@ export const InfiniteCanvas = forwardRef<
       const videosActive = syncVideos(now);
       const lensActive = updateLens(dt, now);
       const breathMoving =
-        gliding || panIsDragging() || panSpeed() > BREATH.settleSpeed;
+        exit !== null ||
+        gliding ||
+        panIsDragging() ||
+        panSpeed() > BREATH.settleSpeed;
       const hovering = updateHover(now, breathMoving);
       const breathing = updateBreathing(now, breathMoving, dtMs);
 
@@ -4651,6 +4897,7 @@ export const InfiniteCanvas = forwardRef<
         videosActive ||
         lensActive ||
         introActive ||
+        exitActive ||
         transitionRunning ||
         transitionActive ||
         hovering ||
@@ -4676,7 +4923,8 @@ export const InfiniteCanvas = forwardRef<
         transition.phase === "opening" ||
         (transition.phase === "closing" && !transition.viewerOwned) ||
         (transition.phase === "open" &&
-          (transition.waitingForViewer || transition.handoffAt >= 0));
+          (transition.waitingForViewer || transition.handoffAt >= 0)) ||
+        openLeaveRunning();
 
       const viewerWaitSettled =
         pausedRef.current &&
@@ -5219,11 +5467,18 @@ export const InfiniteCanvas = forwardRef<
     api.closeTo = closeTo;
     api.cancelClose = cancelClose;
     api.landClose = landClose;
+    api.exit = startExit;
+    api.fadeOpen = startOpenLeave;
+    api.tileSelected = () => keyboardFocused && focusedPlane !== null;
 
     resize();
 
     return () => {
       disposed = true;
+      // A hidden route tears this scene down; the next one replays the intro.
+      exit?.resolve();
+      openLeave?.resolve();
+      setLeaving(false);
       cancelFocusUpgrade();
 
       if (raf !== 0) cancelAnimationFrame(raf);
@@ -5260,15 +5515,33 @@ export const InfiniteCanvas = forwardRef<
       api.closeTo = () => null;
       api.cancelClose = () => {};
       api.landClose = () => {};
+      api.exit = () => null;
+      api.fadeOpen = () => null;
+      api.tileSelected = () => false;
 
+      // Synchronous: what the visitor could see or hear. Nothing decodes or
+      // paints after this.
       pauseAllVideos();
-
-      for (const itemIndex of [...videoEntries.keys()]) {
-        disposeVideoEntry(itemIndex);
-      }
+      for (const entry of focusVideos.values()) entry.element.pause();
 
       for (const entry of preloaded.values()) cancelPreload(entry);
       preloaded.clear();
+
+      renderer.domElement.remove();
+
+      // Deferred: the GPU release. This cleanup runs in the React task that
+      // commits the next route, so forceContextLoss() (11-69ms measured) and
+      // the video unloads landed on the first frames of the /work entrance.
+      // They wait until it has played; see teardown.ts.
+      deferTeardown(() => {
+        releaseGpu();
+      });
+    };
+
+    function releaseGpu(): void {
+      for (const itemIndex of [...videoEntries.keys()]) {
+        disposeVideoEntry(itemIndex);
+      }
 
       videoHost.remove();
       disposePlanes();
@@ -5297,8 +5570,7 @@ export const InfiniteCanvas = forwardRef<
 
       renderer.dispose();
       renderer.forceContextLoss();
-      renderer.domElement.remove();
-    };
+    }
   }, [
     items,
     edgeBlur,

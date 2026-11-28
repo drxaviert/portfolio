@@ -58,8 +58,7 @@
   transition: none;
 }
 
-.cv-reader[data-closing]:not([data-canvas-viewing])
-  .cv-reader__stage::after {
+.cv-reader[data-closing]:not([data-canvas-viewing]) .cv-reader__stage::after {
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -230,4 +229,48 @@
       opacity: 0;
     }
   }
+}
+
+/*
+ * Leaving (pf-9cv.26). The exit itself is scripted from the current pose (the
+ * pill can be mid-entrance); these are the end states it settles on, so the
+ * drawer's swap copy, which clones attributes but not animations, keeps them.
+ * Nothing in a leaving reader takes a click. Kept last: it must beat the
+ * reduced-motion entrance rule above.
+ */
+.cv-reader[data-leaving] .cv-reader__bottom-bar {
+  opacity: 0;
+  animation: none;
+  pointer-events: none;
+}
+
+.cv-reader[data-leaving] .cv-reader__stage {
+  pointer-events: none;
+}
+
+.cv-reader[data-leaving="fade"] {
+  opacity: 0;
+}
+
+/*
+ * Leaving with the tile open: nothing in the viewer takes a click while its
+ * chrome and tile fade (scripted, from their current pose).
+ */
+.cv-reader[data-leaving="viewer"] .cv-viewer__caption,
+.cv-reader[data-leaving="viewer"] .cv-viewer__close,
+.cv-reader[data-leaving="viewer"] .cv-viewer__frame {
+  pointer-events: none;
+}
+
+/*
+ * Once the fade has finished (data-left, set just before the drawer acts) the
+ * viewer settles hidden. !important beats the viewer's motion inline styles,
+ * so the drawer's swap copy (which clones inline styles, not animations)
+ * stays hidden too. It must not apply during the fade: an !important
+ * declaration outranks the running animation and would cut it to 0.
+ */
+.cv-reader[data-leaving="viewer"][data-left] .cv-viewer__caption,
+.cv-reader[data-leaving="viewer"][data-left] .cv-viewer__close,
+.cv-reader[data-leaving="viewer"][data-left] .cv-viewer__frame {
+  opacity: 0 !important;
 }

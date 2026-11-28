@@ -1,8 +1,10 @@
 "use client";
 
+import { useReducedMotion } from "motion/react";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BreathSettings } from "@/components/canvas/breathing";
+import { EXIT, escapeDecision } from "@/components/canvas/exit";
 import { FocusViewer } from "@/components/canvas/focus-viewer";
 import type { HoverSettings } from "@/components/canvas/hover";
 import { InfiniteCanvas } from "@/components/canvas/infinite-canvas";
@@ -16,6 +18,7 @@ import type { WorkMeta } from "@/lib/work";
 import { PerfHud } from "@/components/canvas/perf-hud";
 import { markPerf, perfEnabled } from "@/components/canvas/perf";
 import { Breadcrumb } from "./breadcrumb";
+import { useDrawerActions } from "./drawer-actions";
 import { READER_TITLE_ID } from "./parts";
 import "./canvas-reader.css";
 
@@ -42,6 +45,55 @@ type ViewerState = {
   /** The media is the focused WebGL plane; the viewer is chrome only. */
   canvasOwned?: boolean;
 };
+
+/** The Navigation API, where the browser has it (not in TS's DOM lib yet). */
+type TraverseEvent = Event & {
+  navigationType: string;
+  cancelable: boolean;
+  destination: { url: string; key: string };
+};
+
+type NavigationLike = EventTarget & {
+  traverseTo: (key: string) => { finished: Promise<unknown> };
+};
+
+/**
+ * How the reader is leaving: the grid's per-tile fade, the open tile's fade
+ * (viewer up), or a plain fade when the canvas cannot play either (no WebGL).
+ */
+type Leaving = "canvas" | "viewer" | "fade";
+
+/** The chrome leaves first, accelerating: it is going, not arriving. */
+const CHROME_OUT_EASE = "cubic-bezier(0.55, 0, 1, 0.45)";
+/** The tile fade's ease-in, the /work title exit curve (exit.ts easeFade). */
+const TILE_FADE_EASE = "cubic-bezier(0.4, 0, 1, 1)";
+/** No canvas to play the exit (WebGL failed): the reader just fades. */
+const FALLBACK_FADE_MS = 200;
+/** The viewer's own chrome, which leaves with the bottom pill. */
+const VIEWER_CHROME = ".cv-viewer__caption, .cv-viewer__close";
+
+/** Fade one chrome element out from whatever pose it is in right now. */
+function chromeOut(element: HTMLElement, reduce: boolean): Animation {
+  const from = getComputedStyle(element);
+
+  return element.animate(
+    reduce
+      ? [{ opacity: from.opacity }, { opacity: 0 }]
+      : [
+          {
+            opacity: from.opacity,
+            transform: from.transform === "none" ? "none" : from.transform,
+            filter: from.filter === "none" ? "blur(0px)" : from.filter,
+          },
+          { opacity: 0, transform: "translateY(4px)", filter: "blur(4px)" },
+        ],
+    {
+      duration: reduce ? EXIT.reducedFadeMs : EXIT.chromeDurationMs,
+      easing: reduce ? "linear" : CHROME_OUT_EASE,
+      fill: "forwards",
+    },
+  );
+}
 
 /**
  * The live Motion & Stills study: the approved canvas prototype inside the
@@ -73,6 +125,228 @@ export function CanvasReader({
   const active = pathname === `/work/${meta.slug}`;
   const shownViewer = active ? viewer : null;
   const canvasViewing = Boolean(shownViewer?.canvasOwned) && !viewerStepped;
+  const actions = useDrawerActions();
+  const reduce = useReducedMotion() ?? false;
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const barRef = useRef<HTMLDivElement | null>(null);
+  const [leaving, setLeaving] = useState<Leaving | null>(null);
+  const [wasActive, setWasActive] = useState(active);
+  const leavingRef = useRef(false);
+  const fadesRef = useRef<Animation[]>([]);
+  const viewerUpRef = useRef(false);
+  /** Our own retried traversal, let through once the exit has played. */
+  const retryRef = useRef<string | null>(null);
+  /** Whether the study is on screen now, read when a held exit finishes. */
+  const activeRef = useRef(active);
+  /** Drops the running exit's hand-off (the cap timer and the held action). */
+  const cancelLeaveRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    viewerUpRef.current = shownViewer !== null || viewerClosing;
+  }, [shownViewer, viewerClosing]);
+
+  // Coming back to the study (the route's Activity shows it again) starts it
+  // fresh: the canvas replays its intro, so the reader drops its exit state.
+  if (active !== wasActive) {
+    setWasActive(active);
+    if (active) setLeaving(null);
+  }
+
+  useEffect(() => {
+    activeRef.current = active;
+
+    if (active) {
+      leavingRef.current = false;
+      retryRef.current = null;
+      delete rootRef.current?.dataset.left;
+      for (const fade of fadesRef.current) fade.cancel();
+      fadesRef.current = [];
+    }
+
+    // The study left (another navigation won, e.g. Back during a Home exit) or
+    // unmounted: a held action must not navigate a second time from there.
+    return () => {
+      activeRef.current = false;
+      cancelLeaveRef.current?.();
+      cancelLeaveRef.current = null;
+    };
+  }, [active]);
+
+  /**
+   * Play the exit, then run `go` (the drawer's close, step-back or the held
+   * traversal). The chrome leaves first; the tiles then fade in place on a
+   * per-tile stagger. With the viewer up only the open tile fades. The cap
+   * keeps the route moving if frames stop (a hidden tab). If the study is no
+   * longer active when the exit ends, `go` is dropped.
+   */
+  const leave = useCallback(
+    (go: () => void) => {
+      if (leavingRef.current) return;
+      leavingRef.current = true;
+
+      const fades: Animation[] = [];
+      const root = rootRef.current;
+      const viewerUp = viewerUpRef.current;
+      const animates = Boolean(root && typeof root.animate === "function");
+
+      // The chrome goes first: the bottom pill, and with the viewer up its
+      // caption, title chip and close button, all on the same beat.
+      if (root && animates) {
+        const chrome = [
+          barRef.current,
+          ...(viewerUp
+            ? root.querySelectorAll<HTMLElement>(VIEWER_CHROME)
+            : []),
+        ];
+
+        for (const element of chrome) {
+          if (element) fades.push(chromeOut(element, reduce));
+        }
+      }
+
+      let done: Promise<unknown> | null = null;
+      let mode: Leaving = "fade";
+
+      if (viewerUp) {
+        // The open tile is the one tile on screen: it fades in place on the
+        // grid's per-tile timing, with no stagger offset. The canvas owns it
+        // while it is the focused plane; after an Arrow step it is the DOM
+        // slide. The grid behind stays hidden either way.
+        done = canvasRef.current?.fadeOpen() ?? null;
+        const frame = root?.querySelector<HTMLElement>(".cv-viewer__frame");
+
+        if (!done && frame && animates) {
+          const fade = frame.animate(
+            [{ opacity: getComputedStyle(frame).opacity }, { opacity: 0 }],
+            {
+              delay: reduce ? 0 : EXIT.tileDelayMs,
+              duration: reduce ? EXIT.reducedFadeMs : EXIT.fadeMs,
+              easing: reduce ? "linear" : TILE_FADE_EASE,
+              fill: "both",
+            },
+          );
+
+          fades.push(fade);
+          done = fade.finished;
+        }
+
+        if (done) mode = "viewer";
+      } else {
+        done = canvasRef.current?.exit() ?? null;
+        if (done) mode = "canvas";
+      }
+
+      if (!done && root && animates) {
+        const fade = root.animate(
+          [{ opacity: getComputedStyle(root).opacity }, { opacity: 0 }],
+          {
+            duration: reduce ? EXIT.reducedFadeMs : FALLBACK_FADE_MS,
+            easing: "ease-in",
+            fill: "forwards",
+          },
+        );
+
+        fades.push(fade);
+        done = fade.finished;
+      }
+
+      fadesRef.current = fades;
+      setLeaving(mode);
+
+      let went = false;
+      const once = () => {
+        if (went) return;
+        went = true;
+        window.clearTimeout(cap);
+        cancelLeaveRef.current = null;
+        if (!activeRef.current) return;
+        // The end state, set on the DOM at once (not via React) so the
+        // drawer's swap copy, taken as the route changes, carries it.
+        if (root) root.dataset.left = "";
+        go();
+      };
+      const cap = window.setTimeout(once, EXIT.capMs);
+      cancelLeaveRef.current = () => {
+        went = true;
+        window.clearTimeout(cap);
+      };
+
+      void (done ?? Promise.resolve()).then(once, once);
+    },
+    [reduce],
+  );
+
+  // Esc on the idle grid plays the exit, then runs the drawer's own Esc. The
+  // guard runs inside the drawer's window (bubble) listener, so a popover that
+  // took Esc first (ThemeToggle's document listeners call preventDefault)
+  // still wins, and the exit always comes before the drawer acts. The viewer
+  // and the tile selection keep their own Esc.
+  const guardEscape = actions?.guardEscape;
+  const exitDrawer = actions?.exit;
+
+  useEffect(() => {
+    if (!active || !guardEscape || !exitDrawer) return;
+
+    const go = exitDrawer;
+
+    return guardEscape(() => {
+      const decision = escapeDecision({
+        viewerOpen: viewerUpRef.current,
+        tileSelected: canvasRef.current?.tileSelected() ?? false,
+        leaving: leavingRef.current,
+      });
+
+      if (decision === "pass") return false;
+      if (decision === "exit") leave(go);
+      return true;
+    });
+  }, [active, exitDrawer, guardEscape, leave]);
+
+  // Browser Back/Forward away from the study: the traversal is held (the
+  // Navigation API lets a same-document traverse be cancelled), the exit
+  // plays, then the same history entry is traversed to again and the drawer's
+  // own handling takes it from there. Next's router never sees the held
+  // attempt: a cancelled traverse fires no popstate. Where the traverse cannot
+  // be cancelled (no Navigation API, or no user activation), the drawer's own
+  // close plays as before. Capture, so this runs before the drawer's listener.
+  useEffect(() => {
+    if (!active) return;
+
+    const navigation = (window as unknown as { navigation?: NavigationLike })
+      .navigation;
+    if (!navigation) return;
+
+    const nav = navigation;
+
+    function onNavigate(raw: Event) {
+      const event = raw as TraverseEvent;
+      if (event.navigationType !== "traverse") return;
+
+      const { key, url } = event.destination;
+
+      if (retryRef.current === key) {
+        retryRef.current = null;
+        return;
+      }
+
+      if (new URL(url).pathname === window.location.pathname) return;
+      if (!event.cancelable) return;
+      // The exit already ran (or is running): this is its own hand-off. The
+      // drawer's stepBack and close both leave by router.back(), a traverse
+      // like Back's; holding it again would strand the route.
+      if (leavingRef.current) return;
+
+      event.preventDefault();
+      leave(() => {
+        retryRef.current = key;
+        void nav.traverseTo(key).finished.catch(() => undefined);
+      });
+    }
+
+    nav.addEventListener("navigate", onNavigate, { capture: true });
+    return () =>
+      nav.removeEventListener("navigate", onNavigate, { capture: true });
+  }, [active, leave]);
 
   const openViewer = useCallback(
     (
@@ -145,7 +419,9 @@ export function CanvasReader({
 
   return (
     <div
+      ref={rootRef}
       className="cv-reader"
+      data-leaving={leaving ?? undefined}
       data-viewing={shownViewer && !viewerClosing ? "" : undefined}
       data-canvas-viewing={canvasViewing ? "" : undefined}
       data-closing={viewerClosing || undefined}
@@ -171,8 +447,8 @@ export function CanvasReader({
         />
       </div>
 
-      <div className="cv-reader__pill cv-reader__bottom-bar">
-        <Breadcrumb title={meta.title} />
+      <div ref={barRef} className="cv-reader__pill cv-reader__bottom-bar">
+        <Breadcrumb title={meta.title} leave={leave} />
         <span className="cv-reader__bottom-divider" aria-hidden="true" />
         <span className="cv-reader__bottom-hint">
           Drag or scroll <span aria-hidden="true">·</span> Click to open

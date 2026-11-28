@@ -228,7 +228,7 @@ export function DrawerShell({
     void close();
   }, [close, onIndex, stepBack]);
 
-  useEscToClose(requestExit);
+  const guardEscape = useEscToClose(requestExit);
   useEffect(() => registerReaderClose(close), [close]);
 
   useOverlayBehaviour(panelRef, {
@@ -332,6 +332,7 @@ export function DrawerShell({
             close={close}
             stepBack={stepBack}
             exit={requestExit}
+            guardEscape={guardEscape}
           >
             <div className="wd-drawer-stack" ref={stackRef}>
               <div
