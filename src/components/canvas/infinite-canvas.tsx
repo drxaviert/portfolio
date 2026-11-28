@@ -40,13 +40,7 @@ import {
   reducedIntroEnded,
   reducedOpacity,
 } from "./intro";
-import {
-  exitDropPx,
-  exitEndMs,
-  exitOpacity,
-  pxToWorld,
-  exitTileDelay,
-} from "./exit";
+import { exitEndMs, exitOpacity, exitTileDelay } from "./exit";
 import {
   TRANSITION,
   boxInsideViewport,
@@ -142,7 +136,7 @@ export type InfiniteCanvasHandle = {
   /** The viewer landed; reveal the prepared tile and resume the grid. */
   landClose: () => void;
   /**
-   * Play the exit (tiles drop and fade) from the current pose. Resolves when the
+   * Play the exit (tiles fade out in place) from the current pose. Resolves when the
    * grid has gone; null when the canvas cannot play it (paused behind the
    * viewer, mid-transition, or no WebGL), so the caller fades instead.
    */
@@ -1259,12 +1253,10 @@ export const InfiniteCanvas = forwardRef<
     let introStartAnnounced = false;
     /** The leave animation, once started; the canvas never comes back from it. */
     let exit: {
-      /** Wall clock, not summed frame time: a slow frame must not stretch it. */
+      /** Wall clock from the trigger: slow frames must not stretch the exit. */
       startedAt: number;
       elapsed: number;
       reduced: boolean;
-      /** The camera is held here; the drop's px -> world scale uses it. */
-      cameraZ: number;
       /** Tiles on screen at the start; each has its own exitDelay. */
       tiles: number;
       endMs: number;
@@ -3429,20 +3421,6 @@ export const InfiniteCanvas = forwardRef<
       halfY = (rows * pitchY) / 2;
       placePlanes();
 
-      // The exit drops each tile on its own start time. The drop is in screen
-      // px, so it is scaled to world units at the held camera.
-      if (exit) {
-        for (const plane of planes) {
-          const drop = exitDropPx(
-            exit.elapsed,
-            plane.exitDelay ?? 0,
-            exit.reduced,
-          );
-
-          plane.mesh.position.y -= pxToWorld(drop, exit.cameraZ, CAMERA_Z);
-        }
-      }
-
       // The colour reveal is per plane: a tile starts grey at its own opacity
       // delay and finishes 900ms later. After the intro every plane is colour.
       // An exit holds each tile's grey where it was (colour, once settled).
@@ -4593,8 +4571,8 @@ export const InfiniteCanvas = forwardRef<
 
     /**
      * Start the exit from whatever is on screen (mid-intro included): camera,
-     * spread and grey hold where they are, and each visible row drops and
-     * fades from its current opacity, staggered top-down.
+     * spread and grey hold where they are, and each visible tile fades in
+     * place from its current opacity, on its own staggered start.
      */
     function startExit(): Promise<void> | null {
       if (exit) return exit.done;
@@ -4607,8 +4585,8 @@ export const InfiniteCanvas = forwardRef<
         resolve = settle;
       });
 
-      const cameraZ = camera.position.z;
-      const pxPerWorld = CAMERA_Z / cameraZ;
+      // The fov makes one world unit one px at CAMERA_Z.
+      const pxPerWorld = CAMERA_Z / camera.position.z;
       let tiles = 0;
       let lastDelay = 0;
 
@@ -4631,10 +4609,9 @@ export const InfiniteCanvas = forwardRef<
       }
 
       exit = {
-        startedAt: -1,
+        startedAt: performance.now(),
         elapsed: 0,
         reduced,
-        cameraZ,
         tiles,
         endMs: exitEndMs(lastDelay, reduced),
         ended: false,
@@ -4658,9 +4635,10 @@ export const InfiniteCanvas = forwardRef<
     function updateExit(now: number): boolean {
       if (!exit || exit.ended) return false;
 
-      // The first frame is the pose the exit started from.
-      if (exit.startedAt < 0) exit.startedAt = now;
-      exit.elapsed = now - exit.startedAt;
+      // The clock runs from the trigger, not the first frame, so a late first
+      // frame cannot push the route out. Tiles hold for their 100ms+ delay,
+      // so a first frame inside that window shows no jump.
+      exit.elapsed = Math.max(0, now - exit.startedAt);
 
       if (exit.elapsed >= exit.endMs) {
         exit.ended = true;

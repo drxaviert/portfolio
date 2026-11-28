@@ -1,13 +1,10 @@
 import { clamp01 } from "./intro";
 
 /**
- * The canvas exit: every tile drops, then fades, on its own start time.
- *
- * One drop, one fade per tile (pf-9cv.26 iteration 3): the tile drops 50px
- * on an ease-out across its whole run; the fade starts at the drop's exact
- * midpoint, on an ease-in, and ends on the same frame as the drop. The
- * ease-out does most of the travel at full opacity, and the ease-in holds the
- * tile visible a little longer, so the two read as move-then-go.
+ * The canvas exit: every tile fades out in place, on its own start time
+ * (pf-9cv.26 iteration 4). The fade is the /work index title exit's curve,
+ * cubic-bezier(0.4, 0, 1, 1) (work-list.css `wd-work-filter-out`): it holds,
+ * then goes, so each tile reads as one clear "leave".
  *
  * Each visible tile starts at its own delay: ordered top-down by screen
  * position, with a seeded jitter keyed on the tile's grid cell so neighbours
@@ -15,7 +12,7 @@ import { clamp01 } from "./intro";
  * Math.random, so the same pose always plays the same exit.
  *
  * The bottom chrome leaves first. Camera, grid spread and grey hold where they
- * are, so an exit mid-intro just stops the intro and drops from that pose.
+ * are, so an exit mid-intro just stops the intro and fades from that pose.
  */
 export const EXIT = {
   /** The chrome goes first, on an accelerating curve: it is leaving. */
@@ -26,25 +23,13 @@ export const EXIT = {
   spreadMs: 270,
   /** How much of a tile's place in the order is its screen y vs jitter. */
   jitter: 0.45,
-  /** The drop: 50px on screen, ease-out, the tile's whole run. */
-  dropPx: 50,
-  dropMs: 420,
-  /** The fade: ease-in over the drop's second half, ending with it. */
-  fadeAtMs: 210,
-  fadeMs: 210,
-  /** Reduced motion: no movement, one opacity pass for grid and chrome. */
+  /** One tile's fade, 1 -> 0, on the title exit's ease-in. */
+  fadeMs: 300,
+  /** Reduced motion: one opacity pass for grid and chrome. */
   reducedFadeMs: 180,
   /** The route leaves even if frames stop (hidden tab, lost context). */
   capMs: 1200,
 } as const;
-
-/** One tile's run: drop start to fade end. */
-export const TILE_MS = EXIT.fadeAtMs + EXIT.fadeMs;
-
-/** The drop's ease-out: quick start, soft landing. */
-export function easeDrop(t: number): number {
-  return cubicBezier(0.23, 1, 0.32, 1, clamp01(t));
-}
 
 /** The fade's ease-in: holds, then goes. */
 export function easeFade(t: number): number {
@@ -123,46 +108,21 @@ export function exitTileDelay(yFrac: number, col: number, row: number): number {
 export function exitEndMs(lastDelayMs: number, reduced: boolean): number {
   if (reduced) return EXIT.reducedFadeMs;
 
-  return lastDelayMs + TILE_MS;
+  return lastDelayMs + EXIT.fadeMs;
 }
 
-/** How far a tile has dropped, in CSS px (0 -> 50). Reduced: none. */
-export function exitDropPx(
-  elapsedMs: number,
-  delayMs: number,
-  reduced: boolean,
-): number {
-  if (reduced) return 0;
-
-  return EXIT.dropPx * easeDrop((elapsedMs - delayMs) / EXIT.dropMs);
-}
-
-/**
- * A tile's opacity, from its own start value to 0: full through most of the
- * drop, then out on the fade's ease-in.
- */
+/** A tile's opacity, from its own start value to 0, from its own start. */
 export function exitOpacity(
   elapsedMs: number,
   delayMs: number,
   fromOpacity: number,
   reduced: boolean,
 ): number {
-  if (reduced) {
-    return fromOpacity * (1 - clamp01(elapsedMs / EXIT.reducedFadeMs));
-  }
-
-  const fade = easeFade((elapsedMs - delayMs - EXIT.fadeAtMs) / EXIT.fadeMs);
+  const fade = reduced
+    ? clamp01(elapsedMs / EXIT.reducedFadeMs)
+    : easeFade((elapsedMs - delayMs) / EXIT.fadeMs);
 
   return fromOpacity * (1 - fade);
-}
-
-/**
- * A CSS px drop in world units. The camera's fov is set so one world unit is
- * one px at `restZ`; nearer or further, the same px needs proportionally
- * less or more world distance on the z = 0 plane.
- */
-export function pxToWorld(px: number, cameraZ: number, restZ: number): number {
-  return (px * cameraZ) / restZ;
 }
 
 export type EscapeDecision =

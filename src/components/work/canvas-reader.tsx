@@ -265,6 +265,10 @@ export function CanvasReader({
 
       if (new URL(url).pathname === window.location.pathname) return;
       if (!event.cancelable) return;
+      // The exit already ran (or is running): this is its own hand-off. The
+      // drawer's stepBack and close both leave by router.back(), a traverse
+      // like Back's; holding it again would strand the route.
+      if (leavingRef.current) return;
 
       event.preventDefault();
       leave(() => {
