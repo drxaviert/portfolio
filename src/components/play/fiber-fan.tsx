@@ -110,11 +110,8 @@ const TIP_FRAGMENT = /* glsl */ `
 function cssColor(
   styles: CSSStyleDeclaration,
   property: string,
-  fallback: string,
 ): THREE.Color {
-  const value = styles.getPropertyValue(property).trim();
-
-  return new THREE.Color(value || fallback);
+  return new THREE.Color(styles.getPropertyValue(property).trim());
 }
 
 function readPhase(): PhaseKey {
@@ -229,10 +226,10 @@ export function FiberFan({ className, ...overrides }: FiberFanProps) {
     const size = { width: 0, height: 0 };
 
     const bgUniforms = {
-      uTop: { value: new THREE.Color("#ffe873") },
-      uMid: { value: new THREE.Color("#a6d96a") },
-      uBottom: { value: new THREE.Color("#8fa8ff") },
-      uGlow: { value: new THREE.Color("#fff6c9") },
+      uTop: { value: new THREE.Color() },
+      uMid: { value: new THREE.Color() },
+      uBottom: { value: new THREE.Color() },
+      uGlow: { value: new THREE.Color() },
       uGlowStrength: { value: 0.9 },
       uAspect: { value: 3 },
     };
@@ -253,7 +250,7 @@ export function FiberFan({ className, ...overrides }: FiberFanProps) {
     scene.add(background);
 
     const strandUniforms = {
-      uColor: { value: new THREE.Color("#fffdf2") },
+      uColor: { value: new THREE.Color() },
       uOpacity: { value: 0.55 },
     };
 
@@ -268,7 +265,7 @@ export function FiberFan({ className, ...overrides }: FiberFanProps) {
     });
 
     const tipUniforms = {
-      uColor: { value: new THREE.Color("#fffdf2") },
+      uColor: { value: new THREE.Color() },
       uOpacity: { value: 0.9 },
       uSize: { value: 3.2 * dpr },
     };
@@ -599,21 +596,21 @@ export function FiberFan({ className, ...overrides }: FiberFanProps) {
       const styles = window.getComputedStyle(document.documentElement);
 
       strandUniforms.uColor.value.copy(
-        cssColor(styles, "--play-strand", "#fffdf2"),
+        cssColor(styles, "--play-strand"),
       );
       strandUniforms.uOpacity.value = look.lineOpacity;
       tipUniforms.uColor.value.copy(
-        cssColor(styles, "--play-strand", "#fffdf2"),
+        cssColor(styles, "--play-strand"),
       );
       tipUniforms.uOpacity.value = look.tipOpacity;
       tipUniforms.uSize.value = look.tipSize * renderer.getPixelRatio();
 
-      bgUniforms.uTop.value.copy(cssColor(styles, "--play-bg-top", "#ffe873"));
-      bgUniforms.uMid.value.copy(cssColor(styles, "--play-bg-mid", "#a6d96a"));
+      bgUniforms.uTop.value.copy(cssColor(styles, "--play-bg-top"));
+      bgUniforms.uMid.value.copy(cssColor(styles, "--play-bg-mid"));
       bgUniforms.uBottom.value.copy(
-        cssColor(styles, "--play-bg-bottom", "#8fa8ff"),
+        cssColor(styles, "--play-bg-bottom"),
       );
-      bgUniforms.uGlow.value.copy(cssColor(styles, "--play-glow", "#fff6c9"));
+      bgUniforms.uGlow.value.copy(cssColor(styles, "--play-glow"));
     }
 
     function frame(now: number): void {
