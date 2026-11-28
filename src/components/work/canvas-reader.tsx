@@ -57,13 +57,43 @@ type NavigationLike = EventTarget & {
   traverseTo: (key: string) => { finished: Promise<unknown> };
 };
 
-/** How the reader is leaving: the canvas's reverse intro, or a plain fade. */
-type Leaving = "canvas" | "fade";
+/**
+ * How the reader is leaving: the grid's per-tile fade, the open tile's fade
+ * (viewer up), or a plain fade when the canvas cannot play either (no WebGL).
+ */
+type Leaving = "canvas" | "viewer" | "fade";
 
-/** The pill leaves first, accelerating: it is going, not arriving. */
+/** The chrome leaves first, accelerating: it is going, not arriving. */
 const CHROME_OUT_EASE = "cubic-bezier(0.55, 0, 1, 0.45)";
-/** With the viewer up, the reader fades from the pose it is in. */
-const VIEWER_FADE_MS = 200;
+/** The tile fade's ease-in, the /work title exit curve (exit.ts easeFade). */
+const TILE_FADE_EASE = "cubic-bezier(0.4, 0, 1, 1)";
+/** No canvas to play the exit (WebGL failed): the reader just fades. */
+const FALLBACK_FADE_MS = 200;
+/** The viewer's own chrome, which leaves with the bottom pill. */
+const VIEWER_CHROME = ".cv-viewer__caption, .cv-viewer__close";
+
+/** Fade one chrome element out from whatever pose it is in right now. */
+function chromeOut(element: HTMLElement, reduce: boolean): Animation {
+  const from = getComputedStyle(element);
+
+  return element.animate(
+    reduce
+      ? [{ opacity: from.opacity }, { opacity: 0 }]
+      : [
+          {
+            opacity: from.opacity,
+            transform: from.transform === "none" ? "none" : from.transform,
+            filter: from.filter === "none" ? "blur(0px)" : from.filter,
+          },
+          { opacity: 0, transform: "translateY(4px)", filter: "blur(4px)" },
+        ],
+    {
+      duration: reduce ? EXIT.reducedFadeMs : EXIT.chromeDurationMs,
+      easing: reduce ? "linear" : CHROME_OUT_EASE,
+      fill: "forwards",
+    },
+  );
+}
 
 /**
  * The live Motion & Stills study: the approved canvas prototype inside the
@@ -122,6 +152,7 @@ export function CanvasReader({
     if (!active) return;
 
     leavingRef.current = false;
+    delete rootRef.current?.dataset.left;
     for (const fade of fadesRef.current) fade.cancel();
     fadesRef.current = [];
   }, [active]);
@@ -139,48 +170,62 @@ export function CanvasReader({
       leavingRef.current = true;
 
       const fades: Animation[] = [];
-      const bar = barRef.current;
+      const root = rootRef.current;
+      const viewerUp = viewerUpRef.current;
+      const animates = Boolean(root && typeof root.animate === "function");
 
-      if (bar && typeof bar.animate === "function") {
-        const from = getComputedStyle(bar);
+      // The chrome goes first: the bottom pill, and with the viewer up its
+      // caption, title chip and close button, all on the same beat.
+      if (root && animates) {
+        const chrome = [
+          barRef.current,
+          ...(viewerUp
+            ? root.querySelectorAll<HTMLElement>(VIEWER_CHROME)
+            : []),
+        ];
 
-        fades.push(
-          bar.animate(
-            reduce
-              ? [{ opacity: from.opacity }, { opacity: 0 }]
-              : [
-                  {
-                    opacity: from.opacity,
-                    transform:
-                      from.transform === "none" ? "none" : from.transform,
-                    filter: from.filter === "none" ? "blur(0px)" : from.filter,
-                  },
-                  {
-                    opacity: 0,
-                    transform: "translateY(4px)",
-                    filter: "blur(4px)",
-                  },
-                ],
-            {
-              duration: reduce ? EXIT.reducedFadeMs : EXIT.chromeDurationMs,
-              easing: reduce ? "linear" : CHROME_OUT_EASE,
-              fill: "forwards",
-            },
-          ),
-        );
+        for (const element of chrome) {
+          if (element) fades.push(chromeOut(element, reduce));
+        }
       }
 
-      const canvasExit = viewerUpRef.current
-        ? null
-        : (canvasRef.current?.exit() ?? null);
-      let done: Promise<unknown> | null = canvasExit;
-      const root = rootRef.current;
+      let done: Promise<unknown> | null = null;
+      let mode: Leaving = "fade";
 
-      if (!done && root && typeof root.animate === "function") {
+      if (viewerUp) {
+        // The open tile is the one tile on screen: it fades in place on the
+        // grid's per-tile timing, with no stagger offset. The canvas owns it
+        // while it is the focused plane; after an Arrow step it is the DOM
+        // slide. The grid behind stays hidden either way.
+        done = canvasRef.current?.fadeOpen() ?? null;
+        const frame = root?.querySelector<HTMLElement>(".cv-viewer__frame");
+
+        if (!done && frame && animates) {
+          const fade = frame.animate(
+            [{ opacity: getComputedStyle(frame).opacity }, { opacity: 0 }],
+            {
+              delay: reduce ? 0 : EXIT.tileDelayMs,
+              duration: reduce ? EXIT.reducedFadeMs : EXIT.fadeMs,
+              easing: reduce ? "linear" : TILE_FADE_EASE,
+              fill: "both",
+            },
+          );
+
+          fades.push(fade);
+          done = fade.finished;
+        }
+
+        if (done) mode = "viewer";
+      } else {
+        done = canvasRef.current?.exit() ?? null;
+        if (done) mode = "canvas";
+      }
+
+      if (!done && root && animates) {
         const fade = root.animate(
           [{ opacity: getComputedStyle(root).opacity }, { opacity: 0 }],
           {
-            duration: reduce ? EXIT.reducedFadeMs : VIEWER_FADE_MS,
+            duration: reduce ? EXIT.reducedFadeMs : FALLBACK_FADE_MS,
             easing: "ease-in",
             fill: "forwards",
           },
@@ -191,13 +236,16 @@ export function CanvasReader({
       }
 
       fadesRef.current = fades;
-      setLeaving(canvasExit ? "canvas" : "fade");
+      setLeaving(mode);
 
       let went = false;
       const once = () => {
         if (went) return;
         went = true;
         window.clearTimeout(cap);
+        // The end state, set on the DOM at once (not via React) so the
+        // drawer's swap copy, taken as the route changes, carries it.
+        if (root) root.dataset.left = "";
         go();
       };
       const cap = window.setTimeout(once, EXIT.capMs);

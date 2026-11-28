@@ -251,3 +251,26 @@
 .cv-reader[data-leaving="fade"] {
   opacity: 0;
 }
+
+/*
+ * Leaving with the tile open: nothing in the viewer takes a click while its
+ * chrome and tile fade (scripted, from their current pose).
+ */
+.cv-reader[data-leaving="viewer"] .cv-viewer__caption,
+.cv-reader[data-leaving="viewer"] .cv-viewer__close,
+.cv-reader[data-leaving="viewer"] .cv-viewer__frame {
+  pointer-events: none;
+}
+
+/*
+ * Once the fade has finished (data-left, set just before the drawer acts) the
+ * viewer settles hidden. !important beats the viewer's motion inline styles,
+ * so the drawer's swap copy (which clones inline styles, not animations)
+ * stays hidden too. It must not apply during the fade: an !important
+ * declaration outranks the running animation and would cut it to 0.
+ */
+.cv-reader[data-leaving="viewer"][data-left] .cv-viewer__caption,
+.cv-reader[data-leaving="viewer"][data-left] .cv-viewer__close,
+.cv-reader[data-leaving="viewer"][data-left] .cv-viewer__frame {
+  opacity: 0 !important;
+}

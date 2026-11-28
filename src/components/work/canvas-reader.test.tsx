@@ -18,6 +18,9 @@ import { DrawerActionsProvider } from "./drawer-actions";
 const releaseOpen = vi.hoisted(() => vi.fn());
 const canvasExit = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 const tileSelected = vi.hoisted(() => vi.fn(() => false));
+const fadeOpen = vi.hoisted(() =>
+  vi.fn<() => Promise<void> | null>(() => Promise.resolve()),
+);
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/work/motion-and-stills",
@@ -56,6 +59,7 @@ vi.mock("@/components/canvas/infinite-canvas", async () => {
           cancelClose: () => {},
           landClose: () => {},
           exit: canvasExit,
+          fadeOpen,
           tileSelected,
         }),
         [],
@@ -93,6 +97,9 @@ vi.mock("@/components/canvas/focus-viewer", () => ({
     onStep?: () => void;
   }) => (
     <div data-focus-viewer>
+      <div className="cv-viewer__frame" />
+      <p className="cv-viewer__caption">Caption</p>
+      <span className="cv-viewer__close" />
       <button type="button" onClick={() => onStep?.()}>
         Simulate step
       </button>
@@ -181,6 +188,8 @@ function bottomBar() {
 
 beforeEach(() => {
   canvasExit.mockClear();
+  fadeOpen.mockReset();
+  fadeOpen.mockImplementation(() => Promise.resolve());
   tileSelected.mockReset();
   tileSelected.mockReturnValue(false);
   vi.stubGlobal(
@@ -302,7 +311,7 @@ describe("CanvasReader Esc", () => {
     expect(exit).not.toHaveBeenCalled();
   });
 
-  it("fades from the viewer's pose instead of running the paused canvas", async () => {
+  function renderOpenTile() {
     const stepBack = vi.fn();
     render(
       <DrawerActionsProvider close={vi.fn()} stepBack={stepBack} exit={vi.fn()}>
@@ -310,14 +319,88 @@ describe("CanvasReader Esc", () => {
       </DrawerActionsProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Simulate tile open" }));
+
+    return stepBack;
+  }
+
+  /** jsdom has no Web Animations: record what the exit animates. */
+  function stubAnimate() {
+    const calls: { element: Element; options: KeyframeAnimationOptions }[] = [];
+    const animate = vi.fn(function (
+      this: Element,
+      _frames: Keyframe[],
+      options: KeyframeAnimationOptions,
+    ) {
+      calls.push({ element: this, options });
+      return {
+        finished: Promise.resolve(),
+        cancel: () => {},
+      } as unknown as Animation;
+    });
+    Object.defineProperty(HTMLElement.prototype, "animate", {
+      configurable: true,
+      writable: true,
+      value: animate,
+    });
+
+    return {
+      calls,
+      restore: () => {
+        delete (HTMLElement.prototype as { animate?: unknown }).animate;
+      },
+    };
+  }
+
+  it("fades the canvas-owned open tile in place, chrome first", async () => {
+    const anim = stubAnimate();
+    const stepBack = renderOpenTile();
+
     fireEvent.click(screen.getByRole("link", { name: "Work" }));
 
+    expect(fadeOpen).toHaveBeenCalledTimes(1);
+    expect(canvasExit).not.toHaveBeenCalled();
+    // The pill, the caption and the close button leave on the chrome beat;
+    // the canvas owns the media, so the DOM frame is not animated.
+    const animated = anim.calls.map((call) => call.element.className);
+    expect(animated).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("cv-reader__bottom-bar"),
+        "cv-viewer__caption",
+        "cv-viewer__close",
+      ]),
+    );
+    expect(animated).not.toContain("cv-viewer__frame");
+    expect(document.querySelector(".cv-reader")).toHaveAttribute(
+      "data-leaving",
+      "viewer",
+    );
+    await waitFor(() => expect(stepBack).toHaveBeenCalledTimes(1));
+    anim.restore();
+  });
+
+  it("fades the DOM slide after an Arrow step on the tile timing", async () => {
+    const anim = stubAnimate();
+    fadeOpen.mockImplementation(() => null);
+    const stepBack = renderOpenTile();
+    fireEvent.click(screen.getByRole("button", { name: "Simulate step" }));
+
+    fireEvent.click(screen.getByRole("link", { name: "Work" }));
+
+    const frame = anim.calls.find(
+      (call) => call.element.className === "cv-viewer__frame",
+    );
+    expect(frame?.options).toMatchObject({
+      delay: 100,
+      duration: 300,
+      easing: "cubic-bezier(0.4, 0, 1, 1)",
+    });
     expect(canvasExit).not.toHaveBeenCalled();
     expect(document.querySelector(".cv-reader")).toHaveAttribute(
       "data-leaving",
-      "fade",
+      "viewer",
     );
     await waitFor(() => expect(stepBack).toHaveBeenCalledTimes(1));
+    anim.restore();
   });
 
   it("leaves Esc to an open viewer", () => {

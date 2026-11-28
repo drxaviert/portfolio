@@ -40,7 +40,7 @@ import {
   reducedIntroEnded,
   reducedOpacity,
 } from "./intro";
-import { exitEndMs, exitOpacity, exitTileDelay } from "./exit";
+import { EXIT, exitEndMs, exitOpacity, exitTileDelay } from "./exit";
 import {
   TRANSITION,
   boxInsideViewport,
@@ -141,6 +141,12 @@ export type InfiniteCanvasHandle = {
    * viewer, mid-transition, or no WebGL), so the caller fades instead.
    */
   exit: () => Promise<void> | null;
+  /**
+   * Leaving with the tile open: fade the canvas-owned focused plane in place.
+   * Null when the open media is a DOM slide (after an Arrow step) or no tile
+   * is open on the canvas, so the caller fades the DOM media instead.
+   */
+  fadeOpen: () => Promise<void> | null;
   /** A keyboard-selected tile is lifted (Esc clears it, not the route). */
   tileSelected: () => boolean;
 };
@@ -592,6 +598,8 @@ type CanvasDebug = {
   introZoom: number;
   /** The running exit: clock, length, staggered rows, brightest tile. */
   exit?: { ms: number; endMs: number; tiles: number; maxOpacity: number };
+  /** Leaving with the tile open: clock, focused plane, the rest (hidden). */
+  openLeave?: { ms: number; focused: number; others: number };
   lens: "flat" | "globe";
   lensApplied: number;
   lensTarget: number;
@@ -814,6 +822,7 @@ export const InfiniteCanvas = forwardRef<
     cancelClose: () => {},
     landClose: () => {},
     exit: () => null,
+    fadeOpen: () => null,
     tileSelected: () => false,
   });
   const wakeRef = useRef<() => void>(() => {});
@@ -1260,6 +1269,14 @@ export const InfiniteCanvas = forwardRef<
       /** Tiles on screen at the start; each has its own exitDelay. */
       tiles: number;
       endMs: number;
+      ended: boolean;
+      done: Promise<void>;
+      resolve: () => void;
+    } | null = null;
+    /** Leaving with the canvas-owned tile open: that one plane fades. */
+    let openLeave: {
+      startedAt: number;
+      reduced: boolean;
       ended: boolean;
       done: Promise<void>;
       resolve: () => void;
@@ -2630,6 +2647,20 @@ export const InfiniteCanvas = forwardRef<
             ),
           }
         : undefined;
+      debug.openLeave = openLeave
+        ? {
+            ms: Math.round(performance.now() - openLeave.startedAt),
+            focused: Number((transition.plane?.opacity ?? -1).toFixed(3)),
+            others: Number(
+              Math.max(
+                0,
+                ...planes
+                  .filter((plane) => plane !== transition.plane)
+                  .map((plane) => plane.opacity),
+              ).toFixed(3),
+            ),
+          }
+        : undefined;
       debug.lens = lensRef.current.mode;
       debug.lensApplied = Number(lensApplied.toFixed(3));
       debug.lensTarget = Number(lensWanted.toFixed(3));
@@ -3483,13 +3514,38 @@ export const InfiniteCanvas = forwardRef<
       }
 
       if (transition.phase === "open") {
+        let leaving = false;
+
         if (transition.plane) {
           const hand =
             transition.handoffAt >= 0
               ? 1 - handoffProgress(now - transition.handoffAt)
               : 1;
-          transition.plane.opacity = hand;
-          transition.plane.material.uniforms.uOpacity.value = hand;
+          // Leaving with the tile open: it fades in place on the grid's
+          // per-tile treatment, as the one tile on screen (no stagger).
+          let leave = 1;
+
+          if (openLeave) {
+            const elapsed = Math.max(0, now - openLeave.startedAt);
+            leave = exitOpacity(
+              elapsed,
+              EXIT.tileDelayMs,
+              1,
+              openLeave.reduced,
+            );
+
+            if (!openLeave.ended) {
+              if (elapsed >= exitEndMs(EXIT.tileDelayMs, openLeave.reduced)) {
+                openLeave.ended = true;
+                openLeave.resolve();
+              } else {
+                leaving = true;
+              }
+            }
+          }
+
+          transition.plane.opacity = hand * leave;
+          transition.plane.material.uniforms.uOpacity.value = hand * leave;
         }
 
         // A fast viewer handoff can arrive before the 900ms grid fade ends.
@@ -3512,7 +3568,10 @@ export const InfiniteCanvas = forwardRef<
         }
 
         return (
-          transition.waitingForViewer || transition.handoffAt >= 0 || fading
+          transition.waitingForViewer ||
+          transition.handoffAt >= 0 ||
+          fading ||
+          leaving
         );
       }
 
@@ -4632,6 +4691,44 @@ export const InfiniteCanvas = forwardRef<
       return done;
     }
 
+    function openLeaveRunning(): boolean {
+      return openLeave !== null && !openLeave.ended;
+    }
+
+    /**
+     * Leaving with the tile open full screen on the canvas: the focused plane
+     * fades in place, as the grid's tiles do, while the grid behind it stays
+     * hidden. Null when the canvas is not showing the open media (a DOM slide
+     * after an Arrow step, or no open), so the caller fades the DOM instead.
+     */
+    function startOpenLeave(): Promise<void> | null {
+      if (openLeave) return openLeave.done;
+      if (
+        disposed ||
+        transition.phase !== "open" ||
+        transition.viewerOwned ||
+        !transition.plane
+      ) {
+        return null;
+      }
+
+      let resolve: () => void = () => undefined;
+      const done = new Promise<void>((settle) => {
+        resolve = settle;
+      });
+
+      openLeave = {
+        startedAt: performance.now(),
+        reduced,
+        ended: false,
+        done,
+        resolve,
+      };
+      wake();
+
+      return done;
+    }
+
     function updateExit(now: number): boolean {
       if (!exit || exit.ended) return false;
 
@@ -4749,7 +4846,8 @@ export const InfiniteCanvas = forwardRef<
         transition.phase === "opening" ||
         (transition.phase === "closing" && !transition.viewerOwned) ||
         (transition.phase === "open" &&
-          (transition.waitingForViewer || transition.handoffAt >= 0));
+          (transition.waitingForViewer || transition.handoffAt >= 0)) ||
+        openLeaveRunning();
 
       if (
         pausedRef.current &&
@@ -4825,7 +4923,8 @@ export const InfiniteCanvas = forwardRef<
         transition.phase === "opening" ||
         (transition.phase === "closing" && !transition.viewerOwned) ||
         (transition.phase === "open" &&
-          (transition.waitingForViewer || transition.handoffAt >= 0));
+          (transition.waitingForViewer || transition.handoffAt >= 0)) ||
+        openLeaveRunning();
 
       const viewerWaitSettled =
         pausedRef.current &&
@@ -5369,6 +5468,7 @@ export const InfiniteCanvas = forwardRef<
     api.cancelClose = cancelClose;
     api.landClose = landClose;
     api.exit = startExit;
+    api.fadeOpen = startOpenLeave;
     api.tileSelected = () => keyboardFocused && focusedPlane !== null;
 
     resize();
@@ -5377,6 +5477,7 @@ export const InfiniteCanvas = forwardRef<
       disposed = true;
       // A hidden route tears this scene down; the next one replays the intro.
       exit?.resolve();
+      openLeave?.resolve();
       setLeaving(false);
       cancelFocusUpgrade();
 
