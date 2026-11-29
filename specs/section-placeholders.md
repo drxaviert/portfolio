@@ -1,22 +1,28 @@
-# Section placeholders: /play, /about, /design-system
+# Section placeholders: /play, /about, /design-system (drawer sections)
 
-Routes: `src/app/play/page.tsx`, `src/app/about/page.tsx`,
-`src/app/design-system/page.tsx`. All three render `PlaceholderPage`
-(`src/components/system/placeholder-page.tsx`).
+Routes: `src/app/(site)/(drawer)/{work,play,about,design-system}/page.tsx`, all under one
+`(drawer)/layout.tsx` that mounts the shared `WorkDrawer`. Section list and path helpers:
+`src/lib/drawer-routes.ts` (`DRAWER_SECTIONS`, `isDrawerPath`, `isSectionRoot`).
 
 ## On the page
 
-- Live horizon behind the message column (same frame as the 404/error screens).
-- Kicker (section name), one-line title, one short paragraph of placeholder copy.
-- The nav dock stays visible (unlike the boundary screens, which hide it).
+- The homepage stays mounted behind; the section opens as a drawer over it, exactly like /work.
+- /play, /about, /design-system render `SectionPanel` (`src/components/work/section-panel.tsx`):
+  the WorkList shell (blur stack, index scroller, breadcrumb) with placeholder copy.
+- Breadcrumb is `Home / <Section>`; the section label is a prop, default "Work".
+- The nav dock stays visible; the nav morph runs for every section.
 
 ## Actions
 
-- Nav: Play → `/play`, About → `/about`, the design-system glyph → `/design-system`.
-- The current section's label (or the glyph) gets `aria-current="page"` and the
-  `bg-surface-container` resting fill.
+- Nav Play / About / design-system glyph open their drawer from the homepage (soft nav, nav morph).
+- From one open section to another, the panel content swaps inside the drawer; no reload or close/reopen.
+- Esc (or the logo / Home crumb) closes the drawer and returns to `/`.
+- The current section's nav label (or glyph) and last breadcrumb crumb carry `aria-current="page"`.
+- /work/<slug> is unchanged and work-only (study view, step-back to /work).
 
 ## States
 
-- Static; no loading or error state. Replace the page body when real content lands.
+- Direct load of any section URL shows the drawer already open, at rest.
+- Narrow to wide resize adapts live (column 360px at 390px viewport up to 985px at 1440px).
+- Static; no loading or error state. Replace the panel body when real content lands.
 - Not in the sitemap yet: add each route once it has real content.
