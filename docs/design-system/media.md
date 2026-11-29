@@ -166,20 +166,35 @@ optional override for a custom domain. The Blob host is gone now that every
 rendered manifest points at R2. The former test fixtures that had no local
 original were removed once they became the last Blob URLs.
 
-### Migration
+### Archive master and rebuild
 
-`pnpm media:migrate-r2 --dry-run --archive media/archive --archive ...` prints
-the per-manifest plan without a network call. Drop `--dry-run` to re-encode the
-local originals, upload, HEAD-skip objects already in R2 and rewrite the
-manifests. A manifest with no local original is listed as missing and skipped.
-Blob is never read.
+The media master is Dat's Google Drive "To Use/Optimized" folder plus the R2
+bucket, which hold byte-identical originals (pf-3xh.5). A working copy of the
+same 80 originals lives in
+`C:/Users/Dat/orca/workspaces/portfolio/r2-optimized-1127/media/inbox`
+(gitignored); every manifest `source.sha256` matches a file there. Keep that
+worktree: do not remove it.
+
+To rebuild R2 and the manifests, run from a checkout whose `media/inbox` holds
+the Optimized files:
+
+```
+pnpm post --original --force --mirror-local --no-archive
+```
+
+`--original` uploads the files as-is (pf-3xh.12), so the rebuild reproduces the
+current ids and keys.
+
+`pnpm media:migrate-r2` is retired. It was the one-off Blob-to-R2 move and
+re-encoded every original because it never passed `--original`, so a real run
+would undo pf-3xh.12's as-is fullscreen originals. The older `media/archive`
+copies match no current manifest.
 
 ### Local media
 
 Browser, playback and performance tests must not pull production storage. Set
-`MEDIA_ORIGIN=local`, populate `media/local/` with `pnpm post --local` (or the
-migration's `--local` flag, which mirrors the R2 uploads), and start the dev
-server. `src/lib/media.ts` rewrites every manifest URL to
+`MEDIA_ORIGIN=local`, populate `media/local/` with `pnpm post --local`, and
+start the dev server. `src/lib/media.ts` rewrites every manifest URL to
 `/media/local/<key>`; the dev-only `src/app/media/local/[...key]/route.ts`
 serves the file with the same content type and byte ranges. The manifest still
 records the production R2 URL.
