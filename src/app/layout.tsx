@@ -62,12 +62,22 @@ export const viewport: Viewport = {
  */
 const MOBILE_GATE_INIT_SCRIPT = `(function(){try{if(window.sessionStorage.getItem("mobile-gate:desktop")!=="1")return;var root=document.documentElement;root.setAttribute("data-desktop-view","");var apply=function(){var meta=document.querySelector('meta[name="viewport"]');if(!meta)return false;meta.setAttribute("content","width=1280");return true;};if(!apply()){var observer=new MutationObserver(function(){if(apply())observer.disconnect();});observer.observe(document.head,{childList:true,subtree:true});window.setTimeout(function(){observer.disconnect();},1000);}var check=function(){if(!window.matchMedia("(max-width: 767.98px)").matches)return;root.removeAttribute("data-desktop-view");try{window.sessionStorage.removeItem("mobile-gate:desktop");}catch(error){}};var afterLoad=function(){requestAnimationFrame(check);};if(document.readyState==="complete"){afterLoad();}else{window.addEventListener("load",afterLoad);}}catch(error){}})();`;
 
+/**
+ * Script-running flag for the drawer entrance hold (work-list.css). The hold
+ * keeps server markup at opacity 0 until hydration arms the entrance, so it
+ * must only apply when script is running: it is gated on html[data-js]. If the
+ * bundle fails or is late, data-js-late releases the hold after 3s so /about
+ * and /work never stay invisible.
+ */
+const JS_FLAG_SCRIPT = `(function(){var r=document.documentElement;r.setAttribute("data-js","");window.setTimeout(function(){r.setAttribute("data-js-late","");},3000);})();`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={workSans.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: MOBILE_GATE_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: JS_FLAG_SCRIPT }} />
         {/* Canvas-derived durations for the Human Contact route transition. */}
         <style href="human-contact-motion" precedence="human-contact">
           {HUMAN_CONTACT_MOTION_CSS}

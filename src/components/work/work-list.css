@@ -274,8 +274,10 @@
 
   /* Server-rendered, not yet hydrated: the entrance that arms on mount starts
      from 0, so the markup must not show first (a visible flash, then the
-     fade). use-drawer-entrance takes the attribute off as it arms. */
-  .wd-work-column[data-work-pending]
+     fade). use-drawer-entrance takes the attribute off as it arms. Gated on
+     html[data-js] (root layout head script) so no-JS never holds, and released
+     by data-js-late after 3s when the bundle fails or is late. */
+  html[data-js]:not([data-js-late]) .wd-work-column[data-work-pending]
     :is(.wd-work-row-item, .wd-section-copy, .wd-breadcrumb, .wd-work-pill) {
     opacity: 0;
   }
