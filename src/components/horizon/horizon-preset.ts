@@ -60,7 +60,7 @@ export const HORIZON_HOME_MOTION: Required<HorizonMotionTuning> = {
  * no-op and the breathe phase continues uninterrupted; only the amplitude
  * deepens. A manually raised period in the tuner still ramps normally.
  *
- * Keep the CSS fallback in step: its extra tint uses intensityBoost - 1, its
+ * Keep the CSS fallback in step: its extra tint uses intensityBoost x damp - 1, its
  * blur uses blurScale, and its static geometry uses blobScale / blobLift.
  *
  * The edge-blur fields are absolute px targets for the single viewport stack,
