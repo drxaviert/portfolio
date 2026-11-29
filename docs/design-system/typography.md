@@ -155,26 +155,24 @@ The `15px`, the `9px` and the `clamp()` sizes are literal on purpose: they are s
 (viewport or container units) or not on the scale, and swapping them for tokens would change the
 rendered size. They are documented exceptions, not drift.
 
-## Art card: container-query exception
+## Art card: container-query text
 
-The art card's "image unavailable" text is sized from the container, so it falls under the 12px floor
-at small card sizes (`src/components/home/art-card/art-card.css`; the container is `container-type: size`
-at `:15` and `:518`):
+The art card's "image unavailable" text is sized from the container (`container-type: size` at
+`src/components/home/art-card/art-card.css:15` and `:518`) and is held at the 12px floor (pf-5lp.15.6):
 
 | Element | Size | Source |
 | --- | --- | --- |
-| `.art-image-unavailable-title` | `clamp(10px, 2.6cqw, 14px)`, weight 500 | `art-card.css:399` |
-| `.art-image-unavailable-copy` | `clamp(9px, 2.2cqw, 12px)` | `art-card.css:407` |
+| `.art-image-unavailable-title` | `clamp(var(--text-xs), 2.6cqw, 14px)`, weight 500 | `art-card.css:399` |
+| `.art-image-unavailable-copy` | `var(--text-xs)` (was `clamp(9px, 2.2cqw, 12px)`; its max equalled the floor) | `art-card.css:407` |
 
-This is live behaviour and is kept: pf-5lp.15.4 documented it rather than lifting it to `--text-xs`.
-Raising the floor is a visible change and sits in the "proposed" issue (pf-5lp.15.6) for Dat to decide.
+Dat approved lifting both from their 9-10px minimums on 2026-11-28. The title still scales from 12px up to 14px.
 
 ## Notes
 
 - 12px is the reader's floor: every readable and interactive element in the reader resolves to `--text-xs`
   or above (`tokens.md`, "Type"). Documented exceptions below the floor: `--text-2xs` (11px) on the
-  human-contact back link and small-viewport nav, the human-contact `9px` / `10px` clamps, and the art
-  card's `9px`-`12px` container-query text.
+  human-contact back link and small-viewport nav, the human-contact `9px` / `10px` clamps. The art
+  card's container-query text is at the floor.
 - `text-wrap: pretty` is used on body, subtitle and margin notes; `text-wrap: balance` on `h2` and card
   titles.
 - The message-screen kicker uses `0.08em`, not the reader's `0.09em`.
