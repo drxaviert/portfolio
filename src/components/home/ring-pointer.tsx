@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { CAROUSEL_STEP_END, CAROUSEL_STEP_START } from "./step-events";
+import { rectZoom } from "./layout-zoom";
 
 const HOST = ".ring-host";
 const GLOW = ".ring-glow";
@@ -23,9 +25,17 @@ export function RingHoverPointer() {
     let host: HTMLElement | null = null;
     let glow: HTMLElement | null = null;
     let rect: DOMRect | null = null;
+    /** The host's frame zoom at the last box read; 1 when it has no layout. */
+    let zoom = 1;
     let clientX = 0;
     let clientY = 0;
     let frame = 0;
+    // True while the carousel steps: the box can move under a still pointer, so
+    // the glow re-reads it every frame until the step ends.
+    let following = false;
+    // Set by a step ending, so the flush takes one last measurement of the
+    // settled box without touching layout from the event handler.
+    let needsRead = false;
     const snaps = new WeakMap<HTMLElement, number>();
 
     function schedule() {
@@ -34,21 +44,58 @@ export function RingHoverPointer() {
       }
     }
 
+    /** Reads a host box and keeps the effective frame zoom that goes with it. */
+    function readBox(element: HTMLElement): DOMRect {
+      const box = element.getBoundingClientRect();
+      zoom = rectZoom(element, box);
+      return box;
+    }
+
     function flush() {
       frame = 0;
 
-      if (!glow || !rect) {
+      if (!glow || !host) {
         return;
       }
 
-      glow.style.setProperty(
-        "--ring-mx",
-        `${clientX - rect.left - rect.width / 2}px`,
-      );
-      glow.style.setProperty(
-        "--ring-my",
-        `${clientY - rect.top - rect.height / 2}px`,
-      );
+      // Read first, then write: the box is measured before any style is written
+      // in this frame, so the flush never forces a layout in the middle of its
+      // own writes. The box is trusted from activate()/scroll/resize/focus
+      // unless a carousel step is running (a card can be moved under a still
+      // pointer) or the last step just ended; only then is it re-measured.
+      if (following || needsRead) {
+        rect = readBox(host);
+        needsRead = false;
+      }
+
+      if (!rect) {
+        return;
+      }
+
+      // The glow's transform lives inside the zoomed frame, so the painted
+      // pointer offset is divided back into frame px.
+      const mx = (clientX - rect.left - rect.width / 2) / zoom;
+      const my = (clientY - rect.top - rect.height / 2) / zoom;
+
+      glow.style.setProperty("--ring-mx", `${mx}px`);
+      glow.style.setProperty("--ring-my", `${my}px`);
+
+      // Keep following only while a step runs; it stops with the step.
+      if (following) {
+        schedule();
+      }
+    }
+
+    function onStepStart() {
+      following = true;
+      schedule();
+    }
+
+    function onStepEnd() {
+      following = false;
+      // One last read, so the glow lands under the pointer at the settled box.
+      needsRead = true;
+      schedule();
     }
 
     function snapTo(node: HTMLElement, x: number, y: number) {
@@ -79,14 +126,14 @@ export function RingHoverPointer() {
 
       host = next;
       glow = nextGlow;
-      rect = host.getBoundingClientRect();
+      rect = readBox(next);
       clientX = x;
       clientY = y;
 
       snapTo(
         glow,
-        x - rect.left - rect.width / 2,
-        y - rect.top - rect.height / 2,
+        (x - rect.left - rect.width / 2) / zoom,
+        (y - rect.top - rect.height / 2) / zoom,
       );
       schedule();
     }
@@ -154,14 +201,14 @@ export function RingHoverPointer() {
 
       host = entry;
       glow = entryGlow;
-      rect = hostRect;
+      rect = readBox(entry);
       clientX = targetRect.left + targetRect.width / 2;
       clientY = targetRect.top + targetRect.height / 2;
 
       snapTo(
         glow,
-        clientX - hostRect.left - hostRect.width / 2,
-        clientY - hostRect.top - hostRect.height / 2,
+        (clientX - hostRect.left - hostRect.width / 2) / zoom,
+        (clientY - hostRect.top - hostRect.height / 2) / zoom,
       );
     }
 
@@ -195,7 +242,7 @@ export function RingHoverPointer() {
         return;
       }
 
-      rect = host.getBoundingClientRect();
+      rect = readBox(host);
       schedule();
     }
 
@@ -208,8 +255,12 @@ export function RingHoverPointer() {
       capture: true,
     });
     window.addEventListener("resize", refreshRect);
+    window.addEventListener(CAROUSEL_STEP_START, onStepStart);
+    window.addEventListener(CAROUSEL_STEP_END, onStepEnd);
 
     return () => {
+      window.removeEventListener(CAROUSEL_STEP_START, onStepStart);
+      window.removeEventListener(CAROUSEL_STEP_END, onStepEnd);
       document.removeEventListener("pointerenter", onPointerEnter, true);
       document.removeEventListener("pointerleave", onPointerLeave, true);
       document.removeEventListener("pointermove", onPointerMove);

@@ -1,29 +1,89 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Work_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { HUMAN_CONTACT_MOTION_CSS } from "@/components/human-contact/human-contact-motion";
+import { NavDock } from "@/components/nav/nav-dock";
+import { PersistentPlayerProvider } from "@/components/player/persistent-player-provider";
+import { MobileGate } from "@/components/system/mobile-gate";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
 const workSans = Work_Sans({
   subsets: ["latin"],
   display: "swap",
+  style: ["normal", "italic"],
   variable: "--font-work-sans",
 });
 
 export const metadata: Metadata = {
-  title: "Portfolio",
-  description: "Design engineer portfolio.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_NAME,
+    template: `%s — ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    locale: "en_US",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
 };
+
+export const viewport: Viewport = {
+  // --surface in globals.css: neutral-200 (#e5e5e5) in Dawn, Day and Dusk,
+  // neutral-700 (#0d0d0d) in Night. The phase itself follows the clock, so the
+  // media query is the closest the browser gives us.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#e5e5e5" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d0d0d" },
+  ],
+};
+
+/**
+ * The mobile gate's bypass, before paint. The session flag is the visitor's
+ * choice for this tab, so a bypassed reload must never flash the gate. The
+ * viewport meta may be injected after this head script runs, hence the short
+ * observer; MobileGate's effect re-applies it after hydration.
+ *
+ * Desktop browsers ignore the meta. If the layout viewport is still under 768
+ * after load, the bypass cannot be honored, so drop the marker and the flag:
+ * the gate's CSS already follows the viewport, so the stacked layout is never
+ * what this load shows.
+ */
+const MOBILE_GATE_INIT_SCRIPT = `(function(){try{if(window.sessionStorage.getItem("mobile-gate:desktop")!=="1")return;var root=document.documentElement;root.setAttribute("data-desktop-view","");var apply=function(){var meta=document.querySelector('meta[name="viewport"]');if(!meta)return false;meta.setAttribute("content","width=1280");return true;};if(!apply()){var observer=new MutationObserver(function(){if(apply())observer.disconnect();});observer.observe(document.head,{childList:true,subtree:true});window.setTimeout(function(){observer.disconnect();},1000);}var check=function(){if(!window.matchMedia("(max-width: 767.98px)").matches)return;root.removeAttribute("data-desktop-view");try{window.sessionStorage.removeItem("mobile-gate:desktop");}catch(error){}};var afterLoad=function(){requestAnimationFrame(check);};if(document.readyState==="complete"){afterLoad();}else{window.addEventListener("load",afterLoad);}}catch(error){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={workSans.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: MOBILE_GATE_INIT_SCRIPT }} />
+        {/* Canvas-derived durations for the Human Contact route transition. */}
+        <style href="human-contact-motion" precedence="human-contact">
+          {HUMAN_CONTACT_MOTION_CSS}
+        </style>
       </head>
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <PersistentPlayerProvider>
+            {children}
+            {/* One nav for the whole site, after the page so the overlay's focus
+                trap can cycle from the panel into it. The homepage's edge blur is
+                mounted by `/` itself (app/(site)/page.tsx), not here. */}
+            <NavDock />
+            <MobileGate />
+          </PersistentPlayerProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

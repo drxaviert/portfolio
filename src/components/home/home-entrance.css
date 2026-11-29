@@ -23,6 +23,9 @@
  * Variant timings (item = horizon order: nav, project, 3 slivers, top band)
  *   soft   veil 0-1400ms, cards 250 + item*60ms, 1100ms each      → ends 1710ms
  *
+ * The featured card (item 3) is the LCP element: it fades from 0.01, not 0, so
+ * it counts from the first painted frame (see entrance-soft-card-lcp).
+ *
  * The cards rest in their visible state, so a cancelled animation simply shows
  * the page. Only the veil starts hidden in CSS (it is an overlay); its
  * animation's first frame paints it over the page.
@@ -54,7 +57,9 @@
 }
 
 .entrance-scope,
-[data-entrance="soft"] {
+[data-entrance="soft"],
+:root:has([data-entrance="soft"][data-entrance-shipped])
+  .wd-nav-dock[data-nav-state="home"] {
   --entrance-ease: var(--ease-emphasized-decelerate);
 
   --scale-from: 0.96;
@@ -72,7 +77,7 @@
   --ring-edge-hold: 175ms;
   --ring-fill-delay: 80ms;
   --ring-fill-duration: var(--duration-medium-1);
-  --ring-stagger: 40ms;
+  --ring-stagger: var(--duration-stagger-1);
 
   --sky-glow-duration: var(--duration-medium-5);
   --sky-delay: var(--duration-short-2);
@@ -83,16 +88,18 @@
 
   --clear-blur: 20px;
   --clear-duration: 680ms;
-  --clear-feather: 25vh;
+  /* The home composition scales with --fit; keep the prototype's feather in
+     proportion to the frame instead of the raw viewport. */
+  --clear-feather: calc(25vh * var(--fit));
   --clear-delay: 0ms;
 
   --step-count: 3;
   --step-distance: 5px;
   --step-duration: var(--duration-short-6);
-  --step-stagger: 40ms;
+  --step-stagger: var(--duration-stagger-1);
   --step-marker-size: 6px;
   --step-marker-hold: var(--duration-short-1);
-  --step-marker-fade: 200ms;
+  --step-marker-fade: var(--duration-short-9);
   /* Design-tool marker: the glow's own blob hue, blue by Day, mint by Night. */
   --step-marker-color: var(--horizon-2);
 
@@ -151,7 +158,9 @@
  * The shipped entrance runs on the Calm curve. Scoped to the shipped attribute
  * so the prototype's curve picker keeps working on its own variants.
  */
-[data-entrance-shipped] {
+[data-entrance-shipped],
+:root:has([data-entrance="soft"][data-entrance-shipped])
+  .wd-nav-dock[data-nav-state="home"] {
   --entrance-ease: var(--ease-calm);
 }
 
@@ -221,6 +230,67 @@
   );
 }
 
+/*
+ * The featured card carries the largest text on the opening screen, so it is
+ * the LCP element on a phone. It plays the same rise, fade and sharpen as the
+ * other cards, but its fade starts at 0.01, not 0: Chrome leaves a fully
+ * transparent element out of LCP until it is visible, which held the title
+ * back by about 3s. At 1% it is invisible to the eye yet counts from the first
+ * painted frame, so the motion is the original and the LCP is the first paint.
+ */
+[data-entrance="soft"] [data-entrance-item="3"] .entrance-body {
+  animation-name: entrance-soft-card-lcp;
+}
+
+@keyframes entrance-soft-card-lcp {
+  from {
+    opacity: 0.01;
+    translate: 0 var(--soft-rise, 6px);
+    filter: blur(var(--soft-blur, 8px));
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: blur(0);
+  }
+}
+
+/*
+ * The nav is item 7, the closest to the horizon (h 0), but it is not inside
+ * <main>: the one HomeNav lives in the root layout's dock (nav-dock.tsx), over
+ * the slot the home layout reserves. So the shipped page reaches it with :has()
+ * while the dock sits at its home position. The animation runs on the <nav>,
+ * not the dock, whose transform belongs to the drawer FLIP.
+ */
+:root:has([data-entrance="soft"][data-entrance-shipped])
+  .wd-nav-dock[data-nav-state="home"]
+  > nav {
+  animation: entrance-soft-card-split var(--soft-card-duration)
+    var(--entrance-ease) backwards;
+  animation-delay: var(--soft-card-delay);
+}
+
+/*
+ * Blur entrance: a filter animation promotes the card to its own layer. Hiding
+ * that promotion behind the first blurred frame costs a re-layerise and a
+ * stutter, so ask for the layer up front. The hint lives only while the
+ * entrance runs: `data-entrance-played` is the same switch that cancels the
+ * animations at 1710ms (home-entrance.tsx), so the layer is dropped then and
+ * never outlives the sequence. Reduced motion never blurs, so it gets none.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-entrance-played])
+    [data-entrance="soft"][data-entrance-shipped]
+    .entrance-body,
+  :root:not([data-entrance-played]):has(
+      [data-entrance="soft"][data-entrance-shipped]
+    )
+    .wd-nav-dock[data-nav-state="home"]
+    > nav {
+    will-change: filter;
+  }
+}
+
 @keyframes entrance-soft-clear {
   from {
     opacity: 1;
@@ -284,6 +354,32 @@
     backwards;
 }
 
+/*
+ * The shared root horizon is outside the entrance element, so the entrance
+ * reaches it through :root:has() and the host carries the three tokens those
+ * animations read. The in-layout rules above stay for the dev prototypes,
+ * which draw their own horizon.
+ */
+:root:has([data-entrance="soft"][data-entrance-shipped]) [data-horizon-shared] {
+  --entrance-ease: var(--ease-calm);
+  --soft-duration: 1400ms;
+  --soft-blur: 8px;
+}
+
+:root:has([data-entrance="soft"][data-entrance-shipped])
+  [data-horizon-shared]:not(:has(.horizon-canvas-layer))
+  .horizon-motion-layer {
+  animation: entrance-soft-glow var(--soft-duration) var(--entrance-ease)
+    backwards;
+}
+
+:root:has([data-entrance="soft"][data-entrance-shipped])
+  [data-horizon-shared]
+  .horizon-canvas-layer {
+  animation: entrance-soft-softness var(--soft-duration) var(--entrance-ease)
+    backwards;
+}
+
 @keyframes entrance-soft-softness {
   from {
     --soft-softness: var(--soft-blur, 8px);
@@ -304,7 +400,10 @@
 
 /* Reduced motion: one 120ms opacity fade, no blur, no rise, no softness. */
 @media (prefers-reduced-motion: reduce) {
-  [data-entrance="soft"] .entrance-body {
+  [data-entrance="soft"] .entrance-body,
+  :root:has([data-entrance="soft"][data-entrance-shipped])
+    .wd-nav-dock[data-nav-state="home"]
+    > nav {
     animation: entrance-fade-in var(--entrance-reduced-duration)
       var(--ease-decelerate) backwards !important;
     animation-delay: 0ms !important;
@@ -316,7 +415,13 @@
   }
 
   [data-entrance="soft"] .horizon-motion-layer,
-  [data-entrance="soft"] .horizon-canvas-layer {
+  [data-entrance="soft"] .horizon-canvas-layer,
+  :root:has([data-entrance="soft"][data-entrance-shipped])
+    [data-horizon-shared]
+    .horizon-motion-layer,
+  :root:has([data-entrance="soft"][data-entrance-shipped])
+    [data-horizon-shared]
+    .horizon-canvas-layer {
     animation: none;
     filter: none;
   }
@@ -329,10 +434,27 @@
  * visible ones).
  */
 :root[data-entrance-played] [data-entrance-shipped] .entrance-body,
+:root[data-entrance-played] .wd-nav-dock > nav,
 :root[data-entrance-played] [data-entrance-shipped] .entrance-soft,
 :root[data-entrance-played] [data-entrance-shipped] .horizon-canvas-layer,
 :root[data-entrance-played]
   [data-entrance-shipped]:not(:has(.horizon-canvas-layer))
+  .horizon-motion-layer,
+:root[data-entrance-played] [data-horizon-shared] .horizon-canvas-layer,
+:root[data-entrance-played]
+  [data-horizon-shared]:not(:has(.horizon-canvas-layer))
   .horizon-motion-layer {
+  animation: none !important;
+}
+
+/*
+ * One entrance per document. The first shipped HomeScreen claims the entrance
+ * (entrance-replay-guard.tsx); a later copy — the work layout's HomeScreen
+ * under the drawer — marks itself before paint, so its veil and cards mount at
+ * rest instead of replaying the 1400ms Soft focus behind the drawer. The first
+ * copy's animations, and the shared horizon's softness, are not touched.
+ */
+[data-entrance-replay="later"] .entrance-body,
+[data-entrance-replay="later"] .entrance-soft {
   animation: none !important;
 }

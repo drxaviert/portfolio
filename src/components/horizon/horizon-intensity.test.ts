@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  alternateCycle,
   alternateProgress,
   baseStrength,
   breatheEnvelope,
@@ -49,10 +50,7 @@ describe("breathe intensity envelope", () => {
     // "expand": the breathe `to` state, where the scale is at its maximum.
     expect(breatheEnvelope(0, "expand")).toBe(0);
     expect(breatheEnvelope(1, "expand")).toBe(1);
-    expect(envelopeAt(PERIOD, "expand")).toBeCloseTo(
-      sampledPeak("expand"),
-      6,
-    );
+    expect(envelopeAt(PERIOD, "expand")).toBeCloseTo(sampledPeak("expand"), 6);
     expect(breatheAt(PERIOD).scale).toBeCloseTo(1 + SCALE, 6);
   });
 
@@ -63,10 +61,7 @@ describe("breathe intensity envelope", () => {
       // The 6s breathe keyframes, then the alternate iteration mirroring them.
       expect(envelopeAt(0, peak)).toBeCloseTo(peak === "core" ? 1 : 0, 6);
       expect(envelopeAt(PERIOD, peak)).toBeCloseTo(peak === "core" ? 0 : 1, 6);
-      expect(envelopeAt(PERIOD * 2, peak)).toBeCloseTo(
-        envelopeAt(0, peak),
-        6,
-      );
+      expect(envelopeAt(PERIOD * 2, peak)).toBeCloseTo(envelopeAt(0, peak), 6);
 
       // Strictly monotone between those two ends: no added wobble or period.
       let previous = envelopeAt(0, peak);
@@ -125,6 +120,33 @@ describe("breathe intensity envelope", () => {
   });
 });
 
+describe("alternate cycle", () => {
+  it("matches the CSS alternate animation at a constant period", () => {
+    for (let time = 0; time <= PERIOD * 3; time += 0.1) {
+      expect(alternateCycle(time / PERIOD)).toBeCloseTo(
+        alternateProgress(time, PERIOD, 0),
+        6,
+      );
+      expect(alternateCycle(time / PERIOD + 0.5)).toBeCloseTo(
+        alternateProgress(time, PERIOD, -PERIOD / 2),
+        6,
+      );
+    }
+  });
+
+  it("is continuous, including at iteration boundaries", () => {
+    // The listening swell changes the period while the cycle accumulates, so
+    // the eased output must never jump when the cycle crosses an integer.
+    for (const boundary of [1, 2, 3, 4]) {
+      expect(
+        Math.abs(
+          alternateCycle(boundary - 0.0001) - alternateCycle(boundary + 0.0001),
+        ),
+      ).toBeLessThan(0.001);
+    }
+  });
+});
+
 describe("rest strength", () => {
   it("eases from the day base to the night base over the phase fade", () => {
     expect(baseStrength({ base: 4, nightBase: 2.5, nightBlend: 0 })).toBe(4);
@@ -168,8 +190,17 @@ describe("CSS intensity layer", () => {
 
   it("turns the pulse off under reduced motion", () => {
     const reduced = css.slice(css.indexOf("Strength stays at 1"));
-    const rule = /\.horizon-motion-intensity \{[\s\S]*?\}/.exec(reduced)?.[0] ?? "";
+    const rule =
+      /\.horizon-motion-intensity \{[\s\S]*?\}/.exec(reduced)?.[0] ?? "";
 
     expect(rule).toContain("display: none");
+  });
+
+  it("crossfades the listening fallback on opacity only", () => {
+    const rule = /\.horizon-listen-layer \{[\s\S]*?\}/.exec(css)?.[0] ?? "";
+
+    expect(rule).toContain("transition: opacity");
+    expect(rule).not.toContain("transition: all");
+    expect(css).toContain(':root[data-listening="true"] .horizon-listen-layer');
   });
 });

@@ -1,5 +1,12 @@
 # Design system tokens — 2026-11-14
 
+> **Figma record, sampled 2026-11-14. `src/app/globals.css` is the source of truth.** This file is not
+> updated when the code changes; where a value here disagrees with the code, the code wins. Tokens added
+> since (`--text-2xs`, `--text-xs-plus`, `--tracking-label`, `--ease-*` / `--duration-*` additions,
+> `--art-*`, `--hc-*`, `--scrim*`, `--shadow-ambient-*`, `--card-w` / `--card-h`, `--home-fit`, `--frame-line-*`)
+> are not in Figma and are documented in `color.md`, `typography.md`, `motion-tokens.md` and
+> `spacing-layout.md`. Known value differences are listed in `color.md`, section 4.
+
 Figma file `18bX1w3gLtGeKJ2KS2K2BT`. Sampled from the Design page sections: Dawn 121:3828, Day 121:1349, Dusk 121:5067, Night 121:2589.
 
 ## Collections
@@ -30,14 +37,16 @@ Figma file `18bX1w3gLtGeKJ2KS2K2BT`. Sampled from the Design page sections: Dawn
 | `on-primary` | #FFFFFF | #FFFFFF | #FFFFFF | #0D0D0D |
 | `secondary` | #EDD8FC | #3093F8 | #F9E0C8 | #F73131 |
 | `tracker/0` | #FBF6FE | #F3F8FC | #FEF8F2 | #241D1C |
-| `tracker/1` | #F5EAFE | #E4EFF9 | #FCEEE1 | #342220 |
-| `tracker/2` | #EDD8FC | #CDE2F4 | #F9E0C8 | #4B2A25 |
+| `tracker/1` | #EEDBFC | #D5E7F6 | #F9DFC7 | #3F2623 |
+| `tracker/2` | #E9D0FC | #BFDAF1 | #F7D6B7 | #562E28 |
 | `tracker/3` | #E1C0FB | #AED0ED | #F5CCA6 | #6B352D |
 | `tracker/4` | #D19EF9 | #81B6E2 | #F0B075 | #9D4739 |
 | `toggle/track` | #E5E5E5 | #E5E5E5 | #E5E5E5 | #0D0D0D |
 | `toggle/selected` | #FFFFFF | #FFFFFF | #FFFFFF | #333333 |
 
-Light phases (Dawn, Day, Dusk) share the same surface/text shell; only `primary`, `secondary` and `tracker/*` differ. `primary` is the phase accent (tracker/4), `secondary` is tracker/2.
+Light phases (Dawn, Day, Dusk) share the same surface/text shell; only `primary`, `secondary` and `tracker/*` differ. `primary` is the phase accent.
+
+`tracker/0` is the empty cell: the card shows through. `tracker/1` and `tracker/2` are `color-mix(in oklab, …)` steps between it and the Figma stops at `tracker/3`–`4`, so a filled cell clears the card at roughly 1.3:1 without changing the ramp's hue. The mixes are in `globals.css`.
 
 ## Primitive tier
 
@@ -80,9 +89,22 @@ The ring surface uses `--radius-lg` outside and `calc(var(--radius-lg) - 1px)` f
 | Token | Value | Where |
 | --- | --- | --- |
 | `--text-xs` … `--text-4xl` | 0.75 / 0.875 / 1 / 1.125 / 1.25 / 1.5 / 1.875 / 2.25rem | body and UI steps |
-| `--text-title` | 2.5rem / 2.75rem, tracking -0.4px | highlight card title, ≥768 |
-| `--text-title-sm` | 2rem / 2.2rem, tracking -0.4px | highlight card title, 375 |
+| `--text-title` | 2.5rem / 1.1, tracking -0.01em | highlight card title, ≥768 |
+| `--text-title-sm` | 2rem / 1.1, tracking -0.01em | highlight card title, 375 |
 | `--font-sans` | Work Sans → system sans | whole app |
+
+The reader (`components/work/reader.css`, `scroll-ruler.css`) declares no px sizes: each role reads a
+step of the scale above, and leading stays unitless so the step and its line can change independently.
+
+| Reader role | Token | Size / leading | Where |
+| --- | --- | --- | --- |
+| Body, standfirst, lists, quotes | `--text-base` | 16px / 1.55 | `.wd-p`, `.wd-intro-subtitle`, `.wd-ul`, `.wd-ol`, `.wd-quote` |
+| Section heading | `--text-lg` | 18px / 1.3 | `.wd-h2` |
+| Code, decision table | `--text-sm` | 14px / 1.5–1.6 | `.wd-pre`, `.wd-code`, `.wd-table` |
+| Meta, captions, notes, labels, controls | `--text-xs` | 12px / 1.35–1.5 | kickers, captions, margin notes, table head, step chips, rail |
+
+12px is the reader's floor: nothing readable or interactive goes below it, and every control keeps a
+target of at least 24px (44px for the step replay) through padding or an invisible `::after`.
 
 ## Horizon, play and orb
 
@@ -96,6 +118,13 @@ The ring surface uses `--radius-lg` outside and `calc(var(--radius-lg) - 1px)` f
 | `--phase-auto-transition-duration`, `--phase-auto-transition-ease` | clock-driven crossfade (4000ms) |
 | `--orb-gradient`, `--orb-1`, `--orb-2`, `--orb-2-at`, `--orb-3` | nav orb head gradient |
 | `--play-bg-top`, `--play-bg-mid`, `--play-base`, `--play-bg-bottom`, `--play-strand`, `--play-glow` | play card fan and horizon band; `--play-bg-bottom` aliases `--play-base` |
+
+Homepage edge blur (details in `spacing-layout.md`, "Viewport edge blur"; set in `src/app/globals.css:217-218`):
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `--edge-blur-height` | `172px` | height of each top/bottom blur band |
+| `--edge-blur-max` | `8px` | peak band blur; the six bands use 1/16, 1/8, 1/4, 1/2, 3/4 and 1 of it |
 
 Play card stops per phase:
 
@@ -150,7 +179,7 @@ resting card at its full layout box, so that is what the code paints at rest.
 | Radius | 12px outer, 11px inner fill; no per-corner overrides |
 | Rest stroke | none (the 1px edge is transparent at rest) |
 | Hover growth | outward past the Figma box by 6px vertical / 3.5px horizontal per side, into the 12px gutters |
-| Transition | 800ms `cubic-bezier(0.165, 0.84, 0.44, 1)`, clip-path only |
+| Transition | 800ms `cubic-bezier(0.165, 0.84, 0.44, 1)`, `inset` + `border-radius` only (layout edges snap to whole pixels, so the ring stays 1px) |
 | Edge | 1px `frame-line`, held 1px outside the fill for the whole grow; fades in over 100ms on hover/focus and out 100ms after the 800ms clip closes |
 | Glow | 614px radial in the phase horizon palette; follows the pointer over 1000ms, fades over 250ms |
 | Raise | `z-index: 1` on the hovered host, 100ms `steps(1)`, so it paints over neighbours |

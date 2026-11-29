@@ -38,7 +38,9 @@ function parseNumber(value: string, context: string): number {
   const number = Number(value);
 
   if (!Number.isFinite(number)) {
-    throw new Error(`Unsupported colour (${context}): invalid number "${value}"`);
+    throw new Error(
+      `Unsupported colour (${context}): invalid number "${value}"`,
+    );
   }
 
   return number;
@@ -91,7 +93,9 @@ function splitFunctionBody(body: string): { main: string[]; alpha: string } {
     const alpha = parts.length === 4 ? parts.pop() : "1";
 
     if (parts.length !== 3) {
-      throw new Error(`Unsupported colour: expected three channels in "${body}"`);
+      throw new Error(
+        `Unsupported colour: expected three channels in "${body}"`,
+      );
     }
 
     return { main: parts, alpha: alpha ?? "1" };
@@ -151,8 +155,125 @@ function parseOklchFunction(body: string): Rgba {
   });
 }
 
+/** Splits a function's arguments on top-level commas only. */
+function splitArguments(body: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index];
+
+    if (char === "(") depth += 1;
+    else if (char === ")") depth -= 1;
+    else if (char === "," && depth === 0) {
+      parts.push(body.slice(start, index).trim());
+      start = index + 1;
+    }
+  }
+
+  parts.push(body.slice(start).trim());
+
+  return parts;
+}
+
+function toOklab(c: Rgba): [number, number, number] {
+  return linearSrgbToOklab(
+    srgbToLinear(c.r / 255),
+    srgbToLinear(c.g / 255),
+    srgbToLinear(c.b / 255),
+  );
+}
+
+/**
+ * `color-mix(in oklab, A [p%], B [q%])` per CSS Color 5: percentages
+ * normalise to sum to 100%, a missing one takes the remainder, and alpha is
+ * premultiplied. Only the OKLab space is supported; the engine flattens the
+ * result to hex so Safari < 16.2 never sees color-mix.
+ */
+function parseColorMix(body: string): Rgba {
+  const [space, first, second] = splitArguments(body);
+
+  if (!/^in\s+oklab$/i.test(space ?? "") || !first || !second) {
+    throw new Error(`Unsupported colour: "color-mix(${body})"`);
+  }
+
+  const stop = (arg: string): { colour: Rgba; weight: number | null } => {
+    const match = arg.match(/^(.*?)(?:\s+(\d*\.?\d+)%)?$/);
+    const colour = parseColor(match?.[1] ?? arg);
+    const weight = match?.[2] === undefined ? null : Number(match[2]) / 100;
+
+    return { colour, weight };
+  };
+
+  const a = stop(first);
+  const b = stop(second);
+  let wa = a.weight ?? (b.weight === null ? 0.5 : 1 - b.weight);
+  let wb = b.weight ?? 1 - wa;
+  const total = wa + wb;
+
+  if (total <= 0) throw new Error(`Unsupported colour: "color-mix(${body})"`);
+
+  wa /= total;
+  wb /= total;
+
+  const alpha = a.colour.a * wa + b.colour.a * wb;
+  const labA = toOklab(a.colour);
+  const labB = toOklab(b.colour);
+  const mixed = labA.map((channel, index) => {
+    const premultiplied =
+      channel * a.colour.a * wa + labB[index] * b.colour.a * wb;
+
+    return alpha > 0 ? premultiplied / alpha : 0;
+  });
+  const [l, labAxis, labBxis] = mixed;
+
+  return fromOklch({
+    l,
+    c: Math.hypot(labAxis, labBxis),
+    h: normalizeHue((Math.atan2(labBxis, labAxis) * 180) / Math.PI),
+    a: alpha,
+  });
+}
+
+/** Replaces every `color-mix(...)` in a value with its hex/rgba result. */
+export function flattenColorMix(value: string): string {
+  let result = value;
+  let index = result.toLowerCase().indexOf("color-mix(");
+
+  while (index !== -1) {
+    const open = index + "color-mix".length;
+    let depth = 0;
+    let close = -1;
+
+    for (let cursor = open; cursor < result.length; cursor += 1) {
+      if (result[cursor] === "(") depth += 1;
+      else if (result[cursor] === ")") {
+        depth -= 1;
+
+        if (depth === 0) {
+          close = cursor;
+          break;
+        }
+      }
+    }
+
+    if (close === -1) throw new Error(`Unbalanced color-mix in "${value}"`);
+
+    const css = toCss(parseColorMix(result.slice(open + 1, close)));
+
+    result = result.slice(0, index) + css + result.slice(close + 1);
+    index = result.toLowerCase().indexOf("color-mix(", index + css.length);
+  }
+
+  return result;
+}
+
 export function parseColor(css: string): Rgba {
   const input = css.trim();
+  const mix = input.match(/^color-mix\((.*)\)$/i);
+
+  if (mix) return parseColorMix(mix[1]);
   const hex = input.match(HEX_PATTERN);
 
   if (hex) return parseHex(hex[1]);
@@ -182,7 +303,11 @@ function linearToSrgb(channel: number): number {
 }
 
 /** Björn Ottosson's OKLab matrices, as specified by CSS Color 4. */
-function oklchToLinearSrgb(l: number, c: number, h: number): [number, number, number] {
+function oklchToLinearSrgb(
+  l: number,
+  c: number,
+  h: number,
+): [number, number, number] {
   const radians = (h * Math.PI) / 180;
   const a = c * Math.cos(radians);
   const b = c * Math.sin(radians);
@@ -202,7 +327,11 @@ function oklchToLinearSrgb(l: number, c: number, h: number): [number, number, nu
   ];
 }
 
-function linearSrgbToOklab(r: number, g: number, b: number): [number, number, number] {
+function linearSrgbToOklab(
+  r: number,
+  g: number,
+  b: number,
+): [number, number, number] {
   const l = 0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b;
   const m = 0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b;
   const s = 0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b;

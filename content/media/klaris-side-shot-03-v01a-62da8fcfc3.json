@@ -1,0 +1,28 @@
+{
+  "id": "klaris-side-shot-03-v01a-62da8fcfc3",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "alt": "Klaris motion piece",
+  "caption": "Klaris",
+  "createdAt": "2026-11-28T00:53:11.879Z",
+  "original": "Klaris_Side_Shot_03_v01a.mp4",
+  "source": {
+    "bytes": 2495222,
+    "sha256": "62da8fcfc3fe2110dba63b6ddd551e5771146558b54a515552d1278e166eb21e"
+  },
+  "mp4": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/klaris-side-shot-03-v01a-62da8fcfc3/video.mp4",
+    "bytes": 2495222
+  },
+  "canvas": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/klaris-side-shot-03-v01a-62da8fcfc3/canvas.mp4",
+    "bytes": 228995
+  },
+  "poster": {
+    "avif": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/klaris-side-shot-03-v01a-62da8fcfc3/poster.avif",
+    "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/klaris-side-shot-03-v01a-62da8fcfc3/poster.jpg"
+  },
+  "duration": 20.04,
+  "hasAudio": false
+}

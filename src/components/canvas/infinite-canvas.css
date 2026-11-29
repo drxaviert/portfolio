@@ -1,0 +1,153 @@
+/*
+ * The WebGL surface and its no-WebGL fallback. Shared by the live Motion &
+ * Stills study and the dev prototype; the page frame (the dev chrome, the
+ * drawer panel) belongs to whichever route hosts it.
+ */
+
+.cv-surface {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.cv-surface[data-dragging] {
+  cursor: grabbing;
+}
+
+.cv-surface[data-hover]:not([data-dragging]) {
+  cursor: pointer;
+}
+
+.cv-webgl-host {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/*
+ * The pointer's tile affordance: a pill naming the tile's project, sized like
+ * the viewer chip (.cv-viewer__chip: 13px / 1.5, 8px 12px, --radius-lg). It waits out HOVER.intentMs (200ms) before showing, so a fast
+ * pass across the grid never flickers a label or a pointer cursor. Position is
+ * written with a compositor-only transform from the last pointer event;
+ * opacity is the only animated property. Touch never shows it: the pointer
+ * handler only listens to mice, and `hover: none` removes it outright.
+ */
+.cv-hover-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  max-width: 240px;
+  padding: 8px 12px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-size: var(--text-xs-plus);
+  line-height: 1.5;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  box-shadow: var(--shadow-card);
+  -webkit-font-smoothing: antialiased;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity var(--duration-short-3) var(--ease-decelerate);
+  will-change: transform;
+}
+
+.cv-hover-tag[data-visible] {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .cv-hover-tag {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cv-hover-tag {
+    transition-duration: 0ms;
+  }
+}
+
+.cv-webgl-host canvas,
+.cv-webgl {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cv-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  padding: 24px;
+  margin: 0;
+  place-items: center;
+  color: var(--on-surface-variant);
+  font-size: var(--text-xs-plus);
+  text-align: center;
+  pointer-events: none;
+}
+
+.cv-empty code {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+.cv-fallback {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 56px 24px 96px;
+  pointer-events: none;
+}
+
+.cv-fallback__note {
+  width: fit-content;
+  padding: 8px 12px;
+  margin: 0 auto 20px;
+  border-radius: 999px;
+  background: var(--surface-container-low);
+  color: var(--on-surface-variant);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-card);
+}
+
+.cv-fallback__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.cv-fallback__item {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-highest);
+  box-shadow: var(--shadow-card);
+}
+
+.cv-fallback__item .media,
+.cv-fallback__item > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (forced-colors: active) {
+  .cv-fallback__note,
+  .cv-fallback__item {
+    border: 1px solid CanvasText;
+  }
+}

@@ -1,0 +1,178 @@
+# Typography — as built (2026-11-18)
+
+## Families
+
+| Family | Definition | Where | Consumers |
+| --- | --- | --- | --- |
+| Work Sans | `next/font/google`, subset `latin`, styles `normal` + `italic`, `display: "swap"`, variable `--font-work-sans` | `src/app/layout.tsx:13-18` | the whole app; `<html class={workSans.variable}>` at `:67` |
+| Sans stack | `var(--font-work-sans), ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"` | `src/app/globals.css:732-734` (`--font-sans` in `@theme inline`) | default via Tailwind's `font-sans`; `body` inherits |
+| Mono stack | `ui-monospace, SFMono-Regular, Menlo, Consolas, monospace` | `src/components/work/reader.css:578`, `:798` | `.wd-code`, `.wd-pre`, `.wd-brief pre` |
+
+`body` sets `font-synthesis: none` and `-webkit-font-smoothing: antialiased` /
+`-moz-osx-font-smoothing: grayscale` (`src/app/globals.css:785-791`).
+
+## Scale
+
+Defined in `@theme` (`src/app/globals.css:1184-1206`); Tailwind's `text-*` utilities read these names.
+
+**Units: rem, on purpose.** Every size token is in `rem` (`--text-2xs: 0.6875rem` ... `--text-4xl: 2.25rem`).
+The px figures in the table are the values at the default 16px root only. Dat chose to keep rem on
+2026-11-28 (pf-5lp.15.4), accepting that a user who raises the browser's default font size scales the
+type: an intentional accessibility deviation from "pixel-identical to the Figma frames". Do not
+convert a token to px to "match Figma". Canvas-px type (faux-UI, human-contact clamps, the art
+card's container-query text) is the one exception, listed below.
+
+| Token | Value | Line-height | Letter-spacing | Source | Consumers |
+| --- | --- | --- | --- | --- | --- |
+| `--text-2xs` | `0.6875rem` (11px) | per use | — | `src/app/globals.css:1187` | human-contact back link and 720px nav (`src/components/human-contact/human-contact.css:162`, `:306`). Below the 12px floor; see Notes |
+| `--text-xs` | `0.75rem` (12px) | inherited / set per use | — | `:1188` | reader rail, captions, margin notes, table head, tooltips (`text-xs`), ruler card, step chips |
+| `--text-xs-plus` | `0.8125rem` (13px) | per use | — | `:1189` | canvas hover tag (`src/components/canvas/infinite-canvas.css:52`), canvas empty state (`:96`), focus-viewer caption (`src/components/canvas/focus-viewer.css:138`). Live chrome is 13px, not 12 or 14, so it has its own step rather than being snapped |
+| `--text-sm` | `0.875rem` (14px) | inherited | — | `:1190` | reader code, pre, table |
+| `--text-base` | `1rem` (16px) | inherited | — | `:1191` | reader body, intro subtitle, nav labels (`text-base`), theme menu rows, thumb buttons, next-link |
+| `--text-lg` | `1.125rem` (18px) | inherited | — | `:1192` | reader `h2` |
+| `--text-xl` | `1.25rem` (20px) | inherited | — | `:1193` | no shipped consumer found |
+| `--text-2xl` | `1.5rem` (24px) | inherited | — | `:1194` | art dialog title (`src/components/home/art-card/art-card.css:556`); dev pages |
+| `--text-3xl` | `1.875rem` (30px) | inherited | — | `:1195` | no shipped consumer found |
+| `--text-4xl` | `2.25rem` (36px) | inherited | — | `:1196` | no shipped consumer found |
+| `--text-title` | `2.5rem` (40px) | `1.1` | `-0.01em` | `:1201-1203` | featured card and carousel title at `md`+, message-screen `h1` at `md`+ |
+| `--text-title-sm` | `2rem` (32px) | `1.1` | `-0.01em` | `:1204-1206` | the same titles below `md` (375 reference) |
+
+Display steps are documented in place as Figma 40/44 at ≥768 and 32/35.2 at 375
+(comment at `src/app/globals.css:1198-1200`): the token stores unitless `1.1`, so 40 × 1.1 = 44 and 32 × 1.1 = 35.2.
+
+## Weights in use
+
+| Weight | Where | Source |
+| --- | --- | --- |
+| 400 (default) | body copy, nav labels' inherited weight is overridden, most reader text | `src/app/globals.css:782-792` |
+| 500 | nav labels, theme menu rows, reader kicker, table head, tooltips (`font-medium`) | `src/components/home/nav-items.tsx:26`, `src/components/theme/theme-toggle.tsx:1589`, `src/components/work/reader.css:449`, `:840` |
+| 600 | featured/carousel card title, reader `h2`, reader `strong`, ruler card title, message-screen `h1` (`font-semibold`) | `src/components/home/home-cards.tsx:92`, `src/components/work/reader.css:509`, `:591`, `src/components/work/scroll-ruler.css:183` |
+
+No 700 weight is used in shipped CSS or TSX.
+
+## Line-heights
+
+| Value | Where | Source |
+| --- | --- | --- |
+| `1.1` | title tokens | `src/app/globals.css:770`, `:773` |
+| `5` (= `1.25rem` on `text-base`) | nav labels, theme menu rows (`leading-5`) | `src/components/home/nav-items.tsx:26`; `src/components/theme/theme-toggle.tsx:1589` |
+| `1` | reader thumb buttons | `src/components/work/reader.css:239` |
+| `1.15` | faux-UI headline | `src/components/faux-ui/faux-ui.css:523` |
+| `1.3` | reader `h2`, faux-UI small line | `src/components/work/reader.css:508`; `src/components/faux-ui/faux-ui.css:91` |
+| `1.35` | ruler card title | `src/components/work/scroll-ruler.css:184` |
+| `1.4` | reader next-link | `src/components/work/reader.css:995` |
+| `1.42` | rail, captions, margin notes, backlinks, notes list | `src/components/work/reader.css:114`, `:142`, `:625`, `:669`, `:776` |
+| `1.5` | intro meta, reader table, ruler card body | `src/components/work/reader.css:483`, `:819`; `src/components/work/scroll-ruler.css:193` |
+| `1.55` | reader paragraphs, subtitle, lists | `src/components/work/reader.css:474`, `:499`, `:541` |
+| `1.6` | reader `pre` | `src/components/work/reader.css:800` |
+| `leading-relaxed` (1.625) | message-screen body | `src/components/system/message-screen.tsx:45` |
+| `0` | footnote reference (superscript) | `src/components/work/reader.css:706` |
+
+All leading is unitless except `leading-5`, so a size change and its line can move independently.
+
+## Letter-spacing
+
+| Value | Where | Source |
+| --- | --- | --- |
+| `-0.01em` | `--text-title`, `--text-title-sm` | `src/app/globals.css:1203`, `:1206` |
+| `0.12em` (`--tracking-label`) | art card and art dialog uppercase labels | token at `src/app/globals.css:656`; used at `src/components/home/art-card/art-card.css:240`, `:549`, `:592` |
+| `0.09em` | reader kicker (`.wd-kicker`), uppercase | `src/components/work/reader.css:450` |
+| `0.08em` | message-screen kicker (`tracking-[0.08em]`), uppercase | `src/components/system/message-screen.tsx:39` |
+| `0.06em` | reader table head, uppercase | `src/components/work/reader.css:841` |
+| `-0.1px` | faux-UI 12–13px labels | `src/components/faux-ui/faux-ui.css:195`, `:256`, `:298`, `:621`, `:925` |
+| `-0.2px` | faux-UI 15px label | `src/components/faux-ui/faux-ui.css:492` |
+| `-0.6px` | faux-UI 26px headline | `src/components/faux-ui/faux-ui.css:524` |
+
+## Reader role map
+
+Sizes are tokens; leading is the literal listed.
+
+| Role | Size | Leading | Other | Source |
+| --- | --- | --- | --- | --- |
+| Kicker | `--text-xs` 12px | — | weight 500, `0.09em`, uppercase | `src/components/work/reader.css:445-452` |
+| Title | `--text-title-sm` / `md:--text-title` | token `1.1` | `text-balance` | `src/components/work/parts.tsx:68` |
+| Subtitle | `--text-base` 16px | `1.55` | `text-wrap: pretty` | `src/components/work/reader.css:470-477` |
+| Meta | `--text-xs` 12px | `1.5` | — | `:479-484` |
+| Body | `--text-base` 16px | `1.55` | `max-width: 68ch`, `text-wrap: pretty` | `:492-502` |
+| `h2` | `--text-lg` 18px | `1.3` | weight 600, `text-wrap: balance` | `:504-511` |
+| Lists | `--text-base` 16px | `1.55` | `max-width: 68ch`, `padding-inline-start: 1.35em` | `:534-544` |
+| Quote | inherits body | — | `padding-inline-start: 16px`, 2px inline border | `:561-567` |
+| Inline code | `--text-sm` 14px | — | mono stack, `padding: 1px 4px` | `:573-581` |
+| `pre` | `--text-sm` 14px | `1.6` | mono stack, `padding: 16px` | `:790-802` |
+| Table | `--text-sm` 14px | `1.5` | `tabular-nums` | `:815-821` |
+| Table head | `--text-xs` 12px | — | weight 500, `0.06em`, uppercase | `:837-843` |
+| Caption / margin note | `--text-xs` 12px | `1.42` | — | `:621-627`, `:666-672` |
+| Rail | `--text-xs` 12px | `1.42` | — | `:109-116` |
+| Step chip | `--text-xs` 12px | — | `tabular-nums` | `:894-907` |
+| Ruler card | `--text-xs` 12px | `1.35` title / `1.5` body | title weight 600 | `src/components/work/scroll-ruler.css:179-196` |
+
+## Nav and controls
+
+| Element | Type | Source |
+| --- | --- | --- |
+| Nav label | `text-base` (16px) / `leading-5` / `font-medium` (500) | `src/components/home/nav-items.tsx:24-29` |
+| Nav tooltip / segment tooltip | `text-xs` (12px) | `src/components/home/nav-items.tsx:561`; `src/components/theme/theme-toggle.tsx:785` |
+| Theme menu row | `text-base` / `leading-5` / `font-medium` | `src/components/theme/theme-toggle.tsx:1589`, `:1618` |
+| Message-screen CTA | `text-base` / `font-medium` | `src/components/system/message-screen.tsx:11` |
+| Message-screen body | `text-base` / `leading-relaxed` | `src/components/system/message-screen.tsx:45` |
+
+## Faux-UI canvas type
+
+The work-card scene is drawn on a fixed 753 × 416 canvas and scaled as one image
+(`src/components/faux-ui/faux-ui.css:53-65`), so its sizes are **canvas px**, not rem tokens: 10, 11, 12,
+13, 15 and 26px, with `-0.1px` / `-0.2px` / `-0.6px` tracking and one `0.06em` uppercase label
+(`:90`, `:194`, `:254`, `:296`, `:490`, `:521`, `:619`, `:923`, `:930`, `:941`, `:963`).
+
+## Canvas type
+
+The Motion & Stills canvas chrome uses the token scale, not canvas px:
+
+| Element | Size | Source |
+| --- | --- | --- |
+| Hover tag (`.cv-hover-tag`) | `--text-xs-plus` (13px) | `src/components/canvas/infinite-canvas.css:52` |
+| Empty state (`.cv-empty`) | `--text-xs-plus` | `infinite-canvas.css:96` |
+| WebGL fallback note (`.cv-fallback__note`) | `--text-xs` | `infinite-canvas.css:120` |
+| Focus-viewer caption (`.cv-viewer__caption`) | `--text-xs-plus` | `src/components/canvas/focus-viewer.css:138` |
+| Bottom-bar pill (`.cv-reader__pill`) | `--text-xs` | `src/components/work/canvas-reader.css:77` |
+| Bottom-bar actions | `--text-base` | `canvas-reader.css:155` |
+
+## Human-contact type
+
+`/live/human-contact` and its case-study embed are dark by design (`--hc-*` colours; see `color.md`)
+and mix tokens with canvas-relative sizes (`src/components/human-contact/human-contact.css`):
+
+| Element | Size | Tracking | Source |
+| --- | --- | --- | --- |
+| Monogram `.hc-monogram` | `--text-base` (`--text-sm` under 720px) | `0.06em` | `:108`, `:300` |
+| Nav `.hc-nav` | `--text-lg`; `15px` under 900px; `--text-2xs` under 720px; `9px` under 460px | `0.01em` | `:124`, `:292`, `:306`, `:318` |
+| Wordmark `.hc-wordmark` | `clamp(24px, 3.12vw, 68px)` | `0.32em` | `:149-151` |
+| Back link `.hc-back` | `--text-2xs` | `0.06em` | `:162-164` |
+| Embed caption `.hc-embed-caption` | `--text-xs` | — | `:208` |
+| Credits `.hc-credit-block` | `--text-sm` | — | `:262` |
+| Embedded artwork (`.hc-embed-box`) | monogram `clamp(9px, 1.5cqw, 16px)`, nav `clamp(10px, 1.7cqw, 18px)`, wordmark `clamp(14px, 5.4cqw, 58px)` at `0.3em` | | `:235-246` |
+
+The `15px`, the `9px` and the `clamp()` sizes are literal on purpose: they are scene-relative
+(viewport or container units) or not on the scale, and swapping them for tokens would change the
+rendered size. They are documented exceptions, not drift.
+
+## Art card: container-query text
+
+The art card's "image unavailable" text is sized from the container (`container-type: size` at
+`src/components/home/art-card/art-card.css:15` and `:518`) and is held at the 12px floor (pf-5lp.15.6):
+
+| Element | Size | Source |
+| --- | --- | --- |
+| `.art-image-unavailable-title` | `clamp(var(--text-xs), 2.6cqw, 14px)`, weight 500 | `art-card.css:399` |
+| `.art-image-unavailable-copy` | `var(--text-xs)` (was `clamp(9px, 2.2cqw, 12px)`; its max equalled the floor) | `art-card.css:407` |
+
+Dat approved lifting both from their 9-10px minimums on 2026-11-28. The title still scales from 12px up to 14px.
+
+## Notes
+
+- 12px is the reader's floor: every readable and interactive element in the reader resolves to `--text-xs`
+  or above (`tokens.md`, "Type"). Documented exceptions below the floor: `--text-2xs` (11px) on the
+  human-contact back link and small-viewport nav, the human-contact `9px` / `10px` clamps. The art
+  card's container-query text is at the floor.
+- `text-wrap: pretty` is used on body, subtitle and margin notes; `text-wrap: balance` on `h2` and card
+  titles.
+- The message-screen kicker uses `0.08em`, not the reader's `0.09em`.

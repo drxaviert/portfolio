@@ -2,6 +2,7 @@ import type { Phase } from "@/lib/theme";
 import {
   blendOklch,
   contrastRatio,
+  flattenColorMix,
   fromOklch,
   parseColor,
   rotateHue,
@@ -163,7 +164,7 @@ function resolvedRoles(phase: Phase): Record<string, string> {
   const result: Record<string, string> = {};
 
   for (const [name, value] of Object.entries(roles)) {
-    result[name] = resolveReferences(value, roles);
+    result[name] = flattenColorMix(resolveReferences(value, roles));
   }
 
   return result;
@@ -176,9 +177,7 @@ function blendValue(a: string, b: string, t: number): string {
   const colourB = colourOf(b);
 
   if (colourA && colourB) {
-    return toCss(
-      fromOklch(blendOklch(toOklch(colourA), toOklch(colourB), t)),
-    );
+    return toCss(fromOklch(blendOklch(toOklch(colourA), toOklch(colourB), t)));
   }
 
   const numberA = a.match(NUMBER_PATTERN);
@@ -352,7 +351,9 @@ export function derive(params: Params, siteBlend: TodPosition): TokenMap {
   const safe = clampParams(params);
   const tod = Math.min(1, Math.max(0, siteBlend));
   const base = buildBase(tod);
-  const atStop = STOPS.some((entry) => Math.abs(tod - entry.tod) < STOP_EPSILON);
+  const atStop = STOPS.some(
+    (entry) => Math.abs(tod - entry.tod) < STOP_EPSILON,
+  );
 
   const defaultOtherParams =
     safe.hue === 0 &&

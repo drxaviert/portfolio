@@ -1,0 +1,81 @@
+/*
+ * The drawer's shared Breadcrumb (breadcrumb.tsx).
+ *
+ * It borrows the home nav's item classes and Glide capsule wholesale, so the
+ * geometry, colour and motion stay the nav's. This file only owns the shared
+ * left edge/row height, the separator, and the 240px title clip.
+ */
+
+.wd-breadcrumb {
+  /* The same neutral 5% ink mix the nav bar declares for its capsule. */
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+
+  /* The list column's 8px overhang, shared by the index and the reader. */
+  width: fit-content;
+  margin: 0 0 12px 8px;
+}
+
+.breadcrumb-nav {
+  position: relative;
+  width: fit-content;
+}
+
+.breadcrumb-list {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.breadcrumb-item {
+  display: flex;
+  align-items: center;
+}
+
+/*
+ * The slash uses the resting label's ink, on-surface-variant, at the nav
+ * label's 16px and weight 400. It is the same token as "Home", but the lighter
+ * weight and a single glyph keep it quieter than the labels. (outline-variant
+ * is only 1.2:1 on the surface; outline peaks at 2.85:1 in Day, so neither
+ * clears the 3:1 floor in both phases.) The items' own 8px padding leaves 8px
+ * on each side, the nav's 16px label gap; the separator adds no width.
+ */
+.breadcrumb-sep {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  color: var(--on-surface-variant);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+/*
+ * The current segment is a "you are here" label, not a tab: it keeps the links'
+ * 500 weight and is marked instead by its on-surface ink and a 1px underline in
+ * currentColor, 4px below the baseline. skip-ink: auto cuts the stroke around
+ * descenders (the "y" in a title) so the label stays legible. An underline adds
+ * no box, so the 32px row and Home's position do not move; links are never
+ * current and carry no underline. The item is not interactive, so it has no
+ * hover response of its own.
+ */
+.breadcrumb-list [aria-current="page"] {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: auto;
+  text-decoration-color: currentColor;
+}
+
+.breadcrumb-current {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

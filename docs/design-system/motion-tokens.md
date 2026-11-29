@@ -1,0 +1,233 @@
+# Motion tokens — as built (2026-11-18)
+
+This file is the value registry: every curve and duration token exactly as defined, plus the aliases
+and literals that recur. The choreography (which property, on which trigger, at which beat) lives in
+[motion.md](./motion.md); it is not duplicated here.
+
+## Easing tokens
+
+Defined in the motion-scale block, `src/app/globals.css:599-647`. Keywords stay keywords. Every token
+below is phase-independent. Since pf-5lp.15.4 the scale also holds the values that used to be literals
+in component CSS; each new token carries exactly the value it replaced (strict visual no-op).
+
+| Token | Value | Source | Main consumers |
+| --- | --- | --- | --- |
+| `--ease-standard` | `ease-in-out` | `src/app/globals.css:599` | whole-page crossfade, horizon drift/breathe (`src/components/horizon/horizon-motion.css`) |
+| `--ease-decelerate` | `ease-out` | `:600` | interaction feedback everywhere: nav colour/scale (`src/components/home/nav-items.css`), segment feedback (`src/components/theme/theme-toggle.css`), ruler ticks, drawer backdrop in (`src/components/work/drawer-shell.css:24`) |
+| `--ease-accelerate` | `ease-in` | `:601` | exits: phase-row close (`theme-toggle.css:69-71`), reader thumbs out (`src/components/work/reader.css:196`) |
+| `--ease-linear` | `linear` | `:602` | opacity-only fades: ring edge and glow (`src/components/home/ring-hover.css`) |
+| `--ease-emphasized-decelerate` | `cubic-bezier(0.23, 1, 0.32, 1)` | `:603` | phase-row entrance, row segments, work-list fades (`src/components/work/work-list.css:134`), reader actions in (`reader.css:195`) |
+| `--ease-emphasized-standard` | `cubic-bezier(0.32, 0.72, 0, 1)` | `:604` | frame-line spotlight opacity (`src/components/home/frame-line-spotlight.css`) |
+| `--ease-spring` | `cubic-bezier(0.34, 1.3, 0.64, 1)` | `:605` | icon settle (`theme-toggle.css`) |
+| `--ease-spring-grow` | `cubic-bezier(0.165, 0.84, 0.44, 1)` | `:606` | ring grow (`ring-hover.css`) |
+| `--ease-spring-follow` | `cubic-bezier(0.16, 1, 0.3, 1)` | `:607` | ring glow follow (`ring-hover.css`) |
+| `--ease-step` | `steps(1)` | `:608` | z-index raise (`ring-hover.css`) |
+| `--ease-default` | `ease` (= `cubic-bezier(0.25, 0.1, 0.25, 1)`) | `:609` | the drawer close: backdrop out and content out (`drawer-shell.css:25-26`), desktop shadow crossfade (`:94`) |
+| `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | `:610` | work-list row geometry (`work-list.css:210-212`, `:220`) |
+| `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | `:611` | work-list filter exit (`work-list.css:439`) |
+| `--ease-canvas-chrome` | `cubic-bezier(0.45, 0, 0.55, 1)` | `:612` | canvas bottom-bar chrome rise (`src/components/work/canvas-reader.css:84`). Not `ease-in-out`: `ease-in-out` is `0.42, 0, 0.58, 1`, so this stayed a token of its own rather than being snapped |
+| `--ease-calm` | `cubic-bezier(0.4, 0, 0.2, 1)` | `:647` | shipped home entrance (`home-entrance.css:164`, `:364`), listening swell (`cosmic-sky.css:16`, `horizon-motion.css:203`), edge blur ramp (`viewport-edge-blur.css:45-46`), work-list entrance (`work-list.css:271`, `:284`, `:446`) |
+
+## Duration tokens
+
+| Token | Value | Token | Value |
+| --- | --- | --- | --- |
+| `--duration-short-1` | `100ms` (`:614`) | `--duration-medium-4` | `280ms` (`:626`) |
+| `--duration-short-2` | `120ms` (`:615`) | `--duration-medium-5` | `300ms` (`:627`) |
+| `--duration-short-3` | `150ms` (`:616`) | `--duration-medium-6` | `330ms` (`:628`) |
+| `--duration-short-4` | `160ms` (`:617`) | `--duration-medium-7` | `360ms` (`:629`) |
+| `--duration-short-5` | `170ms` (`:618`) | `--duration-medium-8` | `700ms` (`:630`) |
+| `--duration-short-6` | `180ms` (`:619`) | `--duration-long-1` | `400ms` (`:631`) |
+| `--duration-short-7` | `220ms` (`:620`) | `--duration-long-2` | `600ms` (`:632`) |
+| `--duration-short-8` | `230ms` (`:621`) | `--duration-long-3` | `800ms` (`:633`) |
+| `--duration-short-9` | `200ms` (`:622`) | `--duration-long-4` | `1000ms` (`:634`) |
+| `--duration-medium-1` | `240ms` (`:623`) | `--duration-extra-long-1` | `4000ms` (`:635`) |
+| `--duration-medium-2` | `250ms` (`:624`) | `--duration-extra-long-2` | `7800ms` (`:636`) |
+| `--duration-medium-3` | `270ms` (`:625`) | `--duration-extra-long-3` | `8000ms` (`:637`) |
+| | | `--duration-extra-long-4` | `8200ms` (`:638`) |
+| | | `--duration-ambient-1` | `16s` (`:639`) |
+| | | `--duration-ambient-2` | `110s` (`:640`) |
+| `--duration-stagger-1` | `40ms` (`:665`, the per-item entrance stagger; defined in the phase-independent block with the card sizes, not the scale block) | | |
+
+Main consumers, at token level: `short-1` ring edge fade/z-index, `short-2` warm tooltip/segment 2 and
+reduced motion, `short-3` pointer chrome, `short-4` spotlight opacity, `short-5`/`short-7` entrance
+stagger, `short-6`/`short-8` entrance stagger, `short-9` work-list hover and thumb fades
+(`work-list.css:98`, `:134`, `:155`, `:334`), the focus-viewer chrome delay (`focus-viewer.css:228`) and
+`--step-marker-fade` (`home-entrance.css:102`), `medium-1` ring fill, `medium-2` ring glow fade,
+`medium-5` tooltip delay, shader fade-in and drawer backdrop out, `medium-7` row segment entrance and
+work-list filter exit, `medium-8` the canvas chrome rise (`canvas-reader.css:83`) and the work-list
+entrance (`work-list.css:271`), `long-1` phase row and theme crossfade, `long-2` icon settle, `long-3` ring grow,
+`long-4` ring glow follow and work-list row geometry, `extra-long-1` clock-driven crossfade,
+`ambient-1`/`ambient-2` horizon breathe/drift, `stagger-1` ring and step stagger
+(`home-entrance.css:80`, `:99`) and work-list row stagger (`work-list.css:272`, `:447`).
+
+### Calm exception: entrances over 700ms
+
+The usual entrance budget is 700ms. Three surfaces run longer on purpose, all on `--ease-calm`
+(`cubic-bezier(0.4, 0, 0.2, 1)`), which leaves at zero velocity so nothing launches:
+
+- The shipped home entrance settles at 1710ms (veil 1400ms `--soft-duration`, cards `250 + item × 60` ms
+  plus 1100ms `--soft-card-duration`; `home-entrance.css:6`, `:24`, `:147-149`). Chosen by Dat on
+  2026-11-14 after tuning twelve variants.
+- The listening swell runs 3500ms in / 1200ms out (`--horizon-listen-in` / `--horizon-listen-out`;
+  `cosmic-sky.css:16`, `horizon-motion.css:203`) and the edge blur radius ramp 1200ms
+  (`viewport-edge-blur.css:45-46`).
+- The drawer content entrance runs 900ms (`--wd-enter-duration`, `entrance.css:49`) on the carousel
+  step's own curve, not `--ease-calm`; it is the drawer opening, one surface.
+
+The canvas chrome rise and the work-list rows run exactly `--duration-medium-8` (700ms), the budget
+itself.
+
+## Component aliases
+
+These are component-owned variables that point at a scale token. Recording them keeps the alias chain
+visible; the token is the value.
+
+| Alias | Value | Source |
+| --- | --- | --- |
+| `--horizon-transition-duration` | `var(--duration-long-1)` | `src/app/globals.css:149` |
+| `--horizon-transition-ease` | `var(--ease-standard)` | `:150` |
+| `--phase-auto-transition-duration` | `var(--duration-extra-long-1)` | `:154` |
+| `--phase-auto-transition-ease` | `var(--ease-standard)` | `:155` |
+| reduced-motion crossfade durations | `var(--duration-short-3) !important` | `:171-175` |
+| `--ring-grow` | `var(--duration-long-3)` | `src/components/home/ring-hover.css:28` |
+| `--ring-follow` | `var(--duration-long-4)` | `:29` |
+| `--ring-fade` | `var(--duration-medium-2)` | `:30` |
+| `--ring-ease` | `var(--ease-spring-grow)` | `:31` |
+| `--ring-follow-ease` | `var(--ease-spring-follow)` | `:32` |
+| `--entrance-ease` | `var(--ease-emphasized-decelerate)`, then `var(--ease-calm)` when shipped | `src/components/home/home-entrance.css:63`, `:162` |
+| `--scale-duration` | `var(--duration-medium-7)` | `home-entrance.css:67` |
+| `--ring-fill-duration` | `var(--duration-medium-1)` | `:79` |
+| `--sky-glow-duration` | `var(--duration-medium-5)` | `:82` |
+| `--sky-delay` | `var(--duration-short-2)` | `:83` |
+| `--sky-duration` | `var(--duration-medium-7)` | `:85` |
+| `--step-duration` | `var(--duration-short-6)` | `:96` |
+| `--step-marker-hold` | `var(--duration-short-1)` | `:99` |
+| `--grain-rate` | `var(--duration-short-1)` | `:106` |
+| `--grain-delay` | `var(--duration-short-4)` | `:108` |
+| `--dawn-content-duration` | `var(--duration-long-2)` | `:137` |
+| `--soft-card-delay` | `var(--duration-medium-2)` | `:146` |
+| `--entrance-reduced-duration` | `var(--duration-short-2)` | `:152` |
+| `--wd-enter-ease`, `--wd-enter-blur-ease` | `cubic-bezier(0.25, 0.8, 0.25, 1)` (literal, the carousel step's curve) | `src/components/work/entrance.css:47-48` |
+| `--wd-enter-duration` | `900ms` (literal) | `:49` |
+| `--wd-fade-reduced` | `120ms ease-out` (literal in `entrance.css:50`); `var(--duration-short-2) var(--ease-decelerate)` in `src/components/work/drawer-shell.css:27` | same value, two spellings |
+| `--wd-actions-in` | `var(--duration-medium-1) var(--ease-emphasized-decelerate)` | `src/components/work/reader.css:195` |
+| `--wd-actions-out` | `140ms var(--ease-accelerate)` (literal `140ms`) | `:196` |
+| `--wd-actions-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `:197` |
+| `--wd-ruler-out` | `var(--duration-short-4) var(--ease-decelerate)` | `:218` |
+| `--wd-ruler-enter-delay` | `calc(480ms + 80ms)` (literal) | `:222` |
+| `--wd-backdrop-in` | `320ms var(--ease-decelerate)` (literal `320ms`) | `src/components/work/drawer-shell.css:24` |
+| `--wd-backdrop-out` | `var(--duration-medium-5) var(--ease-default)` (the drawer close) | `:25` |
+| `--wd-content-out` | `260ms var(--ease-default)` (~86% of the 300ms close; literal `260ms`) | `:26` |
+| `--phase-row-exit-ms` | `240` (registered default `240`) | `src/components/theme/theme-toggle.css:25-32` |
+| `--cv-chrome-duration` / `--cv-chrome-ease` | `var(--duration-medium-8)` / `var(--ease-canvas-chrome)` | `src/components/work/canvas-reader.css:83-84` |
+| `--ring-stagger`, `--step-stagger` | `var(--duration-stagger-1)` | `home-entrance.css:80`, `:99` |
+| `--step-marker-fade` | `var(--duration-short-9)` | `home-entrance.css:102` |
+| `--phase-enter-delay` | `0ms`, raised to `var(--horizon-transition-duration)` while a phase is switching | `theme-toggle.css:39`, `:50-52` |
+
+## Literal curves in TS
+
+These own their values so they run before CSS loads (`motion.md`, "Tokens"). Each is repeated here as
+the shipped number, not as a proposal to tokenise.
+
+| Constant | Value | Source |
+| --- | --- | --- |
+| `DEFAULT_SETTINGS.duration` | `900` ms | `src/components/home/carousel/carousel-settings.ts:20` |
+| `DEFAULT_SETTINGS.ease` | `"quick"` → `cubic-bezier(0.25, 0.8, 0.25, 1)` | `:21-22`; `src/components/home/carousel/carousel-math.ts:101` |
+| `smooth` | `cubic-bezier(0.5, 0, 0.1, 1)` | `carousel-math.ts:102` |
+| `glide` | `cubic-bezier(0.65, 0, 0.35, 1)` | `:103` |
+| `quint-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | `:104` |
+| `sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | `:105` |
+| `RETARGET_BEZIER` | `quint-out` = `cubic-bezier(0.22, 1, 0.36, 1)` | `:113` |
+| `FAR_STEP_STRETCH` | `0.15` (run × 1.15 per extra slot) | `:467` |
+| `MORPH_EASE` | `[0.32, 0.72, 0, 1]` | `src/components/work/morph.ts:22` |
+| `MORPH_OPEN_S` / `MORPH_CLOSE_S` | `0.48` s / `0.3` s | `:23-24` |
+| `CLOSE_SCALE` | `0.95` | `:30` |
+| `CAROUSEL_OPEN_S` | `DEFAULT_SETTINGS.duration / 1000` = `0.9` s | `src/components/work/carousel-step.ts:26` |
+| `CAROUSEL_CLOSE_S` | `0.35` s | `:37` |
+| `FADE_S` (drawer) | `0.12` s | `src/components/work/use-morph.ts:91` |
+| `REVEAL_LEAD_S` | `0.3` s | `:96` |
+| `FADE_S` (nav dock) | `0.06` s (half of 120ms) | `src/components/nav/nav-dock.tsx:35` |
+| `SNAP_PX` | `0.5` px | `:36` |
+| `PROGRESSION_EXIT_MS` | `140` ms | `src/components/work/progression.ts:19` |
+| `JUMP_HOLD_MS` | `1200` ms | `src/components/work/scroll-ruler.tsx:89` |
+| `ICON_SETTLE_DURATION` | `600` ms | `src/components/theme/theme-toggle.tsx:75` |
+| `ICON_SETTLE_EASING` | `cubic-bezier(0.34, 1.3, 0.64, 1)` | `:76` |
+| `TRAILING_DELAY_MS` / `LEADING_DURATION_MS` / `TRAILING_DURATION_MS` | `120` / `180` / `220` ms | `:299-301` |
+| `PHASE_ROW_CLOSE_DELAY_MS` | `100` ms | `:18` |
+| `PHASE_ROW_EXIT_MS` | `240` ms | `:28` |
+| `ROW_ENTER_SETTLE_MS` | `990` ms | `:25` |
+| `FADE_DURATION_MS` (glide) | `150` ms | `src/components/home/nav-items.tsx:47` |
+| `TRAIL_HOLD_MS` | `100` ms | `:52` |
+| `GLIDE_LEAD_SPRING` | stiffness `1100`, dampingRatio `0.9` | `src/components/home/glide-spring.ts:32-35` |
+| `GLIDE_TRAIL_SPRING` | stiffness `900`, dampingRatio `0.9` | `:43-46` |
+| `hover peek` timing | reveal `450ms`, retract `350ms`, leave `120ms` | `src/components/home/carousel/hover-peek.ts:36-38` |
+| `PEEK_EASING` | `cubic-bezier(0.22, 1, 0.36, 1)` | `:45` |
+| `TURN_EASING` | `cubic-bezier(0.4, 0, 0.2, 1)` | `:47` |
+| `PEEK_FADE_MS` | `120` ms | `:48` |
+| `LAYOUT_SWITCH_MS` | `200` ms (not a scale step; the outgoing layout fades over `200 - 20` = `180` ms = `--duration-short-6`) | `src/components/work/work-index.tsx:29` |
+| `LAYOUT_SWITCH_EASE` | `cubic-bezier(0.23, 1, 0.32, 1)` = `--ease-emphasized-decelerate` (WAAPI cannot read the variable) | `:30` |
+
+## Literal curves in CSS
+
+| Curve | Occurrences | Source |
+| --- | --- | --- |
+| `cubic-bezier(0.23, 1, 0.32, 1)` | the token `--ease-emphasized-decelerate`; still literal in the drawer's content swap WAAPI call and `LAYOUT_SWITCH_EASE` | `src/components/work/drawer-shell.tsx:179-180`; `src/components/work/work-index.tsx:30`; `src/components/faux-ui/faux-ui.css:14` (comment) |
+| `cubic-bezier(0.25, 0.8, 0.25, 1)` | drawer content entrance (move and defocus) | `src/components/work/entrance.css:47-48` |
+| `ease` = `cubic-bezier(0.25, 0.1, 0.25, 1)` | the whole drawer close: panel and nav flight (`DRAWER_CLOSE_EASE`, TS literal), backdrop out, desktop shadow crossfade, content out (CSS via `--ease-default`) | `src/components/work/carousel-step.ts:36`; `src/components/work/drawer-shell.css:25-26`, `:94` |
+| `cubic-bezier(0.34, 1.3, 0.64, 1)` | icon settle in CSS transitions | `src/components/theme/theme-toggle.css:214`, `:229`, `:244`, `:259` |
+| `ease-in-out` / `ease-out` / `ease-in` / `linear` | keyword literals in component rules | e.g. `src/components/home/carousel/edge-blur.ts:33-35`, `src/components/work/drawer-shell.css:24` |
+
+## Recurring duration literals
+
+Recorded because they appear in more than one file and are not all a scale step:
+
+| Value | Appears in |
+| --- | --- |
+| `900ms` | `entrance.css:49` (drawer content), `carousel-settings.ts:20` (carousel step / drawer open) |
+| `480ms` | `entrance.css:137-139` (last content beat), `reader.css:222` (ruler beat), `morph.ts:23` (nav default open) |
+| `320ms` | `drawer-shell.css:24` (backdrop in), `home-entrance.css:112` (`--grain-item-duration`), `entrance.css:131` (first prose beat delay) |
+| `300ms` | `carousel-step.ts:35` (drawer close: panel and nav), `drawer-shell.css:25` (backdrop out) and `:94` (desktop shadow crossfade), both via `--duration-medium-5`, `morph.ts:24` (nav default close), `theme-toggle.css` (tooltip delay, via `--duration-medium-5`) |
+| `260ms` | `drawer-shell.css:26` (drawer content out; also `:134` comment) |
+| `240ms` | `theme-toggle.css:28`, `:32` (row exit); `reader.css:195` reads it as `--duration-medium-1` |
+| `160ms` | `reader.css:218` (ruler exit, via `--duration-short-4`) |
+| `140ms` | `reader.css:196` (actions out), `progression.ts:19` (hand-off exit) |
+| `120ms` | reduced-motion fades, `use-morph.ts:91`, `nav-items.tsx` reduced transitions, `hover-peek.ts:48` |
+| `100ms` | ring edge fade and z-index step, `nav-items.tsx:52` trail hold, `theme-toggle.tsx:18` row close delay |
+| `0.06s` | `nav-dock.tsx:35` (half the 120ms reduced-motion crossfade) |
+
+## Drawer curves as built
+
+The drawer is two different curves, not one (`motion.md:10` states the same):
+
+| Part | Duration | Curve | Source |
+| --- | --- | --- | --- |
+| Open: panel and nav flight | `DEFAULT_SETTINGS.duration` = `900ms` | `cubic-bezier(0.25, 0.8, 0.25, 1)` (the carousel step's `quick`) | `src/components/work/carousel-step.ts:26-30`; `carousel-settings.ts:20-22` |
+| Open: content move and defocus | `900ms` (`--wd-enter-duration`) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | `src/components/work/entrance.css:47-49` |
+| Close: panel and nav flight | `300ms` (`DRAWER_CLOSE_S`) | `ease` = `cubic-bezier(0.25, 0.1, 0.25, 1)` (`DRAWER_CLOSE_EASE`, Stripe's dialog close) | `carousel-step.ts:35-36` |
+| Close: backdrop, shadow | `300ms` | `var(--ease-default)` | `drawer-shell.css:25`, `:94` |
+| Close: content out | `260ms` | `var(--ease-default)` | `drawer-shell.css:26` |
+| Open: backdrop in | `320ms` | `var(--ease-decelerate)` | `drawer-shell.css:24` |
+| Content swap inside an open drawer | `160ms` out, `240ms` in | `cubic-bezier(0.23, 1, 0.32, 1)` | `drawer-shell.css:17-18` (comment); `drawer-shell.tsx:179-180` |
+| Nav default flight (no drawer behind it) | `MORPH_OPEN_S` `0.48` s / `MORPH_CLOSE_S` `0.3` s | `cubic-bezier(0.32, 0.72, 0, 1)` | `src/components/work/morph.ts:22-24` |
+
+`cubic-bezier(0.32, 0.72, 0, 1)` is therefore not the drawer's panel curve; it is the nav's own flight
+when no drawer is open. An earlier version of this file recorded a disagreement with the principles
+paragraph in `motion.md`; that paragraph now matches the code.
+
+## Literal exceptions left after pf-5lp.15.4
+
+The token pass replaced every literal that equalled an existing or newly named step. These remain
+literal on purpose, because tokenising them would either change the rendered value or add a one-use
+step to the global scale:
+
+| Literal | Where | Why it stays |
+| --- | --- | --- |
+| `320ms`, `260ms`, `140ms` | `drawer-shell.css:24`, `:26`; `reader.css:196`; `home-entrance.css:112` (`--grain-item-duration`) | single-use, component-owned (`--wd-*`) variables; no other consumer |
+| home-entrance choreography vars | `--sky-stagger: 36ms`, `--grain-stagger: 32ms`, `--grain-duration: 460ms`, `--dawn-content-delay: 650ms`, `--soft-*` (`home-entrance.css:84`, `:109`, `:111`, `:137`, `:145-149`) | one-off choreography stays in the component (comment at `globals.css:642-646`) |
+| `calc(480ms + 80ms)` | `reader.css:222` (ruler enter delay) | compound of the last content beat plus a fixed gap |
+| `24ms` stagger | `work-list.css:440` (`--work-filter-i * 24ms`) | the filter-out stagger is tighter than `--duration-stagger-1` (40ms) on purpose |
+| `1ms` transform, `0s` visibility | `art-card.css:723`, `:731`; `smooth-scroll.css:37`; `theme-toggle.css:71`, `:404` | not durations: a 1ms transform is a transition-end trigger hack, and `0s` is a visibility step that flips after an exit |
+| `--phase-row-exit-ms` as a number | `theme-toggle.css:25-32`, `:69-71` | registered as a unitless number so JS and CSS share it |
+
+The TS-owned constants in "Literal curves in TS" above also stay literal; they run before CSS loads.

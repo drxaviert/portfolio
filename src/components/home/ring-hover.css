@@ -2,19 +2,30 @@
  * Ring hover — promoted from /dev/proto/card-hover ("Ring + nav bar").
  *
  * Every host is one ring surface: a frame (the 1px edge), a glow inside that
- * frame, and the host's fill one pixel inside the frame. Both layers are
- * oversized by the grow amounts; at rest the fill is clipped back to the host
- * box (the Figma card, no stroke) and the frame sits one pixel outside it,
- * transparent. On hover the fill and frame clips open together, so the ring
+ * frame, and the host's fill one pixel inside the frame. At rest the fill is
+ * the host box (the Figma card, no stroke) and the frame sits one pixel outside
+ * it, transparent. On hover both layers' `inset` opens together, so the ring
  * keeps a constant 1px edge while it grows outward past the Figma box into
  * the gutters; the edge fades in fast and the glow trails the cursor.
+ *
+ * The grow animates layout `inset`, not `clip-path` or `transform: scale`:
+ * clip and transform edges are antialiased at fractional positions, so mid-grow
+ * the 1px ring straddled two device pixels and then thinned to one when the
+ * animation ended. Layout edges are pixel-snapped, and frame and fill always
+ * differ by exactly 1px, so the ring is one crisp pixel at every frame.
+ *
+ * PERFORMANCE AUDITS: the layout/raster cost of this grow is a deliberate
+ * trade. Don't "optimise" it back to `transform: scale` or an animated
+ * `clip-path` (the 2026-11-16 perf pass did; it caused the thinning, fixed in
+ * PR #94). Any cheaper replacement must keep the edge 1 device pixel wide on
+ * every frame; see docs/design-system/motion.md "Home card hover ring".
  *
  * Numbers are the decided defaults from the decision doc; the only values that
  * differ per host are the geometry vars below.
  *
  * The glow colour is --horizon-ring-glow (globals.css, per phase). The
  * --horizon-* blobs are 6% and vanish on a 1px ring, so the token lifts the
- * blob hues (Day 75%, Dawn 90%); Dusk pairs its accent with a deeper amber,
+ * blob hues (Day, Dawn and Dusk 60%, matching Night's 3-stop shape; Night is .55); Dusk pairs its accent with a deeper amber,
  * and Night switches to the nav orb's hues instead.
  */
 
@@ -47,22 +58,37 @@
   transition: z-index var(--duration-short-1) steps(1);
 }
 
+/*
+ * Forced colours drop the shadow that is this card's only edge (by design, at
+ * rest the ring frame is transparent and the fill is clipped to the host box).
+ * A CanvasText border keeps the card a card in Windows High Contrast; it is
+ * inside the host box, so the ring geometry outside it is untouched.
+ */
+@media (forced-colors: active) {
+  .ring-host {
+    border: 1px solid CanvasText;
+  }
+}
+
 .ring-frame {
   position: absolute;
-  inset: calc(var(--ring-grow-y) * -1) calc(var(--ring-grow-x) * -1);
+  inset: -1px;
   z-index: -2;
   border-radius: var(--ring-radius);
   background-color: var(--ring-line);
+  /* The glow is a 614px layer inside the frame. Its paint is already cut to
+     this box by the frame's own overflow clip, but its layout box still counted
+     toward the page's scrollable overflow: the nav sits outside the home
+     main's `overflow: hidden`, so hovering a toggle near the right edge moved
+     the glow's box past the viewport and added a scrollbar. Containing it here
+     clips at the same box, so nothing visible changes. */
+  overflow: clip;
   /* Always one pixel outside the surface; transparent at rest so no stroke
-     shows. Fades in immediately on hover, and out only after the clip closes. */
-  clip-path: inset(
-    calc(var(--ring-grow-y) - 1px) calc(var(--ring-grow-x) - 1px) round
-      var(--ring-radius)
-  );
+     shows. Fades in and out immediately, alongside the grow. */
   opacity: 0;
   transition:
-    clip-path var(--ring-grow) var(--ring-ease),
-    opacity var(--duration-short-1) var(--ease-linear) var(--ring-grow);
+    inset var(--ring-grow) var(--ring-ease),
+    opacity var(--duration-short-1) var(--ease-linear);
 }
 
 .ring-glow {
@@ -94,14 +120,13 @@
 
 .ring-surface {
   position: absolute;
-  inset: calc(var(--ring-grow-y) * -1) calc(var(--ring-grow-x) * -1);
+  /* At rest the box is the host box exactly: the Figma card, radius 12. */
+  inset: 0;
   z-index: -1;
   border-radius: var(--ring-radius);
-  /* At rest the clip is the host box exactly: the Figma card, radius 12. */
-  clip-path: inset(
-    var(--ring-grow-y) var(--ring-grow-x) round var(--ring-radius)
-  );
-  transition: clip-path var(--ring-grow) var(--ring-ease);
+  transition:
+    inset var(--ring-grow) var(--ring-ease),
+    border-radius var(--ring-grow) var(--ring-ease);
 }
 
 .ring-title {
@@ -114,15 +139,17 @@
   }
 
   .ring-host:hover .ring-frame {
-    clip-path: inset(0 round var(--ring-radius));
+    inset: calc(var(--ring-grow-y) * -1) calc(var(--ring-grow-x) * -1);
     opacity: 1;
     transition:
-      clip-path var(--ring-grow) var(--ring-ease),
+      inset var(--ring-grow) var(--ring-ease),
       opacity var(--duration-short-1) var(--ease-linear);
   }
 
   .ring-host:hover .ring-surface {
-    clip-path: inset(1px round var(--ring-inner-radius));
+    inset: calc((var(--ring-grow-y) - 1px) * -1)
+      calc((var(--ring-grow-x) - 1px) * -1);
+    border-radius: var(--ring-inner-radius);
   }
 
   .ring-host:hover .ring-glow {
@@ -138,6 +165,33 @@
   }
 }
 
+/*
+ * A theme switch is applied as one view transition, and for its length the
+ * live document stops receiving hit tests: `:hover` drops even though the
+ * pointer has not moved. Left alone, that drop starts the ring's exit on every
+ * host under the pointer — the nav bar, whose whole fill is this surface, is
+ * the one you see shrink 6px on each side and grow straight back.
+ *
+ * Delay the exit past the crossfade instead. The pointer is still inside the
+ * host, so hover is back before the clip moves and the pending exit is
+ * cancelled; a real leave mid-switch still closes, one crossfade later. The
+ * margin covers the frames between the transition's `finished` promise and hit
+ * testing returning. Reduced motion keeps its own surface rules untouched.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-phase-switching="click"] .ring-surface,
+  :root[data-phase-switching="click"] .ring-frame,
+  :root[data-phase-switching="click"] .ring-glow {
+    transition-delay: calc(var(--horizon-transition-duration) + var(--duration-medium-2));
+  }
+
+  :root[data-phase-switching="auto"] .ring-surface,
+  :root[data-phase-switching="auto"] .ring-frame,
+  :root[data-phase-switching="auto"] .ring-glow {
+    transition-delay: calc(var(--phase-auto-transition-duration) + var(--duration-medium-2));
+  }
+}
+
 /* Keyboard: a focusable host, or keyboard focus inside a host (the nav bar). */
 .ring-host:focus-visible,
 .ring-host:has(:focus-visible) {
@@ -146,16 +200,18 @@
 
 .ring-host:focus-visible .ring-frame,
 .ring-host:has(:focus-visible) .ring-frame {
-  clip-path: inset(0 round var(--ring-radius));
+  inset: calc(var(--ring-grow-y) * -1) calc(var(--ring-grow-x) * -1);
   opacity: 1;
   transition:
-    clip-path var(--ring-grow) var(--ring-ease),
+    inset var(--ring-grow) var(--ring-ease),
     opacity var(--duration-short-1) var(--ease-linear);
 }
 
 .ring-host:focus-visible .ring-surface,
 .ring-host:has(:focus-visible) .ring-surface {
-  clip-path: inset(1px round var(--ring-inner-radius));
+  inset: calc((var(--ring-grow-y) - 1px) * -1)
+    calc((var(--ring-grow-x) - 1px) * -1);
+  border-radius: var(--ring-inner-radius);
 }
 
 /* Keyboard: the glow only fades in, so it needs no promoted layer. */
@@ -180,26 +236,20 @@
   .ring-host:hover .ring-frame,
   .ring-host:focus-visible .ring-frame,
   .ring-host:has(:focus-visible) .ring-frame {
-    clip-path: inset(
-      var(--ring-grow-y) var(--ring-grow-x) round var(--ring-radius)
-    );
+    inset: 0;
     transition: opacity var(--duration-short-1) var(--ease-linear);
   }
 
   .ring-surface {
-    clip-path: inset(
-      var(--ring-grow-y) var(--ring-grow-x) round var(--ring-radius)
-    );
+    inset: 0;
     transition: none;
   }
 
   .ring-host:hover .ring-surface,
   .ring-host:focus-visible .ring-surface,
   .ring-host:has(:focus-visible) .ring-surface {
-    clip-path: inset(
-      calc(var(--ring-grow-y) + 1px) calc(var(--ring-grow-x) + 1px) round
-        var(--ring-inner-radius)
-    );
+    inset: 1px;
+    border-radius: var(--ring-inner-radius);
     transition: none;
   }
 

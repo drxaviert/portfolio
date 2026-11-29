@@ -128,6 +128,146 @@
   }
 }
 
+/*
+ * Human Contact route transition (pf-9cv.9).
+ *
+ * The live page is the only named participant. On open its snapshot starts as
+ * the case-study embed's rect and grows to the viewport; on close it shrinks
+ * back. The timing is the Motion & Stills canvas tile's own: 1s power3.inOut
+ * open (the glide), 600ms shrink close, with the case study leaving on the
+ * open's 900ms sibling fade and returning with the shrink. Storing the rect
+ * instead of pairing with the embed keeps the motion working when the work
+ * page commits separately (Next does not prefetch in development).
+ *
+ * human-contact-motion.ts writes the durations and the tile geometry from
+ * src/components/canvas/transition.ts into the custom properties below.
+ */
+html[data-human-contact-transition]::view-transition {
+  background-color: #111;
+  pointer-events: none;
+}
+
+::view-transition-group(.human-contact-open),
+::view-transition-group(.human-contact-close) {
+  animation: none;
+}
+
+::view-transition-old(.human-contact-open),
+::view-transition-new(.human-contact-close) {
+  display: none;
+}
+
+/*
+ * Entering: the live page's snapshot is the tile. The first fifth crossfades
+ * it over the real embed, so the embed's own type scale does not pop against
+ * the scaled live page; the grow is the canvas power3.inOut curve over the
+ * whole second.
+ */
+::view-transition-new(.human-contact-open) {
+  transform-origin: 0 0;
+  animation: human-contact-open var(--human-contact-open-duration)
+    var(--human-contact-ease) both;
+}
+
+/*
+ * Leaving: the same tile in reverse. The last fifth fades the snapshot out
+ * over the real embed so the landing frame has no content pop; the movement
+ * and the case study's return end together at 600ms.
+ */
+::view-transition-old(.human-contact-close) {
+  transform-origin: 0 0;
+  animation: human-contact-close var(--human-contact-close-duration)
+    var(--human-contact-ease) both;
+}
+
+@keyframes human-contact-open {
+  0% {
+    opacity: 0;
+    transform: translate(
+        var(--human-contact-tile-x),
+        var(--human-contact-tile-y)
+      )
+      scale(var(--human-contact-tile-scale));
+    clip-path: inset(
+      var(--human-contact-tile-clip-y) var(--human-contact-tile-clip-x)
+        var(--human-contact-tile-clip-y) var(--human-contact-tile-clip-x)
+    );
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes human-contact-close {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+    clip-path: inset(0 0 0 0);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        var(--human-contact-tile-x),
+        var(--human-contact-tile-y)
+      )
+      scale(var(--human-contact-tile-scale));
+    clip-path: inset(
+      var(--human-contact-tile-clip-y) var(--human-contact-tile-clip-x)
+        var(--human-contact-tile-clip-y) var(--human-contact-tile-clip-x)
+    );
+  }
+}
+
+html[data-human-contact-transition="open"]::view-transition-old(root) {
+  animation: human-contact-page-out var(--human-contact-page-fade-duration)
+    var(--human-contact-ease) both;
+}
+
+html[data-human-contact-transition="open"]::view-transition-new(root) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-human-contact-transition="close"]::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+
+html[data-human-contact-transition="close"]::view-transition-new(root) {
+  animation: human-contact-page-in var(--human-contact-close-duration)
+    var(--human-contact-ease) both;
+}
+
+@keyframes human-contact-page-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes human-contact-page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* If the preference flips between the two routes, still land directly. */
+@media (prefers-reduced-motion: reduce) {
+  html[data-human-contact-transition]::view-transition-group(*),
+  html[data-human-contact-transition]::view-transition-old(*),
+  html[data-human-contact-transition]::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
 :root {
   /*
    * Horizon glow geometry (Figma 1440 frame): phase-independent and tunable
@@ -172,6 +312,176 @@
   :root {
     --horizon-transition-duration: var(--duration-short-3) !important;
     --phase-auto-transition-duration: var(--duration-short-3) !important;
+  }
+}
+
+/*
+ * No double-tap-zoom wait on controls: iOS Safari holds the first tap ~300ms
+ * before it decides it is not a double tap, which reads as a dead button.
+ * `:where()` keeps the rule at zero specificity, so nothing here outranks a
+ * component's own touch behaviour.
+ */
+:where(a, button, input, select, textarea, label, [role="button"]) {
+  touch-action: manipulation;
+}
+
+/*
+ * Reader and nav geometry. These are on the root element because they are
+ * shared by two trees: the reader panel (inside the modal slot) and the single
+ * nav dock (root layout). The nav's height is HomeNav's h-16, and the reader's
+ * blur zone, column clearance and rail offset all derive from it.
+ *
+ * --wd-nav-inset is how far the docked nav sits inside the panel. The drawer's
+ * top edge read as cramped against the top of the page, so it carries one
+ * spacing step more than the 8/12px it started at; the blur zone, the column
+ * clearance and the rail are all measured from it, so they move with it.
+ *
+ * --wd-nav-content-gap is the air between the docked nav's bottom edge and the
+ * study's first block: the column's top padding and the rail's sticky offset
+ * both read it, so the rail stays level with the cover.
+ *
+ * --wd-phase-row-gap is the one gap between the theme toggle and the Day phase
+ * row in both docks: the row opens above the toggle on the homepage and below
+ * it in the drawer, at the same distance either way.
+ */
+:root {
+  --wd-panel-inset: 0px;
+  --wd-nav-inset: 16px;
+  --wd-nav-height: 4rem;
+  --wd-nav-content-gap: 24px;
+  --wd-phase-row-gap: 4px;
+
+  /* Home frame fit. Below 768 the mobile gate owns the layout, so the frame is
+     never zoomed and this stays 1. The desktop rules below set the real value. */
+  --fit: 1;
+
+  /*
+   * The home frame's own fit. At 768-1279 the tablet frame (768x964) is scaled
+   * by this; at >=1280 it aliases --fit, so the xl composition keeps exactly
+   * the old fit. The other fixed compositions (drawer, play lab, messages)
+   * keep --fit: they are still the xl composition at every desktop width.
+   */
+  --home-fit: 1;
+
+  /*
+   * Page geometry for the scrolling desktop pages. At >=768 these are the xl
+   * (widest) values, and the whole composition is scaled by --fit; below 768
+   * the mobile gate keeps its previous values. There are no intermediate
+   * breakpoints to snap to.
+   */
+  --page-pad: 16px;
+  --page-gap: 16px;
+  --reading-column: 582px;
+  --reading-rail: 170px;
+  --title-fluid: 2rem;
+
+  /* Homepage edge blur (viewport-edge-blur.css): the fixed progressive blur at
+     the top and bottom of `/`. The band's height, and the deepest band's blur;
+     the ramp fades to zero at the band's inner edge. */
+  --edge-blur-height: 172px;
+  --edge-blur-max: 8px;
+  /* Listening edge-blur scaling: same fit as the idle peak, and the empty
+     content margin the band height may occupy before it reaches text. */
+  --edge-blur-fit: 1;
+  --edge-blur-margin: 172px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --wd-panel-inset: 16px;
+    --wd-nav-inset: 28px;
+    --wd-nav-content-gap: 32px;
+
+    /*
+     * The desktop is one composition: the xl design (1200 x 910: the 780px
+     * column, the 64px bottom gap, and the 65px top gap including the 1px
+     * top line, plus 1px of centring slack). It is drawn on the 1440px design
+     * frame (the 1200px frame plus 120px side padding each way), so the width
+     * ratio is 100vw / 1440px. The height ratio stays 910px. Never grows past
+     * 1. Length/length division is the tan(atan2()) trick faux-ui.css uses;
+     * plain CSS cannot divide two lengths.
+     */
+    --fit: min(
+      1,
+      calc(tan(atan2(100vw, 1440px))),
+      calc(tan(atan2(100dvh, 910px)))
+    );
+
+    /* >=1280 keeps the xl fit for the home frame too. */
+    --home-fit: var(--fit);
+
+    /*
+     * Edge blur may only cover the empty margin around the frame's content,
+     * never a card or text. The margin is half of what the viewport has left
+     * after the xl 780px column, so the band is clamped to it; on a tall
+     * screen it settles at the design 172px. The peak blur follows the scale.
+     */
+    --edge-blur-height: min(172px, calc((100dvh - 780px * var(--fit)) / 2));
+    --edge-blur-max: calc(8px * var(--fit));
+    --edge-blur-fit: var(--fit);
+    --edge-blur-margin: calc((100dvh - 780px * var(--fit)) / 2);
+
+    /* Desktop reading geometry: the xl values, scaled by --fit. */
+    --page-pad: 32px;
+    --page-gap: 44px;
+    --reading-column: 582px;
+    --reading-rail: 170px;
+    --title-fluid: 2.5rem;
+  }
+
+  /* The desktop composition is always the xl one, scaled by its own fit. */
+  [data-home-frame] {
+    /* The xl box is the 910px ink frame (909px of line ink); the horizontals
+       sit on its top/bottom. The verticals keep main's full-viewport length,
+       positioned on the box's left/right edges. */
+    --frame-line-top: calc((100% - 910px) / 2);
+    --frame-line-height: 909px;
+    --frame-line-v-top: calc((100% - 100dvh / var(--home-fit)) / 2);
+    --frame-line-v-height: calc(100dvh / var(--home-fit));
+
+    zoom: var(--home-fit);
+  }
+}
+
+/*
+ * Home / Dawn / 768: the tablet frame.
+ *
+ * From 768 to 1279 the home page is the 768 design frame: a 768x964 portrait
+ * composition with 32px side padding and 48px top/bottom, holding a 220px top
+ * band, a 560px card band and the 64px nav (two 12px gaps: 48 + 220 + 12 + 560
+ * + 12 + 64 + 48 = 964). It is centred and scaled by its own fit, capped at 1,
+ * so it never grows past the design size. >=1280 returns to the xl frame above.
+ */
+@media (min-width: 768px) and (max-width: 1279.98px) {
+  :root {
+    --home-fit: min(
+      1,
+      calc(tan(atan2(100vw, 768px))),
+      calc(tan(atan2(100dvh, 964px)))
+    );
+
+    /* The 768 frame's content column is 868 tall (964 - 2 * 48). */
+    --edge-blur-height: min(
+      172px,
+      calc((100dvh - 868px * var(--home-fit)) / 2)
+    );
+    --edge-blur-max: calc(8px * var(--home-fit));
+    --edge-blur-fit: var(--home-fit);
+    --edge-blur-margin: calc((100dvh - 868px * var(--home-fit)) / 2);
+  }
+
+  [data-home-frame] {
+    flex: 0 0 auto;
+    width: 768px;
+    max-width: 768px;
+    height: 964px;
+    padding: 48px 32px;
+    margin-block: auto;
+
+    /* The 768 frame's hairlines sit on its four edges; the 12px gutters and
+       the 32/48 padding stay inside the frame. */
+    --frame-line-top: 0px;
+    --frame-line-height: 964px;
   }
 }
 
@@ -296,6 +606,10 @@
   --ease-spring-grow: cubic-bezier(0.165, 0.84, 0.44, 1);
   --ease-spring-follow: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-step: steps(1);
+  --ease-default: ease;
+  --ease-expo-out: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-exit-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-canvas-chrome: cubic-bezier(0.45, 0, 0.55, 1);
 
   --duration-short-1: 100ms;
   --duration-short-2: 120ms;
@@ -305,6 +619,7 @@
   --duration-short-6: 180ms;
   --duration-short-7: 220ms;
   --duration-short-8: 230ms;
+  --duration-short-9: 200ms;
   --duration-medium-1: 240ms;
   --duration-medium-2: 250ms;
   --duration-medium-3: 270ms;
@@ -312,6 +627,7 @@
   --duration-medium-5: 300ms;
   --duration-medium-6: 330ms;
   --duration-medium-7: 360ms;
+  --duration-medium-8: 700ms;
   --duration-long-1: 400ms;
   --duration-long-2: 600ms;
   --duration-long-3: 800ms;
@@ -329,6 +645,74 @@
    * global scale stays a scale rather than a registry of every delay.
    */
   --ease-calm: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/*
+ * Phase-independent tokens that were raw literals in component CSS. Values are
+ * exactly what shipped; the art card and human contact are dark by design, so
+ * none of these follow the phase.
+ */
+:root {
+  --tracking-label: 0.12em;
+
+  /* The tracker and now-playing cards share one size: 160 / 220 / 275x276 by
+     breakpoint (Tailwind's md and xl). The -xl pair is the desktop size the
+     nav dock's offset is derived from. */
+  --card-w: 160px;
+  --card-h: 160px;
+  --card-w-xl: 275px;
+  --card-h-xl: 276px;
+  --duration-stagger-1: 40ms;
+
+  --scrim: rgb(8 8 8 / 0.4);
+  --scrim-night: rgb(0 0 0 / 0.62);
+  --scrim-dialog: rgb(0 0 0 / 0.55);
+  --shadow-ambient-panel: 0 30px 70px -30px rgb(0 0 0 / 0.45);
+  --shadow-ambient-popover: 0 14px 34px -14px rgb(0 0 0 / 0.5);
+
+  --art-ground: #16120e;
+  --art-lqip: #2a241c;
+  --art-plate: #211e19;
+  --art-plate-fg: #ece4d4;
+  --art-plate-fg-dim: rgb(236 228 212 / 0.72);
+  --art-dialog-shadow:
+    0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6);
+  --art-frame-shadow-near: rgb(0 0 0 / 0.22);
+  --art-frame-shadow-far: rgb(0 0 0 / 0.6);
+  --art-fallback-sky-0: #d8c7a3;
+  --art-fallback-sky-1: #c9b78f;
+  --art-fallback-sky-2: #b9a77e;
+  --art-fallback-water-0: #7f8d7c;
+  --art-fallback-water-1: #5d6c61;
+  --art-fallback-sun: #edd9a7;
+  --art-fallback-hill-far: #8d9478;
+  --art-fallback-hill-near: #6f7a63;
+  --art-fallback-ripple: #c8c6a4;
+  --art-fallback-reed-0: #3f4a3b;
+  --art-fallback-reed-1: #4a5544;
+  --art-fallback-edge: #000;
+
+  --hc-bg: #111;
+  --hc-fg: #fff;
+  --hc-fg-muted: #c5c5c5;
+  --hc-fg-dim: rgba(255, 255, 255, 0.62);
+  --hc-cover: rgba(0, 0, 0, 0.2);
+  --hc-vignette-mid: rgba(0, 0, 0, 0.12);
+  --hc-vignette-edge: rgba(0, 0, 0, 0.58);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --card-w: 220px;
+    --card-h: 220px;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --card-w: var(--card-w-xl);
+    --card-h: var(--card-h-xl);
+  }
 }
 
 :root,
@@ -352,9 +736,20 @@
   --on-primary: var(--palette-neutral-50);
   --secondary: var(--palette-blue-700);
 
+  /* Tracker ramp: 0 is the empty cell and lets the card show through; 1 and 2
+     are OKLab steps between it and the Figma stops at 3–4, so a filled cell
+     clears the card at roughly 1.3:1 without changing the palette's hue. */
   --tracker-0: var(--palette-blue-50);
-  --tracker-1: var(--palette-blue-250);
-  --tracker-2: var(--palette-blue-350);
+  --tracker-1: color-mix(
+    in oklab,
+    var(--palette-blue-250),
+    var(--palette-blue-350) 65%
+  );
+  --tracker-2: color-mix(
+    in oklab,
+    var(--palette-blue-350),
+    var(--palette-blue-450) 45%
+  );
   --tracker-3: var(--palette-blue-450);
   --tracker-4: var(--palette-blue-550);
 
@@ -374,13 +769,14 @@
   --horizon-1-alpha: 0.06;
   --horizon-2: var(--palette-blue-800);
   --horizon-2-alpha: 0.06;
-  /* Ring hover: the same blob hues at 75% so they survive on a 1px ring.
+  /* Ring hover: the same blob hues at 60% over 3 stops (Night's 3-stop shape, Night at .55), so they survive on a 1px ring.
      Literal rgb() keeps it valid below Safari 18; it mirrors
      --palette-blue-600 and --palette-blue-800. */
   --horizon-ring-glow: linear-gradient(
     45deg,
-    rgb(96 168 226 / 0.75) 0%,
-    rgb(0 113 193 / 0.75) 100%
+    rgb(96 168 226 / 0.6) 0%,
+    rgb(0 113 193 / 0.6) 45%,
+    rgb(0 113 193 / 0.6) 100%
   );
 
   /* Orb head (nav): blob-left → blob-right, bottom-left to top-right. */
@@ -433,8 +829,16 @@
   --secondary: var(--palette-violet-300);
 
   --tracker-0: var(--palette-violet-100);
-  --tracker-1: var(--palette-violet-200);
-  --tracker-2: var(--palette-violet-300);
+  --tracker-1: color-mix(
+    in oklab,
+    var(--palette-violet-200),
+    var(--palette-violet-300) 85%
+  );
+  --tracker-2: color-mix(
+    in oklab,
+    var(--palette-violet-300),
+    var(--palette-violet-400) 35%
+  );
   --tracker-3: var(--palette-violet-400);
   --tracker-4: var(--palette-violet-450);
 
@@ -450,13 +854,14 @@
   --horizon-1-alpha: 0.06;
   --horizon-2: var(--palette-violet-550);
   --horizon-2-alpha: 0.06;
-  /* Ring hover: the same blob hues at 90% so they survive on a 1px ring.
+  /* Ring hover: the same blob hues at 60% over 3 stops (Night's 3-stop shape, Night at .55), so they survive on a 1px ring.
      Literal rgb() keeps it valid below Safari 18; it mirrors
      --palette-rose-200 and --palette-violet-550. */
   --horizon-ring-glow: linear-gradient(
     45deg,
-    rgb(255 144 185 / 0.9) 0%,
-    rgb(203 131 255 / 0.9) 100%
+    rgb(255 144 185 / 0.6) 0%,
+    rgb(203 131 255 / 0.6) 45%,
+    rgb(203 131 255 / 0.6) 100%
   );
 
   --orb-1: var(--palette-rose-200);
@@ -504,8 +909,16 @@
   --secondary: var(--palette-amber-500);
 
   --tracker-0: var(--palette-amber-150);
-  --tracker-1: var(--palette-amber-250);
-  --tracker-2: var(--palette-amber-500);
+  --tracker-1: color-mix(
+    in oklab,
+    var(--palette-amber-250),
+    var(--palette-amber-550) 45%
+  );
+  --tracker-2: color-mix(
+    in oklab,
+    var(--palette-amber-500),
+    var(--palette-amber-550) 50%
+  );
   --tracker-3: var(--palette-amber-550);
   --tracker-4: var(--palette-amber-700);
 
@@ -517,18 +930,21 @@
   --horizon-mid: var(--palette-blue-150);
   --horizon-mid-at: 80%;
   --horizon-3: var(--palette-amber-300);
-  --horizon-1: var(--palette-blue-400);
-  --horizon-1-alpha: 0.06;
+  --horizon-1: var(--palette-rose-200);
+  --horizon-1-alpha: 0.12;
+  /* Music mode only: the left blob keeps 65% of its boosted alpha (~35% less pink while listening). */
+  --horizon-1-listen-damp: 0.65;
   --horizon-2: var(--palette-amber-650);
   --horizon-2-alpha: 0.06;
   /* Ring hover: Dusk's accent into a deeper amber, not the horizon blobs, so
-     the 1px ring keeps real contrast on the pale surface. Literal rgb() keeps
+     the 1px ring keeps real contrast on the pale surface; 60% over 3 stops (Night's 3-stop shape, Night at .55). Literal rgb() keeps
      it valid below Safari 18; it mirrors --palette-amber-700 and
      --palette-amber-800. */
   --horizon-ring-glow: linear-gradient(
     45deg,
-    rgb(240 176 117 / 0.9) 0%,
-    rgb(224 128 48 / 0.9) 100%
+    rgb(240 176 117 / 0.6) 0%,
+    rgb(224 128 48 / 0.6) 45%,
+    rgb(224 128 48 / 0.6) 100%
   );
 
   --orb-1: var(--palette-blue-400);
@@ -576,8 +992,16 @@
   --secondary: var(--palette-red-150);
 
   --tracker-0: var(--palette-red-400);
-  --tracker-1: var(--palette-red-350);
-  --tracker-2: var(--palette-red-300);
+  --tracker-1: color-mix(
+    in oklab,
+    var(--palette-red-350),
+    var(--palette-red-300) 50%
+  );
+  --tracker-2: color-mix(
+    in oklab,
+    var(--palette-red-300),
+    var(--palette-red-250) 35%
+  );
   --tracker-3: var(--palette-red-250);
   --tracker-4: var(--palette-red-200);
 
@@ -625,6 +1049,81 @@
   --play-glow: var(--palette-violet-350);
 }
 
+/*
+ * Painting-frame material by phase.
+ *
+ * One ornate gilt frame in every phase: the shared structure (edge, mount
+ * geometry, bevels, grain layers, lip width and sheen offsets) lives in
+ * painting-frame.css, so these blocks declare colours only. Day, Dawn and Dusk
+ * use the origin/main gilt colours on the light surface. Night (pf-y2d)
+ * repaints that structure with origin/main's walnut palette, mapped onto the
+ * gilt stops light-to-dark: #6d4830 on the three light stops, #603e29 on the
+ * upper mid, #40281a on the lower mids, and #2d1c12 / #24150d at the ends.
+ */
+:root,
+[data-phase="day"],
+[data-phase="dawn"],
+[data-phase="dusk"] {
+  --frame-bevel-top: rgb(255 248 220 / 0.55);
+  --frame-bevel-bottom: rgb(45 27 6 / 0.55);
+  --frame-lip-color: rgb(255 239 186 / 0.42);
+  --frame-lip-inner: rgb(77 49 10 / 0.5);
+  --frame-lip-outer: rgb(255 240 190 / 0.25);
+  --frame-face:
+    repeating-linear-gradient(
+      90deg,
+      rgb(255 244 205 / 0.16) 0 1px,
+      transparent 1px 5px
+    ),
+    linear-gradient(
+      135deg,
+      #5a4117 0%,
+      #c79b48 12%,
+      #f3dfa4 21%,
+      #a97b32 38%,
+      #e9cf8d 55%,
+      #906823 72%,
+      #f0dca6 87%,
+      #5d4318 100%
+    );
+  --frame-mount: linear-gradient(
+    135deg,
+    #8c6525,
+    #f0dfae 26%,
+    #a27934 55%,
+    #e8d195 76%,
+    #6f4d19
+  );
+  --frame-window-edge: rgb(43 27 8 / 0.9);
+}
+
+[data-phase="night"] {
+  --frame-bevel-top: rgb(255 231 190 / 0.18);
+  --frame-bevel-bottom: rgb(0 0 0 / 0.55);
+  --frame-lip-color: rgb(176 138 74 / 0.65);
+  --frame-lip-inner: rgb(36 21 13 / 0.55);
+  --frame-lip-outer: rgb(176 138 74 / 0.22);
+  --frame-face:
+    repeating-linear-gradient(
+      90deg,
+      rgb(0 0 0 / 0.14) 0 1px,
+      transparent 1px 5px
+    ),
+    linear-gradient(
+      135deg,
+      #2d1c12 0%,
+      #603e29 12%,
+      #6d4830 21%,
+      #40281a 38%,
+      #6d4830 55%,
+      #40281a 72%,
+      #6d4830 87%,
+      #24150d 100%
+    );
+  --frame-mount: #21150e;
+  --frame-window-edge: rgb(36 21 13 / 0.9);
+}
+
 @theme inline {
   --color-surface: var(--surface);
   --color-surface-dim: var(--surface-dim);
@@ -658,10 +1157,36 @@
   box-shadow: var(--shadow-card);
 }
 
+/*
+ * The display title for the scrolling pages. Below 768 it is the mobile 2rem;
+ * at >=768 it is the xl 2.5rem and the page zoom scales it with the rest of
+ * the composition.
+ */
+@utility text-title-fluid {
+  font-size: var(--title-fluid);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * Windows High Contrast (forced-colors) drops box-shadow, and the design system
+ * builds every card and menu edge from it: no border by rule. Without a
+ * substitute the surfaces dissolve into the page. Give them a real 1px edge in
+ * CanvasText in that mode only; the border is inside the box (border-box), so
+ * no outer geometry changes anywhere else.
+ */
+@media (forced-colors: active) {
+  .shadow-card {
+    border: 1px solid CanvasText;
+  }
+}
+
 @theme {
   --spacing: 0.25rem;
 
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
+  --text-xs-plus: 0.8125rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;
@@ -671,13 +1196,14 @@
   --text-4xl: 2.25rem;
 
   /* Display steps for the highlight card title (Figma: 40/44 at ≥768,
-     32/35.2 at 375, tracking -0.4px at both). */
+     32/35.2 at 375). Leading and tracking are unitless so the two steps keep
+     the same ratio. */
   --text-title: 2.5rem;
-  --text-title--line-height: 2.75rem;
-  --text-title--letter-spacing: -0.4px;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.01em;
   --text-title-sm: 2rem;
-  --text-title-sm--line-height: 2.2rem;
-  --text-title-sm--letter-spacing: -0.4px;
+  --text-title-sm--line-height: 1.1;
+  --text-title-sm--letter-spacing: -0.01em;
 
   --radius-xs: 2px;
   --radius-sm: 0.25rem;
@@ -689,9 +1215,30 @@
   body {
     background-color: var(--surface);
     color: var(--on-surface);
+    /* Work Sans ships a real italic; never let the browser fake one. */
+    font-synthesis: none;
     /* Match the dev chrome (glow-tuner-css.ts) so Work Sans renders the same
        weight in the shipped page, especially Night text on macOS. */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+
+  /* Phase accent over the current surface; the text keeps its on-surface
+     contrast instead of the UA blue. */
+  ::selection {
+    background-color: color-mix(in oklab, var(--primary) 30%, transparent);
+    color: var(--on-surface);
+  }
+}
+
+/*
+ * Phase paint on the body, unlayered and at one element + one attribute of
+ * specificity. Next's built-in error and not-found paths stream their own
+ * unlayered `body { color: #000; background: #fff }`, which outranks anything
+ * inside @layer base; scoped this way the phase tokens win on every route,
+ * including those two, without depending on which stylesheet arrives last.
+ */
+html[data-phase] body {
+  background-color: var(--surface);
+  color: var(--on-surface);
 }

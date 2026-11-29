@@ -1,0 +1,6 @@
+/*
+ * The home page's cards are empty by request: each keeps only its surface,
+ * ring, Figma box and link. The featured card's cover fade and the card title's
+ * line clamp went with the content they styled, so this file intentionally has
+ * no rules left. It stays as the record of the removed treatment.
+ */

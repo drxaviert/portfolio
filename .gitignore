@@ -27,6 +27,9 @@
 .DS_Store
 *.pem
 
+# quarantined experiments: kept locally, never committed.
+.quarantine/
+
 # debug
 npm-debug.log*
 yarn-debug.log*
@@ -36,6 +39,9 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.r2.example
+# R2 credentials: never commit these.
+.env.r2
 
 # vercel
 .vercel
@@ -46,3 +52,24 @@ next-env.d.ts
 
 # superpowers
 .superpowers/
+
+# media pipeline: drop originals in media/inbox/, they are archived locally after ingest.
+# The JSON manifests in content/media/ are committed.
+media/inbox/*
+!media/inbox/.gitkeep
+media/archive/
+# Local renditions for MEDIA_ORIGIN=local; regenerate with `pnpm post --local`.
+media/local/
+
+# beads / Dolt runtime data (bd doctor recommended).
+# The shared beads workspace lives in the main checkout; keep any local copy out of git.
+.beads/
+.beads.gate.lock
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
+
+# dev-only perf reports from ?perf=1 HUD
+.perf-reports/

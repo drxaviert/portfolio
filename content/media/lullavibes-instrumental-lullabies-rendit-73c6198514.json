@@ -1,0 +1,28 @@
+{
+  "id": "lullavibes-instrumental-lullabies-rendit-73c6198514",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "alt": "Animated reindeer asleep on a crescent moon in a starry sky",
+  "caption": "Feliz Navidad lullaby",
+  "createdAt": "2026-11-28T00:58:43.995Z",
+  "original": "Lullavibes-Instrumental-Lullabies-｜-Rendition-of-Shawn-Mendes’s-”Treat-You-Bette.mp4",
+  "source": {
+    "bytes": 46345715,
+    "sha256": "73c619851490e0f4bf2ba58104234e185bd7dcffb1e470a0d8320f7bef422e54"
+  },
+  "mp4": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/lullavibes-instrumental-lullabies-rendit-73c6198514/video.mp4",
+    "bytes": 46345715
+  },
+  "canvas": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/lullavibes-instrumental-lullabies-rendit-73c6198514/canvas.mp4",
+    "bytes": 3427131
+  },
+  "poster": {
+    "avif": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/lullavibes-instrumental-lullabies-rendit-73c6198514/poster.avif",
+    "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/lullavibes-instrumental-lullabies-rendit-73c6198514/poster.jpg"
+  },
+  "duration": 274.33,
+  "hasAudio": true
+}

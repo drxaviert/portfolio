@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { rectZoom } from "./layout-zoom";
 import "./frame-line-spotlight.css";
 
 /**
@@ -103,25 +104,26 @@ export function FrameLineSpotlight() {
     let frame = 0;
     let measureFrame = 0;
     let reduced = reducedQuery.matches;
+    /** The frame's effective zoom at the last measure; layout px per screen px. */
+    let zoom = 1;
     /** Last opacity written to the root, so idle frames skip the style write. */
     let lastLight = "";
+    /** True while the pools are promoted for the pointer. */
+    let promoted = false;
 
     function measure() {
-      if (window.innerWidth < 1440) return;
+      if (window.innerWidth < 768) return;
 
       const rootRect = rootEl.getBoundingClientRect();
+      zoom = rectZoom(rootEl, rootRect);
       const originals = Array.from(
         scopeEl.querySelectorAll<HTMLElement>("[data-frame-line]"),
       );
 
       if (originals.length < 4) return;
 
-      const rects = originals.map((element) =>
-        element.getBoundingClientRect(),
-      );
-      const visible = rects.filter(
-        (rect) => rect.width > 0 && rect.height > 0,
-      );
+      const rects = originals.map((element) => element.getBoundingClientRect());
+      const visible = rects.filter((rect) => rect.width > 0 && rect.height > 0);
       const verticals = visible.filter((rect) => rect.height > rect.width);
       const horizontals = visible.filter((rect) => rect.height <= rect.width);
       const ordered = [...verticals, ...horizontals];
@@ -145,10 +147,12 @@ export function FrameLineSpotlight() {
 
         line.originLeft = rect.left;
         line.originTop = rect.top;
-        line.host.style.left = `${rect.left - rootRect.left}px`;
-        line.host.style.top = `${rect.top - rootRect.top}px`;
-        line.host.style.width = `${rect.width}px`;
-        line.host.style.height = `${rect.height}px`;
+        // The hosts and pools are painted inside the zoomed frame, so their
+        // box is written in frame px.
+        line.host.style.left = `${(rect.left - rootRect.left) / zoom}px`;
+        line.host.style.top = `${(rect.top - rootRect.top) / zoom}px`;
+        line.host.style.width = `${rect.width / zoom}px`;
+        line.host.style.height = `${rect.height / zoom}px`;
       });
     }
 
@@ -186,6 +190,9 @@ export function FrameLineSpotlight() {
         rootEl.style.setProperty("--frame-spot-light", "0");
       }
 
+      rootEl.removeAttribute("data-pointer");
+      promoted = false;
+
       for (const line of lines) {
         line.glow.style.setProperty("--frame-spot-light", "0");
       }
@@ -194,7 +201,7 @@ export function FrameLineSpotlight() {
     function apply() {
       frame = 0;
 
-      if (!pointer || window.innerWidth < 1440) {
+      if (!pointer || window.innerWidth < 768) {
         clearLights();
         return;
       }
@@ -203,9 +210,7 @@ export function FrameLineSpotlight() {
       const samples: LineSample[] = lines.map((line) => {
         const info = proximity(line, point);
         const near = info.within && info.distance <= PROXIMITY;
-        const weight = near
-          ? smoothstep(1 - info.distance / PROXIMITY)
-          : 0;
+        const weight = near ? smoothstep(1 - info.distance / PROXIMITY) : 0;
 
         return {
           line,
@@ -243,6 +248,11 @@ export function FrameLineSpotlight() {
         return;
       }
 
+      if (!promoted) {
+        promoted = true;
+        rootEl.setAttribute("data-pointer", "");
+      }
+
       lx /= weightSum;
       ly /= weightSum;
 
@@ -277,10 +287,7 @@ export function FrameLineSpotlight() {
             const falloff = smoothstep(
               Math.min(
                 1,
-                Math.max(
-                  0,
-                  (JUNCTION_SNAP - distance) / BLEND_SOFTNESS,
-                ),
+                Math.max(0, (JUNCTION_SNAP - distance) / BLEND_SOFTNESS),
               ),
             );
             const s = Math.min(samples[i].weight, samples[j].weight) * falloff;
@@ -311,8 +318,10 @@ export function FrameLineSpotlight() {
 
       for (const line of lines) {
         // Centre the fixed pool on the shared light; the strip clips the rest.
-        const poolX = (sx - line.originLeft - POOL_RADIUS).toFixed(2);
-        const poolY = (sy - line.originTop - POOL_RADIUS).toFixed(2);
+        // The light is in screen px and the pool in frame px, so the local
+        // offset is divided by the frame's zoom first.
+        const poolX = ((sx - line.originLeft) / zoom - POOL_RADIUS).toFixed(2);
+        const poolY = ((sy - line.originTop) / zoom - POOL_RADIUS).toFixed(2);
 
         line.pool.style.transform = `translate3d(${poolX}px, ${poolY}px, 0)`;
       }

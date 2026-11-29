@@ -3,6 +3,7 @@ import {
   blendOklch,
   contrastRatio,
   fromOklch,
+  flattenColorMix,
   parseColor,
   rotateHue,
   toCss,
@@ -206,7 +207,10 @@ describe("toCss", () => {
 describe("contrastRatio", () => {
   it("scores black on white at 21", () => {
     expect(
-      contrastRatio({ r: 0, g: 0, b: 0, a: 1 }, { r: 255, g: 255, b: 255, a: 1 }),
+      contrastRatio(
+        { r: 0, g: 0, b: 0, a: 1 },
+        { r: 255, g: 255, b: 255, a: 1 },
+      ),
     ).toBeCloseTo(21, 5);
   });
 
@@ -224,5 +228,34 @@ describe("contrastRatio", () => {
     // about 3.95:1.
     expect(contrastRatio(halfBlack, white)).toBeGreaterThan(3.9);
     expect(contrastRatio(halfBlack, white)).toBeLessThan(4);
+  });
+});
+
+describe("color-mix in oklab", () => {
+  it("mixes 50/50 by default: white and black meet at OKLab L 0.5", () => {
+    expect(toCss(parseColor("color-mix(in oklab, #ffffff, #000000)"))).toBe(
+      "#636363",
+    );
+  });
+
+  it("gives the first colour the remainder of the second's percentage", () => {
+    expect(
+      toCss(parseColor("color-mix(in oklab, #ffffff, #000000 100%)")),
+    ).toBe("#000000");
+    expect(
+      toCss(parseColor("color-mix(in oklab, #ff0000 100%, #0000ff)")),
+    ).toBe("#ff0000");
+  });
+
+  it("flattens every color-mix in a value to hex, nested rgb included", () => {
+    expect(
+      flattenColorMix(
+        "0 0 4px color-mix( in oklab, rgb(255, 255, 255), #000000 0% )",
+      ),
+    ).toBe("0 0 4px #ffffff");
+  });
+
+  it("rejects spaces other than oklab", () => {
+    expect(() => parseColor("color-mix(in srgb, #fff, #000)")).toThrow();
   });
 });

@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type {
   ComponentPropsWithoutRef,
   FocusEvent,
@@ -52,7 +46,11 @@ type PhaseOption = {
 };
 
 const PHASE_OPTIONS: PhaseOption[] = [
-  { phase: "clock", label: "Clock", tooltip: "Clock · follows the time of day" },
+  {
+    phase: "clock",
+    label: "Clock",
+    tooltip: "Clock · follows the time of day",
+  },
   { phase: "dawn", label: "Dawn", tooltip: "Dawn" },
   { phase: "day", label: "Midday", tooltip: "Midday" },
   { phase: "dusk", label: "Dusk", tooltip: "Dusk" },
@@ -265,10 +263,7 @@ function readRowExitMs(row: HTMLElement | null): number {
   }
 
   const value = Number.parseFloat(
-    window
-      .getComputedStyle(row)
-      .getPropertyValue("--phase-row-exit-ms")
-      .trim(),
+    window.getComputedStyle(row).getPropertyValue("--phase-row-exit-ms").trim(),
   );
 
   return Number.isFinite(value) ? value : PHASE_ROW_EXIT_MS;
@@ -614,7 +609,7 @@ type SegmentTrackProps = {
  * The selected fill is painted by an SVG capsule under the icons, so the
  * segments themselves only carry labels and hit areas.
  */
-function SegmentTrack({
+export function SegmentTrack({
   label,
   segments,
   selectedIndex,
@@ -728,7 +723,9 @@ type SegmentProps = {
   selected: boolean;
   label: string;
   tooltip: string;
-  glyph: Glyph;
+  /** The theme's own glyphs; other tracks pass their icon as children. */
+  glyph?: Glyph;
+  children?: ReactNode;
   onClick: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   buttonRef?: Ref<HTMLButtonElement>;
@@ -736,15 +733,15 @@ type SegmentProps = {
   onPointerLeave?: () => void;
   onFocus?: () => void;
   hitArea?: "track" | "finger";
-  tooltipBelow?: boolean;
 };
 
 /** Shared segment button: same classes, icon size and tooltip everywhere. */
-function Segment({
+export function Segment({
   selected,
   label,
   tooltip,
   glyph,
+  children,
   onClick,
   onKeyDown,
   buttonRef,
@@ -752,7 +749,6 @@ function Segment({
   onPointerLeave,
   onFocus,
   hitArea,
-  tooltipBelow = false,
 }: SegmentProps) {
   return (
     <button
@@ -774,26 +770,22 @@ function Segment({
         .filter(Boolean)
         .join(" ")}
     >
-      <GlyphIcon glyph={glyph} />
-      <Tooltip below={tooltipBelow}>{tooltip}</Tooltip>
+      {glyph ? <GlyphIcon glyph={glyph} /> : children}
+      <Tooltip>{tooltip}</Tooltip>
     </button>
   );
 }
 
-function Tooltip({
-  children,
-  below = false,
-}: {
-  children: ReactNode;
-  below?: boolean;
-}) {
+/**
+ * The label's side is the dock's business, not the button's: whichever dock the
+ * toggle is in puts the label away from the phase row (nav-dock.css), so a
+ * tooltip never lands under a popover.
+ */
+export function Tooltip({ children }: { children: ReactNode }) {
   return (
     <span
       aria-hidden="true"
-      className={[
-        "segment-tooltip pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-md bg-on-surface px-2 py-1 text-xs whitespace-nowrap text-surface",
-        below ? "top-full mt-2" : "-top-9",
-      ].join(" ")}
+      className="segment-tooltip pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-md bg-on-surface px-2 py-1 text-xs whitespace-nowrap text-surface"
     >
       {children}
     </span>
@@ -823,6 +815,9 @@ export function ThemeToggle() {
   const focusInside = useRef(false);
   /** True while the pointer is over Day, the gap bridge, or the row. */
   const hoverRegion = useRef(false);
+  const bridgeRef = useRef<HTMLSpanElement>(null);
+  /** Waits for a crossfade to end before re-reading a swallowed leave. */
+  const switchObserver = useRef<MutationObserver | null>(null);
   const suppressFocusOpen = useRef(false);
   /** Only keyboard focus may hold the row open; pointer focus may not. */
   const inputModality = useRef<"pointer" | "keyboard">("pointer");
@@ -830,12 +825,6 @@ export function ThemeToggle() {
   const currentMode =
     OPTIONS.find((option) => option.mode === mode) ?? OPTIONS[2];
   const dayActive = mode === "day";
-  const nightActive = mode === "night";
-  // Night offers the row too, so Dat can pick a phase without switching first;
-  // the pick itself lands in Day. Auto has no row. A mode that loses the row
-  // hides it without a state effect.
-  const phaseRowActive = dayActive || nightActive;
-  const rowVisible = rowOpen && phaseRowActive;
   const modeIndex = Math.max(
     0,
     OPTIONS.findIndex((option) => option.mode === mode),
@@ -922,11 +911,11 @@ export function ThemeToggle() {
     );
     // data-visible flips false now, but the row keeps painting for the exit
     // fade; hold the nav raise until that finishes.
-    if (rowVisible) {
+    if (rowOpen) {
       startExit();
     }
     setRowOpen(false);
-  }, [clearCloseTimer, clearEnter, rowVisible, startExit]);
+  }, [clearCloseTimer, clearEnter, rowOpen, startExit]);
 
   const scheduleClose = useCallback(() => {
     clearCloseTimer();
@@ -969,13 +958,14 @@ export function ThemeToggle() {
     };
   }, []);
 
-  // A pinned row belongs to Day and Night; any other mode closes it at once.
+  // A closed row must not keep a pending close timer: the next reopen would
+  // inherit it.
   useEffect(() => {
-    if (!rowVisible && closeTimer.current !== null) {
+    if (!rowOpen && closeTimer.current !== null) {
       window.clearTimeout(closeTimer.current);
       closeTimer.current = null;
     }
-  }, [rowVisible]);
+  }, [rowOpen]);
 
   /**
    * A row that closes while one of its options has focus must not strand the
@@ -983,7 +973,7 @@ export function ThemeToggle() {
    * back to <body> (which would restart Tab at the top of the page).
    */
   useEffect(() => {
-    if (rowVisible || !rowHadFocus.current) {
+    if (rowOpen || !rowHadFocus.current) {
       return;
     }
 
@@ -991,7 +981,7 @@ export function ThemeToggle() {
     suppressFocusOpen.current = true;
     dayRef.current?.focus();
     suppressFocusOpen.current = false;
-  }, [rowVisible]);
+  }, [rowOpen]);
 
   useEffect(() => {
     return () => {
@@ -1006,12 +996,15 @@ export function ThemeToggle() {
       if (enterTimer.current !== null) {
         window.clearTimeout(enterTimer.current);
       }
+
+      switchObserver.current?.disconnect();
     };
   }, []);
 
-  // Escape closes the row from anywhere and hands focus back to Day.
+  // Escape closes the row from anywhere in the toggle and hands focus back to
+  // Day.
   useEffect(() => {
-    if (!rowVisible) {
+    if (!rowOpen) {
       return;
     }
 
@@ -1029,6 +1022,18 @@ export function ThemeToggle() {
         return;
       }
 
+      // Only the row's own interaction owns the key. A row still open while
+      // focus and pointer are elsewhere (a keyboard user already tabbed on into
+      // the reader) must not swallow the drawer's Escape and pull focus back to
+      // Day.
+      if (!focusInside.current && !hoverRegion.current) {
+        return;
+      }
+
+      // The row consumed this Escape. Marking the event keeps a reader-level
+      // Esc (which closes the whole work drawer) from firing on the same
+      // keypress, so one Esc dismisses the row and the next one leaves.
+      event.preventDefault();
       closeRow();
 
       // Restoring focus to Day must not count as "focus entered Day" and
@@ -1041,11 +1046,11 @@ export function ThemeToggle() {
     document.addEventListener("keydown", onKeyDown);
 
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [rowVisible, closeRow]);
+  }, [rowOpen, closeRow]);
 
   // Touch has no pointer-leave, so a tap outside is the close gesture.
   useEffect(() => {
-    if (!rowVisible || canHover()) {
+    if (!rowOpen || canHover()) {
       return;
     }
 
@@ -1060,7 +1065,7 @@ export function ThemeToggle() {
     document.addEventListener("pointerdown", onPointerDown);
 
     return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [rowVisible, closeRow]);
+  }, [rowOpen, closeRow]);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -1081,6 +1086,9 @@ export function ThemeToggle() {
 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
+        // Same contract as the Day row: dismiss the menu, and let anything
+        // above it (the reader) know the keypress was already used.
+        event.preventDefault();
         setMenuOpen(false);
         triggerRef.current?.focus();
       }
@@ -1120,7 +1128,7 @@ export function ThemeToggle() {
    * a task.
    */
   function enterPhaseRow() {
-    if (rowVisible) {
+    if (rowOpen) {
       focusPhaseRow();
       return;
     }
@@ -1139,18 +1147,14 @@ export function ThemeToggle() {
      * A forward Tab from Day has to reach the phase group even when the row
      * was closed while Day kept focus (Escape, or the pointer leaving after a
      * click). Opening during keydown runs before the browser picks the next
-     * focusable, so in Day this same Tab lands inside the row. Night offers
-     * the row the same way, but its checked Night segment sits between Day and
-     * the row, so there the row is focused directly once it is no longer inert.
+     * focusable, so in Day this same Tab lands inside the row. Night and Auto
+     * offer the row the same way, but their checked segment sits between Day
+     * and the row, so there the row is focused directly once it is no longer
+     * inert.
      */
-    if (
-      event.key === "Tab" &&
-      !event.shiftKey &&
-      option.mode === "day" &&
-      phaseRowActive
-    ) {
+    if (event.key === "Tab" && !event.shiftKey && option.mode === "day") {
       if (dayActive) {
-        if (!rowVisible) {
+        if (!rowOpen) {
           openRow();
         }
 
@@ -1165,10 +1169,10 @@ export function ThemeToggle() {
 
     /*
      * Up from Day reaches the phase group above it, matching where the row
-     * sits on screen. Night offers the same row, so it takes the same key
-     * instead of walking the mode selection back to Auto.
+     * sits on screen. Night and Auto offer the same row, so Day takes the same
+     * key instead of stepping the mode selection.
      */
-    if (event.key === "ArrowUp" && option.mode === "day" && phaseRowActive) {
+    if (event.key === "ArrowUp" && option.mode === "day") {
       event.preventDefault();
       enterPhaseRow();
 
@@ -1215,10 +1219,10 @@ export function ThemeToggle() {
   }
 
   /**
-   * Picking a phase lands in Day at that phase. In Night the pin is stored
-   * first while Night still ignores it, then Day applies it, so the document
-   * fades once from night straight to the chosen phase instead of detouring
-   * through the previously pinned one.
+   * Picking a phase lands in Day at that phase. In Night or Auto the pin is
+   * stored first while that mode still ignores it, then Day applies it, so the
+   * document fades once from the current phase straight to the chosen one
+   * instead of detouring through the previously pinned one.
    */
   function chooseDayPhase(phase: DayPhase) {
     setDayPhase(phase);
@@ -1311,6 +1315,55 @@ export function ThemeToggle() {
   }
 
   /**
+   * A leave swallowed during a crossfade gets no second event: if the pointer
+   * really left mid-switch, it is already outside when hit testing returns, so
+   * nothing fires again and the row would stay open. Once the switch ends,
+   * read :hover directly and close if the pointer is out of the hover region.
+   */
+  function recheckHoverAfterSwitch() {
+    if (switchObserver.current) {
+      return;
+    }
+
+    const observer = new MutationObserver(() => {
+      if (isPhaseSwitching()) {
+        return;
+      }
+
+      observer.disconnect();
+      switchObserver.current = null;
+      // Hit testing (and :hover) come back a frame or two after the marker
+      // clears; a real enter in the meantime cancels the close anyway.
+      window.requestAnimationFrame(() =>
+        window.requestAnimationFrame(() => {
+          if (isPhaseSwitching()) {
+            recheckHoverAfterSwitch();
+            return;
+          }
+
+          const hovered = [dayRef.current, bridgeRef.current, rowRef.current]
+            .filter((node): node is HTMLElement => node !== null)
+            .some((node) => node.matches(":hover"));
+
+          if (!hovered) {
+            hoverRegion.current = false;
+
+            if (canHover()) {
+              scheduleClose();
+            }
+          }
+        }),
+      );
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-phase-switching"],
+    });
+    switchObserver.current = observer;
+  }
+
+  /**
    * The desktop host only tracks the pointer for blur/leave bookkeeping. The
    * hover region that holds the row open is Day plus the gap bridge plus the
    * row; entering any other segment must not cancel a pending close.
@@ -1322,16 +1375,22 @@ export function ThemeToggle() {
 
   function leaveHoverRegion() {
     // A crossfade hides the live page from hit tests for its length; the
-    // pointer has not really left, so keep the row and let the next real
-    // pointer event decide.
-    if (isPhaseSwitching()) return;
+    // pointer may not have really left, so keep the row and decide once hit
+    // testing is back.
+    if (isPhaseSwitching()) {
+      recheckHoverAfterSwitch();
+      return;
+    }
 
     hoverRegion.current = false;
     scheduleClose();
   }
 
   function onDesktopPointerLeave() {
-    if (isPhaseSwitching()) return;
+    if (isPhaseSwitching()) {
+      recheckHoverAfterSwitch();
+      return;
+    }
 
     hoverRegion.current = false;
 
@@ -1389,7 +1448,6 @@ export function ThemeToggle() {
                 label={option.label}
                 tooltip={option.tooltip}
                 glyph={option.mode}
-                tooltipBelow={dayActive || rowVisible}
                 hitArea="finger"
                 buttonRef={option.mode === "day" ? dayRef : undefined}
                 onClick={() => {
@@ -1407,10 +1465,7 @@ export function ThemeToggle() {
                   }
 
                   enterHoverRegion();
-
-                  if (phaseRowActive) {
-                    openRow();
-                  }
+                  openRow();
                 }}
                 onPointerLeave={
                   option.mode === "day" ? leaveHoverRegion : undefined
@@ -1422,7 +1477,6 @@ export function ThemeToggle() {
 
                   if (
                     option.mode === "day" &&
-                    phaseRowActive &&
                     inputModality.current === "keyboard"
                   ) {
                     openRow();
@@ -1436,8 +1490,9 @@ export function ThemeToggle() {
 
         {/* Bridges the 4px gap so moving from the toggle to the row keeps
             hovering, and keeps the whole journey one hover target. */}
-        {rowVisible ? (
+        {rowOpen ? (
           <span
+            ref={bridgeRef}
             aria-hidden="true"
             className="absolute inset-x-0 -top-1 h-1"
             onPointerEnter={enterHoverRegion}
@@ -1446,19 +1501,19 @@ export function ThemeToggle() {
         ) : null}
 
         {/*
-         * Phase row, shared by Day and Night. It opens above the toggle in the
+         * Phase row, shared by every mode. It opens above the toggle in the
          * gap below the cards; absolute positioning keeps the page from moving.
          */}
         <SegmentTrack
           label="Day phase"
           segments={PHASE_OPTIONS.length}
           selectedIndex={phaseIndex}
-          active={rowVisible}
+          active={rowOpen}
           trackRef={setRowRef}
-          aria-hidden={!rowVisible}
-          inert={!rowVisible}
+          aria-hidden={!rowOpen}
+          inert={!rowOpen}
           data-phase-row="true"
-          data-visible={rowVisible}
+          data-visible={rowOpen}
           data-exiting={rowExiting}
           data-entering={rowEntering}
           onPointerEnter={enterHoverRegion}
@@ -1468,11 +1523,11 @@ export function ThemeToggle() {
               return;
             }
 
-            if (event.propertyName === "opacity" && !rowVisible) {
+            if (event.propertyName === "opacity" && !rowOpen) {
               clearExit();
             }
           }}
-          className="phase-row absolute right-0 bottom-full mb-1 shadow-card"
+          className="phase-row absolute right-0 bottom-full shadow-card"
         >
           {PHASE_OPTIONS.map((option, index) => {
             const selected = option.phase === dayPhase;
@@ -1531,7 +1586,10 @@ export function ThemeToggle() {
                       triggerRef.current?.focus();
                     }}
                     className={[
-                      "flex h-10 w-full items-center gap-2 rounded-md px-3 text-left text-base leading-5 font-medium outline-hidden",
+                      // 44px rows, the same as the phase options below: the
+                      // menu is a touch surface, and a 40px row sat under the
+                      // tap-target floor.
+                      "flex h-11 w-full items-center gap-2 rounded-md px-3 text-left text-base leading-5 font-medium outline-hidden",
                       "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
                       selected
                         ? "bg-surface-container-high text-on-surface"
@@ -1543,11 +1601,10 @@ export function ThemeToggle() {
                     {selected ? <CheckIcon /> : null}
                   </button>
 
-                  {option.mode === "day" && phaseRowActive ? (
+                  {option.mode === "day" ? (
                     <div role="group" aria-label="Day phase">
                       {PHASE_OPTIONS.map((phaseOption) => {
-                        const phaseSelected =
-                          phaseOption.phase === dayPhase;
+                        const phaseSelected = phaseOption.phase === dayPhase;
 
                         return (
                           <button
@@ -1571,9 +1628,7 @@ export function ThemeToggle() {
                             <GlyphIcon
                               glyph={dayPhaseGlyph(phaseOption.phase)}
                             />
-                            <span className="flex-1">
-                              {phaseOption.label}
-                            </span>
+                            <span className="flex-1">{phaseOption.label}</span>
                             {phaseSelected ? <CheckIcon /> : null}
                           </button>
                         );
