@@ -192,7 +192,7 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
 
         <div className="art-dialog-copy">
           <p className="art-dialog-kicker">Today’s painting</p>
-          <h2 id={titleId} className="art-dialog-title">
+          <h2 id={titleId} className="art-dialog-title" dir="auto">
             {art.title}
           </h2>
           <p className="art-dialog-artist">{art.artist}</p>

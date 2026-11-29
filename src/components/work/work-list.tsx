@@ -940,10 +940,16 @@ export function WorkList({
                         <span className="wd-work-year">{work.year}</span>
                       ) : null}
                       <span className="wd-work-main">
-                        <span className="wd-work-title">{work.title}</span>
-                        <span className="wd-work-summary">{work.summary}</span>
+                        <span className="wd-work-title" dir="auto">
+                          {work.title}
+                        </span>
+                        <span className="wd-work-summary" dir="auto">
+                          {work.summary}
+                        </span>
                       </span>
-                      <span className="wd-work-role">{work.role}</span>
+                      <span className="wd-work-role" dir="auto">
+                        {work.role}
+                      </span>
                     </Link>
                   </li>
                 ))}

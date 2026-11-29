@@ -450,7 +450,9 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
     <div className="art-card-scene">
       <div className="art-card-label">
         <p className="art-card-kicker">Today’s painting</p>
-        <h3 className="art-card-title">{art.title}</h3>
+        <h3 className="art-card-title" dir="auto">
+          {art.title}
+        </h3>
         <p className="art-card-artist">{art.artist}</p>
         {meta ? <p className="art-card-meta">{meta}</p> : null}
         <p className="art-card-synopsis">{art.synopsis}</p>
