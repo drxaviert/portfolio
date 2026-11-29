@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/system/placeholder-page";
+import { SectionPanel } from "@/components/work/section-panel";
 
 export const metadata: Metadata = {
   title: "Play",
@@ -8,11 +8,11 @@ export const metadata: Metadata = {
 
 export default function PlayPage() {
   return (
-    <PlaceholderPage kicker="Play" title="Experiments are on the way.">
+    <SectionPanel section="Play" title="Experiments are on the way.">
       <p>
         Interactive art, motion studies and small toys will live here. Nothing
         is ready to share yet.
       </p>
-    </PlaceholderPage>
+    </SectionPanel>
   );
 }

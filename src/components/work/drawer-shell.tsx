@@ -31,6 +31,7 @@ import {
   writeScrollOffsets,
 } from "./view-snapshot";
 import { useOverlayBehaviour } from "./use-overlay-behaviour";
+import { isDrawerPath } from "@/lib/drawer-routes";
 import { INDEX_TITLE_ID } from "./work-index";
 import "./drawer-shell.css";
 
@@ -142,7 +143,7 @@ export function DrawerShell({
       // closing) or the shell being hidden after it closed is not a swap: a
       // copy left behind then would fade over the next open, from a view the
       // visitor has already left.
-      if (!window.location.pathname.startsWith("/work")) return;
+      if (!isDrawerPath(window.location.pathname)) return;
 
       // Same route means the drawer itself is going; there is no second view to
       // fade against.

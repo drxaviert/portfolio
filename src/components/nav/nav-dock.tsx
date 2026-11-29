@@ -12,6 +12,7 @@ import type { MouseEvent } from "react";
 import type { animate as motionAnimate } from "motion/react";
 import { HomeNav } from "@/components/home/home-nav";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
+import { isDrawerPath } from "@/lib/drawer-routes";
 import {
   SLOT_SELECTOR,
   getDockAnimate,
@@ -75,7 +76,7 @@ export function NavDock() {
   const pathname = usePathname();
   // `/work` and every study in it are one drawer: the nav sits in its row for
   // all of them, and crosses that boundary once, not per URL.
-  const readerRoute = pathname === "/work" || pathname.startsWith("/work/");
+  const readerRoute = isDrawerPath(pathname);
   // Read once: later pathname changes must not snap the nav while a flight or
   // the reader owns it. The live state is the DOM attribute, which the flights
   // write directly.

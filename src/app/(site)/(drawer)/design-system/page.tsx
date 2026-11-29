@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/system/placeholder-page";
+import { SectionPanel } from "@/components/work/section-panel";
 
 export const metadata: Metadata = {
   title: "Design system",
@@ -8,11 +8,11 @@ export const metadata: Metadata = {
 
 export default function DesignSystemPage() {
   return (
-    <PlaceholderPage kicker="Design system" title="The system is being written up.">
+    <SectionPanel section="Design system" title="The system is being written up.">
       <p>
         The colour phases, type scale, surfaces and motion behind this site
         will be documented here.
       </p>
-    </PlaceholderPage>
+    </SectionPanel>
   );
 }

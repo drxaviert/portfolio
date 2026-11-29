@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({
 
 // Vitest has no MDX transform; the body is a placeholder here. The page test
 // checks the article's wiring, not the compiled prose.
-vi.mock("../../../../../content/work/ai-agents-google.mdx", () => ({
+vi.mock("../../../../../../content/work/ai-agents-google.mdx", () => ({
   default: () => <p>Case-study body</p>,
 }));
 

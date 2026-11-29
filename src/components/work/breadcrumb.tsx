@@ -11,6 +11,8 @@ import "@/components/home/nav-items.css";
 import "./breadcrumb.css";
 
 export type BreadcrumbProps = {
+  /** The section the drawer is showing; the middle segment. Defaults to Work. */
+  section?: string;
   /** The study's title. Omit on the /work index. */
   title?: string;
   /**
@@ -36,7 +38,11 @@ export type BreadcrumbProps = {
  * drawer and Work runs `stepBack` (the browser-Back path that keeps the panel
  * and restores the index's scroll). A modified click follows the href.
  */
-export function Breadcrumb({ title, leave }: BreadcrumbProps) {
+export function Breadcrumb({
+  title,
+  leave,
+  section = "Work",
+}: BreadcrumbProps) {
   const actions = useDrawerActions();
   const reader = title !== undefined;
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
@@ -120,14 +126,14 @@ export function Breadcrumb({ title, leave }: BreadcrumbProps) {
                 onPointerEnter={(event) => enter(1, event)}
                 onClick={(event) => onLinkClick(event, workAction)}
               >
-                Work
+                {section}
               </Link>
             ) : (
               <span
                 className={`${NAV_ITEM_CLASS} text-on-surface`}
                 aria-current="page"
               >
-                Work
+                {section}
               </span>
             )}
           </li>

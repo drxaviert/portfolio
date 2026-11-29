@@ -17,6 +17,11 @@ import {
   toBox,
   visibleCentre,
 } from "./morph";
+import {
+  DRAWER_SECTIONS,
+  isDrawerPath,
+  isSectionRoot,
+} from "@/lib/drawer-routes";
 import type { Box } from "./morph";
 import {
   CAROUSEL_EASE,
@@ -93,6 +98,11 @@ export const FADE_S = 0.12;
  * The content entrance starts this long before the panel lands, so reading does
  * not wait for the flight: 300ms into the 900ms open.
  */
+/** Links that open a drawer section, one attribute selector per section. */
+const DRAWER_LINK_SELECTOR = DRAWER_SECTIONS.map(
+  (section) => `a[href^="${section}"]`,
+).join(",");
+
 const REVEAL_LEAD_S = 0.3;
 
 /**
@@ -581,7 +591,7 @@ export function useDrawerMorph(
    */
   const watchForHide = useCallback(
     () => () => {
-      if (window.location.pathname.startsWith("/work")) return;
+      if (isDrawerPath(window.location.pathname)) return;
 
       const m = machine.current;
 
@@ -591,7 +601,7 @@ export function useDrawerMorph(
       // allowed, so the rendered phase catches up just after it.
       m.hidden = true;
       queueMicrotask(() => {
-        if (window.location.pathname.startsWith("/work")) return;
+        if (isDrawerPath(window.location.pathname)) return;
         if (m.phase === "closed") return;
 
         m.phase = "closed";
@@ -698,7 +708,7 @@ export function useDrawerMorph(
     }
 
     const previous: "index" | "study" =
-      history.route === "/work" ? "index" : "study";
+      isSectionRoot(history.route) ? "index" : "study";
 
     history.route = route;
     history.prev = previous;
@@ -883,7 +893,7 @@ export function useDrawerMorph(
       const destination = new URL(event.destination.url);
       const m = machine.current;
 
-      if (!destination.pathname.startsWith("/work")) {
+      if (!isDrawerPath(destination.pathname)) {
         if (event.navigationType !== "traverse" || !event.canIntercept) return;
 
         const exit = playBackExit();
@@ -903,7 +913,7 @@ export function useDrawerMorph(
       queueMicrotask(() => {
         const current = machine.current;
         if (current.phase === "opening" || current.phase === "open") return;
-        if (!window.location.pathname.startsWith("/work")) return;
+        if (!isDrawerPath(window.location.pathname)) return;
 
         reenter();
       });
@@ -931,7 +941,7 @@ export function useDrawerMorph(
       const target = event.target;
       if (!(target instanceof Element)) return;
 
-      const link = target.closest<HTMLAnchorElement>('a[href^="/work"]');
+      const link = target.closest<HTMLAnchorElement>(DRAWER_LINK_SELECTOR);
       if (!link) return;
 
       const m = machine.current;
@@ -1026,7 +1036,7 @@ export function useDrawerMorph(
 
       // Ask the route to leave. A slow exit lands whenever the router gets
       // there; a cancelled one leaves the route here.
-      if (window.location.pathname.startsWith("/work")) {
+      if (isDrawerPath(window.location.pathname)) {
         // The in-app drawer steps back to the homepage entry in one go: every
         // navigation inside it pushed its own entry above that one. A direct
         // load is the document's own entry and is replaced instead, so Back

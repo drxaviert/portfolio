@@ -181,6 +181,20 @@ describe("NavDock", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  it("closes the drawer from the other sections too", () => {
+    mocks.pathname = "/play";
+    renderDock();
+    const close = vi.fn();
+    registerReaderClose(close);
+
+    const logo = screen.getByRole("link", { name: "Home" });
+    const click = createEvent.click(logo);
+    fireEvent(logo, click);
+
+    expect(click.defaultPrevented).toBe(true);
+    expect(close).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps the logo a no-op on the homepage", () => {
     // "/" is the page already on screen: the click must not add a history entry
     // or scroll the page to the top.
@@ -197,7 +211,7 @@ describe("NavDock", () => {
   });
 
   it("leaves the logo to the router away from home", () => {
-    mocks.pathname = "/play";
+    mocks.pathname = "/privacy";
     renderDock();
     const close = vi.fn();
     registerReaderClose(close);
