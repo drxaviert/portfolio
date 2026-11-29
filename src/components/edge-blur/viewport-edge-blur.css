@@ -41,9 +41,24 @@
   --edge-blur-frame-height: var(--edge-blur-height, 172px);
   height: var(--edge-blur-frame-height, 172px);
   pointer-events: none;
+}
+
+/*
+ * The idle and listening values are calc() over 100dvh and the fit tokens, so
+ * an always-on transition made the bands trail a live window drag by 1.2s.
+ * ListeningSync sets data-listening-ramp only for the length of a ramp; outside
+ * it the bands follow the viewport with no transition. The out ramp is 1.2s,
+ * the in ramp 3.5s. A CSS transition retargets from the current computed
+ * value, so pausing mid-ramp reverses with no jump.
+ */
+:root[data-listening-ramp] .wd-edge-blur {
   transition:
     --edge-blur-frame-max 1200ms var(--ease-calm),
     --edge-blur-frame-height 1200ms var(--ease-calm);
+}
+
+:root[data-listening-ramp="in"] .wd-edge-blur {
+  transition-duration: 3500ms;
 }
 
 .wd-edge-blur--top {
@@ -61,9 +76,7 @@
 /*
  * Listening target: the tuned peak (scaled by the same --edge-blur-fit as the
  * idle peak) and the tuned height, clamped to the empty content margin so the
- * band can never cover a card or text. The base rule owns the 1.2s out; this
- * override owns the 3.5s in. A CSS transition retargets from the current
- * computed value, so pausing mid-ramp reverses with no jump.
+ * band can never cover a card or text. The ramp rules above own the timing.
  */
 :root[data-listening="true"] .wd-edge-blur {
   --edge-blur-frame-max: calc(
@@ -73,12 +86,11 @@
     var(--edge-blur-tune-height, 172px),
     var(--edge-blur-margin, 172px)
   );
-  transition-duration: 3500ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wd-edge-blur,
-  :root[data-listening="true"] .wd-edge-blur {
+  :root[data-listening-ramp] .wd-edge-blur {
+
     transition-duration: 400ms;
     transition-timing-function: var(--ease-standard);
   }

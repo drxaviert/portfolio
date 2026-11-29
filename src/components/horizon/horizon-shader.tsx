@@ -635,6 +635,7 @@ function buildBlurTexture(
   width: number,
   height: number,
   blurScale = 1,
+  withSoft = true,
 ): BlurTexture | { error: string } {
   if (!supportsCanvasBlur()) {
     return { error: "Canvas blur is not applied by this browser." };
@@ -706,10 +707,10 @@ function buildBlurTexture(
 
   if (!texture) return { error: "Could not create the blur texture." };
 
-  const softTexture =
-    blurScale > 1 ? makeTexture(tokens.blur * blurScale) : null;
+  const wantSoft = withSoft && blurScale > 1;
+  const softTexture = wantSoft ? makeTexture(tokens.blur * blurScale) : null;
 
-  if (blurScale > 1 && !softTexture) {
+  if (wantSoft && !softTexture) {
     gl.deleteTexture(texture);
     return { error: "Could not create the listening blur texture." };
   }
@@ -880,6 +881,15 @@ export function HorizonShader({
     // period can stretch from 6s to 10s while the swell runs.
     let breatheCycle = Math.max(0, clock) / baseBreathePeriod;
 
+    /*
+     * The softer listening texture is a second full-viewport canvas blur. Most
+     * visits never play music, so it is baked on the first data-listening, not
+     * on mount; after that it stays cached and is rebuilt with the base
+     * texture on resize. Until then the shader samples the base texture for
+     * both, which is exact while uListen is 0.
+     */
+    let softWanted = listen > 0;
+
     const rebuildTexture = () => {
       tokens = readTokens();
 
@@ -890,6 +900,7 @@ export function HorizonShader({
         window.innerWidth,
         window.innerHeight,
         blurScale,
+        softWanted,
       );
 
       if ("error" in next) {
@@ -1071,11 +1082,15 @@ export function HorizonShader({
 
       // Listening transform, derived from the same 0..1 value as the texture
       // crossfade. The lift is in device pixels because the shader's UVs are.
+      // Reduced motion holds the geometry at the ramp's target, so its short
+      // ramp is a crossfade of texture and strength only, never a zoom and
+      // rise of the full-screen glow.
+      const geometry = reduceQuery.matches ? listenTarget : listen;
       const listenScale = listeningNow
-        ? 1 + listen * (listeningNow.blobScale - 1)
+        ? 1 + geometry * (listeningNow.blobScale - 1)
         : 1;
       const listenLift = listeningNow
-        ? listen * (listeningNow.blobLift / 100) * window.innerHeight * dpr
+        ? geometry * (listeningNow.blobLift / 100) * window.innerHeight * dpr
         : 0;
 
       gl.uniform1f(uniforms.listen, listen);
@@ -1124,7 +1139,9 @@ export function HorizonShader({
           : 0;
 
       if (dt > 0) {
-        clock += dt;
+        // Reduced motion holds the drift still; only the listening crossfade
+        // below advances.
+        if (!reduceQuery.matches) clock += dt;
 
         // Reduced motion freezes the breath entirely; the listening crossfade
         // still advances, but the period/amplitude never change. Under normal
@@ -1204,6 +1221,11 @@ export function HorizonShader({
       if (!currentListening()) return;
 
       const next = root.dataset.listening === "true" ? 1 : 0;
+
+      if (next === 1 && !softWanted) {
+        softWanted = true;
+        rebuildTexture();
+      }
 
       if (next !== listenTarget) startListenRamp(next);
     };
