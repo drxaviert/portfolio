@@ -500,7 +500,7 @@ describe("CanvasReader chrome entrance", () => {
     expect(reader).toHaveAttribute("data-chrome", "in");
   });
 
-  it("runs the approved curve, rise and defocus, with a reduced-motion fade", () => {
+  it("runs wd-work-soft once (7px rise, 8px defocus, --ease-calm) and nothing under reduced motion", () => {
     const readerCss = readFileSync(
       join(process.cwd(), "src/components/work/canvas-reader.css"),
       "utf8",
@@ -510,13 +510,13 @@ describe("CanvasReader chrome entrance", () => {
       /--cv-chrome-duration: var\(--duration-medium-8\);/,
     );
     expect(readerCss).toMatch(
-      /--cv-chrome-ease: var\(--ease-canvas-chrome\);/,
+      /--cv-chrome-ease: var\(--ease-calm\);/,
     );
     expect(readerCss).toMatch(
-      /@keyframes cv-chrome-in \{\s*from \{\s*opacity: 0;\s*transform: translateY\(4px\);\s*filter: blur\(4px\);/,
+      /@keyframes cv-chrome-in \{\s*from \{\s*opacity: 0;\s*transform: translateY\(7px\);\s*filter: blur\(8px\);/,
     );
     expect(readerCss).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation: cv-chrome-fade var\(--duration-short-4\) var\(--ease-decelerate\)/,
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?\.cv-reader\[data-chrome="in"\] \.cv-reader__bottom-bar \{\s*animation: none;/,
     );
   });
 });

@@ -81,7 +81,7 @@
 
 .cv-reader__bottom-bar {
   --cv-chrome-duration: var(--duration-medium-8);
-  --cv-chrome-ease: var(--ease-canvas-chrome);
+  --cv-chrome-ease: var(--ease-calm);
 
   position: absolute;
   bottom: var(--cv-reader-pill-bottom);
@@ -101,11 +101,15 @@
 }
 
 /*
- * The chrome entrance starts with the canvas intro, not with the drawer: the
- * pill sits on a grid that is still opening, so it waits until the intro clock
- * actually starts. One block, one beat: opacity + a 4px rise + a 4px defocus
- * over 700ms on the requested symmetric curve. `backwards` holds the start
- * state through the wait, so nothing flashes before it begins.
+ * The chrome entrance is the drawer's wd-work-soft (work-list.css): opacity,
+ * a 7px rise and an 8px defocus over 700ms on --ease-calm. It is the pill's one
+ * intro, not a second animation: the pill used to carry its own 4px/4px twin
+ * on a symmetric curve; the values are now wd-work-soft's own. Only the start
+ * differs from the drawer's rows: it waits for the canvas intro clock, since
+ * the pill sits on a grid that is still opening. `backwards` holds the start
+ * state through the wait, so nothing flashes before it begins. The pill is
+ * anchored at the bottom, and a 7px rise settles it upward into its resting
+ * spot, the same direction as the drawer's rows.
  *
  * The canvas has one chrome cluster (the bottom chip), so there is nothing to
  * stagger at 40ms; its three children stay on the same beat.
@@ -122,8 +126,8 @@
 @keyframes cv-chrome-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
-    filter: blur(4px);
+    transform: translateY(7px);
+    filter: blur(8px);
   }
   to {
     opacity: 1;
@@ -219,15 +223,10 @@
     transition: none;
   }
 
-  /* No rise and no defocus: one short opacity pass, the same state change. */
+  /* Nothing animates: the pill is held at 0 until the intro starts, then it is
+     simply there, like the drawer's rows. */
   .cv-reader[data-chrome="in"] .cv-reader__bottom-bar {
-    animation: cv-chrome-fade var(--duration-short-4) var(--ease-decelerate) backwards;
-  }
-
-  @keyframes cv-chrome-fade {
-    from {
-      opacity: 0;
-    }
+    animation: none;
   }
 }
 
