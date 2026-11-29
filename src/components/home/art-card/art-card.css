@@ -506,7 +506,7 @@
   }
 
   .art-dialog-reveal--delay {
-    --art-dialog-reveal-delay: 100ms;
+    --art-dialog-reveal-delay: var(--duration-short-1);
   }
 }
 
