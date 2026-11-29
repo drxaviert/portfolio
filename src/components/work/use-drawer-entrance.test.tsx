@@ -18,7 +18,7 @@ function Probe({ playOnRest }: { playOnRest: boolean }) {
     playOnRest,
   });
 
-  return <div ref={ref} data-testid="root" />;
+  return <div ref={ref} data-testid="root" data-work-pending="" />;
 }
 
 function mount(phase: string, swap: boolean, playOnRest = false) {
@@ -63,5 +63,37 @@ describe("useDrawerEntrance", () => {
 
   it("plays at rest when asked to", () => {
     expect(mount("open", false, true).root.dataset.played).toBe("yes");
+  });
+});
+
+describe("direct load of an index or section (playOnRest)", () => {
+  it("plays once for a view that mounts into an open drawer, not in flight", () => {
+    const { root } = mount("open", false, true);
+
+    expect(root.dataset.plays).toBe("1");
+    expect(root.dataset.inFlight).toBe("false");
+  });
+
+  it("takes the server-render hold off as it arms, so the markup never shows before the entrance", () => {
+    const { root } = mount("open", false, true);
+
+    expect(root.dataset.played).toBe("yes");
+    expect(root.dataset.workPending).toBeUndefined();
+  });
+
+  it("takes the hold off even when the view does not play (nothing stays hidden)", () => {
+    expect(mount("open", false, false).root.dataset.workPending).toBeUndefined();
+  });
+
+  it("never plays under reduced motion", () => {
+    const original = window.matchMedia;
+
+    window.matchMedia = ((query: string) =>
+      ({ matches: true, media: query }) as MediaQueryList) as typeof window.matchMedia;
+    try {
+      expect(mount("open", false, true).root.dataset.played).toBeUndefined();
+    } finally {
+      window.matchMedia = original;
+    }
   });
 });

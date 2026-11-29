@@ -132,3 +132,19 @@ describe("LCP block", () => {
     );
   });
 });
+
+describe("study breadcrumb entrance", () => {
+  it("rides the cover's 0ms slot on the reveal, with the same fade and defocus", () => {
+    expect(css).toMatch(
+      /data-reveal="on"\] \.wd-reader-back-row \.wd-breadcrumb \{[^}]*wd-enter-fade[^}]*wd-enter-defocus[^}]*animation-delay: 0ms, 0ms/,
+    );
+    expect(heroDelay()).toBe(0);
+  });
+
+  it("drops with the rest of the cascade under reduced motion", () => {
+    const reduced = css.slice(css.indexOf("prefers-reduced-motion: reduce"));
+
+    expect(reduced).toContain(".wd-reader-back-row .wd-breadcrumb");
+    expect(reduced).toMatch(/animation: none/);
+  });
+});

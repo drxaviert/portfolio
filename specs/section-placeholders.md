@@ -22,7 +22,7 @@ Routes: `src/app/(site)/(drawer)/{work,play,about,design-system}/page.tsx`, all 
 
 ## States
 
-- Direct load of any section URL shows the drawer already open, at rest.
+- Direct load of any section URL shows the drawer already open, at rest, and plays the same breadcrumb + content entrance as a click-through (`/work` too); reduced motion: none.
 - Narrow to wide resize adapts live (column 360px at 390px viewport up to 985px at 1440px).
 - Static; no loading or error state. Replace the panel body when real content lands.
 - Not in the sitemap yet: add each route once it has real content.

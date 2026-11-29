@@ -34,7 +34,7 @@ export function SectionEntrance({
   useDrawerEntrance(rootRef, { play, reset, playOnRest: true });
 
   return (
-    <div className={className} ref={rootRef}>
+    <div className={className} ref={rootRef} data-work-pending="">
       {children}
     </div>
   );

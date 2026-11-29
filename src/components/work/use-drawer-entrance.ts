@@ -38,6 +38,12 @@ type DrawerEntrance = {
  * entrance then. Reading only the phase at mount treated that view as "already
  * entered" and skipped it.
  *
+ * A root that the server rendered carries `data-work-pending` (work-list.css
+ * holds its content at 0 until then). The server HTML would otherwise show
+ * for the whole hydration, vanish when the entrance arms, and fade in: a
+ * double fade. The mount takes the attribute off in the same task that arms
+ * the entrance, so there is no frame between the two.
+ *
  * `data-hold` (set by the shell on a view that follows a study's exit) is
  * carried to the root as `data-work-hold`, which delays the entrance by the
  * exit's duration (work-list.css). A layout effect, so the first painted frame
@@ -63,6 +69,10 @@ export function useDrawerEntrance(
 
     const apply = () => {
       const phase = layer.dataset.phase;
+
+      if (phase === "opening" || phase === "open") {
+        delete root.dataset.workPending;
+      }
 
       if (phase === "opening") {
         if (entered) return;
