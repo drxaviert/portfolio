@@ -401,177 +401,26 @@ describe("work list", () => {
   });
 });
 
-describe("work list entrance below the fold", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
+describe("work list entrance stagger", () => {
+  it("tags every row in index order, on screen or not", () => {
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(884);
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
     mockNarrowGeometry();
-  });
 
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  function renderOpen() {
-    return render(
+    const { container } = render(
       <div className="wd-expand-layer" data-phase="open">
         <ThemeProvider>
           <WorkList works={works} />
         </ThemeProvider>
       </div>,
     );
-  }
-
-  const rows = (c: HTMLElement) =>
-    Array.from(c.querySelectorAll<HTMLElement>(".wd-work-row-item"));
-
-  const scrollIndex = (c: HTMLElement) => {
-    fireEvent.scroll(c.querySelector(`#${INDEX_SCROLL_ID}`)!);
-    vi.advanceTimersByTime(20);
-  };
-
-  it("holds the rows below the fold; the top rows keep their stagger", () => {
-    const { container } = renderOpen();
-    const all = rows(container);
-    const waiting = all.filter((r) => r.hasAttribute("data-work-wait"));
-    const entering = all.filter((r) => r.hasAttribute("data-work-enter"));
-
-    expect(entering.length).toBeGreaterThan(0);
-    expect(waiting.length).toBeGreaterThan(0);
-    expect(waiting.length + entering.length).toBe(all.length);
-    expect(entering[0].style.getPropertyValue("--work-enter-i")).toBe("0");
-  });
-
-  it("starts the held rows that are in view on a scroll, stepped in reading order", () => {
-    const { container } = renderOpen();
-    const waiting = rows(container).filter((r) =>
-      r.hasAttribute("data-work-wait"),
+    const rows = Array.from(
+      container.querySelectorAll<HTMLElement>(".wd-work-row-item"),
     );
 
-    scrollIndex(container);
-
-    // The geometry stub puts rows 0-7 in the 884px scroller.
-    const inView = waiting.filter(
-      (r) => Number(r.dataset.workIndex) <= 7,
-    );
-    const below = waiting.filter((r) => Number(r.dataset.workIndex) > 7);
-
-    expect(inView.length).toBeGreaterThan(1);
-    inView.forEach((row, index) => {
-      expect(row).toHaveAttribute("data-work-late");
+    expect(rows.length).toBeGreaterThan(12);
+    rows.forEach((row, index) => {
       expect(row).toHaveAttribute("data-work-enter");
-      expect(row).not.toHaveAttribute("data-work-wait");
-      expect(row.style.getPropertyValue("--work-enter-i")).toBe(
-        String(Math.min(index, 4)),
-      );
+      expect(row.style.getPropertyValue("--work-enter-i")).toBe(String(index));
     });
-    for (const row of below) expect(row).toHaveAttribute("data-work-wait");
-  });
-
-  it("restarts a top row still inside its stagger delay so nothing waits invisible in view", () => {
-    const { container } = renderOpen();
-    const top = rows(container).find(
-      (r) => r.hasAttribute("data-work-enter") && r.dataset.workIndex === "3",
-    )!;
-    const timing = { delay: 400 };
-    const animation = {
-      currentTime: 50,
-      effect: {
-        getTiming: () => timing,
-        updateTiming: (t: { delay: number }) => Object.assign(timing, t),
-      },
-    };
-
-    top.getAnimations = () => [animation] as unknown as Animation[];
-
-    scrollIndex(container);
-
-    expect(timing.delay).toBeLessThan(400);
-    expect(animation.currentTime).toBe(0);
-    expect(top).toHaveAttribute("data-work-late");
-  });
-
-  it("leaves a top row alone when it is already due sooner", () => {
-    const { container } = renderOpen();
-    const fake = (delay: number, currentTime: number) => {
-      const timing = { delay };
-      return {
-        timing,
-        animation: {
-          currentTime,
-          effect: {
-            getTiming: () => timing,
-            updateTiming: (t: { delay: number }) => Object.assign(timing, t),
-          },
-        },
-      };
-    };
-    const [first, second] = ["0", "1"].map(
-      (i) =>
-        rows(container).find(
-          (r) => r.hasAttribute("data-work-enter") && r.dataset.workIndex === i,
-        )!,
-    );
-    const far = fake(800, 0);
-    const near = fake(70, 40);
-
-    first.getAnimations = () => [far.animation] as unknown as Animation[];
-    second.getAnimations = () => [near.animation] as unknown as Animation[];
-
-    scrollIndex(container);
-
-    // The first restarts at step 0; the second is due in 30ms, before its
-    // step-1 slot (40ms), so it keeps its place.
-    expect(far.timing.delay).toBe(0);
-    expect(near.timing.delay).toBe(70);
-    expect(near.animation.currentTime).toBe(40);
-  });
-
-  it("releases every held row, unanimated, when the window ends", () => {
-    const { container } = renderOpen();
-
-    vi.advanceTimersByTime(5000);
-
-    for (const row of rows(container)) {
-      expect(row).not.toHaveAttribute("data-work-wait");
-      expect(row).not.toHaveAttribute("data-work-late");
-    }
-
-    scrollIndex(container);
-
-    expect(
-      rows(container).filter((r) => r.hasAttribute("data-work-late")),
-    ).toHaveLength(0);
-  });
-
-  it("holds nothing under reduced motion", () => {
-    vi.stubGlobal(
-      "matchMedia",
-      vi.fn((query: string) => ({
-        matches: query === "(prefers-reduced-motion: reduce)",
-        media: query,
-        addEventListener: vi.fn(),
-        removeEventListener: vi.fn(),
-      })),
-    );
-
-    const { container } = renderOpen();
-
-    expect(container.querySelector("[data-work-wait]")).toBeNull();
-  });
-
-  it("is hidden only by a rule JS sets, and only in the no-preference query", () => {
-    const css = readFileSync(
-      join(process.cwd(), "src/components/work/work-list.css"),
-      "utf8",
-    );
-
-    expect(css).toMatch(
-      /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\.wd-work-row-item\[data-work-wait\] \{\s*opacity: 0;/,
-    );
-    expect(css).toMatch(
-      /\[data-work-late\] \{\s*--work-enter-delay: calc\(\s*var\(--work-enter-i, 0\) \* var\(--duration-stagger-1\)/,
-    );
   });
 });

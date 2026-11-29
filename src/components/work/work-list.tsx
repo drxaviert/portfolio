@@ -34,16 +34,6 @@ const THUMB_HEIGHT = 360;
 const DEFAULT_ASPECT = THUMB_HEIGHT / THUMB_WIDTH;
 /** The panel's air from the viewport's bottom when tall media caps it. */
 const PANEL_BOTTOM_GAP = 16;
-const ENTRANCE_MAX = 12;
-/** The top rows' stagger step and the entrance's own length (work-list.css). */
-const ENTRANCE_STEP_MS = 80;
-const ENTRANCE_DURATION_MS = 900;
-const ENTRANCE_LEAD_MS = 300;
-const ENTRANCE_HOLD_MS = 160;
-/** The step among rows that start together after a scroll (--duration-stagger-1). */
-const ENTRANCE_ARRIVAL_STEP_MS = 40;
-/** A batch never waits longer than this many steps: nothing sits invisible in view. */
-const ENTRANCE_ARRIVAL_MAX_STEPS = 4;
 const FAST_SCROLL_PX_PER_MS = 1.5;
 /** The panel's air from the reading surface's left edge. */
 const PANEL_GUTTER = 16;
@@ -165,61 +155,19 @@ const getServerSnapshot = () => false;
  * cursor visible. The media crossfades between rows and nothing shows until a
  * row is current. Below that gate the cursor thumbnail above is the thumbnail.
  */
-/** Tags the rows on screen for the entrance stagger; returns how many. */
-function markEntranceRows(
-  rows: readonly (HTMLElement | null)[],
-  scrollRect: DOMRect,
-  top: number,
-  scale: number,
-  scrollHeight: number,
-): number {
+/** Tags every row, in index order, for the entrance stagger; returns how many. */
+function markEntranceRows(rows: readonly (HTMLElement | null)[]): number {
   let stagger = 0;
 
   for (const row of rows) {
-    if (!row || stagger >= ENTRANCE_MAX) break;
+    if (!row) continue;
 
-    const rect = row.getBoundingClientRect();
-    const rowTop = (rect.top - scrollRect.top) / scale;
-    const rowBottom = (rect.bottom - scrollRect.top) / scale;
-
-    if (rowBottom > top && rowTop < scrollHeight) {
-      row.dataset.workEnter = "";
-      row.style.setProperty("--work-enter-i", String(stagger));
-      stagger += 1;
-    }
+    row.dataset.workEnter = "";
+    row.style.setProperty("--work-enter-i", String(stagger));
+    stagger += 1;
   }
 
   return stagger;
-}
-
-/**
- * Rows below the fold are held at 0 (`data-work-wait`) for the entrance's
- * window. A scroll inside it starts every in-view row that has not started yet
- * (a held row, or a top row still inside its stagger delay), counted from that
- * moment with a small step in reading order (`data-work-late`); the rest are
- * released unanimated when the window ends, so nothing is left hidden and
- * nothing animates on a later scroll.
- */
-function waitBelowFold(
-  rows: readonly (HTMLElement | null)[],
-  scrollRect: DOMRect,
-  scrollHeight: number,
-  scale: number,
-): HTMLElement[] {
-  const waiting: HTMLElement[] = [];
-
-  for (const row of rows) {
-    if (!row || row.hasAttribute("data-work-enter")) continue;
-
-    if ((row.getBoundingClientRect().top - scrollRect.top) / scale < scrollHeight) {
-      continue;
-    }
-
-    row.dataset.workWait = "";
-    waiting.push(row);
-  }
-
-  return waiting;
 }
 
 export function WorkList({
@@ -656,17 +604,10 @@ export function WorkList({
     };
   }, [clearDimTimer]);
 
-  const lateRef = useRef<{ stop: () => void } | null>(null);
-
   const clearEntrance = useCallback(() => {
-    lateRef.current?.stop();
-    lateRef.current = null;
-
     for (const row of rowRefs.current) {
       if (!row) continue;
       row.removeAttribute("data-work-enter");
-      row.removeAttribute("data-work-wait");
-      row.removeAttribute("data-work-late");
       row.style.removeProperty("--work-enter-i");
     }
   }, []);
@@ -780,125 +721,16 @@ export function WorkList({
   }, [portalReady, scheduleThumb]);
 
   // The row entrance joins the drawer's open beat, and replays when this view
-  // arrives inside a drawer that is already open (useDrawerEntrance). Only the
-  // rows visible at that moment stagger (capped at twelve); everything below
-  // the fold wait for the entrance's window: one that scrolls into view inside
-  // it plays the entrance as it arrives; after it, rows just appear.
+  // arrives inside a drawer that is already open (useDrawerEntrance). The
+  // stagger runs through the whole list in index order, on screen or not, so
+  // a quick scroll shows later rows still waiting: that is the cascade.
   const playEntrance = useCallback(
     (root: HTMLElement, inFlight: boolean) => {
       clearEntrance();
 
-      // Mid-flight the panel is scaled, so rows are measured in the scroll
-      // container's own space.
-      const scroll = scrollRef.current;
-      const scrollRect = scroll?.getBoundingClientRect();
+      const stagger = markEntranceRows(rowRefs.current);
 
-      if (!scroll || !scrollRect || !scroll.offsetHeight) return;
-
-      const scale = scrollRect.height / scroll.offsetHeight || 1;
-      const top = inFlight ? 0 : (visibleTop(scrollRect) - scrollRect.top) / scale;
-      const stagger = markEntranceRows(
-        rowRefs.current,
-        scrollRect,
-        top,
-        scale,
-        scroll.clientHeight,
-      );
-
-      const waiting = waitBelowFold(
-        rowRefs.current,
-        scrollRect,
-        scroll.clientHeight,
-        scale,
-      );
-
-      if (waiting.length > 0) {
-        let raf = 0;
-
-        // Every row in view that has not started (held below the fold, or a
-        // top row still inside its stagger delay) starts now, in reading
-        // order with a small step, so no row waits invisible in view while a
-        // later one plays. Rows already under way are left alone.
-        const arrive = () => {
-          raf = 0;
-          const rect = scroll.getBoundingClientRect();
-          let step = 0;
-
-          for (const row of rowRefs.current) {
-            if (!row) continue;
-
-            const box = row.getBoundingClientRect();
-
-            if (box.bottom <= rect.top || box.top >= rect.bottom) continue;
-
-            if (row.hasAttribute("data-work-wait")) {
-              row.style.setProperty(
-                "--work-enter-i",
-                String(Math.min(step, ENTRANCE_ARRIVAL_MAX_STEPS)),
-              );
-              row.dataset.workLate = "";
-              row.dataset.workEnter = "";
-              row.removeAttribute("data-work-wait");
-              step += 1;
-            } else if (
-              row.hasAttribute("data-work-enter") &&
-              !row.hasAttribute("data-work-late")
-            ) {
-              const delay =
-                Math.min(step, ENTRANCE_ARRIVAL_MAX_STEPS) *
-                ENTRANCE_ARRIVAL_STEP_MS;
-              // Not started, and not already due sooner than the new start.
-              const pending = row
-                .getAnimations?.()
-                .filter(
-                  (animation) =>
-                    Number(animation.effect?.getTiming().delay ?? 0) -
-                      Number(animation.currentTime ?? 0) >
-                    delay,
-                );
-
-              if (!pending?.length) continue;
-
-              for (const animation of pending) {
-                animation.effect?.updateTiming({ delay });
-                animation.currentTime = 0;
-              }
-
-              row.dataset.workLate = "";
-              step += 1;
-            }
-          }
-        };
-        const onScroll = () => {
-          if (!raf) raf = requestAnimationFrame(arrive);
-        };
-
-        scroll.addEventListener("scroll", onScroll, { passive: true });
-
-        // The entrance's own length: the lead, a study's exit hold, the last
-        // top row's delay and its 900ms. After that, rows just appear.
-        const windowMs =
-          (inFlight ? ENTRANCE_LEAD_MS : 0) +
-          (root.hasAttribute("data-work-hold") ? ENTRANCE_HOLD_MS : 0) +
-          (stagger + 1) * ENTRANCE_STEP_MS +
-          ENTRANCE_DURATION_MS;
-        const stop = () => {
-          scroll.removeEventListener("scroll", onScroll);
-          if (raf) cancelAnimationFrame(raf);
-          window.clearTimeout(timer);
-        };
-        const timer = window.setTimeout(() => {
-          stop();
-          lateRef.current = null;
-
-          // Whatever is still held is released without an animation.
-          for (const row of waiting) row.removeAttribute("data-work-wait");
-        }, windowMs);
-
-        lateRef.current = { stop };
-      }
-
-      if (stagger > 0 || waiting.length > 0) {
+      if (stagger > 0) {
         if (inFlight) root.dataset.workLead = "";
         else delete root.dataset.workLead;
         root.dataset.workAnim = "on";
