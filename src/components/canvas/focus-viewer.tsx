@@ -959,6 +959,10 @@ export function FocusViewer({
               // The WebGL open owns this branch. The chip rides it: it starts
               // with the grow and lands with the tile, so it ignores the
               // `pending` gate that holds the close button back.
+              // Do not swap this for a measured transform that follows the
+              // tile: measured in PR #118 (pf-9cv.6 nit 5), flight frames went
+              // 61-73ms -> 73-97ms and close 30-49ms -> 55-67ms for one 13px
+              // absolutely positioned chip. Position stays CSS-only.
               opacity: captionIn ? 1 : 0,
               translate: captionIn || reduce ? "0 0" : "0 6px",
               transitionProperty: "opacity, translate",

@@ -44,7 +44,6 @@ import { EXIT, exitEndMs, exitOpacity, exitTileDelay } from "./exit";
 import { deferTeardown } from "./teardown";
 import {
   TRANSITION,
-  boxInsideViewport,
   canClose,
   canOpen,
   closeComplete,
@@ -58,7 +57,9 @@ import {
   growProgress,
   handoffProgress,
   nextPhase,
+  pickCloseTarget,
   resizeOpenScroll,
+  resolveRebindIndices,
   viewerOpenNeedsFrames,
 } from "./transition";
 import type { TransitionPhase } from "./transition";
@@ -3298,27 +3299,6 @@ export const InfiniteCanvas = forwardRef<
       return best;
     }
 
-    /** Prefer a copy of the item whose whole tile is already on screen. */
-    function fullyVisibleCopy(index: number): Plane | null {
-      let best: Plane | null = null;
-      let bestArea = 0;
-
-      for (const plane of planes) {
-        if (plane.itemIndex !== index) continue;
-
-        const rect = viewportRectForPlane(plane);
-        if (!boxInsideViewport(rect, width, height)) continue;
-
-        const area = clippedArea(rect, width, height);
-        if (area > bestArea) {
-          best = plane;
-          bestArea = area;
-        }
-      }
-
-      return best;
-    }
-
     function updateCamera(dt: number): boolean {
       if (exit) {
         camera.position.z = introCamera;
@@ -4488,22 +4468,22 @@ export const InfiniteCanvas = forwardRef<
       const media = items[index]?.media;
       if (!media) return null;
 
-      const opened = t.plane;
-      const openedVisible =
-        opened &&
-        opened.itemIndex === index &&
-        boxInsideViewport(viewportRectForPlane(opened), width, height);
-      const target =
-        (openedVisible ? opened : null) ??
-        fullyVisibleCopy(index) ??
-        findPlane(index) ??
-        opened;
+      // Visibility is judged in host-local space (projectPlaneWarped) against
+      // the host size; viewportRectForPlane is only for the FLIP rect.
+      const pick = pickCloseTarget(
+        t.plane,
+        planes.filter((plane) => plane.itemIndex === index),
+        findPlane(index),
+        projectPlaneWarped,
+        width,
+        height,
+      );
 
-      if (!target) return null;
+      if (!pick) return null;
 
-      let rect = viewportRectForPlane(target);
+      const { target } = pick;
 
-      if (!boxInsideViewport(rect, width, height)) {
+      if (pick.recentre) {
         // An Arrow step can land on a rank whose copies are all outside the
         // viewport. The grid is hidden for the close, so centre the target
         // now and fly to the tile the landing will actually reveal.
@@ -4511,8 +4491,9 @@ export const InfiniteCanvas = forwardRef<
         scrollRef.current.x = -target.baseX;
         scrollRef.current.y = -target.baseY;
         placePlanes();
-        rect = viewportRectForPlane(target);
       }
+
+      const rect = viewportRectForPlane(target);
 
       closeRun += 1;
       const run = closeRun;
@@ -4960,8 +4941,11 @@ export const InfiniteCanvas = forwardRef<
       const t = transition;
       if (t.phase === "idle") return;
 
-      const index = planeIndex ?? (t.index >= 0 ? t.index : null);
-      const targetIndexResolved = targetIndex ?? index;
+      const { index, targetIndex: targetIndexResolved } = resolveRebindIndices(
+        planeIndex,
+        targetIndex,
+        t.index,
+      );
       const previousPlane = t.plane;
       const previousTarget = t.target;
       t.plane = index !== null ? findPlane(index) : null;
