@@ -15,12 +15,15 @@ import "./work-index.css";
 export function SectionPanel({
   section,
   title,
+  wide = false,
   children,
 }: {
   /** The section's name, shown in the breadcrumb and as the page's h1. */
   section: string;
   /** The line the copy opens with. */
   title: string;
+  /** Lets the body use the full column instead of the reading measure. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -38,7 +41,7 @@ export function SectionPanel({
           </div>
 
           <div
-            className="wd-section-copy mt-10 max-w-prose"
+            className={`wd-section-copy mt-10 ${wide ? "" : "max-w-prose"}`}
             data-work-enter=""
             style={{ "--work-enter-i": 1 } as CSSProperties}
           >
