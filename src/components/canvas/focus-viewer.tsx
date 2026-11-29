@@ -538,6 +538,16 @@ export function FocusViewer({
     };
   }, []);
 
+  // onClosed commits the overlay as aria-hidden + inert, so focus has to leave
+  // it first; the refocus effect below then lands on the canvas surface.
+  const finishClose = useCallback(() => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && overlayRef.current?.contains(active)) {
+      active.blur();
+    }
+    onClosed();
+  }, [onClosed]);
+
   const close = useCallback(() => {
     if (closingRef.current) return;
     closingRef.current = true;
@@ -549,7 +559,7 @@ export function FocusViewer({
       // cancelled an in-flight open and the grid is already back.
       const target = onClosing?.(indexRef.current, undefined, true);
       if (!target) {
-        onClosed();
+        finishClose();
         return;
       }
 
@@ -558,7 +568,7 @@ export function FocusViewer({
         () => {
           if (token !== closeTokenRef.current) return;
           landedRef.current = true;
-          onClosed();
+          finishClose();
         },
         reduce ? TRANSITION.reducedFadeMs : TRANSITION.closeTotalMs,
       );
@@ -567,7 +577,7 @@ export function FocusViewer({
 
     const frame = frameRef.current;
     if (!frame) {
-      onClosed();
+      finishClose();
       return;
     }
 
@@ -582,7 +592,7 @@ export function FocusViewer({
     if (!target || !target.rect) {
       // Closing mid-open, before the viewer was revealed. The canvas has
       // already restored the grid; there is nothing to shrink.
-      onClosed();
+      finishClose();
       return;
     }
 
@@ -591,7 +601,7 @@ export function FocusViewer({
       if (token !== closeTokenRef.current) return;
       landedRef.current = true;
       onCloseLanded?.();
-      onClosed();
+      finishClose();
     };
 
     if (reduce) {
@@ -646,10 +656,10 @@ export function FocusViewer({
     ]).then(landing);
   }, [
     canvasOwned,
+    finishClose,
     flipToRect,
     media,
     onCloseLanded,
-    onClosed,
     onClosing,
     reduce,
     stepped,
