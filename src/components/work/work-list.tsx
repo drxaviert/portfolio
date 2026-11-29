@@ -22,7 +22,8 @@ import type { ThumbVideo } from "@/lib/media";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
 import type { RowMotion } from "./work-filter";
-import { prefersReducedMotion, useDrawerEntrance } from "./use-drawer-entrance";
+import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
+import { useDrawerEntrance } from "./use-drawer-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 import "./entrance.css";
 import "./work-list.css";
@@ -33,7 +34,6 @@ const THUMB_HEIGHT = 360;
 const DEFAULT_ASPECT = THUMB_HEIGHT / THUMB_WIDTH;
 /** The panel's air from the viewport's bottom when tall media caps it. */
 const PANEL_BOTTOM_GAP = 16;
-const ENTRANCE_MAX = 12;
 const FAST_SCROLL_PX_PER_MS = 1.5;
 /** The panel's air from the reading surface's left edge. */
 const PANEL_GUTTER = 16;
@@ -155,28 +155,16 @@ const getServerSnapshot = () => false;
  * cursor visible. The media crossfades between rows and nothing shows until a
  * row is current. Below that gate the cursor thumbnail above is the thumbnail.
  */
-/** Tags the rows on screen for the entrance stagger; returns how many. */
-function markEntranceRows(
-  rows: readonly (HTMLElement | null)[],
-  scrollRect: DOMRect,
-  top: number,
-  scale: number,
-  scrollHeight: number,
-): number {
+/** Tags every row, in index order, for the entrance stagger; returns how many. */
+function markEntranceRows(rows: readonly (HTMLElement | null)[]): number {
   let stagger = 0;
 
   for (const row of rows) {
-    if (!row || stagger >= ENTRANCE_MAX) break;
+    if (!row) continue;
 
-    const rect = row.getBoundingClientRect();
-    const rowTop = (rect.top - scrollRect.top) / scale;
-    const rowBottom = (rect.bottom - scrollRect.top) / scale;
-
-    if (rowBottom > top && rowTop < scrollHeight) {
-      row.dataset.workEnter = "";
-      row.style.setProperty("--work-enter-i", String(stagger));
-      stagger += 1;
-    }
+    row.dataset.workEnter = "";
+    row.style.setProperty("--work-enter-i", String(stagger));
+    stagger += 1;
   }
 
   return stagger;
@@ -733,29 +721,14 @@ export function WorkList({
   }, [portalReady, scheduleThumb]);
 
   // The row entrance joins the drawer's open beat, and replays when this view
-  // arrives inside a drawer that is already open (useDrawerEntrance). Only the
-  // rows visible at that moment stagger (capped at twelve); everything below
-  // the fold is already visible and never animates on scroll.
+  // arrives inside a drawer that is already open (useDrawerEntrance). The
+  // stagger runs through the whole list in index order, on screen or not, so
+  // a quick scroll shows later rows still waiting: that is the cascade.
   const playEntrance = useCallback(
     (root: HTMLElement, inFlight: boolean) => {
       clearEntrance();
 
-      // Mid-flight the panel is scaled, so rows are measured in the scroll
-      // container's own space.
-      const scroll = scrollRef.current;
-      const scrollRect = scroll?.getBoundingClientRect();
-
-      if (!scroll || !scrollRect || !scroll.offsetHeight) return;
-
-      const scale = scrollRect.height / scroll.offsetHeight || 1;
-      const top = inFlight ? 0 : (visibleTop(scrollRect) - scrollRect.top) / scale;
-      const stagger = markEntranceRows(
-        rowRefs.current,
-        scrollRect,
-        top,
-        scale,
-        scroll.clientHeight,
-      );
+      const stagger = markEntranceRows(rowRefs.current);
 
       if (stagger > 0) {
         if (inFlight) root.dataset.workLead = "";

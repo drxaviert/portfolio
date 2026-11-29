@@ -400,3 +400,27 @@ describe("work list", () => {
     ).toBe(false);
   });
 });
+
+describe("work list entrance stagger", () => {
+  it("tags every row in index order, on screen or not", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(884);
+    mockNarrowGeometry();
+
+    const { container } = render(
+      <div className="wd-expand-layer" data-phase="open">
+        <ThemeProvider>
+          <WorkList works={works} />
+        </ThemeProvider>
+      </div>,
+    );
+    const rows = Array.from(
+      container.querySelectorAll<HTMLElement>(".wd-work-row-item"),
+    );
+
+    expect(rows.length).toBeGreaterThan(12);
+    rows.forEach((row, index) => {
+      expect(row).toHaveAttribute("data-work-enter");
+      expect(row.style.getPropertyValue("--work-enter-i")).toBe(String(index));
+    });
+  });
+});

@@ -123,6 +123,14 @@ export function DrawerShell({
     setHoldEntrance(leavesStudyForIndex(view.key, pathname) && !reduce);
   }
 
+  // The swap effects below fire on `view.key` alone; the route and the motion
+  // preference they read at that moment travel in a ref, declared first so it
+  // is current when they run.
+  const latest = useRef({ pathname, reduce });
+  useLayoutEffect(() => {
+    latest.current = { pathname, reduce };
+  });
+
   // Freeze the view that is about to go, and remember where it was scrolled.
   //
   // The cleanup runs after React has already detached the old view (measured:
@@ -147,10 +155,10 @@ export function DrawerShell({
     return () => {
       element.removeEventListener("scroll", remember, { capture: true });
 
-      // Only a swap inside the drawer gets a copy. Leaving `/work*` (the drawer
-      // closing) or the shell being hidden after it closed is not a swap: a
-      // copy left behind then would fade over the next open, from a view the
-      // visitor has already left.
+      // Only a swap between drawer views (the index, a study, a section
+      // panel) gets a copy. The drawer closing, or the shell being hidden
+      // after it closed, is not a swap: a copy left behind then would fade
+      // over the next open, from a view the visitor has already left.
       if (!isDrawerPath(window.location.pathname)) return;
 
       // Same route means the drawer itself is going; there is no second view to
@@ -178,6 +186,7 @@ export function DrawerShell({
 
     // A study leaving for the index exits on its own beat (drawer-shell.css),
     // timed by the stylesheet; every other swap keeps the plain fade below.
+    const { pathname, reduce } = latest.current;
     const toIndex = leavesStudyForIndex(exit.key, pathname) && !reduce;
 
     copy.setAttribute("data-leave", toIndex ? "index" : "");
@@ -209,8 +218,6 @@ export function DrawerShell({
       for (const animation of running) animation.cancel();
       done();
     };
-    // `pathname` and `reduce` are read at the swap; the key is the swap.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.key]);
 
   /**

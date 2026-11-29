@@ -258,11 +258,11 @@
 /* ---------- Entrance ---------- */
 
 /*
- * The rows visible at open get the A bands' Soft focus, capped at twelve by
- * the parent. Everything below the fold is already visible and never animates
- * on scroll. `backwards` holds the 0 start through the stagger delay and lets
- * the final state return to the cascade, so the 40% dim still applies after
- * the animation (the dim bug this replaced).
+ * Every row gets the A bands' Soft focus at its index slot (80ms apart), on
+ * screen or not, so the cascade runs through the whole list. `backwards` holds
+ * the 0 start through the stagger delay and lets the final state return to the
+ * cascade, so the 40% dim still applies after the animation (the dim bug this
+ * replaced).
  */
 @media (prefers-reduced-motion: no-preference) {
   /* Held only until the entrance is armed (the first frame of the open). */

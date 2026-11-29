@@ -805,7 +805,7 @@ The /work index is one list of case studies inside the drawer panel, under the n
 - **Cursor none.** The OS cursor paints above the DOM, so the list sets `cursor: none` on the rows while a pointer owns the thumbnail. It is keyed to the pointer (not to keyboard focus) and is removed on leaving the rows or the list, and over the nav or the dev-only surfaces; keyboard focus parks the thumbnail with the normal cursor, and touch never hides it.
 - **The 0.6 start.** The thumbnail's first painted frame is already 60% opaque, so the frame that hides the cursor always has an image under it. The scale still starts at 0.96 and both run on the same 200ms curve. The exit keeps its 150ms fade.
 - **Dim and dividers.** The 40% dim sits on the row child, not the list item, so the item's `--outline-variant` hairline stays at full opacity. A list-level dim state with an 80ms grace keeps it from flashing between rows, including while a stationary pointer is tracked through a scroll. The current row and the row after it drop their lines so the rounded hover fill never sits on one.
-- **Entrance.** Only the rows visible at open stagger, capped at 12; rows below the fold are already visible and never animate on scroll. The animation uses `fill-mode: backwards`: the from-state holds through the stagger delay and the final state returns to the cascade, so the 40% dim still applies after the animation. (`both` held `opacity: 1` over the dim rule — the dim bug this replaced.)
+- **Entrance.** Every row staggers in index order, 80ms apart, on screen or not (pf-h2p.15), so with 18 rows the last starts at 1440ms and a quick scroll shows later rows still waiting: that is the cascade. Nothing is held or observed; the server-render hold (`data-work-pending`) is the only gate. The animation uses `fill-mode: backwards`: the from-state holds through the stagger delay and the final state returns to the cascade, so the 40% dim still applies after the animation. (`both` held `opacity: 1` over the dim rule — the dim bug this replaced.)
 - **Ways home.** The shared Breadcrumb and the Motion/3D pill are the list's first entrance beat; the rows follow 80ms apart. In the reader the same component sits above the article and has no entrance of its own: it rides the scroll column's reveal. Neither animates on scroll.
 - **Reduced motion.** The thumbnail is opacity-only over 120ms (no scale), the row dim and divider fades are 120ms, and the entrance does not run. The 1:1 cursor tracking stays: it is direct manipulation, not an animation.
 - **Touch.** No thumbnail at all; the list is the plain links, with the normal cursor.
@@ -851,7 +851,7 @@ The index rows join the drawer's open instead of waiting for it to land. The ent
 | Row *i* (0-based) | 300ms + (*i* + 1) × 80ms | same | same |
 
 - **Lead.** `[data-work-lead]` sets `--work-enter-lead: 300ms`, so the panel is visibly growing first. An open with no `opening` phase arms at `open`, without the lead.
-- **Cap.** Only the first 12 visible rows stagger; rows below the fold never animate on scroll. Fill is `backwards`, so the 40% hover dim still applies afterwards.
+- **No cap.** Every row staggers by its index (pf-h2p.15). Fill is `backwards`, so the 40% hover dim still applies afterwards.
 - **Hold.** Rows, Breadcrumb and pill are held at `opacity: 0` during `opening` only until the entrance is armed.
 - **Restore.** A drawer already `open` at mount does not replay.
 - **Filter.** The Motion/3D filter's re-entry keeps `wd-work-soft`; its rules come later in `work-list.css` and win.
@@ -1008,20 +1008,18 @@ The gray reveal is per plane: it starts on that plane's opacity delay, so a tile
 - `src/components/canvas/intro.ts:112` — `introGray(elapsed, delay)` per plane
 - `src/components/canvas/infinite-canvas.tsx:3053` — each plane writes its own `uGray`
 
-### Chrome entrance (approved 2026-11-27)
+### Chrome entrance (wd-work-soft trial, pf-h2p.14)
 
-The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro clock, so it never appears over a grid that has not started. It enters from `translateY(4px)`, `opacity: 0` and `blur(4px)` to rest over **700ms** on `cubic-bezier(0.45, 0, 0.55, 1)`; only transform, opacity and filter animate. This surface has one chrome cluster, so the 40ms stagger has nothing to stagger. Reduced motion keeps a **160ms** opacity-only fade. A 3s fallback reveals it if WebGL cannot start. It runs once per canvas mount with the intro, not on tile opens or viewer closes.
+The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro clock, so it never appears over a grid that has not started. Its one intro is now the drawer's `wd-work-soft`: `translateY(7px)`, `opacity: 0` and `blur(8px)` to rest over **700ms** (`--duration-medium-8`) on `--ease-calm`. It replaced the pill's earlier 4px/4px twin on `--ease-canvas-chrome` (approved 2026-11-27) rather than adding to it, so the pill plays one animation. Only the start differs from the rows: the intro clock, not the drawer landing. The 7px rise settles the bottom pill upward into place, the same direction as the rows. This surface has one chrome cluster, so the 40ms stagger has nothing to stagger. Reduced motion: nothing animates (the pill is held at 0 until the intro starts, then is simply there). A 3s fallback reveals it if WebGL cannot start. It runs once per canvas mount with the intro, not on tile opens or viewer closes. A trial: Dat to judge.
 
 | Trigger | Property | Duration | Delay | Easing | From -> to |
 | --- | --- | --- | --- | --- | --- |
-| Intro clock starts | chrome pill `opacity`, `transform`, `filter` | 700ms | 0 | `cubic-bezier(0.45, 0, 0.55, 1)` | `0`, `translateY(4px)`, `blur(4px)` -> `1`, none, none |
-| Reduced motion | chrome pill `opacity` | 160ms | 0 | `--ease-decelerate` | 0 -> 1 |
+| Intro clock starts | chrome pill `opacity`, `transform`, `filter` | 700ms | 0 | `--ease-calm` | `0`, `translateY(7px)`, `blur(8px)` -> `1`, none, none |
+| Reduced motion | chrome pill | none | | | appears |
 
-- `src/components/work/canvas-reader.css:123` — `cv-chrome-in`, the 700ms rise and defocus
-- `src/components/work/canvas-reader.css:212` — reduced-motion `cv-chrome-fade`, 160ms opacity only
-- `src/components/work/canvas-reader.tsx:117` — `markIntroStarted`
-- `src/components/work/canvas-reader.tsx:159` — `data-chrome` pending/in
-- `src/components/canvas/infinite-canvas.tsx:690` — `onIntroStart` fires when the intro clock starts
+- `src/components/work/canvas-reader.css` — `cv-chrome-in`, the 700ms rise and defocus (wd-work-soft's values)
+- `src/components/work/canvas-reader.tsx` — `markIntroStarted`, `data-chrome` pending/in
+- `src/components/canvas/infinite-canvas.tsx` — `onIntroStart` fires when the intro clock starts
 
 ### Keyboard (approved 2026-11-27)
 

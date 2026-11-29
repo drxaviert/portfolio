@@ -12,9 +12,15 @@ function subscribe(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-function getSnapshot() {
-  return window.matchMedia(QUERY).matches;
+/** The current preference, for code that runs outside React (effects, handlers). */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === "function" &&
+    window.matchMedia(QUERY).matches
+  );
 }
+
+const getSnapshot = prefersReducedMotion;
 
 /**
  * The server cannot know the preference, so it renders the un-reduced page and
