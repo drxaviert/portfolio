@@ -30,6 +30,25 @@ const fadeOpen = vi.hoisted(() =>
   vi.fn<() => Promise<void> | null>(() => Promise.resolve()),
 );
 
+// The reader loads the canvas and viewer through next/dynamic. The mocked
+// modules resolve long before a test renders, so this stand-in renders the
+// loaded component synchronously and the specs keep their sync assertions.
+vi.mock("next/dynamic", () => ({
+  default: (
+    loader: () => Promise<React.ComponentType<Record<string, unknown>>>,
+  ) => {
+    let Loaded: React.ComponentType<Record<string, unknown>> | null = null;
+
+    void loader().then((component) => {
+      Loaded = component;
+    });
+
+    return function Dynamic(props: Record<string, unknown>) {
+      return Loaded ? <Loaded {...props} /> : null;
+    };
+  },
+}));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => route.pathname,
 }));
@@ -487,15 +506,17 @@ describe("CanvasReader chrome entrance", () => {
       "utf8",
     );
 
-    expect(readerCss).toMatch(/--cv-chrome-duration: 700ms;/);
     expect(readerCss).toMatch(
-      /--cv-chrome-ease: cubic-bezier\(0\.45, 0, 0\.55, 1\);/,
+      /--cv-chrome-duration: var\(--duration-medium-8\);/,
+    );
+    expect(readerCss).toMatch(
+      /--cv-chrome-ease: var\(--ease-canvas-chrome\);/,
     );
     expect(readerCss).toMatch(
       /@keyframes cv-chrome-in \{\s*from \{\s*opacity: 0;\s*transform: translateY\(4px\);\s*filter: blur\(4px\);/,
     );
     expect(readerCss).toMatch(
-      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation: cv-chrome-fade 160ms/,
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?animation: cv-chrome-fade var\(--duration-short-4\) var\(--ease-decelerate\)/,
     );
   });
 });

@@ -104,7 +104,7 @@ export function NowPlayingCard({
               src={thumbnailUrl(track.videoId, artVariant)}
               alt=""
               fill
-              priority
+              loading="eager"
               sizes="(min-width: 1280px) 350px, (min-width: 768px) 278px, 202px"
               className="now-playing-art-image"
               onError={() => {

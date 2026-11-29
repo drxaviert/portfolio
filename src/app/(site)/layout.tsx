@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ArtCard } from "@/components/home/art-card/art-card";
 import { HomeScreen } from "@/components/home/home-screen";
 import { ListeningSync } from "@/components/horizon/listening-sync";
-import { ListeningTuner } from "@/components/horizon/listening-tuner";
+import { ListeningTunerDev } from "@/components/horizon/listening-tuner-dev";
 import { SharedHorizon } from "@/components/horizon/shared-horizon";
 import { ART_DATA_VERSION, getTodaysArt } from "@/lib/daily-art";
 
@@ -39,7 +39,7 @@ export default async function SiteLayout({
     <>
       <SharedHorizon />
       <ListeningSync />
-      <ListeningTuner />
+      <ListeningTunerDev />
       <HomeScreen playCard={<ArtCard art={art} />} />
       {children}
     </>

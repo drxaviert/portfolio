@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
+import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { navigatingByKeyboard } from "@/components/nav/input-modality";
 import {
   DOCK_SELECTOR,
@@ -310,6 +311,7 @@ export function DrawerShell({
       data-reveal={reveal}
       data-view={onIndex ? "index" : "study"}
     >
+      <SmoothScroll />
       <div
         className="wd-expand-backdrop"
         aria-hidden="true"
