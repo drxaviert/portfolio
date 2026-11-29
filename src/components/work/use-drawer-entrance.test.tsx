@@ -7,8 +7,10 @@ function Probe({ playOnRest }: { playOnRest: boolean }) {
   const ref = useRef<HTMLDivElement | null>(null);
 
   useDrawerEntrance(ref, {
-    play: (root) => {
+    play: (root, inFlight) => {
       root.dataset.played = "yes";
+      root.dataset.inFlight = String(inFlight);
+      root.dataset.plays = String(Number(root.dataset.plays ?? 0) + 1);
     },
     reset: (root) => {
       delete root.dataset.played;
@@ -33,12 +35,22 @@ function mount(phase: string, swap: boolean, playOnRest = false) {
 
 describe("useDrawerEntrance", () => {
   it("plays when the drawer lands", async () => {
-    const { layer, root } = mount("opening", false);
+    const { layer, root } = mount("closed", false);
 
     expect(root.dataset.played).toBeUndefined();
     layer.dataset.phase = "open";
     await act(async () => {});
     expect(root.dataset.played).toBe("yes");
+  });
+
+  it("arms as the drawer starts opening, in flight, once", async () => {
+    const { layer, root } = mount("opening", false);
+
+    expect(root.dataset.played).toBe("yes");
+    expect(root.dataset.inFlight).toBe("true");
+    layer.dataset.phase = "open";
+    await act(async () => {});
+    expect(root.dataset.plays).toBe("1");
   });
 
   it("plays for a view mounted into an open drawer by a swap", () => {

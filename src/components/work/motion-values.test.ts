@@ -201,13 +201,13 @@ describe("drawer motion values", () => {
     expect(index).not.toMatch(/\.wd-index-scroll \{\s*opacity: 0;/);
     // Rows are held until the entrance is armed on the reveal beat.
     expect(list).toMatch(
-      /\[data-phase="opening"\]\s*\.wd-work-column:not\(\[data-work-anim="on"\]\)\s*:is\(\.wd-work-row-item, \.wd-breadcrumb, \.wd-work-pill\) \{\s*opacity: 0;/,
+      /\[data-phase="opening"\]\s*\.wd-work-column:not\(\[data-work-anim="on"\]\)\s*:is\(\.wd-work-row-item, \.wd-section-copy, \.wd-breadcrumb, \.wd-work-pill\) \{\s*opacity: 0;/,
     );
     // The rows play the case study's entrance: rise + defocus, 80ms apart.
     expect(list).toMatch(/wd-enter-fade var\(--wd-enter-duration, 900ms\)/);
     expect(list).toMatch(/wd-enter-defocus var\(--wd-enter-duration, 900ms\)/);
     expect(list).toMatch(
-      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ \(var\(--work-enter-i, 0\) \+ 1\) \* 80ms\s*\);/,
+      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*\(var\(--work-enter-i, 0\) \+ 1\) \* 80ms\s*\);/,
     );
     // Armed as the open starts, after a 300ms lead.
     expect(list).toMatch(/\[data-work-lead\] \{\s*--work-enter-lead: 300ms;/);
