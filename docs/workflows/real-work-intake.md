@@ -94,13 +94,11 @@ credentials.
 The bucket must be public through `R2_PUBLIC_BASE_URL`; uploads use the S3 API
 at `https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`.
 
-### Migration from Blob
+### Rebuild
 
-`pnpm media:migrate-r2 --archive <dir> [--archive <dir> ...]` re-encodes every
-local original, keeps the ids and keys, HEAD-skips objects already in R2 and
-rewrites the manifests. Add `--dry-run` to print the plan with no network. A
-manifest with no local original is listed as missing and skipped. Never download
-from the paused Blob store.
+`pnpm media:migrate-r2` is retired (pf-3xh.5). To rebuild R2 from the
+originals, see "Archive master and rebuild" in `docs/design-system/media.md`.
+Never download from the paused Blob store.
 
 ### Storage, tests and local media
 
