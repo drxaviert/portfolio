@@ -13,7 +13,6 @@ import {
   fitBox,
   glideProgress,
   growProgress,
-  handoffProgress,
   nextPhase,
   openComplete,
   pickCloseTarget,
@@ -101,10 +100,7 @@ describe("transition timeline", () => {
     expect(openComplete(TRANSITION.growDelayMs + TRANSITION.growMs)).toBe(true);
   });
 
-  it("cross-fades over 200ms, lands the 600ms shrink at 800ms and closes after the sibling tail", () => {
-    expect(handoffProgress(0)).toBe(0);
-    expect(handoffProgress(100)).toBeCloseTo(0.5, 6);
-    expect(handoffProgress(TRANSITION.handoffMs)).toBe(1);
+  it("lands the 600ms shrink at 800ms and closes after the sibling tail", () => {
     expect(closeShrinkProgress(TRANSITION.closeCrossFadeMs)).toBe(0);
     expect(closeShrinkProgress(500)).toBeCloseTo(0.5, 6);
     expect(

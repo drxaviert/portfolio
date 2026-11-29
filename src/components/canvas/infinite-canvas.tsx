@@ -55,7 +55,6 @@ import {
   fitBox,
   glideProgress,
   growProgress,
-  handoffProgress,
   nextPhase,
   pickCloseTarget,
   resizeOpenScroll,
@@ -537,8 +536,6 @@ type CanvasTransition = {
   restHeight: number;
   focusWidth: number;
   focusHeight: number;
-  /** performance.now when the grow handed off to the viewer, or -1. */
-  handoffAt: number;
   /** The grow is done and the viewer is preparing its first decoded frame. */
   waitingForViewer: boolean;
   /** The close target is at the focus and synced; the timeline has started. */
@@ -1348,7 +1345,6 @@ export const InfiniteCanvas = forwardRef<
       restHeight: 0,
       focusWidth: 0,
       focusHeight: 0,
-      handoffAt: -1,
       waitingForViewer: false,
       prepared: false,
       viewerOwned: false,
@@ -3182,7 +3178,6 @@ export const InfiniteCanvas = forwardRef<
         restHeight,
         focusWidth: focus.width,
         focusHeight: focus.height,
-        handoffAt: -1,
         waitingForViewer: false,
         prepared: false,
         viewerOwned: false,
@@ -3464,14 +3459,10 @@ export const InfiniteCanvas = forwardRef<
 
         const fade = 1 - fadeOutProgress(elapsed);
         const grow = growProgress(elapsed);
-        const hand =
-          transition.handoffAt >= 0
-            ? 1 - handoffProgress(now - transition.handoffAt)
-            : 1;
         const opened = transition.plane;
 
         for (const plane of planes) {
-          const opacity = plane === opened ? hand : fade;
+          const opacity = plane === opened ? 1 : fade;
           plane.opacity = opacity;
           plane.material.uniforms.uOpacity.value = opacity;
 
@@ -3497,10 +3488,6 @@ export const InfiniteCanvas = forwardRef<
         let leaving = false;
 
         if (transition.plane) {
-          const hand =
-            transition.handoffAt >= 0
-              ? 1 - handoffProgress(now - transition.handoffAt)
-              : 1;
           // Leaving with the tile open: it fades in place on the grid's
           // per-tile treatment, as the one tile on screen (no stagger).
           let leave = 1;
@@ -3524,8 +3511,8 @@ export const InfiniteCanvas = forwardRef<
             }
           }
 
-          transition.plane.opacity = hand * leave;
-          transition.plane.material.uniforms.uOpacity.value = hand * leave;
+          transition.plane.opacity = leave;
+          transition.plane.material.uniforms.uOpacity.value = leave;
         }
 
         // A fast viewer handoff can arrive before the 900ms grid fade ends.
@@ -3547,12 +3534,7 @@ export const InfiniteCanvas = forwardRef<
           }
         }
 
-        return (
-          transition.waitingForViewer ||
-          transition.handoffAt >= 0 ||
-          fading ||
-          leaving
-        );
+        return transition.waitingForViewer || fading || leaving;
       }
 
       if (transition.phase === "closing") {
@@ -4040,7 +4022,6 @@ export const InfiniteCanvas = forwardRef<
       if (t.phase === "opening" || t.phase === "open") {
         t.phase = "open";
         t.waitingForViewer = false;
-        t.handoffAt = -1;
         setTransitioning(false);
         wake();
         // The canvas is paused behind the viewer, so this frame will not run;
@@ -4167,15 +4148,7 @@ export const InfiniteCanvas = forwardRef<
       }
 
       if (t.phase === "open") {
-        if (t.waitingForViewer) return true;
-
-        if (t.handoffAt >= 0 && now - t.handoffAt >= TRANSITION.handoffMs) {
-          if (t.plane) hidePlane(t.plane);
-          t.handoffAt = -1;
-          return false;
-        }
-
-        return t.handoffAt >= 0;
+        return t.waitingForViewer;
       }
 
       if (t.phase === "closing") {
@@ -4214,7 +4187,6 @@ export const InfiniteCanvas = forwardRef<
           t.plane = null;
           t.target = null;
           t.prepared = false;
-          t.handoffAt = -1;
 
           for (const plane of planes) {
             const opacity = plane.loaded && plane.mesh.visible ? 1 : 0;
@@ -4452,7 +4424,6 @@ export const InfiniteCanvas = forwardRef<
         t.phase = "closing";
         t.index = index;
         t.target = target;
-        t.handoffAt = -1;
         t.waitingForViewer = false;
         t.prepared = true;
         t.viewerOwned = false;
@@ -4501,7 +4472,6 @@ export const InfiniteCanvas = forwardRef<
       t.phase = "closing";
       t.index = index;
       t.target = target;
-      t.handoffAt = -1;
       t.waitingForViewer = false;
       t.prepared = false;
       t.viewerOwned = true;
@@ -4826,8 +4796,7 @@ export const InfiniteCanvas = forwardRef<
       const transitionActive =
         transition.phase === "opening" ||
         (transition.phase === "closing" && !transition.viewerOwned) ||
-        (transition.phase === "open" &&
-          (transition.waitingForViewer || transition.handoffAt >= 0)) ||
+        (transition.phase === "open" && transition.waitingForViewer) ||
         openLeaveRunning();
 
       if (
@@ -4903,8 +4872,7 @@ export const InfiniteCanvas = forwardRef<
       const transitionActive =
         transition.phase === "opening" ||
         (transition.phase === "closing" && !transition.viewerOwned) ||
-        (transition.phase === "open" &&
-          (transition.waitingForViewer || transition.handoffAt >= 0)) ||
+        (transition.phase === "open" && transition.waitingForViewer) ||
         openLeaveRunning();
 
       const viewerWaitSettled =

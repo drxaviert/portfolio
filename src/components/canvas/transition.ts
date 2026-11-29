@@ -25,9 +25,7 @@ export const TRANSITION = {
   /** Grow starts 150ms before the glide ends. */
   growDelayMs: 850,
   growMs: 600,
-  /** The canvas plane cross-fades with the DOM viewer at the grown size. */
-  handoffMs: 200,
-  /** Close: caption/controls out, then the same 200ms handoff reversed. */
+  /** Close: caption/controls out, then a 200ms cross-fade to the plane. */
   closeCaptionMs: 150,
   closeCrossFadeMs: 200,
   /** The reverse grow: 600ms, same as the open. */
@@ -223,10 +221,6 @@ export function growProgress(elapsedMs: number): number {
   return power3Out(
     clamp01((elapsedMs - TRANSITION.growDelayMs) / TRANSITION.growMs),
   );
-}
-
-export function handoffProgress(elapsedMs: number): number {
-  return clamp01(elapsedMs / TRANSITION.handoffMs);
 }
 
 export function closeFadeProgress(elapsedMs: number): number {
