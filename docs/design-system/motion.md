@@ -1379,8 +1379,14 @@ backwards, and return on the list's own entrance. Leaving is quicker than arrivi
 | Pill off (rows leave) | opacity, filter | 360ms, held to 30% | same | same | 1, none → 0, `blur(8px)` |
 | Pill on (rows return) | opacity, transform, filter (`wd-work-soft`) | 700ms | i × 40ms, top-down, cap 10 | `--ease-calm` | 0, `translateY(7px)`, `blur(8px)` → rest |
 | Drawer opens on /work | pill, with the breadcrumb (`wd-work-soft`) | 700ms | 0 | `--ease-calm` | as above |
+| Pill on/off, the cue | X slot `width` 0 ↔ 24px, `padding-right` 14 ↔ 10px | 160ms (`--duration-short-4`) | 0 | in `--ease-emphasized-decelerate`, out `--ease-accelerate` | — |
+| Pill on/off, the X | `opacity` 0 → 0.7; `transform` `scale(0.7) rotate(90deg)` → `scale(1) rotate(0)` | 160ms (`--duration-short-4`) | 0 | `--ease-decelerate` | turns clockwise out, back in |
+| Pill hover, on | `background-color`, `border-color` 8% toward `--surface`; X `opacity` 0.7 → 1 | 160ms / 120ms | 0 | `--ease-decelerate` | `--on-surface` → `color-mix(in oklab, var(--on-surface) 92%, var(--surface))` |
+| Pill hover, off | `border-color`, `color` | 160ms | 0 | `--ease-decelerate` | `--outline-variant`, `--on-surface-variant` → `--outline`, `--on-surface` |
 | Reduced motion | opacity | 150ms | 0 | ease-out | fade only |
+| Reduced motion, pill | fill `background-color`, `border-color`, `color` crossfade; slot `width` and X `transform` snap | 120ms | 0 | `linear` | — |
 
 - `src/components/work/work-filter.ts` — the timings the JS waits on
-- `src/components/work/work-index.tsx` — the stagger order and the mount/unmount handoff
+- `src/components/work/work-index.tsx` — the stagger order, the mount/unmount handoff and the always-mounted X
+- `src/components/work/work-index.css` — the pill's hover fill, the X slot and its state curves
 - `src/components/work/work-list.css` — `wd-work-filter-out`, the in rule, the pill entrance

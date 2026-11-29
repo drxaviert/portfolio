@@ -1,0 +1,246 @@
+/*
+ * Dev-only prototype chrome. The stage borrows the shipped tokens; the frame is
+ * the drawer panel's box (surface-container-low, 12px radius, shadow-card), not
+ * a new surface. Same posture as the other /dev/proto harnesses.
+ */
+
+.wpv-page {
+  min-height: 100dvh;
+  padding: 48px 16px 96px;
+  background: var(--surface);
+  color: var(--on-surface);
+}
+
+@media (min-width: 768px) {
+  .wpv-page {
+    padding: 64px 32px 96px;
+  }
+}
+
+.wpv-inner {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
+.wpv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.wpv-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 65ch;
+}
+
+/* Prototype chrome only: the theme toggle's segment language, not its sizes. */
+.wpv-theme {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: auto;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface-container);
+}
+
+.wpv-theme button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-short-4) var(--ease-standard),
+    color var(--duration-short-4) var(--ease-standard);
+}
+
+.wpv-theme button[aria-pressed="true"] {
+  background: var(--on-surface);
+  color: var(--surface);
+}
+
+.wpv-theme button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wpv-theme button {
+    transition: none;
+  }
+}
+
+.wpv-kicker,
+.wpv-note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  line-height: 1.42;
+}
+
+.wpv-kicker {
+  font-size: var(--text-xs);
+}
+
+.wpv-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.wpv-lede {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--text-base);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.wpv-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 48px;
+}
+
+.wpv-section h2 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.wpv-note {
+  max-width: 65ch;
+  font-size: var(--text-xs);
+}
+
+/*
+ * The real index, in the drawer panel's box. The nav tokens are wound down so
+ * the column clears this frame, not the page's fixed nav.
+ */
+.wpv-frame {
+  --wd-nav-inset: 8px;
+  --wd-nav-height: 0px;
+  --wd-nav-content-gap: 16px;
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: clamp(460px, 68vh, 700px);
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--surface-container-low);
+  box-shadow: var(--shadow-card);
+}
+
+/* ---------- Specimen sheet ---------- */
+
+.wpv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wpv-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 12px;
+  background: var(--surface-container);
+}
+
+@media (max-width: 640px) {
+  .wpv-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* 2x for judging the glyph and its air; the box reserves the scaled height. */
+.wpv-stage {
+  display: flex;
+  align-items: center;
+  height: 64px;
+}
+
+.wpv-stage > * {
+  transform: scale(2);
+  transform-origin: left center;
+}
+
+.wpv-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.wpv-caption strong {
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+
+.wpv-caption span {
+  color: var(--on-surface-variant);
+  font-size: var(--text-xs);
+  line-height: 1.42;
+}
+
+/* ---------- Variants ---------- */
+
+.wpv-variants {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.wpv-variant {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: var(--surface-container);
+}
+
+.wpv-variant .wpv-caption {
+  max-width: 30ch;
+}
+
+@media (max-width: 900px) {
+  .wpv-variants {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The comparisons the sheet asks for; the pick moves into work-index.css. */
+.wpv-x-full .wd-work-pill[aria-pressed="true"] .wd-work-pill-x {
+  opacity: 1;
+}
+
+.wpv-x-small .wd-work-pill-x {
+  width: 14px;
+  height: 14px;
+}
+
+.wpv-x-small .wd-work-pill[aria-pressed="true"] .wd-work-pill-x-slot {
+  width: 22px;
+}
+
+/* Without a cue the pill keeps its even 14px padding in both states. */
+.wpv-variant .wpv-no-cue[aria-pressed="true"] {
+  padding-right: 14px;
+}
