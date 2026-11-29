@@ -1,0 +1,29 @@
+## The idea
+
+The top-right card on the home page shows one painting a day. It is the smallest thing on the page that changes without being asked, so I wanted it to feel like a picture hung on a wall rather than a widget: a real frame, a museum label, and a way to take it down.
+
+<DailyPaintingEmbed />
+
+## How it picks
+
+Every painting comes from the Art Institute of Chicago's public API: public domain, a painting, with an image and museum text. The pick is deterministic. The UTC date is hashed (FNV-1a) to choose a window of paintings in an id-sorted result set, and the same hash picks one inside that window, so every visitor on a given UTC day sees the same painting. The result is cached for the day, so the API sees a couple of requests a day, not one per visitor.
+
+Extreme aspect ratios and records with no dimensions are skipped. If the API fails for any reason, the card shows a bundled stand-in painting instead of an empty frame, and does not cache that failure.
+
+## The frame
+
+The frame takes its proportions from the painting, so a tall scroll and a panorama both sit in a frame that fits. Its material follows the time of day, not the artwork: gilt on the light surface, the same structure in a walnut palette at night. Dawn and dusk sit between. Only the colours change; the edge, bevels and mount are the same in every phase.
+
+## Two clicks
+
+Clicking the painting shreds it, in the manner of Banksy's *Love is in the Bin*: it descends through the frame's bottom rod and the part that has passed hangs in strips, jammed halfway. Clicking again finishes the shred, the strips fall away and a fresh copy is printed in.
+
+Clicking anywhere else on the card, or the "View full screen" button, opens a full view with the large image and the museum label. Esc or a click on the backdrop closes it.
+
+## The details
+
+The shred state survives opening and closing the Work and Play drawers, and a shred in progress keeps running through the navigation. A hard load always starts with the painting intact. Reduced motion skips the descent and crossfades the full view in 150ms. If the image cannot load, the card says so and the shredder is disabled.
+
+The card above is the real component, not a recording. It is a separate instance from the one on the home page, so shredding here does not shred the one behind the drawer.
+
+TODO(Dat): confirm the year and the "Interactive" label, and whether you want a line on why Banksy.

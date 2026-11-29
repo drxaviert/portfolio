@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import dynamic from "next/dynamic";
 import type { FiberFanSettings } from "@/components/play/fiber-fan-settings";
 
@@ -23,7 +24,7 @@ export type PlayCardProps = {
  */
 export function PlayCard({ settings, className }: PlayCardProps) {
   return (
-    <a
+    <Link
       href="/play"
       aria-label="Play: interactive art"
       className={[
@@ -40,6 +41,6 @@ export function PlayCard({ settings, className }: PlayCardProps) {
       }}
     >
       <FiberFan {...settings} className="absolute inset-0" />
-    </a>
+    </Link>
   );
 }
