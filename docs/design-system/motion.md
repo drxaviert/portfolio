@@ -793,16 +793,14 @@ The /work index is one list of case studies inside the drawer panel, under the n
 | Image crossfade during a fling | back image `opacity` | 120ms | 0 | same | same |
 | Non-current rows dim | `.wd-work-row` `opacity` | 200ms | 80ms grace after leaving a row | `--ease-emphasized-decelerate` | 1 → 0.4 |
 | Dividers next to the current row | item `::before` `opacity` | 200ms | 0 | same | 1 → 0 |
-| Visible rows enter with the drawer | `opacity` / `transform` / `filter` | 700ms | `40ms × slot` (max 12 rows) | `--ease-calm` | 0 / `7px` down / `8px` blur → 1 / 0 / none |
-| Index arrives with the panel | `.wd-index-scroll` `opacity` | 300ms (`--duration-medium-5`) | held at 0 until `data-reveal="on"` | `--ease-emphasized-decelerate` | 0 → 1, one pass |
-| "← Home" enters with the index | `.wd-breadcrumb` `opacity` / `transform` / `filter` | 700ms | 0 | `--ease-calm` | 0 / `7px` down / `8px` blur → 1 / 0 / none |
+| Visible rows, Breadcrumb and pill enter with the drawer | see "Work index — entrance" below | | | | |
 
 - **1:1 tracking, no smoothing.** Each pointer move schedules one `requestAnimationFrame` write of `translate3d(cursor − layer origin − half the box, 0)` from the latest `clientX`/`clientY`. There is no lerp, spring or `dt`. The outer box only ever transforms; the inner layer owns opacity and scale, so the entrance cannot fight the tracking.
 - **Cursor none.** The OS cursor paints above the DOM, so the list sets `cursor: none` on the rows while a pointer owns the thumbnail. It is keyed to the pointer (not to keyboard focus) and is removed on leaving the rows or the list, and over the nav or the dev-only surfaces; keyboard focus parks the thumbnail with the normal cursor, and touch never hides it.
 - **The 0.6 start.** The thumbnail's first painted frame is already 60% opaque, so the frame that hides the cursor always has an image under it. The scale still starts at 0.96 and both run on the same 200ms curve. The exit keeps its 150ms fade.
 - **Dim and dividers.** The 40% dim sits on the row child, not the list item, so the item's `--outline-variant` hairline stays at full opacity. A list-level dim state with an 80ms grace keeps it from flashing between rows, including while a stationary pointer is tracked through a scroll. The current row and the row after it drop their lines so the rounded hover fill never sits on one.
 - **Entrance.** Only the rows visible at open stagger, capped at 12; rows below the fold are already visible and never animate on scroll. The animation uses `fill-mode: backwards`: the from-state holds through the stagger delay and the final state returns to the cascade, so the 40% dim still applies after the animation. (`both` held `opacity: 1` over the dim rule — the dim bug this replaced.)
-- **Ways home.** The shared Breadcrumb is the list's first Soft-focus beat, with no delay; the rows keep their own 40ms stagger. In the reader the same component sits above the article and has no entrance of its own: it rides the scroll column's reveal. Neither animates on scroll.
+- **Ways home.** The shared Breadcrumb and the Motion/3D pill are the list's first entrance beat; the rows follow 80ms apart. In the reader the same component sits above the article and has no entrance of its own: it rides the scroll column's reveal. Neither animates on scroll.
 - **Reduced motion.** The thumbnail is opacity-only over 120ms (no scale), the row dim and divider fades are 120ms, and the entrance does not run. The 1:1 cursor tracking stays: it is direct manipulation, not an animation.
 - **Touch.** No thumbnail at all; the list is the plain links, with the normal cursor.
 
@@ -836,6 +834,26 @@ visible. Below the gate the shipped cursor thumbnail is used unchanged.
 
 - `src/components/work/work-list.tsx` — `PANEL_*`, `measurePanel`, `placePanel`, the fixed clip layer's panel
 - `src/components/work/work-list.css` — the panel box, enter/exit, 1s crossfade and reduced-motion branch
+
+## Work index — entrance (2026-11-28, pf-3x9.12)
+
+The index rows join the drawer's open instead of waiting for it to land. The entrance is armed at `data-phase="opening"` (rows measured scale-corrected, since the panel is mid-FLIP) and plays the case study's keyframes from `entrance.css`. There is no container fade on `.wd-index-scroll`.
+
+| Item | Starts at (from the open) | Opacity + 10px rise | Defocus |
+| --- | --- | --- | --- |
+| Breadcrumb + Motion/3D pill | 300ms lead | 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` | 900ms, same curve, `blur(10px)` → none |
+| Row *i* (0-based) | 300ms + (*i* + 1) × 80ms | same | same |
+
+- **Lead.** `[data-work-lead]` sets `--work-enter-lead: 300ms`, so the panel is visibly growing first. An open with no `opening` phase arms at `open`, without the lead.
+- **Cap.** Only the first 12 visible rows stagger; rows below the fold never animate on scroll. Fill is `backwards`, so the 40% hover dim still applies afterwards.
+- **Hold.** Rows, Breadcrumb and pill are held at `opacity: 0` during `opening` only until the entrance is armed.
+- **Restore.** A drawer already `open` at mount does not replay.
+- **Filter.** The Motion/3D filter's re-entry keeps `wd-work-soft`; its rules come later in `work-list.css` and win.
+- **Reduced motion.** No entrance and no hold: the rows are simply visible.
+
+- `src/components/work/work-list.tsx` — arms at `opening`, scale-corrected row measure, `data-work-lead`
+- `src/components/work/work-list.css` — the hold, the two animations, the lead and the 80ms beat
+- `src/components/work/entrance.css` — `wd-enter-fade` / `wd-enter-defocus` keyframes (imported by `work-list.tsx`)
 
 ## Now-playing card & satellite
 

@@ -9,7 +9,8 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 
 ## Top row
 - Breadcrumb ("Home / Work") on the left, the Motion/3D filter pill on the right.
-- Both play the list's entrance (`wd-work-soft`) as its first beat when the drawer opens.
+- On open both enter first (300ms lead), then the visible rows 80ms apart (case-study
+  rise + defocus, 900ms, max 12); see motion.md "Work index — entrance".
 
 ## Motion/3D pill
 - A toggle button (`aria-pressed`), on by default: every study shows.

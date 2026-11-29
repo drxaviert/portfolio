@@ -133,7 +133,7 @@ describe("work index breadcrumb", () => {
     expect(home).toHaveClass("focus-visible:outline-primary");
     expect(document.querySelector(".nav-glide")).not.toBeNull();
     expect(list).toMatch(
-      /\.wd-work-column\[data-work-anim="on"\] \.wd-breadcrumb,\s*\.wd-work-column\[data-work-anim="on"\] \.wd-work-pill \{\s*animation: wd-work-soft var\(--duration-medium-8\)/,
+      /\.wd-work-column\[data-work-anim="on"\]\s*:is\(\.wd-breadcrumb, \.wd-work-pill, \.wd-work-row-item\[data-work-enter\]\) \{\s*animation:\s*wd-enter-fade/,
     );
   });
 });

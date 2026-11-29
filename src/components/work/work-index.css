@@ -29,27 +29,9 @@
 }
 
 /*
- * The index arrives with the panel, on the drawer's reveal beat: held invisible
- * while the panel is still travelling, then one opacity pass. No cascade here —
- * the rows have their own capped entrance in work-list.css.
+ * No container fade on the index: its rows carry their own entrance, armed at
+ * the start of the open so they rise inside the scaling panel (work-list.css).
  */
-.wd-expand-layer[data-reveal="pending"] .wd-index-scroll {
-  opacity: 0;
-  transition: none;
-}
-
-.wd-expand-layer[data-reveal="on"]:not([data-phase="closing"]) .wd-index-scroll,
-.wd-expand-layer[data-reveal="settled"] .wd-index-scroll {
-  opacity: 1;
-  transition: opacity var(--duration-medium-5) var(--ease-emphasized-decelerate);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wd-expand-layer[data-reveal="on"]:not([data-phase="closing"])
-    .wd-index-scroll {
-    transition: opacity var(--wd-fade-reduced);
-  }
-}
 
 /*
  * The index's top row: the Breadcrumb on the left, the Motion/3D filter pill on
