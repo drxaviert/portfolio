@@ -190,3 +190,42 @@ describe("FocusViewer Arrow step", () => {
     ).not.toBeNull();
   });
 });
+
+describe("FocusViewer close focus", () => {
+  it("moves focus out of the overlay before it is hidden", () => {
+    const onClosing = vi.fn(() => ({
+      rect: null,
+      prepared: Promise.resolve(),
+    }));
+    let focusInOverlay: boolean | null = null;
+    const onClosed = vi.fn(() => {
+      const overlay = document.querySelector(".cv-viewer");
+      focusInOverlay = !!overlay?.contains(document.activeElement);
+    });
+
+    const { container } = render(
+      <FocusViewer
+        items={[item]}
+        initialIndex={0}
+        canvasOwned
+        onClosing={onClosing}
+        onClosed={onClosed}
+      />,
+    );
+
+    const button = container.querySelector<HTMLButtonElement>(
+      ".cv-viewer__close",
+    );
+    expect(button).not.toBeNull();
+    button!.focus();
+    expect(document.activeElement).toBe(button);
+
+    fireEvent.click(button!);
+    act(() => {
+      vi.advanceTimersByTime(1600);
+    });
+
+    expect(onClosed).toHaveBeenCalledTimes(1);
+    expect(focusInOverlay).toBe(false);
+  });
+});

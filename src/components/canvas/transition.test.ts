@@ -13,10 +13,11 @@ import {
   fitBox,
   glideProgress,
   growProgress,
-  handoffProgress,
   nextPhase,
   openComplete,
+  pickCloseTarget,
   resizeOpenScroll,
+  resolveRebindIndices,
   shortestWrappedDelta,
   viewerOpenNeedsFrames,
 } from "./transition";
@@ -99,10 +100,7 @@ describe("transition timeline", () => {
     expect(openComplete(TRANSITION.growDelayMs + TRANSITION.growMs)).toBe(true);
   });
 
-  it("cross-fades over 200ms, lands the 600ms shrink at 800ms and closes after the sibling tail", () => {
-    expect(handoffProgress(0)).toBe(0);
-    expect(handoffProgress(100)).toBeCloseTo(0.5, 6);
-    expect(handoffProgress(TRANSITION.handoffMs)).toBe(1);
+  it("lands the 600ms shrink at 800ms and closes after the sibling tail", () => {
     expect(closeShrinkProgress(TRANSITION.closeCrossFadeMs)).toBe(0);
     expect(closeShrinkProgress(500)).toBeCloseTo(0.5, 6);
     expect(
@@ -313,6 +311,99 @@ describe("boxInsideViewport", () => {
         860,
       ),
     ).toBe(true);
+  });
+});
+
+describe("pickCloseTarget", () => {
+  // Host-local rects in a 1408x828 panel (a 1440x860 window, 16px inset).
+  const W = 1408;
+  const H = 828;
+  type P = { id: string; rect: { left: number; top: number; width: number; height: number } };
+  const plane = (id: string, left: number, top: number): P => ({
+    id,
+    rect: { left, top, width: 108, height: 70 },
+  });
+  const rectOf = (p: P) => p.rect;
+
+  it("keeps the opened tile when it is fully on screen", () => {
+    const opened = plane("opened", 600, 400);
+    const other = plane("other", 100, 100);
+    expect(
+      pickCloseTarget(opened, [opened, other], other, rectOf, W, H),
+    ).toEqual({ target: opened, recentre: false });
+  });
+
+  it("judges visibility in host space: a tile in the panel's last 16px is inside", () => {
+    // Right edge at 1400 and bottom at 820 sit inside the 1408x828 host. The
+    // old check added the 16px host offset and rejected this tile.
+    const opened = plane("opened", 1292, 750);
+    expect(pickCloseTarget(opened, [opened], null, rectOf, W, H)).toEqual({
+      target: opened,
+      recentre: false,
+    });
+  });
+
+  it("falls back to the largest fully visible copy when the opened tile is clipped", () => {
+    const opened = plane("opened", -20, 400);
+    const small = { id: "small", rect: { left: 50, top: 50, width: 40, height: 30 } };
+    const big = plane("big", 700, 300);
+    expect(
+      pickCloseTarget(opened, [opened, small, big], opened, rectOf, W, H),
+    ).toEqual({ target: big, recentre: false });
+  });
+
+  it("ignores an opened plane that is not a copy of the stepped-to item", () => {
+    const opened = plane("opened", 600, 400);
+    const copy = plane("copy", 200, 200);
+    expect(pickCloseTarget(opened, [copy], copy, rectOf, W, H)).toEqual({
+      target: copy,
+      recentre: false,
+    });
+  });
+
+  it("re-centres the nearest copy when every copy is off screen", () => {
+    const near = plane("near", W - 50, 300);
+    const far = plane("far", -500, -500);
+    expect(pickCloseTarget(null, [far, near], near, rectOf, W, H)).toEqual({
+      target: near,
+      recentre: true,
+    });
+  });
+
+  it("falls back to the opened tile when there is no copy at all", () => {
+    const opened = plane("opened", -200, 0);
+    expect(pickCloseTarget(opened, [], null, rectOf, W, H)).toEqual({
+      target: opened,
+      recentre: true,
+    });
+    expect(pickCloseTarget(null, [], null, rectOf, W, H)).toBeNull();
+  });
+});
+
+describe("resolveRebindIndices", () => {
+  it("re-binds the plane and target by their own indices", () => {
+    expect(resolveRebindIndices(4, 9, 4)).toEqual({ index: 4, targetIndex: 9 });
+  });
+
+  it("uses the transition index when the plane was dropped", () => {
+    expect(resolveRebindIndices(null, null, 7)).toEqual({
+      index: 7,
+      targetIndex: 7,
+    });
+  });
+
+  it("targets the opened index when no close target was set", () => {
+    expect(resolveRebindIndices(3, null, 3)).toEqual({
+      index: 3,
+      targetIndex: 3,
+    });
+  });
+
+  it("returns no index for an idle transition index", () => {
+    expect(resolveRebindIndices(null, null, -1)).toEqual({
+      index: null,
+      targetIndex: null,
+    });
   });
 });
 
