@@ -35,6 +35,11 @@ const DEFAULT_ASPECT = THUMB_HEIGHT / THUMB_WIDTH;
 /** The panel's air from the viewport's bottom when tall media caps it. */
 const PANEL_BOTTOM_GAP = 16;
 const ENTRANCE_MAX = 12;
+/** The top rows' stagger step and the entrance's own length (work-list.css). */
+const ENTRANCE_STEP_MS = 80;
+const ENTRANCE_DURATION_MS = 900;
+const ENTRANCE_LEAD_MS = 300;
+const ENTRANCE_HOLD_MS = 160;
 const FAST_SCROLL_PX_PER_MS = 1.5;
 /** The panel's air from the reading surface's left edge. */
 const PANEL_GUTTER = 16;
@@ -181,6 +186,35 @@ function markEntranceRows(
   }
 
   return stagger;
+}
+
+/**
+ * Rows below the fold are held at 0 (`data-work-wait`) for the entrance's
+ * window. A row that scrolls into view inside it plays the entrance as it
+ * enters, with a small stagger among the rows that arrive together
+ * (`data-work-late`); the rest are released unanimated when the window ends,
+ * so nothing is left hidden and nothing animates on a later scroll.
+ */
+function waitBelowFold(
+  rows: readonly (HTMLElement | null)[],
+  scrollRect: DOMRect,
+  scrollHeight: number,
+  scale: number,
+): HTMLElement[] {
+  const waiting: HTMLElement[] = [];
+
+  for (const row of rows) {
+    if (!row || row.hasAttribute("data-work-enter")) continue;
+
+    if ((row.getBoundingClientRect().top - scrollRect.top) / scale < scrollHeight) {
+      continue;
+    }
+
+    row.dataset.workWait = "";
+    waiting.push(row);
+  }
+
+  return waiting;
 }
 
 export function WorkList({
@@ -617,10 +651,23 @@ export function WorkList({
     };
   }, [clearDimTimer]);
 
+  const lateRef = useRef<{
+    observer: IntersectionObserver;
+    timer: number;
+  } | null>(null);
+
   const clearEntrance = useCallback(() => {
+    if (lateRef.current) {
+      lateRef.current.observer.disconnect();
+      window.clearTimeout(lateRef.current.timer);
+      lateRef.current = null;
+    }
+
     for (const row of rowRefs.current) {
       if (!row) continue;
       row.removeAttribute("data-work-enter");
+      row.removeAttribute("data-work-wait");
+      row.removeAttribute("data-work-late");
       row.style.removeProperty("--work-enter-i");
     }
   }, []);
@@ -736,7 +783,8 @@ export function WorkList({
   // The row entrance joins the drawer's open beat, and replays when this view
   // arrives inside a drawer that is already open (useDrawerEntrance). Only the
   // rows visible at that moment stagger (capped at twelve); everything below
-  // the fold is already visible and never animates on scroll.
+  // the fold wait for the entrance's window: one that scrolls into view inside
+  // it plays the entrance as it arrives; after it, rows just appear.
   const playEntrance = useCallback(
     (root: HTMLElement, inFlight: boolean) => {
       clearEntrance();
@@ -758,7 +806,58 @@ export function WorkList({
         scroll.clientHeight,
       );
 
-      if (stagger > 0) {
+      const waiting = waitBelowFold(
+        rowRefs.current,
+        scrollRect,
+        scroll.clientHeight,
+        scale,
+      );
+
+      if (waiting.length > 0 && typeof IntersectionObserver === "function") {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const arriving = entries
+              .filter((entry) => entry.isIntersecting)
+              .map((entry) => entry.target as HTMLElement)
+              .sort((a, b) =>
+                a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
+                  ? -1
+                  : 1,
+              );
+
+            arriving.forEach((row, index) => {
+              observer.unobserve(row);
+              row.style.setProperty("--work-enter-i", String(index));
+              row.dataset.workLate = "";
+              row.dataset.workEnter = "";
+              row.removeAttribute("data-work-wait");
+            });
+          },
+          { root: scroll },
+        );
+
+        for (const row of waiting) observer.observe(row);
+
+        // The entrance's own length: the lead, a study's exit hold, the last
+        // top row's delay and its 900ms. After that, rows just appear.
+        const windowMs =
+          (inFlight ? ENTRANCE_LEAD_MS : 0) +
+          (root.hasAttribute("data-work-hold") ? ENTRANCE_HOLD_MS : 0) +
+          (stagger + 1) * ENTRANCE_STEP_MS +
+          ENTRANCE_DURATION_MS;
+        const timer = window.setTimeout(() => {
+          observer.disconnect();
+          lateRef.current = null;
+
+          for (const row of waiting) row.removeAttribute("data-work-wait");
+        }, windowMs);
+
+        lateRef.current = { observer, timer };
+      } else {
+        for (const row of waiting) row.removeAttribute("data-work-wait");
+      }
+
+      if (stagger > 0 || waiting.length > 0) {
         if (inFlight) root.dataset.workLead = "";
         else delete root.dataset.workLead;
         root.dataset.workAnim = "on";

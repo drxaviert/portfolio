@@ -400,3 +400,142 @@ describe("work list", () => {
     ).toBe(false);
   });
 });
+
+describe("work list entrance below the fold", () => {
+  type Callback = (entries: Partial<IntersectionObserverEntry>[]) => void;
+  let callback: Callback | null = null;
+  let observed: Element[] = [];
+  let disconnected = 0;
+  let root: Element | null | undefined;
+
+  beforeEach(() => {
+    callback = null;
+    observed = [];
+    disconnected = 0;
+    vi.useFakeTimers();
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        mine: boolean;
+        constructor(cb: Callback, options?: IntersectionObserverInit) {
+          // Other components observe too; the entrance's is the one rooted in
+          // the index scroller.
+          this.mine = options?.root != null;
+          if (this.mine) {
+            callback = cb;
+            root = options?.root as Element;
+          }
+        }
+        observe(el: Element) {
+          if (this.mine) observed.push(el);
+        }
+        unobserve(el: Element) {
+          if (this.mine) observed = observed.filter((o) => o !== el);
+        }
+        disconnect() {
+          if (!this.mine) return;
+          disconnected += 1;
+          observed = [];
+        }
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(884);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
+    mockNarrowGeometry();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function renderOpen() {
+    return render(
+      <div className="wd-expand-layer" data-phase="open">
+        <ThemeProvider>
+          <WorkList works={works} />
+        </ThemeProvider>
+      </div>,
+    );
+  }
+
+  const rows = (c: HTMLElement) =>
+    Array.from(c.querySelectorAll<HTMLElement>(".wd-work-row-item"));
+
+  it("holds rows below the fold and observes them in the index scroller", () => {
+    const { container } = renderOpen();
+    const all = rows(container);
+    const waiting = all.filter((r) => r.hasAttribute("data-work-wait"));
+    const entering = all.filter((r) => r.hasAttribute("data-work-enter"));
+
+    expect(entering.length).toBeGreaterThan(0);
+    expect(waiting.length).toBeGreaterThan(0);
+    expect(waiting.length + entering.length).toBe(all.length);
+    expect(observed).toEqual(waiting);
+    expect(root).toBe(container.querySelector(`#${INDEX_SCROLL_ID}`));
+  });
+
+  it("plays a row that scrolls into view inside the window, staggered among arrivals", () => {
+    const { container } = renderOpen();
+    const waiting = rows(container).filter((r) =>
+      r.hasAttribute("data-work-wait"),
+    );
+
+    callback!([
+      { target: waiting[1], isIntersecting: true },
+      { target: waiting[0], isIntersecting: true },
+      { target: waiting[2], isIntersecting: false },
+    ]);
+
+    expect(waiting[0]).toHaveAttribute("data-work-enter");
+    expect(waiting[0]).toHaveAttribute("data-work-late");
+    expect(waiting[0]).not.toHaveAttribute("data-work-wait");
+    expect(waiting[0].style.getPropertyValue("--work-enter-i")).toBe("0");
+    expect(waiting[1].style.getPropertyValue("--work-enter-i")).toBe("1");
+    expect(waiting[2]).toHaveAttribute("data-work-wait");
+    expect(observed).toEqual(waiting.slice(2));
+  });
+
+  it("releases every held row, unanimated, when the window ends", () => {
+    const { container } = renderOpen();
+
+    vi.advanceTimersByTime(5000);
+
+    for (const row of rows(container)) {
+      expect(row).not.toHaveAttribute("data-work-wait");
+    }
+
+    expect(disconnected).toBeGreaterThan(0);
+    expect(
+      rows(container).filter((r) => r.hasAttribute("data-work-late")),
+    ).toHaveLength(0);
+  });
+
+  it("holds nothing under reduced motion", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === "(prefers-reduced-motion: reduce)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+
+    const { container } = renderOpen();
+
+    expect(container.querySelector("[data-work-wait]")).toBeNull();
+    expect(observed).toHaveLength(0);
+  });
+
+  it("is hidden only by a rule JS sets, and only in the no-preference query", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/work/work-list.css"),
+      "utf8",
+    );
+
+    expect(css).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\.wd-work-row-item\[data-work-wait\] \{\s*opacity: 0;/,
+    );
+    expect(css).toMatch(/\[data-work-late\] \{\s*--work-enter-delay: calc\(\s*var\(--work-enter-i, 0\) \* var\(--duration-stagger-1\)/);
+  });
+});

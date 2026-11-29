@@ -259,8 +259,8 @@
 
 /*
  * The rows visible at open get the A bands' Soft focus, capped at twelve by
- * the parent. Everything below the fold is already visible and never animates
- * on scroll. `backwards` holds the 0 start through the stagger delay and lets
+ * the parent. Rows below the fold wait out the entrance's window and play it as
+ * they scroll into view; after the window they just appear. `backwards` holds the 0 start through the stagger delay and lets
  * the final state return to the cascade, so the 40% dim still applies after
  * the animation (the dim bug this replaced).
  */
@@ -279,6 +279,13 @@
      by data-js-late after 3s when the bundle fails or is late. */
   html[data-js]:not([data-js-late]) .wd-work-column[data-work-pending]
     :is(.wd-work-row-item, .wd-section-copy, .wd-breadcrumb, .wd-work-pill) {
+    opacity: 0;
+  }
+
+  /* Below the fold during the entrance window (work-list.tsx waitBelowFold):
+     held at 0 until the row scrolls into view, or until the window ends and
+     the attribute comes off. Only JS sets it, so no-JS and late JS never hold. */
+  .wd-work-column .wd-work-row-item[data-work-wait] {
     opacity: 0;
   }
 
@@ -308,6 +315,14 @@
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms) +
         (var(--work-enter-i, 0) + 1) * 80ms
+    );
+  }
+
+  /* A row that arrives late (scrolled into view inside the window) starts now:
+     no lead, no exit hold, a 40ms step among rows arriving together. */
+  .wd-work-column[data-work-anim="on"] .wd-work-row-item[data-work-enter][data-work-late] {
+    --work-enter-delay: calc(
+      var(--work-enter-i, 0) * var(--duration-stagger-1)
     );
   }
 
