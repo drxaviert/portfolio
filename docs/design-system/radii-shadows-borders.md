@@ -87,6 +87,7 @@ All focus rings are `2px solid var(--primary)`; the offset is the only value tha
 | Step chips and replay | `2px` | `6px` | `reader.css:914-917`, `:948-951` |
 | Next link | `3px` | `2px` | `reader.css:1023-1027` |
 | Ruler section tick | `1px` | row's own | `src/components/work/scroll-ruler.css:115-118` |
+| Art card painting button, fullscreen trigger, dialog close and link | `2px` | `2px` or host's own | `src/components/home/art-card/art-card.css:88-91`, `:115-127`, `:503-506`, `:633-637` |
 | Message CTA | `2px` | `--radius-md` | `src/components/system/message-screen.tsx:11` |
 
 ## Notes
