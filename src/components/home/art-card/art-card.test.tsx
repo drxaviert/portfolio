@@ -244,6 +244,10 @@ describe("ArtCard", () => {
       expect(segments).toHaveLength(SHRED_SEGMENTS);
       expect(strip.querySelector(":scope > .shred-strip-track")).not.toBeNull();
       expect(strip.querySelectorAll("[data-root]")).toHaveLength(1);
+      // Only the lower-half joints (the ones that rotate) are tagged for a layer.
+      const joints = strip.querySelectorAll("[data-joint]");
+      expect(joints).toHaveLength(SHRED_SEGMENTS - Math.floor(SHRED_SEGMENTS / 2) - 1);
+      expect(joints[joints.length - 1]).toBe(segments[segments.length - 1]);
       expect(
         strip.querySelector(".shred-strip-track > [data-root]"),
       ).not.toBeNull();
@@ -474,12 +478,35 @@ describe("ArtCard", () => {
 
     const painting = screen.getByRole("button", { name: "Shred the painting" });
 
-    expect(painting).toBeDisabled();
+    expect(painting).toHaveAttribute("aria-disabled", "true");
 
     fireEvent.click(painting);
 
     expect(container.querySelectorAll(".shred-strip")).toHaveLength(0);
     expect(painting).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("lets the card open the full view on a painting click before the image loads", async () => {
+    const user = userEvent.setup();
+    const restoreDialog = disableNativeDialog();
+
+    try {
+      const { container } = renderCard();
+      const painting = screen.getByRole("button", {
+        name: "Shred the painting",
+      });
+
+      expect(painting).not.toBeDisabled();
+      expect(painting).toHaveAttribute("aria-disabled", "true");
+
+      await user.click(painting);
+
+      expect(screen.getByRole("dialog")).toHaveAttribute("open");
+      expect(container.querySelectorAll(".shred-strip")).toHaveLength(0);
+      expect(painting).toHaveAttribute("data-shred-phase", "idle");
+    } finally {
+      restoreDialog();
+    }
   });
 
   it("skips the web animation under reduced motion", async () => {

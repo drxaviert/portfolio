@@ -214,6 +214,30 @@ describe("getTodaysArt", () => {
       vi.unstubAllGlobals();
     }
   });
+
+  // The (site) layout awaits this for both `/` and `/work*`; a throw here
+  // would take the whole shared shell down, not just the card.
+  it.each([
+    ["the network fails", () => Promise.reject(new Error("offline"))],
+    [
+      "AIC answers with a server error",
+      () => Promise.resolve(new Response("down", { status: 503 })),
+    ],
+  ])("falls back to the bundled painting when %s", async (_, respond) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>(respond));
+
+    try {
+      const daily = await getTodaysArt(ART_DATA_VERSION);
+
+      expect(daily.fallback).toBe(true);
+      expect(daily.title).toBeTruthy();
+      expect(daily.synopsis.trim()).not.toBe("");
+    } finally {
+      vi.unstubAllGlobals();
+      warn.mockRestore();
+    }
+  });
 });
 
 describe("fetchDailyArt", () => {

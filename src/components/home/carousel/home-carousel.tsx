@@ -41,7 +41,6 @@ import {
   stepMode,
 } from "./carousel-math";
 import type { Ease, Entity, Geometry } from "./carousel-math";
-import { rememberOffset, restoredOffset } from "./carousel-memory";
 import { DEFAULT_SETTINGS } from "./carousel-settings";
 import {
   cardPoses,
@@ -436,10 +435,8 @@ export function HomeCarousel({
   // `offset` is the target: labels, slots and the announcement follow it at
   // once. `domOffset` is the order the DOM is in, which only changes between
   // steps so a moving card is never re-parented mid-tween.
-  // Both start from the remembered card (carousel-memory.ts): the drawer
-  // remounts the carousel, and it must come back where it was, in place.
-  const [offset, setOffset] = useState(() => restoredOffset(n));
-  const [domOffset, setDomOffset] = useState(() => restoredOffset(n));
+  const [offset, setOffset] = useState(0);
+  const [domOffset, setDomOffset] = useState(0);
   const [ghosts, setGhosts] = useState<number[]>([]);
   /**
    * The item that was the peek's right edge when the running step started: it
@@ -463,7 +460,7 @@ export function HomeCarousel({
   const guideRef = useRef<HTMLDivElement>(null);
   const elements = useRef(new Map<string, HTMLElement>());
   const geometry = useRef<Geometry>(EMPTY_GEOMETRY);
-  const offsetRef = useRef(restoredOffset(n));
+  const offsetRef = useRef(0);
   const tween = useRef<Tween | null>(null);
   const focusFirst = useRef(false);
   const latest = useRef({ settings, reduce });
@@ -1093,7 +1090,6 @@ export function HomeCarousel({
 
     focusFirst.current = viaKeyboard;
     offsetRef.current = next;
-    rememberOffset(next);
 
     if (stepMode(reduced) === "crossfade") {
       cancelTween();
@@ -1448,17 +1444,6 @@ export function HomeCarousel({
     const row = rowRef.current;
     const guide = guideRef.current;
     if (!row || !guide) return;
-
-    // The router hides a route segment (React Activity) instead of unmounting
-    // it, so on a later visit this instance comes back with the state it had
-    // when it was hidden, while a step may since have run in the other tree.
-    // The mount layout effect re-runs on that reveal, before paint: adopt the
-    // remembered card first so the revealed row is already in place.
-    const remembered = restoredOffset(n);
-    if (remembered !== offsetRef.current) {
-      offsetRef.current = remembered;
-      setOffset(remembered);
-    }
 
     snapRow(row);
     const measured = measureGeometry(row, guide);

@@ -37,12 +37,16 @@ function blobTint(blob: 1 | 2): string {
  * base blob underneath keeps its own alpha and the two layers together equal
  * the shader's boosted base. Painting the full boosted alpha on top would
  * double the glow in the fallback.
+ *
+ * The shader scales a blob's boosted alpha by --horizon-N-listen-damp while
+ * listening (Dusk damps its pink blob to 0.65). The fallback matches the same
+ * total, boost x damp, by painting only what exceeds the base: max(0,
+ * boost x damp - 1). Phases without the token keep a damp of 1.
  */
 function listenTint(blob: 1 | 2, boost: number): string {
-  const extra = Math.max(0, boost - 1);
-
-  return `color-mix(in srgb, var(--horizon-${blob}) calc(var(--horizon-${blob}-alpha) * var(--horizon-base-strength, 1) * ${extra} * 100%), transparent)`;
+  return `color-mix(in srgb, var(--horizon-${blob}) calc(var(--horizon-${blob}-alpha) * var(--horizon-base-strength, 1) * max(0, ${boost} * var(--horizon-${blob}-listen-damp, 1) - 1) * 100%), transparent)`;
 }
+
 
 /** 900x420 at -200/860 and 1000x460 at 700/820 in the 1440 frame. */
 function blobBox(blob: 1 | 2): CSSProperties {
