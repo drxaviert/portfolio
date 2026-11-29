@@ -74,14 +74,14 @@
   border-radius: 999px;
   background: var(--surface-container-low);
   color: var(--on-surface-variant);
-  font-size: 12px;
+  font-size: var(--text-xs);
   line-height: 1.4;
   box-shadow: var(--shadow-card);
 }
 
 .cv-reader__bottom-bar {
-  --cv-chrome-duration: 700ms;
-  --cv-chrome-ease: cubic-bezier(0.45, 0, 0.55, 1);
+  --cv-chrome-duration: var(--duration-medium-8);
+  --cv-chrome-ease: var(--ease-canvas-chrome);
 
   position: absolute;
   bottom: var(--cv-reader-pill-bottom);
@@ -221,7 +221,7 @@
 
   /* No rise and no defocus: one short opacity pass, the same state change. */
   .cv-reader[data-chrome="in"] .cv-reader__bottom-bar {
-    animation: cv-chrome-fade 160ms var(--ease-decelerate) backwards;
+    animation: cv-chrome-fade var(--duration-short-4) var(--ease-decelerate) backwards;
   }
 
   @keyframes cv-chrome-fade {

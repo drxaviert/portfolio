@@ -606,6 +606,10 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   --ease-spring-grow: cubic-bezier(0.165, 0.84, 0.44, 1);
   --ease-spring-follow: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-step: steps(1);
+  --ease-default: ease;
+  --ease-expo-out: cubic-bezier(0.19, 1, 0.22, 1);
+  --ease-exit-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-canvas-chrome: cubic-bezier(0.45, 0, 0.55, 1);
 
   --duration-short-1: 100ms;
   --duration-short-2: 120ms;
@@ -615,6 +619,7 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   --duration-short-6: 180ms;
   --duration-short-7: 220ms;
   --duration-short-8: 230ms;
+  --duration-short-9: 200ms;
   --duration-medium-1: 240ms;
   --duration-medium-2: 250ms;
   --duration-medium-3: 270ms;
@@ -622,6 +627,7 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   --duration-medium-5: 300ms;
   --duration-medium-6: 330ms;
   --duration-medium-7: 360ms;
+  --duration-medium-8: 700ms;
   --duration-long-1: 400ms;
   --duration-long-2: 600ms;
   --duration-long-3: 800ms;
@@ -639,6 +645,74 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
    * global scale stays a scale rather than a registry of every delay.
    */
   --ease-calm: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/*
+ * Phase-independent tokens that were raw literals in component CSS. Values are
+ * exactly what shipped; the art card and human contact are dark by design, so
+ * none of these follow the phase.
+ */
+:root {
+  --tracking-label: 0.12em;
+
+  /* The tracker and now-playing cards share one size: 160 / 220 / 275x276 by
+     breakpoint (Tailwind's md and xl). The -xl pair is the desktop size the
+     nav dock's offset is derived from. */
+  --card-w: 160px;
+  --card-h: 160px;
+  --card-w-xl: 275px;
+  --card-h-xl: 276px;
+  --duration-stagger-1: 40ms;
+
+  --scrim: rgb(8 8 8 / 0.4);
+  --scrim-night: rgb(0 0 0 / 0.62);
+  --scrim-dialog: rgb(0 0 0 / 0.55);
+  --shadow-ambient-panel: 0 30px 70px -30px rgb(0 0 0 / 0.45);
+  --shadow-ambient-popover: 0 14px 34px -14px rgb(0 0 0 / 0.5);
+
+  --art-ground: #16120e;
+  --art-lqip: #2a241c;
+  --art-plate: #211e19;
+  --art-plate-fg: #ece4d4;
+  --art-plate-fg-dim: rgb(236 228 212 / 0.72);
+  --art-dialog-shadow:
+    0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6);
+  --art-frame-shadow-near: rgb(0 0 0 / 0.22);
+  --art-frame-shadow-far: rgb(0 0 0 / 0.6);
+  --art-fallback-sky-0: #d8c7a3;
+  --art-fallback-sky-1: #c9b78f;
+  --art-fallback-sky-2: #b9a77e;
+  --art-fallback-water-0: #7f8d7c;
+  --art-fallback-water-1: #5d6c61;
+  --art-fallback-sun: #edd9a7;
+  --art-fallback-hill-far: #8d9478;
+  --art-fallback-hill-near: #6f7a63;
+  --art-fallback-ripple: #c8c6a4;
+  --art-fallback-reed-0: #3f4a3b;
+  --art-fallback-reed-1: #4a5544;
+  --art-fallback-edge: #000;
+
+  --hc-bg: #111;
+  --hc-fg: #fff;
+  --hc-fg-muted: #c5c5c5;
+  --hc-fg-dim: rgba(255, 255, 255, 0.62);
+  --hc-cover: rgba(0, 0, 0, 0.2);
+  --hc-vignette-mid: rgba(0, 0, 0, 0.12);
+  --hc-vignette-edge: rgba(0, 0, 0, 0.58);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --card-w: 220px;
+    --card-h: 220px;
+  }
+}
+
+@media (min-width: 80rem) {
+  :root {
+    --card-w: var(--card-w-xl);
+    --card-h: var(--card-h-xl);
+  }
 }
 
 :root,
@@ -1110,7 +1184,9 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
 @theme {
   --spacing: 0.25rem;
 
+  --text-2xs: 0.6875rem;
   --text-xs: 0.75rem;
+  --text-xs-plus: 0.8125rem;
   --text-sm: 0.875rem;
   --text-base: 1rem;
   --text-lg: 1.125rem;

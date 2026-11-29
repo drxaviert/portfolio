@@ -39,7 +39,7 @@
 @media (min-width: 768px) {
   .wd-nav-dock {
     --wd-frame-pad: 60px;
-    --wd-nav-offset: 716px;
+    --wd-nav-offset: calc(var(--card-h-xl) + 12px + 416px + 12px);
     zoom: var(--fit);
   }
 

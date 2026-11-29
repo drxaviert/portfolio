@@ -75,7 +75,7 @@ export function TrackerWidget() {
     <div
       role="img"
       aria-label="Contribution tracker, placeholder data"
-      className="ring-host flex h-40 w-40 flex-col rounded-lg pt-[22px] pb-[22px] md:h-[220px] md:w-[220px] md:pt-[26px] xl:h-[276px] xl:w-[275px]"
+      className="ring-host flex h-(--card-h) w-(--card-w) flex-col rounded-lg pt-[22px] pb-[22px] md:pt-[26px]"
     >
       <RingLayers fill="bg-surface-container-low" />
       <div className="mx-auto w-[98px] md:hidden">

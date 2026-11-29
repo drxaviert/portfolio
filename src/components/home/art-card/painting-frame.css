@@ -31,8 +31,8 @@
   --frame-mount-pad: clamp(2px, 1.1cqh, 4px);
   --frame-face-shadow:
     inset 0 1px 0 var(--frame-bevel-top),
-    inset 0 -2px 3px var(--frame-bevel-bottom), 0 2px 2px rgb(0 0 0 / 0.22),
-    0 18px 30px -18px rgb(0 0 0 / 0.6);
+    inset 0 -2px 3px var(--frame-bevel-bottom), 0 2px 2px var(--art-frame-shadow-near),
+    0 18px 30px -18px var(--art-frame-shadow-far);
   --frame-lip: 2px solid var(--frame-lip-color);
   --frame-lip-shadow:
     inset 0 0 0 2px var(--frame-lip-inner), 0 0 0 2px var(--frame-lip-outer);
@@ -74,8 +74,8 @@
   overflow: hidden;
   outline: var(--frame-window-outline);
   outline-offset: -1px;
-  background: #16120e;
-  box-shadow: inset 0 0 10px color-mix(in oklab, #000 55%, transparent);
+  background: var(--art-ground);
+  box-shadow: inset 0 0 10px color-mix(in oklab, black 55%, transparent);
 }
 
 .painting-frame-window > img,
@@ -191,7 +191,7 @@
 .shred-strip-segment[data-root] {
   top: 0;
   height: calc(100% / var(--shred-segments, 24));
-  background-color: #16120e;
+  background-color: var(--art-ground);
 }
 
 /* The fresh copy that slides back into the window after the exit. */

@@ -180,7 +180,7 @@
   background: var(--surface-container-highest);
   box-shadow:
     var(--shadow-card),
-    0 14px 34px -14px rgb(0 0 0 / 0.5);
+    var(--shadow-ambient-popover);
   opacity: 0;
   transform: translateX(6px);
   transition:

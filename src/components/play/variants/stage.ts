@@ -83,15 +83,6 @@ export type StageHandle = {
   dispose: () => void;
 };
 
-const FALLBACK = {
-  top: "#ffe97a",
-  mid: "#a9d98b",
-  base: "#8fb0f0",
-  strand: "#fffdf4",
-  glow: "#fff8d4",
-  surface: "#ffffff",
-};
-
 const BACKDROP_VERTEX = /* glsl */ `
   varying vec2 vUv;
 
@@ -181,11 +172,8 @@ const TIP_FRAGMENT = /* glsl */ `
 function cssColor(
   styles: CSSStyleDeclaration,
   property: string,
-  fallback: string,
 ): THREE.Color {
-  const value = styles.getPropertyValue(property).trim();
-
-  return new THREE.Color(value || fallback);
+  return new THREE.Color(styles.getPropertyValue(property).trim());
 }
 
 export function readPhase(): Phase {
@@ -202,12 +190,12 @@ export function readPlayColors(): PlayColors {
 
   return {
     phase,
-    top: cssColor(styles, "--play-bg-top", FALLBACK.top),
-    mid: cssColor(styles, "--play-bg-mid", FALLBACK.mid),
-    base: cssColor(styles, "--play-base", FALLBACK.base),
-    strand: cssColor(styles, "--play-strand", FALLBACK.strand),
-    glow: cssColor(styles, "--play-glow", FALLBACK.glow),
-    surface: cssColor(styles, "--surface-container-low", FALLBACK.surface),
+    top: cssColor(styles, "--play-bg-top"),
+    mid: cssColor(styles, "--play-bg-mid"),
+    base: cssColor(styles, "--play-base"),
+    strand: cssColor(styles, "--play-strand"),
+    glow: cssColor(styles, "--play-glow"),
+    surface: cssColor(styles, "--surface-container-low"),
   };
 }
 
@@ -226,10 +214,10 @@ export function mulberry32(seed: number): () => number {
 
 export function createGradientBackdrop(scene: THREE.Scene): GradientBackdrop {
   const uniforms: GradientBackdrop["uniforms"] = {
-    uTop: { value: new THREE.Color(FALLBACK.top) },
-    uMid: { value: new THREE.Color(FALLBACK.mid) },
-    uBase: { value: new THREE.Color(FALLBACK.base) },
-    uGlow: { value: new THREE.Color(FALLBACK.glow) },
+    uTop: { value: new THREE.Color() },
+    uMid: { value: new THREE.Color() },
+    uBase: { value: new THREE.Color() },
+    uGlow: { value: new THREE.Color() },
     uBloom: { value: 0.9 },
     uDim: { value: 1 },
     uAspect: { value: 3 },
@@ -264,7 +252,7 @@ export type StrandMesh = {
 export function createStrandMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color("#fffdf4") },
+      uColor: { value: new THREE.Color() },
       uOpacity: { value: 1 },
       uTaper: { value: 0.28 },
     },
@@ -326,7 +314,7 @@ export type TipMesh = {
 export function createTipMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uColor: { value: new THREE.Color("#fffdf4") },
+      uColor: { value: new THREE.Color() },
       uOpacity: { value: 0.95 },
       uSize: { value: 3 },
       uTime: { value: 0 },
@@ -381,7 +369,7 @@ export type GlowMesh = {
 /** Additive radial glow; place and scale it at the fan's origin. */
 export function createGlowMesh(scene: THREE.Scene): GlowMesh {
   const uniforms = {
-    uColor: { value: new THREE.Color("#ffffff") },
+    uColor: { value: new THREE.Color() },
     uStrength: { value: 1 },
   };
 

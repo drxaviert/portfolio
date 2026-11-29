@@ -98,13 +98,9 @@ describe("HomeLayout", () => {
 
     const player = screen.getByRole("group", { name: "Now playing" });
 
-    // The breakpoints resize the one card (160 / 220 / 275x276); none of them
-    // swaps the slot to the tracker.
-    expect(player).toHaveClass(
-      "md:size-[220px]",
-      "xl:h-[276px]",
-      "xl:w-[275px]",
-    );
+    // The breakpoints resize the one card through --card-w/--card-h (160 /
+    // 220 / 275x276); none of them swaps the slot to the tracker.
+    expect(player).toHaveClass("h-(--card-h)", "w-(--card-w)");
     expect(
       screen.queryByRole("img", { name: /Contribution tracker/ }),
     ).not.toBeInTheDocument();

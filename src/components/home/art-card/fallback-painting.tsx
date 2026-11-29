@@ -22,52 +22,52 @@ export function FallbackPainting() {
     >
       <defs>
         <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#d8c7a3" />
-          <stop offset="0.62" stopColor="#c9b78f" />
-          <stop offset="1" stopColor="#b9a77e" />
+          <stop offset="0" style={{ stopColor: "var(--art-fallback-sky-0)" }} />
+          <stop offset="0.62" style={{ stopColor: "var(--art-fallback-sky-1)" }} />
+          <stop offset="1" style={{ stopColor: "var(--art-fallback-sky-2)" }} />
         </linearGradient>
         <linearGradient id={water} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#7f8d7c" />
-          <stop offset="1" stopColor="#5d6c61" />
+          <stop offset="0" style={{ stopColor: "var(--art-fallback-water-0)" }} />
+          <stop offset="1" style={{ stopColor: "var(--art-fallback-water-1)" }} />
         </linearGradient>
       </defs>
 
       <rect width="400" height="300" fill={`url(#${sky})`} />
-      <circle cx="292" cy="78" r="31" fill="#edd9a7" opacity="0.9" />
-      <circle cx="292" cy="78" r="43" fill="#edd9a7" opacity="0.18" />
+      <circle cx="292" cy="78" r="31" style={{ fill: "var(--art-fallback-sun)" }} opacity="0.9" />
+      <circle cx="292" cy="78" r="43" style={{ fill: "var(--art-fallback-sun)" }} opacity="0.18" />
 
       <path
         d="M0 168 C 52 138 96 144 136 158 C 184 175 218 142 262 148 C 310 154 350 136 400 156 L400 208 L0 208 Z"
-        fill="#8d9478"
+        style={{ fill: "var(--art-fallback-hill-far)" }}
         opacity="0.9"
       />
       <path
         d="M0 190 C 64 172 104 184 154 190 C 214 197 264 176 314 184 C 350 190 374 184 400 178 L400 228 L0 228 Z"
-        fill="#6f7a63"
+        style={{ fill: "var(--art-fallback-hill-near)" }}
       />
       <rect y="216" width="400" height="84" fill={`url(#${water})`} />
       <path
         d="M38 232 H 210 M 92 246 H 322 M 24 262 H 176 M 236 274 H 380"
-        stroke="#c8c6a4"
+        style={{ stroke: "var(--art-fallback-ripple)" }}
         strokeWidth="2"
         strokeLinecap="round"
         opacity="0.28"
       />
       <path
         d="M34 228 C 28 196 32 174 46 158 C 36 180 42 204 52 228 Z"
-        fill="#3f4a3b"
+        style={{ fill: "var(--art-fallback-reed-0)" }}
         opacity="0.85"
       />
       <path
         d="M52 228 C 58 198 56 182 68 168 C 62 190 66 208 64 228 Z"
-        fill="#4a5544"
+        style={{ fill: "var(--art-fallback-reed-1)" }}
         opacity="0.7"
       />
       <rect
         width="400"
         height="300"
         fill="none"
-        stroke="#000"
+        style={{ stroke: "var(--art-fallback-edge)" }}
         strokeOpacity="0.08"
         strokeWidth="8"
       />

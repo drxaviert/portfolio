@@ -135,7 +135,7 @@
   left: 50%;
   max-width: min(88vw, 720px);
   margin: 0;
-  font-size: 13px;
+  font-size: var(--text-xs-plus);
   line-height: 1.5;
   text-align: center;
   text-wrap: pretty;
@@ -157,8 +157,8 @@
   position: relative;
   text-decoration: none;
   transition:
-    background-color 150ms var(--ease-decelerate),
-    transform 120ms var(--ease-decelerate);
+    background-color var(--duration-short-3) var(--ease-decelerate),
+    transform var(--duration-short-2) var(--ease-decelerate);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -216,7 +216,7 @@
 .cv-viewer[data-closing] .cv-viewer__caption,
 .cv-viewer[data-closing] .cv-viewer__close {
   opacity: 0;
-  transition: opacity 150ms var(--ease-decelerate);
+  transition: opacity var(--duration-short-3) var(--ease-decelerate);
 }
 
 /* The close button joins the frame after the viewer's first decoded frame. */
@@ -225,7 +225,7 @@
 }
 
 .cv-viewer[data-ready] .cv-viewer__close {
-  animation: cv-viewer-chrome-in 180ms var(--ease-decelerate) 200ms forwards;
+  animation: cv-viewer-chrome-in var(--duration-short-6) var(--ease-decelerate) var(--duration-short-9) forwards;
 }
 
 .cv-viewer[data-ready][data-closing] .cv-viewer__close {
