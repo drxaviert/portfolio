@@ -664,7 +664,13 @@ export function CosmicSky() {
       const bands = reduced ? null : audioBands.getBands();
       const react = bands ? mapBands(bands, tuning) : REST_REACTIVITY;
       const starAlpha = stars * (target.starGain ?? 1);
-      const auroraAlpha = aurora;
+      const phaseGain =
+        phase === "dawn"
+          ? tuning.dawnAuroraGain
+          : phase === "day"
+            ? tuning.dayAuroraGain
+            : 1;
+      const auroraAlpha = aurora * phaseGain;
 
       if (starAlpha > 0.003) {
         if (!reduced && !shooting && starAlpha > 0.4 && clock >= nextShot) {

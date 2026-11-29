@@ -14,6 +14,7 @@ Actions
 States
 - Idle / not listening: invisible, no animation frames running.
 - Listening: stars twinkle and drift, aurora sways; audio bands (bass, mid, high, energy) add light reactivity. Production audio is YouTube, so bands are 0 and only the ambient motion shows.
+- Aurora strength: dawn and midday scale the preset aurora by a 1.4x gain (`dawnAuroraGain`, `dayAuroraGain`, tunable 0.5-3x in the `?tune=1` panel); dusk and night are unchanged.
 - Reduced motion: still frame after a 400ms crossfade, no reactivity.
 - No 2D canvas: static CSS fallback of the same looks.
 - Tab hidden: the loop stops and resumes on return.
