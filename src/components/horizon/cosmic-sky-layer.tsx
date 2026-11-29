@@ -708,10 +708,17 @@ export function CosmicSky() {
       return !(reduced && listening && opacity >= 0.999);
     }
 
+    // Covered by the drawer: hold the frame, the way a hidden tab does. The
+    // horizon shader makes the same call off the same flag.
+    const covered = () => html.dataset.overlayOpen === "true";
+
     const tick = (now: number) => {
       frame = 0;
 
-      if (document.hidden) return;
+      if (document.hidden || covered()) {
+        last = 0;
+        return;
+      }
 
       const elapsed = now - last;
 
@@ -729,7 +736,7 @@ export function CosmicSky() {
     };
 
     function wake() {
-      if (frame || document.hidden) return;
+      if (frame || document.hidden || covered()) return;
 
       last = 0;
       frame = requestAnimationFrame(tick);
@@ -746,7 +753,7 @@ export function CosmicSky() {
 
     observer.observe(html, {
       attributes: true,
-      attributeFilter: ["data-listening", "data-phase"],
+      attributeFilter: ["data-listening", "data-phase", "data-overlay-open"],
     });
 
     const resizeObserver = new ResizeObserver(resize);

@@ -1,13 +1,12 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BreathSettings } from "@/components/canvas/breathing";
 import { EXIT, escapeDecision } from "@/components/canvas/exit";
-import { FocusViewer } from "@/components/canvas/focus-viewer";
 import type { HoverSettings } from "@/components/canvas/hover";
-import { InfiniteCanvas } from "@/components/canvas/infinite-canvas";
 import type {
   CanvasItem,
   InfiniteCanvasHandle,
@@ -15,12 +14,31 @@ import type {
 } from "@/components/canvas/infinite-canvas";
 import type { Box } from "@/components/work/morph";
 import type { WorkMeta } from "@/lib/work";
-import { PerfHud } from "@/components/canvas/perf-hud";
 import { markPerf, perfEnabled } from "@/components/canvas/perf";
 import { Breadcrumb } from "./breadcrumb";
 import { useDrawerActions } from "./drawer-actions";
 import { READER_TITLE_ID } from "./parts";
 import "./canvas-reader.css";
+
+/**
+ * The canvas (three.js) and the viewer load as their own chunks, so the
+ * drawer's route prefetch does not pull three.js in. Both are client-only.
+ * PerfHud is dev-only: the `NODE_ENV` test folds to false in a production
+ * build, so its dynamic import never survives it.
+ */
+const InfiniteCanvas = dynamic(
+  () =>
+    import("@/components/canvas/infinite-canvas").then((m) => m.InfiniteCanvas),
+  { ssr: false },
+);
+const FocusViewer = dynamic(
+  () => import("@/components/canvas/focus-viewer").then((m) => m.FocusViewer),
+  { ssr: false },
+);
+const PerfHud =
+  process.env.NODE_ENV !== "production"
+    ? dynamic(() => import("@/components/canvas/perf-hud").then((m) => m.PerfHud))
+    : null;
 
 const LOCKED_LENS: LensSettings = {
   mode: "globe",
@@ -455,7 +473,7 @@ export function CanvasReader({
         </span>
       </div>
 
-      <PerfHud />
+      {PerfHud ? <PerfHud /> : null}
 
       {items.length > 0 ? (
         <FocusViewer

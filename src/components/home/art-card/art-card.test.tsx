@@ -17,6 +17,17 @@ import {
   printFeedKeyframes,
 } from "./art-card";
 
+// ArtCard loads ArtDialog through next/dynamic. The module resolves before any
+// spec renders, so this stand-in renders it synchronously and the specs keep
+// their immediate dialog assertions (no race with the chunk's promise).
+vi.mock("next/dynamic", async () => {
+  const loaded = await import("./art-dialog");
+
+  return {
+    default: () => loaded.ArtDialog,
+  };
+});
+
 const TODAY = "2026-11-25";
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 

@@ -30,6 +30,25 @@ const fadeOpen = vi.hoisted(() =>
   vi.fn<() => Promise<void> | null>(() => Promise.resolve()),
 );
 
+// The reader loads the canvas and viewer through next/dynamic. The mocked
+// modules resolve long before a test renders, so this stand-in renders the
+// loaded component synchronously and the specs keep their sync assertions.
+vi.mock("next/dynamic", () => ({
+  default: (
+    loader: () => Promise<React.ComponentType<Record<string, unknown>>>,
+  ) => {
+    let Loaded: React.ComponentType<Record<string, unknown>> | null = null;
+
+    void loader().then((component) => {
+      Loaded = component;
+    });
+
+    return function Dynamic(props: Record<string, unknown>) {
+      return Loaded ? <Loaded {...props} /> : null;
+    };
+  },
+}));
+
 vi.mock("next/navigation", () => ({
   usePathname: () => route.pathname,
 }));
