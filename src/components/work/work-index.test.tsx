@@ -159,6 +159,11 @@ describe("work index Motion/3D pill", () => {
     const pill = screen.getByRole("button", { name: "Motion/3D" });
 
     expect(pill).toHaveAttribute("aria-pressed", "true");
+    // The cue is always mounted in its slot; it adds no name and no tab stop.
+    expect(pill.querySelector(".wd-work-pill-x")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
     expect(rows()).toHaveLength(works.length);
 
     await user.click(pill);

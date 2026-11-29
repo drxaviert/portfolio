@@ -45,12 +45,27 @@
 }
 
 /*
- * A toggle pill: outlined and quiet while off, filled with the ink while on.
- * 32px tall to share the breadcrumb's line; the 8px right margin matches the
+ * A toggle pill: outlined and quiet while off, filled with the ink while on,
+ * with a trailing X because the on state is a filter that can be cleared. 32px
+ * tall to share the breadcrumb's line; the 8px right margin matches the
  * breadcrumb's left overhang.
+ *
+ * The X sits in a slot that opens and closes with the state (0 -> 24px) so the
+ * label slides instead of jumping; the right pad follows 14 -> 10. Both ride
+ * --pill-state-ease, the continuity pair from motion-tokens.md: in on
+ * --ease-emphasized-decelerate, out on --ease-accelerate. The fill crossfades
+ * on the feedback curve.
+ *
+ * The X is the house 16px / 1.4 icon (theme-toggle.tsx) on the 8px
+ * icon-to-label gap; its 10px right pad plus the glyph's 4.5px inner air lands
+ * on the label's 14px inset.
  */
 .wd-work-pill {
+  --pill-state-ease: var(--ease-accelerate);
+
   flex: none;
+  display: inline-flex;
+  align-items: center;
   height: 32px;
   margin: 0 8px 12px 0;
   padding: 0 14px;
@@ -64,10 +79,37 @@
   white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color var(--duration-short-4) var(--ease-standard),
-    border-color var(--duration-short-4) var(--ease-standard),
-    color var(--duration-short-4) var(--ease-standard),
+    background-color var(--duration-short-4) var(--ease-decelerate),
+    border-color var(--duration-short-4) var(--ease-decelerate),
+    color var(--duration-short-4) var(--ease-decelerate),
+    padding-right var(--duration-short-4) var(--pill-state-ease),
     transform var(--duration-short-2) var(--ease-standard);
+}
+
+/* Zero-width until the pill is on, so the outlined pill keeps its even 14px
+   padding and the label never jumps on mount. Overflow clips the reveal. */
+.wd-work-pill-x-slot {
+  display: flex;
+  flex: none;
+  width: 0;
+  overflow: hidden;
+  transition: width var(--duration-short-4) var(--pill-state-ease);
+}
+
+/* A cue, not a second control: quieter than the label, scaled back and turned
+   a quarter turn until the pill is on. The turn is the icon's own feedback
+   motion (--ease-decelerate), not the slot's continuity pair, so it reads
+   clockwise out and back in while the slot is still wide. */
+.wd-work-pill-x {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-inline-start: 8px;
+  opacity: 0;
+  transform: scale(0.7) rotate(90deg);
+  transition:
+    opacity var(--duration-short-4) var(--ease-decelerate),
+    transform var(--duration-short-4) var(--ease-decelerate);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -75,12 +117,35 @@
     border-color: var(--outline);
     color: var(--on-surface);
   }
+
+  /* A filled chip has no ring to darken, so the fill itself steps 8% toward
+     the surface and the X comes up to the label's ink. */
+  .wd-work-pill[aria-pressed="true"]:hover {
+    border-color: color-mix(in oklab, var(--on-surface) 92%, var(--surface));
+    background: color-mix(in oklab, var(--on-surface) 92%, var(--surface));
+  }
+
+  .wd-work-pill[aria-pressed="true"]:hover .wd-work-pill-x {
+    opacity: 1;
+  }
 }
 
 .wd-work-pill[aria-pressed="true"] {
+  --pill-state-ease: var(--ease-emphasized-decelerate);
+
   border-color: var(--on-surface);
   background: var(--on-surface);
   color: var(--surface);
+  padding-right: 10px;
+}
+
+.wd-work-pill[aria-pressed="true"] .wd-work-pill-x-slot {
+  width: 24px;
+}
+
+.wd-work-pill[aria-pressed="true"] .wd-work-pill-x {
+  opacity: 0.7;
+  transform: scale(1) rotate(0deg);
 }
 
 .wd-work-pill:active {
@@ -92,8 +157,21 @@
   outline-offset: 2px;
 }
 
+/* Reduced motion: the fill still crossfades (no travel), the slot snaps and
+   the X crossfades in place (the nav's toggle-parity rule). */
 @media (prefers-reduced-motion: reduce) {
   .wd-work-pill {
+    transition:
+      background-color var(--duration-short-2) linear,
+      border-color var(--duration-short-2) linear,
+      color var(--duration-short-2) linear;
+  }
+
+  .wd-work-pill-x-slot {
     transition: none;
+  }
+
+  .wd-work-pill-x {
+    transition: opacity var(--duration-short-2) linear;
   }
 }

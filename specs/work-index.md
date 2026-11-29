@@ -14,6 +14,18 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 
 ## Motion/3D pill
 - A toggle button (`aria-pressed`), on by default: every study shows.
+- On, it reads as a selected filter: filled with the ink and carrying a `16px` X on
+  its right, on the house `8px` icon gap. The X is `aria-hidden`; the whole pill is
+  the remove control, so the button's name stays "Motion/3D".
+- Hover, on: the fill steps 8% toward `--surface` (border follows) and the X goes
+  from 70% to full ink, 160ms / 120ms on `--ease-decelerate`. Hover, off: border
+  `--outline` and ink `--on-surface`. Fine pointers only.
+- The state change animates: the X's slot opens `0 → 24px`, the right pad closes
+  `14 ↔ 10px`, and the X fades in, all over 160ms — in on
+  `--ease-emphasized-decelerate`, out on `--ease-accelerate` — so the label slides
+  instead of jumping. On the way out the X turns 90° clockwise while it fades, and
+  turns back on the way in (160ms, `--ease-decelerate`, the icon's feedback curve).
+  Reduced motion snaps the slot and crossfades the fill; the turn snaps with it.
 - Off: every `role: Motion/3D` study hides except Motion & Stills (`filterWork`).
 - The state is kept for the session's client navigation (Home and back keeps it);
   a reload starts on again.

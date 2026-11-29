@@ -84,15 +84,40 @@ function stagger(
 }
 
 /**
+ * The pill's trailing X: the on state is a filter that can be cleared, so the
+ * pill carries the same cue as a dismissible chip. It is decorative — the
+ * whole pill is the button and `aria-pressed` carries the state, so the icon
+ * adds no name and no tab stop. It is always mounted; the slot collapses it
+ * when the pill is off so the label slides instead of jumping.
+ */
+function ClearIcon() {
+  return (
+    <svg
+      className="wd-work-pill-x"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.4"
+      strokeLinecap="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+    </svg>
+  );
+}
+
+/**
  * The /work index: one list of case studies inside the drawer panel, under the
  * nav. The list owns its own scroll container and the hover thumbnail; this
  * wrapper keeps the drawer's stable `INDEX_TITLE_ID` import and puts the shared
  * Breadcrumb ("Home / Work") and the Motion/3D pill at the top of the list.
  *
- * The pill starts on; turning it off hides every Motion/3D study except
- * Motion & Stills. Leaving rows stay mounted while they rise and fade out, and
- * are dropped once the last one is gone; arriving rows mount at once and play
- * the list's own entrance (rise out of a blur), both staggered top-down.
+ * The pill starts on and reads as a selected filter: filled, with an X on the
+ * right. Turning it off hides every Motion/3D study except Motion & Stills.
+ * Leaving rows stay mounted while they rise and fade out, and are dropped once
+ * the last one is gone; arriving rows mount at once and play the list's own
+ * entrance (rise out of a blur), both staggered top-down.
  */
 export function WorkIndex({ works }: { works: WorkMeta[] }) {
   const [motion3d, setMotion3d] = useState(rememberedMotion3d);
@@ -176,6 +201,9 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
             onClick={toggle}
           >
             {MOTION_3D}
+            <span className="wd-work-pill-x-slot">
+              <ClearIcon />
+            </span>
           </button>
         </div>
       }
