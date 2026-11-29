@@ -18,6 +18,8 @@ const LABELS: Record<SkyNumericKey, string> = {
   starDensity: "Star density",
   starBrightness: "Star brightness",
   auroraOpacity: "Aurora opacity",
+  dawnAuroraGain: "Dawn aurora strength (x)",
+  dayAuroraGain: "Midday aurora strength (x)",
   auroraSpeed: "Aurora speed",
   blurMin: "Aurora blur at the hem (px)",
   blurMax: "Aurora blur at the top (px)",
