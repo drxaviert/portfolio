@@ -34,7 +34,7 @@ export function Intro({
   meta,
   titleId = READER_TITLE_ID,
 }: {
-  meta: WorkMeta;
+  meta: Pick<WorkMeta, "title" | "subtitle" | "role" | "year">;
   titleId?: string;
 }) {
   return (

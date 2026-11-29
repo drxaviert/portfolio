@@ -1,0 +1,18 @@
+/* The ArtCard sizes itself from its container; the home row gives it a height,
+   so the stage must too (220px at the 768 frame, 276px at xl). */
+.dp-embed-stage {
+  position: relative;
+  height: 220px;
+  container-type: size;
+}
+
+.dp-embed-stage > .art-card {
+  width: 100%;
+  height: 100%;
+}
+
+@media (min-width: 1024px) {
+  .dp-embed-stage {
+    height: 276px;
+  }
+}

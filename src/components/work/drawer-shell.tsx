@@ -59,7 +59,16 @@ const ESC_BURST_MS = 350;
  */
 /** A study handing the drawer back to the index (breadcrumb, Esc, Back). */
 function leavesStudyForIndex(from: string, to: string): boolean {
-  return from.startsWith("/work/") && to === "/work";
+  const section = studySection(from);
+
+  return section !== null && to === section;
+}
+
+/** The section root a study route belongs to (`/play/x` -> `/play`), or null. */
+function studySection(pathname: string): string | null {
+  const match = /^\/(work|play)\/./.exec(pathname);
+
+  return match ? `/${match[1]}` : null;
 }
 
 export function DrawerShell({
@@ -73,9 +82,8 @@ export function DrawerShell({
   restoreOnShow?: () => boolean;
 }) {
   const pathname = usePathname();
-  const slug = pathname.startsWith("/work/")
-    ? pathname.slice("/work/".length)
-    : null;
+  const section = studySection(pathname);
+  const slug = section ? pathname.slice(section.length + 1) : null;
   const onIndex = slug === null;
   const panelRef = useRef<HTMLDivElement | null>(null);
   const { phase, reveal, close, stepBack, originRef, restoreToken } =

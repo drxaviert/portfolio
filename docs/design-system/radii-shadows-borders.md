@@ -1,5 +1,30 @@
 # Radii, shadows and borders — as built (2026-11-18)
 
+## Intent
+
+Depth comes from one shadow ring and a short radius scale, not from strokes. A card is a rounded
+rectangle with a ring; the ring is its edge. Borders are for dividers inside a surface, and an outline
+is for focus.
+
+## Mental model
+
+| Thing | Edge | Radius |
+| --- | --- | --- |
+| Card, menu, reader panel | `shadow-card` ring, no border | `--radius-lg` (12px) |
+| Nav item, theme menu row, tooltip | none | `--radius-md` (8px) |
+| Divider inside a surface | `1px solid var(--outline-variant)` | none |
+| Focused control | `2px solid var(--primary)` outline | its own radius |
+| Forced-colours mode | `1px solid CanvasText` replaces the ring | unchanged |
+
+## How the scale works
+
+Four radius tokens in `@theme`: `--radius-xs` 2px, `--radius-sm` 4px, `--radius-md` 8px and
+`--radius-lg` 12px. Nested surfaces subtract the parent's edge: the ring's inner radius is
+`--radius-lg - 1px`. `--shadow-card` is a three-layer shadow in Day, Dawn and Dusk and a single 1px
+white ring in Night, so one token covers every phase. The literal radii the code uses (6px, 4px,
+999px, 50%) are recorded below. Line numbers below date from 2026-11-18; find a token with
+`rg -n "<token>" src`.
+
 ## Radius tokens
 
 | Token | Value | Source | Consumers |
@@ -98,3 +123,56 @@ All focus rings are `2px solid var(--primary)`; the offset is the only value tha
   (`reader.css:25`).
 - The ring's 1px edge is not a border: it is `background-color: var(--ring-line)` on an oversized
   frame, clipped to leave exactly 1px visible (`ring-hover.css:66-80`).
+
+## Decisions worth knowing
+
+- We chose shadows for cards and menus, not strokes (pf-5lp.6). A ring in the shadow flips with the
+  phase and needs no second token for Night.
+- We chose a 2px `--primary` focus ring with the offset as the only variable, and kept it current
+  across surfaces (pf-5lp.9). One ring reads as one system.
+- We chose to leave literal radii (6px chips, 999px thumbs) as documented exceptions, not to force
+  them onto the four tokens. The reader panel writes `12px` directly where the app uses
+  `--radius-lg`; same value, noted so a later change moves both.
+- We chose a real border in forced-colours mode, because a box-shadow ring does not paint there.
+- We chose to paint the ring edge as a clipped 1px background on the ring host (`ring-hover.css`),
+  not a border, so the hover glow can sit behind it.
+
+## Usage
+
+- Card or menu: `rounded-lg shadow-card`, no `border-*`.
+- Control inside a card: `rounded-md`.
+- Box nested in a card: the parent radius minus its inset or ring width.
+- Divider: `border-t border-outline-variant`.
+- Focus: use the shared rule; if you write one, `outline: 2px solid var(--primary)`.
+- Add a forced-colours `1px solid CanvasText` to anything whose only edge is the ring.
+
+## Avoid / Prefer
+
+Avoid: `className="rounded-lg border border-outline-variant"` on a card
+Prefer: `className="rounded-lg shadow-card"`
+Why: cards carry no stroke; the ring is the edge and already handles Night.
+
+Avoid: `box-shadow: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06);`
+Prefer: `box-shadow: var(--shadow-card);`
+Why: the literal is Day's value; Night would keep a black ring on a black page.
+
+Avoid: `outline: 1px solid #3687d9;`
+Prefer: `outline: 2px solid var(--primary); outline-offset: 2px;`
+Why: one focus ring in the phase accent, never a hex.
+
+Avoid: `border-radius: 12px;` on a box nested in a 12px card
+Prefer: `border-radius: calc(var(--radius-lg) - 1px);` (or `rounded-md` for a deeper inset)
+Why: equal radii make the gap look thicker at the corners.
+
+Avoid: `outline: none;`
+Prefer: keep the outline and change its offset.
+Why: keyboard users lose their place.
+
+## Review checklist
+
+- [ ] Cards and menus have `shadow-card` and no border.
+- [ ] Radius is a token or a documented literal.
+- [ ] Nested radii are the parent's minus the inset.
+- [ ] Every interactive element shows a `2px solid var(--primary)` ring on keyboard focus.
+- [ ] Forced-colours mode still shows an edge.
+- [ ] Night shows the white ring, not a black one.

@@ -29,6 +29,7 @@
     "lenis": "1.3.29",
     "motion": "^14.10.1",
     "next": "16.4.5",
+    "p5": "^2.4.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "remark-frontmatter": "^5.0.0",

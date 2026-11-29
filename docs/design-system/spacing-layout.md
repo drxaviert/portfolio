@@ -1,5 +1,30 @@
 # Spacing and layout — as built (2026-11-18)
 
+## Intent
+
+Space and layout stay in CSS. A composition (the home page frame, the carousel) is built once at a
+reference size and scaled; a reading page (the reader, the work list) flows and clamps. We document
+the values the code actually runs, including the ones that do not sit on a tidy scale.
+
+## Mental model
+
+| Kind of page | Strategy | Mechanism |
+| --- | --- | --- |
+| Composition | Fixed geometry scaled to fit | `--fit` / `--home-fit` zoom: `min(1, 100vw / 1440, 100dvh / 910)` |
+| Reading page | Fluid | `clamp()` widths and Tailwind breakpoints |
+| Fixed overlay | Anchored to a named layer | the z-index order under "Layer order" |
+
+Either way the page must stay right while the window is dragged, not only at the four test widths.
+
+## How the scale works
+
+`--spacing: 0.25rem` is Tailwind's 4px step, so `gap-3` is 12px and `p-8` is 32px. Most values
+are on that step. The ones that are not (the 36px carousel allowance, the 753 and 416 slot widths,
+the 6px gap) are recorded in the tables below with their source. Derived values are written as
+`calc()`/`var()` chains; "Derived relationships present in the code" lists each chain so a change
+goes in the source value, not the result. Line numbers below date from 2026-11-18; find a token with
+`rg -n "<token>" src`.
+
 Geometry is CSS first: nothing on the home page or in the reader is positioned by measurement except
 the two cases named in "Derived in JS". Values below are the ones in the source, including ones that
 do not sit on a single scale.
@@ -312,3 +337,59 @@ its horizon.
   as it is. From `md` it is derived from `--card-h-xl`.
 - The reader's 582px column is 550px of measure plus two 16px gutters, while the measure itself is
   capped again at `68ch` for body text.
+
+## Decisions worth knowing
+
+- We chose to document current values and not bulk-snap them to a 4/8px grid. A scale-snap pass was
+  tried and rejected (pf-5lp.3, pf-5lp.4): the values were tuned by eye and snapping moved them.
+- We chose zoom-to-fit for compositions and `clamp()` for reading pages. A composition has one
+  correct proportion; a reading page has a correct measure.
+- We chose Tailwind's default breakpoints and no `--breakpoint-*` override. The explicit arbitrary
+  variants (`min-[1440px]`) are listed under "Breakpoints and media conditions".
+- We chose a `dvh` term in the fit calculation so mobile browser chrome does not clip the frame.
+- We chose one z-index order for fixed overlays and recorded it ("Layer order (fixed overlays)") so a
+  new overlay picks a slot instead of inventing a number.
+- We chose a `(pointer: coarse)` +6px invisible hit area on nav items and segments, not larger
+  visible controls.
+
+## Usage
+
+- Spacing: a Tailwind step (`gap-3`, `p-4`, `p-8`). Use an arbitrary value only when the tables
+  already record that exact value.
+- A composition: set its reference size, derive the rest with `calc()` from `--fit`, and test by
+  dragging the window.
+- A reading page: `clamp()` the width, let the height follow, keep the measure readable.
+- A new fixed overlay: add it to "Layer order" in the same change.
+- A new derived value: add its expression to "Derived relationships".
+
+## Avoid / Prefer
+
+Avoid: `style={{ width: 1136 }}`
+Prefer: `width: min(1136px, 100% - 2 * var(--pad))` (the nav dock's `min(1136, 100% - 2*pad)`)
+Why: a fixed width breaks the moment the window narrows.
+
+Avoid: `className="mt-[13px]"`
+Prefer: `className="mt-3"`
+Why: arbitrary pixel gaps drift from the base step and hide from the next audit.
+
+Avoid: a media query per width that re-lays out a composition.
+Prefer: one reference size scaled by `--fit`.
+Why: the composition stays proportional through every width of a live drag.
+
+Avoid: `z-index: 9999;`
+Prefer: the next slot in "Layer order".
+Why: one ordered list keeps overlays from fighting.
+
+Avoid: measuring in JS to position something CSS can derive.
+Prefer: a `calc()` chain from the source token.
+Why: only two cases are measured (see "Derived in JS"); the rest stay CSS so they never lag a resize.
+
+## Review checklist
+
+- [ ] Spacing is a Tailwind step or a value already recorded in these tables.
+- [ ] The layout is right at 390, 700, 1000 and 1440 and while dragging between them.
+- [ ] A composition scales by `--fit`; a reading page clamps.
+- [ ] No fixed pixel width on anything that can narrow.
+- [ ] Any new overlay has a slot in "Layer order".
+- [ ] Touch targets are at least 44px on coarse pointers (the +6px pad counts).
+- [ ] Any new derived value is listed under "Derived relationships".

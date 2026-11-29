@@ -752,10 +752,11 @@ export function useDrawerMorph(
    * this.
    */
   const stepBack = useCallback(() => {
-    if (!window.location.pathname.startsWith("/work/")) return;
+    const section = /^\/(work|play)\/./.exec(window.location.pathname)?.[1];
+    if (!section) return;
 
     if (window.history.state?.workPrev === "index") router.back();
-    else router.push("/work");
+    else router.push(`/${section}`);
   }, [router]);
 
   /**

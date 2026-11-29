@@ -1,5 +1,38 @@
 # Motion tokens — as built (2026-11-18)
 
+## Intent
+
+Motion is feedback, not decoration. Every animation has a job, and the job decides its curve, its
+duration and whether it may exist at all. If we cannot name the job, we do not animate.
+
+## Mental model
+
+Four jobs. Pick one before you pick a curve.
+
+| Job | What it tells the visitor | Curves | Durations | Example |
+| --- | --- | --- | --- | --- |
+| Feedback | "I heard you." A response to a pointer or key | `--ease-decelerate`, `--ease-emphasized-decelerate`, `--ease-spring` for a settle | `--duration-short-*`, up to `--duration-medium-5` | nav hover, segment press, icon settle |
+| Continuity | "This is the same thing, now somewhere else." State change, enter or exit | `--ease-emphasized-decelerate` in, `--ease-accelerate` or `--ease-default` out, `--ease-calm` for the long ones | `--duration-medium-*` to `--duration-long-*`; entrances stay within `--duration-medium-8` (700ms) | drawer open and close, work-list entrance |
+| Attention | "Look here." One moment that guides the eye, then rests | `--ease-emphasized-standard`, `--ease-spring-follow` | `--duration-short-*` to `--duration-long-*` | frame-line spotlight, ring glow follow |
+| Ambient | "The world is alive." Background light that moves on its own | `--ease-standard` | `--duration-ambient-1` (16s) and up | horizon breathe (16s) and drift (110s) |
+
+Ambient has four rules. It runs for at least `--duration-ambient-1` per cycle. It never blocks input
+or moves anything a visitor must read or click. It is paused or static under
+`prefers-reduced-motion`. A view has at most one ambient layer.
+
+## How the scale works
+
+`--ease-*` names a curve by role, M3 style: standard, decelerate, accelerate, emphasized and a few
+named springs. `--duration-*` names a step: `short`, `medium`, `long`, `extra-long` and `ambient`.
+The numbers inside a family are not evenly spaced. Each token is one value the app already ran
+(`--duration-short-6` is 180ms and `--duration-short-9` is 200ms; they stayed separate). New work
+uses an existing token. The scale grows only when a surface needs a value no token holds, and then
+it is added in `src/app/globals.css` first, then recorded here. Component CSS may alias a token under
+its own name, but only as an alias.
+
+The curve and duration tables below are the registry. [motion.md](./motion.md) holds the
+choreography for each shipped component: which property moves, on which trigger, at which beat.
+
 This file is the value registry: every curve and duration token exactly as defined, plus the aliases
 and literals that recur. The choreography (which property, on which trigger, at which beat) lives in
 [motion.md](./motion.md); it is not duplicated here.
@@ -26,6 +59,8 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | `:610` | work-list row geometry (`work-list.css:210-212`, `:220`) |
 | `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | `:611` | work-list filter exit (`work-list.css:439`) |
 | `--ease-canvas-chrome` | `cubic-bezier(0.45, 0, 0.55, 1)` | `:612` | canvas bottom-bar chrome rise (`src/components/work/canvas-reader.css:84`). Not `ease-in-out`: `ease-in-out` is `0.42, 0, 0.58, 1`, so this stayed a token of its own rather than being snapped |
+| `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view panel rise (`src/components/home/art-card/art-card.css`, Stripe dialog) |
+| `--ease-reveal` | `cubic-bezier(0.2, 0, 0, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view content reveal (`art-card.css`, `art-dialog-reveal`) |
 | `--ease-calm` | `cubic-bezier(0.4, 0, 0.2, 1)` | `:647` | shipped home entrance (`home-entrance.css:164`, `:364`), listening swell (`cosmic-sky.css:16`, `horizon-motion.css:203`), edge blur ramp (`viewport-edge-blur.css:45-46`), work-list entrance (`work-list.css:271`, `:284`, `:446`) |
 
 ## Duration tokens
@@ -231,3 +266,65 @@ step to the global scale:
 | `--phase-row-exit-ms` as a number | `theme-toggle.css:25-32`, `:69-71` | registered as a unitless number so JS and CSS share it |
 
 The TS-owned constants in "Literal curves in TS" above also stay literal; they run before CSS loads.
+
+## Decisions worth knowing
+
+- We chose four jobs, and ambient is the fourth, not a variant of continuity. Ambient is the only job
+  that runs with no trigger, so it needs its own limits ([ADR 0003](./decisions/0003-motion-four-jobs-incl-ambient.md)).
+- We chose one whole-page crossfade for a phase change, not per-element colour transitions. Every
+  node changes on the same frame because it is one image pair.
+- We chose a 700ms entrance budget (`--duration-medium-8`) and recorded the three surfaces that exceed
+  it on `--ease-calm`, which leaves at zero velocity so nothing launches. The home entrance settles
+  at 1710ms, chosen by Dat on 2026-11-14 after twelve variants.
+- We chose to keep close faster than open. The drawer closes in 300ms on `ease`; opening takes
+  longer and cascades.
+- We chose to keep the state change under reduced motion and drop the movement: one opacity fade,
+  no icon motion, no press scale.
+- We chose a token per distinct value, not a rounded scale. Two curves that differ by a few percent
+  stay two tokens (`--ease-canvas-chrome` is not `ease-in-out`), so a visual no-op refactor stays a no-op.
+- We chose that hover never restarts an entrance. It replays the icon settle once and ends at rest.
+
+## Usage
+
+- Name the job first. Then take the curve and duration from the table in "Mental model".
+- Animate `transform` and `opacity`. Do not animate layout.
+- Enter on `--ease-emphasized-decelerate`, exit on `--ease-accelerate` or `--ease-default`, and make
+  the exit shorter than the entrance.
+- Stagger entrances with `--duration-stagger-1` (40ms) per item; exits leave together.
+- Wrap movement in `prefers-reduced-motion: no-preference`, or provide a `reduce` block that keeps the
+  state change and drops the movement.
+- Ambient: one layer per view, period at or above `--duration-ambient-1`, paused under reduced motion.
+- Record a shipped, approved animation in [motion.md](./motion.md) only (no Figma).
+
+## Avoid / Prefer
+
+Avoid: `transition: all 0.3s;`
+Prefer: `transition: opacity var(--duration-medium-5) var(--ease-decelerate);`
+Why: `all` animates properties we did not mean to, and a bare duration has no job.
+
+Avoid: `transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);`
+Prefer: `transition: transform var(--duration-short-9) var(--ease-emphasized-decelerate);`
+Why: the literal copies a token's value, and the copy will not follow a retune.
+
+Avoid: `animation: drift 6s ease-in-out infinite;` on a second background layer
+Prefer: reuse the horizon layer; one ambient layer per view, `var(--duration-ambient-1)` or longer.
+Why: faster or stacked ambient motion competes with the content the visitor came to read.
+
+Avoid: `.card:hover { animation: pulse 1s infinite; }`
+Prefer: `.card:hover { transform: scale(1.02); transition: transform var(--duration-short-3) var(--ease-decelerate); }`
+Why: feedback answers one hover once and ends at rest.
+
+Avoid: an entrance with no `prefers-reduced-motion` handling.
+Prefer: `@media (prefers-reduced-motion: reduce) { .panel { transform: none; transition: opacity var(--duration-short-2) var(--ease-decelerate); } }`
+Why: the state change must survive; the movement must not.
+
+## Review checklist
+
+- [ ] The animation has a named job from the four.
+- [ ] Curve and duration are `--ease-*` and `--duration-*` tokens, not copied literals.
+- [ ] Only `transform` and `opacity` animate (plus documented exceptions).
+- [ ] Entrances are within `--duration-medium-8`, or listed under "Calm exception".
+- [ ] Exits are shorter than entrances.
+- [ ] Under `prefers-reduced-motion`, the state change remains and the movement is gone.
+- [ ] Ambient motion is slow, never blocks input, is paused when reduced, and is the only ambient layer in the view.
+- [ ] The approved result is recorded in `motion.md`.

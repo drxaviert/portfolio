@@ -52,3 +52,12 @@ server above, so a write is visible in every worktree on this machine
 immediately. For another machine or clone, sync Dolt history with
 `bd dolt push` / `bd dolt pull` (`refs/dolt/data` on origin). JSONL is an
 export for viewers, never the sync mechanism.
+
+## Reviewer briefs use the craft rubric
+
+A reviewer worker scores the full branch diff once, after Dat approves and before the PR, against
+`docs/design-system/craft-rubric.md` (7 criteria, scored 1 to 3, pass means no 1, evidence cites a
+class, token or value). The brief names that file, asks for the score sheet to be pasted into the
+issue, and lists the per-PR URL, widths, interactions and expected results. Record a design decision
+with `bd label add <id> decision` and a rejected option with `rejected`; the ADRs are in
+`docs/design-system/decisions/`.

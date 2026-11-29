@@ -1,0 +1,285 @@
+/*
+ * /design-system. Layout is a fluid grid: the TOC rail's width is a clamp(), and
+ * the tables restack on the main column's own width, so a window drag never
+ * lands on a broken width. Colours, radii and motion read the tokens only.
+ */
+
+.ds-layout {
+  display: grid;
+  gap: clamp(1rem, 3vw, 3rem);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.ds-main {
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.ds-toc {
+  position: sticky;
+  z-index: 2;
+  top: calc(var(--wd-nav-inset) + var(--wd-nav-height) + 0.5rem);
+  min-width: 0;
+}
+
+.ds-toc-list {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  box-shadow: var(--shadow-card);
+}
+
+.ds-toc-list::-webkit-scrollbar {
+  display: none;
+}
+
+.ds-toc-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-md);
+  color: var(--on-surface-variant);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color var(--duration-short-3) var(--ease-decelerate),
+    color var(--duration-short-3) var(--ease-decelerate);
+}
+
+.ds-toc-link[aria-current="location"] {
+  background: var(--surface-container-highest);
+  color: var(--on-surface);
+}
+
+@media (hover: hover) {
+  .ds-toc-link:hover {
+    color: var(--on-surface);
+  }
+}
+
+/* Wide: a right rail whose width clamps with the window. */
+@media (min-width: 56rem) {
+  .ds-layout {
+    grid-template-columns: minmax(0, 1fr) clamp(8rem, 15vw, 12rem);
+  }
+
+  .ds-toc {
+    grid-column: 2;
+    grid-row: 1;
+    top: calc(var(--wd-nav-inset) + var(--wd-nav-height) + 1rem);
+  }
+
+  .ds-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .ds-toc-list {
+    flex-direction: column;
+    overflow: visible;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .ds-toc-link {
+    min-height: 2.25rem;
+  }
+}
+
+.ds-focus:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* 44px hit area on touch without growing the visible control. */
+@media (pointer: coarse) {
+  .ds-hit::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+  }
+}
+
+.ds-code {
+  padding: 0.0625rem 0.3125rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.875em;
+  overflow-wrap: anywhere;
+}
+
+.ds-pre {
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  background: var(--surface-container-low);
+  box-shadow: var(--shadow-card);
+  color: var(--on-surface);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-xs);
+  line-height: 1.6;
+}
+
+/* Tables: columns when the main column is wide, labelled cards when not. */
+.ds-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.ds-table th {
+  padding: 0.5rem 0.75rem 0.5rem 0;
+  text-align: left;
+  font-size: var(--text-xs-plus);
+  font-weight: 500;
+  color: var(--on-surface-variant);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.ds-table td {
+  padding: 0.75rem 0.75rem 0.75rem 0;
+  vertical-align: top;
+  color: var(--on-surface);
+  border-bottom: 1px solid var(--outline-variant);
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 34rem) {
+  .ds-table thead {
+    display: none;
+  }
+
+  .ds-table tr {
+    display: block;
+    padding-block: 0.75rem;
+    border-bottom: 1px solid var(--outline-variant);
+  }
+
+  .ds-table td {
+    display: block;
+    padding: 0.125rem 0;
+    border: 0;
+  }
+
+  .ds-table td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--on-surface-variant);
+  }
+}
+
+.ds-swatches {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+}
+
+/* Motion demos. Frozen under reduced motion; state changes still land. */
+.ds-demo-press {
+  transition: transform var(--duration-short-3) var(--ease-decelerate);
+}
+
+.ds-demo-press:active {
+  transform: scale(0.97);
+}
+
+.ds-demo-track {
+  container-type: inline-size;
+}
+
+.ds-demo-chip {
+  width: 3rem;
+  transition: transform var(--duration-medium-5) var(--ease-emphasized-decelerate);
+}
+
+.ds-demo-track[data-on="true"] .ds-demo-chip {
+  transform: translateX(calc(100cqw - 3rem));
+}
+
+.ds-demo-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--primary);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: ds-attend var(--duration-long-1) var(--ease-emphasized-standard) both;
+}
+
+@keyframes ds-attend {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+
+.ds-demo-ambient {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.ds-demo-ambient::before {
+  content: "";
+  position: absolute;
+  inset: -40% auto auto -10%;
+  width: 70%;
+  aspect-ratio: 1;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklab, var(--primary) 40%, transparent),
+    transparent
+  );
+  pointer-events: none;
+  animation: ds-drift var(--duration-ambient-1) var(--ease-standard) infinite alternate;
+}
+
+@keyframes ds-drift {
+  to {
+    transform: translate(45%, 55%) scale(1.15);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-demo-press,
+  .ds-demo-chip,
+  .ds-toc-link {
+    transition: none;
+  }
+
+  .ds-demo-press:active {
+    transform: none;
+  }
+
+  .ds-demo-ring,
+  .ds-demo-ambient::before {
+    animation: none;
+  }
+
+  .ds-demo-ring {
+    display: none;
+  }
+}

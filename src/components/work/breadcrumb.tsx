@@ -118,7 +118,7 @@ export function Breadcrumb({
           <li className="breadcrumb-item">
             {reader ? (
               <Link
-                href="/work"
+                href={`/${section.toLowerCase()}`}
                 ref={(node) => {
                   itemRefs.current[1] = node;
                 }}
