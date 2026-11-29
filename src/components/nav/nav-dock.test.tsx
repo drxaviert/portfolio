@@ -369,6 +369,22 @@ describe("NavDock", () => {
     expect(css).toMatch(/calc\(50% - 568px\)/);
   });
 
+  it("pins the home dock above the safe area below md, with no px offset", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "components", "nav", "nav-dock.css"),
+      "utf8",
+    );
+    const pinned = css.match(
+      /@media \(max-width: 767\.98px\) \{\s*\.wd-nav-dock\[data-nav-state="home"\] \{[^}]*\}/,
+    )?.[0];
+
+    expect(pinned).toMatch(/position: fixed;/);
+    expect(pinned).toMatch(/bottom: calc\([^;]*env\(safe-area-inset-bottom\)\);/);
+    // The only offset left is the md+ one, derived from the card tokens.
+    expect(css.match(/--wd-nav-offset:/g)).toHaveLength(1);
+    expect(css).toMatch(/--wd-nav-offset: calc\(var\(--card-h-xl\)/);
+  });
+
   it("hangs the phase row on one shared gap in both docks", () => {
     const read = (...parts: string[]) =>
       readFileSync(join(process.cwd(), ...parts), "utf8");
