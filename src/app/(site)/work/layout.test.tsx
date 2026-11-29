@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import SiteLayout from "../layout";
+import Home from "../page";
 import WorkLayout from "./layout";
 
 vi.mock("next/navigation", () => ({
@@ -54,6 +55,37 @@ describe("work layout", () => {
     // homepage underneath but not its edge blur.
     expect(screen.getByText("study")).toBeInTheDocument();
     expect(container.querySelector(".wd-edge-blur")).toBeNull();
+  });
+});
+
+describe("shared HomeScreen", () => {
+  it("keeps one HomeScreen instance across / and /work", async () => {
+    const home = await SiteLayout({ children: <Home /> });
+    const { container, rerender } = render(<ThemeProvider>{home}</ThemeProvider>);
+    const main = container.querySelector("main[data-entrance-shipped]");
+
+    expect(main).not.toBeNull();
+    expect(container.querySelector(".wd-edge-blur")).not.toBeNull();
+
+    const work = await SiteLayout({
+      children: (
+        <WorkLayout>
+          <p>study</p>
+        </WorkLayout>
+      ),
+    });
+    rerender(<ThemeProvider>{work}</ThemeProvider>);
+
+    // Same node, not a second copy: the card, carousel and player keep their
+    // state through the drawer instead of remounting.
+    expect(screen.getByText("study")).toBeInTheDocument();
+    expect(container.querySelectorAll("main[data-entrance-shipped]")).toHaveLength(1);
+    expect(container.querySelector("main[data-entrance-shipped]")).toBe(main);
+    expect(container.querySelector(".wd-edge-blur")).toBeNull();
+
+    rerender(<ThemeProvider>{home}</ThemeProvider>);
+
+    expect(container.querySelector("main[data-entrance-shipped]")).toBe(main);
   });
 });
 
