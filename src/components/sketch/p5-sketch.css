@@ -1,0 +1,76 @@
+.p5-sketch {
+  margin: 0;
+}
+
+/* Side by side when the column has room for two 20rem panes, stacked when not. */
+.p5-sketch__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 12px;
+}
+
+.p5-sketch__canvas,
+.p5-sketch__code {
+  min-width: 0;
+  border-radius: 12px;
+  background: var(--surface-container);
+}
+
+.p5-sketch__canvas {
+  position: relative;
+  min-height: 18rem;
+  overflow: hidden;
+}
+
+.p5-sketch__canvas canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.p5-sketch__code {
+  position: relative;
+  color: var(--on-surface);
+}
+
+.p5-sketch__code pre {
+  margin: 0;
+  padding: 16px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--text-xs-plus);
+  line-height: 1.6;
+  tab-size: 2;
+}
+
+.p5-sketch__copy {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 10px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 8px;
+  background: var(--surface-container-high);
+  color: var(--on-surface-variant);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition: color 120ms ease-out, background-color 120ms ease-out;
+}
+
+.p5-sketch__copy:hover {
+  color: var(--on-surface);
+}
+
+.p5-sketch__copy:active {
+  background: var(--surface-container-highest);
+}
+
+.p5-sketch__copy:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.p5-sketch__caption {
+  margin-top: 10px;
+  color: var(--on-surface-variant);
+  font-size: var(--text-sm);
+}
