@@ -311,9 +311,11 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
 
   const toggleShred = useCallback(
     (event: MouseEvent<HTMLButtonElement>) => {
-      event.stopPropagation();
-
+      // Until the image has loaded there is nothing to shred: let the click
+      // bubble so the card opens the full view, as it does anywhere else.
       if (!canShred) return;
+
+      event.stopPropagation();
 
       setPhase((current) => {
         if (current === "idle") return reduce ? "shredded" : "shredding";
@@ -482,7 +484,7 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
         aria-label={shredded ? "Finish the shred" : "Shred the painting"}
         aria-pressed={shredded}
         aria-describedby={imageUnavailable ? noteId : undefined}
-        disabled={!canShred}
+        aria-disabled={canShred ? undefined : true}
         onClick={toggleShred}
       >
         <PaintingFrame

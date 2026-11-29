@@ -480,12 +480,35 @@ describe("ArtCard", () => {
 
     const painting = screen.getByRole("button", { name: "Shred the painting" });
 
-    expect(painting).toBeDisabled();
+    expect(painting).toHaveAttribute("aria-disabled", "true");
 
     fireEvent.click(painting);
 
     expect(container.querySelectorAll(".shred-strip")).toHaveLength(0);
     expect(painting).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("lets the card open the full view on a painting click before the image loads", async () => {
+    const user = userEvent.setup();
+    const restoreDialog = disableNativeDialog();
+
+    try {
+      const { container } = renderCard();
+      const painting = screen.getByRole("button", {
+        name: "Shred the painting",
+      });
+
+      expect(painting).not.toBeDisabled();
+      expect(painting).toHaveAttribute("aria-disabled", "true");
+
+      await user.click(painting);
+
+      expect(screen.getByRole("dialog")).toHaveAttribute("open");
+      expect(container.querySelectorAll(".shred-strip")).toHaveLength(0);
+      expect(painting).toHaveAttribute("data-shred-phase", "idle");
+    } finally {
+      restoreDialog();
+    }
   });
 
   it("skips the web animation under reduced motion", async () => {
