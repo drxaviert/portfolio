@@ -174,7 +174,8 @@
 
 /* The whole frame judders while the canvas is pulled through the rod. */
 .art-card-painting-button[data-shred-phase="shredding"] .painting-frame {
-  animation: art-card-shake var(--duration-long-2) var(--ease-linear) var(--duration-short-2) 4;
+  animation: art-card-shake var(--duration-long-2) var(--ease-linear)
+    var(--duration-short-2) 4;
 }
 
 /*
@@ -432,9 +433,42 @@
   box-shadow: var(--art-dialog-shadow);
 }
 
-.art-dialog[open] {
-  animation: art-dialog-in var(--duration-medium-1)
-    var(--ease-emphasized-decelerate) both;
+/*
+ * Enter/exit copied from Stripe's bento dialog (hds-dialog, stripe.com/en-ca).
+ * ArtDialog drives data-status: initial -> open on the frame after showModal,
+ * open -> close on any close request, and closes the native dialog only once
+ * the close transition ends. Transitions, not keyframes, so a state change
+ * mid-flight retargets from wherever the panel is.
+ *
+ *   panel   enter translateY(200px) -> 0, 800ms ease-out-quint
+ *           exit  0 -> translateY(100px), 300ms ease
+ *   overlay enter opacity 0 -> 1, 250ms ease; exit 1 -> 0, 300ms ease
+ *
+ * Stripe fades the panel through its overlay parent; a native <dialog> and its
+ * ::backdrop are siblings, so both carry the same opacity timing.
+ */
+.art-dialog,
+.art-dialog::backdrop {
+  transition-property: opacity, transform;
+}
+
+.art-dialog[data-status="initial"] {
+  opacity: 0;
+  transform: translateY(200px);
+}
+
+.art-dialog[data-status="open"] {
+  opacity: 1;
+  transform: translateY(0);
+  transition-duration: var(--duration-medium-2), var(--duration-long-3);
+  transition-timing-function: var(--ease-default), var(--ease-out-quint);
+}
+
+.art-dialog[data-status="close"] {
+  opacity: 0;
+  transform: translateY(100px);
+  transition-duration: var(--duration-medium-5);
+  transition-timing-function: var(--ease-default);
 }
 
 .art-dialog::backdrop {
@@ -442,21 +476,42 @@
   backdrop-filter: blur(3px);
 }
 
-.art-dialog[open]::backdrop {
-  animation: art-dialog-backdrop-in var(--duration-medium-1) var(--ease-linear)
-    both;
+.art-dialog[data-status="initial"]::backdrop {
+  opacity: 0;
 }
 
-@keyframes art-dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+.art-dialog[data-status="open"]::backdrop {
+  opacity: 1;
+  transition-duration: var(--duration-medium-2);
+  transition-timing-function: var(--ease-default);
+}
+
+.art-dialog[data-status="close"]::backdrop {
+  opacity: 0;
+  transition-duration: var(--duration-medium-5);
+  transition-timing-function: var(--ease-default);
+}
+
+/*
+ * Stripe's .bento-dialog-reveal: inner content rises 30px and fades in over
+ * 750ms on cubic-bezier(0.2, 0, 0, 1), each group 100ms after the last. Enter
+ * only; the exit moves the panel as one piece.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .art-dialog-reveal {
+    animation: art-dialog-reveal var(--duration-medium-9) var(--ease-reveal)
+      var(--art-dialog-reveal-delay, 0ms) both;
+  }
+
+  .art-dialog-reveal--delay {
+    --art-dialog-reveal-delay: 100ms;
   }
 }
 
-@keyframes art-dialog-backdrop-in {
+@keyframes art-dialog-reveal {
   from {
     opacity: 0;
+    transform: translate3d(0, 30px, 0);
   }
 }
 
@@ -686,12 +741,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .art-dialog[open] {
-    animation: art-dialog-fade var(--duration-short-3) var(--ease-linear) both;
+  /* No travel: the panel and scrim only crossfade. */
+  .art-dialog[data-status] {
+    transform: none;
+    transition-duration: var(--duration-short-3);
+    transition-timing-function: var(--ease-linear);
   }
 
-  .art-dialog[open]::backdrop {
-    animation: none;
+  .art-dialog[data-status]::backdrop {
+    transition-duration: var(--duration-short-3);
+    transition-timing-function: var(--ease-linear);
   }
 
   .art-dialog-close,
@@ -737,11 +796,13 @@
   }
 
   .painting-frame-shred {
-    animation: art-card-shred-fade-in var(--duration-short-3) var(--ease-linear) both;
+    animation: art-card-shred-fade-in var(--duration-short-3) var(--ease-linear)
+      both;
   }
 
   .art-card-painting-button[data-shred-phase="exiting"] .painting-frame-shred {
-    animation: art-card-shred-fade-out var(--duration-short-3) var(--ease-linear) both;
+    animation: art-card-shred-fade-out var(--duration-short-3)
+      var(--ease-linear) both;
   }
 }
 
@@ -757,12 +818,6 @@
   }
 
   to {
-    opacity: 0;
-  }
-}
-
-@keyframes art-dialog-fade {
-  from {
     opacity: 0;
   }
 }

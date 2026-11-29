@@ -610,6 +610,8 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   --ease-expo-out: cubic-bezier(0.19, 1, 0.22, 1);
   --ease-exit-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-canvas-chrome: cubic-bezier(0.45, 0, 0.55, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-reveal: cubic-bezier(0.2, 0, 0, 1);
 
   --duration-short-1: 100ms;
   --duration-short-2: 120ms;
@@ -628,6 +630,7 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   --duration-medium-6: 330ms;
   --duration-medium-7: 360ms;
   --duration-medium-8: 700ms;
+  --duration-medium-9: 750ms;
   --duration-long-1: 400ms;
   --duration-long-2: 600ms;
   --duration-long-3: 800ms;

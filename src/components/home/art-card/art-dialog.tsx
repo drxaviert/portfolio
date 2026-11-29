@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { DailyArt } from "@/lib/daily-art";
 import { ArtImage, artImageSrc } from "./art-image";
 import { PaintingFrame } from "./painting-frame";
@@ -24,14 +24,75 @@ type ArtDialogProps = {
 const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const EXIT_BACKSTOP_MS = 1500;
+
 export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const closingRef = useRef(false);
+  const exitRef = useRef<(() => void) | null>(null);
   const titleId = useId();
   const imageSrc = art.imageId ? artImageSrc(art.imageId, "full") : null;
   const [failureSrc, setFailureSrc] = useState<string | null>(null);
   const imageUnavailable = imageSrc !== null && failureSrc === imageSrc;
+
+  /**
+   * Every close path (button, Esc, backdrop) lands here: switch to the exit
+   * state, and close for real once its transition ends. With no transition
+   * (reduced CSS, tests) it closes at once. A second request while the exit
+   * runs is ignored; the dialog is still modal, so nothing behind it can
+   * reopen it mid-exit.
+   */
+  const requestClose = useCallback(() => {
+    const dialog = dialogRef.current;
+
+    if (!dialog) {
+      onClose();
+      return;
+    }
+
+    if (exitRef.current) return;
+
+    const finish = () => {
+      if (typeof dialog.close === "function" && dialog.open) {
+        dialog.close();
+      } else {
+        dialog.removeAttribute("open");
+        onClose();
+      }
+    };
+
+    dialog.dataset.status = "close";
+
+    // getAnimations() flushes style, so the exit transitions exist by now.
+    // Waiting on them (not a timer sized to the CSS duration) holds the
+    // dialog open even when a busy main thread delays the transition start.
+    const exit = dialog.getAnimations?.() ?? [];
+
+    if (exit.length === 0) {
+      finish();
+      return;
+    }
+
+    let live = true;
+    const done = () => {
+      live = false;
+      window.clearTimeout(timer);
+      exitRef.current = null;
+    };
+    const settle = () => {
+      if (!live) return;
+      done();
+      finish();
+    };
+    // Backstop for a timeline that never advances (e.g. a hidden tab).
+    const timer = window.setTimeout(settle, EXIT_BACKSTOP_MS);
+
+    void Promise.allSettled(exit.map((animation) => animation.finished)).then(
+      settle,
+    );
+    exitRef.current = done;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -47,6 +108,7 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
     const bodyOverflow = document.body.style.overflow;
 
     document.body.style.overflow = "hidden";
+    dialog.dataset.status = "initial";
 
     if (typeof dialog.showModal === "function") {
       if (!dialog.open) dialog.showModal();
@@ -56,19 +118,19 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
 
     closeRef.current?.focus({ preventScroll: true });
 
-    const close = () => {
-      if (typeof dialog.close === "function" && dialog.open) {
-        dialog.close();
-      } else {
-        dialog.removeAttribute("open");
-        onClose();
-      }
-    };
+    // Commit the initial state (panel and ::backdrop) before switching to
+    // open, so the browser has a start value to transition from.
+    void dialog.getBoundingClientRect();
+    void getComputedStyle(dialog, "::backdrop").opacity;
+
+    const frame = window.requestAnimationFrame(() => {
+      if (dialog.dataset.status === "initial") dialog.dataset.status = "open";
+    });
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        close();
+        requestClose();
         return;
       }
 
@@ -103,6 +165,8 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
     document.addEventListener("keydown", onKeyDown);
 
     return () => {
+      window.cancelAnimationFrame(frame);
+      exitRef.current?.();
       document.removeEventListener("keydown", onKeyDown);
       document.body.style.overflow = bodyOverflow;
 
@@ -122,7 +186,7 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
         returnFocus.focus({ preventScroll: true });
       }
     };
-  }, [open, onClose]);
+  }, [open, requestClose]);
 
   if (!open) return null;
 
@@ -143,17 +207,17 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
       aria-labelledby={titleId}
       aria-modal="true"
       onClose={handleNativeClose}
+      onCancel={(event) => {
+        // Esc's native cancel would close without the exit; run it instead.
+        event.preventDefault();
+        requestClose();
+      }}
       onClick={(event) => {
         event.stopPropagation();
 
         if (event.target !== event.currentTarget) return;
 
-        const dialog = dialogRef.current;
-
-        if (!dialog) return;
-
-        if (typeof dialog.close === "function") dialog.close();
-        else onClose();
+        requestClose();
       }}
     >
       <div className="art-dialog-panel">
@@ -162,7 +226,7 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
           type="button"
           className="art-dialog-close"
           aria-label="Close full view"
-          onClick={onClose}
+          onClick={requestClose}
         >
           <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
             <path
@@ -175,7 +239,7 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
           </svg>
         </button>
 
-        <div className="art-dialog-stage">
+        <div className="art-dialog-stage art-dialog-reveal">
           <PaintingFrame art={art}>
             <ArtImage
               art={art}
@@ -190,7 +254,7 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
           </PaintingFrame>
         </div>
 
-        <div className="art-dialog-copy">
+        <div className="art-dialog-copy art-dialog-reveal art-dialog-reveal--delay">
           <p className="art-dialog-kicker">Today’s painting</p>
           <h2 id={titleId} className="art-dialog-title" dir="auto">
             {art.title}
