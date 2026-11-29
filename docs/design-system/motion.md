@@ -34,6 +34,8 @@ Every curve and duration here is either a shipped token in `src/app/globals.css`
 | `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | work-list row geometry |
 | `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | work-list filter exit |
 | `--ease-canvas-chrome` | `cubic-bezier(0.45, 0, 0.55, 1)` | canvas bottom-bar chrome rise (not `ease-in-out`, which is `0.42, 0, 0.58, 1`) |
+| `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | painting full-view panel rise (Stripe dialog) |
+| `--ease-reveal` | `cubic-bezier(0.2, 0, 0, 1)` | painting full-view content reveal (Stripe dialog) |
 
 | Duration token | Value | Duration token | Value |
 | --- | --- | --- | --- |
@@ -881,15 +883,19 @@ The top-right card is a standard ring host. No pointer spotlight and no tilt rem
 | Card hover / leave | ring frame `opacity` | 100ms (`--duration-short-1`) | 0 | `linear` (`--ease-linear`) | 0 → 1 on entry, 1 → 0 on leave |
 | Fine pointer over the card | ring glow `opacity` | 250ms (`--duration-medium-2`, `--ring-fade`) | 0 | `linear` (`--ease-linear`) | 0 → 1 while the pointer is in the host |
 | Fine pointer over the card | ring glow `transform` | 1000ms (`--duration-long-4`, `--ring-follow`) | 0 | `cubic-bezier(0.16, 1, 0.3, 1)` (`--ease-spring-follow`) | follows the pointer's `--ring-mx` / `--ring-my` offset; the 614px glow is masked to the host |
-| Full view opens | dialog `opacity`, `transform` | 240ms (`--duration-medium-1`) | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` (`--ease-emphasized-decelerate`) | opacity 0 + `translateY(10px)` → opacity 1 + `translateY(0)`; `animation-fill-mode: both` |
-| Full view opens | dialog backdrop `opacity` | 240ms (`--duration-medium-1`) | 0 | `linear` (`--ease-linear`) | 0 → 1; the `rgb(0 0 0 / 0.55)` fill and `blur(3px)` are static |
-| Full view closes | dialog and backdrop | 0ms | — | — | native `dialog.close()` plus unmount; there is no exit animation; focus returns to the "View full screen" button |
+| Full view opens | dialog `transform` | 700ms (`--duration-medium-8`) | 0 | `cubic-bezier(0.22, 1, 0.36, 1)` (`--ease-out-quint`) | `translateY(200px)` → `translateY(0)` (`data-status` `initial` → `open`, one frame after `showModal()`) |
+| Full view opens | dialog `opacity` and backdrop `opacity` | 250ms (`--duration-medium-2`) | 0 | `ease` (`--ease-default`) | 0 → 1; dialog and `::backdrop` share the timing; the `rgb(0 0 0 / 0.55)` fill and `blur(3px)` are static |
+| Full view opens | `.art-dialog-stage` (painting) `opacity`, `transform` | 600ms (`--duration-long-2`) | 0 | `cubic-bezier(0.2, 0, 0, 1)` (`--ease-reveal`) | opacity 0 + `translate3d(0, 30px, 0)` → rest (`art-dialog-reveal`, `both`) |
+| Full view opens | `.art-dialog-copy` (text) `opacity`, `transform` | 600ms (`--duration-long-2`) | 100ms (`.art-dialog-reveal--delay`) | `cubic-bezier(0.2, 0, 0, 1)` (`--ease-reveal`) | same as the stage; ends at 700ms, so the whole open fits the 700ms budget |
+| Full view closes (Close, Esc, backdrop) | dialog `transform`, `opacity`; backdrop `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | `translateY(0)`, 1 → `translateY(100px)`, 0 (`data-status="close"`); content does not reverse; native `close()` and unmount only after `getAnimations().finished` (1.5s backstop); focus returns to the opener |
 | Close control hovered | `background-color` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | 88% `surface-container-low` → `surface-container-high` |
 | Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
 
 The card has no spotlight, tilt, frame-button press scale or label motion. Its only hover motion is the shared ring above; its only press motion is the dialog close control.
 
-**Reduced motion.** The LQIP `transition` is removed, so the placeholder disappears on the loaded frame. The ring keeps the state change without growth: surface and frame snap to rest, frame `opacity` fades in 100ms (`--duration-short-1`) `linear`, and the glow fades in 250ms (`--duration-medium-2`) `linear` with no transform. The dialog open becomes `art-dialog-fade`, 150ms (`--duration-short-3`) `linear` `both`, opacity only; the backdrop animation is `none`; the close control has `transform: none` and `transition: none`. The dialog close is still immediate. Focus return and the native modal semantics are unchanged.
+**Reduced motion.** The LQIP `transition` is removed, so the placeholder disappears on the loaded frame. The ring keeps the state change without growth: surface and frame snap to rest, frame `opacity` fades in 100ms (`--duration-short-1`) `linear`, and the glow fades in 250ms (`--duration-medium-2`) `linear` with no transform. The dialog open and close become an opacity crossfade of dialog and backdrop, 150ms (`--duration-short-3`) `linear`, with `transform: none` in every `data-status` and no content reveal (the reveal animation lives inside `prefers-reduced-motion: no-preference`); the close control has `transform: none` and `transition: none`. Focus return and the native modal semantics are unchanged.
+
+**Full view enter/exit source (2026-11-28, pf-enl.19).** Copied from Stripe's bento dialog (`hds-dialog` on stripe.com/en-ca): panel `translateY(200px)` → 0 on `cubic-bezier(.22,1,.36,1)`, overlay fade 250ms in / 300ms out, close `translateY(100px)` 300ms `ease`, content `bento-dialog-reveal` 30px rise with a 100ms stagger on `cubic-bezier(.2,0,0,1)`. Stripe runs the panel 800ms and the reveal 750ms; both are trimmed (700ms / 600ms) so the open ends by 700ms. Kept from ours: the dark scrim and 3px blur (Stripe uses a light tint, no blur). Not ported: Stripe's mobile bottom sheet with drag-to-dismiss. Transitions, not keyframes, drive the panel so a close mid-open retargets from where the panel is; a second close request during the exit is ignored.
 
 ### Painting click: shred (2026-11-27, pf-enl.14)
 
@@ -927,15 +933,15 @@ It writes only the `rotate` property (strip root and each lower segment); no Rea
 
 **Printer feed.** `printFeedKeyframes()` is 21 line feeds (`PRINT_STEP_MS` 150ms). Each step starts 1.5px behind the steady line (`PRINT_PULSE_PX`), lurches onto it over 30% of the step (45ms, `PRINT_PULSE_SHARE`), then follows the linear feed to the next step. The pulse is zero at every step boundary, so the feed never drifts. The fresh copy is the same cached 843w file, then swaps for the real image with no visible change. The exit takes 1000 + 3150 = 4150ms before `idle`.
 
-**Card click.** Clicking the card (anywhere outside the painting button, which calls `stopPropagation`) opens the same full-view dialog as above (240ms open, no close animation). The keyboard path is the "View full screen" button, visible on focus only, which also receives focus when the dialog closes. The painting has `cursor: pointer`.
+**Card click.** Clicking the card (anywhere outside the painting button, which calls `stopPropagation`) opens the same full-view dialog as above (700ms open, 300ms close). The keyboard path is the "View full screen" button, visible on focus only, which also receives focus when the dialog closes. The painting has `cursor: pointer`.
 
 **Reduced motion.** No catch shake, descent, curl, sway, fall or printer feed. The click is a 150ms (`REDUCED_CROSSFADE_MS`) `linear` opacity crossfade: the intact canvas fades out in place and jumps to the halfway position (1ms transform, delayed 150ms) once invisible while the jammed ribbons fade in (`art-card-shred-fade-in`, 150ms); the second click fades the ribbons out (150ms) and the canvas jumps back while invisible and fades in; there is no fresh-copy element. A shred already running when the preference flips lands on `shredded` immediately.
 
 **Persistent `will-change: transform`.** While the phase is anything but `idle` (`shredded` included), the canvas, every strip track and every segment (18 × 24 = 432 segments, about 216 in the lower half) keep `will-change: transform` (commit 2458b76). Dropping the promotion when the descent ends makes Chrome re-rasterise the painting and ribbons at pixel-snapped positions: a visible pop of sharpness and a sub-pixel shift exactly as the jam settles, although every transform value is identical. The cost is memory (about 76MB at 2x DPR); a follow-up issue tracks limiting it to the swaying lower-half joints. Under reduced motion `will-change` is `auto` for the animated phases. While a shred is out the card also lifts to `z-index: 2` (and its entrance cell) so the hanging ribbons paint above the rows below; the nav dock stays at 60.
 
-- `src/components/home/art-card/art-card.css` — LQIP opacity, dialog open/backdrop, close-control hover/press, reduced-motion block
-- `src/components/home/art-card/art-card.tsx` — the dialog mounts only while open; the dialog close is native and unmounts
-- `src/components/home/art-card/art-dialog.tsx` — focus moves to Close on open and returns to the frame button on close
+- `src/components/home/art-card/art-card.css` — LQIP opacity, dialog `data-status` transitions, content reveal, close-control hover/press, reduced-motion block
+- `src/components/home/art-card/art-card.tsx` — the dialog mounts only while open; it unmounts after the exit finishes
+- `src/components/home/art-card/art-dialog.tsx` — `data-status` driver and `requestClose` (all close paths); focus moves to Close on open and returns to the opener on close
 - `src/components/home/ring-hover.css` — shared ring surface/frame/glow, pointer follow and reduced-motion path
 
 ## Drag canvas - Motion & Stills (2026-11-23)
