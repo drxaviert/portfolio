@@ -16,6 +16,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { rectZoom } from "@/components/home/layout-zoom";
 import { Cover } from "@/components/work/cover";
 import type { ThumbVideo } from "@/lib/media";
 import type { WorkMeta } from "@/lib/work";
@@ -225,9 +226,13 @@ export function WorkList({
 
     const surface = scroll.getBoundingClientRect();
     const listRect = list.getBoundingClientRect();
-    const available = listRect.left - PANEL_GAP - (surface.left + PANEL_GUTTER);
+    // The constants are xl design px; the list is drawn at the drawer's --fit
+    // zoom, so the gate is the same at every desktop size.
+    const fit = rectZoom(list, listRect);
+    const available =
+      listRect.left - PANEL_GAP * fit - (surface.left + PANEL_GUTTER * fit);
 
-    setPanelFits(available >= PANEL_MIN_WIDTH && canHover());
+    setPanelFits(available >= PANEL_MIN_WIDTH * fit && canHover());
   }, []);
 
   // The list keeps its place while a study takes the panel.
@@ -270,19 +275,27 @@ export function WorkList({
     const scrollRect = scroll.getBoundingClientRect();
     const listRect = list.getBoundingClientRect();
     const firstRowRect = firstRow.getBoundingClientRect();
-    const left = scrollRect.left + PANEL_GUTTER;
-    const right = listRect.left - PANEL_GAP;
+    // Rects are screen px. The geometry constants are xl design px, scaled by
+    // the list's zoom (--fit); the writes go into the clip's own zoomed space.
+    const fit = rectZoom(list, listRect);
+    const clipZoom = rectZoom(clip, clipRect);
+    const left = scrollRect.left + PANEL_GUTTER * fit;
+    const right = listRect.left - PANEL_GAP * fit;
     const available = right - left;
 
-    if (available < PANEL_MIN_WIDTH) return;
+    if (available < PANEL_MIN_WIDTH * fit) return;
 
     const aspect = aspectRef.current;
     const top = Math.max(firstRowRect.top, visibleTop(scrollRect));
     const maxHeight = Math.max(
-      PANEL_MIN_WIDTH * aspect,
-      window.innerHeight - PANEL_BOTTOM_GAP - top,
+      PANEL_MIN_WIDTH * fit * aspect,
+      window.innerHeight - PANEL_BOTTOM_GAP * fit - top,
     );
-    const width = Math.min(PANEL_MAX_WIDTH, available, maxHeight / aspect);
+    const width = Math.min(
+      PANEL_MAX_WIDTH * fit,
+      available,
+      maxHeight / aspect,
+    );
     const height = width * aspect;
     const x = right - width - clipRect.left;
     const y = top - clipRect.top;
@@ -294,9 +307,9 @@ export function WorkList({
       panel.setAttribute("data-work-reshape", "");
     }
 
-    panel.style.width = `${width}px`;
-    panel.style.height = `${height}px`;
-    panel.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    panel.style.width = `${width / clipZoom}px`;
+    panel.style.height = `${height / clipZoom}px`;
+    panel.style.transform = `translate3d(${x / clipZoom}px, ${y / clipZoom}px, 0)`;
   }, []);
 
   /**
@@ -320,15 +333,18 @@ export function WorkList({
     if (!thumb) return;
 
     const clipRect = clip.getBoundingClientRect();
-    // The cursor thumbnail keeps its 480px width and takes the study's ratio.
-    // It snaps: it is already moving with the pointer.
-    const thumbHeight = THUMB_WIDTH * aspectRef.current;
-    thumb.style.height = `${thumbHeight}px`;
+    // The cursor thumbnail keeps its 480px design width (scaled with the
+    // clip's --fit zoom) and takes the study's ratio. It snaps: it is already
+    // moving with the pointer. Positions are screen px until the write.
+    const clipZoom = rectZoom(clip, clipRect);
+    const thumbWidth = THUMB_WIDTH * clipZoom;
+    const thumbHeight = thumbWidth * aspectRef.current;
+    thumb.style.height = `${THUMB_WIDTH * aspectRef.current}px`;
     let x: number;
     let y: number;
 
     if (hoveredRef.current !== null && point) {
-      x = point.x - clipRect.left - THUMB_WIDTH / 2;
+      x = point.x - clipRect.left - thumbWidth / 2;
       y = point.y - clipRect.top - thumbHeight / 2;
     } else if (focusedRef.current !== null) {
       const row = rowRefs.current[focusedRef.current];
@@ -343,18 +359,23 @@ export function WorkList({
       const minTop = visibleTop(scrollRect);
 
       x =
-        Math.max(listRect.left + 12, rowRect.right - THUMB_WIDTH - 16) -
-        clipRect.left;
+        Math.max(
+          listRect.left + 12 * clipZoom,
+          rowRect.right - thumbWidth - 16 * clipZoom,
+        ) - clipRect.left;
       y =
         Math.max(
           minTop,
-          Math.min(rowRect.top, scrollRect.bottom - thumbHeight - 12),
+          Math.min(
+            rowRect.top,
+            scrollRect.bottom - thumbHeight - 12 * clipZoom,
+          ),
         ) - clipRect.top;
     } else {
       return;
     }
 
-    thumb.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    thumb.style.transform = `translate3d(${x / clipZoom}px, ${y / clipZoom}px, 0)`;
   }, [placePanel]);
 
   // One write per frame, always from the latest pointer event.
