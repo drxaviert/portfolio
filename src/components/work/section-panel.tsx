@@ -1,6 +1,7 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { BlurStack } from "./blur-stack";
 import { Breadcrumb } from "./breadcrumb";
+import { SectionEntrance } from "./section-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 import "./work-list.css";
 import "./work-index.css";
@@ -27,7 +28,7 @@ export function SectionPanel({
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
 
       <div id={INDEX_SCROLL_ID} className="wd-index-scroll">
-        <div className="wd-index-column wd-work-column">
+        <SectionEntrance className="wd-index-column wd-work-column">
           <h1 id={INDEX_TITLE_ID} tabIndex={-1} className="wd-work-sr-only">
             {section}
           </h1>
@@ -36,7 +37,11 @@ export function SectionPanel({
             <Breadcrumb section={section} />
           </div>
 
-          <div className="mt-10 max-w-prose">
+          <div
+            className="wd-section-copy mt-10 max-w-prose"
+            data-work-enter=""
+            style={{ "--work-enter-i": 1 } as CSSProperties}
+          >
             <p className="text-balance text-title-fluid font-semibold">
               {title}
             </p>
@@ -44,7 +49,7 @@ export function SectionPanel({
               {children}
             </div>
           </div>
-        </div>
+        </SectionEntrance>
       </div>
     </>
   );

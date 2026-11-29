@@ -268,7 +268,7 @@
   /* Held only until the entrance is armed (the first frame of the open). */
   .wd-expand-layer[data-phase="opening"]
     .wd-work-column:not([data-work-anim="on"])
-    :is(.wd-work-row-item, .wd-breadcrumb, .wd-work-pill) {
+    :is(.wd-work-row-item, .wd-section-copy, .wd-breadcrumb, .wd-work-pill) {
     opacity: 0;
   }
 
@@ -278,7 +278,7 @@
      Breadcrumb and the Motion/3D pill go together on the lead; the rows follow
      80ms apart. */
   .wd-work-column[data-work-anim="on"]
-    :is(.wd-breadcrumb, .wd-work-pill, .wd-work-row-item[data-work-enter]) {
+    :is(.wd-breadcrumb, .wd-work-pill, .wd-work-row-item[data-work-enter], .wd-section-copy[data-work-enter]) {
     animation:
       wd-enter-fade var(--wd-enter-duration, 900ms)
         var(--wd-enter-ease, cubic-bezier(0.25, 0.8, 0.25, 1)) backwards,
@@ -292,7 +292,7 @@
     --work-enter-lead: 300ms;
   }
 
-  .wd-work-column[data-work-anim="on"] .wd-work-row-item[data-work-enter] {
+  .wd-work-column[data-work-anim="on"] :is(.wd-work-row-item, .wd-section-copy)[data-work-enter] {
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + (var(--work-enter-i, 0) + 1) * 80ms
     );
