@@ -848,7 +848,7 @@ The persistent player has two surfaces: the top-left card on `/`, and the satell
 | Slider thumb appears | `opacity`, `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` | `scale(0.8)` → `scale(1)`; position follows the value, no layout transition |
 | Satellite enter | `opacity` | 400ms (`--duration-long-1`) | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` (`--ease-emphasized-decelerate`) | 0 → 1 |
 | Satellite exit | `opacity` | 100ms (`--duration-short-1`) | 0 | `ease-in` (`--ease-accelerate`) | 1 → 0 |
-| Satellite dot → button (hover/focus/paused) | face `width`, `height`; glyph `opacity` | 400ms (`--duration-long-1`) | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` (`--ease-emphasized-decelerate`) | 13px dot ↔ 24px button; the 2px ring stays 2px and the 7px glyph crossfades with the 10px icon |
+| Satellite dot → button (hover/focus; paused rests as the dot) | face `width`, `height`; glyph `opacity` | 400ms (`--duration-long-1`) | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` (`--ease-emphasized-decelerate`) | 13px dot ↔ 24px button; the 2px ring stays 2px and the 7px glyph crossfades with the 10px icon |
 | Satellite playing | dot ring `scale`, `opacity` | 1600ms loop | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)`/0.35 → `scale(1.6)`/0, only while visible and playing |
 | Satellite icon swap | `opacity`, `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | active `scale(1)`/1 ↔ inactive `scale(0.8)`/0, stacked play/pause glyphs |
 | Satellite pressed | `transform` | 100ms (`--duration-short-1`) | 0 | — | `scale(1)` → `scale(0.96)` |

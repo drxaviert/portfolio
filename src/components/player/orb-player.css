@@ -201,19 +201,16 @@
   }
 }
 
-.orb-satellite:focus-visible .orb-sat-dot,
-.orb-satellite[data-paused="true"] .orb-sat-dot {
+.orb-satellite:focus-visible .orb-sat-dot {
   width: 24px;
   height: 24px;
 }
 
-.orb-satellite:focus-visible .orb-sat-glyph,
-.orb-satellite[data-paused="true"] .orb-sat-glyph {
+.orb-satellite:focus-visible .orb-sat-glyph {
   opacity: 0;
 }
 
-.orb-satellite:focus-visible .orb-sat-glyph-large,
-.orb-satellite[data-paused="true"] .orb-sat-glyph-large {
+.orb-satellite:focus-visible .orb-sat-glyph-large {
   opacity: 1;
 }
 
