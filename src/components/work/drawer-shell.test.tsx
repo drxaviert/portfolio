@@ -288,6 +288,16 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // jsdom drives requestAnimationFrame from one Node setInterval that it makes
+  // when the first callback is queued and clears only when none are pending. If
+  // that interval is made under fake timers and real timers come back before it
+  // clears, jsdom believes it is still running and never makes another, so every
+  // later rAF in the worker hangs (the "returns focus" test, then everything
+  // after it, timing out). Let the fake interval drain while it can still fire.
+  if (vi.isFakeTimers()) {
+    for (let i = 0; i < 5; i += 1) vi.runOnlyPendingTimers();
+  }
+
   vi.useRealTimers();
   MotionGlobalConfig.instantAnimations = false;
   HTMLElement.prototype.getBoundingClientRect = nativeRect;

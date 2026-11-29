@@ -304,6 +304,7 @@ describe("work list", () => {
 
     hoverRow(container, 1);
     await waitFor(() => expect(panel()?.style.width).toBe("600px"));
+    const panelHeight = panel()!.style.height;
 
     // A resize moves the list until the margin is too small: the panel yields
     // to the shipped thumb, which must not inherit the panel's inline size.
@@ -318,7 +319,12 @@ describe("work list", () => {
 
     expect(document.body.querySelector(".wd-work-panel")).toBeNull();
     expect(thumb.style.width).toBe("");
-    expect(thumb.style.height).toBe("");
+    // The thumb's own height lands on the next frame (480 x the 9/16 ratio), so
+    // right after it mounts it is either unset or that value, never the panel's.
+    // Asserting "" alone raced that frame whenever the machine was busy.
+    expect(panelHeight).not.toBe("");
+    expect(thumb.style.height).not.toBe(panelHeight);
+    expect(["", "270px"]).toContain(thumb.style.height);
   });
 
   it("swaps the panel media on the 1s expo-out fade", () => {
