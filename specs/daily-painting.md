@@ -13,6 +13,10 @@ Route: `/` (and the same HomeScreen under the `/work*` drawer).
 - Top-right "Today's painting" card: framed image, title, artist, synopsis,
   "View full screen" (dialog).
 - Clicking the painting shreds it (Banksy style); clicking again finishes the shred.
+- Clicking the card (or "View full screen") opens the full-view dialog: panel
+  rises and fades in (700ms total, content staggered); Close, Esc or a backdrop
+  click plays a 300ms drop-and-fade before it unmounts. Reduced motion: 150ms
+  crossfade. Specs in `docs/design-system/motion.md`, "Daily painting card".
 
 ## States
 - Phases: idle, shredding, shredded, exiting.
