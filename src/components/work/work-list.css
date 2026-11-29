@@ -265,25 +265,37 @@
  * the animation (the dim bug this replaced).
  */
 @media (prefers-reduced-motion: no-preference) {
-  .wd-expand-layer[data-phase="opening"] .wd-work-row-item {
+  /* Held only until the entrance is armed (the first frame of the open). */
+  .wd-expand-layer[data-phase="opening"]
+    .wd-work-column:not([data-work-anim="on"])
+    :is(.wd-work-row-item, .wd-breadcrumb, .wd-work-pill) {
     opacity: 0;
+  }
+
+  /* The case study's entrance (entrance.css): the rise and the defocus on the
+     carousel's 900ms step, 80ms apart in reading order. Armed as the open
+     starts, it waits a 300ms lead so the panel is visibly growing first. The
+     Breadcrumb and the Motion/3D pill go together on the lead; the rows follow
+     80ms apart. */
+  .wd-work-column[data-work-anim="on"]
+    :is(.wd-breadcrumb, .wd-work-pill, .wd-work-row-item[data-work-enter]) {
+    animation:
+      wd-enter-fade var(--wd-enter-duration, 900ms)
+        var(--wd-enter-ease, cubic-bezier(0.25, 0.8, 0.25, 1)) backwards,
+      wd-enter-defocus var(--wd-enter-duration, 900ms)
+        var(--wd-enter-blur-ease, cubic-bezier(0.25, 0.8, 0.25, 1)) backwards;
+    animation-delay: var(--work-enter-delay, 0ms), var(--work-enter-delay, 0ms);
+    --work-enter-delay: var(--work-enter-lead, 0ms);
+  }
+
+  .wd-work-column[data-work-lead] {
+    --work-enter-lead: 300ms;
   }
 
   .wd-work-column[data-work-anim="on"] .wd-work-row-item[data-work-enter] {
-    animation: wd-work-soft var(--duration-medium-8) var(--ease-calm) backwards;
-    animation-delay: calc(var(--work-enter-i, 0) * var(--duration-stagger-1));
-  }
-
-  /* The shared Breadcrumb and the Motion/3D pill beside it are the list's
-     first entrance beat, together, with no delay. */
-  .wd-expand-layer[data-phase="opening"] .wd-work-column .wd-breadcrumb,
-  .wd-expand-layer[data-phase="opening"] .wd-work-column .wd-work-pill {
-    opacity: 0;
-  }
-
-  .wd-work-column[data-work-anim="on"] .wd-breadcrumb,
-  .wd-work-column[data-work-anim="on"] .wd-work-pill {
-    animation: wd-work-soft var(--duration-medium-8) var(--ease-calm) backwards;
+    --work-enter-delay: calc(
+      var(--work-enter-lead, 0ms) + (var(--work-enter-i, 0) + 1) * 80ms
+    );
   }
 }
 

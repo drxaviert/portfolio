@@ -193,22 +193,24 @@ describe("drawer motion values", () => {
     );
   });
 
-  it("keeps the content swap as an opacity fade at the shell's own layer", () => {
+  it("enters the index rows on the case study beat", () => {
     const index = read("work-index.css");
+    const list = read("work-list.css");
 
-    // The index is held invisible while the panel travels, then fades once on
-    // the drawer's reveal — no cascade, and no movement.
-    expect(index).toMatch(
-      /\[data-reveal="pending"\] \.wd-index-scroll \{\s*opacity: 0;\s*transition: none;/,
+    // No container fade gates the index behind the drawer's reveal beat.
+    expect(index).not.toMatch(/\.wd-index-scroll \{\s*opacity: 0;/);
+    // Rows are held until the entrance is armed on the reveal beat.
+    expect(list).toMatch(
+      /\[data-phase="opening"\]\s*\.wd-work-column:not\(\[data-work-anim="on"\]\)\s*:is\(\.wd-work-row-item, \.wd-breadcrumb, \.wd-work-pill\) \{\s*opacity: 0;/,
     );
-    // A route restoring an already-open drawer shares the visible state but
-    // not the entrance animation (pf-9cv.9).
-    expect(index).toMatch(
-      /\[data-reveal="on"\]:not\(\[data-phase="closing"\]\)\s*\.wd-index-scroll,\s*\.wd-expand-layer\[data-reveal="settled"\] \.wd-index-scroll \{\s*opacity: 1;\s*transition: opacity var\(--duration-medium-5\)\s*var\(--ease-emphasized-decelerate\);/,
+    // The rows play the case study's entrance: rise + defocus, 80ms apart.
+    expect(list).toMatch(/wd-enter-fade var\(--wd-enter-duration, 900ms\)/);
+    expect(list).toMatch(/wd-enter-defocus var\(--wd-enter-duration, 900ms\)/);
+    expect(list).toMatch(
+      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ \(var\(--work-enter-i, 0\) \+ 1\) \* 80ms\s*\);/,
     );
-    // Reduced motion keeps the fade, at the drawer's 120ms.
-    const reduced = reducedMotionBlock(index);
-    expect(reduced).toContain("transition: opacity var(--wd-fade-reduced);");
+    // Armed as the open starts, after a 300ms lead.
+    expect(list).toMatch(/\[data-work-lead\] \{\s*--work-enter-lead: 300ms;/);
   });
 
   it("runs the content entrance on the carousel's step", () => {
