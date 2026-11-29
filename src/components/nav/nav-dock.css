@@ -7,22 +7,22 @@
  * starts at the frame's padding" and "column is centred in the viewport".
  *
  * Keep --wd-nav-offset in step with src/components/home/home-layout.tsx: the
- * xl tracker (276px), the 12px gap, the xl card band (416px) and the 12px gap
- * again. At >=1280 that is the xl layout; 768-1279 uses the tablet frame's own
- * slot (the rule below). The home dock takes the frame's fit; the reader keeps
- * the xl --fit, because the drawer is still the xl composition. NavDock also
- * corrects any drift from [data-nav-slot] at runtime.
+ * xl tracker (--card-h-xl), the 12px gap, the xl card band (416px) and the
+ * 12px gap again. At >=1280 that is the xl layout; 768-1279 uses the tablet
+ * frame's own slot (the rule below). The home dock takes the frame's fit; the
+ * reader keeps the xl --fit, because the drawer is still the xl composition.
+ * NavDock also corrects any drift from [data-nav-slot] at runtime.
+ *
+ * Below 768 the home dock is not placed on the slot: it pins to the bottom of
+ * the viewport above the safe area (pf-h2p.2), so it needs no offset. The slot
+ * still reserves the nav's box at the end of the column, so the last card
+ * scrolls clear of the pinned bar.
  */
 
 .wd-nav-dock {
   --wd-frame-pad: 16px;
-  --wd-nav-offset: 824px;
 
   position: absolute;
-  top: max(
-    calc(var(--wd-frame-pad) + var(--wd-nav-offset)),
-    calc(50dvh + var(--wd-nav-offset) / 2 - 2rem)
-  );
   left: max(var(--wd-frame-pad), calc(50% - 568px));
   width: min(1136px, 100% - var(--wd-frame-pad) * 2);
   /* Above the reader's layer (z-index 50) and, on the home page, above the
@@ -34,6 +34,22 @@
 .wd-nav-dock > nav {
   height: var(--wd-nav-height);
   pointer-events: auto;
+}
+
+/*
+ * Below 768 the home nav is a bottom bar: fixed to the viewport, the frame's
+ * 16px gutter in from each edge plus the device's safe area, so it clears the
+ * home indicator and the rounded corners. Its popovers (the Day row, the
+ * theme menu, the tooltips) already open upward in the home state.
+ */
+@media (max-width: 767.98px) {
+  .wd-nav-dock[data-nav-state="home"] {
+    position: fixed;
+    bottom: calc(var(--wd-frame-pad) + env(safe-area-inset-bottom));
+    left: calc(var(--wd-frame-pad) + env(safe-area-inset-left));
+    right: calc(var(--wd-frame-pad) + env(safe-area-inset-right));
+    width: auto;
+  }
 }
 
 @media (min-width: 768px) {

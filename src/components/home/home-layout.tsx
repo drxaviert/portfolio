@@ -127,7 +127,7 @@ export function HomeLayout({
 
       <div
         data-home-frame=""
-        className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 py-4 md:px-8 md:py-15"
+        className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] md:px-8 md:py-15"
       >
         {/* The four frame hairlines keep main's full-length treatment: the
             verticals run the whole viewport height and the horizontals span
@@ -201,14 +201,13 @@ export function HomeLayout({
             </div>
           ) : items && !work ? (
             <>
-              {/* Below md the row is the stacked featured card and slivers,
-                  exactly as before; the carousel is md and up. Both carry the
-                  entrance as items 3-6, and CSS shows only one of them. */}
+              {/* Below md the row is the lead card alone, slim cards hidden
+                  (pf-h2p.2); the carousel is md and up. Both carry the
+                  entrance from item 3, and CSS shows only one of them. */}
               <div className="grid gap-3 md:hidden">
                 <EntranceCell variant={entrance} item={3} row={2}>
                   <ProjectCard title={stacked?.title} slug={stacked?.slug} />
                 </EntranceCell>
-                <WorkSlivers entrance={entrance} />
               </div>
               <HomeCarousel items={items} entrance={entrance} />
             </>
