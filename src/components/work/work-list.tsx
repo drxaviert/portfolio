@@ -22,6 +22,7 @@ import type { ThumbVideo } from "@/lib/media";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
 import type { RowMotion } from "./work-filter";
+import { prefersReducedMotion, useDrawerEntrance } from "./use-drawer-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 import "./entrance.css";
 import "./work-list.css";
@@ -62,13 +63,6 @@ function canHover(): boolean {
   return (
     typeof window.matchMedia === "function" &&
     window.matchMedia("(hover: hover) and (pointer: fine)").matches
-  );
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
 
@@ -161,6 +155,33 @@ const getServerSnapshot = () => false;
  * cursor visible. The media crossfades between rows and nothing shows until a
  * row is current. Below that gate the cursor thumbnail above is the thumbnail.
  */
+/** Tags the rows on screen for the entrance stagger; returns how many. */
+function markEntranceRows(
+  rows: readonly (HTMLElement | null)[],
+  scrollRect: DOMRect,
+  top: number,
+  scale: number,
+  scrollHeight: number,
+): number {
+  let stagger = 0;
+
+  for (const row of rows) {
+    if (!row || stagger >= ENTRANCE_MAX) break;
+
+    const rect = row.getBoundingClientRect();
+    const rowTop = (rect.top - scrollRect.top) / scale;
+    const rowBottom = (rect.bottom - scrollRect.top) / scale;
+
+    if (rowBottom > top && rowTop < scrollHeight) {
+      row.dataset.workEnter = "";
+      row.style.setProperty("--work-enter-i", String(stagger));
+      stagger += 1;
+    }
+  }
+
+  return stagger;
+}
+
 export function WorkList({
   works,
   topControl,
@@ -711,96 +732,58 @@ export function WorkList({
     if (pointerRef.current || focusedRef.current !== null) scheduleThumb();
   }, [portalReady, scheduleThumb]);
 
-  // The row entrance joins the drawer's open beat. Only the rows visible at
-  // that moment stagger (capped at twelve); everything below the fold is
-  // already visible and never animates on scroll.
-  useEffect(() => {
-    const root = rootRef.current;
-    const layer = root?.closest<HTMLElement>(".wd-expand-layer");
-
-    if (!root || !layer) return;
-
-    const reduce = prefersReducedMotion();
-    let entered = layer.dataset.phase === "open";
-
-    // The rows are armed as the open starts and play the case study's entrance
-    // from 300ms in (work-list.css), while the panel is still growing.
-    // Mid-flight the panel is scaled, so rows are measured in the scroll
-    // container's own space.
-    const enter = (inFlight: boolean) => {
-      entered = true;
+  // The row entrance joins the drawer's open beat, and replays when this view
+  // arrives inside a drawer that is already open (useDrawerEntrance). Only the
+  // rows visible at that moment stagger (capped at twelve); everything below
+  // the fold is already visible and never animates on scroll.
+  const playEntrance = useCallback(
+    (root: HTMLElement, inFlight: boolean) => {
       clearEntrance();
-      if (reduce) return;
 
+      // Mid-flight the panel is scaled, so rows are measured in the scroll
+      // container's own space.
       const scroll = scrollRef.current;
-      if (!scroll || !scroll.offsetHeight) return;
+      const scrollRect = scroll?.getBoundingClientRect();
 
-      const scrollRect = scroll.getBoundingClientRect();
+      if (!scroll || !scrollRect || !scroll.offsetHeight) return;
+
       const scale = scrollRect.height / scroll.offsetHeight || 1;
       const top = inFlight ? 0 : (visibleTop(scrollRect) - scrollRect.top) / scale;
-      let stagger = 0;
-
-      for (const row of rowRefs.current) {
-        if (!row || stagger >= ENTRANCE_MAX) break;
-
-        const rect = row.getBoundingClientRect();
-        const rowTop = (rect.top - scrollRect.top) / scale;
-        const rowBottom = (rect.bottom - scrollRect.top) / scale;
-
-        if (rowBottom > top && rowTop < scroll.clientHeight) {
-          row.dataset.workEnter = "";
-          row.style.setProperty("--work-enter-i", String(stagger));
-          stagger += 1;
-        }
-      }
+      const stagger = markEntranceRows(
+        rowRefs.current,
+        scrollRect,
+        top,
+        scale,
+        scroll.clientHeight,
+      );
 
       if (stagger > 0) {
         if (inFlight) root.dataset.workLead = "";
         else delete root.dataset.workLead;
         root.dataset.workAnim = "on";
       }
-    };
+    },
+    [clearEntrance],
+  );
 
-    const apply = () => {
-      const phase = layer.dataset.phase;
-
-      if (phase === "opening") {
-        if (!entered) enter(true);
-        return;
-      }
-
-      if (phase === "open") {
-        // The drawer has landed (scale 1), so the panel's margin can be
-        // measured for real, including after a soft open.
-        measurePanel();
-        if (!entered) enter(false);
-        return;
-      }
-
-      if (phase === "closing" || phase === "closed") {
-        entered = false;
-        delete root.dataset.workAnim;
-        delete root.dataset.workLead;
-        clearEntrance();
-        resetHover();
-      }
-    };
-
-    apply();
-
-    const observer = new MutationObserver(apply);
-    observer.observe(layer, {
-      attributes: true,
-      attributeFilter: ["data-phase"],
-    });
-
-    return () => {
-      observer.disconnect();
+  const resetEntrance = useCallback(
+    (root: HTMLElement) => {
       delete root.dataset.workAnim;
       delete root.dataset.workLead;
       clearEntrance();
-    };
-  }, [clearEntrance, measurePanel, resetHover]);
+      resetHover();
+    },
+    [clearEntrance, resetHover],
+  );
+
+  useDrawerEntrance(rootRef, {
+    play: playEntrance,
+    // The drawer has landed (scale 1), so the panel's margin can be measured
+    // for real, including after a soft open.
+    onOpen: measurePanel,
+    reset: resetEntrance,
+    playOnRest: false,
+  });
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!canHover()) return;
