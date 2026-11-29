@@ -1,5 +1,30 @@
 # Typography — as built (2026-11-18)
 
+## Intent
+
+One family, a short size scale and three weights. Type carries hierarchy through size and weight
+alone, so a page stays calm when the colours change under it. We add a step only when live UI already
+runs at that size.
+
+## Mental model
+
+| Question | Answer | Token or rule |
+| --- | --- | --- |
+| Which family? | Work Sans, everywhere | `--font-sans` stack, `--font-work-sans` |
+| Which size? | A named step | `--text-2xs` to `--text-4xl`, plus `--text-title` and `--text-title-sm` |
+| Which weight? | 400, 500 or 600 | `font-normal`, `font-medium`, `font-semibold` |
+| Which leading? | Unitless, set per use | `1.1` for titles, `1.42` to `1.6` for reading text |
+| Smaller than 12px? | Only the documented exceptions | `--text-2xs` and the human-contact clamps |
+
+## How the scale works
+
+Sizes are rem tokens declared in `@theme` in `src/app/globals.css`, so Tailwind's `text-*` utilities
+read them. The scale is not geometric: it has `--text-xs-plus` (13px) because live chrome already ran
+at 13px and we recorded it as a step rather than snapping it to 12 or 14. The two title steps carry
+their own leading (`1.1`) and tracking (`-0.01em`) through `--text-title--line-height` and
+`--text-title--letter-spacing`. Line numbers in the source columns below date from 2026-11-18; find a
+token with `rg -n "<token>:" src/app/globals.css`.
+
 ## Families
 
 | Family | Definition | Where | Consumers |
@@ -176,3 +201,57 @@ Dat approved lifting both from their 9-10px minimums on 2026-11-28. The title st
 - `text-wrap: pretty` is used on body, subtitle and margin notes; `text-wrap: balance` on `h2` and card
   titles.
 - The message-screen kicker uses `0.08em`, not the reader's `0.09em`.
+
+## Decisions worth knowing
+
+- We chose Work Sans and kept it. Alternatives were tried and rejected (pf-5lp.5).
+- We chose rem for every size token, not px. A visitor who raises the browser default font size
+  scales the type. We accept that over pixel parity with the Figma frames (decided 2026-11-28,
+  pf-5lp.15.4). Canvas-px type is the one exception.
+- We chose to document odd sizes (`--text-xs-plus`, 13px) as steps, not to snap them. A bulk snap
+  was tried and rejected (pf-5lp.4); the audit rule is to document current values.
+- We chose no 700 weight. Three weights are enough: regular, medium for labels, semibold for titles.
+- We chose unitless line-heights so a size change carries its leading with it. `leading-5` on nav and
+  menu rows is the one fixed value, because those rows need a fixed 20px line.
+- We chose a 12px floor for anything readable or interactive in the reader. Below it, only
+  `--text-2xs` (11px) on two human-contact surfaces and the human-contact clamps.
+
+## Usage
+
+- Body and UI text: `text-base` or `text-sm`. Captions, rail, margin notes, tooltips: `text-xs`.
+- Labels and menu rows: `font-medium`. Card titles, reader `h2`, ruler card title: `font-semibold`.
+- Highlight card title: `text-title` at md and up, `text-title-sm` below. They keep the same ratio.
+- Uppercase kickers take a tracking value from the Letter-spacing table; art surfaces use
+  `--tracking-label` (`0.12em`).
+- Long measures use `text-wrap: pretty`; headings and card titles use `text-wrap: balance`.
+
+## Avoid / Prefer
+
+Avoid: `className="text-[13px]"`
+Prefer: `className="text-xs-plus"`
+Why: 13px is already a token; an arbitrary value hides it from every later audit.
+
+Avoid: `font-size: 14px;`
+Prefer: `font-size: var(--text-sm);`
+Why: px ignores the visitor's browser font setting; the token is rem.
+
+Avoid: `className="font-bold"`
+Prefer: `className="font-semibold"`
+Why: no 700 weight ships in the app.
+
+Avoid: `line-height: 20px;` on running text
+Prefer: `line-height: 1.55;`
+Why: a fixed line breaks when the size token changes.
+
+Avoid: `className="text-[10px] text-on-surface-variant"` on a control
+Prefer: `className="text-xs text-on-surface-variant"`
+Why: 12px is the floor for readable and interactive text.
+
+## Review checklist
+
+- [ ] Every size is a `--text-*` token or a documented exception; no raw px.
+- [ ] Weights are 400, 500 or 600 only.
+- [ ] Line-height is unitless, except the documented `leading-5` rows.
+- [ ] Nothing readable or interactive is below 12px.
+- [ ] Uppercase text has tracking from the table.
+- [ ] The text holds up when the browser default font size is raised.

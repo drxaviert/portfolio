@@ -1,5 +1,37 @@
 # Colour — tokens as built (2026-11-18)
 
+## Intent
+
+Colour answers one question for a component: what role does this surface or text play? It never
+answers which phase we are in. We name roles (`--surface`, `--on-surface`, `--primary`) and let each
+phase decide the value. A component written once reads right at dawn, day, dusk and night.
+
+## Mental model
+
+Colour resolves through four layers. Each layer only reads the one before it.
+
+| Layer | Tokens | Who may read it |
+| --- | --- | --- |
+| Primitive | `--palette-<hue>-<step>`, raw hex or rgba | phase blocks only |
+| Role | `--surface`, `--on-surface`, `--primary`, `--outline-variant`, `--shadow-card`, set per phase block | the Tailwind bridge, and CSS that needs a raw var |
+| Bridge | `--color-<role>` in `@theme inline` | Tailwind utilities (`bg-surface`, `text-on-surface-variant`) |
+| Recipe | a component's class list or CSS | nothing reads it |
+
+A phase is an axis, not a theme. Dawn, day, dusk and night are four value sets for the same role
+names. Day, Dawn and Dusk share the same neutral surfaces and differ in `--primary`, `--secondary`
+and the horizon colours. Night remaps the surfaces and text to the dark end of `--palette-neutral-*`.
+
+## How the scale works
+
+The primitives are a hue ramp per colour with numeric steps (`neutral-50` white to `neutral-800`
+black). A phase block picks a step for each role. Reading the tables below: section 1 lists the
+primitives, section 2 lists the role-to-primitive map per phase, sections 3 to 5 list what sits
+outside the roles and why.
+
+Line numbers in the source columns date from 2026-11-18. `src/app/globals.css` has grown since, so
+treat token names as authoritative and find the line with `rg -n "<token>:" src/app/globals.css`.
+The values themselves were re-checked against source on 2026-11-29.
+
 All colour lives in `src/app/globals.css`. Three layers, in order:
 
 1. **Primitives** — `--palette-<hue>-<step>` on `:root` (`src/app/globals.css:233-322`). Raw hex, never a
@@ -329,3 +361,64 @@ not tokens and need none.
 - `--frame-spot-opacity` is the only role whose value is a number rather than a colour.
 - The phase blocks repeat the light shell (`surface`, `on-surface`, `outline`, `toggle`) rather than
   inheriting it; each block is written out in full.
+
+## Decisions worth knowing
+
+- We chose roles that remap per phase, not a second stylesheet per theme. Components never branch on
+  phase, so a new phase costs one block of values and zero component edits
+  ([ADR 0001](./decisions/0001-phase-model-as-role-remap.md)).
+- We chose Material-style role names (`surface-container-high`, `on-surface-variant`) over inventing
+  our own, because the elevation and contrast pairing is already worked out and agents know them
+  ([ADR 0002](./decisions/0002-material-style-role-names.md)).
+- We chose one whole-page crossfade for a phase change, not a transition on each custom property.
+  Transitioning inherited custom properties re-resolved every node on every frame (see the header
+  comment on the horizon tokens in `src/app/globals.css`).
+- We chose a shadow ring for card edges, not a border. Cards and menus never get a stroke; they use
+  `--shadow-card` (rule at the top of `globals.css`, pf-5lp.6). Forced-colours mode swaps the ring for
+  a real `1px solid CanvasText`.
+- We chose `@custom-variant dark` to match Night only, not "any dark-ish phase". Dusk is light.
+- We chose a per-phase `--primary` (blue, violet, amber, red) over one brand colour. The accent is how
+  a visitor reads the time of day.
+
+## Usage
+
+- Surfaces: `bg-surface` for the page, `bg-surface-container` for a card on it,
+  `bg-surface-container-high` for a control on a card.
+- Text: `text-on-surface` for body, `text-on-surface-variant` for secondary copy.
+- Accent: `text-primary` or `bg-primary` with `text-on-primary` on top. Focus rings use
+  `var(--primary)`.
+- Hairlines: `--outline-variant` for dividers inside a surface, `--frame-line` for the home frame.
+- Edges: `shadow-card` on any card or menu.
+- A colour that has no role (art card, human contact, play card) goes in its own domain token set
+  (`--art-*`, `--hc-*`, `--play-*`, section 5) before it goes in a component.
+
+## Avoid / Prefer
+
+Avoid: `className="bg-[#e5e5e5] text-[#0d0d0d]"`
+Prefer: `className="bg-surface text-on-surface"`
+Why: the hex is Day's value only; Night would show a light card on a dark page.
+
+Avoid: `className={phase === "night" ? "bg-neutral-700" : "bg-white"}`
+Prefer: `className="bg-surface-container-low"`
+Why: a component that knows the phase has to be edited for every new phase.
+
+Avoid: `className="rounded-lg border border-outline"`
+Prefer: `className="rounded-lg shadow-card"`
+Why: cards carry no stroke; the ring in `--shadow-card` is the edge and already flips for Night.
+
+Avoid: `.card { transition: background-color 400ms; }`
+Prefer: no transition on the element.
+Why: the phase change is one compositor crossfade of the page; a per-element transition fights it and costs frames.
+
+Avoid: `color: var(--palette-blue-750);`
+Prefer: `color: var(--primary);`
+Why: primitives are for phase blocks; `--primary` is blue only in Day.
+
+## Review checklist
+
+- [ ] No hex, rgb or `--palette-*` outside a phase block, a domain token set or a documented exception.
+- [ ] Text and its surface come from a matching pair (`on-surface` on `surface*`, `on-primary` on `primary`).
+- [ ] The component reads right with `data-phase` set to each of dawn, day, dusk and night.
+- [ ] Cards and menus use `shadow-card`, not a border.
+- [ ] Forced-colours still shows an edge on anything that relies on the ring.
+- [ ] Any new role is added to all four phase blocks and to the `@theme inline` bridge.

@@ -1,32 +1,81 @@
-# Design system — current values as built (2026-11-18)
+# Design system
 
-This directory records the values the site uses **today**, read from the source. Nothing here is a
-proposal: every number is the one in the code, including values that do not sit on a tidy scale.
+We build this site from tokens in `src/app/globals.css` and `src/lib/theme.ts`. These docs record
+what the code does today and the rules for changing it. Where a doc and the code disagree, the code
+wins and the doc is a bug ([ADR 0004](./decisions/0004-globals-css-is-source-of-truth.md)).
 
-- [color.md](./color.md) — CSS custom properties and theme tokens per phase, primitives, resolved
-  colours, and non-token colour literals.
-- [typography.md](./typography.md) — families, sizes, weights, line-heights, letter-spacing.
-- [spacing-layout.md](./spacing-layout.md) — gaps, paddings, frame and nav geometry, carousel unit,
-  masks, reader geometry, breakpoints, and the calc/var chains that derive one value from another.
-- [radii-shadows-borders.md](./radii-shadows-borders.md) — radius tokens and literals, `shadow-card`
-  and the other shadows, every border and focus outline.
-- [components.md](./components.md) — the nav, theme toggle (Day · Night · Auto and the Day-phase row),
-  home cards and tracker widget, work drawer and carousel: key dimensions, the tokens each reads, and
-  the shared z-index order.
-- [media.md](./media.md) — the `<Media>` frame and its manifest: slots, aspect ratios, image and
-  video behaviour, autoplay and reduced motion, posters, alt text, audio, and what fails the build.
-- [motion-tokens.md](./motion-tokens.md) — `--ease-*` and `--duration-*` exactly as defined, their
-  component aliases, and the literal curves and durations that recur.
-- [tokens.md](./tokens.md) — the 2026-11-14 record, sampled from Figma (colour roles, elevation,
-  radius, type, horizon/orb stops, theme components).
-- [motion.md](./motion.md) — the 2026-11-13 record of shipped motion, choreography by component.
+## Layers
+
+```text
+--palette-<hue>-<step>      primitives: raw hex / rgba. Read by phase blocks only.
+        |
+        v
+phase blocks                dawn | day | dusk | night. Each sets the same roles.
+--surface  --on-surface  --primary  --outline-variant  --shadow-card ...
+        |
+        v
+--color-<role>              Tailwind bridge, @theme inline. bg-surface, text-on-surface-variant.
+        |
+        v
+component recipe            class list or component CSS. Reads roles. Never reads the phase.
+```
+
+Type, radius, spacing and motion have the same shape on a smaller scale: a token scale in `@theme`
+or `:root`, a utility or `var()` that reads it, and a component that uses the utility.
+
+## Principles
+
+1. **Phases are axes, not themes.** Dawn, day, dusk and night remap the same roles. Adding a phase
+   is a block of values, not a fork of components ([ADR 0001](./decisions/0001-phase-model-as-role-remap.md)).
+2. **Components don't branch on phase.** If a component needs `if (night)`, a role is missing. Add the role.
+3. **Roles over values.** We name what a thing is for (`surface-container`, `on-surface-variant`), not what
+   it looks like ([ADR 0002](./decisions/0002-material-style-role-names.md)).
+4. **Motion has four jobs.** Feedback, continuity, attention and ambient. If we cannot name the job, we do not animate
+   ([ADR 0003](./decisions/0003-motion-four-jobs-incl-ambient.md)).
+5. **Cards use shadows, not strokes.** One ring in `--shadow-card` is the edge.
+6. **Document, don't snap.** We record the values the code runs, even when they are not tidy.
+7. **The window is always being dragged.** Layouts hold at every width, not only at 390, 700, 1000 and 1440.
+
+## Foundations
+
+Every foundation page has the same seven sections, in this order:
+
+1. Intent
+2. Mental model
+3. How the scale works (the value tables)
+4. Decisions worth knowing ("we chose X, not Y")
+5. Usage
+6. Avoid / Prefer pairs, each with a one-line reason
+7. Review checklist
+
+| Page | Covers |
+| --- | --- |
+| [color.md](./color.md) | `--palette-*` primitives, per-phase roles, tracker, horizon and orb tokens, colour literals outside the tokens, domain sets (`--art-*`, `--hc-*`, `--play-*`). |
+| [typography.md](./typography.md) | Work Sans, `--text-*` scale, weights, line-height, tracking, reader role map, canvas and card type. |
+| [spacing-layout.md](./spacing-layout.md) | Base unit, home frame and `--fit`, nav dock, layer order, carousel, reader geometry, breakpoints, derived values. |
+| [radii-shadows-borders.md](./radii-shadows-borders.md) | `--radius-*`, `--shadow-card` and other shadows, borders, focus outlines, forced colours. |
+| [motion-tokens.md](./motion-tokens.md) | The four motion jobs, `--ease-*` and `--duration-*`, aliases, literals, the calm exception. |
+
+## Reference
+
+- [components.md](./components.md): nav, theme toggle, home cards, tracker, work drawer and carousel; key dimensions, the tokens each reads, the shared z-index order.
+- [media.md](./media.md): the `<Media>` frame and manifest, aspect ratios, video and reduced motion, posters, alt text, audio, build failures.
+- [motion.md](./motion.md): the record of shipped motion, choreography by component.
+- [tokens.md](./tokens.md): historical. The 2026-11-14 Figma sample, not updated.
+
+## Review and decisions
+
+- [craft-rubric.md](./craft-rubric.md): seven criteria scored 1 to 3. Passing means no 1, and every score cites a class, token or value. A reviewer-worker brief names this file, asks for the score sheet in the issue, and lists the per-PR URL, widths, interactions and expected results.
+- [decisions/](./decisions/): short ADRs (context, decision, consequences). Start from [0000-template.md](./decisions/0000-template.md). Record a decision with `bd label add <id> decision` and a rejected option with `rejected`. Run `bd list --label decision` and `bd list --label rejected` before proposing a direction.
 
 ## How this was produced
 
 Values were read from `src/app/globals.css`, the component CSS under `src/components`, and the TS
 constants that own timings and geometry (`carousel-settings.ts`, `carousel-math.ts`, `hover-peek.ts`,
 `edge-blur.ts`, `morph.ts`, `carousel-step.ts`, `theme-toggle.tsx`). Source references are
-`path:line` from the repository root.
+`path:line` from the repository root. Many line numbers date from 2026-11-18 and have drifted as
+`globals.css` grew. Token names are authoritative; find a line with `rg -n "<token>:" src/app/globals.css`.
+Token values in the foundation tables were re-checked against source on 2026-11-29.
 
 ## Scope
 
@@ -34,17 +83,16 @@ constants that own timings and geometry (`carousel-settings.ts`, `carousel-math.
   recorded.
 - WebGL/GLSL is out of scope, except the Motion & Stills edge-blur pass recorded in `motion.md`.
   The horizon shader source is the inline `FRAGMENT_SOURCE` in
-  `src/components/horizon/horizon-shader.tsx:75`; the CSS fallback it sits over is recorded in
+  `src/components/horizon/horizon-shader.tsx`; the CSS fallback it sits over is recorded in
   `color.md` (horizon tokens) and `spacing-layout.md` (blob geometry).
 - `tokens.md` came from Figma and `motion.md` from an earlier reading of the code. Where either
   disagrees with today's source, the disagreement is listed in `color.md` (Figma-sampled values) and
-  `motion-tokens.md` (motion). `tokens.md` carries a banner (2026-11-28) that `globals.css` is the source of truth; its values were not edited.
+  `motion-tokens.md` (motion).
 
 ## Phase model
 
 `src/lib/theme.ts` defines `Mode = "day" | "night" | "auto"` and
 `Phase = "dawn" | "day" | "dusk" | "night"`, with clock starts at 05 / 08 / 17 / 20
-(`PHASE_STARTS`, `src/lib/theme.ts:25-30`). The pre-paint script sets `data-mode` and `data-phase`
-on `<html>`; `:root` alone is the no-script fallback and carries the Day values
-(`src/app/globals.css:379-380`). There is no separate "dim" theme: `surface-dim` is a colour role that
-resolves darker in Night.
+(`PHASE_STARTS`). The pre-paint script sets `data-mode` and `data-phase` on `<html>`; `:root` alone
+is the no-script fallback and carries the Day values. There is no separate "dim" theme:
+`surface-dim` is a colour role that resolves darker in Night.

@@ -1,5 +1,7 @@
 # Design system tokens — 2026-11-14
 
+> **Historical.** The foundation rules now live in [color.md](./color.md), [typography.md](./typography.md), [radii-shadows-borders.md](./radii-shadows-borders.md) and [motion-tokens.md](./motion-tokens.md). This file is kept as the 2026-11-14 Figma record and is not updated. See [ADR 0004](./decisions/0004-globals-css-is-source-of-truth.md).
+
 > **Figma record, sampled 2026-11-14. `src/app/globals.css` is the source of truth.** This file is not
 > updated when the code changes; where a value here disagrees with the code, the code wins. Tokens added
 > since (`--text-2xs`, `--text-xs-plus`, `--tracking-label`, `--ease-*` / `--duration-*` additions,
