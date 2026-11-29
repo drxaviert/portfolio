@@ -132,7 +132,7 @@ block; the block ranges are Day `379-469`, Dawn `471-548`, Dusk `550-628`, Night
 | `--frame-spot-opacity` | `1` | `1` | `1` | `0.85` | `:455` |
 
 `--frame-line` resolves to `var(--palette-white-a8)` in Night (`:692`), not a literal.
-`src/app/layout.tsx:43-46` repeats `#e5e5e5` / `#0d0d0d` as the browser `themeColor`.
+`src/app/layout.tsx:43-47` repeats `#e5e5e5` / `#0d0d0d` as the browser `themeColor`.
 
 ### Tracker ramp
 
@@ -213,7 +213,7 @@ Consumers: horizon background `src/components/horizon/horizon-background.tsx:254
 
 | Where | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| Drawer backdrop | `rgb(8 8 8 / 0.4)`; Night `rgb(0 0 0 / 0.62)` | `src/components/work/expand-shell.css:34`, `:40` | `.wd-expand-backdrop` |
+| Drawer backdrop | `var(--scrim)`; Night `var(--scrim-night)` (values in section 5) | `src/components/work/drawer-shell.css:101`, `:107` | `.wd-expand-backdrop` |
 | Text selection | `color-mix(in oklab, var(--primary) 30%, transparent)` | `src/app/globals.css:796-799` | `::selection` |
 | Reader blur tint | `color-mix(in oklch, var(--surface-container-low) 60%, transparent)` | `src/components/work/blur-stack.css:16-20` | `.wd-blur-stack` gradient |
 | Entrance veil | `color-mix(in oklab, var(--surface-bright) calc(var(--soft-veil) * 100%), transparent)` | `src/components/home/home-entrance.css:46-50` | `.entrance-soft` |
@@ -238,6 +238,89 @@ primitives as the code, with these differences:
 `tokens.md` cites no source lines (it is a Figma record), so the comparison above is by value and by
 component description. Role values, elevation, radius, type, and the horizon/orb/play stops all match
 the source at the time of writing.
+
+## 5. Exceptions / domain token sets
+
+These sets live in `:root` of `src/app/globals.css` (`:651-702`, the "phase-independent tokens that were
+raw literals" block, added by pf-5lp.15.4) and do **not** follow the theme phase. Use them in their own
+surface; do not reach for them elsewhere, and do not add hex values back to the components that read
+them. Every value is exactly the literal it replaced.
+
+### `--art-*` (art card, painting frame, art dialog)
+
+The daily-painting card is dark by design in every phase.
+
+| Token | Value | Source |
+| --- | --- | --- |
+| `--art-ground` | `#16120e` | `globals.css:673` |
+| `--art-lqip` | `#2a241c` | `:674` |
+| `--art-plate` | `#211e19` | `:675` |
+| `--art-plate-fg` | `#ece4d4` | `:676` |
+| `--art-plate-fg-dim` | `rgb(236 228 212 / 0.72)` | `:677` |
+| `--art-dialog-shadow` | `0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6)` | `:678-679` |
+| `--art-frame-shadow-near` / `-far` | `rgb(0 0 0 / 0.22)` / `rgb(0 0 0 / 0.6)` | `:680-681` |
+| `--art-fallback-sky-0`, `-1`, `-2` | `#d8c7a3`, `#c9b78f`, `#b9a77e` | `:682-684` |
+| `--art-fallback-water-0`, `-1` | `#7f8d7c`, `#5d6c61` | `:685-686` |
+| `--art-fallback-sun` | `#edd9a7` | `:687` |
+| `--art-fallback-hill-far`, `-near` | `#8d9478`, `#6f7a63` | `:688-689` |
+| `--art-fallback-ripple` | `#c8c6a4` | `:690` |
+| `--art-fallback-reed-0`, `-1` | `#3f4a3b`, `#4a5544` | `:691-692` |
+| `--art-fallback-edge` | `#000` | `:693` |
+
+Consumers: `src/components/home/art-card/art-card.css`, `painting-frame.css`, and the SVG fills in
+`fallback-painting.tsx:25-27` (`style={{ stopColor: "var(--art-fallback-…)" }}`). `painting-frame.css`
+keeps `rgb(0 0 0 / var(--seg-shade-*))`: its alpha is computed per segment, so it stays a literal.
+
+### `--hc-*` (human contact)
+
+`/live/human-contact` and its case-study embed are dark by design.
+
+| Token | Value | Source |
+| --- | --- | --- |
+| `--hc-bg` | `#111` | `globals.css:695` |
+| `--hc-fg` | `#fff` | `:696` |
+| `--hc-fg-muted` | `#c5c5c5` | `:697` |
+| `--hc-fg-dim` | `rgba(255, 255, 255, 0.62)` | `:698` |
+| `--hc-cover` | `rgba(0, 0, 0, 0.2)` | `:699` |
+| `--hc-vignette-mid` / `-edge` | `rgba(0, 0, 0, 0.12)` / `rgba(0, 0, 0, 0.58)` | `:700-701` |
+
+Consumer: `src/components/human-contact/human-contact.css` (e.g. `.hc-live` background and colour at
+`:20-21`).
+
+### `--play-*` (play card and lab)
+
+`--play-bg-top`, `--play-bg-mid`, `--play-base`, `--play-bg-bottom`, `--play-strand` and
+`--play-glow` are **phase** tokens, set per phase block (Day `globals.css:802-808`, Dawn `:883-888`, Dusk
+`:966-971`, Night `:1044-1049`). The WebGL scenes read them at runtime with
+`getPropertyValue("--play-…")` (`src/components/play/fiber-fan.tsx:110-115`, `:599-613`;
+`src/components/play/variants/stage.ts:172-198`). **There are no hex fallbacks**: an unset token yields
+an empty string, so a rename must change the CSS and
+the reader together.
+
+### `--scrim*` and `--shadow-ambient-*`
+
+| Token | Value | Source | Consumers |
+| --- | --- | --- | --- |
+| `--scrim` | `rgb(8 8 8 / 0.4)` | `globals.css:667` | drawer backdrop (`drawer-shell.css:101`) |
+| `--scrim-night` | `rgb(0 0 0 / 0.62)` | `:668` | drawer backdrop in Night (`drawer-shell.css:107`) |
+| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `:669` | art dialog overlay (`art-card.css:441`) |
+| `--shadow-ambient-panel` | `0 30px 70px -30px rgb(0 0 0 / 0.45)` | `:670` | drawer panel (`drawer-shell.css:75`) |
+| `--shadow-ambient-popover` | `0 14px 34px -14px rgb(0 0 0 / 0.5)` | `:671` | scroll-ruler hover card (`scroll-ruler.css:183`) |
+
+The two ambient shadows are separate tokens because their values differ.
+
+### Perf HUD (dev-only)
+
+The canvas perf HUD (`src/components/canvas/perf-hud.tsx`) is a development tool and is not part of
+the design system: it only runs with `?perf=1` on a non-production build (`perfEnabled` at
+`src/components/canvas/perf.ts:134`), and the shipped bundle omits it (`PerfHud` is behind
+`process.env.NODE_ENV !== "production"` in `src/components/work/canvas-reader.tsx:38-40`). Its colours are
+not tokens and need none.
+
+### Still outside the tokens
+
+`silk-wave.tsx` keeps a `uSurface` of `#ffffff` (out of scope for pf-5lp.15.4). The dawn-prototype scrim
+(`--dawn-scrim`, section 3) is dev-variant only.
 
 ## Notes
 
