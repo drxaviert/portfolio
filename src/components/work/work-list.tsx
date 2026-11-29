@@ -883,7 +883,11 @@ export function WorkList({
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
 
       <div id={INDEX_SCROLL_ID} className="wd-index-scroll" ref={scrollRef}>
-        <div className="wd-index-column wd-work-column" ref={rootRef}>
+        <div
+          className="wd-index-column wd-work-column"
+          ref={rootRef}
+          data-work-pending=""
+        >
           <h1 id={INDEX_TITLE_ID} tabIndex={-1} className="wd-work-sr-only">
             Work
           </h1>

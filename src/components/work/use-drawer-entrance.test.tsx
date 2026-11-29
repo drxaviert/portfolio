@@ -18,7 +18,7 @@ function Probe({ playOnRest }: { playOnRest: boolean }) {
     playOnRest,
   });
 
-  return <div ref={ref} data-testid="root" />;
+  return <div ref={ref} data-testid="root" data-work-pending="" />;
 }
 
 function mount(phase: string, swap: boolean, playOnRest = false) {
@@ -72,6 +72,17 @@ describe("direct load of an index or section (playOnRest)", () => {
 
     expect(root.dataset.plays).toBe("1");
     expect(root.dataset.inFlight).toBe("false");
+  });
+
+  it("takes the server-render hold off as it arms, so the markup never shows before the entrance", () => {
+    const { root } = mount("open", false, true);
+
+    expect(root.dataset.played).toBe("yes");
+    expect(root.dataset.workPending).toBeUndefined();
+  });
+
+  it("takes the hold off even when the view does not play (nothing stays hidden)", () => {
+    expect(mount("open", false, false).root.dataset.workPending).toBeUndefined();
   });
 
   it("never plays under reduced motion", () => {
