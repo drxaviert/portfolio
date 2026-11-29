@@ -248,6 +248,10 @@ describe("ArtCard", () => {
       expect(segments).toHaveLength(SHRED_SEGMENTS);
       expect(strip.querySelector(":scope > .shred-strip-track")).not.toBeNull();
       expect(strip.querySelectorAll("[data-root]")).toHaveLength(1);
+      // Only the lower-half joints (the ones that rotate) are tagged for a layer.
+      const joints = strip.querySelectorAll("[data-joint]");
+      expect(joints).toHaveLength(SHRED_SEGMENTS - Math.floor(SHRED_SEGMENTS / 2) - 1);
+      expect(joints[joints.length - 1]).toBe(segments[segments.length - 1]);
       expect(
         strip.querySelector(".shred-strip-track > [data-root]"),
       ).not.toBeNull();

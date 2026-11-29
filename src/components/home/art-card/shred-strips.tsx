@@ -165,6 +165,15 @@ export function ShredStrips({
 }
 
 /**
+ * The lower-half joints: the only segments that rotate (curl and pointer
+ * sway). The upper half and the flush first segment of the lower half never
+ * rotate, so they need no compositor layer of their own.
+ */
+export function isSwayingJoint(index: number, segmentCount: number): boolean {
+  return index > Math.floor(segmentCount / 2);
+}
+
+/**
  * Segment `index` nested inside segment `index - 1`, and so on down the chain.
  * The nesting is the curve: each child inherits every ancestor's rotation.
  */
@@ -183,6 +192,7 @@ function StripSegment({
     <span
       className="shred-strip-segment"
       data-root={index === 0 ? "true" : undefined}
+      data-joint={isSwayingJoint(index, segments.length) ? "true" : undefined}
       style={
         {
           "--seg-position-y": segment.positionY,

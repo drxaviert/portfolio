@@ -166,10 +166,13 @@
  * layer when the descent ends re-rasterises the painting and the ribbons at
  * pixel-snapped positions: a visible pop of sharpness and a sub-pixel shift
  * exactly as the jam settles, though every transform value is identical.
+ * Only the swaying lower-half joints rotate, so only they get a layer each
+ * (11 of 24 per strip); the rest ride inside their track's layer.
  */
 .art-card-painting-button:not([data-shred-phase="idle"]) .art-card-canvas,
 .art-card-painting-button:not([data-shred-phase="idle"]) .shred-strip-track,
-.art-card-painting-button:not([data-shred-phase="idle"]) .shred-strip-segment {
+.art-card-painting-button:not([data-shred-phase="idle"])
+  .shred-strip-segment[data-joint] {
   will-change: transform;
 }
 

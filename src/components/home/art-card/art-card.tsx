@@ -387,6 +387,10 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
 
       if (shredding) {
         segments.forEach((segment, segmentIndex) => {
+          // Upper-half segments never rotate; animating them would only
+          // promote and then drop a layer for nothing.
+          if (!segment.hasAttribute("data-joint")) return;
+
           animations.push(
             segment.animate(
               segmentShredKeyframes(model.segments[segmentIndex + 1]),
