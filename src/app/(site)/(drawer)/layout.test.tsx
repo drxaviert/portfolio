@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import SiteLayout from "../layout";
 import Home from "../page";
-import WorkLayout from "./layout";
+import DrawerLayout from "./layout";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/work/ai-agents-google",
@@ -47,7 +47,7 @@ afterEach(() => {
 describe("work layout", () => {
   it("does not mount the homepage's edge blur over the drawer", async () => {
     const layout = await SiteLayout({
-      children: <WorkLayout><p>study</p></WorkLayout>,
+      children: <DrawerLayout><p>study</p></DrawerLayout>,
     });
     const { container } = render(<ThemeProvider>{layout}</ThemeProvider>);
 
@@ -69,9 +69,9 @@ describe("shared HomeScreen", () => {
 
     const work = await SiteLayout({
       children: (
-        <WorkLayout>
+        <DrawerLayout>
           <p>study</p>
-        </WorkLayout>
+        </DrawerLayout>
       ),
     });
     rerender(<ThemeProvider>{work}</ThemeProvider>);
@@ -93,9 +93,9 @@ describe("work layout ownership", () => {
   it("leaves the homepage to the site layout so it never remounts", () => {
     const { container } = render(
       <ThemeProvider>
-        <WorkLayout>
+        <DrawerLayout>
           <p>study</p>
-        </WorkLayout>
+        </DrawerLayout>
       </ThemeProvider>,
     );
 
