@@ -185,6 +185,28 @@
 }
 
 /*
+ * A study leaving for the index: the entrance run backwards (opacity to 0, 7px
+ * down, 8px blur: wd-work-soft's own values) and shorter, 160ms
+ * (--duration-short-4) on the accelerating exit curve, because it is leaving.
+ * The index's entrance holds for the same 160ms (work-list.css), so it reads
+ * exit, then enter. Reduced motion never sets data-leave="index": the shell
+ * keeps its opacity-only fade.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .wd-drawer-view[data-leave="index"] {
+    animation: wd-view-out var(--duration-short-4) var(--ease-accelerate) both;
+  }
+}
+
+@keyframes wd-view-out {
+  to {
+    opacity: 0;
+    transform: translateY(7px);
+    filter: blur(8px);
+  }
+}
+
+/*
  * A snapshot is a picture of the view it copied, not a re-render: its content
  * must sit at the state it was in, not replay the reader's entrance. Both the
  * copy and the Back ghost still live under a `data-reveal="on"` layer, so the

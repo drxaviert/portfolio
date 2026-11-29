@@ -7,7 +7,7 @@ import { ContactSheet, Figure, Hero, Row, StepFigure } from "./media-parts";
 
 /**
  * The Margin layout's MDX contract. Passed explicitly to the loaded body in
- * `app/(site)/work/[slug]/page.tsx`; the root `mdx-components.tsx` stays empty.
+ * `app/(site)/(drawer)/work/[slug]/page.tsx`; the root `mdx-components.tsx` stays empty.
  */
 export const mdxComponents: MDXComponents = {
   h2: ({ children }) => (

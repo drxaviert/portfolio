@@ -13,8 +13,8 @@ import "./nav-items.css";
 
 const LINKS = [
   { label: "Work", href: "/work" },
-  { label: "Play" },
-  { label: "About" },
+  { label: "Play", href: "/play" },
+  { label: "About", href: "/about" },
 ];
 
 /**
@@ -34,7 +34,7 @@ const NO_CLIPS: readonly number[] = [];
 
 const GLYPH_CLASS = [
   "nav-glyph relative hidden size-8 shrink-0 cursor-pointer items-center justify-center",
-  "rounded-md text-on-surface-variant md:flex",
+  "rounded-md no-underline md:flex",
   "outline-hidden focus-visible:outline-solid focus-visible:outline-2",
   "focus-visible:outline-offset-0 focus-visible:outline-primary",
 ].join(" ");
@@ -112,14 +112,14 @@ function useClippedLabels(
  * The whole interactive run: the three labels, the divider and the glyph,
  * inside one positioning box so a single capsule can travel between them all.
  *
- * The destination routes do not exist yet, so the labels are focusable anchors
- * that hold the page: the point today is the nav's real hover and focus states.
+ * Each label links to its section; the glyph links to the design system.
  */
 export function NavItems() {
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const clipped = useClippedLabels(itemRefs, LINKS.length);
   const pathname = usePathname();
+  const designSystemCurrent = isCurrent(pathname, "/design-system");
 
   function enter(index: number, event: ReactPointerEvent<HTMLElement>) {
     if (event.pointerType === "touch") return;
@@ -209,15 +209,16 @@ export function NavItems() {
        * `data-glide-break` cuts the run here so the capsule never stretches
        * across the divider.
        */}
-      <button
-        type="button"
+      <Link
+        href="/design-system"
         aria-label="Design system"
+        aria-current={designSystemCurrent ? "page" : undefined}
         data-glide-break=""
         ref={(node) => {
           itemRefs.current[LINKS.length] = node;
         }}
         onPointerEnter={(event) => enter(LINKS.length, event)}
-        className={GLYPH_CLASS}
+        className={`${GLYPH_CLASS} ${designSystemCurrent ? "bg-surface-container text-on-surface" : "text-on-surface-variant"}`}
       >
         <NavGlyphIcon />
         <span
@@ -226,7 +227,7 @@ export function NavItems() {
         >
           Design system
         </span>
-      </button>
+      </Link>
     </div>
   );
 }

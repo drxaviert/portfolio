@@ -551,6 +551,9 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
 | Close after a swap | panel `transform`, nav `transform` | 300ms | 0 | `ease` (`0.25, 0.1, 0.25, 1`) | the study on screen's card, or the drawer's origin card |
 | Reduced motion | scroll column + ruler `opacity` | 120ms | 0 | `ease-out` | one opacity pass, `filter: none`, no transform |
+| Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
+| Study → index | index breadcrumb + rows (`wd-work-soft`) | 700ms | 160ms + 40ms stagger | `--ease-calm` | the normal entrance, held for the exit (`--work-hold`, set from `data-hold`) |
+| Any section → `/work` | breadcrumb + rows (`wd-work-soft`) | 700ms | 0 + 40ms stagger | `--ease-calm` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
 
 The hand-off is a module flag, not the tree: the flag is set while any drawer is mounted, so the incoming mount knows it is the same drawer even when the route change was the browser's (Back/Forward). "Next project" also announces itself, because its click is where the incoming entry learns its history depth. Next keys the intercepted page by its slug, so the reader remounts either way; nothing else about the drawer does.
 

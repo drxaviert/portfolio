@@ -126,19 +126,16 @@ describe("HomeNav", () => {
     );
   });
 
-  it("keeps Play and About as placeholder buttons", () => {
+  it("links Play, About and the glyph to their sections", () => {
     renderNav();
 
-    // Only Work routes today; the other labels stay focusable buttons so the
-    // Glide run has no dead anchor and nothing navigates to "#".
-    expect(screen.getByRole("button", { name: "Play" })).toHaveAttribute(
-      "type",
-      "button",
-    );
-    expect(screen.getByRole("button", { name: "About" })).toHaveAttribute(
-      "type",
-      "button",
-    );
+    for (const [name, href] of [
+      ["Play", "/play"],
+      ["About", "/about"],
+      ["Design system", "/design-system"],
+    ] as const) {
+      expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
+    }
   });
 
   it("keeps a label on one line and exposes its full text", () => {
@@ -146,8 +143,8 @@ describe("HomeNav", () => {
 
     for (const [role, name] of [
       ["link", "Work"],
-      ["button", "Play"],
-      ["button", "About"],
+      ["link", "Play"],
+      ["link", "About"],
     ] as const) {
       const control = screen.getByRole(role, { name });
 
@@ -164,9 +161,8 @@ describe("HomeNav", () => {
   it("shows a pointer cursor on the design-system glyph", () => {
     renderNav();
 
-    // The labels get it from their button reset class; the glyph is a button
-    // too, so it must not fall back to the UA arrow.
-    expect(screen.getByRole("button", { name: "Design system" })).toHaveClass(
+    // The glyph keeps an explicit pointer cursor.
+    expect(screen.getByRole("link", { name: "Design system" })).toHaveClass(
       "cursor-pointer",
     );
   });

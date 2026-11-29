@@ -31,6 +31,7 @@ import {
   writeScrollOffsets,
 } from "./view-snapshot";
 import { useOverlayBehaviour } from "./use-overlay-behaviour";
+import { isDrawerPath } from "@/lib/drawer-routes";
 import { INDEX_TITLE_ID } from "./work-index";
 import "./drawer-shell.css";
 
@@ -56,6 +57,11 @@ const ESC_BURST_MS = 350;
  * the pages below swap, the shell does not. A direct load arrives with the
  * panel already in the document, open at rest.
  */
+/** A study handing the drawer back to the index (breadcrumb, Esc, Back). */
+function leavesStudyForIndex(from: string, to: string): boolean {
+  return from.startsWith("/work/") && to === "/work";
+}
+
 export function DrawerShell({
   children,
   resting = false,
@@ -91,6 +97,8 @@ export function DrawerShell({
     node: children,
   });
   const [enteringKey, setEnteringKey] = useState<string | null>(null);
+  /** The incoming view follows a study's exit: its entrance waits for it. */
+  const [holdEntrance, setHoldEntrance] = useState(false);
   const viewRef = useRef<HTMLDivElement | null>(null);
   const stackRef = useRef<HTMLDivElement | null>(null);
   const exitRef = useRef<{
@@ -112,6 +120,7 @@ export function DrawerShell({
   if (view.key !== pathname) {
     setView({ key: pathname, node: children });
     setEnteringKey(pathname);
+    setHoldEntrance(leavesStudyForIndex(view.key, pathname) && !reduce);
   }
 
   // Freeze the view that is about to go, and remember where it was scrolled.
@@ -142,7 +151,7 @@ export function DrawerShell({
       // closing) or the shell being hidden after it closed is not a swap: a
       // copy left behind then would fade over the next open, from a view the
       // visitor has already left.
-      if (!window.location.pathname.startsWith("/work")) return;
+      if (!isDrawerPath(window.location.pathname)) return;
 
       // Same route means the drawer itself is going; there is no second view to
       // fade against.
@@ -167,7 +176,11 @@ export function DrawerShell({
 
     if (!stack || !copy) return;
 
-    copy.setAttribute("data-leave", "");
+    // A study leaving for the index exits on its own beat (drawer-shell.css),
+    // timed by the stylesheet; every other swap keeps the plain fade below.
+    const toIndex = leavesStudyForIndex(exit.key, pathname) && !reduce;
+
+    copy.setAttribute("data-leave", toIndex ? "index" : "");
     stack.append(copy);
     // Only now does the copy have a layout box, so this is the first moment a
     // scroll offset can be written without the browser clamping it to 0. It
@@ -175,22 +188,29 @@ export function DrawerShell({
     // its top for a frame.
     writeScrollOffsets(copy, exit.scroll);
 
-    const fade = copy.animate([{ opacity: 1 }, { opacity: 0 }], {
-      duration: 160,
-      easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-      fill: "forwards",
-    });
+    const fade = toIndex
+      ? null
+      : copy.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 160,
+          easing: "cubic-bezier(0.23, 1, 0.32, 1)",
+          fill: "forwards",
+        });
 
     const done = () => copy.remove();
     const timer = window.setTimeout(done, 600);
+    // The index exit is the stylesheet's animation on the copy itself.
+    const running = fade ? [fade] : (copy.getAnimations?.() ?? []);
 
-    void fade.finished.then(done, done);
+    if (running.length === 0) done();
+    else void Promise.allSettled(running.map((a) => a.finished)).then(done);
 
     return () => {
       window.clearTimeout(timer);
-      fade.cancel();
+      for (const animation of running) animation.cancel();
       done();
     };
+    // `pathname` and `reduce` are read at the swap; the key is the swap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view.key]);
 
   /**
@@ -342,6 +362,9 @@ export function DrawerShell({
                 ref={viewRef}
                 className="wd-drawer-view"
                 data-enter={enteringKey === view.key ? "" : undefined}
+                data-hold={
+                  enteringKey === view.key && holdEntrance ? "" : undefined
+                }
                 onAnimationEnd={(event) => {
                   if (event.animationName !== "wd-view-in") return;
 
