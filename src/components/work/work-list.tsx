@@ -782,7 +782,7 @@ export function WorkList({
     // for real, including after a soft open.
     onOpen: measurePanel,
     reset: resetEntrance,
-    playOnRest: false,
+    playOnRest: true,
   });
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {

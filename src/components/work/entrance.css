@@ -104,6 +104,17 @@
   animation-delay: var(--wd-enter-delay, 0ms), var(--wd-enter-delay, 0ms);
 }
 
+/* The study's breadcrumb joins the cascade in the cover's slot: the same fade
+   and defocus the index's breadcrumb plays, on the study's own reveal, so a
+   click-through and a direct load both bring it in with the content. */
+.wd-expand-layer[data-reveal="on"] .wd-reader-back-row .wd-breadcrumb {
+  animation:
+    wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
+    wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
+      backwards;
+  animation-delay: 0ms, 0ms;
+}
+
 /* The cover has no filter: the large media is the one thing measured to cost
    frames when blurred. */
 .wd-expand-layer[data-reveal="on"] .wd-hero {
@@ -174,6 +185,10 @@
 
   /* The LCP blocks' rise is transform motion, so it is dropped here too. */
   .wd-expand-layer[data-reveal="on"] .wd-prose > .wd-p:nth-of-type(-n + 2) {
+    animation: none;
+  }
+
+  .wd-expand-layer[data-reveal="on"] .wd-reader-back-row .wd-breadcrumb {
     animation: none;
   }
 
