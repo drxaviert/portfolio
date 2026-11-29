@@ -45,6 +45,10 @@
   width: 100%;
   max-width: var(--reading-column);
   margin-inline: auto;
+  /* Inherited by every block in the reader (headings, quotes, lists, links,
+     notes): a long unbreakable token (URL, hash, file name) wraps inside the
+     column instead of pushing it wider. */
+  overflow-wrap: anywhere;
   /* The back row above owns the header nav's clearance. */
   padding: 0 16px 64px;
 

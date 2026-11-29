@@ -145,9 +145,15 @@ function renderDrawer(
 async function renderOpen(pathname = "/work", children: ReactNode = <Index />) {
   const view = renderDrawer(pathname, children);
 
-  await waitFor(() =>
-    expect(layerElement()).toHaveAttribute("data-phase", "open"),
-  );
+  // `data-phase="open"` is written in the commit, but the landing's passive
+  // effects (inert homepage, focus trap, title focus) run in a later Scheduler
+  // task whenever React yields its 5ms slice — routine on a loaded runner. Wait
+  // for the inert homepage too: it is one of those effects, and React flushes
+  // all of a commit's passive effects together.
+  await waitFor(() => {
+    expect(layerElement()).toHaveAttribute("data-phase", "open");
+    expect(document.querySelector("body > main")).toHaveAttribute("inert");
+  });
 
   return view;
 }
@@ -293,9 +299,15 @@ afterEach(() => {
   // that interval is made under fake timers and real timers come back before it
   // clears, jsdom believes it is still running and never makes another, so every
   // later rAF in the worker hangs (the "returns focus" test, then everything
-  // after it, timing out). Let the fake interval drain while it can still fire.
+  // after it, timing out). Let the fake interval drain while it can still fire:
+  // until nothing is pending, not a fixed number of rounds.
+  let stranded = 0;
+
   if (vi.isFakeTimers()) {
-    for (let i = 0; i < 5; i += 1) vi.runOnlyPendingTimers();
+    for (let i = 0; i < 50 && vi.getTimerCount() > 0; i += 1) {
+      vi.runOnlyPendingTimers();
+    }
+    stranded = vi.getTimerCount();
   }
 
   vi.useRealTimers();
@@ -305,6 +317,12 @@ afterEach(() => {
   delete (HTMLElement.prototype as { scrollTop?: unknown }).scrollTop;
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+
+  // Fail here, in the test that left them, rather than as timeouts in every
+  // later test of this worker.
+  if (stranded > 0) {
+    throw new Error(`${stranded} fake timer(s) still pending after the drain`);
+  }
 });
 
 describe("DrawerShell", () => {
@@ -623,7 +641,9 @@ describe("DrawerShell", () => {
 
     await waitFor(() => expect(mocks.back).toHaveBeenCalledTimes(1));
     // The flight is over: the shell settled closed and released the page.
-    expect(layerElement()).toHaveAttribute("data-phase", "closed");
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-phase", "closed"),
+    );
   });
 
   it("steps back to the index on Esc from a study", async () => {
@@ -1056,7 +1076,9 @@ describe("DrawerShell", () => {
     await waitFor(() => expect(mocks.back).toHaveBeenCalled());
 
     // The shell is shut: the flight is over, so it settled closed.
-    expect(layerElement()).toHaveAttribute("data-phase", "closed");
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-phase", "closed"),
+    );
     expect(panelElement().style.opacity).toBe("0");
 
     await cacheDrawerAway(entry);
@@ -1074,7 +1096,9 @@ describe("DrawerShell", () => {
 
     fireEvent.click(document.querySelector(".wd-expand-backdrop")!);
     await waitFor(() => expect(mocks.back).toHaveBeenCalled());
-    expect(layerElement()).toHaveAttribute("data-phase", "closed");
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-phase", "closed"),
+    );
 
     await cacheDrawerAway(entry);
     holdOpenMorph();
@@ -1090,7 +1114,9 @@ describe("DrawerShell", () => {
     // `a[href="/"]` to the registered reader close.
     act(() => requestReaderClose());
     await waitFor(() => expect(mocks.back).toHaveBeenCalled());
-    expect(layerElement()).toHaveAttribute("data-phase", "closed");
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-phase", "closed"),
+    );
 
     await cacheDrawerAway(entry);
     holdOpenMorph();
@@ -1179,7 +1205,9 @@ describe("DrawerShell", () => {
 
     act(() => requestReaderClose());
     await waitFor(() => expect(mocks.back).toHaveBeenCalled());
-    expect(layerElement()).toHaveAttribute("data-phase", "closed");
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-phase", "closed"),
+    );
 
     holdOpenMorph();
     mocks.pathname = "/work";

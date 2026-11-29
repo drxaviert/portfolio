@@ -11,11 +11,7 @@ import type { DailyArt } from "@/lib/daily-art";
 import { ArtCard } from "./art-card";
 import { ArtImage, artImageSrc } from "./art-image";
 import { SHRED_SEGMENTS, shredStripMotion } from "./shred-strips";
-import {
-  PRINT_MS,
-  PRINT_STEP_MS,
-  printFeedKeyframes,
-} from "./art-card";
+import { PRINT_MS, PRINT_STEP_MS, printFeedKeyframes } from "./art-card";
 
 // ArtCard loads ArtDialog through next/dynamic. The module resolves before any
 // spec renders, so this stand-in renders it synchronously and the specs keep
@@ -326,7 +322,9 @@ describe("ArtCard", () => {
     expect(animateCalls).toBe(1 + 18 + 18 + 1 + 1);
     // The fresh copy prints in slowly, starting as the ribbons fall.
     const fresh = animateOptions.find((o) => o.duration === PRINT_MS);
-    const fall = animateOptions.find((o) => o.duration !== PRINT_MS && o.delay === 1000);
+    const fall = animateOptions.find(
+      (o) => o.duration !== PRINT_MS && o.delay === 1000,
+    );
 
     expect(fresh).toMatchObject({ easing: "linear", delay: 1000 });
     expect(fall?.delay).toBe(fresh?.delay);
@@ -363,25 +361,25 @@ describe("ArtCard", () => {
 
   it("brushing the ribbons sways them only with hover and motion allowed", async () => {
     const rects = () =>
-      vi
-        .spyOn(HTMLElement.prototype, "getBoundingClientRect")
-        .mockReturnValue({
-          left: 0,
-          top: 0,
-          right: 180,
-          bottom: 100,
-          width: 180,
-          height: 100,
-          x: 0,
-          y: 0,
-          toJSON: () => ({}),
-        });
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        left: 0,
+        top: 0,
+        right: 180,
+        bottom: 100,
+        width: 180,
+        height: 100,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
     const run = async (reduced: boolean, noHover: boolean) => {
       vi.stubGlobal(
         "matchMedia",
         vi.fn((query: string) => ({
           matches:
-            query === REDUCE_QUERY ? reduced : query === "(hover: none)" && noHover,
+            query === REDUCE_QUERY
+              ? reduced
+              : query === "(hover: none)" && noHover,
           media: query,
           addEventListener: vi.fn(),
           removeEventListener: vi.fn(),
@@ -828,5 +826,17 @@ describe("printFeedKeyframes", () => {
       );
       expect(frame).not.toHaveProperty("top");
     }
+  });
+});
+
+describe("ArtCard worst-case titles (pf-h2p.4)", () => {
+  it("gives an RTL title with a long token a dir-aware direction", () => {
+    const { container } = renderCard(
+      art({ title: `لوحة بلا عنوان ${"x".repeat(200)}` }),
+    );
+
+    expect(
+      container.querySelector(".art-card-title")?.getAttribute("dir"),
+    ).toBe("auto");
   });
 });

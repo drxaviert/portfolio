@@ -25,9 +25,7 @@ export const TRANSITION = {
   /** Grow starts 150ms before the glide ends. */
   growDelayMs: 850,
   growMs: 600,
-  /** The canvas plane cross-fades with the DOM viewer at the grown size. */
-  handoffMs: 200,
-  /** Close: caption/controls out, then the same 200ms handoff reversed. */
+  /** Close: caption/controls out, then a 200ms cross-fade to the plane. */
   closeCaptionMs: 150,
   closeCrossFadeMs: 200,
   /** The reverse grow: 600ms, same as the open. */
@@ -71,6 +69,67 @@ export function boxInsideViewport(
     box.left + box.width <= width &&
     box.top + box.height <= height
   );
+}
+
+type Rect = { left: number; top: number; width: number; height: number };
+
+/**
+ * Choose the plane a close flies back to. `rectOf` must return host-local
+ * rects (the same space as `width`/`height`): the canvas host is the drawer
+ * panel, inset from the window, so mixing viewport rects with host size shifts
+ * the test box by the inset.
+ *
+ * Order: the opened tile when it is still a copy of this item and fully on
+ * screen; else the largest fully visible copy; else the nearest copy (or the
+ * opened tile), flagged for a re-centre because the landing would be off
+ * screen.
+ */
+export function pickCloseTarget<T>(
+  opened: T | null,
+  copies: readonly T[],
+  nearest: T | null,
+  rectOf: (plane: T) => Rect,
+  width: number,
+  height: number,
+): { target: T; recentre: boolean } | null {
+  const inside = (plane: T) => boxInsideViewport(rectOf(plane), width, height);
+
+  if (opened && copies.includes(opened) && inside(opened)) {
+    return { target: opened, recentre: false };
+  }
+
+  let best: T | null = null;
+  let bestArea = 0;
+  for (const plane of copies) {
+    if (!inside(plane)) continue;
+    const rect = rectOf(plane);
+    const area = rect.width * rect.height;
+    if (area > bestArea) {
+      best = plane;
+      bestArea = area;
+    }
+  }
+  if (best) return { target: best, recentre: false };
+
+  const target = nearest ?? opened;
+  if (!target) return null;
+
+  return { target, recentre: !inside(target) };
+}
+
+/**
+ * After a resize rebuilds the grid, the transition re-binds by item index:
+ * the opened plane's index (or the transition's own index), and the close
+ * target's index (or the opened one when no target was set).
+ */
+export function resolveRebindIndices(
+  planeIndex: number | null,
+  targetIndex: number | null,
+  transitionIndex: number,
+): { index: number | null; targetIndex: number | null } {
+  const index = planeIndex ?? (transitionIndex >= 0 ? transitionIndex : null);
+
+  return { index, targetIndex: targetIndex ?? index };
 }
 
 /**
@@ -162,10 +221,6 @@ export function growProgress(elapsedMs: number): number {
   return power3Out(
     clamp01((elapsedMs - TRANSITION.growDelayMs) / TRANSITION.growMs),
   );
-}
-
-export function handoffProgress(elapsedMs: number): number {
-  return clamp01(elapsedMs / TRANSITION.handoffMs);
 }
 
 export function closeFadeProgress(elapsedMs: number): number {

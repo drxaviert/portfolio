@@ -44,7 +44,6 @@ import { EXIT, exitEndMs, exitOpacity, exitTileDelay } from "./exit";
 import { deferTeardown } from "./teardown";
 import {
   TRANSITION,
-  boxInsideViewport,
   canClose,
   canOpen,
   closeComplete,
@@ -56,9 +55,10 @@ import {
   fitBox,
   glideProgress,
   growProgress,
-  handoffProgress,
   nextPhase,
+  pickCloseTarget,
   resizeOpenScroll,
+  resolveRebindIndices,
   viewerOpenNeedsFrames,
 } from "./transition";
 import type { TransitionPhase } from "./transition";
@@ -536,8 +536,6 @@ type CanvasTransition = {
   restHeight: number;
   focusWidth: number;
   focusHeight: number;
-  /** performance.now when the grow handed off to the viewer, or -1. */
-  handoffAt: number;
   /** The grow is done and the viewer is preparing its first decoded frame. */
   waitingForViewer: boolean;
   /** The close target is at the focus and synced; the timeline has started. */
@@ -1347,7 +1345,6 @@ export const InfiniteCanvas = forwardRef<
       restHeight: 0,
       focusWidth: 0,
       focusHeight: 0,
-      handoffAt: -1,
       waitingForViewer: false,
       prepared: false,
       viewerOwned: false,
@@ -3181,7 +3178,6 @@ export const InfiniteCanvas = forwardRef<
         restHeight,
         focusWidth: focus.width,
         focusHeight: focus.height,
-        handoffAt: -1,
         waitingForViewer: false,
         prepared: false,
         viewerOwned: false,
@@ -3292,27 +3288,6 @@ export const InfiniteCanvas = forwardRef<
         if (distance < bestDistance) {
           best = plane;
           bestDistance = distance;
-        }
-      }
-
-      return best;
-    }
-
-    /** Prefer a copy of the item whose whole tile is already on screen. */
-    function fullyVisibleCopy(index: number): Plane | null {
-      let best: Plane | null = null;
-      let bestArea = 0;
-
-      for (const plane of planes) {
-        if (plane.itemIndex !== index) continue;
-
-        const rect = viewportRectForPlane(plane);
-        if (!boxInsideViewport(rect, width, height)) continue;
-
-        const area = clippedArea(rect, width, height);
-        if (area > bestArea) {
-          best = plane;
-          bestArea = area;
         }
       }
 
@@ -3484,14 +3459,10 @@ export const InfiniteCanvas = forwardRef<
 
         const fade = 1 - fadeOutProgress(elapsed);
         const grow = growProgress(elapsed);
-        const hand =
-          transition.handoffAt >= 0
-            ? 1 - handoffProgress(now - transition.handoffAt)
-            : 1;
         const opened = transition.plane;
 
         for (const plane of planes) {
-          const opacity = plane === opened ? hand : fade;
+          const opacity = plane === opened ? 1 : fade;
           plane.opacity = opacity;
           plane.material.uniforms.uOpacity.value = opacity;
 
@@ -3517,10 +3488,6 @@ export const InfiniteCanvas = forwardRef<
         let leaving = false;
 
         if (transition.plane) {
-          const hand =
-            transition.handoffAt >= 0
-              ? 1 - handoffProgress(now - transition.handoffAt)
-              : 1;
           // Leaving with the tile open: it fades in place on the grid's
           // per-tile treatment, as the one tile on screen (no stagger).
           let leave = 1;
@@ -3544,8 +3511,8 @@ export const InfiniteCanvas = forwardRef<
             }
           }
 
-          transition.plane.opacity = hand * leave;
-          transition.plane.material.uniforms.uOpacity.value = hand * leave;
+          transition.plane.opacity = leave;
+          transition.plane.material.uniforms.uOpacity.value = leave;
         }
 
         // A fast viewer handoff can arrive before the 900ms grid fade ends.
@@ -3567,12 +3534,7 @@ export const InfiniteCanvas = forwardRef<
           }
         }
 
-        return (
-          transition.waitingForViewer ||
-          transition.handoffAt >= 0 ||
-          fading ||
-          leaving
-        );
+        return transition.waitingForViewer || fading || leaving;
       }
 
       if (transition.phase === "closing") {
@@ -4060,7 +4022,6 @@ export const InfiniteCanvas = forwardRef<
       if (t.phase === "opening" || t.phase === "open") {
         t.phase = "open";
         t.waitingForViewer = false;
-        t.handoffAt = -1;
         setTransitioning(false);
         wake();
         // The canvas is paused behind the viewer, so this frame will not run;
@@ -4187,15 +4148,7 @@ export const InfiniteCanvas = forwardRef<
       }
 
       if (t.phase === "open") {
-        if (t.waitingForViewer) return true;
-
-        if (t.handoffAt >= 0 && now - t.handoffAt >= TRANSITION.handoffMs) {
-          if (t.plane) hidePlane(t.plane);
-          t.handoffAt = -1;
-          return false;
-        }
-
-        return t.handoffAt >= 0;
+        return t.waitingForViewer;
       }
 
       if (t.phase === "closing") {
@@ -4234,7 +4187,6 @@ export const InfiniteCanvas = forwardRef<
           t.plane = null;
           t.target = null;
           t.prepared = false;
-          t.handoffAt = -1;
 
           for (const plane of planes) {
             const opacity = plane.loaded && plane.mesh.visible ? 1 : 0;
@@ -4472,7 +4424,6 @@ export const InfiniteCanvas = forwardRef<
         t.phase = "closing";
         t.index = index;
         t.target = target;
-        t.handoffAt = -1;
         t.waitingForViewer = false;
         t.prepared = true;
         t.viewerOwned = false;
@@ -4488,22 +4439,22 @@ export const InfiniteCanvas = forwardRef<
       const media = items[index]?.media;
       if (!media) return null;
 
-      const opened = t.plane;
-      const openedVisible =
-        opened &&
-        opened.itemIndex === index &&
-        boxInsideViewport(viewportRectForPlane(opened), width, height);
-      const target =
-        (openedVisible ? opened : null) ??
-        fullyVisibleCopy(index) ??
-        findPlane(index) ??
-        opened;
+      // Visibility is judged in host-local space (projectPlaneWarped) against
+      // the host size; viewportRectForPlane is only for the FLIP rect.
+      const pick = pickCloseTarget(
+        t.plane,
+        planes.filter((plane) => plane.itemIndex === index),
+        findPlane(index),
+        projectPlaneWarped,
+        width,
+        height,
+      );
 
-      if (!target) return null;
+      if (!pick) return null;
 
-      let rect = viewportRectForPlane(target);
+      const { target } = pick;
 
-      if (!boxInsideViewport(rect, width, height)) {
+      if (pick.recentre) {
         // An Arrow step can land on a rank whose copies are all outside the
         // viewport. The grid is hidden for the close, so centre the target
         // now and fly to the tile the landing will actually reveal.
@@ -4511,8 +4462,9 @@ export const InfiniteCanvas = forwardRef<
         scrollRef.current.x = -target.baseX;
         scrollRef.current.y = -target.baseY;
         placePlanes();
-        rect = viewportRectForPlane(target);
       }
+
+      const rect = viewportRectForPlane(target);
 
       closeRun += 1;
       const run = closeRun;
@@ -4520,7 +4472,6 @@ export const InfiniteCanvas = forwardRef<
       t.phase = "closing";
       t.index = index;
       t.target = target;
-      t.handoffAt = -1;
       t.waitingForViewer = false;
       t.prepared = false;
       t.viewerOwned = true;
@@ -4845,8 +4796,7 @@ export const InfiniteCanvas = forwardRef<
       const transitionActive =
         transition.phase === "opening" ||
         (transition.phase === "closing" && !transition.viewerOwned) ||
-        (transition.phase === "open" &&
-          (transition.waitingForViewer || transition.handoffAt >= 0)) ||
+        (transition.phase === "open" && transition.waitingForViewer) ||
         openLeaveRunning();
 
       if (
@@ -4922,8 +4872,7 @@ export const InfiniteCanvas = forwardRef<
       const transitionActive =
         transition.phase === "opening" ||
         (transition.phase === "closing" && !transition.viewerOwned) ||
-        (transition.phase === "open" &&
-          (transition.waitingForViewer || transition.handoffAt >= 0)) ||
+        (transition.phase === "open" && transition.waitingForViewer) ||
         openLeaveRunning();
 
       const viewerWaitSettled =
@@ -4960,8 +4909,11 @@ export const InfiniteCanvas = forwardRef<
       const t = transition;
       if (t.phase === "idle") return;
 
-      const index = planeIndex ?? (t.index >= 0 ? t.index : null);
-      const targetIndexResolved = targetIndex ?? index;
+      const { index, targetIndex: targetIndexResolved } = resolveRebindIndices(
+        planeIndex,
+        targetIndex,
+        t.index,
+      );
       const previousPlane = t.plane;
       const previousTarget = t.target;
       t.plane = index !== null ? findPlane(index) : null;

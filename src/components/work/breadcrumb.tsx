@@ -142,6 +142,7 @@ export function Breadcrumb({ title, leave }: BreadcrumbProps) {
                   className={`${NAV_ITEM_CLASS} breadcrumb-current text-on-surface`}
                   aria-current="page"
                   title={title}
+                  dir="auto"
                 >
                   {title}
                 </span>
