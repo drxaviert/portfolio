@@ -94,6 +94,7 @@ export function Figure({
       {slot ?? <div className="wd-media" style={{ aspectRatio: aspect }} />}
       {caption ? (
         <figcaption
+          dir="auto"
           className={["wd-caption", marginCaption && "wd-caption-margin"]
             .filter(Boolean)
             .join(" ")}
@@ -164,7 +165,9 @@ export function ContactSheet({
           ))}
         </div>
       )}
-      <figcaption className="wd-caption">{caption}</figcaption>
+      <figcaption className="wd-caption" dir="auto">
+        {caption}
+      </figcaption>
     </figure>
   );
 }

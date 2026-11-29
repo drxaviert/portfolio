@@ -76,6 +76,7 @@
   line-height: 1.2;
   font-weight: 500;
   text-wrap: balance;
+  overflow-wrap: anywhere;
 }
 
 .wd-work-summary {
@@ -83,6 +84,7 @@
   line-height: 1.5;
   color: var(--on-surface-variant);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 
 .wd-work-role {
@@ -306,6 +308,19 @@
   z-index: 70;
   overflow: hidden;
   pointer-events: none;
+}
+
+/*
+ * The clip is portalled to <body>, outside the drawer's zoomed layer, so it
+ * takes the same --fit zoom itself: the thumb's 480px width, radius and shadow
+ * scale with the list they sit beside. placeThumb/placePanel measure in screen
+ * px and divide by this zoom on write. A fixed inset:0 box still fills the
+ * viewport under zoom.
+ */
+@media (min-width: 768px) {
+  .wd-work-thumb-clip {
+    zoom: var(--fit);
+  }
 }
 
 .wd-work-thumb {

@@ -87,7 +87,7 @@ export function StepFigurePanel({
           </button>
         </div>
 
-        <p className="wd-caption" aria-live="polite">
+        <p className="wd-caption" dir="auto" aria-live="polite">
           {steps[step]}
         </p>
       </div>

@@ -10,17 +10,35 @@ import { ContactSheet, Figure, Hero, Row, StepFigure } from "./media-parts";
  * `app/(site)/work/[slug]/page.tsx`; the root `mdx-components.tsx` stays empty.
  */
 export const mdxComponents: MDXComponents = {
-  h2: ({ children }) => <h2 className="wd-h2">{children}</h2>,
-  p: ({ children }) => <p className="wd-p">{children}</p>,
+  h2: ({ children }) => (
+    <h2 className="wd-h2" dir="auto">
+      {children}
+    </h2>
+  ),
+  p: ({ children }) => (
+    <p className="wd-p" dir="auto">
+      {children}
+    </p>
+  ),
   a: ({ href, children }) => (
     <a className="wd-link" href={href}>
       {children}
     </a>
   ),
-  ul: ({ children }) => <ul className="wd-ul">{children}</ul>,
-  ol: ({ children }) => <ol className="wd-ol">{children}</ol>,
+  ul: ({ children }) => (
+    <ul className="wd-ul" dir="auto">
+      {children}
+    </ul>
+  ),
+  ol: ({ children }) => (
+    <ol className="wd-ol" dir="auto">
+      {children}
+    </ol>
+  ),
   blockquote: ({ children }) => (
-    <blockquote className="wd-quote">{children}</blockquote>
+    <blockquote className="wd-quote" dir="auto">
+      {children}
+    </blockquote>
   ),
   pre: ({ children }) => <pre className="wd-pre">{children}</pre>,
   code: ({ children }) => <code className="wd-code">{children}</code>,
