@@ -1,13 +1,7 @@
 "use client";
 
 import { useLayoutEffect, type RefObject } from "react";
-
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
+import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
 
 type DrawerEntrance = {
   /**
