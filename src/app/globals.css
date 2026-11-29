@@ -630,7 +630,6 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   --duration-medium-6: 330ms;
   --duration-medium-7: 360ms;
   --duration-medium-8: 700ms;
-  --duration-medium-9: 750ms;
   --duration-long-1: 400ms;
   --duration-long-2: 600ms;
   --duration-long-3: 800ms;
