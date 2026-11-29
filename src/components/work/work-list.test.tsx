@@ -402,43 +402,8 @@ describe("work list", () => {
 });
 
 describe("work list entrance below the fold", () => {
-  type Callback = (entries: Partial<IntersectionObserverEntry>[]) => void;
-  let callback: Callback | null = null;
-  let observed: Element[] = [];
-  let disconnected = 0;
-  let root: Element | null | undefined;
-
   beforeEach(() => {
-    callback = null;
-    observed = [];
-    disconnected = 0;
     vi.useFakeTimers();
-    vi.stubGlobal(
-      "IntersectionObserver",
-      class {
-        mine: boolean;
-        constructor(cb: Callback, options?: IntersectionObserverInit) {
-          // Other components observe too; the entrance's is the one rooted in
-          // the index scroller.
-          this.mine = options?.root != null;
-          if (this.mine) {
-            callback = cb;
-            root = options?.root as Element;
-          }
-        }
-        observe(el: Element) {
-          if (this.mine) observed.push(el);
-        }
-        unobserve(el: Element) {
-          if (this.mine) observed = observed.filter((o) => o !== el);
-        }
-        disconnect() {
-          if (!this.mine) return;
-          disconnected += 1;
-          observed = [];
-        }
-      },
-    );
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(884);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500);
     mockNarrowGeometry();
@@ -461,7 +426,12 @@ describe("work list entrance below the fold", () => {
   const rows = (c: HTMLElement) =>
     Array.from(c.querySelectorAll<HTMLElement>(".wd-work-row-item"));
 
-  it("holds rows below the fold and observes them in the index scroller", () => {
+  const scrollIndex = (c: HTMLElement) => {
+    fireEvent.scroll(c.querySelector(`#${INDEX_SCROLL_ID}`)!);
+    vi.advanceTimersByTime(20);
+  };
+
+  it("holds the rows below the fold; the top rows keep their stagger", () => {
     const { container } = renderOpen();
     const all = rows(container);
     const waiting = all.filter((r) => r.hasAttribute("data-work-wait"));
@@ -470,29 +440,92 @@ describe("work list entrance below the fold", () => {
     expect(entering.length).toBeGreaterThan(0);
     expect(waiting.length).toBeGreaterThan(0);
     expect(waiting.length + entering.length).toBe(all.length);
-    expect(observed).toEqual(waiting);
-    expect(root).toBe(container.querySelector(`#${INDEX_SCROLL_ID}`));
+    expect(entering[0].style.getPropertyValue("--work-enter-i")).toBe("0");
   });
 
-  it("plays a row that scrolls into view inside the window, staggered among arrivals", () => {
+  it("starts the held rows that are in view on a scroll, stepped in reading order", () => {
     const { container } = renderOpen();
     const waiting = rows(container).filter((r) =>
       r.hasAttribute("data-work-wait"),
     );
 
-    callback!([
-      { target: waiting[1], isIntersecting: true },
-      { target: waiting[0], isIntersecting: true },
-      { target: waiting[2], isIntersecting: false },
-    ]);
+    scrollIndex(container);
 
-    expect(waiting[0]).toHaveAttribute("data-work-enter");
-    expect(waiting[0]).toHaveAttribute("data-work-late");
-    expect(waiting[0]).not.toHaveAttribute("data-work-wait");
-    expect(waiting[0].style.getPropertyValue("--work-enter-i")).toBe("0");
-    expect(waiting[1].style.getPropertyValue("--work-enter-i")).toBe("1");
-    expect(waiting[2]).toHaveAttribute("data-work-wait");
-    expect(observed).toEqual(waiting.slice(2));
+    // The geometry stub puts rows 0-7 in the 884px scroller.
+    const inView = waiting.filter(
+      (r) => Number(r.dataset.workIndex) <= 7,
+    );
+    const below = waiting.filter((r) => Number(r.dataset.workIndex) > 7);
+
+    expect(inView.length).toBeGreaterThan(1);
+    inView.forEach((row, index) => {
+      expect(row).toHaveAttribute("data-work-late");
+      expect(row).toHaveAttribute("data-work-enter");
+      expect(row).not.toHaveAttribute("data-work-wait");
+      expect(row.style.getPropertyValue("--work-enter-i")).toBe(
+        String(Math.min(index, 4)),
+      );
+    });
+    for (const row of below) expect(row).toHaveAttribute("data-work-wait");
+  });
+
+  it("restarts a top row still inside its stagger delay so nothing waits invisible in view", () => {
+    const { container } = renderOpen();
+    const top = rows(container).find(
+      (r) => r.hasAttribute("data-work-enter") && r.dataset.workIndex === "3",
+    )!;
+    const timing = { delay: 400 };
+    const animation = {
+      currentTime: 50,
+      effect: {
+        getTiming: () => timing,
+        updateTiming: (t: { delay: number }) => Object.assign(timing, t),
+      },
+    };
+
+    top.getAnimations = () => [animation] as unknown as Animation[];
+
+    scrollIndex(container);
+
+    expect(timing.delay).toBeLessThan(400);
+    expect(animation.currentTime).toBe(0);
+    expect(top).toHaveAttribute("data-work-late");
+  });
+
+  it("leaves a top row alone when it is already due sooner", () => {
+    const { container } = renderOpen();
+    const fake = (delay: number, currentTime: number) => {
+      const timing = { delay };
+      return {
+        timing,
+        animation: {
+          currentTime,
+          effect: {
+            getTiming: () => timing,
+            updateTiming: (t: { delay: number }) => Object.assign(timing, t),
+          },
+        },
+      };
+    };
+    const [first, second] = ["0", "1"].map(
+      (i) =>
+        rows(container).find(
+          (r) => r.hasAttribute("data-work-enter") && r.dataset.workIndex === i,
+        )!,
+    );
+    const far = fake(800, 0);
+    const near = fake(70, 40);
+
+    first.getAnimations = () => [far.animation] as unknown as Animation[];
+    second.getAnimations = () => [near.animation] as unknown as Animation[];
+
+    scrollIndex(container);
+
+    // The first restarts at step 0; the second is due in 30ms, before its
+    // step-1 slot (40ms), so it keeps its place.
+    expect(far.timing.delay).toBe(0);
+    expect(near.timing.delay).toBe(70);
+    expect(near.animation.currentTime).toBe(40);
   });
 
   it("releases every held row, unanimated, when the window ends", () => {
@@ -502,9 +535,11 @@ describe("work list entrance below the fold", () => {
 
     for (const row of rows(container)) {
       expect(row).not.toHaveAttribute("data-work-wait");
+      expect(row).not.toHaveAttribute("data-work-late");
     }
 
-    expect(disconnected).toBeGreaterThan(0);
+    scrollIndex(container);
+
     expect(
       rows(container).filter((r) => r.hasAttribute("data-work-late")),
     ).toHaveLength(0);
@@ -524,7 +559,6 @@ describe("work list entrance below the fold", () => {
     const { container } = renderOpen();
 
     expect(container.querySelector("[data-work-wait]")).toBeNull();
-    expect(observed).toHaveLength(0);
   });
 
   it("is hidden only by a rule JS sets, and only in the no-preference query", () => {
@@ -536,6 +570,8 @@ describe("work list entrance below the fold", () => {
     expect(css).toMatch(
       /@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\.wd-work-row-item\[data-work-wait\] \{\s*opacity: 0;/,
     );
-    expect(css).toMatch(/\[data-work-late\] \{\s*--work-enter-delay: calc\(\s*var\(--work-enter-i, 0\) \* var\(--duration-stagger-1\)/);
+    expect(css).toMatch(
+      /\[data-work-late\] \{\s*--work-enter-delay: calc\(\s*var\(--work-enter-i, 0\) \* var\(--duration-stagger-1\)/,
+    );
   });
 });

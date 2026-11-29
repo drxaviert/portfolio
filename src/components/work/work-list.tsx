@@ -40,6 +40,10 @@ const ENTRANCE_STEP_MS = 80;
 const ENTRANCE_DURATION_MS = 900;
 const ENTRANCE_LEAD_MS = 300;
 const ENTRANCE_HOLD_MS = 160;
+/** The step among rows that start together after a scroll (--duration-stagger-1). */
+const ENTRANCE_ARRIVAL_STEP_MS = 40;
+/** A batch never waits longer than this many steps: nothing sits invisible in view. */
+const ENTRANCE_ARRIVAL_MAX_STEPS = 4;
 const FAST_SCROLL_PX_PER_MS = 1.5;
 /** The panel's air from the reading surface's left edge. */
 const PANEL_GUTTER = 16;
@@ -190,10 +194,11 @@ function markEntranceRows(
 
 /**
  * Rows below the fold are held at 0 (`data-work-wait`) for the entrance's
- * window. A row that scrolls into view inside it plays the entrance as it
- * enters, with a small stagger among the rows that arrive together
- * (`data-work-late`); the rest are released unanimated when the window ends,
- * so nothing is left hidden and nothing animates on a later scroll.
+ * window. A scroll inside it starts every in-view row that has not started yet
+ * (a held row, or a top row still inside its stagger delay), counted from that
+ * moment with a small step in reading order (`data-work-late`); the rest are
+ * released unanimated when the window ends, so nothing is left hidden and
+ * nothing animates on a later scroll.
  */
 function waitBelowFold(
   rows: readonly (HTMLElement | null)[],
@@ -651,17 +656,11 @@ export function WorkList({
     };
   }, [clearDimTimer]);
 
-  const lateRef = useRef<{
-    observer: IntersectionObserver;
-    timer: number;
-  } | null>(null);
+  const lateRef = useRef<{ stop: () => void } | null>(null);
 
   const clearEntrance = useCallback(() => {
-    if (lateRef.current) {
-      lateRef.current.observer.disconnect();
-      window.clearTimeout(lateRef.current.timer);
-      lateRef.current = null;
-    }
+    lateRef.current?.stop();
+    lateRef.current = null;
 
     for (const row of rowRefs.current) {
       if (!row) continue;
@@ -813,30 +812,68 @@ export function WorkList({
         scale,
       );
 
-      if (waiting.length > 0 && typeof IntersectionObserver === "function") {
-        const observer = new IntersectionObserver(
-          (entries) => {
-            const arriving = entries
-              .filter((entry) => entry.isIntersecting)
-              .map((entry) => entry.target as HTMLElement)
-              .sort((a, b) =>
-                a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING
-                  ? -1
-                  : 1,
-              );
+      if (waiting.length > 0) {
+        let raf = 0;
 
-            arriving.forEach((row, index) => {
-              observer.unobserve(row);
-              row.style.setProperty("--work-enter-i", String(index));
+        // Every row in view that has not started (held below the fold, or a
+        // top row still inside its stagger delay) starts now, in reading
+        // order with a small step, so no row waits invisible in view while a
+        // later one plays. Rows already under way are left alone.
+        const arrive = () => {
+          raf = 0;
+          const rect = scroll.getBoundingClientRect();
+          let step = 0;
+
+          for (const row of rowRefs.current) {
+            if (!row) continue;
+
+            const box = row.getBoundingClientRect();
+
+            if (box.bottom <= rect.top || box.top >= rect.bottom) continue;
+
+            if (row.hasAttribute("data-work-wait")) {
+              row.style.setProperty(
+                "--work-enter-i",
+                String(Math.min(step, ENTRANCE_ARRIVAL_MAX_STEPS)),
+              );
               row.dataset.workLate = "";
               row.dataset.workEnter = "";
               row.removeAttribute("data-work-wait");
-            });
-          },
-          { root: scroll },
-        );
+              step += 1;
+            } else if (
+              row.hasAttribute("data-work-enter") &&
+              !row.hasAttribute("data-work-late")
+            ) {
+              const delay =
+                Math.min(step, ENTRANCE_ARRIVAL_MAX_STEPS) *
+                ENTRANCE_ARRIVAL_STEP_MS;
+              // Not started, and not already due sooner than the new start.
+              const pending = row
+                .getAnimations?.()
+                .filter(
+                  (animation) =>
+                    Number(animation.effect?.getTiming().delay ?? 0) -
+                      Number(animation.currentTime ?? 0) >
+                    delay,
+                );
 
-        for (const row of waiting) observer.observe(row);
+              if (!pending?.length) continue;
+
+              for (const animation of pending) {
+                animation.effect?.updateTiming({ delay });
+                animation.currentTime = 0;
+              }
+
+              row.dataset.workLate = "";
+              step += 1;
+            }
+          }
+        };
+        const onScroll = () => {
+          if (!raf) raf = requestAnimationFrame(arrive);
+        };
+
+        scroll.addEventListener("scroll", onScroll, { passive: true });
 
         // The entrance's own length: the lead, a study's exit hold, the last
         // top row's delay and its 900ms. After that, rows just appear.
@@ -845,16 +882,20 @@ export function WorkList({
           (root.hasAttribute("data-work-hold") ? ENTRANCE_HOLD_MS : 0) +
           (stagger + 1) * ENTRANCE_STEP_MS +
           ENTRANCE_DURATION_MS;
+        const stop = () => {
+          scroll.removeEventListener("scroll", onScroll);
+          if (raf) cancelAnimationFrame(raf);
+          window.clearTimeout(timer);
+        };
         const timer = window.setTimeout(() => {
-          observer.disconnect();
+          stop();
           lateRef.current = null;
 
+          // Whatever is still held is released without an animation.
           for (const row of waiting) row.removeAttribute("data-work-wait");
         }, windowMs);
 
-        lateRef.current = { observer, timer };
-      } else {
-        for (const row of waiting) row.removeAttribute("data-work-wait");
+        lateRef.current = { stop };
       }
 
       if (stagger > 0 || waiting.length > 0) {
