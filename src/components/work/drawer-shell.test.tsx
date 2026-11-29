@@ -299,9 +299,15 @@ afterEach(() => {
   // that interval is made under fake timers and real timers come back before it
   // clears, jsdom believes it is still running and never makes another, so every
   // later rAF in the worker hangs (the "returns focus" test, then everything
-  // after it, timing out). Let the fake interval drain while it can still fire.
+  // after it, timing out). Let the fake interval drain while it can still fire:
+  // until nothing is pending, not a fixed number of rounds.
+  let stranded = 0;
+
   if (vi.isFakeTimers()) {
-    for (let i = 0; i < 5; i += 1) vi.runOnlyPendingTimers();
+    for (let i = 0; i < 50 && vi.getTimerCount() > 0; i += 1) {
+      vi.runOnlyPendingTimers();
+    }
+    stranded = vi.getTimerCount();
   }
 
   vi.useRealTimers();
@@ -311,6 +317,12 @@ afterEach(() => {
   delete (HTMLElement.prototype as { scrollTop?: unknown }).scrollTop;
   document.body.innerHTML = "";
   vi.unstubAllGlobals();
+
+  // Fail here, in the test that left them, rather than as timeouts in every
+  // later test of this worker.
+  if (stranded > 0) {
+    throw new Error(`${stranded} fake timer(s) still pending after the drain`);
+  }
 });
 
 describe("DrawerShell", () => {
