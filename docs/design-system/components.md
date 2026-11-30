@@ -191,7 +191,7 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 | Reduced motion | no capsule travel; the hovered item crossfades the same `--nav-hover-fill` at `0.55` in `120ms` | `nav-items.css` | `--nav-hover-fill`, `--duration-short-2` |
 | Separator | `/` at `16px` / `400` in `on-surface-variant` (the resting "Home" ink; `8.59:1` Day / `8.29:1` Night); the items' own `8px` padding leaves the nav's `16px` gap on either side | `breadcrumb.css` | `--text-base`, `--on-surface-variant` |
 | Index content | Home / Work; Home is a link, Work is static with `aria-current="page"` | `breadcrumb.tsx` | — |
-| Reader content | Home / Work / the study title; the title is static with `aria-current="page"` and clips to `240px` with an ellipsis | `breadcrumb.tsx`, `breadcrumb.css` | — |
+| Reader content | Home / Work / the study title; the title is static with `aria-current="page"`; past `240px` it becomes the ticker with the `24px` fade on both edges, a title that fits shows no mask | `breadcrumb.tsx`, `breadcrumb.css` | — |
 | Index action | Home runs the drawer's `exit` (step-back-or-close, generation + 350ms burst guards); a plain click is prevented, a modified click follows the `/` href | `breadcrumb.tsx`, `drawer-shell.tsx` | — |
 | Reader actions | Home closes the whole drawer to `/`; Work runs `stepBack`: history back when the index is the entry behind, else `/work`, with the panel and the list's scroll kept; modified clicks follow the hrefs | `breadcrumb.tsx`, `use-morph.ts` | — |
 | Index entrance | the list's Soft-focus: `opacity: 0` while `data-phase="opening"`, then `wd-work-soft` 700ms with no delay; the rows follow their own 40ms stagger | `work-list.css` | `--ease-calm` |
@@ -207,6 +207,11 @@ weight: it keeps the links' `font-medium` (`500`) and gains a `1px` underline in
 has no hover response; links carry no underline and keep the glide capsule
 hover unchanged. The underline adds no box, so the row stays `32px` and Home
 does not move.
+
+The reader's title is the one moving part: past `240px` it is rendered twice and
+slides as a seamless ticker with a `24px` fade at both edges (`motion.md`); a
+title that fits stays still, and reduced motion keeps one static text with the
+right fade.
 
 The index Breadcrumb's Home link is the panel's first focusable, so the tab trap restarts a stranded heading's navigation on it: Tab from the focused `Work` title reaches it. In the reader it is the first focusable in the scroll column. The reader keeps its reach-to-top controls (the desktop rail's `↑ Top` and the thumb button below `lg`); only the way back moved.
 
