@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 import { Media } from "@/components/media/media";
-import type { WorkMeta } from "@/lib/work";
-import { Cover } from "./cover";
 import { StepFigurePanel } from "./step-figure";
 
 /**
@@ -13,45 +11,6 @@ import { StepFigurePanel } from "./step-figure";
  * it draws the neutral `div.wd-media` box the site shipped with, which is why
  * every existing page renders exactly as it did.
  */
-
-/**
- * The cover scene at the top of the study, carrying the featured card's
- * picture across the expand morph. Without a scene or a media id it stays the
- * neutral media box, which is what the MDX `<Hero />` maps to.
- */
-export function Hero({
-  scene,
-  coverImage,
-  media,
-  children,
-}: {
-  scene?: WorkMeta["cover"];
-  coverImage?: WorkMeta["coverImage"];
-  media?: string;
-  children?: ReactNode;
-}) {
-  const slot =
-    children ??
-    (media ? (
-      <Media
-        id={media}
-        className="wd-hero-media"
-        priority
-        sizes="(min-width: 768px) 582px, 100vw"
-      />
-    ) : null);
-
-  return (
-    <div
-      className={["wd-hero", !scene && !slot && "wd-hero-neutral"]
-        .filter(Boolean)
-        .join(" ")}
-      aria-hidden="true"
-    >
-      {slot ?? (scene ? <Cover scene={scene} coverImage={coverImage} /> : null)}
-    </div>
-  );
-}
 
 export function Figure({
   caption,

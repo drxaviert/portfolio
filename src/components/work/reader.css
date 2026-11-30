@@ -25,19 +25,20 @@
 }
 
 /*
- * The shared way back, above the reading column. It borrows the index's column
- * geometry (1120px, 16/32px inline, the nav clearance on top) so the same
- * Breadcrumb component lands on the same rectangle as the index's Home / Work;
- * the reading column below therefore drops its own nav clearance.
+ * The shared way back, above the reading column. It takes the column's own box
+ * (same max-width, same centre line) so the Breadcrumb's first letter lands on
+ * the title's left edge: the breadcrumb's 8px overhang plus its 8px item
+ * padding are the column's --reader-gutter. The nav clearance sits on top, so
+ * the column below drops its own.
  */
 .wd-reader-back-row {
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--reading-column);
   margin-inline: auto;
   padding: calc(
       var(--wd-nav-inset) + var(--wd-nav-height) + var(--wd-nav-content-gap)
     )
-    32px 0;
+    0 0;
 }
 
 .wd-reader-column {
@@ -50,10 +51,14 @@
      column instead of pushing it wider. */
   overflow-wrap: anywhere;
   /* The back row above owns the header nav's clearance. */
-  padding: 0 16px 64px;
+  padding: 0 var(--reader-gutter) 64px;
 
   /* The xl reader rhythm. At >=768 the drawer layer scales the whole design by
      --fit; there is no smaller desktop step. */
+  --reader-gutter: 16px;
+  --reader-gap-2xs: 8px;
+  --reader-gap-meta: 14px;
+  --reader-gap-heading: 12px;
   --reader-gap-xs: 16px;
   --reader-gap-sm: 28px;
   --reader-gap-fig: 24px;
@@ -90,8 +95,9 @@
      would otherwise paint over the rail's label and its click target. */
   z-index: 1;
   inset-block: 0;
-  /* 20px left of the 550px measure; the column's box adds its 16px gutter. */
-  right: calc(100% + 4px);
+  /* One note gap left of the measure, mirroring the margin notes on the right:
+     the column's box adds its gutter, which is taken back out. */
+  right: calc(100% - var(--reader-gutter) + var(--reader-note-gap));
   width: var(--reading-rail);
 }
 
@@ -102,7 +108,7 @@
   line-height: 1.42;
   text-decoration: none;
   position: sticky;
-  bottom: 16px;
+  bottom: var(--reader-gutter);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -345,40 +351,6 @@
   }
 }
 
-/* ----------------------------------------------------------------- hero ---- */
-
-.wd-hero {
-  /* The faux-UI canvas is 753 x 416 with a 32px inset, so the shot Dat reads as
-     "the cover" is the 689 x 352 panel inside it. The hero is the shot, not the
-     canvas: it takes the shot's aspect and the stage below bleeds the inset, so
-     the cover's own edges are the reading column's edges. Without the bleed the
-     hero box aligned with the text while the picture sat 32 * scale (23px at
-     550) right of it and as far below the nav. */
-  aspect-ratio: 689 / 352;
-  border-radius: 12px;
-  /* Holds the 753px canvas (scale 1) until the fit hook measures the box. */
-  overflow: hidden;
-}
-
-/* Re-scale the canvas so the shot, not the padded frame, is the hero's width,
-   then shift the frame by the same inset. 689 = 753 - 2 x 32px. */
-.wd-hero .fu-stage > .fu-card {
-  top: calc(var(--fu-scale) * -32px * 753 / 689);
-  left: calc(var(--fu-scale) * -32px * 753 / 689);
-  transform: scale(calc(var(--fu-scale) * 753 / 689));
-}
-
-/* The MDX `<Hero />` without a scene keeps the neutral media surface. */
-.wd-hero-neutral {
-  background: var(--surface-container);
-}
-
-/* A real picture takes the hero's 689:352 box and crops to it. */
-.wd-hero > .wd-media {
-  height: 100%;
-  aspect-ratio: auto;
-}
-
 /* ---------------------------------------------------------------- intro ---- */
 
 .wd-intro {
@@ -411,7 +383,7 @@
 }
 
 .wd-intro-subtitle {
-  margin: 14px 0 0;
+  margin: var(--reader-gap-meta) 0 0;
   color: var(--on-surface);
   font-size: var(--text-base);
   line-height: 1.55;
@@ -420,7 +392,7 @@
 }
 
 .wd-intro-meta {
-  margin: 14px 0 0;
+  margin: var(--reader-gap-meta) 0 0;
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
   line-height: 1.5;
@@ -454,7 +426,7 @@
 }
 
 .wd-h2 + .wd-p {
-  margin-top: clamp(8px, 0.8vw, 12px);
+  margin-top: var(--reader-gap-heading);
 }
 
 .wd-link {
@@ -492,7 +464,7 @@
 
 .wd-ul li,
 .wd-ol li {
-  margin-top: 6px;
+  margin-top: var(--reader-gap-2xs);
   padding-inline-start: 2px;
 }
 
@@ -504,7 +476,7 @@
 .wd-quote {
   max-width: 68ch;
   margin: var(--reader-gap-pre) 0 0;
-  padding-inline-start: 16px;
+  padding-inline-start: var(--reader-gap-xs);
   border-inline-start: 2px solid var(--outline-variant);
   color: var(--on-surface);
 }
@@ -564,21 +536,21 @@
 /* -------------------------------------------------------------- media rows ---- */
 
 /*
- * A two- or three-up media row. It breaks out to the same 880px measure as a
- * wide figure on desktop and stacks to one column on a phone, so the live
- * page's grids keep their order without shrinking the prose column.
+ * A two- or three-up media row. It breaks out to the same measure as a wide
+ * figure on desktop and stacks to one column on a phone, so the live page's
+ * grids keep their order without shrinking the prose column.
  */
 .wd-fig-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 24px;
+  gap: var(--reader-gap-xs);
+  margin-top: var(--reader-gap-fig);
   align-items: start;
 }
 
 .wd-fig-row[data-cols="3"] {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--reader-gap-xs);
 }
 
 .wd-fig-row > .wd-fig {
@@ -586,11 +558,14 @@
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  .wd-fig-row {
+/* Both breakouts are the same box: centred on the column, never wider than the
+   scroll area less a page gutter each side and one more. */
+@media (min-width: 768px) {
+  .wd-fig-row,
+  .wd-fig-wide {
     position: relative;
     left: 50%;
-    width: min(880px, 100cqi - 96px);
+    width: min(880px, 100cqi - var(--page-pad) * 3);
     translate: -50% 0;
   }
 }
@@ -604,7 +579,7 @@
 }
 
 .wd-caption {
-  margin: 8px 0 0;
+  margin: var(--reader-gap-2xs) 0 0;
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
   line-height: 1.42;
@@ -620,12 +595,7 @@
   margin: 0;
 }
 
-/* Two figures break the column out to 880px in the xl design. */
-.wd-fig-wide {
-  left: 50%;
-  width: min(880px, calc(100cqi - var(--page-pad) * 3));
-  translate: -50% 0;
-}
+/* A wide figure is the column's own width below 768 (the breakout above). */
 
 /* --------------------------------------------------------- margin notes ---- */
 
@@ -639,7 +609,7 @@
 
 .wd-note-block {
   position: relative;
-  margin-top: 14px;
+  margin-top: var(--reader-gap-meta);
 }
 
 .wd-note-block .wd-p {
@@ -688,7 +658,7 @@
   text-decoration: underline;
   text-decoration-color: var(--outline);
   text-underline-offset: 2px;
-  scroll-margin-top: 24px;
+  scroll-margin-top: var(--reader-gap-fig);
 }
 
 /*
@@ -734,7 +704,7 @@
 
 .wd-notes {
   margin-top: var(--reader-gap-lg);
-  padding-top: 20px;
+  padding-top: var(--reader-gap-pre);
   border-top: 1px solid var(--outline-variant);
 }
 
@@ -745,11 +715,11 @@
 }
 
 .wd-notes li {
-  margin: 8px 0 0;
+  margin: var(--reader-gap-2xs) 0 0;
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
   line-height: 1.42;
-  scroll-margin-top: 24px;
+  scroll-margin-top: var(--reader-gap-fig);
 }
 
 /* ---------------------------------------------------------------- brief ---- */
@@ -759,13 +729,13 @@
 }
 
 .wd-brief figcaption {
-  margin: 0 0 8px;
+  margin: 0 0 var(--reader-gap-2xs);
 }
 
 .wd-brief pre,
 .wd-pre {
   margin: 0;
-  padding: 16px;
+  padding: var(--reader-gap-xs);
   overflow-x: auto;
   border-radius: 12px;
   background: var(--surface-container);
@@ -796,7 +766,7 @@
 }
 
 .wd-table caption {
-  margin: 0 0 8px;
+  margin: 0 0 var(--reader-gap-2xs);
   text-align: left;
 }
 
@@ -819,7 +789,7 @@
 
 .wd-table tbody th {
   width: 42%;
-  padding-right: 16px;
+  padding-right: var(--reader-gap-xs);
   color: var(--on-surface);
   font-weight: 500;
 }
@@ -836,7 +806,7 @@
 /* ---------------------------------------------------------- step figure ---- */
 
 .wd-step {
-  margin: 32px 0 0;
+  margin: var(--reader-gap-contact) 0 0;
 }
 
 .wd-step-panel {
@@ -926,7 +896,7 @@
 }
 
 .wd-step-panel .wd-caption {
-  margin-top: 8px;
+  margin-top: var(--reader-gap-2xs);
 }
 
 /* -------------------------------------------------------- contact sheet ---- */
@@ -938,7 +908,7 @@
 .wd-contact-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: var(--reader-gap-2xs);
 }
 
 .wd-contact-grid .wd-media {
@@ -954,7 +924,7 @@
 
 .wd-nextlink {
   margin-top: var(--reader-gap-xl);
-  padding-top: 20px;
+  padding-top: var(--reader-gap-pre);
   border-top: 1px solid var(--outline-variant);
 }
 
@@ -963,8 +933,8 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 8px;
+  gap: var(--reader-gap-xs);
+  margin-top: var(--reader-gap-2xs);
   color: var(--on-surface);
   font-size: var(--text-base);
   line-height: 1.4;

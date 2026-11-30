@@ -21,8 +21,8 @@ const SCENES: Record<string, ComponentType<{ mode: Mode }> | undefined> = {
 };
 
 /**
- * The featured card's product visual, shared by the home card and the reader
- * hero so the expand morph carries the same picture across.
+ * The featured card's product visual, shared by the home card and the work
+ * index's hover thumbnail.
  *
  * A drawn scene is decorative: its loop pauses offscreen and in a hidden tab,
  * and the faux-UI CSS holds the still frame under reduced motion, so there is no
@@ -31,7 +31,7 @@ const SCENES: Record<string, ComponentType<{ mode: Mode }> | undefined> = {
  * scene or picture the props cannot resolve falls back to the neutral surface
  * the design system already uses for media.
  *
- * `fit` is the slot's contract: the hero contains the whole 753:416 canvas;
+ * `fit` is the slot's contract: `contain` shows the whole 753:416 canvas;
  * the featured card covers its own box and crops the overflow.
  */
 export function Cover({

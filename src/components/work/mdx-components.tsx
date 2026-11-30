@@ -4,7 +4,7 @@ import { HumanContactEmbed } from "@/components/human-contact/human-contact-embe
 import { DailyPaintingEmbed } from "@/components/play/daily-painting-embed";
 import { Media } from "@/components/media/media";
 import { BriefQuote, DecisionTable, Note } from "./parts";
-import { ContactSheet, Figure, Hero, Row, StepFigure } from "./media-parts";
+import { ContactSheet, Figure, Row, StepFigure } from "./media-parts";
 
 /**
  * The Margin layout's MDX contract. Passed explicitly to the loaded body in
@@ -48,7 +48,6 @@ export const mdxComponents: MDXComponents = {
   hr: () => <hr className="wd-hr" />,
   Note,
   Figure,
-  Hero,
   Row,
   StepFigure,
   ContactSheet,

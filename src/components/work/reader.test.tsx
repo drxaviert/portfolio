@@ -188,6 +188,28 @@ describe("reader content", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("has no hero image above the title", () => {
+    renderReader(<p>Case-study body</p>);
+
+    expect(document.querySelector(".wd-hero")).toBeNull();
+    const column = document.querySelector(".wd-reader-main")!;
+    expect(column.firstElementChild).toHaveClass("wd-intro");
+  });
+
+  it("gives the back row the column's box so the edges line up", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "components", "work", "reader.css"),
+      "utf8",
+    );
+
+    expect(css.match(/\.wd-reader-back-row \{[^}]*\}/)?.[0]).toMatch(
+      /max-width: var\(--reading-column\);/,
+    );
+    expect(css).toMatch(
+      /\.wd-fig-row,\s*\.wd-fig-wide \{[^}]*width: min\(880px, 100cqi - var\(--page-pad\) \* 3\)/,
+    );
+  });
+
   it("caps the body measure without narrowing the rest of the column", () => {
     const css = readFileSync(
       join(process.cwd(), "src", "components", "work", "reader.css"),

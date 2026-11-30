@@ -3,7 +3,6 @@ import { nextWork } from "@/lib/work";
 import type { WorkMeta } from "@/lib/work";
 import { Breadcrumb } from "./breadcrumb";
 import { Intro, NextLink, READER_SCROLL_ID } from "./parts";
-import { Hero } from "./media-parts";
 import { ReaderMobileActions, ReaderRail } from "./reader-rail";
 import { BlurStack } from "./blur-stack";
 import "@/components/home/ring-hover.css";
@@ -36,15 +35,13 @@ export function Reader({ meta, children }: ReaderProps) {
         </div>
 
         <div className="wd-reader-column">
-          {/* The rail is anchored to the whole column, not to the article
-              below the cover: "↑ Top" pins to the scroll area's foot from the
+          {/* The rail is anchored to the whole column, not to the article:
+              "↑ Top" pins to the scroll area's foot from the
               first paint, and the rail still spans the full article. The way
               back to the index is the shared Breadcrumb above, not the rail. */}
           <div className="wd-rail">
             <ReaderRail />
           </div>
-
-          <Hero scene={meta.cover} coverImage={meta.coverImage} />
 
           <div className="wd-reader-main">
             <Intro meta={meta} />
