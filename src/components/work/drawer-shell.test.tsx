@@ -387,7 +387,9 @@ describe("DrawerShell", () => {
       </DrawerShell>,
     );
 
-    const views = [...document.querySelectorAll<HTMLElement>(".wd-drawer-view")];
+    const views = [
+      ...document.querySelectorAll<HTMLElement>(".wd-drawer-view"),
+    ];
     // Two views at once: the incoming one (fading in) and the outgoing copy.
     expect(views).toHaveLength(2);
 
@@ -507,7 +509,9 @@ describe("DrawerShell", () => {
     await waitFor(() => expect(mocks.back).toHaveBeenCalled());
 
     const panel = panelElement();
-    const close = mocks.animate.mock.calls.filter(([el]) => el === panel).at(-1)!;
+    const close = mocks.animate.mock.calls
+      .filter(([el]) => el === panel)
+      .at(-1)!;
     const pose = close[1] as { scaleX: number };
 
     expect(pose).toMatchObject(flipFrom(stacked, PANEL));
@@ -521,13 +525,19 @@ describe("DrawerShell", () => {
 
     // Both the recorded card and the nav are gone (a route that took the
     // homepage away, or a direct load with no nav).
-    document.querySelectorAll("[data-work-card], [data-nav-dock]").forEach((el) => el.remove());
+    document
+      .querySelectorAll("[data-work-card], [data-nav-dock]")
+      .forEach((el) => el.remove());
 
     act(() => requestReaderClose());
-    await waitFor(() => expect(layerElement()).toHaveAttribute("data-phase", "closing"));
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-phase", "closing"),
+    );
 
     const panel = panelElement();
-    const close = mocks.animate.mock.calls.filter(([el]) => el === panel).at(-1)!;
+    const close = mocks.animate.mock.calls
+      .filter(([el]) => el === panel)
+      .at(-1)!;
 
     expect(close[1]).toEqual({ opacity: 0, scale: 0.95 });
   });
@@ -541,7 +551,9 @@ describe("DrawerShell", () => {
     await waitFor(() => expect(mocks.back).toHaveBeenCalled());
 
     const panel = panelElement();
-    const close = mocks.animate.mock.calls.filter(([el]) => el === panel).at(-1)!;
+    const close = mocks.animate.mock.calls
+      .filter(([el]) => el === panel)
+      .at(-1)!;
 
     expect(close[1]).toEqual({ opacity: 0 });
     expect(close[2]).toMatchObject({ duration: 0.12, ease: "easeOut" });
@@ -581,7 +593,9 @@ describe("DrawerShell", () => {
     renderDrawer("/work", <Index />);
 
     expect(panelElement().style.transform).toMatch(
-      new RegExp(`^translate\\(${CAPSULE.left}px, ${CAPSULE.top}px\\) scale\\(`),
+      new RegExp(
+        `^translate\\(${CAPSULE.left}px, ${CAPSULE.top}px\\) scale\\(`,
+      ),
     );
   });
 
@@ -736,9 +750,9 @@ describe("DrawerShell", () => {
 
     // The close runs (through history depth, as this entry chain accumulated
     // one on the simulated step back).
-    expect(mocks.go.mock.calls.length + mocks.back.mock.calls.length).toBeGreaterThan(
-      1,
-    );
+    expect(
+      mocks.go.mock.calls.length + mocks.back.mock.calls.length,
+    ).toBeGreaterThan(1);
   });
 
   it("traps Tab in the panel and the nav, then wraps", async () => {
@@ -814,41 +828,49 @@ describe("DrawerShell", () => {
     ["a pointer open closed by Esc", "pointer", "esc", false],
     ["a keyboard open closed by Esc", "keyboard", "esc", true],
     ["a pointer open, Tab inside, then Esc", "pointer", "tab-esc", true],
-    ["a keyboard open, then a click on the backdrop", "keyboard", "backdrop", false],
-  ])("returns focus with a ring only for keyboard navigation: %s", async (_, open, exit, keyboard) => {
-    // How the drawer was opened, seen before the shell mounts.
-    if (open === "keyboard") {
-      fireEvent.keyDown(window, { key: "Enter" });
-    } else {
-      fireEvent.pointerDown(window);
-    }
+    [
+      "a keyboard open, then a click on the backdrop",
+      "keyboard",
+      "backdrop",
+      false,
+    ],
+  ])(
+    "returns focus with a ring only for keyboard navigation: %s",
+    async (_, open, exit, keyboard) => {
+      // How the drawer was opened, seen before the shell mounts.
+      if (open === "keyboard") {
+        fireEvent.keyDown(window, { key: "Enter" });
+      } else {
+        fireEvent.pointerDown(window);
+      }
 
-    const view = await renderOpen("/work");
+      const view = await renderOpen("/work");
 
-    if (exit === "backdrop") {
-      fireEvent.pointerDown(document.querySelector(".wd-expand-backdrop")!);
-      fireEvent.click(document.querySelector(".wd-expand-backdrop")!);
-    } else {
-      if (exit === "tab-esc") fireEvent.keyDown(window, { key: "Tab" });
-      fireEvent.keyDown(window, { key: "Escape" });
-    }
-    await waitFor(() => expect(mocks.back).toHaveBeenCalled());
+      if (exit === "backdrop") {
+        fireEvent.pointerDown(document.querySelector(".wd-expand-backdrop")!);
+        fireEvent.click(document.querySelector(".wd-expand-backdrop")!);
+      } else {
+        if (exit === "tab-esc") fireEvent.keyDown(window, { key: "Tab" });
+        fireEvent.keyDown(window, { key: "Escape" });
+      }
+      await waitFor(() => expect(mocks.back).toHaveBeenCalled());
 
-    view.unmount();
-    document.body.innerHTML = "";
-    placeDock();
-    const work = screen.getByRole("link", { name: "Work" });
-    const focus = vi.spyOn(work, "focus");
+      view.unmount();
+      document.body.innerHTML = "";
+      placeDock();
+      const work = screen.getByRole("link", { name: "Work" });
+      const focus = vi.spyOn(work, "focus");
 
-    await act(async () => {
-      await new Promise((resolve) => requestAnimationFrame(resolve));
-    });
+      await act(async () => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      });
 
-    expect(focus).toHaveBeenCalledWith({
-      preventScroll: true,
-      focusVisible: keyboard,
-    });
-  });
+      expect(focus).toHaveBeenCalledWith({
+        preventScroll: true,
+        focusVisible: keyboard,
+      });
+    },
+  );
 
   it("closes to the homepage entry after a chain of studies", async () => {
     placeCard();
@@ -1253,10 +1275,7 @@ describe("DrawerShell", () => {
     // frame with no visible motion.
     expect(mocks.releaseElement).toHaveBeenCalledWith(panel);
     expect(panel.style.opacity).toBe("");
-    expect(readPose(panel).scaleX).toBeCloseTo(
-      CAPSULE.width / PANEL.width,
-      5,
-    );
+    expect(readPose(panel).scaleX).toBeCloseTo(CAPSULE.width / PANEL.width, 5);
   });
 
   /**
@@ -1499,7 +1518,15 @@ describe("DrawerShell", () => {
 
     const random = seeded(20261119);
     const gaps = [0, 0, 1, 2, 4, 8];
-    const usable = ["esc", "backdrop", "work", "route", "back", "leave", "show"];
+    const usable = [
+      "esc",
+      "backdrop",
+      "work",
+      "route",
+      "back",
+      "leave",
+      "show",
+    ];
 
     for (let run = 0; run < 200; run += 1) {
       showTo("/work", routes["/work"]);

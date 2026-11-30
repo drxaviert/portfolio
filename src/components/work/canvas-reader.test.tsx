@@ -283,9 +283,11 @@ describe("CanvasReader breadcrumb bar", () => {
       "/work",
     );
     expect(
-      within(nav).getByText("Motion & Stills", {
-        selector: ".breadcrumb-current",
-      }),
+      within(nav)
+        .getByText("Motion & Stills", {
+          selector: ".breadcrumb-text",
+        })
+        .closest(".breadcrumb-current")!,
     ).toHaveAttribute("aria-current", "page");
     expect(nav.querySelectorAll(".breadcrumb-sep").length).toBe(2);
 
@@ -509,9 +511,7 @@ describe("CanvasReader chrome entrance", () => {
     expect(readerCss).toMatch(
       /--cv-chrome-duration: var\(--duration-medium-8\);/,
     );
-    expect(readerCss).toMatch(
-      /--cv-chrome-ease: var\(--ease-calm\);/,
-    );
+    expect(readerCss).toMatch(/--cv-chrome-ease: var\(--ease-calm\);/);
     expect(readerCss).toMatch(
       /@keyframes cv-chrome-in \{\s*from \{\s*opacity: 0;\s*transform: translateY\(7px\);\s*filter: blur\(8px\);/,
     );
