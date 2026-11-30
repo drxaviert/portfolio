@@ -367,18 +367,18 @@ Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270�
 
 ## Night and Auto hover
 
-Pending Dat's feel approval (pf-5lp.22). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. CSS transitions on `transform` only, so hover-out mid-motion reverses from the current value. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion. Same 600ms (`--duration-long-2`) and `--ease-spring` as the Icon settle, so every icon hover in the toggle shares one duration and curve (the nav glyph hovers only change colour).
+Pending Dat's feel approval (pf-5lp.22; the clock is approved). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. CSS transitions on `transform` only, so hover-out mid-motion reverses from the current value. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion.
 
-| Part | Hover in | Hover out | Pose |
-| --- | --- | --- | --- |
-| Moon orbit (`data-orbit`) | 600ms | 240ms (`--duration-medium-1`) | `rotate(360deg)` about (8px, 11px), full orbit, ends at rest |
-| Moon (`data-moon`) | 600ms | 240ms | `rotate(-360deg)` about (8px, 8px), keeps the crescent upright |
-| Minute hand | 600ms | 240ms | `rotate(360deg)` about (8px, 8px) |
-| Hour hand | 600ms | 240ms | `rotate(30deg)` |
+| Part | Hover in | Hover out | Easing in | Pose |
+| --- | --- | --- | --- | --- |
+| Moon orbit (`data-orbit`) | 800ms (`--duration-long-3`) | 240ms (`--duration-medium-1`) | `--ease-standard` (ease-in-out) | `rotate(360deg)` about (8px, 53px) |
+| Moon (`data-moon`) | same | same | same | `rotate(-360deg)` about (8px, 8px), keeps the crescent upright |
+| Minute hand | 600ms (`--duration-long-2`) | 240ms | `--ease-spring` | `rotate(360deg)` about (8px, 8px) |
+| Hour hand | 600ms | 240ms | `--ease-spring` | `rotate(30deg)` |
 
-Orbit radius 3: the moon reaches 3 below and 3 either side of rest, inside the 34x28 segment (6px free below the icon, 9px each side). The reset is a quick 240ms rewind rather than a 600ms backward spin.
+Moon: orbit radius 45, so the 34x28 segment shows only the top slice (about 10 to 1 o'clock). The moon sweeps right, leaves past the edge, is out of view for roughly 300 to 700ms, re-enters from the left and settles at centre. Clipped by an SVG clipPath (34x28, rx 6) on the glyph, not overflow on the segment, so the focus ring and tooltip are untouched. The moon is off the shared 600ms spring for a reason: the visible parts are only the first and last ~6% of the turn, so it needs slow ends (ease-in-out, 800ms), and a spring would overshoot past centre and pop back into view. Hover-out reverses in 240ms. The clock keeps the shared 600ms spring.
 
-- `src/components/theme/theme-toggle.css:401` — the rules
+- `src/components/theme/theme-toggle.css:409` — the rules
 - `src/components/theme/theme-toggle.tsx:132` — Night and Auto skip the WAAPI settle
 
 ## Row close

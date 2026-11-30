@@ -178,14 +178,28 @@ function GlyphIcon({ glyph }: { glyph: Glyph }) {
       ) : glyph === "night" ? (
         // The crescent's painted bbox is 0.65px left of the icon box; nudge it
         // so its optical center lines up with the sun above.
-        <g data-orbit>
-          <g data-moon>
-            <path
-              transform="translate(0.65 0)"
-              d="M13.2 9.7A5.8 5.8 0 0 1 6.3 2.8a5.9 5.9 0 1 0 6.9 6.9Z"
-            />
+        <>
+          <defs>
+            {/*
+             * The 34x28 segment, in icon coordinates (the 16px icon sits 9px
+             * in and 6px down). The orbit is clipped here, not by overflow on
+             * the segment, so the focus ring and the tooltip stay unclipped.
+             */}
+            <clipPath id={clipId}>
+              <rect x="-9" y="-6" width="34" height="28" rx="6" />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            <g data-orbit>
+              <g data-moon>
+                <path
+                  transform="translate(0.65 0)"
+                  d="M13.2 9.7A5.8 5.8 0 0 1 6.3 2.8a5.9 5.9 0 1 0 6.9 6.9Z"
+                />
+              </g>
+            </g>
           </g>
-        </g>
+        </>
       ) : glyph === "dawn" ? (
         <>
           <defs>
