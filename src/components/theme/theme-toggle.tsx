@@ -119,6 +119,15 @@ function settleFrom(element: Element, from: string) {
   );
 }
 
+/** True while the segment's icon still has a transition or animation running. */
+function isSettling(segment: HTMLElement): boolean {
+  return Array.from(
+    segment.querySelectorAll("[data-glyph], [data-glyph] *"),
+  ).some((element) =>
+    element.getAnimations?.().some((a) => a.playState === "running"),
+  );
+}
+
 /** Plays the entrance settle once for the hovered segment; ends at rest. */
 function playIconSettle(segment: HTMLElement) {
   const svg = segment.querySelector<SVGElement>("[data-glyph]");
@@ -888,8 +897,10 @@ export function SegmentTrack({
     }
 
     // The hovered icon replays the entrance settle once. The row skips this
-    // while its own entrance is still running so the CSS settle continues
-    // without a second animation.
+    // only while that icon's own entrance settle is still in flight, so the
+    // CSS settle continues without a second animation. The entering flag
+    // outlives every icon's settle (990ms), so it alone would swallow the
+    // hover of an icon that has already settled.
     const isRow = event.currentTarget.hasAttribute("data-phase-row");
     const entering =
       event.currentTarget.getAttribute("data-entering") === "true";
@@ -897,7 +908,7 @@ export function SegmentTrack({
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    if (!reduced && !(isRow && entering)) {
+    if (!reduced && !(isRow && entering && isSettling(target))) {
       playIconSettle(target);
     }
 
