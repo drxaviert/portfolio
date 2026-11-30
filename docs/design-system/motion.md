@@ -348,7 +348,7 @@ Every phase icon arrives from an offset pose: the icon box grows from `scale(0.7
 | Row opens, segment 4 | `transform` | 600ms (`--duration-long-2`) | 330ms (`--duration-medium-6`) | `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`) | pose → `none` |
 | Icon hovered (row already open) | `transform` | 600ms (`--duration-long-2`) | 0 | `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`) | current or pose → `none`, plays once |
 
-Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270→330). Hover (except Night and Auto, see Night and Auto hover) replays the settle through the Web Animations API with `fill: none`, so it always ends at rest; if the animation is already mid-flight the current computed transform becomes the start. Hover is ignored while the row is still entering, and the entering flag is held for 990ms (330ms (`--duration-medium-6`) last delay + 600ms (`--duration-long-2`) settle + 60ms) so a hover cannot stack a second animation.
+Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270→330). Hover (except Night and Auto, see Night and Auto hover) replays the settle through the Web Animations API with `fill: none`, so it always ends at rest; if the animation is already mid-flight the current computed transform becomes the start. The entering flag is held for 990ms (330ms (`--duration-medium-6`) last delay + 600ms (`--duration-long-2`) settle + 60ms) to keep the entrance's CSS transitions declared; a hover is skipped only while that icon's own settle is still running, so an icon that has landed replays its settle even inside that window.
 
 - `src/components/theme/theme-toggle.tsx:59` — settle duration 600ms (`--duration-long-2`) and `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`)
 - `src/components/theme/theme-toggle.tsx:61` — `scale(0.745)` pose
@@ -367,7 +367,7 @@ Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270�
 
 ## Night and Auto hover
 
-Pending Dat's feel approval (pf-5lp.22). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. Transform only. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion. Both play to completion like the sun's settle: leaving does not cut them short and there is no hover-out animation. (The previous version, with a 240ms reset on hover-out, is commit d0c2ce5.) Re-entering while it runs restarts from the current pose, as the sun's settle does.
+Approved by Dat (pf-5lp.22; the moon's spring settle landed at `5052857`). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. Transform only. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion. Both play to completion like the sun's settle: leaving does not cut them short and there is no hover-out animation. (The previous version, with a 240ms reset on hover-out, is commit d0c2ce5.) Re-entering while it runs restarts from the current pose, as the sun's settle does.
 
 | Part | Duration | Easing | Pose |
 | --- | --- | --- | --- |
