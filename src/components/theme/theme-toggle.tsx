@@ -76,11 +76,13 @@ const ICON_SETTLE_DURATION = 600;
 const ICON_SETTLE_EASING = "cubic-bezier(0.34, 1.3, 0.64, 1)";
 const ICON_SCALE_POSE = "scale(0.745)";
 
-/** The entrance offset each glyph settles out of on hover. */
+/**
+ * The entrance offset each glyph settles out of on hover. Night and Auto are
+ * not here: their hover is CSS (moon arc, clock hands sweep) in
+ * theme-toggle.css.
+ */
 const ICON_HOVER_POSES: Record<string, { part: string; from: string }[]> = {
   day: [{ part: "[data-rays]", from: "rotate(-76.5deg)" }],
-  night: [{ part: "", from: "rotate(-40deg) scale(0.745)" }],
-  auto: [{ part: "[data-hands]", from: "rotate(-102deg)" }],
   dawn: [{ part: "[data-sun]", from: "translateY(6.8px)" }],
   dusk: [
     { part: "[data-sun]", from: "translateY(-6.8px)" },
@@ -127,6 +129,10 @@ function playIconSettle(segment: HTMLElement) {
 
   const glyph = svg.dataset.glyph ?? "";
 
+  if (glyph === "night" || glyph === "auto") {
+    return;
+  }
+
   for (const pose of ICON_HOVER_POSES[glyph] ?? []) {
     if (pose.part === "") {
       settleFrom(svg, pose.from);
@@ -139,9 +145,7 @@ function playIconSettle(segment: HTMLElement) {
     }
   }
 
-  if (glyph !== "night") {
-    settleFrom(svg, ICON_SCALE_POSE);
-  }
+  settleFrom(svg, ICON_SCALE_POSE);
 }
 
 function GlyphIcon({ glyph }: { glyph: Glyph }) {
@@ -174,10 +178,14 @@ function GlyphIcon({ glyph }: { glyph: Glyph }) {
       ) : glyph === "night" ? (
         // The crescent's painted bbox is 0.65px left of the icon box; nudge it
         // so its optical center lines up with the sun above.
-        <path
-          transform="translate(0.65 0)"
-          d="M13.2 9.7A5.8 5.8 0 0 1 6.3 2.8a5.9 5.9 0 1 0 6.9 6.9Z"
-        />
+        <g data-orbit>
+          <g data-moon>
+            <path
+              transform="translate(0.65 0)"
+              d="M13.2 9.7A5.8 5.8 0 0 1 6.3 2.8a5.9 5.9 0 1 0 6.9 6.9Z"
+            />
+          </g>
+        </g>
       ) : glyph === "dawn" ? (
         <>
           <defs>
@@ -240,9 +248,8 @@ function GlyphIcon({ glyph }: { glyph: Glyph }) {
       ) : (
         <>
           <circle cx="8" cy="8" r="6" />
-          <g data-hands>
-            <path d="M8 4.6V8l2.4 1.4" />
-          </g>
+          <path data-minute d="M8 8V4.6" />
+          <path data-hour d="M8 8l2.4 1.4" />
         </>
       )}
     </svg>

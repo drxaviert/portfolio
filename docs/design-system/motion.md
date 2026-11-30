@@ -334,14 +334,11 @@ Every phase icon arrives from an offset pose: the icon box grows from `scale(0.7
 | --- | --- | --- |
 | `day` — Midday | rays | `rotate(-76.5deg)` |
 | `day` — Midday | icon box | `scale(0.745)` |
-| `auto` — Auto clock | hands | `rotate(-102deg)` |
-| `auto` — Auto clock | icon box | `scale(0.745)` |
 | `dayclock` — the row's Clock | rays and hands | `rotate(-76.5deg)` / `rotate(-102deg)` |
 | Dawn | sun | `translateY(6.8px)` (rises from below the horizon) |
 | Dawn | icon box | `scale(0.745)` |
 | Dusk | sun and rays | `translateY(-6.8px)` (sinks from above the horizon) |
 | Dusk | icon box | `scale(0.745)` |
-| Night (moon) | icon box | `rotate(-40deg) scale(0.745)` (hover replay only) |
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -351,7 +348,7 @@ Every phase icon arrives from an offset pose: the icon box grows from `scale(0.7
 | Row opens, segment 4 | `transform` | 600ms (`--duration-long-2`) | 330ms (`--duration-medium-6`) | `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`) | pose → `none` |
 | Icon hovered (row already open) | `transform` | 600ms (`--duration-long-2`) | 0 | `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`) | current or pose → `none`, plays once |
 
-Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270→330). Hover replays the settle through the Web Animations API with `fill: none`, so it always ends at rest; if the animation is already mid-flight the current computed transform becomes the start. Hover is ignored while the row is still entering, and the entering flag is held for 990ms (330ms (`--duration-medium-6`) last delay + 600ms (`--duration-long-2`) settle + 60ms) so a hover cannot stack a second animation.
+Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270→330). Hover (except Night and Auto, see Night and Auto hover) replays the settle through the Web Animations API with `fill: none`, so it always ends at rest; if the animation is already mid-flight the current computed transform becomes the start. Hover is ignored while the row is still entering, and the entering flag is held for 990ms (330ms (`--duration-medium-6`) last delay + 600ms (`--duration-long-2`) settle + 60ms) so a hover cannot stack a second animation.
 
 - `src/components/theme/theme-toggle.tsx:59` — settle duration 600ms (`--duration-long-2`) and `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`)
 - `src/components/theme/theme-toggle.tsx:61` — `scale(0.745)` pose
@@ -367,6 +364,22 @@ Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270�
 - `src/components/theme/theme-toggle.css:129` — icon box `scale(0.745)`
 - `src/components/theme/theme-toggle.css:158` — 600ms (`--duration-long-2`) settle transition, first segment
 - `src/components/theme/theme-toggle.css:203` — 600ms (`--duration-long-2`) settle transition, last segment
+
+## Night and Auto hover
+
+Pending Dat's feel approval (pf-5lp.22). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. CSS transitions on `transform` only, so hover-out mid-motion reverses from the current value. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion.
+
+| Part | Hover in | Hover out | Easing | Pose |
+| --- | --- | --- | --- | --- |
+| Moon orbit (`data-orbit`) | 400ms (`--duration-long-1`) | 300ms (`--duration-medium-5`) | `--ease-emphasized-decelerate` | `rotate(70deg)` about (8px, 13px) |
+| Moon (`data-moon`) | same | same | same | `rotate(-70deg)` about (8px, 8px), keeps the crescent upright |
+| Minute hand | 600ms (`--duration-long-2`) | 240ms (`--duration-medium-1`) | `--ease-emphasized-decelerate` | `rotate(360deg)` about (8px, 8px) |
+| Hour hand | 600ms | 240ms | same | `rotate(30deg)` |
+
+The moon moves about 4.7 right and 3.3 down along the arc; the 34x28 segment leaves 9px each side. The clock reset is a quick 240ms rewind rather than a 600ms backward spin.
+
+- `src/components/theme/theme-toggle.css:401` — the rules
+- `src/components/theme/theme-toggle.tsx:132` — Night and Auto skip the WAAPI settle
 
 ## Row close
 
