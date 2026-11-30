@@ -193,7 +193,7 @@ describe("reader content", () => {
 
     expect(nav).toContain("border-top: 1px solid");
     expect(nav).not.toContain("grid-template-columns");
-    expect(wide).toContain("grid-template-columns: 1fr 1fr");
+    expect(wide).toContain("grid-template-columns: minmax(0, 1fr) minmax(0, 1fr)");
     expect(css.match(/\.wd-projlink-prev \.wd-projlink-arrow \{[^}]*\}/)?.[0]).toContain(
       "order: -1",
     );

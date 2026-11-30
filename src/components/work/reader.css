@@ -988,7 +988,7 @@
 /* Two columns from 768px: Previous on the left edge, Next on the right. */
 @media (min-width: 768px) {
   .wd-projnav {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: var(--reader-gap-sm);
   }
 
