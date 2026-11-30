@@ -1,8 +1,7 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import type { MouseEvent } from "react";
+import type { ComponentType, MouseEvent } from "react";
 import type { DailyArt } from "@/lib/daily-art";
 import { RingLayers } from "../ring-hover";
 import { useReducedMotion } from "../use-reduced-motion";
@@ -20,13 +19,18 @@ import "./art-card.css";
 
 /**
  * The full view is only needed on click, so it ships as its own chunk. The
- * card warms it when the browser is idle (and on first hover or focus), so the
- * click that opens it never waits on the network.
+ * card warms it when the browser is idle (and on first hover or focus) and
+ * keeps the component in state. It is not a next/dynamic or React.lazy
+ * component: those suspend on their first render even when the chunk is
+ * already loaded, and React then holds the reveal back by its 300ms Suspense
+ * throttle, which made the first click feel dead.
  */
 const loadArtDialog = () => import("./art-dialog");
-const ArtDialog = dynamic(() => loadArtDialog().then((m) => m.ArtDialog), {
-  ssr: false,
-});
+type ArtDialogComponent = ComponentType<{
+  art: DailyArt;
+  open: boolean;
+  onClose: () => void;
+}>;
 
 /**
  * The home's daily painting card.
@@ -235,27 +239,34 @@ export function printFeedKeyframes(): Keyframe[] {
 export function ArtCard({ art }: ArtCardProps) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const closeDialog = useCallback(() => setDialogOpen(false), []);
-  const openDialog = useCallback(() => setDialogOpen(true), []);
+  const [ArtDialog, setArtDialog] = useState<ArtDialogComponent | null>(null);
+  const warmDialog = useCallback(() => {
+    void loadArtDialog().then((m) => setArtDialog(() => m.ArtDialog));
+  }, []);
+  const openDialog = useCallback(() => {
+    warmDialog();
+    setDialogOpen(true);
+  }, [warmDialog]);
 
   useEffect(() => {
     if (typeof window.requestIdleCallback !== "function") {
-      const timer = window.setTimeout(() => void loadArtDialog(), 2000);
+      const timer = window.setTimeout(warmDialog, 2000);
 
       return () => window.clearTimeout(timer);
     }
 
-    const handle = window.requestIdleCallback(() => void loadArtDialog());
+    const handle = window.requestIdleCallback(warmDialog);
 
     return () => window.cancelIdleCallback(handle);
-  }, []);
+  }, [warmDialog]);
 
   return (
     <article
       className="ring-host art-card flex-1 rounded-lg"
       aria-label="Daily painting"
       onClick={openDialog}
-      onPointerEnter={() => void loadArtDialog()}
-      onFocus={() => void loadArtDialog()}
+      onPointerEnter={warmDialog}
+      onFocus={warmDialog}
     >
       <RingLayers fill="bg-surface-container-low" />
 
@@ -263,7 +274,7 @@ export function ArtCard({ art }: ArtCardProps) {
         <ArtScene key={art.date} art={art} onOpen={openDialog} />
       </div>
 
-      {dialogOpen ? <ArtDialog art={art} open onClose={closeDialog} /> : null}
+      {dialogOpen && ArtDialog ? <ArtDialog art={art} open onClose={closeDialog} /> : null}
     </article>
   );
 }
