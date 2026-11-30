@@ -102,9 +102,11 @@ describe("reader content", () => {
     const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
     const home = screen.getByRole("link", { name: "Home" });
     const work = screen.getByRole("link", { name: "Work" });
-    const title = screen.getByText("AI AGENTS | GOOGLE", {
-      selector: ".breadcrumb-current",
-    });
+    const title = screen
+      .getByText("AI AGENTS | GOOGLE", {
+        selector: ".breadcrumb-text",
+      })
+      .closest(".breadcrumb-current")!;
     const row = document.querySelector(".wd-reader-back-row");
     const column = document.querySelector(".wd-reader-column");
 

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import type { MouseEvent, PointerEvent } from "react";
-import { useRef, useState } from "react";
+import type { CSSProperties, MouseEvent, PointerEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { GlideCapsule } from "@/components/home/glide-capsule";
 import { NAV_ITEM_CLASS } from "@/components/home/nav-item-class";
 import { isPhaseSwitching } from "@/lib/theme";
@@ -144,19 +144,102 @@ export function Breadcrumb({
                 /
               </li>
               <li className="breadcrumb-item">
-                <span
-                  className={`${NAV_ITEM_CLASS} breadcrumb-current text-on-surface`}
-                  aria-current="page"
-                  title={title}
-                  dir="auto"
-                >
-                  {title}
-                </span>
+                <BreadcrumbTitle title={title} />
               </li>
             </>
           ) : null}
         </ol>
       </nav>
     </div>
+  );
+}
+
+/** Pixels per second the title travels while revealing its end. */
+const SLIDE_SPEED = 60;
+const SLIDE_MIN_S = 0.6;
+const SLIDE_MAX_S = 4;
+/** The CSS delay before a slide starts, and how long a tap holds the end. */
+const SLIDE_DELAY_MS = 250;
+const TOUCH_HOLD_MS = 1500;
+
+/**
+ * The current segment. When the title is wider than its 240px box the end is
+ * softened by a mask and the text slides left to show the rest on hover or
+ * keyboard focus (breadcrumb.css owns the motion; this measures and, on touch,
+ * stands in for hover). It stays one `aria-current` element carrying the full
+ * title, so assistive tech reads the whole name whatever is on screen.
+ */
+function BreadcrumbTitle({ title }: { title: string }) {
+  const clipRef = useRef<HTMLSpanElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const pointerType = useRef("mouse");
+  const holdTimer = useRef<number | undefined>(undefined);
+  const [shift, setShift] = useState(0);
+  const [tapped, setTapped] = useState(false);
+
+  useEffect(() => {
+    const clip = clipRef.current;
+    const text = textRef.current;
+    if (!clip || !text) return;
+
+    const measure = () => {
+      const distance = text.offsetWidth - clip.clientWidth;
+      setShift(distance > 1 ? Math.ceil(distance) : 0);
+    };
+
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(clip);
+    observer.observe(text);
+
+    return () => observer.disconnect();
+  }, [title]);
+
+  useEffect(() => () => window.clearTimeout(holdTimer.current), []);
+
+  const overflowing = shift > 0;
+  const seconds = Math.min(
+    SLIDE_MAX_S,
+    Math.max(SLIDE_MIN_S, shift / SLIDE_SPEED),
+  );
+
+  function onClick() {
+    if (!overflowing || pointerType.current !== "touch") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    window.clearTimeout(holdTimer.current);
+    setTapped(true);
+    holdTimer.current = window.setTimeout(
+      () => setTapped(false),
+      SLIDE_DELAY_MS + seconds * 1000 + TOUCH_HOLD_MS,
+    );
+  }
+
+  return (
+    <span
+      className={`${NAV_ITEM_CLASS} breadcrumb-current text-on-surface`}
+      aria-current="page"
+      title={title}
+      dir="auto"
+      tabIndex={overflowing ? 0 : undefined}
+      data-overflow={overflowing || undefined}
+      data-reveal={overflowing && tapped ? "" : undefined}
+      style={
+        {
+          "--crumb-shift": `${shift}px`,
+          "--crumb-slide": `${seconds}s`,
+        } as CSSProperties
+      }
+      onPointerDown={(event) => {
+        pointerType.current = event.pointerType;
+      }}
+      onClick={onClick}
+    >
+      <span ref={clipRef} className="breadcrumb-clip">
+        <span ref={textRef} className="breadcrumb-text">
+          {title}
+        </span>
+      </span>
+    </span>
   );
 }

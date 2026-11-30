@@ -82,14 +82,19 @@ describe("direct load of an index or section (playOnRest)", () => {
   });
 
   it("takes the hold off even when the view does not play (nothing stays hidden)", () => {
-    expect(mount("open", false, false).root.dataset.workPending).toBeUndefined();
+    expect(
+      mount("open", false, false).root.dataset.workPending,
+    ).toBeUndefined();
   });
 
   it("never plays under reduced motion", () => {
     const original = window.matchMedia;
 
     window.matchMedia = ((query: string) =>
-      ({ matches: true, media: query }) as MediaQueryList) as typeof window.matchMedia;
+      ({
+        matches: true,
+        media: query,
+      }) as MediaQueryList) as typeof window.matchMedia;
     try {
       expect(mount("open", false, true).root.dataset.played).toBeUndefined();
     } finally {

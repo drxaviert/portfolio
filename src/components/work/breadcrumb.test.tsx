@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,6 +38,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("Breadcrumb", () => {
@@ -75,9 +76,11 @@ describe("Breadcrumb", () => {
       "/work",
     );
 
-    const title = screen.getByText("Systems in motion", {
-      selector: ".breadcrumb-current",
-    });
+    const title = screen
+      .getByText("Systems in motion", {
+        selector: ".breadcrumb-text",
+      })
+      .closest(".breadcrumb-current")!;
     expect(title).toHaveAttribute("aria-current", "page");
     expect(title.closest("a")).toBeNull();
     expect(title).toHaveAttribute("title", "Systems in motion");
@@ -159,9 +162,11 @@ describe("Breadcrumb", () => {
   it("keeps the current segment at the nav's weight, marked by an underline", () => {
     renderBreadcrumb("Systems in motion");
 
-    const title = screen.getByText("Systems in motion", {
-      selector: ".breadcrumb-current",
-    });
+    const title = screen
+      .getByText("Systems in motion", {
+        selector: ".breadcrumb-text",
+      })
+      .closest(".breadcrumb-current")!;
     const home = screen.getByRole("link", { name: "Home" });
 
     // The current crumb is not a tab, but it carries no extra weight either:
@@ -203,5 +208,43 @@ describe("Breadcrumb", () => {
     expect(css).toMatch(
       /\.breadcrumb-sep \{[^}]*color: var\(--on-surface-variant\);[^}]*font-size: var\(--text-base\);[^}]*font-weight: 400;/,
     );
+  });
+
+  it("marks only an overflowing title, and reveals it on a touch tap", () => {
+    const widths = { text: 100, clip: 224 };
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains("breadcrumb-text") ? widths.text : 0;
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.classList.contains("breadcrumb-clip") ? widths.clip : 0;
+      },
+    );
+
+    renderBreadcrumb("Systems in motion");
+    const title = screen
+      .getByText("Systems in motion", { selector: ".breadcrumb-text" })
+      .closest(".breadcrumb-current") as HTMLElement;
+    expect(title).not.toHaveAttribute("data-overflow");
+    expect(title).not.toHaveAttribute("tabindex");
+    cleanup();
+
+    widths.text = 344;
+    renderBreadcrumb("Tribeca Film Festival | December");
+    const long = screen
+      .getByText("Tribeca Film Festival | December", {
+        selector: ".breadcrumb-text",
+      })
+      .closest(".breadcrumb-current") as HTMLElement;
+    expect(long).toHaveAttribute("data-overflow", "true");
+    expect(long).toHaveAttribute("tabindex", "0");
+    expect(long.style.getPropertyValue("--crumb-shift")).toBe("120px");
+    expect(long.style.getPropertyValue("--crumb-slide")).toBe("2s");
+
+    fireEvent.pointerDown(long, { pointerType: "touch" });
+    fireEvent.click(long);
+    expect(long).toHaveAttribute("data-reveal");
   });
 });
