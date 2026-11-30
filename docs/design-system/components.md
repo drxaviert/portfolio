@@ -127,12 +127,14 @@ The carousel remembers its position in memory for the life of the document (`src
 | Nav inset | `16px`; `md` `28px` | `globals.css:209`, `:218` | `--wd-nav-inset` |
 | Nav height | `64px` (`4rem`) | `globals.css:210` | `--wd-nav-height` |
 | Nav → content gap | `24px`; `md` `32px` | `globals.css:211`, `:219` | `--wd-nav-content-gap` |
-| Column | `max-width: 582px` (`550px` measure + `2 × 16px` gutters) | `reader.css` | — |
-| Back row | `max-width: 1120px`, inline `16px` / `md` `32px`, top `nav inset + nav height + content gap`; the reading column below has no top padding | `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
+| Column | below 768 `max-width: 582px` (`550px` measure + `2 × 16px` gutters); from 768 `--reader-grid` `1136px` (12 columns, `12px` gaps) + `2 × 16px` gutters | `reader.css` | `--reading-column`, `--reader-grid`, `--reader-col-gap` |
+| Back row | the column's own box (same `max-width`, same centre), no inline padding; top `nav inset + nav height + content gap`; the reading column below has no top padding | `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
 | Column padding | inline `16px`, top `0` (the back row clears the nav), bottom `64px` | `reader.css` | — |
 | Column bottom, no rail | `88px` below 1024 | `reader.css` | — |
 | Body measure | `68ch` | `reader.css` | `--text-base` |
-| Rail at `lg`+ | `170px` wide, `right: calc(100% + 4px)`, `z-index: 1`; the reach-to-top control only | `reader.css` | — |
+| Header band (`IntroBand`) | title, hairline across columns 1-12, Role 1-3 / Year 4-6 / Type 7-12 cells (kicker label over value); stacked below 768; `/play` keeps the plain `Intro` | `parts.tsx`; `reader.css` `.wd-band` | `--reader-gap-*` |
+| Previous / Next (`ProjectNav`) | subgrid across columns 1-12, Previous 1-6, Next 7-12 | `parts.tsx`; `reader.css` `.wd-projnav` | `--reader-col-gap` |
+| Rail at `lg`+ | right margin past column 12: `left: calc(100% - 16px + 20px)`, `width: max-content`, `min-width: 44px`, `z-index: 1`; the reach-to-top control only | `reader.css` | — |
 | Reach-to-top thumb below `lg` | `44 × 44px`, `999px` radius, `z-index: 1`, bottom-right | `reader.css` | `--surface-container-low`, `--shadow-card` |
 | Blur stack | height `nav inset + nav height`; six bands `1/2/4/8/16/32px`; `z-index: 1` | `src/components/work/reader.tsx:43`; `src/components/work/blur-stack.css:26`, `:57-92` | `--wd-nav-inset`, `--wd-nav-height` |
 | Blur stack props | `edge="bottom"` sets `data-edge="bottom"` and flips the band masks to build toward the bottom edge (default top); `tint={false}` sets `data-tint="none"` and drops the panel-surface gradient under the bands (the homepage edge bands use it so the glow keeps its colour); `--wd-blur-height` sets the stack height, falling back to `100%` of the containing block | `src/components/work/blur-stack.tsx:12-41`; `blur-stack.css:27`, `:101`, `:116` | `--wd-blur-height` |

@@ -58,6 +58,54 @@ export function Intro({
   );
 }
 
+/**
+ * A case study's header: the title, then the meta as labelled cells under one
+ * hairline (Role, Year, Type). A study with no year leaves its cell out and the
+ * others keep their columns.
+ */
+export function IntroBand({
+  meta,
+  titleId = READER_TITLE_ID,
+}: {
+  meta: Pick<WorkMeta, "title" | "subtitle" | "role" | "year">;
+  titleId?: string;
+}) {
+  return (
+    <header className="wd-intro wd-band">
+      <h1
+        id={titleId}
+        tabIndex={-1}
+        dir="auto"
+        className="wd-intro-title text-balance text-title-fluid font-semibold wd-band-title"
+      >
+        {meta.title}
+      </h1>
+      <dl className="wd-cells">
+        <div className="wd-cell wd-cell-role">
+          <dt className="wd-kicker">Role</dt>
+          <dd className="wd-intro-subtitle" dir="auto">
+            {meta.role}
+          </dd>
+        </div>
+        {meta.year ? (
+          <div className="wd-cell wd-cell-year">
+            <dt className="wd-kicker">Year</dt>
+            <dd className="wd-intro-subtitle" dir="auto">
+              {meta.year}
+            </dd>
+          </div>
+        ) : null}
+        <div className="wd-cell wd-cell-type">
+          <dt className="wd-kicker">Type</dt>
+          <dd className="wd-intro-subtitle" dir="auto">
+            {meta.subtitle}
+          </dd>
+        </div>
+      </dl>
+    </header>
+  );
+}
+
 export function FootnoteLink({ n }: { n: number }) {
   return (
     <sup className="wd-fnref">

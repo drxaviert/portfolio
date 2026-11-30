@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { nextWork, prevWork } from "@/lib/work";
 import type { WorkMeta } from "@/lib/work";
 import { Breadcrumb } from "./breadcrumb";
-import { Intro, ProjectNav, READER_SCROLL_ID } from "./parts";
+import { IntroBand, ProjectNav, READER_SCROLL_ID } from "./parts";
 import { ReaderMobileActions, ReaderRail } from "./reader-rail";
 import { BlurStack } from "./blur-stack";
 import "@/components/home/ring-hover.css";
@@ -44,7 +44,7 @@ export function Reader({ meta, children }: ReaderProps) {
           </div>
 
           <div className="wd-reader-main">
-            <Intro meta={meta} />
+            <IntroBand meta={meta} />
 
             <div className="wd-prose">{children}</div>
 
