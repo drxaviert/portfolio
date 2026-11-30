@@ -367,16 +367,16 @@ Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270�
 
 ## Night and Auto hover
 
-Pending Dat's feel approval (pf-5lp.22). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. CSS transitions on `transform` only, so hover-out mid-motion reverses from the current value. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion.
+Pending Dat's feel approval (pf-5lp.22). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. CSS transitions on `transform` only, so hover-out mid-motion reverses from the current value. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion. Same 600ms (`--duration-long-2`) and `--ease-spring` as the Icon settle, so every icon hover in the toggle shares one duration and curve (the nav glyph hovers only change colour).
 
-| Part | Hover in | Hover out | Easing | Pose |
-| --- | --- | --- | --- | --- |
-| Moon orbit (`data-orbit`) | 400ms (`--duration-long-1`) | 300ms (`--duration-medium-5`) | `--ease-emphasized-decelerate` | `rotate(70deg)` about (8px, 13px) |
-| Moon (`data-moon`) | same | same | same | `rotate(-70deg)` about (8px, 8px), keeps the crescent upright |
-| Minute hand | 600ms (`--duration-long-2`) | 240ms (`--duration-medium-1`) | `--ease-emphasized-decelerate` | `rotate(360deg)` about (8px, 8px) |
-| Hour hand | 600ms | 240ms | same | `rotate(30deg)` |
+| Part | Hover in | Hover out | Pose |
+| --- | --- | --- | --- |
+| Moon orbit (`data-orbit`) | 600ms | 240ms (`--duration-medium-1`) | `rotate(360deg)` about (8px, 11px), full orbit, ends at rest |
+| Moon (`data-moon`) | 600ms | 240ms | `rotate(-360deg)` about (8px, 8px), keeps the crescent upright |
+| Minute hand | 600ms | 240ms | `rotate(360deg)` about (8px, 8px) |
+| Hour hand | 600ms | 240ms | `rotate(30deg)` |
 
-The moon moves about 4.7 right and 3.3 down along the arc; the 34x28 segment leaves 9px each side. The clock reset is a quick 240ms rewind rather than a 600ms backward spin.
+Orbit radius 3: the moon reaches 3 below and 3 either side of rest, inside the 34x28 segment (6px free below the icon, 9px each side). The reset is a quick 240ms rewind rather than a 600ms backward spin.
 
 - `src/components/theme/theme-toggle.css:401` — the rules
 - `src/components/theme/theme-toggle.tsx:132` — Night and Auto skip the WAAPI settle
