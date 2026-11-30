@@ -32,7 +32,7 @@ white ring in Night, so one token covers every phase. The literal radii the code
 | `--radius-xs` | `2px` | `src/app/globals.css:776` | tracker cells (`rounded-xs`, `src/components/home/tracker-widget.tsx:45`) |
 | `--radius-sm` | `0.25rem` (4px) | `src/app/globals.css:777` | small chips; play/dev controls |
 | `--radius-md` | `0.5rem` (8px) | `src/app/globals.css:778` | nav items, glyph, theme menu rows, tooltips, message CTA |
-| `--radius-lg` | `0.75rem` (12px) | `src/app/globals.css:779` | cards, nav bar, menus, reader panel, hero, media, ruler card, ring surface |
+| `--radius-lg` | `0.75rem` (12px) | `src/app/globals.css:779` | cards, nav bar, menus, reader panel, media, ruler card, ring surface |
 
 Radius literals that are not the tokens:
 

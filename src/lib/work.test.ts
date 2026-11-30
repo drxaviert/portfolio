@@ -4,6 +4,7 @@ import {
   getWork,
   listWork,
   nextWork,
+  prevWork,
   parseFrontmatter,
 } from "./work";
 
@@ -177,5 +178,29 @@ describe("nextWork", () => {
 describe("FEATURED_SLUG", () => {
   it("is the study with the homepage card", () => {
     expect(FEATURED_SLUG).toBe("ai-agents-google");
+  });
+});
+
+describe("prevWork", () => {
+  it("returns the preceding study in reading order", () => {
+    expect(prevWork("klaris").slug).toBe("ai-agents-google");
+  });
+
+  it("skips the hidden study between the canvas study and personal", () => {
+    expect(prevWork("personal").slug).toBe("motion-and-stills");
+  });
+
+  it("wraps from the first study back to the last", () => {
+    expect(prevWork("ai-agents-google").slug).toBe("personal");
+  });
+
+  it("treats a hidden slug as past the end", () => {
+    expect(prevWork("human-contact").slug).toBe("personal");
+  });
+
+  it("is the inverse of nextWork", () => {
+    for (const { slug } of listWork()) {
+      expect(prevWork(nextWork(slug).slug).slug).toBe(slug);
+    }
   });
 });

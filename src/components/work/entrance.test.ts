@@ -20,10 +20,10 @@ function blockDelay(selector: string): number {
   return Number(rule![1]);
 }
 
-/** The hero's animation-delay, in ms, off the reveal rule. */
-function heroDelay(): number {
+/** The breadcrumb's animation-delay, in ms: the cascade's first beat. */
+function leadDelay(): number {
   const rule = css.match(
-    /\.wd-expand-layer\[data-reveal="on"\] \.wd-hero \{[^}]*animation-delay: (?:calc\()?(\d+)ms/,
+    /\.wd-expand-layer\[data-reveal="on"\] \.wd-reader-back-row \.wd-breadcrumb \{[^}]*animation-delay: (?:calc\()?(\d+)ms/,
   );
 
   expect(rule).not.toBeNull();
@@ -32,9 +32,9 @@ function heroDelay(): number {
 }
 
 describe("entrance cascade", () => {
-  it("starts with the cover, then title, meta and body on even 80ms beats", () => {
+  it("starts with the breadcrumb, then title, meta and body on even 80ms beats", () => {
     const beat = [
-      heroDelay(),
+      leadDelay(),
       blockDelay(".wd-intro-title"),
       blockDelay(".wd-intro-subtitle"),
       blockDelay(".wd-intro-meta"),
@@ -46,9 +46,9 @@ describe("entrance cascade", () => {
     expect(beat).toEqual([0, 80, 160, 240, 320, 400, 480]);
   });
 
-  it("never lets the text overtake the cover", () => {
-    expect(heroDelay()).toBeLessThanOrEqual(blockDelay(".wd-intro-title"));
-    expect(heroDelay()).toBeLessThan(blockDelay(".wd-intro-subtitle"));
+  it("never lets the text overtake the breadcrumb", () => {
+    expect(leadDelay()).toBeLessThanOrEqual(blockDelay(".wd-intro-title"));
+    expect(leadDelay()).toBeLessThan(blockDelay(".wd-intro-subtitle"));
   });
 });
 
@@ -134,11 +134,11 @@ describe("LCP block", () => {
 });
 
 describe("study breadcrumb entrance", () => {
-  it("rides the cover's 0ms slot on the reveal, with the same fade and defocus", () => {
+  it("rides the cascade's 0ms slot on the reveal, with the same fade and defocus", () => {
     expect(css).toMatch(
       /data-reveal="on"\] \.wd-reader-back-row \.wd-breadcrumb \{[^}]*wd-enter-fade[^}]*wd-enter-defocus[^}]*animation-delay: 0ms, 0ms/,
     );
-    expect(heroDelay()).toBe(0);
+    expect(leadDelay()).toBe(0);
   });
 
   it("drops with the rest of the cascade under reduced motion", () => {

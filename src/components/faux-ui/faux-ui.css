@@ -869,7 +869,7 @@
 }
 
 /* Same hold while the reader covers the page. Scoped to the covered `main` so
-   the reader's own hero keeps its loop. */
+   a reader (which has no cover) never contains one. */
 :root[data-overlay-open] main .fu-shot [data-mode="loop"],
 :root[data-overlay-open] main .fu-shot [data-mode="loop"] *,
 :root[data-overlay-open] main .fu-shot [data-mode="loop"] *::before,

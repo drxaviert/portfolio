@@ -58,6 +58,54 @@ export function Intro({
   );
 }
 
+/**
+ * A case study's header: the title, then the meta as labelled cells under one
+ * hairline (Role, Year, Type). A study with no year leaves its cell out and the
+ * others keep their columns.
+ */
+export function IntroBand({
+  meta,
+  titleId = READER_TITLE_ID,
+}: {
+  meta: Pick<WorkMeta, "title" | "subtitle" | "role" | "year">;
+  titleId?: string;
+}) {
+  return (
+    <header className="wd-intro wd-band">
+      <h1
+        id={titleId}
+        tabIndex={-1}
+        dir="auto"
+        className="wd-intro-title text-balance text-title-fluid font-semibold wd-band-title"
+      >
+        {meta.title}
+      </h1>
+      <dl className="wd-cells">
+        <div className="wd-cell wd-cell-role">
+          <dt className="wd-kicker">Role</dt>
+          <dd className="wd-intro-subtitle" dir="auto">
+            {meta.role}
+          </dd>
+        </div>
+        {meta.year ? (
+          <div className="wd-cell wd-cell-year">
+            <dt className="wd-kicker">Year</dt>
+            <dd className="wd-intro-subtitle" dir="auto">
+              {meta.year}
+            </dd>
+          </div>
+        ) : null}
+        <div className="wd-cell wd-cell-type">
+          <dt className="wd-kicker">Type</dt>
+          <dd className="wd-intro-subtitle" dir="auto">
+            {meta.subtitle}
+          </dd>
+        </div>
+      </dl>
+    </header>
+  );
+}
+
 export function FootnoteLink({ n }: { n: number }) {
   return (
     <sup className="wd-fnref">
@@ -193,25 +241,44 @@ export function DecisionTable({ rows }: { rows: DecisionRow[] }) {
   );
 }
 
-export function NextLink({ next }: { next: WorkMeta }) {
-  // A plain push: the drawer stays and its content cross-fades to the next
+const PROJECT_DIRECTION = {
+  prev: { label: "Previous project", path: "M16.5 10h-13M9 4.5L3.5 10 9 15.5" },
+  next: { label: "Next project", path: "M3.5 10h13M11 4.5l5.5 5.5-5.5 5.5" },
+} as const;
+
+type ProjectDirection = keyof typeof PROJECT_DIRECTION;
+
+/** One side of the project footer. Both sides share this markup; only the arrow and the label differ. */
+function ProjectLink({
+  direction,
+  work,
+}: {
+  direction: ProjectDirection;
+  work: WorkMeta;
+}) {
+  const { label, path } = PROJECT_DIRECTION[direction];
+  const titleId = `wd-${direction}link-title`;
+  // A plain push: the drawer stays and its content cross-fades to the other
   // study (drawer-shell.tsx). Back returns to this one.
   return (
-    <section className="wd-nextlink" aria-labelledby="wd-nextlink-title">
-      <p className="wd-kicker" id="wd-nextlink-title">
-        Next project
+    <section
+      className={`wd-projlink wd-projlink-${direction}`}
+      aria-labelledby={titleId}
+    >
+      <p className="wd-kicker" id={titleId}>
+        {label}
       </p>
       <Link
-        href={`/work/${next.slug}`}
-        className="wd-nextlink-link"
-        aria-label={`Next project: ${next.title}`}
+        href={`/work/${work.slug}`}
+        className="wd-projlink-link"
+        aria-label={`${label}: ${work.title}`}
       >
-        <span>{next.title}</span>
+        <span className="wd-projlink-title">{work.title}</span>
         {/* Drawn, not typed: Work Sans does have U+2192, but Google's three
             subsets (latin, latin-ext, vietnamese) all omit it, so the text
             glyph fell back to Arial. 1.25em matches the 13x11px ink the glyph
             would have had at 16px, and centres on the line box like it did. */}
-        <span className="wd-nextlink-arrow" aria-hidden="true">
+        <span className="wd-projlink-arrow" aria-hidden="true">
           <svg
             viewBox="0 0 20 20"
             fill="none"
@@ -221,10 +288,20 @@ export function NextLink({ next }: { next: WorkMeta }) {
             strokeLinejoin="round"
             focusable="false"
           >
-            <path d="M3.5 10h13M11 4.5l5.5 5.5-5.5 5.5" />
+            <path d={path} />
           </svg>
         </span>
       </Link>
     </section>
+  );
+}
+
+/** The footer under a study: Previous on the left, Next on the right, under one hairline. */
+export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
+  return (
+    <nav className="wd-projnav" aria-label="More projects">
+      <ProjectLink direction="prev" work={prev} />
+      <ProjectLink direction="next" work={next} />
+    </nav>
   );
 }

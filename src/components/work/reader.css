@@ -1,12 +1,14 @@
 /*
- * The Margin reader: one scroll container, the xl 550px measure with notes and
- * captions in the margins, and 880px figure breakouts. At >=768 the drawer
- * layer scales this whole composition by --fit; there is no smaller desktop
- * variant. Below 768 the mobile gate covers it.
+ * The reader: one scroll container. From 768 it is the home 12-column grid
+ * (--reader-grid, 1136px wide, --reader-col-gap gaps): the breadcrumb, the
+ * title, the header hairline and the body share column 1's edge; prose takes
+ * columns 1-6, margin notes 8-9, figures snap to 12, 6+6 and 4+4+4, and
+ * Previous/Next subgrids all 12. The drawer layer scales that whole
+ * composition by --fit. Below 768 it is one centred column.
  *
  * Geometry is CSS only. Container query units on the scroll container size the
- * breakouts, so they account for the panel inset and the scrollbar gutter
- * without any JavaScript measurement.
+ * grid, so it accounts for the panel inset and the scrollbar gutter without
+ * any JavaScript measurement.
  *
  * The panel itself — its fixed box, inset, radius, shadow and dialog role — is
  * the drawer's (drawer-shell.css): the same panel holds the index, so it cannot
@@ -25,19 +27,20 @@
 }
 
 /*
- * The shared way back, above the reading column. It borrows the index's column
- * geometry (1120px, 16/32px inline, the nav clearance on top) so the same
- * Breadcrumb component lands on the same rectangle as the index's Home / Work;
- * the reading column below therefore drops its own nav clearance.
+ * The shared way back, above the reading column. It takes the column's own box
+ * (same max-width, same centre line) so the Breadcrumb's first letter lands on
+ * the title's left edge, column 1: the breadcrumb's 8px overhang plus its 8px
+ * item padding are the column's --reader-gutter. The nav clearance sits on
+ * top, so the column below drops its own.
  */
 .wd-reader-back-row {
   width: 100%;
-  max-width: 1120px;
+  max-width: var(--reading-column);
   margin-inline: auto;
   padding: calc(
       var(--wd-nav-inset) + var(--wd-nav-height) + var(--wd-nav-content-gap)
     )
-    32px 0;
+    0 0;
 }
 
 .wd-reader-column {
@@ -50,10 +53,13 @@
      column instead of pushing it wider. */
   overflow-wrap: anywhere;
   /* The back row above owns the header nav's clearance. */
-  padding: 0 16px 64px;
+  padding: 0 var(--reader-gutter) 64px;
 
   /* The xl reader rhythm. At >=768 the drawer layer scales the whole design by
      --fit; there is no smaller desktop step. */
+  --reader-gap-2xs: 8px;
+  --reader-gap-meta: 14px;
+  --reader-gap-heading: 12px;
   --reader-gap-xs: 16px;
   --reader-gap-sm: 28px;
   --reader-gap-fig: 24px;
@@ -64,16 +70,48 @@
   --reader-note-gap: 20px;
 }
 
-/* Anchors the margin notes and the wide breakouts without pixel geometry. */
+/* Anchors the margin notes without pixel geometry. */
 .wd-reader-main {
   position: relative;
+}
+
+/*
+ * The grid, from 768. --reader-grid-w is the grid's width (less when the
+ * scroller is narrower) and --reader-col one column of it. The column and the
+ * back row keep their gutters, so the grid is the box inside them and the
+ * breadcrumb's first letter still lands on the title's left edge. The prose
+ * steps out of the way (display: contents) so its blocks are grid items of
+ * the main box.
+ */
+@media (min-width: 768px) {
+  .wd-reader-back-row,
+  .wd-reader-column {
+    --reader-grid-w: min(var(--reader-grid), 100cqi - var(--page-pad) * 2);
+    --reader-col: calc(
+      (var(--reader-grid-w) - 11 * var(--reader-col-gap)) / 12
+    );
+    max-width: calc(var(--reader-grid-w) + var(--reader-gutter) * 2);
+  }
+
+  .wd-reader-main {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--reader-col-gap);
+    align-items: start;
+  }
+
+  /* Text hangs from column 1; the figures below widen it. */
+  .wd-intro,
+  .wd-prose > * {
+    grid-column: 1 / span 6;
+  }
 }
 
 /* ------------------------------------------------------------ ways back ---- */
 
 /*
- * The left margin rail in the xl composition: "↑ Top" near the foot of the
- * panel. It uses the margin notes' type and has no surface, so the rail reads
+ * The margin rail in the xl composition: "↑ Top" near the foot of the
+ * panel, in the right margin past column 12. It uses the margin notes' type and has no surface, so the rail reads
  * as a note beside the article rather than as chrome. The way back to the
  * index is the shared Breadcrumb above the column on every width
  * (breadcrumb.tsx).
@@ -86,13 +124,26 @@
   flex-direction: column;
   justify-content: flex-end;
   position: absolute;
-  /* Above the 880px breakouts, which are positioned later in the DOM and
+  /* Above the figures, which are positioned later in the DOM and
      would otherwise paint over the rail's label and its click target. */
   z-index: 1;
   inset-block: 0;
-  /* 20px left of the 550px measure; the column's box adds its 16px gutter. */
-  right: calc(100% + 4px);
-  width: var(--reading-rail);
+  /* Below 768 there is no margin: the rail parks one note gap left of the
+     column, off the panel, and the thumb targets are the way up. */
+  right: calc(100% - var(--reader-gutter) + var(--reader-note-gap));
+  width: max-content;
+  min-width: 44px;
+}
+
+/* From 768 it sits one note gap past column 12 (the column's box adds its
+   gutter, which is taken back out). It hugs its label: a fixed width reached
+   past the scroller's right edge where the margin is narrower and scrolled
+   sideways. Inside the grid it sat on the figures' cells. */
+@media (min-width: 768px) {
+  .wd-rail {
+    right: auto;
+    left: calc(100% - var(--reader-gutter) + var(--reader-note-gap));
+  }
 }
 
 .wd-rail-top {
@@ -102,7 +153,7 @@
   line-height: 1.42;
   text-decoration: none;
   position: sticky;
-  bottom: 16px;
+  bottom: var(--reader-gutter);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -345,40 +396,6 @@
   }
 }
 
-/* ----------------------------------------------------------------- hero ---- */
-
-.wd-hero {
-  /* The faux-UI canvas is 753 x 416 with a 32px inset, so the shot Dat reads as
-     "the cover" is the 689 x 352 panel inside it. The hero is the shot, not the
-     canvas: it takes the shot's aspect and the stage below bleeds the inset, so
-     the cover's own edges are the reading column's edges. Without the bleed the
-     hero box aligned with the text while the picture sat 32 * scale (23px at
-     550) right of it and as far below the nav. */
-  aspect-ratio: 689 / 352;
-  border-radius: 12px;
-  /* Holds the 753px canvas (scale 1) until the fit hook measures the box. */
-  overflow: hidden;
-}
-
-/* Re-scale the canvas so the shot, not the padded frame, is the hero's width,
-   then shift the frame by the same inset. 689 = 753 - 2 x 32px. */
-.wd-hero .fu-stage > .fu-card {
-  top: calc(var(--fu-scale) * -32px * 753 / 689);
-  left: calc(var(--fu-scale) * -32px * 753 / 689);
-  transform: scale(calc(var(--fu-scale) * 753 / 689));
-}
-
-/* The MDX `<Hero />` without a scene keeps the neutral media surface. */
-.wd-hero-neutral {
-  background: var(--surface-container);
-}
-
-/* A real picture takes the hero's 689:352 box and crops to it. */
-.wd-hero > .wd-media {
-  height: 100%;
-  aspect-ratio: auto;
-}
-
 /* ---------------------------------------------------------------- intro ---- */
 
 .wd-intro {
@@ -411,7 +428,7 @@
 }
 
 .wd-intro-subtitle {
-  margin: 14px 0 0;
+  margin: var(--reader-gap-meta) 0 0;
   color: var(--on-surface);
   font-size: var(--text-base);
   line-height: 1.55;
@@ -420,16 +437,83 @@
 }
 
 .wd-intro-meta {
-  margin: 14px 0 0;
+  margin: var(--reader-gap-meta) 0 0;
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
   line-height: 1.5;
+}
+
+/*
+ * A case study's header band: the title, then a hairline across columns 1-12
+ * and the meta as grid cells (Role 1-3, Year 4-6, Type 7-12), each a small
+ * tracked uppercase label above its value. Below 768 the cells stack.
+ */
+.wd-cells {
+  margin: var(--reader-gap-sm) 0 0;
+}
+
+.wd-cell {
+  min-width: 0;
+  margin: var(--reader-gap-xs) 0 0;
+}
+
+.wd-cell dd {
+  margin: 0;
+}
+
+.wd-cell .wd-intro-subtitle {
+  margin-top: var(--reader-gap-2xs);
+}
+
+@media (min-width: 768px) {
+  .wd-band {
+    grid-column: 1 / -1;
+    margin-bottom: var(--reader-gap-lg);
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: start;
+  }
+
+  .wd-band-title {
+    grid-column: 1 / span 8;
+  }
+
+  .wd-cells {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    padding-top: var(--reader-gap-xs);
+    border-top: 1px solid var(--outline-variant);
+  }
+
+  .wd-cell {
+    margin: 0;
+  }
+
+  .wd-cell-role {
+    grid-column: 1 / span 3;
+  }
+
+  .wd-cell-year {
+    grid-column: 4 / span 3;
+  }
+
+  .wd-cell-type {
+    grid-column: 7 / span 6;
+  }
 }
 
 /* ----------------------------------------------------------------- text ---- */
 
 .wd-prose {
   display: flow-root;
+}
+
+/* From 768 its blocks are grid items of the main box (see the grid above). */
+@media (min-width: 768px) {
+  .wd-prose {
+    display: contents;
+  }
 }
 
 .wd-p {
@@ -454,7 +538,7 @@
 }
 
 .wd-h2 + .wd-p {
-  margin-top: clamp(8px, 0.8vw, 12px);
+  margin-top: var(--reader-gap-heading);
 }
 
 .wd-link {
@@ -492,7 +576,7 @@
 
 .wd-ul li,
 .wd-ol li {
-  margin-top: 6px;
+  margin-top: var(--reader-gap-2xs);
   padding-inline-start: 2px;
 }
 
@@ -504,7 +588,7 @@
 .wd-quote {
   max-width: 68ch;
   margin: var(--reader-gap-pre) 0 0;
-  padding-inline-start: 16px;
+  padding-inline-start: var(--reader-gap-xs);
   border-inline-start: 2px solid var(--outline-variant);
   color: var(--on-surface);
 }
@@ -564,21 +648,21 @@
 /* -------------------------------------------------------------- media rows ---- */
 
 /*
- * A two- or three-up media row. It breaks out to the same 880px measure as a
- * wide figure on desktop and stacks to one column on a phone, so the live
- * page's grids keep their order without shrinking the prose column.
+ * A two- or three-up media row. It breaks out to the same measure as a wide
+ * figure on desktop and stacks to one column on a phone, so the live page's
+ * grids keep their order without shrinking the prose column.
  */
 .wd-fig-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 24px;
+  gap: var(--reader-gap-xs);
+  margin-top: var(--reader-gap-fig);
   align-items: start;
 }
 
 .wd-fig-row[data-cols="3"] {
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--reader-gap-xs);
 }
 
 .wd-fig-row > .wd-fig {
@@ -586,12 +670,17 @@
   min-width: 0;
 }
 
-@media (min-width: 1024px) {
-  .wd-fig-row {
-    position: relative;
-    left: 50%;
-    width: min(880px, 100cqi - 96px);
-    translate: -50% 0;
+/* From 768 figures hang off the text and snap to whole spans of the grid: wide
+   figures take all 12 columns, a 2-up row 6+6 and a 3-up row 4+4+4 (the rows'
+   own tracks and gap are the grid's), the contact sheet all 12. */
+@media (min-width: 768px) {
+  .wd-prose > :is(.wd-fig-wide, .wd-fig-row, .wd-contact) {
+    grid-column: 1 / -1;
+  }
+
+  .wd-fig-row,
+  .wd-fig-row[data-cols="3"] {
+    gap: var(--reader-col-gap);
   }
 }
 
@@ -604,42 +693,29 @@
 }
 
 .wd-caption {
-  margin: 8px 0 0;
+  margin: var(--reader-gap-2xs) 0 0;
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
   line-height: 1.42;
   overflow-wrap: anywhere;
 }
 
-/* Captions become sidenotes in the xl margin. */
-.wd-caption-margin {
-  position: absolute;
-  top: 4px;
-  left: calc(100% + var(--reader-note-gap));
-  width: var(--reading-rail);
-  margin: 0;
-}
-
-/* Two figures break the column out to 880px in the xl design. */
-.wd-fig-wide {
-  left: 50%;
-  width: min(880px, calc(100cqi - var(--page-pad) * 3));
-  translate: -50% 0;
-}
+/* Below 768 a margin caption is an ordinary caption under its figure; from 768
+   it becomes a sidenote (see the margin notes). */
 
 /* --------------------------------------------------------- margin notes ---- */
 
-/* `<Note>` in the body: an anchor that takes no height in the xl margin, so the
-   note lands beside the paragraph it belongs to. */
+/* `<Note>` in the body: below 768 an ordinary block in the flow; from 768 an
+   anchor that takes no height in the margin (below), so the note lands beside
+   the paragraph it belongs to. */
 .wd-note {
   position: relative;
-  height: 0;
-  margin: 0;
+  margin: var(--reader-gap-xs) 0 0;
 }
 
 .wd-note-block {
   position: relative;
-  margin-top: 14px;
+  margin-top: var(--reader-gap-meta);
 }
 
 .wd-note-block .wd-p {
@@ -666,11 +742,35 @@
 }
 
 .wd-margin-note {
-  position: absolute;
-  top: 2px;
-  left: calc(100% + var(--reader-note-gap));
-  width: var(--reading-rail);
   margin: 0;
+}
+
+/*
+ * From 768 a margin note anchors on its own cells, columns 8-9, and fills them.
+ * The anchor shares the row of the block it follows and aligns to that block's
+ * first line. A margin caption lands in the same cells: one empty column past
+ * the text, two columns wide.
+ */
+@media (min-width: 768px) {
+  .wd-note {
+    grid-column: 8 / span 2;
+    height: 0;
+  }
+
+  .wd-margin-note {
+    position: absolute;
+    top: 2px;
+    left: 0;
+    width: 100%;
+  }
+
+  .wd-caption-margin {
+    position: absolute;
+    top: 4px;
+    left: calc(100% + var(--reader-col) + var(--reader-col-gap) * 2);
+    width: calc(var(--reader-col) * 2 + var(--reader-col-gap));
+    margin: 0;
+  }
 }
 
 /* ------------------------------------------------------------ footnotes ---- */
@@ -688,7 +788,7 @@
   text-decoration: underline;
   text-decoration-color: var(--outline);
   text-underline-offset: 2px;
-  scroll-margin-top: 24px;
+  scroll-margin-top: var(--reader-gap-fig);
 }
 
 /*
@@ -734,7 +834,7 @@
 
 .wd-notes {
   margin-top: var(--reader-gap-lg);
-  padding-top: 20px;
+  padding-top: var(--reader-gap-pre);
   border-top: 1px solid var(--outline-variant);
 }
 
@@ -745,11 +845,11 @@
 }
 
 .wd-notes li {
-  margin: 8px 0 0;
+  margin: var(--reader-gap-2xs) 0 0;
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
   line-height: 1.42;
-  scroll-margin-top: 24px;
+  scroll-margin-top: var(--reader-gap-fig);
 }
 
 /* ---------------------------------------------------------------- brief ---- */
@@ -759,13 +859,13 @@
 }
 
 .wd-brief figcaption {
-  margin: 0 0 8px;
+  margin: 0 0 var(--reader-gap-2xs);
 }
 
 .wd-brief pre,
 .wd-pre {
   margin: 0;
-  padding: 16px;
+  padding: var(--reader-gap-xs);
   overflow-x: auto;
   border-radius: 12px;
   background: var(--surface-container);
@@ -796,7 +896,7 @@
 }
 
 .wd-table caption {
-  margin: 0 0 8px;
+  margin: 0 0 var(--reader-gap-2xs);
   text-align: left;
 }
 
@@ -819,7 +919,7 @@
 
 .wd-table tbody th {
   width: 42%;
-  padding-right: 16px;
+  padding-right: var(--reader-gap-xs);
   color: var(--on-surface);
   font-weight: 500;
 }
@@ -836,7 +936,7 @@
 /* ---------------------------------------------------------- step figure ---- */
 
 .wd-step {
-  margin: 32px 0 0;
+  margin: var(--reader-gap-contact) 0 0;
 }
 
 .wd-step-panel {
@@ -926,7 +1026,7 @@
 }
 
 .wd-step-panel .wd-caption {
-  margin-top: 8px;
+  margin-top: var(--reader-gap-2xs);
 }
 
 /* -------------------------------------------------------- contact sheet ---- */
@@ -938,7 +1038,13 @@
 .wd-contact-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  gap: var(--reader-gap-2xs);
+}
+
+@media (min-width: 768px) {
+  .wd-contact-grid {
+    gap: var(--reader-col-gap);
+  }
 }
 
 .wd-contact-grid .wd-media {
@@ -952,61 +1058,95 @@
 
 /* ----------------------------------------------------------- next link ---- */
 
-.wd-nextlink {
+.wd-projnav {
   margin-top: var(--reader-gap-xl);
-  padding-top: 20px;
+  padding-top: var(--reader-gap-pre);
   border-top: 1px solid var(--outline-variant);
+  display: grid;
+  gap: var(--reader-gap-xs);
 }
 
-.wd-nextlink-link {
+.wd-projlink-link {
   position: relative;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 16px;
-  margin-top: 8px;
+  gap: var(--reader-gap-xs);
+  margin-top: var(--reader-gap-2xs);
   color: var(--on-surface);
   font-size: var(--text-base);
   line-height: 1.4;
   text-decoration: none;
 }
 
-/* The row is 22px of text; the target reaches the 44px floor into the section's
-   own padding, so the line box, the arrow and the rule above do not move. */
-.wd-nextlink-link::after {
+/* The row is 22px of text; the target reaches the 44px floor into the
+   surrounding space, so the line box, the arrow and the rule above do not move. */
+.wd-projlink-link::after {
   content: "";
   position: absolute;
   inset: -11px 0;
 }
 
-.wd-nextlink-link span:last-child {
+.wd-projlink-arrow {
+  display: inline-flex;
   flex-shrink: 0;
+  align-self: center;
   color: var(--on-surface-variant);
 }
 
-/* The arrow is drawn, not typed: the text glyph's ink sits on the line box's
-   optical centre, which is where a centred 1.25em icon lands at this size. */
-.wd-nextlink-arrow {
-  display: inline-flex;
-  align-self: center;
-}
-
-.wd-nextlink-arrow svg {
+.wd-projlink-arrow svg {
   width: 1.25em;
   height: 1.25em;
   display: block;
 }
 
-.wd-nextlink-link:hover span:first-child {
+/* Previous reads arrow first, then the title, both from the left edge. */
+.wd-projlink-prev .wd-projlink-link {
+  justify-content: flex-start;
+}
+
+.wd-projlink-prev .wd-projlink-arrow {
+  order: -1;
+}
+
+.wd-projlink-link:hover .wd-projlink-title {
   text-decoration: underline;
   text-decoration-thickness: from-font;
   text-underline-offset: 3px;
 }
 
-.wd-nextlink-link:focus-visible {
+.wd-projlink-link:focus-visible {
   border-radius: 2px;
   outline: 2px solid var(--primary);
   outline-offset: 3px;
+}
+
+/* From 768 the nav spans columns 1-12 (hairline included) and subgrids them:
+   Previous in 1-6, Next in 7-12 with its right edge on the column 12 line. The
+   tracks are the main grid's minmax(0, 1fr) ones, so a long title cannot widen
+   a column. */
+@media (min-width: 768px) {
+  .wd-projnav {
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: var(--reader-col-gap);
+  }
+
+  .wd-projlink-prev {
+    grid-column: 1 / span 6;
+  }
+
+  .wd-projlink-next {
+    grid-column: 7 / span 6;
+  }
+
+  .wd-projlink-next {
+    text-align: right;
+  }
+
+  .wd-projlink-next .wd-projlink-link {
+    justify-content: flex-end;
+  }
 }
 
 /*
