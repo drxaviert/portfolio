@@ -570,7 +570,9 @@
 
 .art-dialog-stage {
   display: grid;
-  height: clamp(300px, 58dvh, 620px);
+  /* A floor, not a height: the grid row is as tall as the copy, and the stage
+     fills it so its tinted surface meets the dialog edge (pf-5lp.21). */
+  min-height: clamp(300px, 58dvh, 620px);
   padding: clamp(16px, 3vw, 32px);
   container-type: size;
   background:
@@ -725,6 +727,7 @@
   .art-dialog-stage {
     flex: none;
     height: min(46dvh, 420px);
+    min-height: 0;
     padding: 14px;
   }
 

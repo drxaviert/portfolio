@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { DailyArt } from "@/lib/daily-art";
 import { ArtImage, artImageSrc } from "./art-image";
 import { PaintingFrame } from "./painting-frame";
@@ -199,7 +200,10 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
     onClose();
   };
 
-  return (
+  // Portalled to <body>: the home frame scales with `zoom`, and a dialog inside
+  // it inherits that zoom, so its 92vw/92dvh box and backdrop were sized and
+  // centred in zoomed space and stopped short of the viewport.
+  return createPortal(
     <dialog
       ref={dialogRef}
       className="art-dialog"
@@ -320,6 +324,7 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
           </p>
         </div>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

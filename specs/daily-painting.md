@@ -18,6 +18,14 @@ Route: `/` (and the same HomeScreen under the `/work*` drawer).
   click plays a 300ms drop-and-fade before it unmounts. Reduced motion: 150ms
   crossfade. Specs in `docs/design-system/motion.md`, "Daily painting card".
 
+## Art dialog implementation
+- `ArtCard` warms the dialog chunk on idle/hover/focus and holds the component in
+  state (not next/dynamic), so the first click opens it with no Suspense delay.
+- `ArtDialog` portals to `document.body`, outside the home frame's CSS zoom, so
+  it is centred and sized to the real viewport. Phase tokens live on `<html>`.
+- `.art-dialog-stage` uses `min-height` and fills its grid row (no tinted band);
+  on mobile it is `height: min(46dvh, 420px)`.
+
 ## States
 - Phases: idle, shredding, shredded, exiting.
 - The shred state persists across `/` <-> `/work` open and close. A shred in
