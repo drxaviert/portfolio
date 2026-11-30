@@ -154,27 +154,40 @@ export function Breadcrumb({
   );
 }
 
-/** Pixels per second the title travels, and the bounds on one pass. */
-const SLIDE_SPEED = 40;
-const SLIDE_MIN_MS = 800;
-const SLIDE_MAX_MS = 6000;
-/** How long the title rests at each end before it travels. */
-const HOLD_MS = 1500;
-const SLIDE_EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
-const FADE_PX = 32;
+/** Constant speed of the ticker, in pixels per second. */
+const TICKER_SPEED = 30;
+/** The space between the end of one copy and the start of the next. */
+const TICKER_GAP = 32;
+/** One-time rest at the start of the first run, before the ticker moves. */
+const TICKER_HOLD_MS = 1500;
+const FADE_PX = 24;
 
 /**
- * The current segment. When the title is wider than its 240px box the end is
- * softened by a mask, and a loop slides the text to its end and back so the
- * whole name is seen without any input: hold at the start (fade on the right),
- * slide, hold at the end (fade on the left), slide back. It stays one
- * `aria-current` element carrying the full title, so assistive tech reads the
- * whole name whatever is on screen. Reduced motion keeps the fade and no loop.
+ * The current segment. When the title is wider than its 240px box it becomes a
+ * ticker: the text is rendered twice, 32px apart, and the track slides left by
+ * exactly one copy plus the gap at a constant speed, so the second copy lands
+ * where the first began and the loop has no seam. Both edges fade while it
+ * moves. It stays one `aria-current` element and the copy is aria-hidden, so
+ * assistive tech reads the title once. Reduced motion keeps a single text and
+ * the right fade only.
  */
 function BreadcrumbTitle({ title }: { title: string }) {
   const clipRef = useRef<HTMLSpanElement>(null);
+  const trackRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
-  const [shift, setShift] = useState(0);
+  const [width, setWidth] = useState(0);
+  const [overflowing, setOverflowing] = useState(false);
+  const [reduced, setReduced] = useState(true);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(query.matches);
+
+    sync();
+    query.addEventListener("change", sync);
+
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   useEffect(() => {
     const clip = clipRef.current;
@@ -182,8 +195,8 @@ function BreadcrumbTitle({ title }: { title: string }) {
     if (!clip || !text) return;
 
     const measure = () => {
-      const distance = text.offsetWidth - clip.clientWidth;
-      setShift(distance > 1 ? Math.ceil(distance) : 0);
+      setWidth(text.offsetWidth);
+      setOverflowing(text.offsetWidth - clip.clientWidth > 1);
     };
 
     measure();
@@ -194,51 +207,42 @@ function BreadcrumbTitle({ title }: { title: string }) {
     return () => observer.disconnect();
   }, [title]);
 
-  // One loop per overflow amount: a resize that changes `shift` cancels it and
-  // starts a fresh one from the resting state.
+  const ticking = overflowing && !reduced;
+
+  // One ticker per text width: a resize that changes it cancels the run and
+  // starts a fresh one, so the loop distance always matches the copy.
   useEffect(() => {
     const clip = clipRef.current;
-    const text = textRef.current;
-    if (!clip || !text || shift === 0) return;
+    const track = trackRef.current;
+    if (!clip || !track || !ticking || typeof track.animate !== "function") {
+      return;
+    }
 
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (reduced.matches || typeof text.animate !== "function") return;
-
-    const slide = Math.min(
-      SLIDE_MAX_MS,
-      Math.max(SLIDE_MIN_MS, (shift / SLIDE_SPEED) * 1000),
-    );
-    const total = HOLD_MS * 2 + slide * 2;
-    const offsets = [
-      0,
-      HOLD_MS / total,
-      (HOLD_MS + slide) / total,
-      (HOLD_MS * 2 + slide) / total,
-      1,
-    ];
-    const timing: KeyframeAnimationOptions = {
-      duration: total,
-      iterations: Infinity,
-    };
-    const hold = "linear";
-    const easings = [hold, SLIDE_EASE, hold, SLIDE_EASE];
-    const frames = (values: string[], property: string): Keyframe[] =>
-      values.map((value, i) => ({
-        [property]: value,
-        offset: offsets[i],
-        easing: easings[i],
-      }));
-    const at = (start: string, end: string) => [start, start, end, end, start];
-    const none = "0px";
-    const x = `${-shift}px`;
-
+    const distance = width + TICKER_GAP;
+    const duration = (distance / TICKER_SPEED) * 1000;
     const animations = [
-      text.animate(
-        frames(at("translateX(0px)", `translateX(${x})`), "transform"),
-        timing,
+      track.animate(
+        [
+          { transform: "translateX(0)" },
+          { transform: `translateX(${-distance}px)` },
+        ],
+        {
+          delay: TICKER_HOLD_MS,
+          duration,
+          easing: "linear",
+          iterations: Infinity,
+        },
       ),
-      clip.animate(frames(at(none, `${FADE_PX}px`), "--fade-start"), timing),
-      clip.animate(frames(at(`${FADE_PX}px`, none), "--fade-end"), timing),
+      // The left fade arrives as the ticker starts moving.
+      clip.animate(
+        [{ "--fade-start": "0px" }, { "--fade-start": `${FADE_PX}px` }],
+        {
+          delay: TICKER_HOLD_MS,
+          duration: 300,
+          easing: "ease-out",
+          fill: "both",
+        },
+      ),
     ];
 
     const sync = () =>
@@ -249,7 +253,7 @@ function BreadcrumbTitle({ title }: { title: string }) {
       document.removeEventListener("visibilitychange", sync);
       animations.forEach((a) => a.cancel());
     };
-  }, [shift]);
+  }, [ticking, width]);
 
   return (
     <span
@@ -257,11 +261,18 @@ function BreadcrumbTitle({ title }: { title: string }) {
       aria-current="page"
       title={title}
       dir="auto"
-      data-overflow={shift > 0 || undefined}
+      data-overflow={overflowing || undefined}
     >
       <span ref={clipRef} className="breadcrumb-clip">
-        <span ref={textRef} className="breadcrumb-text">
-          {title}
+        <span ref={trackRef} className="breadcrumb-track">
+          <span ref={textRef} className="breadcrumb-text">
+            {title}
+          </span>
+          {ticking ? (
+            <span className="breadcrumb-text" aria-hidden="true">
+              {title}
+            </span>
+          ) : null}
         </span>
       </span>
     </span>

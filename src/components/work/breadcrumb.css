@@ -80,17 +80,17 @@
 /*
  * Long titles. The clip fills the item's 32px height, not just the 20px line:
  * the 1px underline sits 4px below the baseline, outside a line-height box, and
- * a tighter clip cut it off. The text is inline-block so it can take a
- * transform, and it restates the current segment's underline because a decoration does
- * not cross an inline-block and `inherit` would only copy the clip's none.
+ * a tighter clip cut it off. Each text is inline-block, so it restates the
+ * current segment's underline (a decoration does not cross an inline-block, and
+ * `inherit` would copy the clip's none); the 32px track gap sits between the
+ * copies, so the underline never spans it.
  *
  * Only a title that overflows (data-overflow, set from a ResizeObserver) gets
- * the fade: a 32px mask on the right, so the underline softens with the text.
- * breadcrumb.tsx then loops the text with the Web Animations API (hold, slide
- * to the end, hold, slide back) and animates the two registered mask lengths in
- * step, moving the fade to the left edge while the start is hidden. Transform
- * and mask only; no layout. Reduced motion never starts the loop, so only the
- * right fade remains.
+ * the fade: a 24px mask on the right. breadcrumb.tsx then slides the track one
+ * copy plus the gap at a constant speed with the Web Animations API and fades
+ * in the left edge (--fade-start) as it starts, since text now enters from the
+ * right and leaves on the left. Transform and mask only; no layout. Reduced
+ * motion never starts it, so a single text keeps only the right fade.
  */
 @property --fade-start {
   syntax: "<length>";
@@ -112,7 +112,15 @@
   overflow: hidden;
 }
 
+.breadcrumb-track {
+  display: flex;
+  flex-shrink: 0;
+  gap: 32px;
+  width: max-content;
+}
+
 .breadcrumb-text {
+  flex-shrink: 0;
   display: inline-block;
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
@@ -122,7 +130,7 @@
 }
 
 .breadcrumb-current[data-overflow] .breadcrumb-clip {
-  --fade-end: 32px;
+  --fade-end: 24px;
   mask-image: linear-gradient(
     to right,
     transparent,

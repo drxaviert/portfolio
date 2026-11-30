@@ -210,7 +210,7 @@ describe("Breadcrumb", () => {
     );
   });
 
-  it("marks only an overflowing title", () => {
+  it("marks only an overflowing title and gives it one hidden ticker copy", () => {
     const widths = { text: 100, clip: 224 };
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
       function (this: HTMLElement) {
@@ -228,15 +228,18 @@ describe("Breadcrumb", () => {
       .getByText("Systems in motion", { selector: ".breadcrumb-text" })
       .closest(".breadcrumb-current") as HTMLElement;
     expect(title).not.toHaveAttribute("data-overflow");
+    expect(title.querySelectorAll(".breadcrumb-text")).toHaveLength(1);
     cleanup();
 
     widths.text = 344;
     renderBreadcrumb("Tribeca Film Festival | December");
-    const long = screen
-      .getByText("Tribeca Film Festival | December", {
-        selector: ".breadcrumb-text",
-      })
-      .closest(".breadcrumb-current") as HTMLElement;
+    const copies = screen.getAllByText("Tribeca Film Festival | December", {
+      selector: ".breadcrumb-text",
+    });
+    const long = copies[0].closest(".breadcrumb-current") as HTMLElement;
     expect(long).toHaveAttribute("data-overflow", "true");
+    // The ticker's second copy is hidden from assistive tech: read once.
+    expect(copies).toHaveLength(2);
+    expect(copies[1]).toHaveAttribute("aria-hidden", "true");
   });
 });
