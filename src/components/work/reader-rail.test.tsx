@@ -59,7 +59,7 @@ async function scrollPastOneScreen() {
 }
 
 describe("ReaderRail", () => {
-  it("stacks above the 880px figure breakouts", () => {
+  it("stacks above the figures", () => {
     const css = readFileSync(
       join(process.cwd(), "src", "components", "work", "reader.css"),
       "utf8",

@@ -42,7 +42,7 @@ export function Figure({
         className="wd-media"
         sizes={
           wide
-            ? "(min-width: 768px) 880px, 100vw"
+            ? "(min-width: 768px) 79vw, 100vw"
             : "(min-width: 768px) 560px, 100vw"
         }
       />
@@ -67,7 +67,7 @@ export function Figure({
 
 /**
  * A row of 2 or 3 figures, matching a live page's two- or three-up grid.
- * The row breaks out to the same 880px measure as a wide figure on desktop
+ * The row takes the same full 12-column span as a wide figure on desktop
  * and stacks to one column below 768px.
  */
 export function Row({

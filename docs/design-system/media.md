@@ -65,7 +65,8 @@ browser picks the width, so no request goes through Vercel's optimiser.
 - The 16px `lqip` is the frame's background image; it is already there before the file arrives, with
   no script to fade it (`media-image.tsx:40-49`).
 - `sizes` defaults to `(min-width: 768px) 560px, 100vw` (`media-image.tsx:19`). The wide `Figure`
-  passes `880px` (`media-parts.tsx`).
+  passes `79vw` from 768 (the full 12-column span, `1136px` at the `1440` composition), so the
+  browser picks a variant that matches the grid (`media-parts.tsx`).
 - `priority` switches loading to `eager` and `fetchPriority` to `high`; everything else lazy-loads
   (`media-image.tsx:65-66`).
 
