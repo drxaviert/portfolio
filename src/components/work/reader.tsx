@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import { nextWork } from "@/lib/work";
+import { nextWork, prevWork } from "@/lib/work";
 import type { WorkMeta } from "@/lib/work";
 import { Breadcrumb } from "./breadcrumb";
-import { Intro, NextLink, READER_SCROLL_ID } from "./parts";
+import { Intro, ProjectNav, READER_SCROLL_ID } from "./parts";
 import { ReaderMobileActions, ReaderRail } from "./reader-rail";
 import { BlurStack } from "./blur-stack";
 import "@/components/home/ring-hover.css";
@@ -48,7 +48,7 @@ export function Reader({ meta, children }: ReaderProps) {
 
             <div className="wd-prose">{children}</div>
 
-            <NextLink next={nextWork(meta.slug)} />
+            <ProjectNav prev={prevWork(meta.slug)} next={nextWork(meta.slug)} />
           </div>
         </div>
       </div>

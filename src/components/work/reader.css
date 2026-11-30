@@ -922,13 +922,15 @@
 
 /* ----------------------------------------------------------- next link ---- */
 
-.wd-nextlink {
+.wd-projnav {
   margin-top: var(--reader-gap-xl);
   padding-top: var(--reader-gap-pre);
   border-top: 1px solid var(--outline-variant);
+  display: grid;
+  gap: var(--reader-gap-xs);
 }
 
-.wd-nextlink-link {
+.wd-projlink-link {
   position: relative;
   display: flex;
   align-items: baseline;
@@ -941,42 +943,62 @@
   text-decoration: none;
 }
 
-/* The row is 22px of text; the target reaches the 44px floor into the section's
-   own padding, so the line box, the arrow and the rule above do not move. */
-.wd-nextlink-link::after {
+/* The row is 22px of text; the target reaches the 44px floor into the
+   surrounding space, so the line box, the arrow and the rule above do not move. */
+.wd-projlink-link::after {
   content: "";
   position: absolute;
   inset: -11px 0;
 }
 
-.wd-nextlink-link span:last-child {
+.wd-projlink-arrow {
+  display: inline-flex;
   flex-shrink: 0;
+  align-self: center;
   color: var(--on-surface-variant);
 }
 
-/* The arrow is drawn, not typed: the text glyph's ink sits on the line box's
-   optical centre, which is where a centred 1.25em icon lands at this size. */
-.wd-nextlink-arrow {
-  display: inline-flex;
-  align-self: center;
-}
-
-.wd-nextlink-arrow svg {
+.wd-projlink-arrow svg {
   width: 1.25em;
   height: 1.25em;
   display: block;
 }
 
-.wd-nextlink-link:hover span:first-child {
+/* Previous reads arrow first, then the title, both from the left edge. */
+.wd-projlink-prev .wd-projlink-link {
+  justify-content: flex-start;
+}
+
+.wd-projlink-prev .wd-projlink-arrow {
+  order: -1;
+}
+
+.wd-projlink-link:hover .wd-projlink-title {
   text-decoration: underline;
   text-decoration-thickness: from-font;
   text-underline-offset: 3px;
 }
 
-.wd-nextlink-link:focus-visible {
+.wd-projlink-link:focus-visible {
   border-radius: 2px;
   outline: 2px solid var(--primary);
   outline-offset: 3px;
+}
+
+/* Two columns from 768px: Previous on the left edge, Next on the right. */
+@media (min-width: 768px) {
+  .wd-projnav {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--reader-gap-sm);
+  }
+
+  .wd-projlink-next {
+    text-align: right;
+  }
+
+  .wd-projlink-next .wd-projlink-link {
+    justify-content: flex-end;
+  }
 }
 
 /*

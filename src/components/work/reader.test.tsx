@@ -171,6 +171,34 @@ describe("reader content", () => {
     expect(next).toHaveAttribute("data-replace", "false");
   });
 
+  it("links the previous study next to the next one, in the same footer", () => {
+    renderReader(<p>Case-study body</p>);
+
+    const prev = screen.getByRole("link", { name: /^Previous project: / });
+    const next = screen.getByRole("link", { name: /^Next project: / });
+
+    expect(prev.getAttribute("href")).toMatch(/^\/work\/.+/);
+    expect(prev.closest("nav")).toBe(next.closest("nav"));
+    expect(prev.closest(".wd-projlink")).toHaveClass("wd-projlink-prev");
+    expect(next.closest(".wd-projlink")).toHaveClass("wd-projlink-next");
+  });
+
+  it("shares one hairline, stacked below 768px and two columns from it", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "components", "work", "reader.css"),
+      "utf8",
+    );
+    const nav = css.match(/\.wd-projnav \{[^}]*\}/)?.[0] ?? "";
+    const wide = css.match(/@media \(min-width: 768px\) \{\n  \.wd-projnav[\s\S]*?\n\}\n/)?.[0] ?? "";
+
+    expect(nav).toContain("border-top: 1px solid");
+    expect(nav).not.toContain("grid-template-columns");
+    expect(wide).toContain("grid-template-columns: 1fr 1fr");
+    expect(css.match(/\.wd-projlink-prev \.wd-projlink-arrow \{[^}]*\}/)?.[0]).toContain(
+      "order: -1",
+    );
+  });
+
   it("does not intercept the next-study link", () => {
     // The drawer stays and its content cross-fades (drawer-shell.tsx): the link
     // is a plain push, with no fade of its own to schedule.
