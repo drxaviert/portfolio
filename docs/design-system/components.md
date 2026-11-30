@@ -182,7 +182,7 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |
-| Position | index: first child of the 1120px list column; reader: a matching 1120px back row above the 582px reading column; both with the same top clearance and 16/32px inline padding | `src/components/work/breadcrumb.css`, `work-index.css`, `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
+| Position | index: first child of the 1120px list column, with 16/32px inline padding; reader: a back row on the reading column's own box (582px below 768; the 1136px grid + gutters from 768), no inline padding, so the 8px wrapper margin + 8px item padding land on column 1; both with the same top clearance | `src/components/work/breadcrumb.css`, `work-index.css`, `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--reader-gutter` |
 | Alignment | wrapper `margin-left: 8px` + item `padding-left: 8px`; the first segment's ink lands on the year column's x | `breadcrumb.css`, `work-list.css` | — |
 | Row | `32px` high, no vertical padding; the same row as the nav item | `breadcrumb.css`, `nav-item-class.ts` | — |
 | Item | `32px` high, `0 8px` padding, `8px` radius, `16px` / `500` / `on-surface-variant`; current and hover → `on-surface` | `nav-item-class.ts`, `nav-items.css` | `--text-base`, `--radius-md`, `--on-surface-variant`, `--on-surface` |
