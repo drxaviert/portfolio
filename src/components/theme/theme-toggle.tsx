@@ -148,6 +148,178 @@ function playIconSettle(segment: HTMLElement) {
   settleFrom(svg, ICON_SCALE_POSE);
 }
 
+/*
+ * Moon hover. The orbit (radius 45 about the icon) is clipped to the segment,
+ * so only its top slice shows. A real 360deg transition spends most of its
+ * time out of view, so this plays only the two visible slices: 0 to +MOON_EXIT
+ * (just past clipped on the right), an instant jump to -MOON_EXIT (clipped on
+ * the left), then back to 0. Each slice follows the same ease-in-out curve the
+ * full turn used (800ms), so the visible speed is unchanged.
+ */
+const MOON_EXIT_DEG = 33;
+const MOON_TURN_MS = 800;
+const MOON_RELEASE_MS = 240;
+const MOON_SAMPLES = 10;
+const MOON_EASE = [0.42, 0, 0.58, 1] as const;
+
+type MoonRun = { kind: "in" | "out"; animations: Animation[] };
+const moonRuns = new WeakMap<Element, MoonRun>();
+
+/** CSS cubic-bezier(x1, y1, x2, y2) progress for time fraction t. */
+function moonProgress(t: number): number {
+  const [x1, y1, x2, y2] = MOON_EASE;
+  const at = (a: number, b: number, u: number) =>
+    3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (at(x1, x2, mid) < t) lo = mid;
+    else hi = mid;
+  }
+  return at(y1, y2, (lo + hi) / 2);
+}
+
+/** Time fraction at which the full turn has covered the given progress. */
+function moonTimeAt(progress: number): number {
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 24; i += 1) {
+    const mid = (lo + hi) / 2;
+    if (moonProgress(mid) < progress) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function moonParts(segment: Element) {
+  const orbit = segment.querySelector<SVGGElement>("[data-orbit]");
+  const moon = segment.querySelector<SVGGElement>("[data-moon]");
+
+  return orbit && moon && typeof orbit.animate === "function"
+    ? { orbit, moon }
+    : null;
+}
+
+function moonAngle(orbit: Element): number {
+  const matrix = window.getComputedStyle(orbit).transform;
+
+  if (!matrix || matrix === "none") {
+    return 0;
+  }
+
+  const values = matrix.slice(matrix.indexOf("(") + 1, -1).split(",");
+
+  return (
+    Math.atan2(Number.parseFloat(values[1]), Number.parseFloat(values[0])) *
+    (180 / Math.PI)
+  );
+}
+
+function runMoon(
+  segment: Element,
+  kind: "in" | "out",
+  angles: number[],
+  offsets: number[],
+  duration: number,
+  easing: string,
+) {
+  const parts = moonParts(segment);
+
+  if (!parts) {
+    return;
+  }
+
+  moonRuns.get(segment)?.animations.forEach((a) => a.cancel());
+
+  const frames = (sign: 1 | -1) =>
+    angles.map((angle, i) => ({
+      transform: `rotate(${sign * angle}deg)`,
+      offset: offsets[i],
+    }));
+  const options = { duration, easing, fill: "none" as const };
+
+  moonRuns.set(segment, {
+    kind,
+    animations: [
+      parts.orbit.animate(frames(1), options),
+      parts.moon.animate(frames(-1), options),
+    ],
+  });
+}
+
+function canMoonMove(event: { pointerType: string }): boolean {
+  return (
+    event.pointerType !== "touch" &&
+    window.matchMedia?.(
+      "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    ).matches
+  );
+}
+
+/** Plays the visible exit and entry slices once; a running run is left alone. */
+function playMoonOrbit(segment: Element) {
+  const parts = moonParts(segment);
+
+  const run = moonRuns.get(segment);
+
+  if (
+    !parts ||
+    (run?.kind === "in" && run.animations[0]?.playState === "running")
+  ) {
+    return;
+  }
+
+  const start = moonAngle(parts.orbit);
+  const exit = moonTimeAt(MOON_EXIT_DEG / 360);
+  const enter = moonTimeAt(1 - MOON_EXIT_DEG / 360);
+  const exitShare = exit / (exit + (1 - enter));
+  const angles: number[] = [];
+  const offsets: number[] = [];
+
+  for (let i = 0; i <= MOON_SAMPLES; i += 1) {
+    const share =
+      moonProgress((exit * i) / MOON_SAMPLES) / (MOON_EXIT_DEG / 360);
+    angles.push(start + (MOON_EXIT_DEG - start) * share);
+    offsets.push((exitShare * i) / MOON_SAMPLES);
+  }
+
+  for (let i = 0; i <= MOON_SAMPLES; i += 1) {
+    const done =
+      (moonProgress(enter + ((1 - enter) * i) / MOON_SAMPLES) -
+        (1 - MOON_EXIT_DEG / 360)) /
+      (MOON_EXIT_DEG / 360);
+    angles.push(-MOON_EXIT_DEG * (1 - done));
+    offsets.push(exitShare + ((1 - exitShare) * i) / MOON_SAMPLES);
+  }
+
+  runMoon(
+    segment,
+    "in",
+    angles,
+    offsets,
+    (exit + (1 - enter)) * MOON_TURN_MS,
+    "linear",
+  );
+}
+
+/** Pointer left: settle from wherever the moon is back to rest. */
+function releaseMoonOrbit(segment: Element) {
+  const parts = moonParts(segment);
+
+  if (!parts) {
+    return;
+  }
+
+  const angle = moonAngle(parts.orbit);
+
+  if (Math.abs(angle) < 0.01) {
+    return;
+  }
+
+  runMoon(segment, "out", [angle, 0], [0, 1], MOON_RELEASE_MS, "ease-in-out");
+}
+
 function GlyphIcon({ glyph }: { glyph: Glyph }) {
   // The dusk rays lift above the box at the entrance pose; overflow visible
   // keeps the viewBox from slicing them while they settle.
@@ -781,8 +953,18 @@ export function Segment({
       tabIndex={selected ? 0 : -1}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
+      onPointerEnter={(event) => {
+        if (glyph === "night" && canMoonMove(event)) {
+          playMoonOrbit(event.currentTarget);
+        }
+        onPointerEnter?.();
+      }}
+      onPointerLeave={(event) => {
+        if (glyph === "night") {
+          releaseMoonOrbit(event.currentTarget);
+        }
+        onPointerLeave?.();
+      }}
       onFocus={onFocus}
       className={[
         segmentClasses(selected),

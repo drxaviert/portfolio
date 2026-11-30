@@ -384,20 +384,17 @@
 }
 
 /*
- * Night and Auto hover (CSS transitions, so a hover-out mid-motion reverses
- * from where it is). Transform only; fine pointers only; no motion under
- * reduced motion.
+ * Night and Auto hover. Transform only; fine pointers only; no motion under
+ * reduced motion. The clock is CSS transitions (a hover-out mid-motion
+ * reverses from where it is).
  *
- * Moon: data-orbit makes one full 360deg turn about (8, 53), 45 units below
- * the moon. At that radius the 34x28 segment shows only the top slice of the
- * circle (about 10 to 1 o'clock): the moon sweeps right, leaves past the
- * edge, travels round out of view, re-enters from the left and settles at the
- * center. The clip is an SVG clipPath on the glyph (theme-toggle.tsx), not
+ * Moon: the orbit is about (8, 53), 45 units below the moon, so the 34x28
+ * segment shows only the top slice of the circle (about 10 to 1 o'clock). The
+ * motion itself is WAAPI in theme-toggle.tsx (playMoonOrbit): it plays only the
+ * visible slices, exit to the right then entry from the left, with the hidden
+ * part of the turn cut out. The clip is an SVG clipPath on the glyph, not
  * overflow on the segment, so the focus ring and tooltip are not clipped.
- * data-moon turns back by the same angle about its own center so the crescent
- * stays upright. The moon uses --ease-standard at 800ms: the visible slices
- * are the first and last ~6% of the turn, so it needs slow ends, and a spring
- * would overshoot past center and pop back into view.
+ * data-moon turns back by the same angle so the crescent stays upright.
  *
  * Clock: the minute hand makes one full turn and the hour hand one hour
  * (30deg) about the face center, 600ms on --ease-spring (the shared icon
@@ -422,28 +419,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .segment [data-glyph] [data-orbit],
-  .segment [data-glyph] [data-moon] {
-    transition: transform var(--duration-medium-1) var(--ease-standard);
-  }
   .segment [data-glyph] [data-minute],
   .segment [data-glyph] [data-hour] {
     transition: transform var(--duration-medium-1) var(--ease-spring);
   }
 
-  .segment:hover [data-glyph] [data-orbit],
-  .segment:hover [data-glyph] [data-moon] {
-    transition-duration: var(--duration-long-3);
-  }
   .segment:hover [data-glyph] [data-minute],
   .segment:hover [data-glyph] [data-hour] {
     transition-duration: var(--duration-long-2);
-  }
-  .segment:hover [data-glyph] [data-orbit] {
-    transform: rotate(360deg);
-  }
-  .segment:hover [data-glyph] [data-moon] {
-    transform: rotate(-360deg);
   }
   .segment:hover [data-glyph] [data-minute] {
     transform: rotate(360deg);
