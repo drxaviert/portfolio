@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties, MouseEvent, PointerEvent } from "react";
+import type { MouseEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { GlideCapsule } from "@/components/home/glide-capsule";
 import { NAV_ITEM_CLASS } from "@/components/home/nav-item-class";
@@ -154,28 +154,27 @@ export function Breadcrumb({
   );
 }
 
-/** Pixels per second the title travels while revealing its end. */
-const SLIDE_SPEED = 60;
-const SLIDE_MIN_S = 0.6;
-const SLIDE_MAX_S = 4;
-/** The CSS delay before a slide starts, and how long a tap holds the end. */
-const SLIDE_DELAY_MS = 250;
-const TOUCH_HOLD_MS = 1500;
+/** Pixels per second the title travels, and the bounds on one pass. */
+const SLIDE_SPEED = 40;
+const SLIDE_MIN_MS = 800;
+const SLIDE_MAX_MS = 6000;
+/** How long the title rests at each end before it travels. */
+const HOLD_MS = 1500;
+const SLIDE_EASE = "cubic-bezier(0.45, 0, 0.55, 1)";
+const FADE_PX = 32;
 
 /**
  * The current segment. When the title is wider than its 240px box the end is
- * softened by a mask and the text slides left to show the rest on hover or
- * keyboard focus (breadcrumb.css owns the motion; this measures and, on touch,
- * stands in for hover). It stays one `aria-current` element carrying the full
- * title, so assistive tech reads the whole name whatever is on screen.
+ * softened by a mask, and a loop slides the text to its end and back so the
+ * whole name is seen without any input: hold at the start (fade on the right),
+ * slide, hold at the end (fade on the left), slide back. It stays one
+ * `aria-current` element carrying the full title, so assistive tech reads the
+ * whole name whatever is on screen. Reduced motion keeps the fade and no loop.
  */
 function BreadcrumbTitle({ title }: { title: string }) {
   const clipRef = useRef<HTMLSpanElement>(null);
   const textRef = useRef<HTMLSpanElement>(null);
-  const pointerType = useRef("mouse");
-  const holdTimer = useRef<number | undefined>(undefined);
   const [shift, setShift] = useState(0);
-  const [tapped, setTapped] = useState(false);
 
   useEffect(() => {
     const clip = clipRef.current;
@@ -195,25 +194,62 @@ function BreadcrumbTitle({ title }: { title: string }) {
     return () => observer.disconnect();
   }, [title]);
 
-  useEffect(() => () => window.clearTimeout(holdTimer.current), []);
+  // One loop per overflow amount: a resize that changes `shift` cancels it and
+  // starts a fresh one from the resting state.
+  useEffect(() => {
+    const clip = clipRef.current;
+    const text = textRef.current;
+    if (!clip || !text || shift === 0) return;
 
-  const overflowing = shift > 0;
-  const seconds = Math.min(
-    SLIDE_MAX_S,
-    Math.max(SLIDE_MIN_S, shift / SLIDE_SPEED),
-  );
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (reduced.matches || typeof text.animate !== "function") return;
 
-  function onClick() {
-    if (!overflowing || pointerType.current !== "touch") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    window.clearTimeout(holdTimer.current);
-    setTapped(true);
-    holdTimer.current = window.setTimeout(
-      () => setTapped(false),
-      SLIDE_DELAY_MS + seconds * 1000 + TOUCH_HOLD_MS,
+    const slide = Math.min(
+      SLIDE_MAX_MS,
+      Math.max(SLIDE_MIN_MS, (shift / SLIDE_SPEED) * 1000),
     );
-  }
+    const total = HOLD_MS * 2 + slide * 2;
+    const offsets = [
+      0,
+      HOLD_MS / total,
+      (HOLD_MS + slide) / total,
+      (HOLD_MS * 2 + slide) / total,
+      1,
+    ];
+    const timing: KeyframeAnimationOptions = {
+      duration: total,
+      iterations: Infinity,
+    };
+    const hold = "linear";
+    const easings = [hold, SLIDE_EASE, hold, SLIDE_EASE];
+    const frames = (values: string[], property: string): Keyframe[] =>
+      values.map((value, i) => ({
+        [property]: value,
+        offset: offsets[i],
+        easing: easings[i],
+      }));
+    const at = (start: string, end: string) => [start, start, end, end, start];
+    const none = "0px";
+    const x = `${-shift}px`;
+
+    const animations = [
+      text.animate(
+        frames(at("translateX(0px)", `translateX(${x})`), "transform"),
+        timing,
+      ),
+      clip.animate(frames(at(none, `${FADE_PX}px`), "--fade-start"), timing),
+      clip.animate(frames(at(`${FADE_PX}px`, none), "--fade-end"), timing),
+    ];
+
+    const sync = () =>
+      animations.forEach((a) => (document.hidden ? a.pause() : a.play()));
+    document.addEventListener("visibilitychange", sync);
+
+    return () => {
+      document.removeEventListener("visibilitychange", sync);
+      animations.forEach((a) => a.cancel());
+    };
+  }, [shift]);
 
   return (
     <span
@@ -221,19 +257,7 @@ function BreadcrumbTitle({ title }: { title: string }) {
       aria-current="page"
       title={title}
       dir="auto"
-      tabIndex={overflowing ? 0 : undefined}
-      data-overflow={overflowing || undefined}
-      data-reveal={overflowing && tapped ? "" : undefined}
-      style={
-        {
-          "--crumb-shift": `${shift}px`,
-          "--crumb-slide": `${seconds}s`,
-        } as CSSProperties
-      }
-      onPointerDown={(event) => {
-        pointerType.current = event.pointerType;
-      }}
-      onClick={onClick}
+      data-overflow={shift > 0 || undefined}
     >
       <span ref={clipRef} className="breadcrumb-clip">
         <span ref={textRef} className="breadcrumb-text">

@@ -78,20 +78,19 @@
 }
 
 /*
- * Long titles. The clip is the content box inside the item's 8px padding; the
- * text is inline-block so it can take a transform, and it repeats the parent's
- * underline because a decoration does not cross an inline-block.
+ * Long titles. The clip fills the item's 32px height, not just the 20px line:
+ * the 1px underline sits 4px below the baseline, outside a line-height box, and
+ * a tighter clip cut it off. The text is inline-block so it can take a
+ * transform, and it restates the current segment's underline because a decoration does
+ * not cross an inline-block and `inherit` would only copy the clip's none.
  *
  * Only a title that overflows (data-overflow, set from a ResizeObserver) gets
  * the fade: a 32px mask on the right, so the underline softens with the text.
- * On hover or keyboard focus the text translates left by the hidden distance
- * (--crumb-shift) after a 250ms delay, ~60px/s clamped to 0.6-4s (--crumb-slide),
- * ease-in-out. The mask is two registered lengths, --fade-start and --fade-end,
- * transitioned in step with the text, so the fade moves from the right edge to
- * the left as the start disappears. Leaving returns in 350ms ease-out with no
- * delay. Both are transitions, not keyframes, so reversing mid-slide continues
- * from where the text is. Transform and mask only; no layout. Reduced motion
- * keeps the right fade and never slides.
+ * breadcrumb.tsx then loops the text with the Web Animations API (hold, slide
+ * to the end, hold, slide back) and animates the two registered mask lengths in
+ * step, moving the fade to the left edge while the start is hidden. Transform
+ * and mask only; no layout. Reduced motion never starts the loop, so only the
+ * right fade remains.
  */
 @property --fade-start {
   syntax: "<length>";
@@ -106,15 +105,20 @@
 }
 
 .breadcrumb-clip {
-  display: block;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
   min-width: 0;
   overflow: hidden;
 }
 
 .breadcrumb-text {
   display: inline-block;
-  text-decoration: inherit;
-  transition: transform 350ms var(--ease-emphasized-decelerate);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: auto;
+  text-decoration-color: currentColor;
 }
 
 .breadcrumb-current[data-overflow] .breadcrumb-clip {
@@ -126,41 +130,4 @@
     #000 calc(100% - var(--fade-end)),
     transparent
   );
-  transition:
-    --fade-start 350ms var(--ease-emphasized-decelerate),
-    --fade-end 350ms var(--ease-emphasized-decelerate);
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .breadcrumb-current[data-overflow]:focus-visible .breadcrumb-clip,
-  .breadcrumb-current[data-reveal] .breadcrumb-clip {
-    --fade-start: 32px;
-    --fade-end: 0px;
-    transition:
-      --fade-start var(--crumb-slide) cubic-bezier(0.45, 0, 0.55, 1) 250ms,
-      --fade-end var(--crumb-slide) cubic-bezier(0.45, 0, 0.55, 1) 250ms;
-  }
-
-  .breadcrumb-current[data-overflow]:focus-visible .breadcrumb-text,
-  .breadcrumb-current[data-reveal] .breadcrumb-text {
-    transform: translateX(calc(var(--crumb-shift) * -1));
-    transition: transform var(--crumb-slide) cubic-bezier(0.45, 0, 0.55, 1)
-      250ms;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .breadcrumb-current[data-overflow]:hover .breadcrumb-clip {
-    --fade-start: 32px;
-    --fade-end: 0px;
-    transition:
-      --fade-start var(--crumb-slide) cubic-bezier(0.45, 0, 0.55, 1) 250ms,
-      --fade-end var(--crumb-slide) cubic-bezier(0.45, 0, 0.55, 1) 250ms;
-  }
-
-  .breadcrumb-current[data-overflow]:hover .breadcrumb-text {
-    transform: translateX(calc(var(--crumb-shift) * -1));
-    transition: transform var(--crumb-slide) cubic-bezier(0.45, 0, 0.55, 1)
-      250ms;
-  }
 }

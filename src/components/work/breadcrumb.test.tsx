@@ -210,7 +210,7 @@ describe("Breadcrumb", () => {
     );
   });
 
-  it("marks only an overflowing title, and reveals it on a touch tap", () => {
+  it("marks only an overflowing title", () => {
     const widths = { text: 100, clip: 224 };
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
       function (this: HTMLElement) {
@@ -228,7 +228,6 @@ describe("Breadcrumb", () => {
       .getByText("Systems in motion", { selector: ".breadcrumb-text" })
       .closest(".breadcrumb-current") as HTMLElement;
     expect(title).not.toHaveAttribute("data-overflow");
-    expect(title).not.toHaveAttribute("tabindex");
     cleanup();
 
     widths.text = 344;
@@ -239,12 +238,5 @@ describe("Breadcrumb", () => {
       })
       .closest(".breadcrumb-current") as HTMLElement;
     expect(long).toHaveAttribute("data-overflow", "true");
-    expect(long).toHaveAttribute("tabindex", "0");
-    expect(long.style.getPropertyValue("--crumb-shift")).toBe("120px");
-    expect(long.style.getPropertyValue("--crumb-slide")).toBe("2s");
-
-    fireEvent.pointerDown(long, { pointerType: "touch" });
-    fireEvent.click(long);
-    expect(long).toHaveAttribute("data-reveal");
   });
 });
