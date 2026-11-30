@@ -334,14 +334,11 @@ Every phase icon arrives from an offset pose: the icon box grows from `scale(0.7
 | --- | --- | --- |
 | `day` — Midday | rays | `rotate(-76.5deg)` |
 | `day` — Midday | icon box | `scale(0.745)` |
-| `auto` — Auto clock | hands | `rotate(-102deg)` |
-| `auto` — Auto clock | icon box | `scale(0.745)` |
 | `dayclock` — the row's Clock | rays and hands | `rotate(-76.5deg)` / `rotate(-102deg)` |
 | Dawn | sun | `translateY(6.8px)` (rises from below the horizon) |
 | Dawn | icon box | `scale(0.745)` |
 | Dusk | sun and rays | `translateY(-6.8px)` (sinks from above the horizon) |
 | Dusk | icon box | `scale(0.745)` |
-| Night (moon) | icon box | `rotate(-40deg) scale(0.745)` (hover replay only) |
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -351,7 +348,7 @@ Every phase icon arrives from an offset pose: the icon box grows from `scale(0.7
 | Row opens, segment 4 | `transform` | 600ms (`--duration-long-2`) | 330ms (`--duration-medium-6`) | `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`) | pose → `none` |
 | Icon hovered (row already open) | `transform` | 600ms (`--duration-long-2`) | 0 | `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`) | current or pose → `none`, plays once |
 
-Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270→330). Hover replays the settle through the Web Animations API with `fill: none`, so it always ends at rest; if the animation is already mid-flight the current computed transform becomes the start. Hover is ignored while the row is still entering, and the entering flag is held for 990ms (330ms (`--duration-medium-6`) last delay + 600ms (`--duration-long-2`) settle + 60ms) so a hover cannot stack a second animation.
+Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270→330). Hover (except Night and Auto, see Night and Auto hover) replays the settle through the Web Animations API with `fill: none`, so it always ends at rest; if the animation is already mid-flight the current computed transform becomes the start. The entering flag is held for 990ms (330ms (`--duration-medium-6`) last delay + 600ms (`--duration-long-2`) settle + 60ms) to keep the entrance's CSS transitions declared; a hover is skipped only while that icon's own settle is still running, so an icon that has landed replays its settle even inside that window.
 
 - `src/components/theme/theme-toggle.tsx:59` — settle duration 600ms (`--duration-long-2`) and `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`)
 - `src/components/theme/theme-toggle.tsx:61` — `scale(0.745)` pose
@@ -367,6 +364,21 @@ Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270�
 - `src/components/theme/theme-toggle.css:129` — icon box `scale(0.745)`
 - `src/components/theme/theme-toggle.css:158` — 600ms (`--duration-long-2`) settle transition, first segment
 - `src/components/theme/theme-toggle.css:203` — 600ms (`--duration-long-2`) settle transition, last segment
+
+## Night and Auto hover
+
+Approved by Dat (pf-5lp.22; the moon's spring settle landed at `5052857`). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. Transform only. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion. Both play to completion like the sun's settle: leaving does not cut them short and there is no hover-out animation. (The previous version, with a 240ms reset on hover-out, is commit d0c2ce5.) Re-entering while it runs restarts from the current pose, as the sun's settle does.
+
+| Part | Duration | Easing | Pose |
+| --- | --- | --- | --- |
+| Minute hand | 600ms (`--duration-long-2`) | `--ease-spring` | 0 to `rotate(360deg)`, WAAPI |
+| Hour hand | 600ms | `--ease-spring` to 30deg at the midpoint, then ease-in-out | 0 to `rotate(30deg)` and back to 0, WAAPI, so it ends at rest |
+| Moon | 600ms (`--duration-long-2`), one animation | exit `cubic-bezier(0.4, 0, 1, 1)` (`--ease-exit-in`) over the first 30% (180ms), entry `--ease-spring` over the rest (420ms) | orbit about (8px, 53px); the moon counter-rotates |
+
+Moon: orbit radius 45, so the 34x28 segment shows only the top slice (about 10 to 1 o'clock), clipped by an SVG clipPath (34x28, rx 6) on the glyph, not overflow, so the focus ring and tooltip are untouched. One WAAPI animation of 600ms with the hidden part of the turn cut out: 0 to +33deg (clipped on the right) at the 30% offset, an instant jump to -33deg (clipped on the left, same offset), then to 0 on `--ease-spring`, so the settle into centre feels like the sun, the clock and the phase icons. The spring overshoots about 1deg (under 1px) past centre and returns, inside the clip. An earlier version used 800ms ease-in-out slices (about 350ms total); Dat found it felt different from the other icons.
+
+- `src/components/theme/theme-toggle.tsx:260` — `playMoonOrbit`, `playClockSweep`
+- `src/components/theme/theme-toggle.css:399` — origins
 
 ## Row close
 

@@ -76,11 +76,13 @@ const ICON_SETTLE_DURATION = 600;
 const ICON_SETTLE_EASING = "cubic-bezier(0.34, 1.3, 0.64, 1)";
 const ICON_SCALE_POSE = "scale(0.745)";
 
-/** The entrance offset each glyph settles out of on hover. */
+/**
+ * The entrance offset each glyph settles out of on hover. Night and Auto are
+ * not here: their hover is CSS (moon arc, clock hands sweep) in
+ * theme-toggle.css.
+ */
 const ICON_HOVER_POSES: Record<string, { part: string; from: string }[]> = {
   day: [{ part: "[data-rays]", from: "rotate(-76.5deg)" }],
-  night: [{ part: "", from: "rotate(-40deg) scale(0.745)" }],
-  auto: [{ part: "[data-hands]", from: "rotate(-102deg)" }],
   dawn: [{ part: "[data-sun]", from: "translateY(6.8px)" }],
   dusk: [
     { part: "[data-sun]", from: "translateY(-6.8px)" },
@@ -117,6 +119,15 @@ function settleFrom(element: Element, from: string) {
   );
 }
 
+/** True while the segment's icon still has a transition or animation running. */
+function isSettling(segment: HTMLElement): boolean {
+  return Array.from(
+    segment.querySelectorAll("[data-glyph], [data-glyph] *"),
+  ).some((element) =>
+    element.getAnimations?.().some((a) => a.playState === "running"),
+  );
+}
+
 /** Plays the entrance settle once for the hovered segment; ends at rest. */
 function playIconSettle(segment: HTMLElement) {
   const svg = segment.querySelector<SVGElement>("[data-glyph]");
@@ -126,6 +137,10 @@ function playIconSettle(segment: HTMLElement) {
   }
 
   const glyph = svg.dataset.glyph ?? "";
+
+  if (glyph === "night" || glyph === "auto") {
+    return;
+  }
 
   for (const pose of ICON_HOVER_POSES[glyph] ?? []) {
     if (pose.part === "") {
@@ -139,9 +154,172 @@ function playIconSettle(segment: HTMLElement) {
     }
   }
 
-  if (glyph !== "night") {
-    settleFrom(svg, ICON_SCALE_POSE);
+  settleFrom(svg, ICON_SCALE_POSE);
+}
+
+/*
+ * Moon hover. The orbit (radius 45 about the icon) is clipped to the segment,
+ * so only its top slice shows. One 600ms animation (the shared icon settle
+ * duration) with the hidden part of the turn cut out: 0 to +MOON_EXIT_DEG
+ * (just past clipped on the right) over the first MOON_EXIT_SHARE, an instant
+ * jump to -MOON_EXIT_DEG (clipped on the left, same offset), then the entry
+ * back to 0 on the shared spring (--ease-spring), so the moon settles into
+ * centre like the sun, the clock and the phase icons, with the same small
+ * overshoot (about 1px, well inside the clip).
+ */
+const MOON_EXIT_DEG = 33;
+const MOON_EXIT_SHARE = 0.3;
+/** --ease-exit-in: the moon accelerates out of view. */
+const MOON_EXIT_EASING = "cubic-bezier(0.4, 0, 1, 1)";
+
+const moonRuns = new WeakMap<Element, Animation[]>();
+
+function moonParts(segment: Element) {
+  const orbit = segment.querySelector<SVGGElement>("[data-orbit]");
+  const moon = segment.querySelector<SVGGElement>("[data-moon]");
+
+  return orbit && moon && typeof orbit.animate === "function"
+    ? { orbit, moon }
+    : null;
+}
+
+function moonAngle(orbit: Element): number {
+  const matrix = window.getComputedStyle(orbit).transform;
+
+  if (!matrix || matrix === "none") {
+    return 0;
   }
+
+  const values = matrix.slice(matrix.indexOf("(") + 1, -1).split(",");
+
+  return (
+    Math.atan2(Number.parseFloat(values[1]), Number.parseFloat(values[0])) *
+    (180 / Math.PI)
+  );
+}
+
+type MoonFrame = { angle: number; offset: number; easing?: string };
+
+function runMoon(segment: Element, keyframes: MoonFrame[], duration: number) {
+  const parts = moonParts(segment);
+
+  if (!parts) {
+    return;
+  }
+
+  moonRuns.get(segment)?.forEach((a) => a.cancel());
+
+  const frames = (sign: 1 | -1) =>
+    keyframes.map(({ angle, offset, easing }) => ({
+      transform: `rotate(${sign * angle}deg)`,
+      offset,
+      ...(easing ? { easing } : {}),
+    }));
+  const options = { duration, fill: "none" as const };
+
+  moonRuns.set(segment, [
+    parts.orbit.animate(frames(1), options),
+    parts.moon.animate(frames(-1), options),
+  ]);
+}
+
+function canIconMove(event: { pointerType: string }): boolean {
+  return (
+    event.pointerType !== "touch" &&
+    window.matchMedia?.(
+      "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    ).matches
+  );
+}
+
+/**
+ * Plays the visible exit and entry once, to completion: leaving does not cut
+ * it short, like the sun's settle. Re-entering mid-run restarts from the
+ * current pose (the sun does the same): in the exit slice it replays from the
+ * current angle, in the entry slice it finishes the entry.
+ */
+function playMoonOrbit(segment: Element) {
+  const parts = moonParts(segment);
+
+  if (!parts) {
+    return;
+  }
+
+  const running = moonRuns.get(segment)?.[0]?.playState === "running";
+  const start = running ? moonAngle(parts.orbit) : 0;
+
+  if (start < 0) {
+    runMoon(
+      segment,
+      [
+        { angle: start, offset: 0, easing: ICON_SETTLE_EASING },
+        { angle: 0, offset: 1 },
+      ],
+      ICON_SETTLE_DURATION * (1 - MOON_EXIT_SHARE),
+    );
+    return;
+  }
+
+  runMoon(
+    segment,
+    [
+      { angle: start, offset: 0, easing: MOON_EXIT_EASING },
+      { angle: MOON_EXIT_DEG, offset: MOON_EXIT_SHARE },
+      {
+        angle: -MOON_EXIT_DEG,
+        offset: MOON_EXIT_SHARE,
+        easing: ICON_SETTLE_EASING,
+      },
+      { angle: 0, offset: 1 },
+    ],
+    ICON_SETTLE_DURATION,
+  );
+}
+
+/*
+ * Clock hover, the same way: the minute hand turns once and the hour hand
+ * advances an hour (30deg), 600ms on the spring, played to completion and
+ * ending at rest (the hour hand returns). Re-entering mid-run restarts from
+ * the current angles.
+ */
+function playClockSweep(segment: Element) {
+  const minute = segment.querySelector<SVGElement>("[data-minute]");
+  const hour = segment.querySelector<SVGElement>("[data-hour]");
+
+  if (!minute || !hour || typeof minute.animate !== "function") {
+    return;
+  }
+
+  const running = [minute, hour].flatMap((hand) =>
+    hand.getAnimations().filter((a) => a.playState === "running"),
+  );
+  const angleOf = (hand: Element) => {
+    const angle = moonAngle(hand);
+    return angle < 0 ? angle + 360 : angle;
+  };
+  const minuteFrom = running.length > 0 ? angleOf(minute) : 0;
+  const hourFrom = running.length > 0 ? moonAngle(hour) : 0;
+
+  running.forEach((a) => a.cancel());
+  minute.animate(
+    [
+      { transform: `rotate(${minuteFrom}deg)` },
+      { transform: "rotate(360deg)" },
+    ],
+    { duration: ICON_SETTLE_DURATION, easing: ICON_SETTLE_EASING },
+  );
+  hour.animate(
+    [
+      {
+        transform: `rotate(${hourFrom}deg)`,
+        offset: 0,
+        easing: ICON_SETTLE_EASING,
+      },
+      { transform: "rotate(30deg)", offset: 0.5, easing: "ease-in-out" },
+      { transform: "rotate(0deg)", offset: 1 },
+    ],
+    { duration: ICON_SETTLE_DURATION },
+  );
 }
 
 function GlyphIcon({ glyph }: { glyph: Glyph }) {
@@ -174,10 +352,28 @@ function GlyphIcon({ glyph }: { glyph: Glyph }) {
       ) : glyph === "night" ? (
         // The crescent's painted bbox is 0.65px left of the icon box; nudge it
         // so its optical center lines up with the sun above.
-        <path
-          transform="translate(0.65 0)"
-          d="M13.2 9.7A5.8 5.8 0 0 1 6.3 2.8a5.9 5.9 0 1 0 6.9 6.9Z"
-        />
+        <>
+          <defs>
+            {/*
+             * The 34x28 segment, in icon coordinates (the 16px icon sits 9px
+             * in and 6px down). The orbit is clipped here, not by overflow on
+             * the segment, so the focus ring and the tooltip stay unclipped.
+             */}
+            <clipPath id={clipId}>
+              <rect x="-9" y="-6" width="34" height="28" rx="6" />
+            </clipPath>
+          </defs>
+          <g clipPath={`url(#${clipId})`}>
+            <g data-orbit>
+              <g data-moon>
+                <path
+                  transform="translate(0.65 0)"
+                  d="M13.2 9.7A5.8 5.8 0 0 1 6.3 2.8a5.9 5.9 0 1 0 6.9 6.9Z"
+                />
+              </g>
+            </g>
+          </g>
+        </>
       ) : glyph === "dawn" ? (
         <>
           <defs>
@@ -240,9 +436,8 @@ function GlyphIcon({ glyph }: { glyph: Glyph }) {
       ) : (
         <>
           <circle cx="8" cy="8" r="6" />
-          <g data-hands>
-            <path d="M8 4.6V8l2.4 1.4" />
-          </g>
+          <path data-minute d="M8 8V4.6" />
+          <path data-hour d="M8 8l2.4 1.4" />
         </>
       )}
     </svg>
@@ -661,8 +856,10 @@ export function SegmentTrack({
     }
 
     // The hovered icon replays the entrance settle once. The row skips this
-    // while its own entrance is still running so the CSS settle continues
-    // without a second animation.
+    // only while that icon's own entrance settle is still in flight, so the
+    // CSS settle continues without a second animation. The entering flag
+    // outlives every icon's settle (990ms), so it alone would swallow the
+    // hover of an icon that has already settled.
     const isRow = event.currentTarget.hasAttribute("data-phase-row");
     const entering =
       event.currentTarget.getAttribute("data-entering") === "true";
@@ -670,7 +867,7 @@ export function SegmentTrack({
       "(prefers-reduced-motion: reduce)",
     ).matches;
 
-    if (!reduced && !(isRow && entering)) {
+    if (!reduced && !(isRow && entering && isSettling(target))) {
       playIconSettle(target);
     }
 
@@ -760,7 +957,16 @@ export function Segment({
       tabIndex={selected ? 0 : -1}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      onPointerEnter={onPointerEnter}
+      onPointerEnter={(event) => {
+        if (canIconMove(event)) {
+          if (glyph === "night") {
+            playMoonOrbit(event.currentTarget);
+          } else if (glyph === "auto") {
+            playClockSweep(event.currentTarget);
+          }
+        }
+        onPointerEnter?.();
+      }}
       onPointerLeave={onPointerLeave}
       onFocus={onFocus}
       className={[

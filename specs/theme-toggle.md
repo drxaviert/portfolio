@@ -1,0 +1,10 @@
+# Theme toggle
+
+Route: every page with the nav dock (home, /work, /about). Component: `src/components/theme/theme-toggle.tsx`.
+
+- Segmented control: Day, Night, Auto (md+ icon-only track). Day opens the phase row (Clock, Dawn, Midday, Dusk).
+- Actions: click or arrow keys select a mode; hover shows a tooltip and the faint hover capsule.
+- Hover motion (fine pointers, no reduced motion): Night's moon runs only the visible slices of a large orbit (exits right, enters from the left, 600ms with the spring settle, clipped by an SVG clipPath); Auto's minute hand turns 360deg while the hour hand moves 30deg and back (600ms, spring); both icon hovers play to completion if the pointer leaves. The clock and other icons use 600ms on the spring curve; other icons replay the entrance settle.
+- States: selected fill follows the stretch-and-snap capsule; reduced motion fades only.
+- Values: docs/design-system/motion.md, "Night and Auto hover".
+- Phase row icon hover: skipped only while that icon's own entrance settle is still running (not for the whole 990ms entering window).

@@ -383,6 +383,34 @@
   transform-origin: 8px 8px;
 }
 
+/*
+ * Night and Auto hover. Transform only; fine pointers only; no motion under
+ * reduced motion. Both are WAAPI in theme-toggle.tsx (playMoonOrbit,
+ * playClockSweep), played to completion like the sun's settle; this file only
+ * sets the origins.
+ *
+ * Moon: the orbit is about (8, 53), 45 units below the moon, so the 34x28
+ * segment shows only the top slice of the circle (about 10 to 1 o'clock). The
+ * clip is an SVG clipPath on the glyph, not overflow on the segment, so the
+ * focus ring and tooltip are not clipped. data-moon turns back by the same
+ * angle so the crescent stays upright. Clock: the minute hand turns about the
+ * face center, the hour hand advances 30deg and returns.
+ */
+.segment [data-glyph] [data-orbit],
+.segment [data-glyph] [data-moon],
+.segment [data-glyph] [data-minute],
+.segment [data-glyph] [data-hour] {
+  transform-box: view-box;
+}
+.segment [data-glyph] [data-orbit] {
+  transform-origin: 8px 53px;
+}
+.segment [data-glyph] [data-moon],
+.segment [data-glyph] [data-minute],
+.segment [data-glyph] [data-hour] {
+  transform-origin: 8px 8px;
+}
+
 /* Reduced motion: the row fades as one piece; no icon motion. */
 @media (prefers-reduced-motion: reduce) {
   .phase-row,

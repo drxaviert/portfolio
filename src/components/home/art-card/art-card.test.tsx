@@ -184,9 +184,9 @@ describe("ArtCard", () => {
 
       await user.click(screen.getByText("An artist"));
 
-      expect(screen.getByRole("dialog")).toHaveAttribute("open");
+      expect(await screen.findByRole("dialog")).toHaveAttribute("open");
       expect(
-        within(screen.getByRole("dialog")).getByRole("heading", {
+        within(await screen.findByRole("dialog")).getByRole("heading", {
           name: "A painting",
         }),
       ).toBeInTheDocument();
