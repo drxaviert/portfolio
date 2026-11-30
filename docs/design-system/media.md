@@ -31,7 +31,6 @@ child instead, and a slot with neither keeps the neutral `div.wd-media` surface.
 | Slot | How it takes media | Ratio | Source |
 | --- | --- | --- | --- |
 | `Figure` | `media="<id>"` or a `<Media>` child | the manifest's | `src/components/work/media-parts.tsx:56-104` |
-| `Hero` | the study's frontmatter, `cover: "media:<id>"` | `689 / 352` | `media-parts.tsx:22-54`, `src/components/work/reader.css:385` |
 | `StepFigure` | `media="<id>"` or a `<Media>` child | `16 / 9` | `media-parts.tsx:106-120`, `reader.css:842-845` |
 | `ContactSheet` | `media="<id>"` or a `<Media>` child | the manifest's, on one frame | `media-parts.tsx:122-149`, `reader.css:944-947` |
 | `Cover` | the study's frontmatter, `cover: "media:<id>"` | the slot's box | `src/components/work/cover.tsx:52-89` |
@@ -40,15 +39,12 @@ child instead, and a slot with neither keeps the neutral `div.wd-media` surface.
 `Figure`'s `aspect` prop (default `16 / 9`) sizes only the placeholder that appears when there is no
 media; with a manifest the frame takes the picture's own ratio (`media-parts.tsx:58`, `:94`).
 
-`<Hero>` also accepts a `media` id as an MDX prop, but the reader already renders the study's hero
-from frontmatter (`src/components/work/reader.tsx:43`), so an MDX `<Hero media>` would add a second
-hero box. Use the frontmatter.
 
 A media cover resolves through `coverImageFor` to one picture: the widest AVIF and WebP variant at or
 below 1280 (`src/lib/media.ts:268-292`), or a video's poster. The home cards and the carousel pass
 that picture through (`src/components/home/home-cards.tsx:84`,
-`src/components/home/carousel/home-carousel.tsx:293-297`); the study hero does too
-(`src/components/work/reader.tsx:43`). The work index's hover thumbnail passes the scene and the
+`src/components/home/carousel/home-carousel.tsx:293-297`).
+The work index's hover thumbnail passes the scene and the
 resolved picture too (`src/components/work/work-list.tsx`), so a media cover shows there as well.
 
 ## Ratio and fit
@@ -69,7 +65,8 @@ browser picks the width, so no request goes through Vercel's optimiser.
 - The 16px `lqip` is the frame's background image; it is already there before the file arrives, with
   no script to fade it (`media-image.tsx:40-49`).
 - `sizes` defaults to `(min-width: 768px) 560px, 100vw` (`media-image.tsx:19`). The wide `Figure`
-  passes `880px`; the `Hero` media path passes `582px` (`media-parts.tsx:39-41`, `:84-89`).
+  passes `79vw` from 768 (the full 12-column span, `1136px` at the `1440` composition), so the
+  browser picks a variant that matches the grid (`media-parts.tsx`).
 - `priority` switches loading to `eager` and `fetchPriority` to `high`; everything else lazy-loads
   (`media-image.tsx:65-66`).
 
@@ -209,8 +206,6 @@ records the production R2 URL.
   (`media-video.tsx:172`).
 - A `Figure` caption is separate. It does not replace alt text, and alt should describe the frame,
   not repeat the caption.
-- The hero wrapper is `aria-hidden="true"` (`media-parts.tsx:49`), so a hero picture's alt is never
-  announced. Treat the cover as decorative.
 
 ## Audio
 

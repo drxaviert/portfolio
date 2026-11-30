@@ -154,7 +154,7 @@ describe("drawer motion values", () => {
       /animation:\s*wd-enter-fade var\(--wd-enter-duration\) var\(--wd-enter-ease\)\s*backwards,\s*wd-enter-defocus var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\)\s*backwards;/,
     );
 
-    // One 80ms beat: cover 0, title 80, subtitle 160, meta 240, p1 320, p2 400,
+    // One 80ms beat: breadcrumb 0, title 80, subtitle 160, meta 240, p1 320, p2 400,
     // p3+ 480.
     expect(entrance).toMatch(/\.wd-intro-title \{\s*--wd-enter-delay: 80ms;/);
     expect(entrance).toMatch(
@@ -170,10 +170,7 @@ describe("drawer motion values", () => {
     expect(entrance).toMatch(
       /\.wd-prose > \*:nth-child\(n \+ 3\) \{\s*--wd-enter-delay: 480ms;/,
     );
-    // Cover: the first beat, the same timing, no filter.
-    expect(entrance).toMatch(
-      /\.wd-expand-layer\[data-reveal="on"\] \.wd-hero \{\s*animation: wd-enter-fade var\(--wd-enter-duration\) var\(--wd-enter-ease\)\s*backwards;/,
-    );
+    expect(entrance).not.toContain("wd-hero");
   });
 
   it("has no entrance switch left", () => {
@@ -237,7 +234,7 @@ describe("drawer motion values", () => {
     // The drawer only sets custom properties, so the reduced rules
     // (animation: none) still drop every per-block animation.
     expect(reduced).toMatch(
-      /\.wd-expand-layer\[data-reveal="on"\]\s+:is\(\.wd-intro-title, \.wd-intro-subtitle, \.wd-intro-meta, \.wd-prose > \*\),\s*\.wd-expand-layer\[data-reveal="on"\] \.wd-hero \{\s*animation: none;/,
+      /\.wd-expand-layer\[data-reveal="on"\]\s+:is\(\.wd-intro-title, \.wd-intro-subtitle, \.wd-intro-meta, \.wd-prose > \*\) \{\s*animation: none;/,
     );
     expect(reduced).not.toContain("--wd-enter-duration");
   });

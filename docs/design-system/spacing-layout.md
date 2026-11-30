@@ -212,25 +212,25 @@ the nav dock's offset is derived from `--card-h-xl` (see Nav dock).
 | `--wd-nav-content-gap` | `24px` | `32px` | `:351`, `:393` |
 | `--wd-phase-row-gap` | `4px` | `4px` | `:352` |
 | Panel radius / elevation | none | `12px`, `--shadow-card` + ambient shadow | `src/components/work/reader.css:23-29` |
-| Column max width | `582px` (550 measure + 2 × 16 gutters) | same | `reader.css:63` |
-| Column padding | top `calc(--wd-nav-inset + --wd-nav-height + --wd-nav-content-gap)`, inline `16px`, bottom `64px` | same | `reader.css:66-69` |
+| Column max width | `582px` (550 measure + 2 × `--reader-gutter` 16px), one centred column | the grid: `--reader-grid` `1136px` (12 columns, `--reader-col-gap` 12px, `83.67px` each) + 2 × gutter; `min(1136px, 100cqi - 2 × --page-pad)` | `reader.css` `.wd-reader-column`; tokens in `globals.css` |
+| Back row | the column's own box (same max-width, same centre line), no inline padding, so the breadcrumb's first letter (8px overhang + 8px item padding) sits on column 1, the title's left edge | same | `reader.css` `.wd-reader-back-row` |
+| Column padding | inline `--reader-gutter` (16px), bottom `64px`; the back row owns the nav clearance | same | `reader.css` `.wd-reader-column` |
 | Column bottom, no rail | `88px` (below 1024) | `64px` | `reader.css:246-249` |
-| Rail | hidden | shown ≥1024: `width: 170px`, `right: calc(100% + 4px)` | `reader.css:93-107` |
-| Margin note / caption | inline | `left: calc(100% + 20px)`, `width: 170px`, top `2px` note / `4px` caption | `reader.css:630-638`, `:685-699` |
-| Wide figure | inline | `min(880px, 100cqi - 96px)` | `reader.css:641-647` |
-| Contact grid | 3 columns under 560, `8px` gap, `4/3` cells | 4 columns | `reader.css:963-977` |
+| Rail | hidden | shown ≥1024, in the right margin: `left: calc(100% - gutter + --reader-note-gap)`, `width: max-content`, `min-width: 44px` | `reader.css` `.wd-rail` |
+| Margin note / caption | in the flow | note: columns 8-9 (`grid-column: 8 / span 2`), top `2px`; caption: the same cells, `left: calc(100% + col + 2 × gap)`, `width: 2 × col + gap`, top `4px` | `reader.css` `.wd-note`, `.wd-caption-margin` |
+| Body / figures | blocks stack in one column | prose and the intro: columns 1-6; wide figure, contact sheet: 1-12; 2-up row 6+6, 3-up row 4+4+4 (`--reader-col-gap` between); figures take no breakout width | `reader.css` `.wd-prose > *`, `.wd-fig-*`, `.wd-contact` |
+| Reader gaps | `--reader-gutter`, `--reader-gap-2xs/-meta/-heading/-xs/-sm/-fig/-pre/-contact/-lg/-xl`, `--reader-note-gap` | same | `reader.css` `.wd-reader-column` |
+| Header band | title, then Role / Year / Type cells stacked | title, hairline across 1-12, then cells on columns 1-3, 4-6, 7-12 (tracked uppercase label over its value) | `reader.css` `.wd-band`, `.wd-cells`; `IntroBand` in `parts.tsx` |
+| Previous / Next | stacked, one hairline | subgrid across 1-12: Previous 1-6, Next 7-12, Next's right edge on the column 12 line; tracks are the main grid's `minmax(0, 1fr)` | `reader.css` `.wd-projnav` |
+| Contact grid | 4 columns, `--reader-gap-2xs` gap, `4/3` cells | 4 columns, `--reader-col-gap` gap, `4/3` cells | `reader.css` `.wd-contact-grid` |
 | Step media | `16 / 9` | same | `reader.css:873` |
 | Step bar inset | `12px`, `12px` gap | same | `reader.css:876-886` |
 | Step tab | `30×30`, radius `6px`, `4px` gap | same | `reader.css:888-907` |
 | Replay chip | `5px 9px` padding, radius `6px`, 44px target | same | `reader.css:919-942` |
 | Thumb targets | `44×44`, `999px` radius, `16px` minimum inset | hidden ≥1024 | `reader.css:211-244` |
-| Hero | `aspect-ratio: 689 / 352`, radius `12px` | same | `reader.css:420-424` |
 | Blur stack | height `calc(var(--wd-nav-inset) + var(--wd-nav-height))`, six bands 1/2/4/8/16/32px | same | `src/components/work/blur-stack.tsx:20`; `src/components/work/reader.tsx:43`; `src/components/work/blur-stack.css:57-92` |
 | Blur band stops | `83.33/100`, `66.67/83.33`, `50/66.67`, `33.33/50`, `16.67/33.33`, `0/16.67` | same | `blur-stack.css:57-92` |
 
-Hero scale relationship: `689 = 753 − 2 × 32`; the faux-UI canvas is shifted by
-`calc(var(--fu-scale) * -32px * 753 / 689)` and scaled by `calc(var(--fu-scale) * 753 / 689)`
-(`reader.css:427-432`).
 
 ### Ruler
 
@@ -265,13 +265,11 @@ Hero scale relationship: `689 = 753 − 2 × 32`; the faux-UI canvas is shifted 
 | Condition | Where |
 | --- | --- |
 | `375px` | design reference for `--text-title-sm`, tracker and card sizes |
-| `min-width: 559px` → contact grid 4 columns (below it 3) | `src/components/work/reader.css:973` |
-| `min-width: 768px` | `md`: home carousel, 32px inline / 60px block frame pad, `--fit` zoom, 16px panel inset, rail absent, hero radius |
+| `min-width: 768px` | `md`: home carousel, 32px inline / 60px block frame pad, `--fit` zoom, 16px panel inset, rail absent |
 | `min-width: 1024px` | `lg`: rail, margin notes, 360px carousel, panel inset |
 | `min-width: 1280px` | `xl`: `--home-fit` returns to `--fit`, 416px carousel, 753/180/83/84 slots, `275×276` cards |
 | `min-width: 768px` | frame lines (`src/components/home/home-layout.tsx:138-170`) and, with `(hover: hover) and (pointer: fine)`, the spotlight (`src/components/home/frame-line-spotlight.css:25`) |
 | `max-width: 1023px` | thumb targets replace the rail (`reader.css:215`) |
-| `max-width: 559px` | 3-column contact sheet (`reader.css:973`) |
 | `(hover: hover) and (pointer: fine)` | hover states: ring, glide, peek, spotlight, ruler |
 | `(pointer: coarse)` | +6px invisible hit areas on nav items, segments, glyph (`src/components/home/nav-items.css:107-120`; `src/components/theme/theme-toggle.css:361-369`) |
 | `height` (`dvh`) | nav top (`50dvh`), `--fit` / `--home-fit` (`100dvh` term), `--edge-blur-height`, panel max height |
@@ -314,11 +312,10 @@ its horizon.
 | Column top / rail top / scroll margin | `nav inset + nav height + content gap` | `reader.css:66-69`, `:122-124`; `scroll-ruler.css:207-211` |
 | Ring inner radius | `--radius-lg − 1px` | `ring-hover.css:26` |
 | Ruler gap | `max(40, (room − width)/2)`, then `room − gap − width` written to `--wd-ruler-right` | `scroll-ruler.tsx:354-357` |
-| Hero scale | `689 = 753 − 2·32`; shift/scale by `753/689` | `reader.css:427-432` |
 | Blur stack height | `nav inset + nav height` | `src/components/work/reader.tsx:43` |
 | Card fade stops | reach `74% × 54%`, intensity `96%`, falloff `80%`, mix at `100/90/50%` of intensity and `0.375/0.6875` of falloff | `src/components/home/home-cards.css:13-39` |
 | Toggle track width | `segments · 34 + 4` | `theme-toggle.tsx:281-283` |
-| Faux-UI scale | container width / 753; cover uses `max(w/753, h/416)` | `src/components/faux-ui/faux-ui.css:41-49` |
+| Faux-UI scale | container width / 753; the work-index cover uses `max(w/753, h/416)` | `src/components/faux-ui/faux-ui.css:41-49` |
 
 ## Derived in JS
 
@@ -335,8 +332,8 @@ its horizon.
   below `md` (`824`) is a literal too, while from `md` it is derived from `--card-h-xl`.
 - `--wd-nav-offset` below `md` (824px) is the one term that does not equal its own sum; recorded above
   as it is. From `md` it is derived from `--card-h-xl`.
-- The reader's 582px column is 550px of measure plus two 16px gutters, while the measure itself is
-  capped again at `68ch` for body text.
+- Below 768 the reader is one 582px column (550px of measure plus two 16px gutters); from 768 it is the 12-column
+  grid (`--reader-grid`, 1136px) and the 582px cap no longer applies. Body text is still capped at `68ch`.
 
 ## Decisions worth knowing
 

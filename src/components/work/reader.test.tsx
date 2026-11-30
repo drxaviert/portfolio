@@ -78,6 +78,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+function reader() {
+  return readFileSync(
+    join(process.cwd(), "src", "components", "work", "reader.css"),
+    "utf8",
+  );
+}
+
 describe("reader content", () => {
   it("is content only: the drawer's panel owns the dialog", () => {
     renderReader(<p>Case-study body</p>);
@@ -88,12 +95,30 @@ describe("reader content", () => {
     expect(document.getElementById(READER_TITLE_ID)).toBeInTheDocument();
   });
 
-  it("renders the role and a Current year for an ongoing study", () => {
+  it("renders the header band: Role, Year and Type cells under the title", () => {
+    renderReader(<p>Case-study body</p>);
+
+    const meta = workMeta();
+    const cells = [...document.querySelectorAll(".wd-cells > .wd-cell")];
+
+    expect(cells.map((cell) => cell.querySelector("dt")?.textContent)).toEqual([
+      "Role",
+      "Year",
+      "Type",
+    ]);
+    expect(cells[0]).toHaveClass("wd-cell-role");
+    expect(cells[0]).toHaveTextContent(meta.role);
+    expect(cells[1]).toHaveClass("wd-cell-year");
+    expect(cells[1]).toHaveTextContent(meta.year!);
+    expect(cells[2]).toHaveClass("wd-cell-type");
+    expect(cells[2]).toHaveTextContent(meta.subtitle);
+    expect(document.querySelector(".wd-intro-meta")).toBeNull();
+  });
+
+  it("shows Current in the Year cell for an ongoing study", () => {
     renderReader(<p>Case-study body</p>, workMeta("personal"));
 
-    const meta = document.querySelector(".wd-intro-meta");
-
-    expect(meta).toHaveTextContent("Motion/3D · Current");
+    expect(document.querySelector(".wd-cell-year")).toHaveTextContent("Current");
   });
 
   it("puts the shared Breadcrumb above the article, before the column", () => {
@@ -171,6 +196,48 @@ describe("reader content", () => {
     expect(next).toHaveAttribute("data-replace", "false");
   });
 
+  it("links the previous study next to the next one, in the same footer", () => {
+    renderReader(<p>Case-study body</p>);
+
+    const prev = screen.getByRole("link", { name: /^Previous project: / });
+    const next = screen.getByRole("link", { name: /^Next project: / });
+
+    expect(prev.getAttribute("href")).toMatch(/^\/work\/.+/);
+    expect(prev.closest("nav")).toBe(next.closest("nav"));
+    expect(prev.closest(".wd-projlink")).toHaveClass("wd-projlink-prev");
+    expect(next.closest(".wd-projlink")).toHaveClass("wd-projlink-next");
+  });
+
+  it("shares one hairline, stacked below 768px and a 12-column subgrid from it", () => {
+    const css = reader();
+    const nav = css.match(/\.wd-projnav \{[^}]*\}/)?.[0] ?? "";
+    const wide =
+      css.match(/@media \(min-width: 768px\) \{\n  \.wd-projnav[\s\S]*?\n\}\n/)?.[0] ?? "";
+
+    expect(nav).toContain("border-top: 1px solid");
+    expect(nav).not.toContain("grid-template-columns");
+    expect(css.match(/\.wd-projlink-prev \.wd-projlink-arrow \{[^}]*\}/)?.[0]).toContain(
+      "order: -1",
+    );
+
+    // v4 (pf-3x9.18): the nav spans columns 1-12 and subgrids them; Previous
+    // takes 1-6 and Next 7-12, so Next's right edge is the column 12 line.
+    expect(wide).toMatch(/\.wd-projnav \{[^}]*grid-column: 1 \/ -1;/);
+    expect(wide).toMatch(/\.wd-projnav \{[^}]*grid-template-columns: subgrid;/);
+    expect(wide).toMatch(/\.wd-projlink-prev \{\s*grid-column: 1 \/ span 6;/);
+    expect(wide).toMatch(/\.wd-projlink-next \{\s*grid-column: 7 \/ span 6;/);
+
+    // Never the 6-column span on the nav itself (the prototype's collision that
+    // left the hairline over half the width).
+    const navRules = css.match(/[^{}]*\.wd-projnav\s*\{[^}]*\}/g) ?? [];
+    for (const rule of navRules) expect(rule).not.toContain("span 6");
+
+    // The tracks it inherits are minmax(0, 1fr), so a long title cannot widen one.
+    expect(css).toMatch(
+      /\.wd-reader-main \{[^}]*grid-template-columns: repeat\(12, minmax\(0, 1fr\)\)/,
+    );
+  });
+
   it("does not intercept the next-study link", () => {
     // The drawer stays and its content cross-fades (drawer-shell.tsx): the link
     // is a plain push, with no fade of its own to schedule.
@@ -188,6 +255,68 @@ describe("reader content", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("has no hero image above the title", () => {
+    renderReader(<p>Case-study body</p>);
+
+    expect(document.querySelector(".wd-hero")).toBeNull();
+    const column = document.querySelector(".wd-reader-main")!;
+    expect(column.firstElementChild).toHaveClass("wd-intro");
+  });
+
+  it("gives the back row the column's box so the edges line up", () => {
+    const css = reader();
+    const box = css.match(
+      /\.wd-reader-back-row,\s*\.wd-reader-column \{[^}]*\}/,
+    )?.[0];
+
+    // One shared left edge, column 1: both boxes take the grid's width plus the
+    // gutters the breadcrumb's first letter is measured from.
+    expect(box).toMatch(/--reader-grid-w: min\(var\(--reader-grid\), 100cqi/);
+    expect(box).toMatch(
+      /max-width: calc\(var\(--reader-grid-w\) \+ var\(--reader-gutter\) \* 2\)/,
+    );
+    // Below 768 both are the one centred column.
+    expect(css.match(/\.wd-reader-back-row \{[^}]*\}/)?.[0]).toMatch(
+      /max-width: var\(--reading-column\);/,
+    );
+  });
+
+  it("snaps figures to whole spans and keeps the old breakout geometry out", () => {
+    const css = reader();
+
+    expect(css).toMatch(
+      /\.wd-prose > :is\(\.wd-fig-wide, \.wd-fig-row, \.wd-contact\) \{\s*grid-column: 1 \/ -1;/,
+    );
+    expect(css).toMatch(/\.wd-intro,\s*\.wd-prose > \* \{\s*grid-column: 1 \/ span 6;/);
+    expect(css).toMatch(/\.wd-note \{\s*grid-column: 8 \/ span 2;/);
+    // The 880px centred breakout and the 170px rail width are gone.
+    expect(css).not.toContain("880px");
+    expect(css).not.toContain("--reading-rail");
+  });
+
+  it("puts the grid's display: contents after the prose's base display", () => {
+    // Same specificity, so source order decides: a media rule placed before the
+    // base `display: flow-root` lost, and every block collapsed into column 1.
+    const css = reader();
+    const base = css.indexOf(".wd-prose {\n  display: flow-root;");
+    const grid = css.indexOf(".wd-prose {\n    display: contents;");
+
+    expect(base).toBeGreaterThan(-1);
+    expect(grid).toBeGreaterThan(base);
+  });
+
+  it("parks the Top rail in the right margin and hugs its label", () => {
+    const css = reader();
+    const rail = css.match(
+      /@media \(min-width: 768px\) \{\s*\.wd-rail \{[^}]*\}/,
+    )?.[0];
+
+    expect(rail).toMatch(/left: calc\(100% - var\(--reader-gutter\)/);
+    expect(css.match(/\.wd-rail \{[^}]*\}/)?.[0]).toMatch(
+      /width: max-content;\s*min-width: 44px;/,
+    );
+  });
+
   it("caps the body measure without narrowing the rest of the column", () => {
     const css = readFileSync(
       join(process.cwd(), "src", "components", "work", "reader.css"),
@@ -197,7 +326,7 @@ describe("reader content", () => {
 
     expect(paragraph).toMatch(/max-width: 68ch;/);
 
-    // Headings, the intro block and the column keep the full 550px measure.
+    // Headings and the intro block are not capped to the body measure.
     expect(css).not.toMatch(/\.wd-h2 \{[^}]*max-width: 68ch/);
     expect(css).not.toMatch(/\.wd-intro-title \{[^}]*max-width: 68ch/);
   });

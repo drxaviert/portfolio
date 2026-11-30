@@ -371,8 +371,14 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
    */
   --page-pad: 16px;
   --page-gap: 16px;
+  /* The reader below 768: one centred column, 550px of measure plus a gutter
+     each side. From 768 the reader is the 12-column grid below. */
   --reading-column: 582px;
-  --reading-rail: 170px;
+  --reader-gutter: 16px;
+  /* The reader's grid from 768: the home content column, 12 columns and 12px
+     gaps. Prose, notes, figures and Previous/Next place on its lines. */
+  --reader-grid: 1136px;
+  --reader-col-gap: 12px;
   --title-fluid: 2rem;
 
   /* Homepage edge blur (viewport-edge-blur.css): the fixed progressive blur at
@@ -424,8 +430,6 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
     /* Desktop reading geometry: the xl values, scaled by --fit. */
     --page-pad: 32px;
     --page-gap: 44px;
-    --reading-column: 582px;
-    --reading-rail: 170px;
     --title-fluid: 2.5rem;
   }
 

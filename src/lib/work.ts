@@ -190,3 +190,11 @@ export function nextWork(slug: string): WorkMeta {
   const index = works.findIndex((work) => work.slug === slug);
   return works[(index + 1) % works.length]!;
 }
+
+/** The visible study before `slug`; the first wraps to the last. A hidden slug sits past the end. */
+export function prevWork(slug: string): WorkMeta {
+  const works = listWork();
+  const index = works.findIndex((work) => work.slug === slug);
+  if (index < 0) return works[works.length - 1]!;
+  return works[(index - 1 + works.length) % works.length]!;
+}
