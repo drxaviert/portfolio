@@ -1402,3 +1402,26 @@ backwards, and return on the list's own entrance. Leaving is quicker than arrivi
 - `src/components/work/work-index.tsx` — the stagger order, the mount/unmount handoff and the always-mounted X
 - `src/components/work/work-index.css` — the pill's hover fill, the X slot and its state curves
 - `src/components/work/work-list.css` — `wd-work-filter-out`, the in rule, the pill entrance
+
+## Work drawer — breadcrumb title ticker (2026-11-30, pf-3x9.19)
+
+A current-page title wider than its 240px box becomes a seamless one-way ticker; a title
+that fits stays still. Approved 2026-11-30.
+
+| Item | Value |
+| --- | --- |
+| Copies | The title twice, 32px apart; the second copy is `aria-hidden` |
+| Hold | 1.5s, only before the first run |
+| Run | `transform: translateX(0)` → `translateX(-(textWidth + 32px))`, `linear`, `iterations: Infinity` |
+| Speed | 30px/s (duration = distance / 30, ~10s for the 266px Tribeca title) |
+| Wrap | The second copy lands where the first began, so the cycle reset has no jump |
+| Fade | Mask, both edges 24px; `--fade-end` fixed, `--fade-start` 0 → 24px over 300ms `ease-out` as the run starts |
+| Resize | A text-width change cancels and rebuilds the run (fresh 1.5s hold) |
+| Hidden tab | Both animations pause on `visibilitychange` and resume on return |
+| Reduced motion | No run: one text with the right fade only |
+
+- Only `transform` and the registered `--fade-start` animate; no layout property moves.
+- The distance is `text.offsetWidth + 32` (layout width), so the drawer's entrance scale on a
+  parent does not change the loop.
+- `src/components/work/breadcrumb.tsx` — `BreadcrumbTitle`: measure, ResizeObserver, the WAAPI pair
+- `src/components/work/breadcrumb.css` — `.breadcrumb-clip` / `-track` / `-text`, the mask and `@property`

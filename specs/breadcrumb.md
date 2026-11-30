@@ -1,0 +1,23 @@
+# Breadcrumb
+
+Shared drawer chrome: `src/components/work/breadcrumb.tsx` + `breadcrumb.css`. It renders
+`nav[aria-label="Breadcrumb"] > ol` in the work reader, the canvas reader, the work index,
+the section panels and the play reader.
+
+## Segments
+- `Home / <Section>` and, when a `title` is passed, `Home / <Section> / <title>`.
+- Home closes the drawer in a reader and exits on the index; the section link steps back to
+  its index. Modified clicks follow the href instead of running the drawer action.
+- The current segment is not a link: `aria-current="page"`, `on-surface` ink and a 1px
+  underline 4px below the baseline. The ticker copy is `aria-hidden`, so the title reads once.
+
+## Long titles
+- Box: 240px max in the 32px row. A title that fits stays one text, with no mask and no motion.
+- An overflowing title becomes a seamless ticker: two copies 32px apart slide left by one copy
+  plus the gap at 30px/s after a 1.5s hold, both edges fading 24px. Motion values: `motion.md`.
+- It rebuilds when the text width changes on resize and pauses while the tab is hidden.
+- Reduced motion: one text, right fade only, no motion.
+
+## States
+- Route change swaps the title and rebuilds the run at the new width.
+- Leaving the drawer cancels the run with the component.
