@@ -13,6 +13,7 @@ import { useScenePause } from "@/components/faux-ui/use-scene-pause";
 import type { CoverImage } from "@/lib/media";
 import type { WorkMeta } from "@/lib/work";
 import "@/components/faux-ui/faux-ui.css";
+import { FadeInImg } from "@/components/media/fade-in-img";
 
 const SCENES: Record<string, ComponentType<{ mode: Mode }> | undefined> = {
   tiles: TilesScene,
@@ -74,7 +75,7 @@ export function Cover({
         ) : null}
         <picture>
           <source type="image/avif" srcSet={coverImage.avif} />
-          <img
+          <FadeInImg
             className="absolute inset-0 h-full w-full object-cover"
             src={coverImage.fallback}
             width={coverImage.width}

@@ -11,7 +11,7 @@ export function HumanContactFull() {
   return (
     <HumanContactTransition>
       <main className="hc-live">
-        <HumanContactStill />
+        <HumanContactStill priority />
         <HumanContactExperience mode="full" />
       </main>
     </HumanContactTransition>

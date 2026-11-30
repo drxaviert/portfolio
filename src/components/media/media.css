@@ -29,6 +29,43 @@
 }
 
 /*
+ * The file fades in over the blur behind it: the wrapper's LQIP background for
+ * a manifest image, the poster blur for a video. Same 400ms linear fade as the
+ * home painting (art-card.css). Hidden only with scripting on, so a no-JS page
+ * still shows the file; FadeInImg sets data-loaded, cached files included.
+ */
+.media-fade {
+  transition: opacity var(--duration-long-1) var(--ease-linear);
+}
+
+@media (scripting: enabled) {
+  .media-fade:not([data-loaded]) {
+    opacity: 0;
+  }
+}
+
+/*
+ * A short loop's poster sits over the video and fades out once the first frame
+ * plays (MediaVideo sets data-framed on 'playing'). The video under it draws
+ * nothing before then, so the order is blur, poster, first frame.
+ */
+.media > .media-poster {
+  pointer-events: none;
+  transition: opacity var(--duration-long-1) var(--ease-linear);
+}
+
+.media > .media-poster[data-framed] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .media-fade,
+  .media > .media-poster {
+    transition: none;
+  }
+}
+
+/*
  * The reduced-motion way in. A 44px control, not a 16px icon with padding: on a
  * phone the whole circle is the target. The ring is the reader's own token.
  */

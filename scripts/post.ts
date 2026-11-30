@@ -608,12 +608,6 @@ async function processImage(
     source = { bytes: uploaded.bytes, sha256: uploaded.sha256 };
   }
 
-  const lqipBuffer = await sharp(job.file)
-    .rotate()
-    .resize({ width: 16 })
-    .webp({ quality: 50 })
-    .toBuffer();
-
   return {
     id: job.id,
     kind: "image",
@@ -624,9 +618,24 @@ async function processImage(
     createdAt: new Date().toISOString(),
     original: job.name,
     sources,
-    lqip: `data:image/webp;base64,${lqipBuffer.toString("base64")}`,
+    lqip: await lqipDataUri(job.file),
     ...(source ? { source } : {}),
   };
+}
+
+/**
+ * The 16px WebP blur a frame paints before its file arrives: an image's own
+ * placeholder, or a video's poster frame. Inlined in the manifest, never
+ * uploaded.
+ */
+export async function lqipDataUri(input: string | Buffer): Promise<string> {
+  const buffer = await sharp(input)
+    .rotate()
+    .resize({ width: 16 })
+    .webp({ quality: 50 })
+    .toBuffer();
+
+  return `data:image/webp;base64,${buffer.toString("base64")}`;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1099,6 +1108,7 @@ async function processVideo(
     poster.clone().avif({ quality: 55 }).toBuffer(),
     poster.clone().jpeg({ quality: 82 }).toBuffer(),
   ]);
+  const posterLqip = await lqipDataUri(posterPng);
 
   // Every HLS file lands under `media/<id>/hls/`, so the master's relative
   // variant URIs keep working straight from R2.
@@ -1156,6 +1166,7 @@ async function processVideo(
     ...(hls && hlsUrl
       ? { hls: { url: hlsUrl, bytes: hls.bytes, levels: hls.levels } }
       : {}),
+    lqip: posterLqip,
     poster: {
       avif: (
         await store.put({
@@ -1255,6 +1266,7 @@ async function processVideoOriginal(
     poster.clone().avif({ quality: 55 }).toBuffer(),
     poster.clone().jpeg({ quality: 82 }).toBuffer(),
   ]);
+  const posterLqip = await lqipDataUri(posterPng);
 
   const mp4 = await putOriginal(
     store,
@@ -1286,6 +1298,7 @@ async function processVideoOriginal(
           },
         }
       : {}),
+    lqip: posterLqip,
     poster: {
       avif: (
         await store.put({

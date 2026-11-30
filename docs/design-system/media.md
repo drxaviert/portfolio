@@ -62,8 +62,9 @@ browser picks the width, so no request goes through Vercel's optimiser.
 
 - The frame reserves the manifest ratio and the `img` carries `width`/`height`, so there is no
   layout shift.
-- The 16px `lqip` is the frame's background image; it is already there before the file arrives, with
-  no script to fade it (`media-image.tsx:40-49`).
+- The 16px `lqip` is the frame's background image; it is there before the file arrives. The img
+  fades in over it (`FadeInImg`, 400ms linear, none under reduced motion; cached files are caught on
+  mount). `Cover` uses the same fade.
 - `sizes` defaults to `(min-width: 768px) 560px, 100vw` (`media-image.tsx:19`). The wide `Figure`
   passes `79vw` from 768 (the full 12-column span, `1136px` at the `1440` composition), so the
   browser picks a variant that matches the grid (`media-parts.tsx`).
@@ -88,8 +89,11 @@ The reduced-motion button is 44px with a `2px var(--primary)` focus ring at `3px
 (`media-video.tsx:184`). The intent is that motion never starts on its own for a reader who asked
 for less of it.
 
-Poster: `<video poster>` always uses `poster.jpg`. `poster.avif` exists for the cover path. There is
-no fade from poster to first frame.
+Poster: `pnpm post` also writes a 16px `lqip` blur of the poster frame into a video manifest; the
+frame paints it behind the poster instead of flat grey. A short loop draws the poster as an overlay
+`<picture>` (`poster.avif`, `poster.jpg` fallback) that fades in over the blur and fades out on the
+first `playing` frame: blur, poster, first frame. An HLS clip and a `loopMuted` viewer clip keep the
+native `<video poster>` (`poster.jpg`) over the same blur.
 
 ## Adaptive streaming (HLS)
 

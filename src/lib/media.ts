@@ -31,7 +31,7 @@ export type CoverImage = {
   fallbackType: "image/webp" | "image/jpeg";
   width: number;
   height: number;
-  /** The 16px blur, which only an image manifest has. */
+  /** The 16px blur: the image's own, or a video's poster frame. */
   lqip?: string;
 };
 
@@ -206,6 +206,12 @@ export function validateManifest(id: string, raw: unknown): MediaManifest {
   if (!isUrl(raw.poster.jpg)) {
     invalid(id, "poster.jpg must be an https URL");
   }
+  if (
+    raw.lqip !== undefined &&
+    (!isText(raw.lqip) || !raw.lqip.startsWith("data:image/"))
+  ) {
+    invalid(id, "lqip must be an image data URI");
+  }
   if (typeof raw.duration !== "number" || !(raw.duration > 0)) {
     invalid(id, "duration must be a positive number");
   }
@@ -221,6 +227,7 @@ export function validateManifest(id: string, raw: unknown): MediaManifest {
     ...(canvas ? { canvas } : {}),
     ...(hls ? { hls } : {}),
     poster: { avif: raw.poster.avif, jpg: raw.poster.jpg },
+    ...(raw.lqip ? { lqip: raw.lqip } : {}),
     duration: raw.duration,
     hasAudio: raw.hasAudio,
   };
@@ -366,6 +373,7 @@ export function coverImageFor(id: string): CoverImage {
       avif: media.poster.avif,
       fallback: media.poster.jpg,
       fallbackType: "image/jpeg",
+      lqip: media.lqip,
       width: media.width,
       height: media.height,
     };

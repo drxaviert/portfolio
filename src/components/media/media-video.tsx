@@ -6,6 +6,8 @@ import type { VideoMedia } from "@/lib/media-types";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { beginPerf, perfEnabled } from "@/components/canvas/perf";
 
+import { FadeInImg } from "./fade-in-img";
+
 /**
  * A looping clip that costs nothing while it is off screen, or an adaptive
  * stream that the reader starts themselves.
@@ -56,9 +58,15 @@ export function MediaVideo({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reduce = useReducedMotion();
   const [playing, setPlaying] = useState(false);
+  // The first drawn frame, which retires the poster overlay for good.
+  const [framed, setFramed] = useState(false);
 
   const hlsUrl = media.hls?.url;
   const streaming = Boolean(hlsUrl) && !loopMuted;
+  // A short loop draws its poster as an overlay so it can fade in over the
+  // blur and out to the first frame. HLS keeps the native poster (its controls
+  // must stay clickable); loopMuted sits under the viewer's own poster.
+  const posterOverlay = !streaming && !loopMuted;
 
   useEffect(() => {
     if (streaming || viewerOwned || loopMuted) return;
@@ -242,6 +250,7 @@ export function MediaVideo({
       style={
         {
           "--media-aspect": `${media.width} / ${media.height}`,
+          ...(media.lqip ? { backgroundImage: `url("${media.lqip}")` } : {}),
         } as CSSProperties
       }
     >
@@ -250,7 +259,7 @@ export function MediaVideo({
         className="media-asset"
         width={media.width}
         height={media.height}
-        poster={media.poster.jpg}
+        poster={posterOverlay ? undefined : media.poster.jpg}
         crossOrigin={loopMuted ? "anonymous" : undefined}
         muted={loopMuted ? true : streaming ? !media.hasAudio : true}
         loop={loopMuted || !streaming}
@@ -261,6 +270,7 @@ export function MediaVideo({
         aria-label={alt || undefined}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
+        onPlaying={() => setFramed(true)}
       >
         {loopMuted ? (
           <source src={media.mp4.url} type="video/mp4" />
@@ -273,6 +283,23 @@ export function MediaVideo({
           </>
         ) : null}
       </video>
+
+      {posterOverlay ? (
+        <picture
+          className="media-poster"
+          data-framed={framed ? "true" : undefined}
+        >
+          <source type="image/avif" srcSet={media.poster.avif} />
+          <FadeInImg
+            className="media-asset"
+            src={media.poster.jpg}
+            width={media.width}
+            height={media.height}
+            alt=""
+            decoding="async"
+          />
+        </picture>
+      ) : null}
 
       {reduce && !streaming && !loopMuted ? (
         <button

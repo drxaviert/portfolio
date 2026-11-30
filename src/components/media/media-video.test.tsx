@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { VideoMedia } from "@/lib/media-types";
 import { MediaVideo } from "./media-video";
@@ -99,5 +99,36 @@ describe("MediaVideo", () => {
     );
 
     expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws a short loop's poster as an overlay that retires on the first frame", () => {
+    const loop: VideoMedia = { ...media, hls: undefined };
+    const lqip = "data:image/webp;base64,AAAA";
+    const { container } = render(
+      <MediaVideo media={{ ...loop, lqip }} alt={media.alt} />,
+    );
+    const wrapper = container.querySelector<HTMLElement>(".media");
+    const video = container.querySelector("video");
+    const poster = container.querySelector(".media-poster");
+
+    expect(wrapper?.style.backgroundImage).toContain(lqip);
+    expect(video?.hasAttribute("poster")).toBe(false);
+    expect(poster?.querySelector("img")?.getAttribute("src")).toBe(
+      media.poster.jpg,
+    );
+    expect(poster?.hasAttribute("data-framed")).toBe(false);
+
+    fireEvent.playing(video!);
+
+    expect(poster?.getAttribute("data-framed")).toBe("true");
+  });
+
+  it("keeps the native poster for HLS so its controls stay clickable", () => {
+    const { container } = render(<MediaVideo media={media} alt={media.alt} />);
+
+    expect(container.querySelector("video")?.getAttribute("poster")).toBe(
+      media.poster.jpg,
+    );
+    expect(container.querySelector(".media-poster")).toBeNull();
   });
 });

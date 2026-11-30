@@ -26,6 +26,10 @@
   object-fit: cover;
   user-select: none;
   pointer-events: none;
+  /* The blur (inline background-image) shows until the file paints. */
+  background-color: var(--hc-bg);
+  background-position: center;
+  background-size: cover;
 }
 
 .hc-experience {

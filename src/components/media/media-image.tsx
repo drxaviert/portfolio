@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import { fullResSource, type ImageMedia } from "@/lib/media-types";
 
+import { FadeInImg } from "./fade-in-img";
 import { sourceSet } from "./source-set";
 
 /**
@@ -10,7 +11,7 @@ import { sourceSet } from "./source-set";
  * AVIF with a WebP fallback. `<picture>` can (`<source type="image/avif">` then
  * a WebP srcset on the img), and it is the same zero-cost path: every width it
  * points at was encoded ahead of time. The LQIP is the wrapper's background, so
- * the blur is there before the file arrives and no script is needed to fade it.
+ * the blur is there before the file arrives; FadeInImg fades the file in over it.
  */
 export function MediaImage({
   media,
@@ -66,7 +67,7 @@ export function MediaImage({
         {webp.length > 0 ? (
           <source type="image/webp" srcSet={sourceSet(webp)} sizes={sizes} />
         ) : null}
-        <img
+        <FadeInImg
           className="media-asset"
           src={fallback.url}
           srcSet={sourceSet(webp.length > 0 ? webp : avif)}

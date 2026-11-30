@@ -79,6 +79,8 @@ export interface VideoMedia extends MediaBase {
   /** Present when the clip was long enough for an adaptive ladder. */
   hls?: VideoHls;
   poster: MediaPoster;
+  /** Base64 WebP data URI of a 16px-wide blur of the poster frame. */
+  lqip?: string;
   /** Seconds. */
   duration: number;
   hasAudio: boolean;

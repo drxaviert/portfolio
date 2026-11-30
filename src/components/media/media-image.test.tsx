@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { ImageMedia } from "@/lib/media-types";
 import { MediaImage } from "./media-image";
@@ -79,5 +79,17 @@ describe("MediaImage", () => {
     expect(container.querySelector("img")?.getAttribute("srcset")).toBe(
       "https://m.test/w2560.webp 2560w",
     );
+  });
+
+  it("fades the file in once it loads", () => {
+    const { container } = render(<MediaImage media={media} alt={media.alt} />);
+    const img = container.querySelector("img");
+
+    expect(img?.classList.contains("media-fade")).toBe(true);
+    expect(img?.hasAttribute("data-loaded")).toBe(false);
+
+    fireEvent.load(img!);
+
+    expect(img?.getAttribute("data-loaded")).toBe("true");
   });
 });
