@@ -373,9 +373,9 @@ Pending Dat's feel approval (pf-5lp.22). Replaces the WAAPI settle for the moon 
 | --- | --- | --- | --- |
 | Minute hand | 600ms (`--duration-long-2`) | `--ease-spring` | 0 to `rotate(360deg)`, WAAPI |
 | Hour hand | 600ms | `--ease-spring` to 30deg at the midpoint, then ease-in-out | 0 to `rotate(30deg)` and back to 0, WAAPI, so it ends at rest |
-| Moon | about 350ms (two slices) | ease-in-out (0.42, 0, 0.58, 1), sampled | orbit about (8px, 53px); the moon counter-rotates |
+| Moon | 600ms (`--duration-long-2`), one animation | exit `cubic-bezier(0.4, 0, 1, 1)` (`--ease-exit-in`) over the first 30% (180ms), entry `--ease-spring` over the rest (420ms) | orbit about (8px, 53px); the moon counter-rotates |
 
-Moon: orbit radius 45, so the 34x28 segment shows only the top slice (about 10 to 1 o'clock), clipped by an SVG clipPath (34x28, rx 6) on the glyph, not overflow, so the focus ring and tooltip are untouched. It plays only the visible slices: 0 to +33deg (clipped on the right), an instant jump to -33deg (clipped on the left), then back to 0, with the same pace as the 800ms turn it replaced (about 175ms per slice), so the hidden gap is one frame. The spring is not used for the moon: it would overshoot past centre and pop into view.
+Moon: orbit radius 45, so the 34x28 segment shows only the top slice (about 10 to 1 o'clock), clipped by an SVG clipPath (34x28, rx 6) on the glyph, not overflow, so the focus ring and tooltip are untouched. One WAAPI animation of 600ms with the hidden part of the turn cut out: 0 to +33deg (clipped on the right) at the 30% offset, an instant jump to -33deg (clipped on the left, same offset), then to 0 on `--ease-spring`, so the settle into centre feels like the sun, the clock and the phase icons. The spring overshoots about 1deg (under 1px) past centre and returns, inside the clip. An earlier version used 800ms ease-in-out slices (about 350ms total); Dat found it felt different from the other icons.
 
 - `src/components/theme/theme-toggle.tsx:260` — `playMoonOrbit`, `playClockSweep`
 - `src/components/theme/theme-toggle.css:399` — origins

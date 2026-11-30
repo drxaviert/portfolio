@@ -159,45 +159,20 @@ function playIconSettle(segment: HTMLElement) {
 
 /*
  * Moon hover. The orbit (radius 45 about the icon) is clipped to the segment,
- * so only its top slice shows. A real 360deg transition spends most of its
- * time out of view, so this plays only the two visible slices: 0 to +MOON_EXIT
- * (just past clipped on the right), an instant jump to -MOON_EXIT (clipped on
- * the left), then back to 0. Each slice follows the same ease-in-out curve the
- * full turn used (800ms), so the visible speed is unchanged.
+ * so only its top slice shows. One 600ms animation (the shared icon settle
+ * duration) with the hidden part of the turn cut out: 0 to +MOON_EXIT_DEG
+ * (just past clipped on the right) over the first MOON_EXIT_SHARE, an instant
+ * jump to -MOON_EXIT_DEG (clipped on the left, same offset), then the entry
+ * back to 0 on the shared spring (--ease-spring), so the moon settles into
+ * centre like the sun, the clock and the phase icons, with the same small
+ * overshoot (about 1px, well inside the clip).
  */
 const MOON_EXIT_DEG = 33;
-const MOON_TURN_MS = 800;
-const MOON_SAMPLES = 10;
-const MOON_EASE = [0.42, 0, 0.58, 1] as const;
+const MOON_EXIT_SHARE = 0.3;
+/** --ease-exit-in: the moon accelerates out of view. */
+const MOON_EXIT_EASING = "cubic-bezier(0.4, 0, 1, 1)";
 
 const moonRuns = new WeakMap<Element, Animation[]>();
-
-/** CSS cubic-bezier(x1, y1, x2, y2) progress for time fraction t. */
-function moonProgress(t: number): number {
-  const [x1, y1, x2, y2] = MOON_EASE;
-  const at = (a: number, b: number, u: number) =>
-    3 * a * u * (1 - u) ** 2 + 3 * b * u * u * (1 - u) + u ** 3;
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 24; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (at(x1, x2, mid) < t) lo = mid;
-    else hi = mid;
-  }
-  return at(y1, y2, (lo + hi) / 2);
-}
-
-/** Time fraction at which the full turn has covered the given progress. */
-function moonTimeAt(progress: number): number {
-  let lo = 0;
-  let hi = 1;
-  for (let i = 0; i < 24; i += 1) {
-    const mid = (lo + hi) / 2;
-    if (moonProgress(mid) < progress) lo = mid;
-    else hi = mid;
-  }
-  return (lo + hi) / 2;
-}
 
 function moonParts(segment: Element) {
   const orbit = segment.querySelector<SVGGElement>("[data-orbit]");
@@ -223,13 +198,9 @@ function moonAngle(orbit: Element): number {
   );
 }
 
-function runMoon(
-  segment: Element,
-  angles: number[],
-  offsets: number[],
-  duration: number,
-  easing: string,
-) {
+type MoonFrame = { angle: number; offset: number; easing?: string };
+
+function runMoon(segment: Element, keyframes: MoonFrame[], duration: number) {
   const parts = moonParts(segment);
 
   if (!parts) {
@@ -239,11 +210,12 @@ function runMoon(
   moonRuns.get(segment)?.forEach((a) => a.cancel());
 
   const frames = (sign: 1 | -1) =>
-    angles.map((angle, i) => ({
+    keyframes.map(({ angle, offset, easing }) => ({
       transform: `rotate(${sign * angle}deg)`,
-      offset: offsets[i],
+      offset,
+      ...(easing ? { easing } : {}),
     }));
-  const options = { duration, easing, fill: "none" as const };
+  const options = { duration, fill: "none" as const };
 
   moonRuns.set(segment, [
     parts.orbit.animate(frames(1), options),
@@ -261,10 +233,10 @@ function canIconMove(event: { pointerType: string }): boolean {
 }
 
 /**
- * Plays the visible exit and entry slices once, to completion: leaving does
- * not cut it short, like the sun's settle. Re-entering mid-run restarts from
- * the current pose (the sun does the same): in the exit slice it replays from
- * the current angle, in the entry slice it finishes the entry.
+ * Plays the visible exit and entry once, to completion: leaving does not cut
+ * it short, like the sun's settle. Re-entering mid-run restarts from the
+ * current pose (the sun does the same): in the exit slice it replays from the
+ * current angle, in the entry slice it finishes the entry.
  */
 function playMoonOrbit(segment: Element) {
   const parts = moonParts(segment);
@@ -275,45 +247,32 @@ function playMoonOrbit(segment: Element) {
 
   const running = moonRuns.get(segment)?.[0]?.playState === "running";
   const start = running ? moonAngle(parts.orbit) : 0;
-  const exit = moonTimeAt(MOON_EXIT_DEG / 360);
-  const enter = moonTimeAt(1 - MOON_EXIT_DEG / 360);
-  const exitShare = exit / (exit + (1 - enter));
-  const angles: number[] = [];
-  const offsets: number[] = [];
-
-  for (let i = 0; i <= MOON_SAMPLES; i += 1) {
-    const share =
-      moonProgress((exit * i) / MOON_SAMPLES) / (MOON_EXIT_DEG / 360);
-    angles.push(start + (MOON_EXIT_DEG - start) * share);
-    offsets.push((exitShare * i) / MOON_SAMPLES);
-  }
-
-  for (let i = 0; i <= MOON_SAMPLES; i += 1) {
-    const done =
-      (moonProgress(enter + ((1 - enter) * i) / MOON_SAMPLES) -
-        (1 - MOON_EXIT_DEG / 360)) /
-      (MOON_EXIT_DEG / 360);
-    angles.push(-MOON_EXIT_DEG * (1 - done));
-    offsets.push(exitShare + ((1 - exitShare) * i) / MOON_SAMPLES);
-  }
 
   if (start < 0) {
     runMoon(
       segment,
-      [start, 0],
-      [0, 1],
-      (1 - enter) * MOON_TURN_MS,
-      "ease-in-out",
+      [
+        { angle: start, offset: 0, easing: ICON_SETTLE_EASING },
+        { angle: 0, offset: 1 },
+      ],
+      ICON_SETTLE_DURATION * (1 - MOON_EXIT_SHARE),
     );
     return;
   }
 
   runMoon(
     segment,
-    angles,
-    offsets,
-    (exit + (1 - enter)) * MOON_TURN_MS,
-    "linear",
+    [
+      { angle: start, offset: 0, easing: MOON_EXIT_EASING },
+      { angle: MOON_EXIT_DEG, offset: MOON_EXIT_SHARE },
+      {
+        angle: -MOON_EXIT_DEG,
+        offset: MOON_EXIT_SHARE,
+        easing: ICON_SETTLE_EASING,
+      },
+      { angle: 0, offset: 1 },
+    ],
+    ICON_SETTLE_DURATION,
   );
 }
 
