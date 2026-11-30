@@ -367,18 +367,18 @@ Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270�
 
 ## Night and Auto hover
 
-Pending Dat's feel approval (pf-5lp.22; the clock is approved). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. Transform only. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion.
+Pending Dat's feel approval (pf-5lp.22). Replaces the WAAPI settle for the moon and the clock in the Day / Night / Auto track. Transform only. Gated on `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`; otherwise no motion. Both play to completion like the sun's settle: leaving does not cut them short and there is no hover-out animation. (The previous version, with a 240ms reset on hover-out, is commit d0c2ce5.) Re-entering while it runs restarts from the current pose, as the sun's settle does.
 
-| Part | Hover in | Hover out | Easing | Pose |
-| --- | --- | --- | --- | --- |
-| Minute hand | 600ms (`--duration-long-2`) | 240ms (`--duration-medium-1`) | `--ease-spring` | `rotate(360deg)` about (8px, 8px), CSS transition |
-| Hour hand | 600ms | 240ms | `--ease-spring` | `rotate(30deg)`, CSS transition |
-| Moon | about 350ms (WAAPI, two slices) | 240ms from the current angle | ease-in-out (0.42, 0, 0.58, 1) | orbit rotates about (8px, 53px); the moon counter-rotates |
+| Part | Duration | Easing | Pose |
+| --- | --- | --- | --- |
+| Minute hand | 600ms (`--duration-long-2`) | `--ease-spring` | 0 to `rotate(360deg)`, WAAPI |
+| Hour hand | 600ms | `--ease-spring` to 30deg at the midpoint, then ease-in-out | 0 to `rotate(30deg)` and back to 0, WAAPI, so it ends at rest |
+| Moon | about 350ms (two slices) | ease-in-out (0.42, 0, 0.58, 1), sampled | orbit about (8px, 53px); the moon counter-rotates |
 
-Moon: orbit radius 45, so the 34x28 segment shows only the top slice (about 10 to 1 o'clock), clipped by an SVG clipPath (34x28, rx 6) on the glyph, not overflow, so the focus ring and tooltip are untouched. A full 360deg turn on 800ms ease-in-out was right for the visible parts but spent about 450ms out of view, so the hover plays only the two visible slices: 0 to +33deg (just past clipped on the right), an instant jump to -33deg (clipped on the left), then back to 0. Each slice samples the same ease-in-out curve as the 800ms turn (exit about 175ms, entry about 175ms), so the visible speed is unchanged and the hidden gap is one frame. A running hover is not restarted; hover-out settles from the current angle in 240ms; touch and reduced motion skip it. The spring would overshoot past centre and pop into view, hence no spring for the moon.
+Moon: orbit radius 45, so the 34x28 segment shows only the top slice (about 10 to 1 o'clock), clipped by an SVG clipPath (34x28, rx 6) on the glyph, not overflow, so the focus ring and tooltip are untouched. It plays only the visible slices: 0 to +33deg (clipped on the right), an instant jump to -33deg (clipped on the left), then back to 0, with the same pace as the 800ms turn it replaced (about 175ms per slice), so the hidden gap is one frame. The spring is not used for the moon: it would overshoot past centre and pop into view.
 
-- `src/components/theme/theme-toggle.tsx:261` — `playMoonOrbit` / `releaseMoonOrbit`
-- `src/components/theme/theme-toggle.css:406` — origins, clock rules
+- `src/components/theme/theme-toggle.tsx:260` — `playMoonOrbit`, `playClockSweep`
+- `src/components/theme/theme-toggle.css:399` — origins
 
 ## Row close
 

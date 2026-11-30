@@ -158,12 +158,10 @@ function playIconSettle(segment: HTMLElement) {
  */
 const MOON_EXIT_DEG = 33;
 const MOON_TURN_MS = 800;
-const MOON_RELEASE_MS = 240;
 const MOON_SAMPLES = 10;
 const MOON_EASE = [0.42, 0, 0.58, 1] as const;
 
-type MoonRun = { kind: "in" | "out"; animations: Animation[] };
-const moonRuns = new WeakMap<Element, MoonRun>();
+const moonRuns = new WeakMap<Element, Animation[]>();
 
 /** CSS cubic-bezier(x1, y1, x2, y2) progress for time fraction t. */
 function moonProgress(t: number): number {
@@ -218,7 +216,6 @@ function moonAngle(orbit: Element): number {
 
 function runMoon(
   segment: Element,
-  kind: "in" | "out",
   angles: number[],
   offsets: number[],
   duration: number,
@@ -230,7 +227,7 @@ function runMoon(
     return;
   }
 
-  moonRuns.get(segment)?.animations.forEach((a) => a.cancel());
+  moonRuns.get(segment)?.forEach((a) => a.cancel());
 
   const frames = (sign: 1 | -1) =>
     angles.map((angle, i) => ({
@@ -239,16 +236,13 @@ function runMoon(
     }));
   const options = { duration, easing, fill: "none" as const };
 
-  moonRuns.set(segment, {
-    kind,
-    animations: [
-      parts.orbit.animate(frames(1), options),
-      parts.moon.animate(frames(-1), options),
-    ],
-  });
+  moonRuns.set(segment, [
+    parts.orbit.animate(frames(1), options),
+    parts.moon.animate(frames(-1), options),
+  ]);
 }
 
-function canMoonMove(event: { pointerType: string }): boolean {
+function canIconMove(event: { pointerType: string }): boolean {
   return (
     event.pointerType !== "touch" &&
     window.matchMedia?.(
@@ -257,20 +251,21 @@ function canMoonMove(event: { pointerType: string }): boolean {
   );
 }
 
-/** Plays the visible exit and entry slices once; a running run is left alone. */
+/**
+ * Plays the visible exit and entry slices once, to completion: leaving does
+ * not cut it short, like the sun's settle. Re-entering mid-run restarts from
+ * the current pose (the sun does the same): in the exit slice it replays from
+ * the current angle, in the entry slice it finishes the entry.
+ */
 function playMoonOrbit(segment: Element) {
   const parts = moonParts(segment);
 
-  const run = moonRuns.get(segment);
-
-  if (
-    !parts ||
-    (run?.kind === "in" && run.animations[0]?.playState === "running")
-  ) {
+  if (!parts) {
     return;
   }
 
-  const start = moonAngle(parts.orbit);
+  const running = moonRuns.get(segment)?.[0]?.playState === "running";
+  const start = running ? moonAngle(parts.orbit) : 0;
   const exit = moonTimeAt(MOON_EXIT_DEG / 360);
   const enter = moonTimeAt(1 - MOON_EXIT_DEG / 360);
   const exitShare = exit / (exit + (1 - enter));
@@ -293,9 +288,19 @@ function playMoonOrbit(segment: Element) {
     offsets.push(exitShare + ((1 - exitShare) * i) / MOON_SAMPLES);
   }
 
+  if (start < 0) {
+    runMoon(
+      segment,
+      [start, 0],
+      [0, 1],
+      (1 - enter) * MOON_TURN_MS,
+      "ease-in-out",
+    );
+    return;
+  }
+
   runMoon(
     segment,
-    "in",
     angles,
     offsets,
     (exit + (1 - enter)) * MOON_TURN_MS,
@@ -303,21 +308,50 @@ function playMoonOrbit(segment: Element) {
   );
 }
 
-/** Pointer left: settle from wherever the moon is back to rest. */
-function releaseMoonOrbit(segment: Element) {
-  const parts = moonParts(segment);
+/*
+ * Clock hover, the same way: the minute hand turns once and the hour hand
+ * advances an hour (30deg), 600ms on the spring, played to completion and
+ * ending at rest (the hour hand returns). Re-entering mid-run restarts from
+ * the current angles.
+ */
+function playClockSweep(segment: Element) {
+  const minute = segment.querySelector<SVGElement>("[data-minute]");
+  const hour = segment.querySelector<SVGElement>("[data-hour]");
 
-  if (!parts) {
+  if (!minute || !hour || typeof minute.animate !== "function") {
     return;
   }
 
-  const angle = moonAngle(parts.orbit);
+  const running = [minute, hour].flatMap((hand) =>
+    hand.getAnimations().filter((a) => a.playState === "running"),
+  );
+  const angleOf = (hand: Element) => {
+    const angle = moonAngle(hand);
+    return angle < 0 ? angle + 360 : angle;
+  };
+  const minuteFrom = running.length > 0 ? angleOf(minute) : 0;
+  const hourFrom = running.length > 0 ? moonAngle(hour) : 0;
 
-  if (Math.abs(angle) < 0.01) {
-    return;
-  }
-
-  runMoon(segment, "out", [angle, 0], [0, 1], MOON_RELEASE_MS, "ease-in-out");
+  running.forEach((a) => a.cancel());
+  minute.animate(
+    [
+      { transform: `rotate(${minuteFrom}deg)` },
+      { transform: "rotate(360deg)" },
+    ],
+    { duration: ICON_SETTLE_DURATION, easing: ICON_SETTLE_EASING },
+  );
+  hour.animate(
+    [
+      {
+        transform: `rotate(${hourFrom}deg)`,
+        offset: 0,
+        easing: ICON_SETTLE_EASING,
+      },
+      { transform: "rotate(30deg)", offset: 0.5, easing: "ease-in-out" },
+      { transform: "rotate(0deg)", offset: 1 },
+    ],
+    { duration: ICON_SETTLE_DURATION },
+  );
 }
 
 function GlyphIcon({ glyph }: { glyph: Glyph }) {
@@ -954,17 +988,16 @@ export function Segment({
       onClick={onClick}
       onKeyDown={onKeyDown}
       onPointerEnter={(event) => {
-        if (glyph === "night" && canMoonMove(event)) {
-          playMoonOrbit(event.currentTarget);
+        if (canIconMove(event)) {
+          if (glyph === "night") {
+            playMoonOrbit(event.currentTarget);
+          } else if (glyph === "auto") {
+            playClockSweep(event.currentTarget);
+          }
         }
         onPointerEnter?.();
       }}
-      onPointerLeave={(event) => {
-        if (glyph === "night") {
-          releaseMoonOrbit(event.currentTarget);
-        }
-        onPointerLeave?.();
-      }}
+      onPointerLeave={onPointerLeave}
       onFocus={onFocus}
       className={[
         segmentClasses(selected),
