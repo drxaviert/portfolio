@@ -527,3 +527,35 @@
       color var(--duration-short-3) var(--ease-decelerate);
   }
 }
+
+/*
+ * The theme crossfade snapshots the whole page, and its `old` image sits above
+ * the live page while it fades out, so the selected highlight sliding to the
+ * new segment is hidden under a frozen picture of the old selection: the
+ * picker reads as snapping. While a switch is in flight each track is lifted
+ * into its own view-transition group, taken out of the root snapshot. The
+ * group's `old` image is dropped and its `new` image is the live element, so
+ * the highlight stretch and the segment colour transitions play on screen.
+ */
+:root[data-phase-switching] [data-mode-track] {
+  view-transition-name: theme-mode-track;
+}
+
+:root[data-phase-switching] [data-phase-row] {
+  view-transition-name: theme-phase-row;
+}
+
+::view-transition-group(theme-mode-track),
+::view-transition-group(theme-phase-row) {
+  animation: none;
+}
+
+::view-transition-old(theme-mode-track),
+::view-transition-old(theme-phase-row) {
+  display: none;
+}
+
+::view-transition-new(theme-mode-track),
+::view-transition-new(theme-phase-row) {
+  animation: none;
+}

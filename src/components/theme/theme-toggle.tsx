@@ -550,7 +550,8 @@ type HighlightState = {
   edgeLeft: number;
   edgeRight: number;
   flight: {
-    start: number;
+    /** Set on the first painted frame; null until then. */
+    start: number | null;
     leadFrom: number;
     leadTo: number;
     trailFrom: number;
@@ -673,7 +674,7 @@ function StretchHighlight({
 
     st.targetIndex = targetIndex;
     st.flight = {
-      start: performance.now(),
+      start: null,
       leadFrom: movingRight ? st.edgeRight : st.edgeLeft,
       leadTo: movingRight ? left + SEGMENT_WIDTH : left,
       trailFrom: movingRight ? st.edgeLeft : st.edgeRight,
@@ -689,6 +690,14 @@ function StretchHighlight({
       if (!flight) {
         return;
       }
+
+      /*
+       * The clock starts on the first frame that actually paints. A theme
+       * switch holds rendering for a couple hundred ms while the page
+       * snapshots; timing from the click would spend most of the flight there
+       * and land the first visible frame near the end state.
+       */
+      flight.start ??= now;
 
       const elapsed = Math.max(0, (now - flight.start) / 1000);
       const leadProgress = Math.min(1, elapsed / LEADING_DURATION);

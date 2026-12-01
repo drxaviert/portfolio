@@ -104,7 +104,7 @@ Hover only applies on `(hover: hover) and (pointer: fine)`; the hover capsule is
 
 ## Theme change
 
-Switching mode (or crossing a clock boundary in Auto/Day) replaces the colour tokens on `<html>`. That one change is animated as a **single crossfade of the whole page**: `src/lib/theme.ts` applies the write inside `document.startViewTransition()`, and the browser snapshots the page before and after it and blends the two images itself. Nothing animates a colour per element, so the horizon, the cards, the text, the nav, the toggle and the phase row are inside one image pair and start and finish together by construction — and the fade costs two captures instead of a full-page repaint on every frame.
+Switching mode (or crossing a clock boundary in Auto/Day) replaces the colour tokens on `<html>`. That one change is animated as a **single crossfade of the whole page**: `src/lib/theme.ts` applies the write inside `document.startViewTransition()`, and the browser snapshots the page before and after it and blends the two images itself. Nothing animates a colour per element, so the horizon, the cards, the text and the nav are inside one image pair and start and finish together by construction — and the fade costs two captures instead of a full-page repaint on every frame. The two theme tracks are the one exception: they leave the root snapshot for their own groups while the switch runs, so the highlight can keep moving (see "Selection highlight").
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -116,11 +116,11 @@ Switching mode (or crossing a clock boundary in Auto/Day) replaces the colour to
 
 Details that keep it one piece:
 
-- **The page is a snapshot for the fade.** The live document is not painted (and stops receiving hit tests) for the crossfade, so anything that starts animating on the same click would play invisibly. The row's entrance therefore waits for the crossfade (`--phase-enter-delay`), and the two hover surfaces ignore the phantom pointer-leave it causes (`isPhaseSwitching()`), so the nav capsule and the row keep their state and recover on the next real pointer event.
+- **The page is a snapshot for the fade.** The live document is not painted (and stops receiving hit tests) for the crossfade, so anything that starts animating on the same click would play invisibly — except the two theme tracks, which are lifted out of the snapshot below. The row's entrance therefore waits for the crossfade (`--phase-enter-delay`), and the two hover surfaces ignore the phantom pointer-leave it causes (`isPhaseSwitching()`), so the nav capsule and the row keep their state and recover on the next real pointer event.
 - **No per-element colour transitions.** The old blanket rule (`:root[data-phase-switching] *`) and the twelve inherited `--horizon-*` / `--orb-*` token transitions were removed. Measured on the 1440x900 home page they cost 9-10ms of style recalc *per frame* and 8-11 dropped frames per switch; the crossfade measures 0.
 - **The glow switches in the same frame as the snapshot.** The shader reads the tokens on the `data-phase` mutation, so it draws once with the new palette inside the rendering update that the browser snapshots — no late glow, no texture rebuild, no per-frame token read.
 - **The painting frame's material is in the same snapshot.** The frame follows the phase (ornate gilt on Day/Dawn/Dusk, the walnut palette on that same gilt at Night) through phase tokens; it crossfades with the page and has no separate frame transition.
-- **The selection capsule crossfades with the page** when the theme changes, instead of flying: a snapshot cannot contain live motion. It still runs the full stretch & snap on every selection change that is not a theme change (the Day phase row, and Day/Night/Auto when the theme is already that mode).
+- **The picker is outside the root snapshot.** While a switch runs, the mode track and the phase row are lifted into their own view-transition groups: the group's old image is dropped and its new image is the live element, so the capsule keeps its stretch & snap and the segment colours swap under it instead of being frozen behind the page fade. The groups carry no animation of their own, so they neither crossfade nor move on the page's curve. The highlight flight clock starts on the first frame that actually paints (see "Selection highlight").
 - `data-phase-switching` stays on `<html>` for the length of the crossfade and carries the kind (`click` / `auto`), which is what selects the duration in CSS.
 
 - `src/lib/theme.ts:334` — the crossfade runner (snapshot, write, announce, settle)
@@ -172,20 +172,27 @@ Both radiogroups (Day/Night/Auto and the Day phase row) paint the selection with
 | Hover moves between segments | hover path `d` | 180ms (`--duration-short-6`) / 220ms (`--duration-short-7`) | 0 / 120ms (`--duration-short-2`) | same | previous hover edge → hovered segment |
 | Hover pill appears | hover layer `opacity` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | 0 → 0.55 |
 | Hover pill leaves | hover layer `opacity` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | 0.55 → 0 |
+| Flight clock origin | highlight path `d` | — | — | — | starts on the first painted frame, not on the click |
+| Theme switch in flight | track `view-transition-name` | for the crossfade's length | 0 | — | none → `theme-mode-track` / `theme-phase-row` (group animation `none`, old image dropped, new image live) |
 | Selection enters, reduced motion | fill `background-color` | 120ms (`--duration-short-2`) | 0 | `ease-out` (`--ease-decelerate`) | transparent → `--toggle-selected` |
 
 The timings are the shipped constants `LEADING_DURATION_MS = 180`, `TRAILING_DURATION_MS = 220` and `TRAILING_DELAY_MS = 120`; the rest silhouette is the Figma 34x28 pill at a 6px radius, 2px inside the track. Hover runs the same shape at the documented 0.55 weight and is gated to `(hover: hover) and (pointer: fine)`. Reduced motion hides the layer and keeps the 120ms (`--duration-short-2`) fill crossfade.
 
-- `src/components/theme/theme-toggle.tsx:303` — `TRAILING_DELAY_MS = 120`
-- `src/components/theme/theme-toggle.tsx:304` — `LEADING_DURATION_MS = 180`
-- `src/components/theme/theme-toggle.tsx:305` — `TRAILING_DURATION_MS = 220`
-- `src/components/theme/theme-toggle.tsx:311` — leading ease-out cubic
-- `src/components/theme/theme-toggle.tsx:315` — trailing ease-out quint
-- `src/components/theme/theme-toggle.tsx:324` — rest pill path (34x28, radius 6)
-- `src/components/theme/theme-toggle.tsx:407` — the one-path runner and its rAF loop
-- `src/components/theme/theme-toggle.css:414` — clipped track-sized highlight layer
-- `src/components/theme/theme-toggle.css:433` — hover layer opacity and 0.55
-- `src/components/theme/theme-toggle.css:458` — reduced-motion layer hide + fill crossfade
+The flight is timed from the first frame that actually paints (`flight.start ??= now`), not from the click: a theme switch holds rendering while the page snapshots, so a clock started on the click would spend most of the 180 / 120 + 220ms there and the first visible frame would land near the end state. That keeps the stretch whole on the first frame after the switch.
+
+During a theme switch both tracks are lifted out of the root crossfade with a `view-transition-name` set only while `:root[data-phase-switching]` is present. Their group has no animation and its old image is dropped, so the live picker shows through while the rest of the page fades. The hover metaball is the second `StretchHighlight` inside the same track, so it uses the same clock and is in the same group: a hover stretch started just before a switch keeps going too. The names are removed when the crossfade settles (and a rapid switch hands the attribute to the newest transition), so nothing stays named after a switch.
+
+- `src/components/theme/theme-toggle.tsx:494` — `TRAILING_DELAY_MS = 120`, `LEADING_DURATION_MS = 180`, `TRAILING_DURATION_MS = 220`
+- `src/components/theme/theme-toggle.tsx:502` — leading ease-out cubic, `1-(1-t)^3`
+- `src/components/theme/theme-toggle.tsx:506` — trailing ease-out quint, `1-(1-t)^5`
+- `src/components/theme/theme-toggle.tsx:515` — rest pill path (34x28, radius 6)
+- `src/components/theme/theme-toggle.tsx:687` — the one-path runner and its rAF loop
+- `src/components/theme/theme-toggle.tsx:700` — `flight.start ??= now`, the first painted frame
+- `src/components/theme/theme-toggle.css:540` — tracks named only under `:root[data-phase-switching]`
+- `src/components/theme/theme-toggle.css:548` — group animation `none`, old image dropped, new image live
+- `src/components/theme/theme-toggle.css:471` — clipped track-sized highlight layer
+- `src/components/theme/theme-toggle.css:490` — hover layer opacity and 0.55
+- `src/components/theme/theme-toggle.css:515` — reduced-motion layer hide + fill crossfade
 
 ## Nav hover (Glide)
 
