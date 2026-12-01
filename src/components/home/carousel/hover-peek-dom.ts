@@ -1,10 +1,4 @@
-import {
-  CUE_NUDGE_PX,
-  CUE_OPACITY,
-  PEEK_EASING,
-  PEEK_FADE_MS,
-  TURN_EASING,
-} from "./hover-peek";
+import { PEEK_EASING, PEEK_FADE_MS, TURN_EASING } from "./hover-peek";
 import type { PeekLayout } from "./hover-peek";
 
 /**
@@ -244,86 +238,4 @@ export function tweenPeek(
   prevRun.onfinish = finish;
 
   return [...runs, prevRun, maskRun, ...blurRuns];
-}
-
-export type CueTiming = {
-  /** 1 builds the cue, 0 puts it away. */
-  to: 0 | 1;
-  duration: number;
-  reduce: boolean;
-  /** Strength of the soft fade on the copy's left end (0 none, 1 full). */
-  fade: number;
-};
-
-/**
- * The hover-intent cue: while the pointer rests in the zone and the peek has
- * not opened yet, the previous card nudges in a few px and the edge fade comes
- * up to a fraction of its strength, so the wait reads as something charging.
- * Only the copy's transform and opacity move (the cards stay), starting from
- * whatever is drawn now, so a reveal that follows (`tweenPeek`) reads these
- * same values as its start and continues without a jump. Reduced motion skips
- * the nudge and fades the copy and the edge fade instead.
- */
-export function tweenCue(
-  els: PeekEls,
-  layout: PeekLayout,
-  timing: CueTiming,
-  previous: Animation[],
-  done: () => void,
-): Animation[] {
-  const { row, prev, blurs } = els;
-  const on = timing.to === 1;
-
-  const fresh = prev.style.visibility !== "visible";
-  const from = {
-    x: fresh ? layout.prev.fromX : read(prev, "--car-x"),
-    o: fresh ? 0 : Number.parseFloat(getComputedStyle(prev).opacity) || 0,
-    fade: read(row, "--car-fade"),
-    blur: blurs.map(
-      (el) => Number.parseFloat(getComputedStyle(el).opacity) || 0,
-    ),
-  };
-
-  previous.forEach((animation) => animation.cancel());
-  prev.style.width = `${layout.prevW}px`;
-  prev.style.setProperty("--car-lf", String(timing.fade));
-  prev.style.visibility = "visible";
-  row.dataset.mask = "";
-
-  const toX =
-    on && !timing.reduce ? layout.prev.fromX + CUE_NUDGE_PX : layout.prev.fromX;
-  const toFade = on ? CUE_OPACITY : 0;
-  // Without the nudge the copy itself carries the cue, as opacity.
-  const copyFrom = timing.reduce ? from.o : 1;
-  const copyTo = timing.reduce ? toFade : 1;
-
-  prev.style.setProperty("--car-x", `${from.x}px`);
-  prev.style.opacity = String(copyFrom);
-
-  const finish = () => {
-    if (on) return;
-    // Retracted: rest pose, nothing left drawn.
-    for (const blur of blurs) blur.style.opacity = "0";
-    row.style.setProperty("--car-fade", "0");
-    prev.style.visibility = "hidden";
-    prev.style.opacity = "";
-    delete row.dataset.mask;
-    done();
-  };
-
-  const options = {
-    duration: timing.duration,
-    easing: "cubic-bezier(0.23, 1, 0.32, 1)",
-    fill: "forwards" as const,
-  };
-  const runs = [
-    prev.animate({ "--car-x": [`${from.x}px`, `${toX}px`] }, options),
-    prev.animate({ opacity: [copyFrom, copyTo] }, options),
-    row.animate({ "--car-fade": [from.fade, toFade] }, options),
-    ...blurs.map((el, index) =>
-      el.animate({ opacity: [from.blur[index], toFade] }, options),
-    ),
-  ];
-  runs[0].onfinish = finish;
-  return runs;
 }

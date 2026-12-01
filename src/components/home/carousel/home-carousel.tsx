@@ -47,12 +47,10 @@ import {
   closeSnap,
   openSnap,
   read,
-  tweenCue,
   tweenPeek,
 } from "./hover-peek-dom";
 import type { PeekCard, PeekEls } from "./hover-peek-dom";
 import {
-  CUE_RETRACT_MS,
   HOVER_INTENT_MS,
   inZone,
   movedItems,
@@ -612,41 +610,6 @@ export function HomeCarousel({
     );
   }
 
-  /** Builds (or puts away) the hover-intent cue on the peek's own elements. */
-  function cuePeek(on: boolean) {
-    const state = peek.current;
-    const row = rowRef.current;
-    const g = geometry.current;
-    if (!row || g.rowWidth === 0 || state.open) return;
-
-    const els = on ? (state.els ?? peekEls()) : state.els;
-    if (!els) return;
-
-    const layout = peekLayout(g);
-    const { settings: s, reduce: reduced } = latest.current;
-    state.els = els;
-    state.layout = layout;
-    row.dataset.peeking = "";
-    state.anims = tweenCue(
-      els,
-      layout,
-      {
-        to: on ? 1 : 0,
-        duration: on ? HOVER_INTENT_MS : CUE_RETRACT_MS,
-        reduce: reduced,
-        fade: s.hoverFade,
-      },
-      state.anims,
-      () => {
-        if (state.open) return;
-        state.anims = [];
-        state.els = null;
-        state.layout = null;
-        delete row.dataset.peeking;
-      },
-    );
-  }
-
   function clearIntent(state: PeekState) {
     if (state.intent !== null) window.clearTimeout(state.intent);
     state.intent = null;
@@ -967,7 +930,6 @@ export function HomeCarousel({
       if (state.open) {
         setPeek(true);
       } else if (state.intent === null) {
-        cuePeek(true);
         // Hover intent: a pointer just passing through never opens the peek; it
         // has to rest in the zone for HOVER_INTENT_MS, and still be there.
         state.intent = window.setTimeout(() => {
@@ -976,11 +938,7 @@ export function HomeCarousel({
         }, HOVER_INTENT_MS);
       }
     } else if (!state.open) {
-      // Left before the intent ran out: the cue goes away, the peek never opens.
-      if (state.intent !== null) {
-        clearIntent(state);
-        cuePeek(false);
-      }
+      clearIntent(state);
     } else if (state.open && state.timer === null) {
       state.timer = window.setTimeout(() => {
         state.timer = null;

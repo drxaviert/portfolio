@@ -7,7 +7,7 @@ import {
   OVERLAY_CLOSING_EVENT,
   OVERLAY_OPENED_EVENT,
 } from "@/components/work/overlay-exit";
-import { CUE_NUDGE_PX, CUE_RETRACT_MS, HOVER_INTENT_MS } from "./hover-peek";
+import { HOVER_INTENT_MS } from "./hover-peek";
 import { HomeCarousel } from "./home-carousel";
 import type { CarouselItem } from "./home-carousel";
 
@@ -141,18 +141,8 @@ function move(x: number, y = 200) {
   });
   // A pointer that lands in the closed zone has to rest there before the peek
   // opens (hover intent); a pointer anywhere else has nothing to wait for.
-  dropCue();
   if (x >= 76 && x < 132 && y === 200)
     act(() => vi.advanceTimersByTime(HOVER_INTENT_MS));
-}
-
-/** The hover-intent cue's runs are not what these tests are about. */
-function dropCue() {
-  recorded = recorded.filter(
-    (r) =>
-      r.options.duration !== HOVER_INTENT_MS &&
-      r.options.duration !== CUE_RETRACT_MS,
-  );
 }
 
 /** A move that does not wait out the hover intent. */
@@ -230,7 +220,7 @@ describe("left hover peek", () => {
     act(() => vi.advanceTimersByTime(HOVER_INTENT_MS - 50));
     moveQuick(600);
     act(() => vi.advanceTimersByTime(HOVER_INTENT_MS * 2));
-    expect(slides(card(container, 0))).toHaveLength(0);
+    expect(row(container)).not.toHaveAttribute("data-peeking");
   });
 
   it("opens once the pointer has rested for the hover intent", () => {
@@ -238,30 +228,9 @@ describe("left hover peek", () => {
 
     moveQuick(110);
     act(() => vi.advanceTimersByTime(HOVER_INTENT_MS - 50));
-    expect(slides(card(container, 0))).toHaveLength(0);
+    expect(row(container)).not.toHaveAttribute("data-peeking");
     act(() => vi.advanceTimersByTime(60));
-    expect(slides(card(container, 0))).toHaveLength(1);
-  });
-
-  it("builds a cue while the intent waits and hands off to the peek without a jump", () => {
-    const { container } = render(<HomeCarousel items={ITEMS} />);
-
-    moveQuick(110);
-    const cue = slides(prevCard(container)!);
-    expect(cue).toHaveLength(1);
-    expect(cue[0].keyframes["--car-x"]).toEqual([
-      "-96px",
-      `${-96 + CUE_NUDGE_PX}px`,
-    ]);
-    expect(cue[0].options.duration).toBe(HOVER_INTENT_MS);
-    expect(slides(card(container, 0))).toHaveLength(0);
-
-    // Pass-through: the cue is put away quickly and the peek never opens.
-    moveQuick(600);
-    expect(cue[0].cancel).toHaveBeenCalled();
-    const away = slides(prevCard(container)!).at(-1)!;
-    expect(away.options.duration).toBe(CUE_RETRACT_MS);
-    expect(away.keyframes["--car-x"][1]).toBe("-96px");
+    expect(row(container)).toHaveAttribute("data-peeking");
   });
 
   it("shifts the whole row one column right, widths untouched, last card off the column", () => {
