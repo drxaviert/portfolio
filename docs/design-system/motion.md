@@ -1438,3 +1438,25 @@ that fits stays still. Approved 2026-11-30.
   over to `data-overflow` with no visual change. Without scroll-driven animations: hard clip until measured.
 - `src/components/work/breadcrumb.tsx` — `BreadcrumbTitle`: measure, ResizeObserver, the WAAPI pair
 - `src/components/work/breadcrumb.css` — `.breadcrumb-clip` / `-track` / `-text`, the mask and `@property`
+
+## Home carousel — left edge peek hover intent (2026-11-30, pf-3x9.21)
+
+The home carousel's left edge peek (the one-column shift that brings the previous card in) opens
+only after a fine pointer has rested in the left-edge band for 300ms, so a pointer crossing the
+edge on its way to the featured card never shifts the row. Approved 2026-11-30.
+
+| Trigger | Property | Duration | Delay | Easing | From → to |
+| --- | --- | --- | --- | --- | --- |
+| Pointer enters the left band, closed | hover intent timer | 300ms (`--duration-medium-5`) | 0 | — | scheduled → the peek's own reveal, only if the pointer is still in the band |
+| Pointer leaves before 300ms | hover intent timer | — | — | — | cancelled, the row never moves |
+| Pointer leaves the open zone | peek retract | unchanged: `leaveMs` 120ms then the 350ms retract | 0 | — | open → rest |
+
+- Enter-only: once open, the band widens over the previous card and moves inside it need no wait; leaving keeps the existing 120ms `leaveMs` and retract.
+- Re-checked before opening: the timer asks `hoverWant()` again, so a leave, scroll, resize, a step in flight or a frozen row cannot open it late.
+- Cancelled on leave, close, a step's close, the reader's freeze and unmount; the timer is cleared in one `clearIntent` helper.
+- Fine pointers only, through the existing `(hover: hover) and (pointer: fine)` gate; touch never gets the peek. Reduced motion keeps the intent delay and only the reveal becomes the 120ms fade.
+- `HOVER_INTENT_MS = 300` is a TS constant so it runs before CSS loads.
+- `src/components/home/carousel/hover-peek.ts:54` — `HOVER_INTENT_MS = 300`
+- `src/components/home/carousel/home-carousel.tsx:613` — `clearIntent`, the one cancel path
+- `src/components/home/carousel/home-carousel.tsx:935` — the intent timer and its `hoverWant()` re-check
+- `src/components/home/carousel/hover-peek.test.tsx:214` — pass-through does not open, a 300ms rest does
