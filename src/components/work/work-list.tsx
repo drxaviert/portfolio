@@ -28,8 +28,8 @@ import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 import "./entrance.css";
 import "./work-list.css";
 
-const THUMB_WIDTH = 960;
-const THUMB_HEIGHT = 720;
+const THUMB_WIDTH = 480;
+const THUMB_HEIGHT = 360;
 /** The follow thumb never takes more than this share of the viewport width. */
 const THUMB_MAX_VW = 0.66;
 /** The follow thumb's top-left corner sits this far below-right of the cursor. */
@@ -140,7 +140,7 @@ const getServerSnapshot = () => false;
  * surface-container hover fill, with a hairline --outline-variant divider
  * between rows. While a row is current the others drop to 40%.
  *
- * The 960x720 thumbnail (capped at 66vw and the viewport height) sits below-right of the cursor (flipping left or up at
+ * The 480x360 thumbnail (capped at 66vw and half the viewport height) sits below-right of the cursor (flipping left or up at
  * the viewport edge) and eases after it, one translate3d per frame, so it
  * never covers the cursor or the row's hover trail. It is the one preview at
  * every width. It lives in a fixed layer portalled to the body, above the nav,
@@ -241,16 +241,18 @@ export function WorkList({
     if (!thumb) return false;
 
     const clipRect = clip.getBoundingClientRect();
-    // The cursor thumbnail is 960 design px wide (scaled with the clip's --fit
-    // zoom), capped at 66vw and at the viewport height less the edges, so it
-    // follows a live resize and always fits on screen; it takes the study's
-    // ratio. Positions are screen px until the write.
+    // The cursor thumbnail is 480 design px wide (scaled with the clip's --fit
+    // zoom) and takes the study's ratio. It is capped at 66vw, and its height
+    // at half the viewport less the cursor gap and edge, so it always fits
+    // above or below the cursor and never sits over it; recomputed on every
+    // resize. Positions are screen px until the write.
     const clipZoom = rectZoom(clip, clipRect);
     const aspect = aspectRef.current;
     const thumbWidth = Math.min(
       THUMB_WIDTH * clipZoom,
       window.innerWidth * THUMB_MAX_VW,
-      (window.innerHeight - 2 * FOLLOW_EDGE * clipZoom) / aspect,
+      (window.innerHeight / 2 - (FOLLOW_OFFSET + FOLLOW_EDGE) * clipZoom) /
+        aspect,
     );
     const thumbHeight = thumbWidth * aspect;
     thumb.style.width = `${thumbWidth / clipZoom}px`;

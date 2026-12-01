@@ -260,14 +260,13 @@ describe("work list", () => {
 
     hoverRow(container, 1, 500);
 
-    // 960 design px is capped at 66vw of the 1024px viewport: 675.84 wide,
-    // 380.16 tall at row 1's 16:9. Right and below would both overflow, so it
-    // flips: left lands at 700 - 20 - 675.84 = 4.16 and clamps to the 8px
-    // edge; up lands at 500 - 20 - 380.16 = 99.84.
+    // 480 design px wide, 270 tall at row 1's 16:9 (inside the 66vw and
+    // half-height caps of the 1024x768 viewport). Right and below would both
+    // overflow, so it flips: 700 - 20 - 480 = 200; 500 - 20 - 270 = 210.
     await waitFor(() =>
-      expect(thumb.style.transform).toBe("translate3d(8px, 99.84px, 0px)"),
+      expect(thumb.style.transform).toBe("translate3d(200px, 210px, 0px)"),
     );
-    expect(thumb.style.width).toBe("675.84px");
+    expect(thumb.style.width).toBe("480px");
     expect(group).toHaveAttribute("data-work-dim");
   });
 
