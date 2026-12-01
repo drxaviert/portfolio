@@ -97,25 +97,44 @@ export function NowPlayingCard({
       <RingLayers fill="bg-surface-container-low" />
 
       <div className="now-playing-body">
-        <div className="now-playing-art">
+        <div className="now-playing-art-wrap">
           {artFailed ? null : (
-            <Image
-              key={artVariant}
-              src={thumbnailUrl(track.videoId, artVariant)}
-              alt=""
-              fill
-              loading="eager"
-              sizes="(min-width: 1280px) 350px, (min-width: 768px) 278px, 202px"
-              className="now-playing-art-image"
-              onError={() => {
-                if (artVariant === MAXRES) {
-                  setArtVariant(HQ);
-                } else {
-                  setArtFailed(true);
-                }
-              }}
-            />
+            <div
+              className="now-playing-glow"
+              data-active={playing ? "true" : "false"}
+              aria-hidden="true"
+            >
+              <Image
+                key={artVariant}
+                src={thumbnailUrl(track.videoId, artVariant)}
+                alt=""
+                fill
+                loading="eager"
+                sizes="64px"
+                className="now-playing-art-image"
+              />
+            </div>
           )}
+          <div className="now-playing-art">
+            {artFailed ? null : (
+              <Image
+                key={artVariant}
+                src={thumbnailUrl(track.videoId, artVariant)}
+                alt=""
+                fill
+                loading="eager"
+                sizes="(min-width: 1280px) 350px, (min-width: 768px) 278px, 202px"
+                className="now-playing-art-image"
+                onError={() => {
+                  if (artVariant === MAXRES) {
+                    setArtVariant(HQ);
+                  } else {
+                    setArtFailed(true);
+                  }
+                }}
+              />
+            )}
+          </div>
         </div>
 
         <NowPlayingTimebar store={store} />

@@ -54,11 +54,40 @@
   container-type: size;
 }
 
-.now-playing-art {
+.now-playing-art-wrap {
   position: relative;
+  display: flex;
   flex: 1 1 auto;
   min-height: 0;
   margin-bottom: 8px;
+}
+
+/* A blurred copy of the cover bleeds colour past the art while it plays. The
+   img is a 64px-class thumbnail, so the blur is cheap; only opacity animates. */
+.now-playing-glow {
+  position: absolute;
+  inset: 30%;
+  z-index: 0;
+  border-radius: var(--now-playing-art-radius);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-long-2) var(--ease-decelerate);
+}
+
+.now-playing-glow[data-active="true"] {
+  opacity: 1;
+}
+
+.now-playing-glow .now-playing-art-image {
+  filter: blur(29px) saturate(1.7);
+  transform: scale(1.59);
+}
+
+.now-playing-art {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
   border-radius: var(--now-playing-art-radius);
   background-color: var(--now-playing-art-bg);
@@ -335,6 +364,10 @@
   .now-playing-progress,
   .now-playing-progress-thumb {
     transition: none;
+  }
+
+  .now-playing-glow {
+    transition-duration: 1ms;
   }
 
   .now-playing-spinner[data-visible="true"] svg {
