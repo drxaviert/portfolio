@@ -169,8 +169,6 @@ export function tweenPeek(
       card.el.style.setProperty("--car-x", `${card.restX}px`);
     // Clear the pins: with the fade-out animations gone, they must stay where
     // they faded to, not snap back to the pinned values.
-    for (const card of cards)
-      card.el.style.setProperty("--car-x", `${card.restX}px`);
     for (const blur of blurs) blur.style.opacity = "0";
     row.style.setProperty("--car-fade", "0");
     prev.style.visibility = "hidden";
@@ -273,14 +271,13 @@ export function tweenCue(
   previous: Animation[],
   done: () => void,
 ): Animation[] {
-  const { row, prev, cards, blurs } = els;
+  const { row, prev, blurs } = els;
   const on = timing.to === 1;
 
   const fresh = prev.style.visibility !== "visible";
   const from = {
     x: fresh ? layout.prev.fromX : read(prev, "--car-x"),
     o: fresh ? 0 : Number.parseFloat(getComputedStyle(prev).opacity) || 0,
-    cards: cards.map((card) => read(card.el, "--car-x")),
     fade: read(row, "--car-fade"),
     blur: blurs.map(
       (el) => Number.parseFloat(getComputedStyle(el).opacity) || 0,
@@ -319,31 +316,14 @@ export function tweenCue(
     easing: "cubic-bezier(0.23, 1, 0.32, 1)",
     fill: "forwards" as const,
   };
-  const prevRun = prev.animate(
-    { "--car-x": [`${from.x}px`, `${toX}px`] },
-    options,
-  );
   const runs = [
-    ...(timing.reduce
-      ? []
-      : cards.map((card, index) =>
-          card.el.animate(
-            {
-              "--car-x": [
-                `${from.cards[index]}px`,
-                `${card.restX + (on ? CUE_NUDGE_PX : 0)}px`,
-              ],
-            },
-            options,
-          ),
-        )),
-    prevRun,
+    prev.animate({ "--car-x": [`${from.x}px`, `${toX}px`] }, options),
     prev.animate({ opacity: [copyFrom, copyTo] }, options),
     row.animate({ "--car-fade": [from.fade, toFade] }, options),
     ...blurs.map((el, index) =>
       el.animate({ opacity: [from.blur[index], toFade] }, options),
     ),
   ];
-  prevRun.onfinish = finish;
+  runs[0].onfinish = finish;
   return runs;
 }
