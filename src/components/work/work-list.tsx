@@ -31,21 +31,19 @@ import "./work-list.css";
 
 const THUMB_WIDTH = 480;
 const THUMB_HEIGHT = 360;
+/** The follow thumb never takes more than this share of the viewport width. */
+const THUMB_MAX_VW = 0.66;
+/** The follow thumb's top-left corner sits this far below-right of the cursor. */
+const FOLLOW_OFFSET = 20;
+/** Closest the follow thumb comes to the viewport edge before it flips. */
+const FOLLOW_EDGE = 8;
+/** Share of the remaining distance the follow thumb closes per 60Hz frame. */
+const FOLLOW_EASE = 0.2;
 /** The box's height over its width when a study has no measured media. */
 const DEFAULT_ASPECT = THUMB_HEIGHT / THUMB_WIDTH;
-/** The panel's air from the viewport's bottom when tall media caps it. */
-const PANEL_BOTTOM_GAP = 16;
 const FAST_SCROLL_PX_PER_MS = 1.5;
-/** The panel's air from the reading surface's left edge. */
-const PANEL_GUTTER = 16;
-/** The panel's air from the list's left edge. */
-const PANEL_GAP = 32;
-/** Below this the left margin cannot hold a readable panel. */
-const PANEL_MIN_WIDTH = 320;
-/** Above this the panel stops growing and hugs the list instead. */
-const PANEL_MAX_WIDTH = 600;
 
-/** The list keeps its place while a study takes the panel. */
+/** The list keeps its place while a study is open. */
 let listScroll = 0;
 
 /**
@@ -143,18 +141,14 @@ const getServerSnapshot = () => false;
  * surface-container hover fill, with a hairline --outline-variant divider
  * between rows. While a row is current the others drop to 40%.
  *
- * The 480x360 thumbnail is centred on the cursor and follows it 1:1 with one
- * rAF-coalesced translate3d per frame. It lives in a fixed layer portalled to
+ * The 480x360 thumbnail (capped at 66vw and half the viewport height) sits
+ * below-right of the cursor, flipping left or up at the viewport edge and
+ * easing after it, one translate3d per frame, so it never covers the cursor.
+ * It is the one preview at every width. It lives in a fixed layer portalled to
  * the body, above the nav, clipped only by the viewport. With no pointer (a
  * keyboard focus) it parks at the focused row's right end. Touch has no
- * thumbnail. Scroll tracking finds the row under the stationary pointer, and
- * the cursor is hidden only while the thumbnail is showing over a row.
- *
- * Where the centred list leaves an empty left margin wide enough for a 4:3
- * panel (a fine pointer and at least 320px after the gutters), the same media
- * is shown there instead: sticky beside the list, which never moves, with the
- * cursor visible. The media crossfades between rows and nothing shows until a
- * row is current. Below that gate the cursor thumbnail above is the thumbnail.
+ * thumbnail. Scroll tracking finds the row under the stationary pointer. The
+ * media crossfades between rows.
  */
 /** Tags every row, in index order, for the entrance stagger; returns how many. */
 function markEntranceRows(rows: readonly (HTMLElement | null)[]): number {
@@ -185,7 +179,6 @@ export function WorkList({
   const [hovered, setHovered] = useState<number | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
   const [dimActive, setDimActive] = useState(false);
-  const [panelFits, setPanelFits] = useState(false);
   const portalReady = useSyncExternalStore(
     subscribeClient,
     getClientSnapshot,
@@ -201,7 +194,6 @@ export function WorkList({
   const groupRef = useRef<HTMLDivElement | null>(null);
   const listColumnRef = useRef<HTMLDivElement | null>(null);
   const thumbRef = useRef<HTMLDivElement | null>(null);
-  const panelRef = useRef<HTMLDivElement | null>(null);
   const clipRef = useRef<HTMLDivElement | null>(null);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
   const hoveredRef = useRef<number | null>(null);
@@ -214,39 +206,18 @@ export function WorkList({
   const lastScrollRef = useRef({ top: 0, time: 0 });
   const velocityRef = useRef(0);
   const frameRef = useRef(0);
-  /** The front slot's ratio, which sizes both treatments. */
+  /** The follow thumb's eased position (clip px) and when it was written. */
+  const followRef = useRef<{
+    x: number;
+    y: number;
+    t: number;
+    flipX: boolean;
+    flipY: boolean;
+  } | null>(null);
+  /** The front slot's ratio, which sizes the thumbnail. */
   const aspectRef = useRef(DEFAULT_ASPECT);
-  /** Set when a row-to-row swap changes the ratio of a showing panel. */
-  const reshapeRef = useRef(false);
-  /** Whether the thumbnail was showing at the last commit. */
-  const wasActiveRef = useRef(false);
 
-  /**
-   * The panel's gate is a measurement, not a breakpoint: from the reading
-   * surface's left edge plus the gutter, to the list's left edge minus the gap,
-   * there must be room for a readable 320px panel, and the pointer must be able
-   * to hover. Measured from the layout at rest (the drawer's open pose scales
-   * the rects, so the phase observer re-measures when it lands) and again on
-   * every resize and reveal.
-   */
-  const measurePanel = useCallback(() => {
-    const scroll = scrollRef.current;
-    const list = listColumnRef.current;
-
-    if (!scroll || !list) return;
-
-    const surface = scroll.getBoundingClientRect();
-    const listRect = list.getBoundingClientRect();
-    // The constants are xl design px; the list is drawn at the drawer's --fit
-    // zoom, so the gate is the same at every desktop size.
-    const fit = rectZoom(list, listRect);
-    const available =
-      listRect.left - PANEL_GAP * fit - (surface.left + PANEL_GUTTER * fit);
-
-    setPanelFits(available >= PANEL_MIN_WIDTH * fit && canHover());
-  }, []);
-
-  // The list keeps its place while a study takes the panel.
+  // The list keeps its place while a study is open.
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     if (!scroll) return;
@@ -263,106 +234,104 @@ export function WorkList({
   }, []);
 
   /**
-   * The panel's box in the empty left margin. The reading surface's left edge
-   * plus 16px starts it and the list's left edge minus 32px ends it, so its
-   * width is whatever the centred list leaves. Past 600px it stops growing and
-   * right-aligns to the list (it keeps hugging the list) rather than drifting
-   * away from it. The top-right corner is the anchor: the top is the first
-   * row's top and sticks under the nav, the right is the list's edge less the
-   * gap. Height follows the current study's own ratio, so nothing is cropped;
-   * media too tall for the viewport shrinks (keeping its ratio) toward that
-   * corner. Only a ratio change animates the box.
+   * Where the thumbnail is. It eases toward a spot below-right of the pointer, or parks
+   * at the focused row's right end when there is no pointer to follow.
+   * Returns true while the ease still has distance to cover.
    */
-  const placePanel = useCallback(() => {
-    const panel = panelRef.current;
-    const clip = clipRef.current;
-    const scroll = scrollRef.current;
-    const list = listColumnRef.current;
-    const firstRow = rowRefs.current[0];
-
-    if (!panel || !clip || !scroll || !list || !firstRow) return;
-
-    const clipRect = clip.getBoundingClientRect();
-    const scrollRect = scroll.getBoundingClientRect();
-    const listRect = list.getBoundingClientRect();
-    const firstRowRect = firstRow.getBoundingClientRect();
-    // Rects are screen px. The geometry constants are xl design px, scaled by
-    // the list's zoom (--fit); the writes go into the clip's own zoomed space.
-    const fit = rectZoom(list, listRect);
-    const clipZoom = rectZoom(clip, clipRect);
-    const left = scrollRect.left + PANEL_GUTTER * fit;
-    const right = listRect.left - PANEL_GAP * fit;
-    const available = right - left;
-
-    if (available < PANEL_MIN_WIDTH * fit) return;
-
-    const aspect = aspectRef.current;
-    const top = Math.max(firstRowRect.top, visibleTop(scrollRect));
-    const maxHeight = Math.max(
-      PANEL_MIN_WIDTH * fit * aspect,
-      window.innerHeight - PANEL_BOTTOM_GAP * fit - top,
-    );
-    const width = Math.min(
-      PANEL_MAX_WIDTH * fit,
-      available,
-      maxHeight / aspect,
-    );
-    const height = width * aspect;
-    const x = right - width - clipRect.left;
-    const y = top - clipRect.top;
-
-    // Only a row-to-row ratio change animates; a resize, a scroll or a fresh
-    // hover lands at once.
-    if (reshapeRef.current) {
-      reshapeRef.current = false;
-      panel.setAttribute("data-work-reshape", "");
-    }
-
-    panel.style.width = `${width / clipZoom}px`;
-    panel.style.height = `${height / clipZoom}px`;
-    panel.style.transform = `translate3d(${x / clipZoom}px, ${y / clipZoom}px, 0)`;
-  }, []);
-
-  /**
-   * Where the thumbnail is. The margin panel places its own fixed box; the
-   * cursor thumbnail is centred on the pointer, or parked at the focused row's
-   * right end when there is no pointer to follow.
-   */
-  const placeThumb = useCallback(() => {
+  const placeThumb = useCallback((): boolean => {
     const clip = clipRef.current;
 
-    if (!clip) return;
-
-    if (panelRef.current) {
-      placePanel();
-      return;
-    }
+    if (!clip) return false;
 
     const thumb = thumbRef.current;
     const point = pointerRef.current;
 
-    if (!thumb) return;
+    if (!thumb) return false;
 
     const clipRect = clip.getBoundingClientRect();
-    // The cursor thumbnail keeps its 480px design width (scaled with the
-    // clip's --fit zoom) and takes the study's ratio. It snaps: it is already
-    // moving with the pointer. Positions are screen px until the write.
+    // The cursor thumbnail is 480 design px wide (scaled with the clip's --fit
+    // zoom) and takes the study's ratio. It is capped at 66vw, and its height
+    // at half the viewport less the cursor gap and edge, so it always fits
+    // above or below the cursor and never sits over it; recomputed on every
+    // resize. Positions are screen px until the write.
     const clipZoom = rectZoom(clip, clipRect);
-    const thumbWidth = THUMB_WIDTH * clipZoom;
-    const thumbHeight = thumbWidth * aspectRef.current;
-    thumb.style.height = `${THUMB_WIDTH * aspectRef.current}px`;
+    const aspect = aspectRef.current;
+    const thumbWidth = Math.min(
+      THUMB_WIDTH * clipZoom,
+      window.innerWidth * THUMB_MAX_VW,
+      (window.innerHeight / 2 - (FOLLOW_OFFSET + FOLLOW_EDGE) * clipZoom) /
+        aspect,
+    );
+    const thumbHeight = thumbWidth * aspect;
+    thumb.style.width = `${thumbWidth / clipZoom}px`;
+    thumb.style.height = `${thumbHeight / clipZoom}px`;
     let x: number;
     let y: number;
+    let moving = false;
 
     if (hoveredRef.current !== null && point) {
-      x = point.x - clipRect.left - thumbWidth / 2;
-      y = point.y - clipRect.top - thumbHeight / 2;
+      const gap = FOLLOW_OFFSET * clipZoom;
+      const edge = FOLLOW_EDGE * clipZoom;
+      const flipX = point.x + gap + thumbWidth > window.innerWidth - edge;
+      const flipY = point.y + gap + thumbHeight > window.innerHeight - edge;
+      // Flipped or not, the box is clamped inside the viewport edges.
+      const clampTo = (v: number, size: number, max: number) =>
+        Math.min(Math.max(v, edge), max - edge - size);
+      const targetX =
+        clampTo(
+          flipX ? point.x - gap - thumbWidth : point.x + gap,
+          thumbWidth,
+          window.innerWidth,
+        ) - clipRect.left;
+      const targetY =
+        clampTo(
+          flipY ? point.y - gap - thumbHeight : point.y + gap,
+          thumbHeight,
+          window.innerHeight,
+        ) - clipRect.top;
+      const now = performance.now();
+      const prev = followRef.current;
+
+      // The entrance scale grows out of the corner nearest the cursor.
+      const inner = thumb.firstElementChild as HTMLElement | null;
+      if (inner) {
+        inner.style.transformOrigin = `${flipX ? "right" : "left"} ${flipY ? "bottom" : "top"}`;
+      }
+
+      if (
+        !prev ||
+        prev.flipX !== flipX ||
+        prev.flipY !== flipY ||
+        prefersReducedMotion()
+      ) {
+        // First show, a side flip and reduced motion snap: no slide in from
+        // elsewhere, and a flip never drags the box across the cursor and the
+        // rows on its way to the other side.
+        x = targetX;
+        y = targetY;
+      } else {
+        // Frame-rate independent ease; a long idle gap is capped so a resumed
+        // move does not jump.
+        const frames = Math.min(now - prev.t, 50) / (1000 / 60);
+        const k = 1 - Math.pow(1 - FOLLOW_EASE, frames);
+        x = prev.x + (targetX - prev.x) * k;
+        y = prev.y + (targetY - prev.y) * k;
+
+        if (Math.abs(targetX - x) < 0.5 && Math.abs(targetY - y) < 0.5) {
+          x = targetX;
+          y = targetY;
+        } else {
+          moving = true;
+        }
+      }
+
+      followRef.current = { x, y, t: now, flipX, flipY };
     } else if (focusedRef.current !== null) {
       const row = rowRefs.current[focusedRef.current];
       const scroll = scrollRef.current;
       const list = listColumnRef.current;
 
-      if (!row || !scroll || !list) return;
+      if (!row || !scroll || !list) return false;
 
       const scrollRect = scroll.getBoundingClientRect();
       const listRect = list.getBoundingClientRect();
@@ -383,20 +352,24 @@ export function WorkList({
           ),
         ) - clipRect.top;
     } else {
-      return;
+      return false;
     }
 
     thumb.style.transform = `translate3d(${x / clipZoom}px, ${y / clipZoom}px, 0)`;
-  }, [placePanel]);
+    return moving;
+  }, []);
 
-  // One write per frame, always from the latest pointer event.
+  // One write per frame, always from the latest pointer event; the loop runs
+  // on while the follow ease still has distance to cover.
   const scheduleThumb = useCallback(() => {
     if (frameRef.current) return;
 
-    frameRef.current = requestAnimationFrame(() => {
+    const tick = () => {
       frameRef.current = 0;
-      placeThumb();
-    });
+      if (placeThumb()) frameRef.current = requestAnimationFrame(tick);
+    };
+
+    frameRef.current = requestAnimationFrame(tick);
   }, [placeThumb]);
 
   useEffect(() => {
@@ -410,6 +383,7 @@ export function WorkList({
 
   const resetHover = useCallback(() => {
     hoveredRef.current = null;
+    followRef.current = null;
     focusedRef.current = null;
     pointerRef.current = null;
     setHovered(null);
@@ -421,25 +395,18 @@ export function WorkList({
   // down while the view is away and run again on every reveal, so this setup is
   // also the reveal. A revealed view is not a hovered one: drop the hover left
   // from before it went away (the pointer may be elsewhere, with no event to say
-  // so) and re-measure the margin the panel needs. A resize moves both, so the
-  // same handler listens for that.
+  // so). A resize re-places the thumbnail.
   useLayoutEffect(() => {
     const sync = () => {
       resetHover();
-      measurePanel();
     };
 
     sync();
 
-    const onResize = () => {
-      measurePanel();
-      scheduleThumb();
-    };
+    window.addEventListener("resize", scheduleThumb);
 
-    window.addEventListener("resize", onResize);
-
-    return () => window.removeEventListener("resize", onResize);
-  }, [measurePanel, resetHover, scheduleThumb]);
+    return () => window.removeEventListener("resize", scheduleThumb);
+  }, [resetHover, scheduleThumb]);
 
   // A filter swaps the rows: indices now name other studies, so drop the hover,
   // the thumbnail's images and the refs past the new end.
@@ -457,25 +424,11 @@ export function WorkList({
   const frontIndex = slots.items[slots.front];
   const thumbShowing = hovered !== null || focused !== null;
   useLayoutEffect(() => {
-    const aspect = aspectOf(
+    aspectRef.current = aspectOf(
       frontIndex === null ? undefined : works[frontIndex],
     );
-
-    reshapeRef.current =
-      wasActiveRef.current && thumbShowing && aspect !== aspectRef.current;
-    // Leaving mid-reshape cancels the transition (no transitionend), so drop
-    // the flag here or the next fresh hover and every scroll would animate.
-    if (!thumbShowing) panelRef.current?.removeAttribute("data-work-reshape");
-    wasActiveRef.current = thumbShowing;
-    aspectRef.current = aspect;
     scheduleThumb();
   }, [frontIndex, thumbShowing, works, scheduleThumb]);
-
-  // Size and place the parked panel while it is idle, so its first hover cannot
-  // paint a zero-sized frame for a frame.
-  useLayoutEffect(() => {
-    if (panelFits) scheduleThumb();
-  }, [panelFits, scheduleThumb]);
 
   const clearDimTimer = useCallback(() => {
     if (dimTimerRef.current) {
@@ -541,6 +494,7 @@ export function WorkList({
     if (hoveredRef.current === null) return;
 
     hoveredRef.current = null;
+    followRef.current = null;
     setHovered(null);
 
     if (focusedRef.current === null) scheduleDimClear();
@@ -549,6 +503,7 @@ export function WorkList({
   const leaveList = useCallback(() => {
     pointerRef.current = null;
     hoveredRef.current = null;
+    followRef.current = null;
     setHovered(null);
     clearDimTimer();
 
@@ -752,9 +707,6 @@ export function WorkList({
 
   useDrawerEntrance(rootRef, {
     play: playEntrance,
-    // The drawer has landed (scale 1), so the panel's margin can be measured
-    // for real, including after a soft open.
-    onOpen: measurePanel,
     reset: resetEntrance,
     playOnRest: true,
   });
@@ -829,29 +781,6 @@ export function WorkList({
     </div>
   );
 
-  // The panel takes the thumb's radius, shadow and cover fit; it is positioned
-  // by placePanel in the fixed clip layer, so the list's layout is never
-  // involved.
-  const panelNode = (
-    <div
-      key="panel-thumb"
-      className="wd-work-panel"
-      ref={panelRef}
-      aria-hidden="true"
-      onTransitionEnd={(event) => {
-        if (
-          event.target === event.currentTarget &&
-          (event.propertyName === "height" || event.propertyName === "width")
-        ) {
-          event.currentTarget.removeAttribute("data-work-reshape");
-        }
-      }}
-      data-work-active={thumbActive ? "" : undefined}
-    >
-      {mediaSlots}
-    </div>
-  );
-
   return (
     <>
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
@@ -874,7 +803,6 @@ export function WorkList({
             data-work-dim={dimActive ? "" : undefined}
             ref={groupRef}
             data-work-active={thumbActive ? "" : undefined}
-            data-work-pointer={!panelFits && hovered !== null ? "" : undefined}
           >
             <div
               className="wd-work-list-column"
@@ -947,7 +875,7 @@ export function WorkList({
               aria-hidden="true"
               data-work-active={thumbActive ? "" : undefined}
             >
-              {panelFits ? panelNode : thumbNode}
+              {thumbNode}
             </div>,
             document.body,
           )

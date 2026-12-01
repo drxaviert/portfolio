@@ -1,20 +1,19 @@
 /*
  * The /work list: one row per study with a hairline divider and one shared
- * 480x360 hover thumbnail.
+ * 480x360 (design px, capped at 66vw and half the viewport height) hover
+ * thumbnail.
  *
  * The row keeps the shipped list's voice: an 80px year, a 20px/500 title, a
  * 14px summary, a 200px right-aligned role, a 16px gap, 18x16 padding, a 12px
  * radius and the surface-container hover fill. While a row is current the
  * others drop to 40%, and the dividers around it fade out over the same 200ms.
  *
- * The thumbnail is centred on the cursor and follows it 1:1 (one rAF write of
- * translate3d per frame, no easing). Its fixed layer is portalled to the body
- * at z-index 70, above the nav, clipped only by the viewport. The inner layer
+ * The thumbnail sits below-right of the cursor (flipping at the viewport edge)
+ * and eases after it (one rAF write of translate3d per frame). Its fixed layer
+ * is portalled to the body at z-index 70, above the nav, clipped only by the
+ * viewport. The inner layer
  * owns the radius, shadow, fade and scale; the crossfade between rows is two
  * stacked images. Touch has no thumbnail.
- *
- * When the empty left margin can hold it, the same media is a 4:3 panel beside
- * the list instead (see "Margin panel" below); the list never moves either way.
  */
 
 .wd-work-sr-only {
@@ -166,79 +165,6 @@
   }
 }
 
-/* ---------- Cursor ---------- */
-
-/* Hidden only while a row owns the thumbnail; restored on leave, and never on
-   keyboard focus (which parks the thumbnail without a pointer). */
-.wd-work-group[data-work-pointer] .wd-work-list-column,
-.wd-work-group[data-work-pointer] .wd-work-row {
-  cursor: none;
-}
-
-/* ---------- Margin panel ---------- */
-
-/*
- * The panel lives in the empty left margin of the centred list, beside it. The
- * list's own layout is untouched: the panel is a fixed box in the thumb's
- * viewport clip, and `placePanel` measures the margin (surface edge + 16px to
- * list edge - 32px, capped at 600px and right-aligned when capped) and its
- * sticky Y. It is anchored at its top-right corner; height follows the
- * current study's own ratio, and it takes the thumb's radius and shadow.
- */
-.wd-work-panel {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-  box-shadow: var(--shadow-card);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--duration-short-3) var(--ease-decelerate);
-}
-
-.wd-work-panel[data-work-active] {
-  opacity: 1;
-  transition: opacity var(--duration-short-9) var(--ease-emphasized-decelerate);
-}
-
-/* A row-to-row ratio change: the box reshapes from its top-right corner on the
-   swap's 1s expo-out, so it lands with the crossfade. placePanel moves the left
-   edge (translate) with the width, so both ride the same curve. */
-.wd-work-panel[data-work-active][data-work-reshape] {
-  transition:
-    opacity var(--duration-short-9) var(--ease-emphasized-decelerate),
-    width var(--duration-long-4) var(--ease-expo-out),
-    height var(--duration-long-4) var(--ease-expo-out),
-    transform var(--duration-long-4) var(--ease-expo-out);
-}
-
-/* The panel's swap: 1s on an expo-out fade, both layers together, so the two
-   images are always blended rather than stepping. Opacity retargets, so a fast
-   sweep across rows interrupts the fade in place. */
-.wd-work-panel .wd-work-thumb-img {
-  transition-duration: var(--duration-long-4);
-  transition-timing-function: var(--ease-expo-out);
-}
-
-/* Reduced motion: instant swap. The panel's own enter/exit keeps the shipped
-   thumb's reduced 120ms opacity. */
-@media (prefers-reduced-motion: reduce) {
-  .wd-work-panel,
-  .wd-work-panel[data-work-active] {
-    transition-duration: var(--duration-short-2);
-  }
-
-  .wd-work-panel .wd-work-thumb-img {
-    transition: none;
-  }
-
-  .wd-work-panel[data-work-active][data-work-reshape] {
-    transition: opacity var(--duration-short-2);
-  }
-}
-
 /* ---------- Narrow ---------- */
 
 @media (max-width: 767.98px) {
@@ -345,9 +271,9 @@
 /*
  * The clip is portalled to <body>, outside the drawer's zoomed layer, so it
  * takes the same --fit zoom itself: the thumb's 480px width, radius and shadow
- * scale with the list they sit beside. placeThumb/placePanel measure in screen
- * px and divide by this zoom on write. A fixed inset:0 box still fills the
- * viewport under zoom.
+ * scale with the list they sit beside. placeThumb measures in screen px and
+ * divides by this zoom on write. A fixed inset:0 box still fills the viewport
+ * under zoom.
  */
 @media (min-width: 768px) {
   .wd-work-thumb-clip {
@@ -359,8 +285,9 @@
   position: absolute;
   top: 0;
   left: 0;
+  /* 480x360 design px (4:3) until placeThumb writes the live size and the
+     study's own ratio. */
   width: 480px;
-  /* 4:3 until placeThumb writes the study's own ratio. */
   height: 360px;
   pointer-events: none;
   /* The rAF writes translate3d; no CSS transform transition may fight it. */
@@ -382,9 +309,9 @@
 }
 
 /*
- * The entry starts at 0.6, not 0: the same frame hides the cursor over the
- * row, so there is never a hidden cursor over an empty frame. The scale stays
- * a transition so reduced motion can drop it.
+ * The entry starts at 0.6, not 0: the first painted frame already carries an
+ * image, so a fast hover never shows an empty frame. The scale stays a
+ * transition so reduced motion can drop it.
  */
 @keyframes wd-work-thumb-enter {
   from {
@@ -448,7 +375,7 @@
     transition: opacity var(--duration-short-2) var(--ease-decelerate);
   }
 
-  /* The 0.6 start is kept: the hidden cursor still lands on a visible image. */
+  /* The 0.6 start is kept: the first frame already lands on a visible image. */
   .wd-work-thumb-clip[data-work-active] .wd-work-thumb-in {
     animation-duration: var(--duration-short-2);
     animation-timing-function: var(--ease-decelerate);

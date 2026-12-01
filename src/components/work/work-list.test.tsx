@@ -1,6 +1,4 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { Activity } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listWork } from "@/lib/work";
@@ -34,9 +32,9 @@ function CachedList({ visible }: { visible: boolean }) {
 }
 
 /**
- * jsdom has no layout, so the placement code's rects are stubbed. This is the
- * narrow case: the list leaves 16px of margin once the panel's gutters are
- * taken, so the cursor thumbnail is the treatment.
+ * jsdom has no layout, so the placement code's rects are stubbed. The clip
+ * spans 1440x900 while the window is 1024x768, so a row hover near the right
+ * and bottom edges exercises the flip.
  */
 function mockNarrowGeometry() {
   const rect = (left: number, top: number, width: number, height: number) =>
@@ -78,9 +76,9 @@ function mockNarrowGeometry() {
 }
 
 /**
- * The wide case: surface at 16, list at 744, so the margin is 680px after the
- * 16px gutter and 32px gap. The panel caps at 600 and right-aligns to the
- * list. The first row's top is 221 and the nav's visible top is 120.
+ * The wide case: surface at 16, list at 744. The follow preview is the one
+ * treatment at every width. The first row's top is 221 and the nav's visible
+ * top is 120.
  */
 function mockWideGeometry() {
   const rect = (left: number, top: number, width: number, height: number) =>
@@ -224,56 +222,27 @@ describe("work list", () => {
     expect(clip?.parentElement).toBe(document.body);
     expect(container.querySelector(".wd-work-thumb-clip")).toBeNull();
     expect(clip).not.toHaveAttribute("data-work-active");
-    expect(container.querySelector(".wd-work-group")).not.toHaveAttribute(
-      "data-work-pointer",
-    );
   });
 
-  it("shows the margin panel in the empty left margin without moving the list", async () => {
+  it("uses the cursor-follow thumbnail at wide widths too, with no margin panel", async () => {
     mockWideGeometry();
 
     const { container } = renderList();
-    const group = container.querySelector<HTMLElement>(".wd-work-group")!;
     const clip = document.body.querySelector<HTMLElement>(
       ".wd-work-thumb-clip",
     )!;
-    const panel = clip.querySelector<HTMLElement>(".wd-work-panel")!;
-    const rows = container.querySelectorAll<HTMLElement>(".wd-work-row-item");
-    const front = () =>
-      panel.querySelector<HTMLElement>(".wd-work-thumb-img[data-front]");
+    const thumb = clip.querySelector<HTMLElement>(".wd-work-thumb")!;
 
-    // The list is still just the list: the panel is a fixed box in the clip.
-    expect(group.children).toHaveLength(1);
-    expect(container.querySelector(".wd-work-panel")).toBeNull();
-    expect(clip.querySelector(".wd-work-thumb")).toBeNull();
-    expect(panel).not.toHaveAttribute("data-work-active");
+    expect(clip.querySelector(".wd-work-panel")).toBeNull();
+    expect(thumb).not.toBeNull();
 
     hoverRow(container, 1);
 
-    expect(panel).toHaveAttribute("data-work-active");
-    expect(group).toHaveAttribute("data-work-dim");
-    expect(group).not.toHaveAttribute("data-work-pointer");
-    expect(rows[1]).toHaveAttribute("data-work-current");
-    expect(front()?.firstElementChild).not.toBeNull();
-
-    // 680px of margin -> capped at 600, right-aligned to the list (744 - 32).
-    await waitFor(() => expect(panel.style.width).toBe("600px"));
-    // Row 1's media is 16:9, so the box takes that ratio rather than 4:3.
-    expect(panel.style.height).toBe("337.5px");
-    expect(panel.style.transform).toBe("translate3d(112px, 221px, 0px)");
-
-    const firstFront = front();
-
-    hoverRow(container, 2);
-
-    // The same two-layer crossfade: the front slot moved to the other layer.
-    expect(front()).not.toBe(firstFront);
-    expect(container.querySelectorAll(".wd-work-row-item")[2]).toHaveAttribute(
-      "data-work-current",
-    );
+    expect(clip).toHaveAttribute("data-work-active");
+    await waitFor(() => expect(thumb.style.transform).not.toBe(""));
   });
 
-  it("falls back to the cursor thumbnail below the panel's gate", async () => {
+  it("places the thumbnail below-right of the cursor, flipping at the edge", async () => {
     mockNarrowGeometry();
 
     const { container } = renderList();
@@ -288,60 +257,14 @@ describe("work list", () => {
 
     hoverRow(container, 1, 500);
 
+    // 480 design px wide, 270 tall at row 1's 16:9 (inside the 66vw and
+    // half-height caps of the 1024x768 viewport). Right and below would both
+    // overflow, so it flips: 700 - 20 - 480 = 200; 500 - 20 - 270 = 210.
     await waitFor(() =>
-      expect(thumb.style.transform).toBe("translate3d(460px, 365px, 0px)"),
+      expect(thumb.style.transform).toBe("translate3d(200px, 210px, 0px)"),
     );
+    expect(thumb.style.width).toBe("480px");
     expect(group).toHaveAttribute("data-work-dim");
-    expect(group).toHaveAttribute("data-work-pointer");
-  });
-
-  it("gives the fallback a fresh thumb when the margin gate closes", async () => {
-    mockWideGeometry();
-
-    const { container } = renderList();
-    const panel = () =>
-      document.body.querySelector<HTMLElement>(".wd-work-panel");
-
-    hoverRow(container, 1);
-    await waitFor(() => expect(panel()?.style.width).toBe("600px"));
-    const panelHeight = panel()!.style.height;
-
-    // A resize moves the list until the margin is too small: the panel yields
-    // to the shipped thumb, which must not inherit the panel's inline size.
-    mockNarrowGeometry();
-    fireEvent(window, new Event("resize"));
-
-    await waitFor(() =>
-      expect(document.body.querySelector(".wd-work-thumb")).not.toBeNull(),
-    );
-
-    const thumb = document.body.querySelector<HTMLElement>(".wd-work-thumb")!;
-
-    expect(document.body.querySelector(".wd-work-panel")).toBeNull();
-    expect(thumb.style.width).toBe("");
-    // The thumb's own height lands on the next frame (480 x the 9/16 ratio), so
-    // right after it mounts it is either unset or that value, never the panel's.
-    // Asserting "" alone raced that frame whenever the machine was busy.
-    expect(panelHeight).not.toBe("");
-    expect(thumb.style.height).not.toBe(panelHeight);
-    expect(["", "270px"]).toContain(thumb.style.height);
-  });
-
-  it("swaps the panel media on the 1s expo-out fade", () => {
-    renderList();
-
-    const css = readFileSync(
-      join(process.cwd(), "src", "components", "work", "work-list.css"),
-      "utf8",
-    );
-
-    expect(css).toMatch(
-      /\.wd-work-panel \.wd-work-thumb-img \{[^}]*transition-duration: var\(--duration-long-4\);[^}]*transition-timing-function: var\(--ease-expo-out\);/,
-    );
-    // Reduced motion swaps on the same frame.
-    expect(css).toMatch(
-      /prefers-reduced-motion: reduce[\s\S]*?\.wd-work-panel \.wd-work-thumb-img \{\s*transition: none;/,
-    );
   });
 
   it("drops a stale hover when a cached view is revealed again", () => {
@@ -349,13 +272,15 @@ describe("work list", () => {
 
     const view = render(<CachedList visible />);
     const group = view.container.querySelector<HTMLElement>(".wd-work-group")!;
-    const panel = document.body.querySelector<HTMLElement>(".wd-work-panel")!;
+    const clip = document.body.querySelector<HTMLElement>(
+      ".wd-work-thumb-clip",
+    )!;
     const first =
       view.container.querySelector<HTMLElement>(".wd-work-row-item")!;
 
     hoverRow(view.container, 0);
 
-    expect(panel).toHaveAttribute("data-work-active");
+    expect(clip).toHaveAttribute("data-work-active");
     expect(group).toHaveAttribute("data-work-dim");
 
     // The route is hidden while a study shows, then revealed: no pointer event
@@ -363,12 +288,12 @@ describe("work list", () => {
     view.rerender(<CachedList visible={false} />);
     view.rerender(<CachedList visible />);
 
-    expect(panel).not.toHaveAttribute("data-work-active");
+    expect(clip).not.toHaveAttribute("data-work-active");
     expect(group).not.toHaveAttribute("data-work-dim");
     expect(first).not.toHaveAttribute("data-work-current");
   });
 
-  it("hides the cursor and dims the other rows only while a row is hovered", () => {
+  it("dims the other rows only while a row is hovered, cursor kept", () => {
     mockNarrowGeometry();
 
     const { container } = renderList();
@@ -380,7 +305,6 @@ describe("work list", () => {
     fireEvent.pointerMove(link, { clientX: 100, clientY: 100 });
 
     expect(first).toHaveAttribute("data-work-current");
-    expect(group).toHaveAttribute("data-work-pointer");
     expect(group).toHaveAttribute("data-work-dim");
     expect(
       document.body
@@ -391,7 +315,6 @@ describe("work list", () => {
     fireEvent.pointerLeave(list);
 
     expect(first).not.toHaveAttribute("data-work-current");
-    expect(group).not.toHaveAttribute("data-work-pointer");
     expect(group).not.toHaveAttribute("data-work-dim");
     expect(
       document.body
