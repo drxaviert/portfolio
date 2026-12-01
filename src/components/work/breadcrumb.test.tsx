@@ -214,11 +214,7 @@ describe("Breadcrumb", () => {
     const widths = { text: 100, clip: 224 };
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
       function (this: HTMLElement) {
-        return this.classList.contains("breadcrumb-text") ? widths.text : 0;
-      },
-    );
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
-      function (this: HTMLElement) {
+        if (this.classList.contains("breadcrumb-text")) return widths.text;
         return this.classList.contains("breadcrumb-clip") ? widths.clip : 0;
       },
     );
@@ -241,5 +237,53 @@ describe("Breadcrumb", () => {
     // The ticker's second copy is hidden from assistive tech: read once.
     expect(copies).toHaveLength(2);
     expect(copies[1]).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("loops by the fractional unscaled width and marks the title measured", () => {
+    // offsetWidth is rounded (and the drawer scales its parent); the computed
+    // width is the fractional layout width the loop must use.
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(344);
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (el: Element) =>
+        ({
+          width: el.classList.contains("breadcrumb-text") ? "343.6px" : "224px",
+        }) as CSSStyleDeclaration,
+    );
+    const animate = vi.fn(() => ({
+      play: vi.fn(),
+      pause: vi.fn(),
+      cancel: vi.fn(),
+    }));
+    Object.defineProperty(HTMLElement.prototype, "animate", {
+      value: animate,
+      configurable: true,
+    });
+
+    renderBreadcrumb("Tribeca Film Festival | December");
+    const title = screen
+      .getAllByText("Tribeca Film Festival | December", {
+        selector: ".breadcrumb-text",
+      })[0]
+      .closest(".breadcrumb-current") as HTMLElement;
+
+    expect(title).toHaveAttribute("data-measured", "true");
+    const calls = animate.mock.calls as unknown as [{ transform: string }[]][];
+    expect(calls[0][0][1].transform).toBe("translateX(-375.6px)");
+    Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  });
+
+  it("fades an overflowing title from first paint with CSS alone", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/work/breadcrumb.css"),
+      "utf8",
+    );
+    const block = css.slice(css.indexOf("@supports (animation-timeline"));
+
+    expect(block).toContain(
+      ".breadcrumb-current:not([data-measured]) .breadcrumb-clip",
+    );
+    expect(block).toContain("mask-image: linear-gradient(");
+    expect(block).toContain("animation-timeline: scroll(self inline);");
+    expect(css).toContain("@keyframes breadcrumb-overflow-fade");
   });
 });
