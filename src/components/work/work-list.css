@@ -1,6 +1,6 @@
 /*
  * The /work list: one row per study with a hairline divider and one shared
- * 320x240 hover thumbnail.
+ * 960x720 (design px, capped at 66vw) hover thumbnail.
  *
  * The row keeps the shipped list's voice: an 80px year, a 20px/500 title, a
  * 14px summary, a 200px right-aligned role, a 16px gap, 18x16 padding, a 12px
@@ -156,16 +156,27 @@
 /* ---------- Hover trail ---------- */
 
 /*
- * Every row (/work and Play) fills with the phase accent itself (--primary:
- * Day blue, Dawn pink, Dusk amber, Night orange) when hovered, at once; leaving
- * fades the fill over 600ms, so a fast sweep down the list leaves a fading
- * streak. Over the fill the row's text turns near-black (--palette-neutral-700),
- * the only ink that clears 4.5:1 on all four accents (Day 5.1, Dawn 9.0,
- * Dusk 10.1, Night 6.6; white fails on three). The fill is the item's ::after,
- * under the row (isolation keeps the -1 inside the item).
+ * Every row (/work and Play) fills with a soft tint of the phase accent (Day
+ * blue, Dawn pink, Dusk amber, Night orange): --primary mixed into the page
+ * surface, the share tuned per phase so it still reads as that phase's colour.
+ * Hovering fills at once; leaving fades the fill over 600ms, so a fast sweep
+ * leaves a fading streak. The fill is the item's ::after, under the row
+ * (isolation keeps the -1 inside the item).
  */
 .wd-trail {
+  --trail-mix: 35%;
+  --trail-fill: color-mix(
+    in oklch,
+    var(--primary) var(--trail-mix),
+    var(--surface)
+  );
   isolation: isolate;
+}
+
+/* Day blue holds at 35%; the paler Dawn and Dusk accents and the dark Night
+   surface need a little more to read as their colour. Normal text stays >= 4.5:1. */
+:is([data-phase="dawn"], [data-phase="dusk"], [data-phase="night"]) .wd-trail {
+  --trail-mix: 40%;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -175,7 +186,7 @@
     inset: 0;
     z-index: -1;
     border-radius: 12px;
-    background: var(--primary);
+    background: var(--trail-fill);
     opacity: 0;
     transition: opacity 600ms var(--ease-decelerate);
     pointer-events: none;
@@ -190,11 +201,6 @@
   .wd-trail:hover::before,
   .wd-trail:hover + .wd-work-row-item::before {
     opacity: 0;
-  }
-
-  .wd-trail:hover
-    :is(.wd-work-row, .wd-work-year, .wd-work-summary, .wd-work-role) {
-    color: var(--palette-neutral-700);
   }
 }
 
@@ -309,7 +315,7 @@
 
 /*
  * The clip is portalled to <body>, outside the drawer's zoomed layer, so it
- * takes the same --fit zoom itself: the thumb's 320px width, radius and shadow
+ * takes the same --fit zoom itself: the thumb's 960px width, radius and shadow
  * scale with the list they sit beside. placeThumb/placePanel measure in screen
  * px and divide by this zoom on write. A fixed inset:0 box still fills the
  * viewport under zoom.
@@ -324,9 +330,10 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 320px;
-  /* 4:3 until placeThumb writes the study's own ratio. */
-  height: 240px;
+  /* 960x720 design px (4:3) until placeThumb writes the live size and the
+     study's own ratio. */
+  width: 960px;
+  height: 720px;
   pointer-events: none;
   /* The rAF writes translate3d; no CSS transform transition may fight it. */
   transition: none;

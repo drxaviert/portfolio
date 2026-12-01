@@ -28,8 +28,10 @@ import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 import "./entrance.css";
 import "./work-list.css";
 
-const THUMB_WIDTH = 320;
-const THUMB_HEIGHT = 240;
+const THUMB_WIDTH = 960;
+const THUMB_HEIGHT = 720;
+/** The follow thumb never takes more than this share of the viewport width. */
+const THUMB_MAX_VW = 0.66;
 /** The follow thumb's top-left corner sits this far below-right of the cursor. */
 const FOLLOW_OFFSET = 20;
 /** Closest the follow thumb comes to the viewport edge before it flips. */
@@ -138,7 +140,7 @@ const getServerSnapshot = () => false;
  * surface-container hover fill, with a hairline --outline-variant divider
  * between rows. While a row is current the others drop to 40%.
  *
- * The 320x240 thumbnail sits below-right of the cursor (flipping left or up at
+ * The 960x720 thumbnail (capped at 66vw and the viewport height) sits below-right of the cursor (flipping left or up at
  * the viewport edge) and eases after it, one translate3d per frame, so it
  * never covers the cursor or the row's hover trail. It is the one preview at
  * every width. It lives in a fixed layer portalled to the body, above the nav,
@@ -239,13 +241,20 @@ export function WorkList({
     if (!thumb) return false;
 
     const clipRect = clip.getBoundingClientRect();
-    // The cursor thumbnail keeps its 320px design width (scaled with the
-    // clip's --fit zoom) and takes the study's ratio. Positions are screen px
-    // until the write.
+    // The cursor thumbnail is 960 design px wide (scaled with the clip's --fit
+    // zoom), capped at 66vw and at the viewport height less the edges, so it
+    // follows a live resize and always fits on screen; it takes the study's
+    // ratio. Positions are screen px until the write.
     const clipZoom = rectZoom(clip, clipRect);
-    const thumbWidth = THUMB_WIDTH * clipZoom;
-    const thumbHeight = thumbWidth * aspectRef.current;
-    thumb.style.height = `${THUMB_WIDTH * aspectRef.current}px`;
+    const aspect = aspectRef.current;
+    const thumbWidth = Math.min(
+      THUMB_WIDTH * clipZoom,
+      window.innerWidth * THUMB_MAX_VW,
+      (window.innerHeight - 2 * FOLLOW_EDGE * clipZoom) / aspect,
+    );
+    const thumbHeight = thumbWidth * aspect;
+    thumb.style.width = `${thumbWidth / clipZoom}px`;
+    thumb.style.height = `${thumbHeight / clipZoom}px`;
     let x: number;
     let y: number;
     let moving = false;
@@ -255,10 +264,21 @@ export function WorkList({
       const edge = FOLLOW_EDGE * clipZoom;
       const flipX = point.x + gap + thumbWidth > window.innerWidth - edge;
       const flipY = point.y + gap + thumbHeight > window.innerHeight - edge;
+      // Flipped or not, the box is clamped inside the viewport edges.
+      const clampTo = (v: number, size: number, max: number) =>
+        Math.min(Math.max(v, edge), max - edge - size);
       const targetX =
-        (flipX ? point.x - gap - thumbWidth : point.x + gap) - clipRect.left;
+        clampTo(
+          flipX ? point.x - gap - thumbWidth : point.x + gap,
+          thumbWidth,
+          window.innerWidth,
+        ) - clipRect.left;
       const targetY =
-        (flipY ? point.y - gap - thumbHeight : point.y + gap) - clipRect.top;
+        clampTo(
+          flipY ? point.y - gap - thumbHeight : point.y + gap,
+          thumbHeight,
+          window.innerHeight,
+        ) - clipRect.top;
       const now = performance.now();
       const prev = followRef.current;
 
