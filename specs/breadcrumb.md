@@ -16,6 +16,8 @@ the section panels and the play reader.
 - An overflowing title becomes a seamless ticker: two copies 32px apart slide left by one copy
   plus the gap at 30px/s after a 1.5s hold, both edges fading 24px. Motion values: `motion.md`.
 - It rebuilds when the text width changes on resize and pauses while the tab is hidden.
+- First paint: before JS measures, CSS alone fades the right edge of an overflowing title (scroll
+  timeline on the clip); a fitting title is untouched. Loop width is the fractional layout width.
 - Reduced motion: one text, right fade only, no motion.
 
 ## States

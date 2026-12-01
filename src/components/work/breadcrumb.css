@@ -139,3 +139,34 @@
     transparent
   );
 }
+
+/*
+ * First paint, before breadcrumb.tsx has measured: the server cannot know
+ * whether the title overflows, so the right fade must come from CSS alone. The
+ * clip is a scroll container, and a scroll timeline on it is only active when
+ * it has something to scroll. A fitting title has none, so the animation does
+ * not run and --fade-end stays 0 (an invisible mask); an overflowing one runs
+ * it, holding --fade-end at 24px. Once measured, data-overflow is the single
+ * source and this steps aside, so there is no flash on takeover. Browsers
+ * without scroll-driven animations keep a hard clip until measured.
+ */
+@keyframes breadcrumb-overflow-fade {
+  from,
+  to {
+    --fade-end: 24px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .breadcrumb-current:not([data-measured]) .breadcrumb-clip {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent
+    );
+    animation: breadcrumb-overflow-fade 1ms linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
