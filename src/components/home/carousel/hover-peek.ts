@@ -46,6 +46,12 @@ export const PEEK_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 /** A reveal and a retract that interrupt each other turn round on this. */
 export const TURN_EASING = "cubic-bezier(0.4, 0, 0.2, 1)";
 export const PEEK_FADE_MS = 120;
+/**
+ * Hover intent: how long a fine pointer must rest in the zone before the peek
+ * opens, so a pass-through never triggers it. Leaving cancels it; the retract
+ * is unchanged (leaveMs).
+ */
+export const HOVER_INTENT_MS = 300;
 
 /** The item that peeks in on the left: order[(first - 1 + n) % n]. */
 export function peekItem(n: number, offset: number): number {

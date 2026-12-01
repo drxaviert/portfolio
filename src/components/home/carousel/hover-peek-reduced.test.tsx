@@ -1,5 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HOVER_INTENT_MS } from "./hover-peek";
 import { HomeCarousel } from "./home-carousel";
 import type { CarouselItem } from "./home-carousel";
 
@@ -103,6 +104,7 @@ describe("hover peek under reduced motion", () => {
         new MouseEvent("pointermove", { clientX: 110, clientY: 200 }),
       );
     });
+    act(() => vi.advanceTimersByTime(HOVER_INTENT_MS));
 
     [96, 861, 1053, 1148].forEach((x, slot) => {
       const el = container.querySelector<HTMLElement>(
