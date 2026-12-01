@@ -66,12 +66,6 @@ export type WorkMeta = {
    * in `WORK_BODIES`, but every listing filters it out and its routes 404.
    */
   hidden: boolean;
-  /**
-   * OKLCH hue (0-360) of the row's hover trail on /work. `hue: <deg>` in
-   * frontmatter sets it; otherwise it steps by the golden angle down
-   * `WORK_ORDER`, so neighbouring rows never share a colour.
-   */
-  hue: number;
 };
 
 const WORK_SLUGS: readonly string[] = WORK_ORDER;
@@ -122,26 +116,11 @@ export function parseFrontmatter(source: string): Record<string, string> {
   return fields;
 }
 
-/** Golden-angle hue for the i-th row: adjacent rows land far apart. */
-export function trailHue(index: number): number {
-  return (index * 137.5 + 25) % 360;
-}
-
 function readWork(slug: WorkSlug): WorkMeta {
   const file = path.join(CONTENT_DIR, `${slug}.mdx`);
   const fields = parseFrontmatter(fs.readFileSync(file, "utf8"));
-  const {
-    title,
-    subtitle,
-    year,
-    role,
-    summary,
-    cover,
-    thumb,
-    layout,
-    hidden,
-    hue,
-  } = fields;
+  const { title, subtitle, year, role, summary, cover, thumb, layout, hidden } =
+    fields;
   const missing = [
     ["title", title],
     ["subtitle", subtitle],
@@ -171,19 +150,10 @@ function readWork(slug: WorkSlug): WorkMeta {
     );
   }
 
-  const hueDeg = hue ? Number(hue) : trailHue(WORK_ORDER.indexOf(slug));
-
-  if (!Number.isFinite(hueDeg)) {
-    throw new Error(
-      `content/work/${slug}.mdx has hue "${hue}"; expected a number of degrees`,
-    );
-  }
-
   return {
     slug,
     title,
     subtitle,
-    hue: ((hueDeg % 360) + 360) % 360,
     ...(year ? { year } : {}),
     role,
     summary,

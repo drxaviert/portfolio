@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SectionPanel } from "@/components/work/section-panel";
@@ -15,11 +14,7 @@ export default function PlayPage() {
     <SectionPanel section="Play" title="Interactive art and small toys." wide>
       <ul className="wd-work-list" aria-label="Play studies">
         {listPlay().map((entry) => (
-          <li
-            key={entry.slug}
-            className="wd-work-row-item wd-trail"
-            style={{ "--trail-h": entry.hue } as CSSProperties}
-          >
+          <li key={entry.slug} className="wd-work-row-item wd-trail">
             <Link
               href={`/play/${entry.slug}`}
               className="wd-work-row"

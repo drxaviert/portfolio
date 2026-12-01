@@ -12,9 +12,6 @@
  * at z-index 70, above the nav, clipped only by the viewport. The inner layer
  * owns the radius, shadow, fade and scale; the crossfade between rows is two
  * stacked images. Touch has no thumbnail.
- *
- * When the empty left margin can hold it, the same media is a 4:3 panel beside
- * the list instead (see "Margin panel" below); the list never moves either way.
  */
 
 .wd-work-sr-only {
@@ -159,24 +156,16 @@
 /* ---------- Hover trail ---------- */
 
 /*
- * Each row (/work and Play) carries its own hue in --trail-h. Hovering fills
- * it at once; leaving fades the fill over 600ms, so a fast sweep down the
- * list leaves a fading streak of colour. The fill takes its lightness and
- * chroma from the phase accent (--primary), so a phase switch shifts every
- * row's colour while each keeps its hue. Light phases sit at L .80-.86 under
- * the dark text; Night inverts to a dark fill (L .34-.42) under its light
- * text. The fill is the item's ::after, under the row (isolation keeps the
- * -1 inside the item), and above nothing it could hide.
+ * Every row (/work and Play) fills with the phase accent itself (--primary:
+ * Day blue, Dawn pink, Dusk amber, Night orange) when hovered, at once; leaving
+ * fades the fill over 600ms, so a fast sweep down the list leaves a fading
+ * streak. Over the fill the row's text turns near-black (--palette-neutral-700),
+ * the only ink that clears 4.5:1 on all four accents (Day 5.1, Dawn 9.0,
+ * Dusk 10.1, Night 6.6; white fails on three). The fill is the item's ::after,
+ * under the row (isolation keeps the -1 inside the item).
  */
 .wd-trail {
-  --trail-l: clamp(0.8, l, 0.86);
-  --trail-c: min(c, 0.14);
   isolation: isolate;
-}
-
-[data-phase="night"] .wd-trail {
-  --trail-l: clamp(0.34, calc(1.07 - l), 0.42);
-  --trail-c: min(c, 0.12);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -186,10 +175,7 @@
     inset: 0;
     z-index: -1;
     border-radius: 12px;
-    background: var(--surface-container);
-    background: oklch(
-      from var(--primary) var(--trail-l) var(--trail-c) var(--trail-h, 250)
-    );
+    background: var(--primary);
     opacity: 0;
     transition: opacity 600ms var(--ease-decelerate);
     pointer-events: none;
@@ -206,80 +192,15 @@
     opacity: 0;
   }
 
-  /* Meta text lifts toward on-surface over the fill (>= 4.5:1). */
   .wd-trail:hover
-    :is(.wd-work-year, .wd-work-summary, .wd-work-role) {
-    color: color-mix(in oklab, var(--on-surface-variant), var(--on-surface) 60%);
+    :is(.wd-work-row, .wd-work-year, .wd-work-summary, .wd-work-role) {
+    color: var(--palette-neutral-700);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wd-trail::after {
     transition: none;
-  }
-}
-
-/* ---------- Margin panel ---------- */
-
-/*
- * The panel lives in the empty left margin of the centred list, beside it. The
- * list's own layout is untouched: the panel is a fixed box in the thumb's
- * viewport clip, and `placePanel` measures the margin (surface edge + 16px to
- * list edge - 32px, capped at 600px and right-aligned when capped) and its
- * sticky Y. It is anchored at its top-right corner; height follows the
- * current study's own ratio, and it takes the thumb's radius and shadow.
- */
-.wd-work-panel {
-  position: absolute;
-  top: 0;
-  left: 0;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-  box-shadow: var(--shadow-card);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--duration-short-3) var(--ease-decelerate);
-}
-
-.wd-work-panel[data-work-active] {
-  opacity: 1;
-  transition: opacity var(--duration-short-9) var(--ease-emphasized-decelerate);
-}
-
-/* A row-to-row ratio change: the box reshapes from its top-right corner on the
-   swap's 1s expo-out, so it lands with the crossfade. placePanel moves the left
-   edge (translate) with the width, so both ride the same curve. */
-.wd-work-panel[data-work-active][data-work-reshape] {
-  transition:
-    opacity var(--duration-short-9) var(--ease-emphasized-decelerate),
-    width var(--duration-long-4) var(--ease-expo-out),
-    height var(--duration-long-4) var(--ease-expo-out),
-    transform var(--duration-long-4) var(--ease-expo-out);
-}
-
-/* The panel's swap: 1s on an expo-out fade, both layers together, so the two
-   images are always blended rather than stepping. Opacity retargets, so a fast
-   sweep across rows interrupts the fade in place. */
-.wd-work-panel .wd-work-thumb-img {
-  transition-duration: var(--duration-long-4);
-  transition-timing-function: var(--ease-expo-out);
-}
-
-/* Reduced motion: instant swap. The panel's own enter/exit keeps the shipped
-   thumb's reduced 120ms opacity. */
-@media (prefers-reduced-motion: reduce) {
-  .wd-work-panel,
-  .wd-work-panel[data-work-active] {
-    transition-duration: var(--duration-short-2);
-  }
-
-  .wd-work-panel .wd-work-thumb-img {
-    transition: none;
-  }
-
-  .wd-work-panel[data-work-active][data-work-reshape] {
-    transition: opacity var(--duration-short-2);
   }
 }
 

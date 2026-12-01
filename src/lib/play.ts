@@ -13,8 +13,6 @@ export type PlayMeta = {
   year: string;
   role: string;
   summary: string;
-  /** OKLCH hue (0-360) of the row's hover trail on /play. */
-  hue: number;
 };
 
 export const PLAY: readonly PlayMeta[] = [
@@ -27,7 +25,6 @@ export const PLAY: readonly PlayMeta[] = [
     role: "Interactive",
     summary:
       "The card on the home page: today's painting from the Art Institute of Chicago, a frame that changes with the time of day, and a shredder.",
-    hue: 85,
   },
 ];
 
