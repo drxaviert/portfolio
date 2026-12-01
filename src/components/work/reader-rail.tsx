@@ -1,8 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useRef, useSyncExternalStore, type RefObject } from "react";
 import { READER_SCROLL_ID, READER_TITLE_ID } from "./parts";
 import { useShowTop } from "./use-show-top";
+import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 
 /**
  * The reader's reach-to-top controls. The way back to the index is the shared
@@ -30,11 +31,11 @@ function ArrowIcon() {
   );
 }
 
-/** The reader's scroll container, which exists by the time the browser runs. */
-function useScrollEl(): HTMLElement | null {
+/** The panel's scroll container, which exists by the time the browser runs. */
+function useScrollEl(scrollId: string): HTMLElement | null {
   return useSyncExternalStore(
     subscribeToMount,
-    () => document.getElementById(READER_SCROLL_ID),
+    () => document.getElementById(scrollId),
     () => null,
   );
 }
@@ -51,22 +52,24 @@ function subscribeToMount(onStoreChange: () => void) {
   return () => {};
 }
 
-/** Back to the top of the study, then focus back on the title. */
-function scrollToTop(scrollEl: HTMLElement | null) {
+/** Back to the top of the panel, then focus back on its title. */
+function scrollToTop(scrollEl: HTMLElement | null, titleId: string) {
   if (!scrollEl) return;
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   scrollEl.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-  document.getElementById(READER_TITLE_ID)?.focus({ preventScroll: true });
+  document.getElementById(titleId)?.focus({ preventScroll: true });
 }
 
 function TopButton({
+  buttonRef,
   className,
   visible,
   onClick,
   text = false,
 }: {
+  buttonRef: RefObject<HTMLButtonElement | null>;
   className: string;
   visible: boolean;
   onClick: () => void;
@@ -75,6 +78,7 @@ function TopButton({
 }) {
   return (
     <button
+      ref={buttonRef}
       type="button"
       aria-label="Back to top"
       className={className}
@@ -88,32 +92,65 @@ function TopButton({
   );
 }
 
-/** The desktop rail's "↑ Top", sticky near the foot of the panel. */
-export function ReaderRail() {
-  const scrollEl = useScrollEl();
-  const visible = useShowTop(scrollEl);
+/**
+ * The desktop rail's "↑ Top", sticky near the foot of the panel. The reader's
+ * ids are the default; the index-style panels pass their own.
+ */
+export function ReaderRail({
+  scrollId = READER_SCROLL_ID,
+  titleId = READER_TITLE_ID,
+  screens = 1,
+}: {
+  scrollId?: string;
+  titleId?: string;
+  /** How far down, in panel heights, before it shows (useShowTop). */
+  screens?: number;
+}) {
+  const scrollEl = useScrollEl(scrollId);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const visible = useShowTop(scrollEl, screens, buttonRef);
 
   return (
     <TopButton
+      buttonRef={buttonRef}
       className="wd-rail-top"
       visible={visible}
-      onClick={() => scrollToTop(scrollEl)}
+      onClick={() => scrollToTop(scrollEl, titleId)}
       text
     />
   );
 }
 
+/**
+ * The same "↑ Top" for the index-style panels (/work, About, Play, Design
+ * system), in the right margin of their column. It appears only once the panel
+ * has scrolled half a screen, so a short section never shows it.
+ */
+export function IndexRail() {
+  return (
+    <div className="wd-rail wd-index-rail">
+      <ReaderRail
+        scrollId={INDEX_SCROLL_ID}
+        titleId={INDEX_TITLE_ID}
+        screens={0.5}
+      />
+    </div>
+  );
+}
+
 /** Below 1024px: the 44px "↑ Top" target in the panel's bottom-right corner. */
 export function ReaderMobileActions() {
-  const scrollEl = useScrollEl();
-  const visible = useShowTop(scrollEl);
+  const scrollEl = useScrollEl(READER_SCROLL_ID);
+  const buttonRef = useRef<HTMLButtonElement | null>(null);
+  const visible = useShowTop(scrollEl, 1, buttonRef);
 
   return (
     <div className="wd-reader-actions">
       <TopButton
+        buttonRef={buttonRef}
         className="wd-reader-action"
         visible={visible}
-        onClick={() => scrollToTop(scrollEl)}
+        onClick={() => scrollToTop(scrollEl, READER_TITLE_ID)}
       />
     </div>
   );

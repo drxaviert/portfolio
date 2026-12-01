@@ -200,29 +200,25 @@
 }
 
 /*
- * The 150ms fade the design system uses for pointer chrome: the entrance curve
- * on the way in, ease-in on the way out. `visibility` steps at the end of the
- * fade out and immediately on the way in, so the hidden item leaves the tab
- * order and the accessibility tree with it.
+ * Scroll-linked, not timed: opacity is `--top-fade`, which use-show-top.ts
+ * writes from the scroll position (0 -> 1 over the second half of the
+ * threshold), so "↑ Top" fades in as the reader scrolls down and out as they
+ * scroll back up, at the reader's own pace. No transition: the value already
+ * moves with the scroll, and easing on top of it would lag the finger. At 0 the
+ * item is `visibility: hidden`, so it leaves the tab order and the
+ * accessibility tree with it.
  */
 .wd-rail-top,
 .wd-reader-action {
-  opacity: 1;
+  opacity: var(--top-fade, 0);
   visibility: visible;
-  transition:
-    opacity var(--duration-short-3) var(--ease-emphasized-decelerate),
-    visibility 0s linear 0s;
 }
 
 .wd-rail-top[data-visible="false"],
 .wd-reader-action[data-visible="false"] {
-  opacity: 0;
   visibility: hidden;
   /* An invisible control is not a control: no click target either. */
   pointer-events: none;
-  transition:
-    opacity var(--duration-short-3) var(--ease-accelerate),
-    visibility 0s linear 150ms;
 }
 
 /* The narrow-screen thumb targets are not part of the xl design: they are
@@ -349,23 +345,9 @@
   pointer-events: none;
 }
 
-/* Reduced motion keeps the fade and drops it to the 120ms the design system
-   uses for state changes. */
+/* Reduced motion keeps the scroll-linked fade as is: it is opacity only and
+   moves with the reader's own scroll, never on its own. */
 @media (prefers-reduced-motion: reduce) {
-  .wd-rail-top,
-  .wd-reader-action {
-    transition:
-      opacity var(--duration-short-2) var(--ease-decelerate),
-      visibility 0s linear 0s;
-  }
-
-  .wd-rail-top[data-visible="false"],
-  .wd-reader-action[data-visible="false"] {
-    transition:
-      opacity var(--duration-short-2) var(--ease-decelerate),
-      visibility 0s linear 120ms;
-  }
-
   /*
    * The thumb pair restates the whole transition, not just its duration: the
    * base close keeps `ease-in` for normal motion, and a duration-only override

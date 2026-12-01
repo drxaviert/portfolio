@@ -26,7 +26,10 @@ import type { RowMotion } from "./work-filter";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
 import { useDrawerEntrance } from "./use-drawer-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+import { IndexRail } from "./reader-rail";
 import "./entrance.css";
+import "./reader.css";
+import "./work-index.css";
 import "./work-list.css";
 
 const THUMB_WIDTH = 480;
@@ -797,6 +800,8 @@ export function WorkList({
           </h1>
 
           {topControl}
+
+          <IndexRail />
 
           <div
             className="wd-work-group"
