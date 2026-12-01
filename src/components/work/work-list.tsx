@@ -140,13 +140,14 @@ const getServerSnapshot = () => false;
  * surface-container hover fill, with a hairline --outline-variant divider
  * between rows. While a row is current the others drop to 40%.
  *
- * The 480x360 thumbnail (capped at 66vw and half the viewport height) sits below-right of the cursor (flipping left or up at
- * the viewport edge) and eases after it, one translate3d per frame, so it
- * never covers the cursor or the row's hover trail. It is the one preview at
- * every width. It lives in a fixed layer portalled to the body, above the nav,
- * clipped only by the viewport. With no pointer (a keyboard focus) it parks at
- * the focused row's right end. Touch has no thumbnail. Scroll tracking finds
- * the row under the stationary pointer. The media crossfades between rows.
+ * The 480x360 thumbnail (capped at 66vw and half the viewport height) sits
+ * below-right of the cursor, flipping left or up at the viewport edge and
+ * easing after it, one translate3d per frame, so it never covers the cursor.
+ * It is the one preview at every width. It lives in a fixed layer portalled to
+ * the body, above the nav, clipped only by the viewport. With no pointer (a
+ * keyboard focus) it parks at the focused row's right end. Touch has no
+ * thumbnail. Scroll tracking finds the row under the stationary pointer. The
+ * media crossfades between rows.
  */
 /** Tags every row, in index order, for the entrance stagger; returns how many. */
 function markEntranceRows(rows: readonly (HTMLElement | null)[]): number {

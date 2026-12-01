@@ -32,9 +32,9 @@ function CachedList({ visible }: { visible: boolean }) {
 }
 
 /**
- * jsdom has no layout, so the placement code's rects are stubbed. This is the
- * narrow case: the list leaves 16px of margin once the panel's gutters are
- * taken, so the cursor thumbnail is the treatment.
+ * jsdom has no layout, so the placement code's rects are stubbed. The clip
+ * spans 1440x900 while the window is 1024x768, so a row hover near the right
+ * and bottom edges exercises the flip.
  */
 function mockNarrowGeometry() {
   const rect = (left: number, top: number, width: number, height: number) =>
@@ -76,9 +76,9 @@ function mockNarrowGeometry() {
 }
 
 /**
- * The wide case: surface at 16, list at 744, so the margin is 680px after the
- * 16px gutter and 32px gap. The panel caps at 600 and right-aligns to the
- * list. The first row's top is 221 and the nav's visible top is 120.
+ * The wide case: surface at 16, list at 744. The follow preview is the one
+ * treatment at every width. The first row's top is 221 and the nav's visible
+ * top is 120.
  */
 function mockWideGeometry() {
   const rect = (left: number, top: number, width: number, height: number) =>
@@ -222,9 +222,6 @@ describe("work list", () => {
     expect(clip?.parentElement).toBe(document.body);
     expect(container.querySelector(".wd-work-thumb-clip")).toBeNull();
     expect(clip).not.toHaveAttribute("data-work-active");
-    expect(container.querySelector(".wd-work-group")).not.toHaveAttribute(
-      "data-work-pointer",
-    );
   });
 
   it("uses the cursor-follow thumbnail at wide widths too, with no margin panel", async () => {

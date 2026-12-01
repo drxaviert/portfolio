@@ -9,8 +9,9 @@
  * others drop to 40%, and the dividers around it fade out over the same 200ms.
  *
  * The thumbnail sits below-right of the cursor (flipping at the viewport edge)
- * and eases after it (one rAF write of translate3d per frame). Its fixed layer is portalled to the body
- * at z-index 70, above the nav, clipped only by the viewport. The inner layer
+ * and eases after it (one rAF write of translate3d per frame). Its fixed layer
+ * is portalled to the body at z-index 70, above the nav, clipped only by the
+ * viewport. The inner layer
  * owns the radius, shadow, fade and scale; the crossfade between rows is two
  * stacked images. Touch has no thumbnail.
  */
@@ -270,9 +271,9 @@
 /*
  * The clip is portalled to <body>, outside the drawer's zoomed layer, so it
  * takes the same --fit zoom itself: the thumb's 480px width, radius and shadow
- * scale with the list they sit beside. placeThumb/placePanel measure in screen
- * px and divide by this zoom on write. A fixed inset:0 box still fills the
- * viewport under zoom.
+ * scale with the list they sit beside. placeThumb measures in screen px and
+ * divides by this zoom on write. A fixed inset:0 box still fills the viewport
+ * under zoom.
  */
 @media (min-width: 768px) {
   .wd-work-thumb-clip {
@@ -308,9 +309,9 @@
 }
 
 /*
- * The entry starts at 0.6, not 0: the same frame hides the cursor over the
- * row, so there is never a hidden cursor over an empty frame. The scale stays
- * a transition so reduced motion can drop it.
+ * The entry starts at 0.6, not 0: the first painted frame already carries an
+ * image, so a fast hover never shows an empty frame. The scale stays a
+ * transition so reduced motion can drop it.
  */
 @keyframes wd-work-thumb-enter {
   from {
@@ -374,7 +375,7 @@
     transition: opacity var(--duration-short-2) var(--ease-decelerate);
   }
 
-  /* The 0.6 start is kept: the hidden cursor still lands on a visible image. */
+  /* The 0.6 start is kept: the first frame already lands on a visible image. */
   .wd-work-thumb-clip[data-work-active] .wd-work-thumb-in {
     animation-duration: var(--duration-short-2);
     animation-timing-function: var(--ease-decelerate);

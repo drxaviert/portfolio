@@ -2,7 +2,7 @@
 
 > **Record of shipped motion.** Per-component choreography. The jobs, the curve and duration registry and the review rules live in [motion-tokens.md](./motion-tokens.md). Add an approved animation here, and only here; do not log motion to Figma. Foundation order and rules: [README](./README.md).
 
-The shipped motion of the theme toggle, the Day phase row, the home nav's Glide capsule and the Work drawer, recorded from the code (toggle and nav from PR #12, `5bbfba9` / `d574d89`; drawer at `98b6429`; the shipped drawer, its close rules and the index layout switch approved at `cb6785a`, 2026-11-19; the /work hover-thumbnail list approved 2026-11-22; the canvas open/close approved 2026-11-25 in PR #121 (`f0bc21a`) and the Human Contact embed <-> live route on the same motion in PR #119 (`1faa998`), both in the last two sections; the work reader's Lenis smooth scroll approved 2026-11-27 in PR #133; the drawer close was later retuned to 300ms on `ease` in PR #80, and the nav motion blur added in PR #68). Values here are the ones the app actually runs, so new components reuse them instead of re-inventing a curve or a stagger.
+The shipped motion of the theme toggle, the Day phase row, the home nav's Glide capsule and the Work drawer, recorded from the code (toggle and nav from PR #12, `5bbfba9` / `d574d89`; drawer at `98b6429`; the shipped drawer, its close rules and the index layout switch approved at `cb6785a`, 2026-11-19; the /work hover-thumbnail list approved 2026-11-22 (its cursor-follow preview retuned 2026-11-30, pf-3x9.23); the canvas open/close approved 2026-11-25 in PR #121 (`f0bc21a`) and the Human Contact embed <-> live route on the same motion in PR #119 (`1faa998`), both in the last two sections; the work reader's Lenis smooth scroll approved 2026-11-27 in PR #133; the drawer close was later retuned to 300ms on `ease` in PR #80, and the nav motion blur added in PR #68). Values here are the ones the app actually runs, so new components reuse them instead of re-inventing a curve or a stagger.
 
 ## Principles
 
@@ -807,9 +807,9 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 - `src/components/work/use-morph.ts:531` — re-entry, the only way back open
 - `src/components/work/use-morph.ts:862` — a click re-enters a closed-but-on-screen shell
 
-## Work index — hover thumbnail list (2026-11-22)
+## Work index — hover thumbnail list (2026-11-22, follow preview 2026-11-30)
 
-The /work index is one list of case studies inside the drawer panel, under the nav. While a row is current — a pointer hover, or keyboard focus with no pointer — one 480x360 thumbnail follows or parks, the other rows drop to 40%, and the fresh divider next to the current row fades away. There is no grid, no layout switch and no per-row preview. When the left margin can hold the margin panel (next section), the same media is shown there instead.
+The /work index is one list of case studies inside the drawer panel, under the nav. While a row is current — a pointer hover, or keyboard focus with no pointer — one 480x360 thumbnail sits below-right of the cursor (or parks at the focused row's right end), the other rows drop to 40%, and the fresh divider next to the current row fades away. There is no grid, no layout switch and no per-row preview. The follow preview is the one treatment at every width; the old wide margin panel is gone (pf-3x9.23).
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -820,47 +820,38 @@ The /work index is one list of case studies inside the drawer panel, under the n
 | Image crossfade during a fling | back image `opacity` | 120ms | 0 | same | same |
 | Non-current rows dim | `.wd-work-row` `opacity` | 200ms | 80ms grace after leaving a row | `--ease-emphasized-decelerate` | 1 → 0.4 |
 | Dividers next to the current row | item `::before` `opacity` | 200ms | 0 | same | 1 → 0 |
+| Follow eases after the cursor | outer `transform` | frame loop, `FOLLOW_EASE = 0.2` per 60Hz frame | 0 | frame-rate independent lerp, `dt` capped at 50ms | current → cursor + 20px |
+| First show, side flip or reduced motion | outer `transform` | 0 | 0 | none (snap) | placed exactly on the new side |
 | Visible rows, Breadcrumb and pill enter with the drawer | see "Work index — entrance" below | | | | |
 
-- **1:1 tracking, no smoothing.** Each pointer move schedules one `requestAnimationFrame` write of `translate3d(cursor − layer origin − half the box, 0)` from the latest `clientX`/`clientY`. There is no lerp, spring or `dt`. The outer box only ever transforms; the inner layer owns opacity and scale, so the entrance cannot fight the tracking.
-- **Cursor none.** The OS cursor paints above the DOM, so the list sets `cursor: none` on the rows while a pointer owns the thumbnail. It is keyed to the pointer (not to keyboard focus) and is removed on leaving the rows or the list, and over the nav or the dev-only surfaces; keyboard focus parks the thumbnail with the normal cursor, and touch never hides it.
-- **The 0.6 start.** The thumbnail's first painted frame is already 60% opaque, so the frame that hides the cursor always has an image under it. The scale still starts at 0.96 and both run on the same 200ms curve. The exit keeps its 150ms fade.
+- **Follow, not 1:1.** Each pointer move schedules one `requestAnimationFrame` write of `translate3d`; the loop keeps running while the eased box still has more than 0.5px to cover. Each frame closes `1 − 0.8^frames` of the remaining distance (`FOLLOW_EASE = 0.2` at 60Hz), with the frame gap capped at 50ms so a resumed move never jumps. A first show, a side flip and reduced motion place the box exactly, with no slide.
+- **Cursor kept.** The preview no longer hides the cursor: it sits clear of the pointer instead. The old `data-work-pointer` / `cursor: none` rules and the colour trail were dropped (the trail flickered in Chromium Night; see pf-3x9.23).
+- **The 0.6 start.** The thumbnail's first painted frame is already 60% opaque, so a fast hover never shows an empty frame. The scale still starts at 0.96 and both run on the same 200ms curve. The exit keeps its 150ms fade.
 - **Dim and dividers.** The 40% dim sits on the row child, not the list item, so the item's `--outline-variant` hairline stays at full opacity. A list-level dim state with an 80ms grace keeps it from flashing between rows, including while a stationary pointer is tracked through a scroll. The current row and the row after it drop their lines so the rounded hover fill never sits on one.
 - **Entrance.** Every row staggers in index order, 80ms apart, on screen or not (pf-h2p.15), so with 18 rows the last starts at 1440ms and a quick scroll shows later rows still waiting: that is the cascade. Nothing is held or observed; the server-render hold (`data-work-pending`) is the only gate. The animation uses `fill-mode: backwards`: the from-state holds through the stagger delay and the final state returns to the cascade, so the 40% dim still applies after the animation. (`both` held `opacity: 1` over the dim rule — the dim bug this replaced.)
 - **Ways home.** The shared Breadcrumb and the Motion/3D pill are the list's first entrance beat; the rows follow 80ms apart. In the reader the same component sits above the article and has no entrance of its own: it rides the scroll column's reveal. Neither animates on scroll.
-- **Reduced motion.** The thumbnail is opacity-only over 120ms (no scale), the row dim and divider fades are 120ms, and the entrance does not run. The 1:1 cursor tracking stays: it is direct manipulation, not an animation.
-- **Touch.** No thumbnail at all; the list is the plain links, with the normal cursor.
+- **Reduced motion.** The follow snaps to the target instead of easing; the thumbnail is opacity-only over 120ms (no scale), the row dim and divider fades are 120ms, and the entrance does not run.
+- **Touch.** No thumbnail at all: `show` is gated on `(hover: hover) and (pointer: fine)`, and the clip is `display: none` under `hover: none`. The list is the plain links, with the normal cursor.
 
-- `src/components/work/work-list.tsx` — placement and the 1:1 rAF write; focus parking; the 80ms dim grace; the 12-row entrance cap; the portal layer
+- `src/components/work/work-list.tsx` — `placeThumb` (follow, flip, clamp), the rAF loop, focus parking; the 80ms dim grace; the entrance cap; the portal layer
 - `src/components/work/work-list.css` — the 0.6 entry, 150ms exit, crossfade, dim, divider fade, reduced motion; the Breadcrumb's Soft-focus beat
 - `src/components/work/work-index.css` — the column and the arrival fade
 - `src/components/work/breadcrumb.tsx` / `breadcrumb.css` — the shared way back, its nav-item hover/press/focus and the Glide capsule reuse
 - `src/components/work/reader.css` — the reader's back row and the reach-to-top rail
 
-## Work index — margin thumbnail (2026-11-22)
+## Work index — follow preview geometry (2026-11-30, pf-3x9.23)
 
-When the centred list leaves an empty left margin wide enough for it — a fine
-pointer and at least 320px between the reading surface's gutter and the list —
-the hover media is a 4:3 panel in that margin instead of the cursor-follow
-thumbnail. The list itself never moves: same 1120px column, same typography. The
-panel is sticky, shows nothing until a row is current, and the cursor stays
-visible. Below the gate the shipped cursor thumbnail is used unchanged.
+The cursor-follow preview replaced both the old cursor-centred thumbnail and the wide margin panel. Dat approved it on 2026-11-30. It is one fixed box in the clip layer at every width.
 
-| Trigger | Property | Duration | Delay | Easing | From → to |
-| --- | --- | --- | --- | --- | --- |
-| A row becomes current | panel `opacity` | 200ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 0 → 1 |
-| Pointer leaves the list | panel `opacity` | 150ms | 0 | `--ease-decelerate` | 1 → 0 |
-| Media swaps between rows | stacked layer `opacity` | 1000ms | 0 | `cubic-bezier(0.19, 1, 0.22, 1)` | 0 → 1 (the old front → 0) |
-| Reduced motion, media swap | — | 0 | 0 | — | instant |
-| Reduced motion, panel enter/exit | `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 → 1 / 1 → 0 |
+- **Size.** `480 x 360` design px (`THUMB_WIDTH` x `THUMB_HEIGHT`) at the study's own ratio, then `width = min(480 x --fit, 66vw, (innerHeight / 2 − 28 x --fit) / ratio)` and `height = width x ratio`. It is recomputed on every `resize` (and every frame while following), so a live window resize keeps the ratio and the box on screen.
+- **Offset.** The top-left sits `FOLLOW_OFFSET = 20` design px below-right of the cursor (`20 x --fit` screen px).
+- **Flip and clamp.** At `FOLLOW_EDGE = 8` design px from the right or bottom it flips left/up: `x = cursor.x − gap − width`, `y = cursor.y − gap − height`; either way the box is clamped to `[edge, viewport − edge − size]`. A flip snaps, so it never slides across the cursor and the rows. The height cap leaves one side always free, so the box never covers the cursor point.
+- **Resize.** `resize` re-runs `placeThumb`; the hover survives and the box eases to the new target (a crossed flip boundary snaps).
+- **Keyboard focus.** With no pointer the box parks at the focused row's right end, under the nav, clamped to the scroll area.
+- **Removed.** `PANEL_*`, `measurePanel`, `placePanel`, `reshape`, `.wd-work-panel` and the 1s panel crossfade are gone.
 
-- **Geometry.** The reading surface's left edge plus 16px starts the box; the list's left edge minus 32px ends it. Width is whatever is left, capped at 600px; when capped it right-aligns to the list so it keeps hugging it. Height is the cursor thumbnail's 4:3, the radius is `--radius-lg`, the shadow `--shadow-card`, the fill `--surface-container`, and there is no border. `placePanel` writes the box to the fixed clip layer; the list is not involved.
-- **Sticky.** The top is the first row's top; on scroll it pins at the nav's visible top (`nav bottom + 12px`) until the pointer leaves the list. Idle is empty: the panel is `opacity: 0` with no placeholder.
-- **Gate.** Measured, not a breakpoint: with the shipped 1120px column the margin first reaches 320px at 1839px (1838px → 319.5px, cursor fallback; 1839px → 320px, panel). The pointer must also be fine; on touch no thumbnail is shown.
-- **Interruption.** The crossfade is an opacity transition on two stacked images, so a row change mid-fade retargets from the current blend instead of restarting.
-
-- `src/components/work/work-list.tsx` — `PANEL_*`, `measurePanel`, `placePanel`, the fixed clip layer's panel
-- `src/components/work/work-list.css` — the panel box, enter/exit, 1s crossfade and reduced-motion branch
+- `src/components/work/work-list.tsx` — `THUMB_WIDTH`, `THUMB_MAX_VW`, `FOLLOW_OFFSET`, `FOLLOW_EDGE`, `FOLLOW_EASE`, `placeThumb`, `scheduleThumb`
+- `src/components/work/work-list.css` — `.wd-work-thumb`, `.wd-work-thumb-clip` (fixed z-70, `pointer-events: none`), reduced motion, touch
 
 ## Work index — entrance (2026-11-28, pf-3x9.12)
 
