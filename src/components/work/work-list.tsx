@@ -205,7 +205,13 @@ export function WorkList({
   const velocityRef = useRef(0);
   const frameRef = useRef(0);
   /** The follow thumb's eased position (clip px) and when it was written. */
-  const followRef = useRef<{ x: number; y: number; t: number } | null>(null);
+  const followRef = useRef<{
+    x: number;
+    y: number;
+    t: number;
+    flipX: boolean;
+    flipY: boolean;
+  } | null>(null);
   /** The front slot's ratio, which sizes the thumbnail. */
   const aspectRef = useRef(DEFAULT_ASPECT);
 
@@ -290,8 +296,15 @@ export function WorkList({
         inner.style.transformOrigin = `${flipX ? "right" : "left"} ${flipY ? "bottom" : "top"}`;
       }
 
-      if (!prev || prefersReducedMotion()) {
-        // First show (and reduced motion) snaps: no slide in from elsewhere.
+      if (
+        !prev ||
+        prev.flipX !== flipX ||
+        prev.flipY !== flipY ||
+        prefersReducedMotion()
+      ) {
+        // First show, a side flip and reduced motion snap: no slide in from
+        // elsewhere, and a flip never drags the box across the cursor and the
+        // rows on its way to the other side.
         x = targetX;
         y = targetY;
       } else {
@@ -310,7 +323,7 @@ export function WorkList({
         }
       }
 
-      followRef.current = { x, y, t: now };
+      followRef.current = { x, y, t: now, flipX, flipY };
     } else if (focusedRef.current !== null) {
       const row = rowRefs.current[focusedRef.current];
       const scroll = scrollRef.current;
