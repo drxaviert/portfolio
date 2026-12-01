@@ -277,28 +277,22 @@ function playMoonOrbit(segment: Element) {
 }
 
 /*
- * Clock hover, the same way: the minute hand turns once and the hour hand
- * advances an hour (30deg), 600ms on the spring, played to completion and
- * ending at rest (the hour hand returns). Re-entering mid-run restarts from
- * the current angles.
+ * Clock hover, the same way: the minute hand turns once, 600ms on the spring,
+ * played to completion. The hour hand stays still. Re-entering mid-run
+ * restarts from the current angle.
  */
 function playClockSweep(segment: Element) {
   const minute = segment.querySelector<SVGElement>("[data-minute]");
-  const hour = segment.querySelector<SVGElement>("[data-hour]");
 
-  if (!minute || !hour || typeof minute.animate !== "function") {
+  if (!minute || typeof minute.animate !== "function") {
     return;
   }
 
-  const running = [minute, hour].flatMap((hand) =>
-    hand.getAnimations().filter((a) => a.playState === "running"),
-  );
-  const angleOf = (hand: Element) => {
-    const angle = moonAngle(hand);
-    return angle < 0 ? angle + 360 : angle;
-  };
-  const minuteFrom = running.length > 0 ? angleOf(minute) : 0;
-  const hourFrom = running.length > 0 ? moonAngle(hour) : 0;
+  const running = minute
+    .getAnimations()
+    .filter((a) => a.playState === "running");
+  const angle = running.length > 0 ? moonAngle(minute) : 0;
+  const minuteFrom = angle < 0 ? angle + 360 : angle;
 
   running.forEach((a) => a.cancel());
   minute.animate(
@@ -307,18 +301,6 @@ function playClockSweep(segment: Element) {
       { transform: "rotate(360deg)" },
     ],
     { duration: ICON_SETTLE_DURATION, easing: ICON_SETTLE_EASING },
-  );
-  hour.animate(
-    [
-      {
-        transform: `rotate(${hourFrom}deg)`,
-        offset: 0,
-        easing: ICON_SETTLE_EASING,
-      },
-      { transform: "rotate(30deg)", offset: 0.5, easing: "ease-in-out" },
-      { transform: "rotate(0deg)", offset: 1 },
-    ],
-    { duration: ICON_SETTLE_DURATION },
   );
 }
 
