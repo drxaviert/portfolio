@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { PlayMeta } from "@/lib/play";
 import { BlurStack } from "@/components/work/blur-stack";
+import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { Breadcrumb } from "@/components/work/breadcrumb";
 import { Intro, READER_SCROLL_ID } from "@/components/work/parts";
 import {
@@ -25,6 +26,7 @@ export function PlayReader({
   return (
     <>
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
+      <OverlayScrollbar targetId={READER_SCROLL_ID} />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll">
         <div className="wd-reader-back-row">
