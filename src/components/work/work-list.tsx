@@ -28,8 +28,14 @@ import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 import "./entrance.css";
 import "./work-list.css";
 
-const THUMB_WIDTH = 480;
-const THUMB_HEIGHT = 360;
+const THUMB_WIDTH = 320;
+const THUMB_HEIGHT = 240;
+/** The follow thumb's top-left corner sits this far below-right of the cursor. */
+const FOLLOW_OFFSET = 20;
+/** Closest the follow thumb comes to the viewport edge before it flips. */
+const FOLLOW_EDGE = 8;
+/** Share of the remaining distance the follow thumb closes per 60Hz frame. */
+const FOLLOW_EASE = 0.2;
 /** The box's height over its width when a study has no measured media. */
 const DEFAULT_ASPECT = THUMB_HEIGHT / THUMB_WIDTH;
 /** The panel's air from the viewport's bottom when tall media caps it. */
@@ -142,12 +148,12 @@ const getServerSnapshot = () => false;
  * surface-container hover fill, with a hairline --outline-variant divider
  * between rows. While a row is current the others drop to 40%.
  *
- * The 480x360 thumbnail is centred on the cursor and follows it 1:1 with one
- * rAF-coalesced translate3d per frame. It lives in a fixed layer portalled to
+ * The 320x240 thumbnail sits below-right of the cursor (flipping left or up at
+ * the viewport edge) and eases after it, one translate3d per frame, so it
+ * never covers the cursor or the row's hover trail. It lives in a fixed layer portalled to
  * the body, above the nav, clipped only by the viewport. With no pointer (a
  * keyboard focus) it parks at the focused row's right end. Touch has no
- * thumbnail. Scroll tracking finds the row under the stationary pointer, and
- * the cursor is hidden only while the thumbnail is showing over a row.
+ * thumbnail. Scroll tracking finds the row under the stationary pointer.
  *
  * Where the centred list leaves an empty left margin wide enough for a 4:3
  * panel (a fine pointer and at least 320px after the gutters), the same media
@@ -213,6 +219,8 @@ export function WorkList({
   const lastScrollRef = useRef({ top: 0, time: 0 });
   const velocityRef = useRef(0);
   const frameRef = useRef(0);
+  /** The follow thumb's eased position (clip px) and when it was written. */
+  const followRef = useRef<{ x: number; y: number; t: number } | null>(null);
   /** The front slot's ratio, which sizes both treatments. */
   const aspectRef = useRef(DEFAULT_ASPECT);
   /** Set when a row-to-row swap changes the ratio of a showing panel. */
@@ -324,44 +332,82 @@ export function WorkList({
 
   /**
    * Where the thumbnail is. The margin panel places its own fixed box; the
-   * cursor thumbnail is centred on the pointer, or parked at the focused row's
-   * right end when there is no pointer to follow.
+   * cursor thumbnail eases toward a spot below-right of the pointer, or parks
+   * at the focused row's right end when there is no pointer to follow.
+   * Returns true while the ease still has distance to cover.
    */
-  const placeThumb = useCallback(() => {
+  const placeThumb = useCallback((): boolean => {
     const clip = clipRef.current;
 
-    if (!clip) return;
+    if (!clip) return false;
 
     if (panelRef.current) {
       placePanel();
-      return;
+      return false;
     }
 
     const thumb = thumbRef.current;
     const point = pointerRef.current;
 
-    if (!thumb) return;
+    if (!thumb) return false;
 
     const clipRect = clip.getBoundingClientRect();
-    // The cursor thumbnail keeps its 480px design width (scaled with the
-    // clip's --fit zoom) and takes the study's ratio. It snaps: it is already
-    // moving with the pointer. Positions are screen px until the write.
+    // The cursor thumbnail keeps its 320px design width (scaled with the
+    // clip's --fit zoom) and takes the study's ratio. Positions are screen px
+    // until the write.
     const clipZoom = rectZoom(clip, clipRect);
     const thumbWidth = THUMB_WIDTH * clipZoom;
     const thumbHeight = thumbWidth * aspectRef.current;
     thumb.style.height = `${THUMB_WIDTH * aspectRef.current}px`;
     let x: number;
     let y: number;
+    let moving = false;
 
     if (hoveredRef.current !== null && point) {
-      x = point.x - clipRect.left - thumbWidth / 2;
-      y = point.y - clipRect.top - thumbHeight / 2;
+      const gap = FOLLOW_OFFSET * clipZoom;
+      const edge = FOLLOW_EDGE * clipZoom;
+      const flipX = point.x + gap + thumbWidth > window.innerWidth - edge;
+      const flipY = point.y + gap + thumbHeight > window.innerHeight - edge;
+      const targetX =
+        (flipX ? point.x - gap - thumbWidth : point.x + gap) - clipRect.left;
+      const targetY =
+        (flipY ? point.y - gap - thumbHeight : point.y + gap) - clipRect.top;
+      const now = performance.now();
+      const prev = followRef.current;
+
+      // The entrance scale grows out of the corner nearest the cursor.
+      const inner = thumb.firstElementChild as HTMLElement | null;
+      if (inner) {
+        inner.style.transformOrigin = `${flipX ? "right" : "left"} ${flipY ? "bottom" : "top"}`;
+      }
+
+      if (!prev || prefersReducedMotion()) {
+        // First show (and reduced motion) snaps: no slide in from elsewhere.
+        x = targetX;
+        y = targetY;
+      } else {
+        // Frame-rate independent ease; a long idle gap is capped so a resumed
+        // move does not jump.
+        const frames = Math.min(now - prev.t, 50) / (1000 / 60);
+        const k = 1 - Math.pow(1 - FOLLOW_EASE, frames);
+        x = prev.x + (targetX - prev.x) * k;
+        y = prev.y + (targetY - prev.y) * k;
+
+        if (Math.abs(targetX - x) < 0.5 && Math.abs(targetY - y) < 0.5) {
+          x = targetX;
+          y = targetY;
+        } else {
+          moving = true;
+        }
+      }
+
+      followRef.current = { x, y, t: now };
     } else if (focusedRef.current !== null) {
       const row = rowRefs.current[focusedRef.current];
       const scroll = scrollRef.current;
       const list = listColumnRef.current;
 
-      if (!row || !scroll || !list) return;
+      if (!row || !scroll || !list) return false;
 
       const scrollRect = scroll.getBoundingClientRect();
       const listRect = list.getBoundingClientRect();
@@ -382,20 +428,24 @@ export function WorkList({
           ),
         ) - clipRect.top;
     } else {
-      return;
+      return false;
     }
 
     thumb.style.transform = `translate3d(${x / clipZoom}px, ${y / clipZoom}px, 0)`;
+    return moving;
   }, [placePanel]);
 
-  // One write per frame, always from the latest pointer event.
+  // One write per frame, always from the latest pointer event; the loop runs
+  // on while the follow ease still has distance to cover.
   const scheduleThumb = useCallback(() => {
     if (frameRef.current) return;
 
-    frameRef.current = requestAnimationFrame(() => {
+    const tick = () => {
       frameRef.current = 0;
-      placeThumb();
-    });
+      if (placeThumb()) frameRef.current = requestAnimationFrame(tick);
+    };
+
+    frameRef.current = requestAnimationFrame(tick);
   }, [placeThumb]);
 
   useEffect(() => {
@@ -409,6 +459,7 @@ export function WorkList({
 
   const resetHover = useCallback(() => {
     hoveredRef.current = null;
+    followRef.current = null;
     focusedRef.current = null;
     pointerRef.current = null;
     setHovered(null);
@@ -540,6 +591,7 @@ export function WorkList({
     if (hoveredRef.current === null) return;
 
     hoveredRef.current = null;
+    followRef.current = null;
     setHovered(null);
 
     if (focusedRef.current === null) scheduleDimClear();
@@ -548,6 +600,7 @@ export function WorkList({
   const leaveList = useCallback(() => {
     pointerRef.current = null;
     hoveredRef.current = null;
+    followRef.current = null;
     setHovered(null);
     clearDimTimer();
 

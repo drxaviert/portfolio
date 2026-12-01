@@ -288,11 +288,12 @@ describe("work list", () => {
 
     hoverRow(container, 1, 500);
 
+    // Below-right of the pointer would cross the 1024px viewport, so the
+    // thumb flips left of it: 700 - 20 - 320 = 360; 500 + 20 = 520 below.
     await waitFor(() =>
-      expect(thumb.style.transform).toBe("translate3d(460px, 365px, 0px)"),
+      expect(thumb.style.transform).toBe("translate3d(360px, 520px, 0px)"),
     );
     expect(group).toHaveAttribute("data-work-dim");
-    expect(group).toHaveAttribute("data-work-pointer");
   });
 
   it("gives the fallback a fresh thumb when the margin gate closes", async () => {
@@ -319,12 +320,12 @@ describe("work list", () => {
 
     expect(document.body.querySelector(".wd-work-panel")).toBeNull();
     expect(thumb.style.width).toBe("");
-    // The thumb's own height lands on the next frame (480 x the 9/16 ratio), so
+    // The thumb's own height lands on the next frame (320 x the 9/16 ratio), so
     // right after it mounts it is either unset or that value, never the panel's.
     // Asserting "" alone raced that frame whenever the machine was busy.
     expect(panelHeight).not.toBe("");
     expect(thumb.style.height).not.toBe(panelHeight);
-    expect(["", "270px"]).toContain(thumb.style.height);
+    expect(["", "180px"]).toContain(thumb.style.height);
   });
 
   it("swaps the panel media on the 1s expo-out fade", () => {
@@ -368,7 +369,7 @@ describe("work list", () => {
     expect(first).not.toHaveAttribute("data-work-current");
   });
 
-  it("hides the cursor and dims the other rows only while a row is hovered", () => {
+  it("dims the other rows only while a row is hovered, cursor kept", () => {
     mockNarrowGeometry();
 
     const { container } = renderList();
@@ -380,7 +381,6 @@ describe("work list", () => {
     fireEvent.pointerMove(link, { clientX: 100, clientY: 100 });
 
     expect(first).toHaveAttribute("data-work-current");
-    expect(group).toHaveAttribute("data-work-pointer");
     expect(group).toHaveAttribute("data-work-dim");
     expect(
       document.body
@@ -391,7 +391,6 @@ describe("work list", () => {
     fireEvent.pointerLeave(list);
 
     expect(first).not.toHaveAttribute("data-work-current");
-    expect(group).not.toHaveAttribute("data-work-pointer");
     expect(group).not.toHaveAttribute("data-work-dim");
     expect(
       document.body

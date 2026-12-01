@@ -1,14 +1,14 @@
 /*
  * The /work list: one row per study with a hairline divider and one shared
- * 480x360 hover thumbnail.
+ * 320x240 hover thumbnail.
  *
  * The row keeps the shipped list's voice: an 80px year, a 20px/500 title, a
  * 14px summary, a 200px right-aligned role, a 16px gap, 18x16 padding, a 12px
- * radius and the surface-container hover fill. While a row is current the
+ * radius and a per-row colour trail on hover (see Hover trail). While a row is current the
  * others drop to 40%, and the dividers around it fade out over the same 200ms.
  *
- * The thumbnail is centred on the cursor and follows it 1:1 (one rAF write of
- * translate3d per frame, no easing). Its fixed layer is portalled to the body
+ * The thumbnail sits below-right of the cursor (flipping at the viewport edge)
+ * and eases after it (one rAF write of translate3d per frame). Its fixed layer is portalled to the body
  * at z-index 70, above the nav, clipped only by the viewport. The inner layer
  * owns the radius, shadow, fade and scale; the crossfade between rows is two
  * stacked images. Touch has no thumbnail.
@@ -388,7 +388,7 @@
 
 /*
  * The clip is portalled to <body>, outside the drawer's zoomed layer, so it
- * takes the same --fit zoom itself: the thumb's 480px width, radius and shadow
+ * takes the same --fit zoom itself: the thumb's 320px width, radius and shadow
  * scale with the list they sit beside. placeThumb/placePanel measure in screen
  * px and divide by this zoom on write. A fixed inset:0 box still fills the
  * viewport under zoom.
@@ -403,9 +403,9 @@
   position: absolute;
   top: 0;
   left: 0;
-  width: 480px;
+  width: 320px;
   /* 4:3 until placeThumb writes the study's own ratio. */
-  height: 360px;
+  height: 240px;
   pointer-events: none;
   /* The rAF writes translate3d; no CSS transform transition may fight it. */
   transition: none;
