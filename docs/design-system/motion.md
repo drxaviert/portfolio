@@ -135,31 +135,31 @@ Details that keep it one piece:
 
 ## Selection feedback
 
-Selection is painted by the stretch highlight (next section); the segment itself no longer carries a fill in the default path, so a fast flip can never paint two selected segments. The incoming label still fades over 150ms (`--duration-short-3`) and is released on the same frame. A theme change is a page-wide crossfade (see "Theme change"), so it does not retime any of these rules.
+Selection is painted by the stretch highlight (next section); the segment itself no longer carries a fill in the default path, so a fast flip can never paint two selected segments. The incoming label fades in over 160ms (`--duration-short-4`) and leaves in 100ms (`--duration-short-1`). A theme change is a page-wide crossfade (see "Theme change"), so it does not retime any of these rules.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
 | Selection enters, reduced motion | fill `background-color` | 120ms (`--duration-short-2`) | 0 | `ease-out` (`--ease-decelerate`) | transparent → `--toggle-selected` |
-| Segment focused | tooltip `opacity` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | 0 → 1 |
-| Segment blurred | tooltip `opacity` | 0 | 0 | — | 1 → 0 |
-| Pointer enters a segment | tooltip `opacity` | 150ms (`--duration-short-3`) | 300ms (`--duration-medium-5`) | `ease-out` (`--ease-decelerate`) | 0 → 1 |
-| Pointer enters a label in a warm group | tooltip `opacity` | 0 | 0 | — | 0 → 1, no fade |
-| Pointer leaves a segment | tooltip `opacity` | 0 | 0 | — | 1 → 0 |
+| Segment or glyph focused | tooltip `opacity` + `scale` | 160ms (`--duration-short-4`) | 0 | `--ease-emphasized-decelerate` | 0 → 1, scale 0.85 → 1, rise 4px → 0 (toward the trigger) |
+| Pointer enters a segment or glyph | tooltip `opacity` + `scale` | 160ms (`--duration-short-4`) | 300ms (`--duration-medium-5`) | `--ease-emphasized-decelerate` | 0 → 1, scale 0.85 → 1, rise 4px → 0 (toward the trigger) |
+| Pointer enters a label in a warm group | tooltip `opacity` + `scale` | 0 | 0 | — | snaps to 1, no entrance |
+| Pointer leaves, or focus leaves | tooltip `opacity` + `scale` | 100ms (`--duration-short-1`) | 0 | `ease-out` (`--ease-decelerate`) | 1 → 0, scale 1 → 0.85, 0 → 4px drop (same end state as the entrance start; opacity is ~0 well before it lands, so the visible exit delta is smaller) |
+| Pointer moves to a neighbour in a warm group | outgoing tooltip | 0 | 0 | — | drops at once |
 
-The fill row is the reduced-motion path only; the default highlight hides its layer and crossfades that fill in 120ms (`--duration-short-2`). The label fade is declared on `:focus-visible`/`:hover`, so losing the state removes the transition instead of starting the reverse one. The phase-row entrance stagger delays only `opacity`/`translate`; colour and scale are never delayed.
+The fill row is the reduced-motion path only; the default highlight hides its layer and crossfades that fill in 120ms (`--duration-short-2`). Tooltips are always mounted and animate by CSS transition, so a hover-out mid-entrance reverses from where it is. Transform-origin is the edge facing the trigger (`bottom center` above, `top center` where nav-dock.css flips the label below). The warm rule zeroes duration and delay (it does not set `transition: none`), so the first label keeps its entrance when the group warms at the same 300ms. Reduced motion: opacity only. Motion is one `transform: translateY(var(--tooltip-rise)) scale(0.85)` (`--tooltip-rise` is 4px above the trigger, -4px for labels flipped below, set in nav-dock.css); it composes with Tailwind's `translate` centering, and `scale:` is not used because the CSS build drops it beside `transform`. The phase-row entrance stagger delays only `opacity`/`translate`; colour and scale are never delayed.
 
-- `src/components/theme/theme-toggle.css:458` — reduced-motion fill crossfade (120ms (`--duration-short-2`))
-- `src/components/theme/theme-toggle.css:306` — tooltip hidden by default
-- `src/components/theme/theme-toggle.css:310` — focused label fade-in
-- `src/components/theme/theme-toggle.css:316` — hovered label, 300ms (`--duration-medium-5`)
-- `src/components/theme/theme-toggle.css:323` — released label, no transition
+- `src/components/theme/theme-toggle.css:538` — reduced-motion fill crossfade (120ms (`--duration-short-2`))
+- `src/components/theme/theme-toggle.css:326` — tooltip hidden by default
+- `src/components/theme/theme-toggle.css:338` — focused label fade-in
+- `src/components/theme/theme-toggle.css:347` — hovered label, 300ms (`--duration-medium-5`)
+- `src/components/theme/theme-toggle.css:332` — exit transition, 100ms (`--duration-short-1`)
 
 Once a label in the nav has opened, the group is warm: the next label opens on the frame the pointer reaches it, with no delay and no fade, and the group goes cold 300ms after the pointer leaves the nav. The first label still pays the 300ms, which is what keeps incidental travel from flashing labels across the bar.
 
 - `src/components/nav/use-tooltip-warm.ts:6` — `TOOLTIP_WARM_MS = 300`
 - `src/components/nav/use-tooltip-warm.ts:18` — the group's warm state
-- `src/components/theme/theme-toggle.css:331` — warm segment labels drop the transition
-- `src/components/home/nav-items.css:80` — warm glyph label drops the transition
+- `src/components/theme/theme-toggle.css:362` — warm segment labels zero the duration and delay
+- `src/components/home/nav-items.css:130` — warm glyph label zeroes the duration and delay
 
 ## Selection highlight — stretch & snap
 
