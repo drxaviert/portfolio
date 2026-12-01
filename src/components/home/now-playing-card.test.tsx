@@ -191,15 +191,15 @@ describe("NowPlayingCard", () => {
     expect(screen.getByText("0:42")).toBeInTheDocument();
   });
 
-  it("keeps the card shell out of time-tick renders", () => {
+  it("keeps the card shell out of time-tick renders (art + glow image)", () => {
     render(<NowPlayingCard store={store} />);
 
-    expect(imageMock.renders).toBe(1);
+    expect(imageMock.renders).toBe(2);
 
     act(() => store.seek(42));
 
     expect(screen.getByText("0:42")).toBeInTheDocument();
-    expect(imageMock.renders).toBe(1);
+    expect(imageMock.renders).toBe(2);
   });
 
   it("labels the error-state button as a retry", async () => {
