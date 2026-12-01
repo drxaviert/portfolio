@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { BlurStack } from "./blur-stack";
+import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { Breadcrumb } from "./breadcrumb";
 import { SectionEntrance } from "./section-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
@@ -29,6 +30,7 @@ export function SectionPanel({
   return (
     <>
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
+      <OverlayScrollbar targetId={INDEX_SCROLL_ID} />
 
       <div id={INDEX_SCROLL_ID} className="wd-index-scroll">
         <SectionEntrance className="wd-index-column wd-work-column">

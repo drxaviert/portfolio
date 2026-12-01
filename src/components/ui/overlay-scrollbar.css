@@ -1,0 +1,96 @@
+/*
+ * The site's overlay scrollbar (overlay-scrollbar.tsx). The scrollers hide
+ * their native bar; this track is a sibling above the blur bands (z-index 3,
+ * over the stack's 1 and the nav's 2), so the top blur never reaches it.
+ * It fades (and slides 4px in from the edge) when the content starts or stops
+ * overflowing: in 180ms ease-out, out 120ms ease-in. It overlays the panel, so
+ * toggling it shifts no layout.
+ */
+
+/* Every scroller that renders an OverlayScrollbar hides its native bar. */
+.wd-reader-scroll,
+.wd-index-scroll,
+.art-dialog-copy {
+  scrollbar-width: none;
+}
+
+.wd-reader-scroll::-webkit-scrollbar,
+.wd-index-scroll::-webkit-scrollbar,
+.art-dialog-copy::-webkit-scrollbar {
+  display: none;
+}
+
+.wd-scrollbar {
+  position: absolute;
+  top: 8px;
+  right: 2px;
+  bottom: 8px;
+  z-index: 3;
+  width: 10px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(4px);
+  transition:
+    opacity 120ms var(--ease-accelerate),
+    transform 120ms var(--ease-accelerate),
+    visibility 0s linear 120ms;
+}
+
+.wd-scrollbar[data-overflow="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: none;
+  transition:
+    opacity 180ms var(--ease-decelerate),
+    transform 180ms var(--ease-decelerate),
+    visibility 0s;
+}
+
+.wd-scrollbar-thumb {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--on-surface) 32%, transparent);
+  transition:
+    background-color 150ms var(--ease-default),
+    width 150ms var(--ease-default);
+  touch-action: none;
+}
+
+/* After a filter changes the content height the thumb eases to its new length
+   instead of snapping. Only during the settle window, so scrolling stays 1:1. */
+.wd-scrollbar[data-settle="true"] .wd-scrollbar-thumb {
+  transition:
+    height 240ms var(--ease-decelerate),
+    transform 240ms var(--ease-decelerate),
+    background-color 150ms var(--ease-default),
+    width 150ms var(--ease-default);
+}
+
+@media (hover: hover) {
+  .wd-scrollbar:hover .wd-scrollbar-thumb {
+    width: 8px;
+    background: color-mix(in oklch, var(--on-surface) 48%, transparent);
+  }
+}
+
+.wd-scrollbar[data-dragging="true"] .wd-scrollbar-thumb {
+  width: 8px;
+  background: color-mix(in oklch, var(--on-surface) 60%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wd-scrollbar,
+  .wd-scrollbar[data-overflow="true"] {
+    transform: none;
+    transition-property: opacity, visibility;
+  }
+  .wd-scrollbar-thumb,
+  .wd-scrollbar[data-settle="true"] .wd-scrollbar-thumb {
+    transition: none;
+  }
+}

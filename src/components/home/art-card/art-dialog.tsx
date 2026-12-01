@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import type { DailyArt } from "@/lib/daily-art";
 import { ArtImage, artImageSrc } from "./art-image";
 import { PaintingFrame } from "./painting-frame";
+import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 
 /**
  * Full view: a native modal <dialog>.
@@ -33,6 +34,7 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
   const closingRef = useRef(false);
   const exitRef = useRef<(() => void) | null>(null);
   const titleId = useId();
+  const copyId = `${titleId}-copy`;
   const imageSrc = art.imageId ? artImageSrc(art.imageId, "full") : null;
   const [failureSrc, setFailureSrc] = useState<string | null>(null);
   const imageUnavailable = imageSrc !== null && failureSrc === imageSrc;
@@ -258,70 +260,76 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
           </PaintingFrame>
         </div>
 
-        <div className="art-dialog-copy art-dialog-reveal art-dialog-reveal--delay">
-          <p className="art-dialog-kicker">Today’s painting</p>
-          <h2 id={titleId} className="art-dialog-title" dir="auto">
-            {art.title}
-          </h2>
-          <p className="art-dialog-artist">{art.artist}</p>
-          <p className="art-dialog-synopsis">{art.synopsis}</p>
+        <div className="art-dialog-copy-wrap">
+          <div
+            id={copyId}
+            className="art-dialog-copy art-dialog-reveal art-dialog-reveal--delay"
+          >
+            <p className="art-dialog-kicker">Today’s painting</p>
+            <h2 id={titleId} className="art-dialog-title" dir="auto">
+              {art.title}
+            </h2>
+            <p className="art-dialog-artist">{art.artist}</p>
+            <p className="art-dialog-synopsis">{art.synopsis}</p>
 
-          {imageUnavailable ? (
-            <p className="art-dialog-note" role="status">
-              The image service did not respond, so the painting itself could
-              not be loaded. The record and the Art Institute link are still
-              valid.
+            {imageUnavailable ? (
+              <p className="art-dialog-note" role="status">
+                The image service did not respond, so the painting itself could
+                not be loaded. The record and the Art Institute link are still
+                valid.
+              </p>
+            ) : null}
+
+            {art.fallback ? (
+              <p className="art-dialog-note">
+                The Art Institute could not be reached, so this is a bundled
+                stand-in. Close and try again in a little while.
+              </p>
+            ) : (
+              <dl className="art-dialog-facts">
+                <div>
+                  <dt>Date</dt>
+                  <dd>{art.dateDisplay}</dd>
+                </div>
+                {art.medium ? (
+                  <div>
+                    <dt>Medium</dt>
+                    <dd>{art.medium}</dd>
+                  </div>
+                ) : null}
+                {art.placeOfOrigin ? (
+                  <div>
+                    <dt>Origin</dt>
+                    <dd>{art.placeOfOrigin}</dd>
+                  </div>
+                ) : null}
+                {art.styleTitle ? (
+                  <div>
+                    <dt>Style</dt>
+                    <dd>{art.styleTitle}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            )}
+
+            {art.articUrl ? (
+              <a
+                className="art-dialog-link"
+                href={art.articUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                View at the Art Institute of Chicago
+                <span aria-hidden="true"> ↗</span>
+              </a>
+            ) : null}
+
+            <p className="art-dialog-day">
+              Chosen for today
+              <span className="sr-only">. One painting per UTC day.</span>
             </p>
-          ) : null}
-
-          {art.fallback ? (
-            <p className="art-dialog-note">
-              The Art Institute could not be reached, so this is a bundled
-              stand-in. Close and try again in a little while.
-            </p>
-          ) : (
-            <dl className="art-dialog-facts">
-              <div>
-                <dt>Date</dt>
-                <dd>{art.dateDisplay}</dd>
-              </div>
-              {art.medium ? (
-                <div>
-                  <dt>Medium</dt>
-                  <dd>{art.medium}</dd>
-                </div>
-              ) : null}
-              {art.placeOfOrigin ? (
-                <div>
-                  <dt>Origin</dt>
-                  <dd>{art.placeOfOrigin}</dd>
-                </div>
-              ) : null}
-              {art.styleTitle ? (
-                <div>
-                  <dt>Style</dt>
-                  <dd>{art.styleTitle}</dd>
-                </div>
-              ) : null}
-            </dl>
-          )}
-
-          {art.articUrl ? (
-            <a
-              className="art-dialog-link"
-              href={art.articUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              View at the Art Institute of Chicago
-              <span aria-hidden="true"> ↗</span>
-            </a>
-          ) : null}
-
-          <p className="art-dialog-day">
-            Chosen for today
-            <span className="sr-only">. One painting per UTC day.</span>
-          </p>
+          </div>
+          <OverlayScrollbar targetId={copyId} />
         </div>
       </div>
     </dialog>,

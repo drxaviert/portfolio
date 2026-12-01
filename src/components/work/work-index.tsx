@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { WorkMeta } from "@/lib/work";
 import { Breadcrumb } from "./breadcrumb";
 import {
@@ -16,6 +16,7 @@ import {
   filterWork,
 } from "./work-filter";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
+import { announceScrollIntent } from "@/components/ui/overlay-scrollbar";
 import { WorkList } from "./work-list";
 import "./work-index.css";
 
@@ -126,6 +127,16 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
   );
   const [motion, setMotion] = useState<Record<string, RowMotion>>({});
   const timerRef = useRef<number | null>(null);
+  const measureAfterCommit = useRef(false);
+
+  // Arriving rows are in the DOM by this commit: re-measure before paint so the
+  // scrollbar's fade-in starts on the click's own frame, not a ResizeObserver
+  // frame later.
+  useLayoutEffect(() => {
+    if (!measureAfterCommit.current) return;
+    measureAfterCommit.current = false;
+    announceScrollIntent(INDEX_SCROLL_ID, {});
+  }, [shown]);
 
   useEffect(() => {
     return () => {
@@ -149,18 +160,34 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
     );
 
     if (leaving.size > 0) {
+      const outMs = reduce
+        ? FILTER_REDUCED_MS
+        : filterDuration(leaving.size, FILTER_OUT_MS, FILTER_OUT_STEP_MS);
+
+      // Rows leave over `outMs` but only drop out of layout at its end. Predict
+      // the height they will leave behind so the scrollbar can fade out now.
+      const scroll = document.getElementById(INDEX_SCROLL_ID);
+      if (scroll) {
+        let removed = 0;
+        scroll
+          .querySelectorAll<HTMLElement>("[data-work-index]")
+          .forEach((row) => {
+            const work = shown[Number(row.dataset.workIndex)];
+            if (work && leaving.has(work.slug)) removed += row.offsetHeight;
+          });
+        announceScrollIntent(INDEX_SCROLL_ID, {
+          contentHeight: scroll.scrollHeight - removed,
+          holdMs: outMs + 120,
+        });
+      }
+
       const out = stagger(shown, leaving, "out");
       setMotion(out);
-      timerRef.current = window.setTimeout(
-        () => {
-          timerRef.current = null;
-          setShown(next);
-          setMotion({});
-        },
-        reduce
-          ? FILTER_REDUCED_MS
-          : filterDuration(leaving.size, FILTER_OUT_MS, FILTER_OUT_STEP_MS),
-      );
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        setShown(next);
+        setMotion({});
+      }, outMs);
       return;
     }
 
@@ -174,6 +201,7 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
       next.map((work) => work.slug).filter((slug) => !settled.has(slug)),
     );
 
+    measureAfterCommit.current = true;
     setShown(next);
     setMotion(stagger(next, arriving, "in"));
     timerRef.current = window.setTimeout(

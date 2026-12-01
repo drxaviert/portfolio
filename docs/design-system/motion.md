@@ -1460,3 +1460,27 @@ edge on its way to the featured card never shifts the row. Approved 2026-11-30.
 - `src/components/home/carousel/home-carousel.tsx:613` — `clearIntent`, the one cancel path
 - `src/components/home/carousel/home-carousel.tsx:935` — the intent timer and its `hoverWant()` re-check
 - `src/components/home/carousel/hover-peek.test.tsx:214` — pass-through does not open, a 300ms rest does
+
+## Overlay scrollbar (2026-11-30, pf-3x9.22)
+
+The drawer's scrollers (reader, index, section panels) and the home art dialog's text column hide the
+native bar and draw a thumb in a sibling layer above the blur bands, so the top blur never touches it
+and its fade is ours to time. Approved 2026-11-30.
+
+| Trigger | Property | Duration | Easing | From → to |
+| --- | --- | --- | --- | --- |
+| Content starts overflowing | opacity + translateX | 180ms | `--ease-decelerate` (ease-out) | 0, 4px → 1, 0 |
+| Content stops overflowing | opacity + translateX | 120ms | `--ease-accelerate` (ease-in) | 1, 0 → 0, 4px |
+| Thumb length changes after a filter settles | height + transform | 240ms | `--ease-decelerate` | old → new |
+| Thumb hover / drag | width, colour | 150ms | `--ease-default` | 6px → 8px |
+
+- Frozen geometry: while there is no overflow the thumb keeps its last size and position, so the exit
+  fades a thumb of the same length instead of snapping to the full track.
+- Scroll intent at click time: a caller that is about to change the content height sends
+  `wd:scroll-intent` (`announceScrollIntent`). The /work filter sends the predicted height (current
+  height minus the leaving rows) so the fade starts on the click's own frame, not when the rows finally
+  drop out of layout; arriving rows trigger a synchronous re-measure on commit. The prediction only
+  drives show/hide; geometry stays frozen until the exit ends, then eases (240ms) to the new length.
+- Reduced motion: opacity only (no slide), and no thumb length or hover easing.
+- No layout shift: the bar overlays the panel (the native gutter is gone). Touch keeps this bar visible.
+- `src/components/ui/overlay-scrollbar.tsx` — measure, intent, drag; `.css` — timings above
