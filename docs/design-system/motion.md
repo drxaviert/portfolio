@@ -1428,7 +1428,12 @@ that fits stays still. Approved 2026-11-30.
 | Reduced motion | No run: one text with the right fade only |
 
 - Only `transform` and the registered `--fade-start` animate; no layout property moves.
-- The distance is `text.offsetWidth + 32` (layout width), so the drawer's entrance scale on a
-  parent does not change the loop.
+- The distance is `layoutWidth(text) + 32`: the fractional computed width (`getComputedStyle().width`),
+  not the rounded `offsetWidth` and not a bounding rect, so the drawer's entrance scale on a parent
+  does not change the loop and it is not half a pixel off (pf-3x9.20).
+- First paint (before JS measures): the right fade comes from CSS alone. The clip is a scroll
+  container; `animation-timeline: scroll(self inline)` is active only when the title overflows, and
+  holds `--fade-end` at 24px. A fitting title never runs it. After measuring, `data-measured` hands
+  over to `data-overflow` with no visual change. Without scroll-driven animations: hard clip until measured.
 - `src/components/work/breadcrumb.tsx` — `BreadcrumbTitle`: measure, ResizeObserver, the WAAPI pair
 - `src/components/work/breadcrumb.css` — `.breadcrumb-clip` / `-track` / `-text`, the mask and `@property`

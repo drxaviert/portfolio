@@ -163,6 +163,18 @@ const TICKER_HOLD_MS = 1500;
 const FADE_PX = 24;
 
 /**
+ * An element's layout width in CSS pixels, fractional and unscaled. offsetWidth
+ * rounds to an integer, which leaves the loop up to half a pixel off; a
+ * bounding rect is fractional but includes the drawer's scale transform. The
+ * computed width is both: it is the used width before any transform.
+ */
+function layoutWidth(el: HTMLElement) {
+  const width = parseFloat(getComputedStyle(el).width);
+
+  return Number.isFinite(width) ? width : el.offsetWidth;
+}
+
+/**
  * The current segment. When the title is wider than its 240px box it becomes a
  * ticker: the text is rendered twice, 32px apart, and the track slides left by
  * exactly one copy plus the gap at a constant speed, so the second copy lands
@@ -177,6 +189,7 @@ function BreadcrumbTitle({ title }: { title: string }) {
   const textRef = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState(0);
   const [overflowing, setOverflowing] = useState(false);
+  const [measured, setMeasured] = useState(false);
   const [reduced, setReduced] = useState(true);
 
   useEffect(() => {
@@ -195,8 +208,11 @@ function BreadcrumbTitle({ title }: { title: string }) {
     if (!clip || !text) return;
 
     const measure = () => {
-      setWidth(text.offsetWidth);
-      setOverflowing(text.offsetWidth - clip.clientWidth > 1);
+      const textWidth = layoutWidth(text);
+
+      setWidth(textWidth);
+      setOverflowing(textWidth - layoutWidth(clip) > 1);
+      setMeasured(true);
     };
 
     measure();
@@ -262,6 +278,7 @@ function BreadcrumbTitle({ title }: { title: string }) {
       title={title}
       dir="auto"
       data-overflow={overflowing || undefined}
+      data-measured={measured || undefined}
     >
       <span ref={clipRef} className="breadcrumb-clip">
         <span ref={trackRef} className="breadcrumb-track">
