@@ -259,6 +259,11 @@ const DEFAULT_PHASE_SWITCH_MS = 400;
 
 /** The part of the View Transitions API this file relies on. */
 type PhaseViewTransition = {
+  /** Rejects with AbortError when a newer transition preempts this one. */
+  ready: Promise<void>;
+  /** Rejects if the update callback throws or its promise rejects. */
+  updateCallbackDone: Promise<void>;
+  /** Settles on both paths; see `flushPhaseSwitch`. */
   finished: Promise<void>;
 };
 
@@ -310,6 +315,17 @@ let switchGeneration = 0;
  */
 function settleUpdate(): Promise<void> {
   return Promise.resolve().then(() => undefined);
+}
+
+/**
+ * A preempted transition rejects its promises with AbortError; that is the
+ * expected result of clicking a second theme before the first crossfade ends.
+ * Anything else is a real failure and must reach error tracking.
+ */
+function reportTransitionError(scope: string, error: unknown): void {
+  if (error instanceof DOMException && error.name === "AbortError") return;
+
+  console.error(`Theme view transition ${scope} failed.`, error);
 }
 
 /**
@@ -380,6 +396,12 @@ function flushPhaseSwitch(): void {
     delete root.dataset.phaseSwitching;
   };
 
+  transition.ready.then(undefined, (error) => {
+    reportTransitionError("ready", error);
+  });
+  transition.updateCallbackDone.then(undefined, (error) => {
+    reportTransitionError("updateCallbackDone", error);
+  });
   transition.finished.then(settle, settle);
 }
 

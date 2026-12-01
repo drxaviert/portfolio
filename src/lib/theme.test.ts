@@ -450,7 +450,12 @@ describe("THEME_INIT_SCRIPT", () => {
 
 describe("phase switching", () => {
   /** Records every transition the module starts and settles it on demand. */
-  function installViewTransitions() {
+  function installViewTransitions(
+    promises: {
+      ready?: Promise<void>;
+      updateCallbackDone?: Promise<void>;
+    } = {},
+  ) {
     const transitions: Array<{
       callback?: () => Promise<void>;
       finish: () => void;
@@ -470,8 +475,8 @@ describe("phase switching", () => {
 
         return {
           finished,
-          updateCallbackDone: Promise.resolve(),
-          ready: Promise.resolve(),
+          updateCallbackDone: promises.updateCallbackDone ?? Promise.resolve(),
+          ready: promises.ready ?? Promise.resolve(),
         };
       },
     });
@@ -664,6 +669,51 @@ describe("phase switching", () => {
     await Promise.resolve();
 
     expect(document.documentElement.dataset.phaseSwitching).toBeUndefined();
+
+    removeViewTransitions();
+  });
+
+  it("ignores a preempted transition's AbortError without an unhandled rejection", async () => {
+    const unhandled = vi.fn();
+
+    process.on("unhandledRejection", unhandled);
+
+    const transitions = installViewTransitions({
+      ready: Promise.reject(new DOMException("skipped", "AbortError")),
+    });
+
+    try {
+      applyPhase("day");
+      applyPhase("night");
+
+      await vi.waitFor(() => expect(transitions).toHaveLength(1));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off("unhandledRejection", unhandled);
+      removeViewTransitions();
+    }
+  });
+
+  it("reports a non-Abort rejection of the transition promises", async () => {
+    const failure = new Error("snapshot failed");
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const transitions = installViewTransitions({
+      ready: Promise.reject(failure),
+    });
+
+    applyPhase("day");
+    applyPhase("night");
+
+    await vi.waitFor(() => expect(transitions).toHaveLength(1));
+    await vi.waitFor(() =>
+      expect(errors).toHaveBeenCalledWith(
+        "Theme view transition ready failed.",
+        failure,
+      ),
+    );
 
     removeViewTransitions();
   });
