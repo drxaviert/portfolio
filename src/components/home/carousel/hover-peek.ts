@@ -51,7 +51,7 @@ export const PEEK_FADE_MS = 120;
  * opens, so a pass-through never triggers it. Leaving cancels it; the retract
  * is unchanged (leaveMs).
  */
-export const HOVER_INTENT_MS = 400;
+export const HOVER_INTENT_MS = 300;
 
 /** The item that peeks in on the left: order[(first - 1 + n) % n]. */
 export function peekItem(n: number, offset: number): number {
