@@ -101,7 +101,6 @@ export function NowPlayingCard({
           {artFailed ? null : (
             <div
               className="now-playing-glow"
-              data-active={playing ? "true" : "false"}
               aria-hidden="true"
             >
               <Image

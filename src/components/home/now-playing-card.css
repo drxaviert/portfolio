@@ -71,11 +71,14 @@
   border-radius: var(--now-playing-art-radius);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--duration-long-2) var(--ease-decelerate);
+  /* Same fade as the music-mode horizon (cosmic-sky.css): keyed off
+     html[data-listening], same --horizon-listen-* durations and --ease-calm. */
+  transition: opacity var(--horizon-listen-out, 1.2s) var(--ease-calm);
 }
 
-.now-playing-glow[data-active="true"] {
+:root[data-listening="true"] .now-playing-glow {
   opacity: 1;
+  transition-duration: var(--horizon-listen-in, 3.5s);
 }
 
 .now-playing-glow .now-playing-art-image {
@@ -366,8 +369,10 @@
     transition: none;
   }
 
-  .now-playing-glow {
-    transition-duration: 1ms;
+  .now-playing-glow,
+  :root[data-listening="true"] .now-playing-glow {
+    transition-duration: var(--horizon-listen-reduced, 400ms);
+    transition-timing-function: var(--ease-standard);
   }
 
   .now-playing-spinner[data-visible="true"] svg {
