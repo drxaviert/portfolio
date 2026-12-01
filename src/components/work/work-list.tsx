@@ -816,7 +816,7 @@ export function WorkList({
                     ref={(element) => {
                       rowRefs.current[index] = element;
                     }}
-                    className="wd-work-row-item wd-trail"
+                    className="wd-work-row-item"
                     data-work-index={index}
                     data-work-current={currentRow === index ? "" : undefined}
                     data-work-filter={rowMotion?.[work.slug]?.kind}

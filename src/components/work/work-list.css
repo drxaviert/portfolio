@@ -5,7 +5,7 @@
  *
  * The row keeps the shipped list's voice: an 80px year, a 20px/500 title, a
  * 14px summary, a 200px right-aligned role, a 16px gap, 18x16 padding, a 12px
- * radius and a per-row colour trail on hover (see Hover trail). While a row is current the
+ * radius and the surface-container hover fill. While a row is current the
  * others drop to 40%, and the dividers around it fade out over the same 200ms.
  *
  * The thumbnail sits below-right of the cursor (flipping at the viewport edge)
@@ -93,6 +93,16 @@
   white-space: nowrap;
 }
 
+@media (hover: hover) and (pointer: fine) {
+  .wd-work-row {
+    transition: background-color var(--duration-short-9) var(--ease-decelerate);
+  }
+
+  .wd-work-row:hover {
+    background: var(--surface-container);
+  }
+}
+
 .wd-work-row:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
@@ -151,55 +161,6 @@
     .wd-work-row-item:not([data-work-current])
     > .wd-work-row {
     opacity: 0.4;
-  }
-}
-
-/* ---------- Hover trail ---------- */
-
-/*
- * Every row (/work and Play) takes the live site's neutral hover fill
- * (--surface-container) in a 140ms fade when hovered; leaving fades it out over
- * 800ms, so a fast sweep down the list leaves a fading grey streak in every
- * phase. The text keeps its normal colours, as on main. The fill is the item's
- * ::after, under the row (isolation keeps the -1 inside the item).
- */
-.wd-trail {
-  isolation: isolate;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wd-trail::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: 12px;
-    background: var(--surface-container);
-    opacity: 0;
-    /* Leave: 800ms on a quart-like ease-out that starts fading at once and
-       tails off gently, so a fast sweep leaves a smooth gradient streak. */
-    transition: opacity 800ms var(--ease-spring-grow);
-    pointer-events: none;
-  }
-
-  /* Enter: a 140ms strong ease-out, quick enough to read as immediate without
-     the hard snap. Both are transitions, so re-entering mid-fade picks up from
-     the current opacity. */
-  .wd-trail:hover::after {
-    opacity: 1;
-    transition: opacity 140ms var(--ease-emphasized-decelerate);
-  }
-
-  /* The lines either side of the filled row drop, as for the current row. */
-  .wd-trail:hover::before,
-  .wd-trail:hover + .wd-work-row-item::before {
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wd-trail::after {
-    transition: none;
   }
 }
 

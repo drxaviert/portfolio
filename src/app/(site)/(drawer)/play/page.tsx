@@ -14,7 +14,7 @@ export default function PlayPage() {
     <SectionPanel section="Play" title="Interactive art and small toys." wide>
       <ul className="wd-work-list" aria-label="Play studies">
         {listPlay().map((entry) => (
-          <li key={entry.slug} className="wd-work-row-item wd-trail">
+          <li key={entry.slug} className="wd-work-row-item">
             <Link
               href={`/play/${entry.slug}`}
               className="wd-work-row"
