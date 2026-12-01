@@ -559,3 +559,57 @@
 ::view-transition-new(theme-phase-row) {
   animation: none;
 }
+
+
+/*
+ * The named groups above lift the track out of the root snapshot, so its own
+ * surface is live: it would paint the new theme's fill and shadow on the first
+ * frame while the rest of the page is still fading. Give the live surface the
+ * crossfade's own duration and easing so the container, its shadow and the
+ * highlight fill blend in step with the page. A clock-driven switch uses the
+ * slower auto duration, like the root fade.
+ *
+ * Declared only while a switch is in flight, so ordinary feedback keeps its own
+ * transitions. The mode track has none of its own. The phase row already
+ * transitions opacity/transform/visibility and a shorthand here would replace
+ * that list, so its rules repeat it and add the surface.
+ */
+:root[data-phase-switching] {
+  --surface-fade-duration: var(--horizon-transition-duration);
+  --surface-fade-ease: var(--horizon-transition-ease);
+}
+
+:root[data-phase-switching="auto"] {
+  --surface-fade-duration: var(--phase-auto-transition-duration);
+  --surface-fade-ease: var(--phase-auto-transition-ease);
+}
+
+:root[data-phase-switching] [data-mode-track] {
+  transition:
+    background-color var(--surface-fade-duration) var(--surface-fade-ease),
+    box-shadow var(--surface-fade-duration) var(--surface-fade-ease);
+}
+
+:root[data-phase-switching] .phase-row[data-visible="true"] {
+  transition:
+    opacity var(--duration-long-1) var(--ease-emphasized-decelerate)
+      var(--phase-enter-delay),
+    transform var(--duration-long-1) var(--ease-emphasized-decelerate)
+      var(--phase-enter-delay),
+    visibility 0s var(--phase-enter-delay),
+    background-color var(--surface-fade-duration) var(--surface-fade-ease),
+    box-shadow var(--surface-fade-duration) var(--surface-fade-ease);
+}
+
+:root[data-phase-switching] .phase-row[data-visible="false"] {
+  transition:
+    opacity calc(var(--phase-row-exit-ms) * 1ms) var(--ease-accelerate),
+    transform calc(var(--phase-row-exit-ms) * 1ms) var(--ease-accelerate),
+    visibility 0s calc(var(--phase-row-exit-ms) * 1ms),
+    background-color var(--surface-fade-duration) var(--surface-fade-ease),
+    box-shadow var(--surface-fade-duration) var(--surface-fade-ease);
+}
+
+:root[data-phase-switching] .shape-layer path {
+  transition: fill var(--surface-fade-duration) var(--surface-fade-ease);
+}
