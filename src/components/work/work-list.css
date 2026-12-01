@@ -95,16 +95,6 @@
   white-space: nowrap;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .wd-work-row {
-    transition: background-color var(--duration-short-9) var(--ease-decelerate);
-  }
-
-  .wd-work-row:hover {
-    background: var(--surface-container);
-  }
-}
-
 .wd-work-row:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
@@ -166,13 +156,67 @@
   }
 }
 
-/* ---------- Cursor ---------- */
+/* ---------- Hover trail ---------- */
 
-/* Hidden only while a row owns the thumbnail; restored on leave, and never on
-   keyboard focus (which parks the thumbnail without a pointer). */
-.wd-work-group[data-work-pointer] .wd-work-list-column,
-.wd-work-group[data-work-pointer] .wd-work-row {
-  cursor: none;
+/*
+ * Each row (/work and Play) carries its own hue in --trail-h. Hovering fills
+ * it at once; leaving fades the fill over 600ms, so a fast sweep down the
+ * list leaves a fading streak of colour. The fill takes its lightness and
+ * chroma from the phase accent (--primary), so a phase switch shifts every
+ * row's colour while each keeps its hue. Light phases sit at L .80-.86 under
+ * the dark text; Night inverts to a dark fill (L .34-.42) under its light
+ * text. The fill is the item's ::after, under the row (isolation keeps the
+ * -1 inside the item), and above nothing it could hide.
+ */
+.wd-trail {
+  --trail-l: clamp(0.8, l, 0.86);
+  --trail-c: min(c, 0.14);
+  isolation: isolate;
+}
+
+[data-phase="night"] .wd-trail {
+  --trail-l: clamp(0.34, calc(1.07 - l), 0.42);
+  --trail-c: min(c, 0.12);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wd-trail::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: 12px;
+    background: var(--surface-container);
+    background: oklch(
+      from var(--primary) var(--trail-l) var(--trail-c) var(--trail-h, 250)
+    );
+    opacity: 0;
+    transition: opacity 600ms var(--ease-decelerate);
+    pointer-events: none;
+  }
+
+  .wd-trail:hover::after {
+    opacity: 1;
+    transition-duration: 0ms;
+  }
+
+  /* The lines either side of the filled row drop, as for the current row. */
+  .wd-trail:hover::before,
+  .wd-trail:hover + .wd-work-row-item::before {
+    opacity: 0;
+  }
+
+  /* Meta text lifts toward on-surface over the fill (>= 4.5:1). */
+  .wd-trail:hover
+    :is(.wd-work-year, .wd-work-summary, .wd-work-role) {
+    color: color-mix(in oklab, var(--on-surface-variant), var(--on-surface) 60%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wd-trail::after {
+    transition: none;
+  }
 }
 
 /* ---------- Margin panel ---------- */

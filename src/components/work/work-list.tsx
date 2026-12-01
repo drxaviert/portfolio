@@ -872,7 +872,6 @@ export function WorkList({
             data-work-dim={dimActive ? "" : undefined}
             ref={groupRef}
             data-work-active={thumbActive ? "" : undefined}
-            data-work-pointer={!panelFits && hovered !== null ? "" : undefined}
           >
             <div
               className="wd-work-list-column"
@@ -889,7 +888,7 @@ export function WorkList({
                     ref={(element) => {
                       rowRefs.current[index] = element;
                     }}
-                    className="wd-work-row-item"
+                    className="wd-work-row-item wd-trail"
                     data-work-index={index}
                     data-work-current={currentRow === index ? "" : undefined}
                     data-work-filter={rowMotion?.[work.slug]?.kind}
@@ -897,11 +896,12 @@ export function WorkList({
                       rowMotion?.[work.slug]?.kind === "out" ? true : undefined
                     }
                     style={
-                      rowMotion?.[work.slug]
-                        ? ({
-                            "--work-filter-i": rowMotion[work.slug].i,
-                          } as CSSProperties)
-                        : undefined
+                      {
+                        "--trail-h": work.hue,
+                        ...(rowMotion?.[work.slug]
+                          ? { "--work-filter-i": rowMotion[work.slug].i }
+                          : {}),
+                      } as CSSProperties
                     }
                   >
                     <Link

@@ -149,6 +149,7 @@ const meta = {
   summary: "",
   cover: "media:good-form-reel-3ab73b7312",
   hidden: false,
+  hue: 0,
 } as WorkMeta;
 
 const items: CanvasItem[] = [];
