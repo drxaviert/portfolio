@@ -7,6 +7,7 @@ import {
   OVERLAY_CLOSING_EVENT,
   OVERLAY_OPENED_EVENT,
 } from "@/components/work/overlay-exit";
+import { HOVER_INTENT_MS } from "./hover-peek";
 import { HomeCarousel } from "./home-carousel";
 import type { CarouselItem } from "./home-carousel";
 
@@ -138,6 +139,19 @@ function move(x: number, y = 200) {
       new MouseEvent("pointermove", { clientX: x, clientY: y }),
     );
   });
+  // A pointer that lands in the closed zone has to rest there before the peek
+  // opens (hover intent); a pointer anywhere else has nothing to wait for.
+  if (x >= 76 && x < 132 && y === 200)
+    act(() => vi.advanceTimersByTime(HOVER_INTENT_MS));
+}
+
+/** A move that does not wait out the hover intent. */
+function moveQuick(x: number, y = 200) {
+  act(() => {
+    window.dispatchEvent(
+      new MouseEvent("pointermove", { clientX: x, clientY: y }),
+    );
+  });
 }
 
 const REST_X = SLOTS.map((slot) => slot.x);
@@ -199,6 +213,26 @@ function clickPeek(c: HTMLElement) {
 }
 
 describe("left hover peek", () => {
+  it("does not open for a pointer that passes through before the hover intent", () => {
+    const { container } = render(<HomeCarousel items={ITEMS} />);
+
+    moveQuick(110);
+    act(() => vi.advanceTimersByTime(HOVER_INTENT_MS - 50));
+    moveQuick(600);
+    act(() => vi.advanceTimersByTime(HOVER_INTENT_MS * 2));
+    expect(row(container)).not.toHaveAttribute("data-peeking");
+  });
+
+  it("opens once the pointer has rested for the hover intent", () => {
+    const { container } = render(<HomeCarousel items={ITEMS} />);
+
+    moveQuick(110);
+    act(() => vi.advanceTimersByTime(HOVER_INTENT_MS - 50));
+    expect(row(container)).not.toHaveAttribute("data-peeking");
+    act(() => vi.advanceTimersByTime(60));
+    expect(row(container)).toHaveAttribute("data-peeking");
+  });
+
   it("shifts the whole row one column right, widths untouched, last card off the column", () => {
     const { container } = render(<HomeCarousel items={ITEMS} />);
     expect(row(container)).not.toHaveAttribute("data-peeking");

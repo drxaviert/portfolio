@@ -51,6 +51,7 @@ import {
 } from "./hover-peek-dom";
 import type { PeekCard, PeekEls } from "./hover-peek-dom";
 import {
+  HOVER_INTENT_MS,
   inZone,
   movedItems,
   peekItem as peekOf,
@@ -90,6 +91,8 @@ type PeekState = {
   open: boolean;
   anims: Animation[];
   timer: number | null;
+  /** Hover-intent timer: the pointer must rest in the zone before it opens. */
+  intent: number | null;
   els: PeekEls | null;
   layout: PeekLayout | null;
   /** Held at its drawn pose while the reader opens over it. */
@@ -101,6 +104,7 @@ function idlePeek(): PeekState {
     open: false,
     anims: [],
     timer: null,
+    intent: null,
     els: null,
     layout: null,
     frozen: false,
@@ -606,6 +610,11 @@ export function HomeCarousel({
     );
   }
 
+  function clearIntent(state: PeekState) {
+    if (state.intent !== null) window.clearTimeout(state.intent);
+    state.intent = null;
+  }
+
   /** Puts the hover peek away at once (a step, a resize, a click). */
   function closePeeks() {
     const state = peek.current;
@@ -613,6 +622,7 @@ export function HomeCarousel({
     held.current = null;
 
     if (state.timer !== null) window.clearTimeout(state.timer);
+    clearIntent(state);
     if (state.els) closeSnap(state.els, state.anims);
     state.timer = null;
     state.open = false;
@@ -680,6 +690,7 @@ export function HomeCarousel({
     state.els = els;
     state.layout = layout;
     state.timer = null;
+    clearIntent(state);
     zone.current.dirty = true;
     row.dataset.peeking = "";
     state.anims = tweenPeek(
@@ -725,6 +736,7 @@ export function HomeCarousel({
     state.els = els;
     state.layout = layout;
     state.timer = null;
+    clearIntent(state);
     zone.current.dirty = true;
     row.dataset.peeking = "";
     openSnap(els, layout, s.hoverFade);
@@ -915,7 +927,18 @@ export function HomeCarousel({
     if (want) {
       if (state.timer !== null) window.clearTimeout(state.timer);
       state.timer = null;
-      setPeek(true);
+      if (state.open) {
+        setPeek(true);
+      } else if (state.intent === null) {
+        // Hover intent: a pointer just passing through never opens the peek; it
+        // has to rest in the zone for HOVER_INTENT_MS, and still be there.
+        state.intent = window.setTimeout(() => {
+          state.intent = null;
+          if (hoverWant() && !tween.current && !state.frozen) setPeek(true);
+        }, HOVER_INTENT_MS);
+      }
+    } else if (!state.open) {
+      clearIntent(state);
     } else if (state.open && state.timer === null) {
       state.timer = window.setTimeout(() => {
         state.timer = null;
@@ -1612,6 +1635,7 @@ export function HomeCarousel({
 
     if (hover.timer !== null) window.clearTimeout(hover.timer);
     hover.timer = null;
+    clearIntent(hover);
 
     const row = rowRef.current;
     const poses = [...elements.current.values()].map((el) => ({
