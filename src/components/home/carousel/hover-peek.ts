@@ -52,6 +52,12 @@ export const PEEK_FADE_MS = 120;
  * is unchanged (leaveMs).
  */
 export const HOVER_INTENT_MS = 400;
+/** The cue while the intent builds: how far the previous card nudges in, px. */
+export const CUE_NUDGE_PX = 10;
+/** The cue's edge fade, as a fraction of the full peek's strength. */
+export const CUE_OPACITY = 0.38;
+/** Putting the cue away when the pointer leaves before the peek opens, ms. */
+export const CUE_RETRACT_MS = 150;
 
 /** The item that peeks in on the left: order[(first - 1 + n) % n]. */
 export function peekItem(n: number, offset: number): number {

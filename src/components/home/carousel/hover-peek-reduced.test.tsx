@@ -104,6 +104,8 @@ describe("hover peek under reduced motion", () => {
         new MouseEvent("pointermove", { clientX: 110, clientY: 200 }),
       );
     });
+    // The cue (opacity only under reduced motion) is cancelled by the reveal.
+    recorded = recorded.filter((r) => r.options.duration !== HOVER_INTENT_MS);
     act(() => vi.advanceTimersByTime(HOVER_INTENT_MS));
 
     [96, 861, 1053, 1148].forEach((x, slot) => {
