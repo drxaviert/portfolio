@@ -52,8 +52,12 @@ export const PEEK_FADE_MS = 120;
  * is unchanged (leaveMs).
  */
 export const HOVER_INTENT_MS = 400;
-/** The cue while the intent builds: how far the previous card nudges in, px. */
-export const CUE_NUDGE_PX = 10;
+/**
+ * The cue while the intent builds: how far the whole row and the previous card
+ * move right, px. The row's clip starts 6px left of the column and the card
+ * sits 12px behind the featured one, so 32px shows a ~20px sliver of it.
+ */
+export const CUE_NUDGE_PX = 32;
 /** The cue's edge fade, as a fraction of the full peek's strength. */
 export const CUE_OPACITY = 0.38;
 /** Putting the cue away when the pointer leaves before the peek opens, ms. */

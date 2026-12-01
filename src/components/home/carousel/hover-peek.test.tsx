@@ -155,6 +155,15 @@ function dropCue() {
   );
 }
 
+/** The card's runs that belong to the peek itself, not to the cue. */
+function peekRuns(target: Element) {
+  return slides(target).filter(
+    (r) =>
+      r.options.duration !== HOVER_INTENT_MS &&
+      r.options.duration !== CUE_RETRACT_MS,
+  );
+}
+
 /** A move that does not wait out the hover intent. */
 function moveQuick(x: number, y = 200) {
   act(() => {
@@ -230,7 +239,7 @@ describe("left hover peek", () => {
     act(() => vi.advanceTimersByTime(HOVER_INTENT_MS - 50));
     moveQuick(600);
     act(() => vi.advanceTimersByTime(HOVER_INTENT_MS * 2));
-    expect(slides(card(container, 0))).toHaveLength(0);
+    expect(peekRuns(card(container, 0))).toHaveLength(0);
   });
 
   it("opens once the pointer has rested for the hover intent", () => {
@@ -238,9 +247,9 @@ describe("left hover peek", () => {
 
     moveQuick(110);
     act(() => vi.advanceTimersByTime(HOVER_INTENT_MS - 50));
-    expect(slides(card(container, 0))).toHaveLength(0);
+    expect(peekRuns(card(container, 0))).toHaveLength(0);
     act(() => vi.advanceTimersByTime(60));
-    expect(slides(card(container, 0))).toHaveLength(1);
+    expect(peekRuns(card(container, 0))).toHaveLength(1);
   });
 
   it("builds a cue while the intent waits and hands off to the peek without a jump", () => {
@@ -254,7 +263,7 @@ describe("left hover peek", () => {
       `${-96 + CUE_NUDGE_PX}px`,
     ]);
     expect(cue[0].options.duration).toBe(HOVER_INTENT_MS);
-    expect(slides(card(container, 0))).toHaveLength(0);
+    expect(peekRuns(card(container, 0))).toHaveLength(0);
 
     // Pass-through: the cue is put away quickly and the peek never opens.
     moveQuick(600);
