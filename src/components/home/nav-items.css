@@ -84,35 +84,71 @@
 
 /* ---------- Glyph and orb tooltips: the toggle's timing ---------- */
 
+/*
+ * Enter: 160ms opacity + scale 0.85 -> 1 + a 4px rise toward its final spot
+ * (--tooltip-rise, flipped for labels below) on the strong ease-out, after the
+ * 300ms hover delay. Exit: 100ms, no delay, so a label that is leaving never
+ * lingers. Both are transitions, so a quick hover-out reverses mid-flight. The
+ * origin is the edge facing the trigger (the label sits above it by default;
+ * the reader dock flips it below, nav-dock.css).
+ */
 .nav-tooltip {
   opacity: 0;
+  --tooltip-rise: 4px;
+  transform: translateY(var(--tooltip-rise)) scale(0.85);
+  transform-origin: bottom center;
+  transition:
+    opacity var(--duration-short-1) var(--ease-decelerate),
+    transform var(--duration-short-1) var(--ease-decelerate);
 }
 
 .nav-glyph:focus-visible .nav-tooltip,
 .nav-logo:focus-visible .nav-tooltip {
   opacity: 1;
-  transition: opacity var(--duration-short-3) var(--ease-decelerate);
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--duration-short-4) var(--ease-emphasized-decelerate),
+    transform var(--duration-short-4) var(--ease-emphasized-decelerate);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .nav-glyph:hover .nav-tooltip,
   .nav-logo:hover .nav-tooltip {
     opacity: 1;
-    transition: opacity var(--duration-short-3) var(--ease-decelerate)
-      var(--duration-medium-5);
+    transform: translateY(0) scale(1);
+    transition:
+      opacity var(--duration-short-4) var(--ease-emphasized-decelerate)
+        var(--duration-medium-5),
+      transform var(--duration-short-4) var(--ease-emphasized-decelerate)
+        var(--duration-medium-5);
   }
 }
 
-/* Warm group: the first label paid the delay, the next one is instant. */
+/* Warm group: the first label paid the delay, the next one is instant. Only
+   the duration and delay are zeroed (not the property), so the first label,
+   whose delay is still running when the group warms, keeps its entrance. */
 [data-tooltip-warm="true"] .nav-glyph:hover .nav-tooltip,
 [data-tooltip-warm="true"] .nav-logo:hover .nav-tooltip {
-  transition: none;
+  transition-duration: 0s;
+  transition-delay: 0s;
 }
 
-/* Released state keeps no transition, so a theme fade cannot stretch it. */
-.nav-glyph:not(:focus-visible):not(:hover) .nav-tooltip,
-.nav-logo:not(:focus-visible):not(:hover) .nav-tooltip {
-  transition-property: none;
+/* Moving to a neighbour in a warm group: the outgoing label drops at once. */
+[data-tooltip-warm="true"]:has(.nav-glyph:hover, .nav-logo:hover)
+  :is(.nav-glyph, .nav-logo):not(:hover)
+  .nav-tooltip {
+  transition-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-tooltip,
+  .nav-glyph:focus-visible .nav-tooltip,
+  .nav-logo:focus-visible .nav-tooltip,
+  .nav-glyph:hover .nav-tooltip,
+  .nav-logo:hover .nav-tooltip {
+    transform: none;
+    transition-property: opacity;
+  }
 }
 
 /* ---------- Orb: hover and press ---------- */
