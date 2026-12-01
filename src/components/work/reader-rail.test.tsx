@@ -3,7 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { READER_SCROLL_ID, READER_TITLE_ID } from "./parts";
-import { ReaderMobileActions, ReaderRail } from "./reader-rail";
+import { IndexRail, ReaderMobileActions, ReaderRail } from "./reader-rail";
+import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 
 let scroll: HTMLElement;
 let title: HTMLElement;
@@ -131,5 +132,40 @@ describe("ReaderMobileActions", () => {
       behavior: "smooth",
     });
     expect(document.activeElement).toBe(title);
+  });
+});
+
+describe("IndexRail", () => {
+  it("scrolls the index panel and focuses its title", async () => {
+    const indexScroll = document.createElement("div");
+    indexScroll.id = INDEX_SCROLL_ID;
+    Object.defineProperty(indexScroll, "clientHeight", {
+      configurable: true,
+      value: 600,
+    });
+    indexScroll.scrollTo = vi.fn();
+    const indexTitle = document.createElement("h1");
+    indexTitle.id = INDEX_TITLE_ID;
+    indexTitle.tabIndex = -1;
+    document.body.append(indexScroll, indexTitle);
+
+    render(<IndexRail />);
+    const button = screen.getByLabelText("Back to top");
+    expect(button).toHaveAttribute("inert");
+
+    indexScroll.scrollTop = 601;
+    fireEvent.scroll(indexScroll);
+    await waitFor(() => expect(button).not.toHaveAttribute("inert"));
+
+    fireEvent.click(button);
+    expect(indexScroll.scrollTo).toHaveBeenCalledWith({
+      top: 0,
+      behavior: "smooth",
+    });
+    expect(scroll.scrollTo).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(indexTitle);
+
+    indexScroll.remove();
+    indexTitle.remove();
   });
 });

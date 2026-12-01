@@ -4,6 +4,8 @@ import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { Breadcrumb } from "./breadcrumb";
 import { SectionEntrance } from "./section-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+import { IndexRail } from "./reader-rail";
+import "./reader.css";
 import "./work-list.css";
 import "./work-index.css";
 
@@ -41,6 +43,8 @@ export function SectionPanel({
           <div className="wd-work-controls">
             <Breadcrumb section={section} />
           </div>
+
+          <IndexRail />
 
           <div
             className={`wd-section-copy mt-10 ${wide ? "" : "max-w-prose"}`}

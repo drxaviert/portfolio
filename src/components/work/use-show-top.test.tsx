@@ -36,14 +36,14 @@ describe("useShowTop", () => {
     await waitFor(() => expect(result.current).toBe(true));
   });
 
-  it("is false again at one screen or less", async () => {
+  it("is false again at half a screen or less, where the fade is 0", async () => {
     const element = scrollBox(600);
     const { result } = renderHook(() => useShowTop(element));
 
     scrollTo(element, 601);
     await waitFor(() => expect(result.current).toBe(true));
 
-    scrollTo(element, 600);
+    scrollTo(element, 300);
 
     await waitFor(() => expect(result.current).toBe(false));
   });
@@ -61,5 +61,24 @@ describe("useShowTop", () => {
     scrollTo(element, 601);
 
     await waitFor(() => expect(result.current).toBe(true));
+  });
+
+  it("writes the scroll-linked fade to the button, 0 to 1 over the second half", async () => {
+    const element = scrollBox(600);
+    const button = document.createElement("button");
+    const ref = { current: button };
+    renderHook(() => useShowTop(element, 1, ref));
+
+    expect(button.style.getPropertyValue("--top-fade")).toBe("0");
+
+    scrollTo(element, 450);
+    await waitFor(() =>
+      expect(button.style.getPropertyValue("--top-fade")).toBe("0.5"),
+    );
+
+    scrollTo(element, 900);
+    await waitFor(() =>
+      expect(button.style.getPropertyValue("--top-fade")).toBe("1"),
+    );
   });
 });

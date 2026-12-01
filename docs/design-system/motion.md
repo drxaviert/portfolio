@@ -1475,3 +1475,13 @@ and its fade is ours to time. Approved 2026-11-30.
 - Reduced motion: opacity only (no slide), and no thumb length or hover easing.
 - No layout shift: the bar overlays the panel (the native gutter is gone). Touch keeps this bar visible.
 - `src/components/ui/overlay-scrollbar.tsx` — measure, intent, drag; `.css` — timings above
+
+## Drawer — "↑ Top" scroll-linked fade (2026-12-01, pf-3x9.25)
+
+"↑ Top" fades with the scroll instead of popping on at a cut-off. Dat approved on 2026-12-01.
+
+- Opacity is `--top-fade`, written by `useShowTop` from `scrollTop` on one rAF per scroll burst (no React render per frame): 0 → 1, linear, over the second half of the threshold, and back on the way up. No CSS transition: the value already moves with the scroll.
+- Threshold: the panel's height × `screens`. Reader (case studies, Play studies): 1 screen, so it fades in from 0.5 to 1 screen. Index-style panels (`/work`, About, Play, Design system): 0.5, so it fades in from 0.25 to 0.5 screen, because the `/work` list on a tall window cannot scroll a whole screen.
+- At 0: `visibility: hidden` and `pointer-events: none`, so it leaves the tab order and the accessibility tree.
+- Reduced motion: unchanged (opacity only, driven by the user's own scroll).
+- `src/components/work/use-show-top.ts`, `reader-rail.tsx`; `reader.css` (`.wd-rail-top`, `.wd-reader-action`); `work-index.css` (`.wd-index-rail`)
