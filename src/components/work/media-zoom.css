@@ -4,8 +4,8 @@
  * flight lives in image-zoom.tsx (WAAPI, transform only).
  *
  *   backdrop  enter opacity 0 -> 1, 250ms ease; exit 1 -> 0, 300ms ease
- *   picture   enter FLIP thumbnail -> fitted, 700ms ease-out-quint
- *             exit  fitted -> thumbnail, 300ms ease
+ *   picture   enter FLIP thumbnail -> fitted, 450ms in-out cubic
+ *             exit  fitted -> thumbnail, 300ms in-out cubic
  */
 
 .wd-zoom {
@@ -87,13 +87,40 @@
 .wd-lightbox-frame {
   width: min(92vw, calc(90dvh * var(--zoom-w) / var(--zoom-h)));
   transform-origin: top left;
+  will-change: transform;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--art-dialog-shadow);
+  transition: box-shadow var(--duration-medium-2) var(--ease-default);
 }
 
+/* At night the scrim is already near black: a shadow there only draws a darker
+   band (8 vs 11 at the edge, measured) between the frame and the backdrop. */
+[data-phase="night"] .wd-lightbox-frame {
+  box-shadow: none;
+}
+
+/* The shadow and the close button ride the backdrop's fade. At full strength on
+   the first frame they pop in around the thumbnail-sized picture: the flash.
+   The start shadow keeps both of --art-dialog-shadow's layers at zero alpha so
+   the fade interpolates instead of snapping (box-shadow needs equal lengths). */
+.wd-lightbox[data-status="initial"] .wd-lightbox-frame {
+  box-shadow:
+    0 2px 6px rgb(0 0 0 / 0),
+    0 40px 100px -24px rgb(0 0 0 / 0);
+}
+
+.wd-lightbox[data-status="initial"] .wd-lightbox-close {
+  opacity: 0;
+}
+
+/* The frame already clips to its radius. The media's own background and radius
+   would clip a second time, and the grey fill shows through the antialiased
+   corner as a light hairline around the picture. */
 .wd-lightbox-media {
   width: 100%;
+  border-radius: 0;
+  background-color: transparent;
 }
 
 .wd-lightbox-close {
@@ -111,6 +138,7 @@
   color: var(--on-surface);
   cursor: pointer;
   transition:
+    opacity var(--duration-medium-2) var(--ease-default),
     background-color var(--duration-short-3) var(--ease-decelerate),
     transform var(--duration-short-3) var(--ease-decelerate);
 }
@@ -131,6 +159,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .wd-lightbox-frame,
+  .wd-lightbox-close {
+    transition-duration: var(--duration-short-4);
+  }
+
   .wd-lightbox[data-status="open"]::backdrop,
   .wd-lightbox[data-status="close"]::backdrop {
     transition-duration: var(--duration-short-4);

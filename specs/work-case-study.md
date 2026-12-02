@@ -20,7 +20,8 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   the column 12 line), tracks `minmax(0, 1fr)`. Both wrap (first's Previous is the last study, last's Next the first).
   Below 768 Previous stacks above Next, each row a 44px target. aria-labels "Previous project: X" / "Next project: X".
 - Breadcrumb Home / Work step back; Esc closes; "Top" rail (>=1024) or thumb buttons; scroll ruler beside the column.
-- Case-study media: click an image or video to open the zoom dialog; click it, the × button or Esc to close (the next Esc steps the drawer). The flight waits for the full-res decode (250ms cap) before hiding the thumbnail, and a video keeps its time.
+- Case-study media: click an image or video to open the zoom dialog; click it, the × button or Esc to close (the next Esc steps the drawer).
+  Open FLIPs 450ms in-out cubic, close 300ms the same curve; the scrim, frame shadow and close button start with the flight, not the decode wait (250ms cap; video keeps its time). Night draws no frame shadow: on the near-black scrim it reads as a halo.
 - Hover (>=768, fine pointer): the header, section, notes and Prev/Next hairlines light under the cursor like the
   homepage frame lines — one primary pool within 80px, 160ms fade; reduced motion fades the whole rule.
 - Open morph targets the panel (`use-morph.ts`); the entrance cascade: breadcrumb 0ms, title 80, header rule and labels 160,

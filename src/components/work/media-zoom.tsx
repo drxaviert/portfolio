@@ -25,16 +25,18 @@ import "./media-zoom.css";
  * page behind, focus on Close and focus returned to the button. The picture
  * FLIPs between the thumbnail's rect and its fitted rect, `transform` only, on
  * the full-view dialog's timing from docs/design-system/motion.md ("Daily
- * painting card"): 700ms `--ease-out-quint` in, 300ms `ease` out, backdrop 250ms
+ * painting card"): 450ms in-out cubic in, 300ms the same curve out, backdrop 250ms
  * in and 300ms out (CSS, keyed on `data-status`). Reduced motion swaps the
  * flight for a 150ms opacity crossfade.
  */
 
-const OPEN_MS = 700; // --duration-medium-8
+// 450ms in-out cubic, not the 700ms quint: the quint front-loaded ~38% of the
+// travel into the first frame and then crawled, which read as a lurch.
+const OPEN_MS = 450;
 const CLOSE_MS = 300; // --duration-medium-5
 const REDUCED_MS = 150; // the dialog's reduced-motion crossfade
-const OPEN_EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // --ease-out-quint
-const CLOSE_EASE = "ease"; // --ease-default
+const OPEN_EASE = "cubic-bezier(0.65, 0, 0.35, 1)"; // in-out cubic
+const CLOSE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)"; // the open curve, same path back
 const EXIT_BACKSTOP_MS = 1500;
 const DECODE_CAP_MS = 250; // never hold the flight longer than this for a decode
 
@@ -251,6 +253,11 @@ export function MediaZoom({
       frame.style.visibility = "";
       if (host) host.dataset.flying = "true";
 
+      // The scrim fades in on the flight's own frame. Setting it when the
+      // dialog opened dims the page for the whole decode wait with nothing
+      // moving, which reads as a dim-only beat before the zoom.
+      if (dialog.dataset.status === "initial") dialog.dataset.status = "open";
+
       if (typeof frame.animate !== "function") return;
 
       openingRef.current =
@@ -304,15 +311,10 @@ export function MediaZoom({
 
     void decoded.then(fly);
 
-    const raf = window.requestAnimationFrame(() => {
-      if (dialog.dataset.status === "initial") dialog.dataset.status = "open";
-    });
-
     return () => {
       cancelled = true;
       openingRef.current?.cancel();
       openingRef.current = null;
-      window.cancelAnimationFrame(raf);
       video?.removeEventListener("playing", handOff);
       if (host) delete host.dataset.flying;
     };
