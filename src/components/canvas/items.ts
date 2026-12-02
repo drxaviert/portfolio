@@ -126,7 +126,6 @@ export const FEATURED_PROJECTS = [
 
 /**
  * The case study (`content/work/<slug>.mdx`) behind each project folder.
- * Infiniti has no study, so its chip stays a plain label.
  */
 const PROJECT_SLUGS: Record<string, string> = {
   Google: "ai-agents-google",
@@ -145,6 +144,7 @@ const PROJECT_SLUGS: Record<string, string> = {
   "London Public Library": "london-public-library",
   "Good Form Rebrand": "good-form-rebrand",
   Attitude: "attitude",
+  Infiniti: "infiniti",
 };
 
 /** The chip's link, or null when the project has no case study. */

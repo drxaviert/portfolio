@@ -1,0 +1,140 @@
+/*
+ * Click-to-enlarge for case-study images and videos. Timing is the full-view dialog's
+ * (docs/design-system/motion.md, "Daily painting card"); the picture's own
+ * flight lives in image-zoom.tsx (WAAPI, transform only).
+ *
+ *   backdrop  enter opacity 0 -> 1, 250ms ease; exit 1 -> 0, 300ms ease
+ *   picture   enter FLIP thumbnail -> fitted, 700ms ease-out-quint
+ *             exit  fitted -> thumbnail, 300ms ease
+ */
+
+.wd-zoom {
+  position: relative;
+  /* Keeps the trigger's own z-index inside the slot, so a sibling control that
+     paints over the picture (a step figure's tabs) stays above it. */
+  z-index: 0;
+  border-radius: inherit;
+}
+
+/* The trigger covers the thumbnail; a video's own play/pause (reduced motion) stays above it. */
+.wd-zoom-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: zoom-in;
+}
+
+.wd-zoom .media-play {
+  z-index: 2;
+}
+
+.wd-zoom-hit:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* The lightbox picture takes the thumbnail's place for the flight. */
+.wd-zoom[data-open="true"] .media {
+  visibility: hidden;
+}
+
+.wd-lightbox {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--on-surface);
+  cursor: zoom-out;
+}
+
+.wd-lightbox[open] {
+  display: grid;
+  place-items: center;
+}
+
+.wd-lightbox::backdrop {
+  background: var(--scrim-dialog);
+  backdrop-filter: blur(3px);
+  transition-property: opacity;
+}
+
+.wd-lightbox[data-status="initial"]::backdrop {
+  opacity: 0;
+}
+
+.wd-lightbox[data-status="open"]::backdrop {
+  opacity: 1;
+  transition-duration: var(--duration-medium-2);
+  transition-timing-function: var(--ease-default);
+}
+
+.wd-lightbox[data-status="close"]::backdrop {
+  opacity: 0;
+  transition-duration: var(--duration-medium-5);
+  transition-timing-function: var(--ease-default);
+}
+
+/* Fits both axes: 92vw wide or 90dvh tall, whichever binds first. */
+.wd-lightbox-frame {
+  width: min(92vw, calc(90dvh * var(--zoom-w) / var(--zoom-h)));
+  transform-origin: top left;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--art-dialog-shadow);
+}
+
+.wd-lightbox-media {
+  width: 100%;
+}
+
+.wd-lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-short-3) var(--ease-decelerate),
+    transform var(--duration-short-3) var(--ease-decelerate);
+}
+
+.wd-lightbox-close:active {
+  transform: scale(0.94);
+}
+
+.wd-lightbox-close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .wd-lightbox-close:hover {
+    background: var(--surface-container-high);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wd-lightbox[data-status="open"]::backdrop,
+  .wd-lightbox[data-status="close"]::backdrop {
+    transition-duration: var(--duration-short-4);
+    transition-timing-function: linear;
+  }
+}

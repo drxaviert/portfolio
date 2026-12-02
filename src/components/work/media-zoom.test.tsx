@@ -1,0 +1,194 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ImageMedia } from "@/lib/media-types";
+import { MediaZoom } from "./media-zoom";
+
+const media: ImageMedia = {
+  id: "test-image-0000000000",
+  kind: "image",
+  width: 1600,
+  height: 900,
+  alt: "A test frame",
+  caption: "Test",
+  createdAt: "2026-12-02T00:00:00.000Z",
+  original: "test.png",
+  lqip: "",
+  sources: [
+    { format: "webp", width: 640, url: "https://media.example.com/t/640.webp" },
+    { format: "webp", width: 1600, url: "https://media.example.com/t/1600.webp" },
+  ],
+};
+
+beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+});
+
+function setup() {
+  return render(
+    <MediaZoom media={media} alt={media.alt}>
+      <div className="media" data-testid="thumb" />
+    </MediaZoom>,
+  );
+}
+
+describe("MediaZoom", () => {
+  it("opens a lightbox from the thumbnail button and names it", () => {
+    setup();
+
+    expect(document.querySelector("dialog")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /enlarge image/i }));
+
+    const dialog = document.querySelector("dialog");
+    expect(dialog).not.toBeNull();
+    expect(dialog?.querySelector("img")?.getAttribute("src")).toContain("t/");
+    expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+  });
+
+  it("takes Escape before the drawer does", () => {
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: /enlarge image/i }));
+
+    const event = new KeyboardEvent("keydown", {
+      key: "Escape",
+      bubbles: true,
+      cancelable: true,
+    });
+    document.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it("closes from the Close button and returns focus to the thumbnail", async () => {
+    setup();
+    const opener = screen.getByRole("button", { name: /enlarge image/i });
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull());
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("keeps a double-click's second click from dismissing what it opened", async () => {
+    setup();
+    const opener = screen.getByRole("button", { name: /enlarge image/i });
+
+    // A plain click on the picture is the dismiss path; the test below only
+    // means something while this one closes.
+    fireEvent.click(opener);
+    fireEvent.click(document.querySelector("dialog img")!, { detail: 1 });
+    await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull());
+
+    fireEvent.click(opener);
+    // The second click of the gesture lands on the picture the first opened.
+    fireEvent.click(document.querySelector("dialog img")!, { detail: 2 });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(document.querySelector("dialog")).not.toBeNull();
+  });
+});
+
+describe("MediaZoom closing during the opening flight", () => {
+  function box(width: number, height: number, left = 0, top = 0) {
+    return {
+      x: left,
+      y: top,
+      left,
+      top,
+      width,
+      height,
+      right: left + width,
+      bottom: top + height,
+      toJSON: () => ({}),
+    } as DOMRect;
+  }
+
+  it("flies back to the fitted rect, not the halfway picture's box", () => {
+    const frames: Keyframe[][] = [];
+    let opening = true;
+    const originalAnimate = Element.prototype.animate;
+
+    // jsdom's animate is a stub that only finishes; this one also takes the
+    // opening transform off the frame when it is cancelled, as the browser does.
+    Object.defineProperty(Element.prototype, "animate", {
+      configurable: true,
+      writable: true,
+      value: vi.fn((keyframes: Keyframe[]) => {
+        frames.push(keyframes);
+        return {
+          cancel: () => {
+            opening = false;
+          },
+          finished: Promise.resolve(),
+          playState: "running",
+        };
+      }),
+    });
+
+    try {
+      setup();
+      screen
+        .getByTestId("thumb")
+        .getBoundingClientRect = () => box(100, 100, 10, 20);
+
+      fireEvent.click(screen.getByRole("button", { name: /enlarge image/i }));
+
+      // Halfway through the open, the frame is still transformed: its box reads
+      // 200 wide. Cancelling the flight restores the fitted 400.
+      document.querySelector<HTMLElement>(
+        ".wd-lightbox-frame",
+      )!.getBoundingClientRect = () => (opening ? box(200, 200) : box(400, 400));
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+      expect(opening).toBe(false);
+      expect(frames).toHaveLength(2);
+      expect(frames[1].at(-1)?.transform).toBe(
+        "translate(10px, 20px) scale(0.25, 0.25)",
+      );
+    } finally {
+      Element.prototype.animate = originalAnimate;
+    }
+  });
+});
+
+describe("MediaZoom with a video", () => {
+  it("opens the clip as a muted loop with no controls", () => {
+    render(
+      <MediaZoom
+        media={{
+          id: "test-video-0000000000",
+          kind: "video",
+          width: 1920,
+          height: 1080,
+          alt: "A test clip",
+          caption: "Test",
+          createdAt: "2026-12-02T00:00:00.000Z",
+          original: "test.mp4",
+          mp4: { url: "https://media.example.com/t/video.mp4", bytes: 1 },
+          poster: {
+            avif: "https://media.example.com/t/poster.avif",
+            jpg: "https://media.example.com/t/poster.jpg",
+          },
+          duration: 5,
+          hasAudio: false,
+        }}
+        alt="A test clip"
+      >
+        <div className="media" />
+      </MediaZoom>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /enlarge video/i }));
+
+    const video = document.querySelector("dialog video");
+    expect(video).not.toBeNull();
+    expect(video?.hasAttribute("controls")).toBe(false);
+    expect(video?.hasAttribute("loop")).toBe(true);
+  });
+});
