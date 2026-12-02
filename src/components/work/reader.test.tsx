@@ -226,8 +226,10 @@ describe("reader content", () => {
     // takes 1-6 and Next 7-12, so Next's right edge is the column 12 line.
     expect(wide).toMatch(/\.wd-projnav \{[^}]*grid-column: 1 \/ -1;/);
     expect(wide).toMatch(/\.wd-projnav \{[^}]*grid-template-columns: subgrid;/);
-    expect(wide).toMatch(/\.wd-projlink-prev \{\s*grid-column: 1 \/ span 6;/);
-    expect(wide).toMatch(/\.wd-projlink-next \{\s*grid-column: 7 \/ span 6;/);
+    // pf-3x9.27: the shared three columns; Previous starts at the meta edge,
+    // Next ends on the aside's right edge.
+    expect(wide).toMatch(/\.wd-projlink-prev \{\s*grid-column: 1 \/ span 2;/);
+    expect(wide).toMatch(/\.wd-projlink-next \{\s*grid-column: 2 \/ -1;/);
 
     // Never the 6-column span on the nav itself (the prototype's collision that
     // left the hairline over half the width).
@@ -236,7 +238,7 @@ describe("reader content", () => {
 
     // The tracks it inherits are minmax(0, 1fr), so a long title cannot widen one.
     expect(css).toMatch(
-      /\.wd-reader-main \{[^}]*grid-template-columns: repeat\(12, minmax\(0, 1fr\)\)/,
+      /\.wd-reader-main \{[^}]*grid-template-columns: var\(--wd-grid-cols\)/,
     );
   });
 
@@ -273,7 +275,7 @@ describe("reader content", () => {
 
     // One shared left edge, column 1: both boxes take the grid's width plus the
     // gutters the breadcrumb's first letter is measured from.
-    expect(box).toMatch(/--reader-grid-w: min\(var\(--reader-grid\), 100cqi/);
+    expect(box).toMatch(/--reader-grid-w: var\(--wd-grid-w\);/);
     expect(box).toMatch(
       /max-width: calc\(var\(--reader-grid-w\) \+ var\(--reader-gutter\) \* 2\)/,
     );
@@ -289,8 +291,8 @@ describe("reader content", () => {
     expect(css).toMatch(
       /\.wd-prose > :is\(\.wd-fig-wide, \.wd-fig-row, \.wd-contact\) \{\s*grid-column: 1 \/ -1;/,
     );
-    expect(css).toMatch(/\.wd-intro,\s*\.wd-prose > \* \{\s*grid-column: 1 \/ span 6;/);
-    expect(css).toMatch(/\.wd-note \{\s*grid-column: 8 \/ span 2;/);
+    expect(css).toMatch(/\.wd-intro,\s*\.wd-prose > \* \{\s*grid-column: 1 \/ span 2;/);
+    expect(css).toMatch(/\.wd-note \{\s*grid-column: 3;/);
     // The 880px centred breakout and the 170px rail width are gone.
     expect(css).not.toContain("880px");
     expect(css).not.toContain("--reading-rail");

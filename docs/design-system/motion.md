@@ -1501,3 +1501,21 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 The thumbnail is `visibility: hidden` while the lightbox is open so the flight reads as one picture. A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, and the backdrop uses 160ms (`--duration-short-4`) `linear`.
 
 - `src/components/work/media-zoom.tsx`, `media-zoom.css`; slots wired in `media-parts.tsx` (`MediaSlot`)
+
+## Drawer dividers - draw-in (2026-12-02, pf-3x9.27)
+
+The hairlines of the drawer grid join the content entrance instead of appearing with it. Applies to the `/work`
+list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-cells`) and the section hairlines
+(`.wd-h2`). Layout: `drawer-grid.md`.
+
+| Trigger | Property | Duration | Delay | Easing | From → to |
+| --- | --- | --- | --- | --- | --- |
+| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section hairline: its block's `--wd-enter-delay`, 320-480ms; header rule: 160ms, after the title at 80 and before the meta at 240) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
+
+- Transform only. The rule is a `::before` inside the row, so it cannot show before the row's own fade; it starts
+  with the row and finishes with it. It cannot lead the text (the row is still at opacity 0), so no negative delay.
+- `backwards` fill: the base style is the end state, so a replay or an interrupted open leaves nothing to unwind.
+  Rows being filtered (`data-work-filter`) and rows after `clearEntrance` do not draw.
+- Reduced motion: no draw. The rules are present with their row (rows themselves follow their existing reduced
+  behaviour).
+- `src/components/work/entrance.css` — `wd-rule-draw`, reader rules; `work-list.css` — list and GridRow rules
