@@ -23,6 +23,7 @@ const WORK_ORDER = [
   "celixir",
   "tribeca-film-festival-deciem",
   "urban-decay",
+  "infiniti",
   "niod-deciem",
   "good-form-rebrand",
   "attitude",

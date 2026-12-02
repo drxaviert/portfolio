@@ -56,7 +56,7 @@ describe("parseFrontmatter", () => {
 
 describe("listWork", () => {
   it("returns the visible case studies", () => {
-    expect(listWork()).toHaveLength(18);
+    expect(listWork()).toHaveLength(19);
   });
 
   it("gives every study a known cover", () => {
@@ -76,6 +76,7 @@ describe("listWork", () => {
       "celixir",
       "tribeca-film-festival-deciem",
       "urban-decay",
+      "infiniti",
       "niod-deciem",
       "good-form-rebrand",
       "attitude",

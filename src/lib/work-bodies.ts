@@ -22,6 +22,7 @@ export const WORK_BODIES: Record<WorkSlug, () => Promise<WorkBody>> = {
   "niod-deciem": () => import("../../content/work/niod-deciem.mdx"),
   "good-form-rebrand": () => import("../../content/work/good-form-rebrand.mdx"),
   attitude: () => import("../../content/work/attitude.mdx"),
+  infiniti: () => import("../../content/work/infiniti.mdx"),
   "xylo-audio": () => import("../../content/work/xylo-audio.mdx"),
   lullavibes: () => import("../../content/work/lullavibes.mdx"),
   "cash-app-cash-flow": () =>

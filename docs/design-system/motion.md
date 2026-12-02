@@ -1485,3 +1485,19 @@ and its fade is ours to time. Approved 2026-11-30.
 - At 0: `visibility: hidden` and `pointer-events: none`, so it leaves the tab order and the accessibility tree.
 - Reduced motion: unchanged (opacity only, driven by the user's own scroll).
 - `src/components/work/use-show-top.ts`, `reader-rail.tsx`; `reader.css` (`.wd-rail-top`, `.wd-reader-action`); `work-index.css` (`.wd-index-rail`)
+
+## Case-study media zoom (2026-12-02, pf-2qb.5)
+
+Clicking an image or video in a case study opens it in a native modal `<dialog>` lightbox. The picture FLIPs between the thumbnail's rect and its fitted rect (92vw or 90dvh, whichever binds first) with `transform` only, on the daily painting's full-view timing. WAAPI in `media-zoom.tsx`; the backdrop is CSS keyed on `data-status` (`initial` → `open` → `close`), as in `.art-dialog`.
+
+| Trigger | Property | Duration | Delay | Easing | Values |
+| --- | --- | --- | --- | --- | --- |
+| Zoom opens | picture `transform` | 700ms (`--duration-medium-8`) | 0 | `cubic-bezier(0.22, 1, 0.36, 1)` (`--ease-out-quint`) | thumbnail pose (`translate` + `scale`, origin top left) → `none` |
+| Zoom opens | `::backdrop` `opacity` | 250ms (`--duration-medium-2`) | 0 | `ease` (`--ease-default`) | 0 → 1; the `--scrim-dialog` fill and `blur(3px)` are static |
+| Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | `none` → current thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
+| Zoom closes | `::backdrop` `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
+| Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
+
+The thumbnail is `visibility: hidden` while the lightbox is open so the flight reads as one picture. A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, and the backdrop uses 160ms (`--duration-short-4`) `linear`.
+
+- `src/components/work/media-zoom.tsx`, `media-zoom.css`; slots wired in `media-parts.tsx` (`MediaSlot`)
