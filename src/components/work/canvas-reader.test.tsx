@@ -299,16 +299,16 @@ describe("CanvasReader breadcrumb bar", () => {
     );
   });
 
-  it("plays the canvas exit before Work steps back", async () => {
+  it("steps back from Work without the per-tile canvas exit", async () => {
     const { close, stepBack } = renderReader();
 
     fireEvent.click(screen.getByRole("link", { name: "Work" }));
-    expect(canvasExit).toHaveBeenCalledTimes(1);
+    expect(canvasExit).not.toHaveBeenCalled();
     await waitFor(() => expect(stepBack).toHaveBeenCalledTimes(1));
     expect(close).not.toHaveBeenCalled();
     expect(document.querySelector(".cv-reader")).toHaveAttribute(
       "data-leaving",
-      "canvas",
+      "quick",
     );
   });
 
@@ -400,13 +400,17 @@ describe("CanvasReader Esc", () => {
 
   /** jsdom has no Web Animations: record what the exit animates. */
   function stubAnimate() {
-    const calls: { element: Element; options: KeyframeAnimationOptions }[] = [];
+    const calls: {
+      element: Element;
+      frames: Keyframe[];
+      options: KeyframeAnimationOptions;
+    }[] = [];
     const animate = vi.fn(function (
       this: Element,
-      _frames: Keyframe[],
+      frames: Keyframe[],
       options: KeyframeAnimationOptions,
     ) {
-      calls.push({ element: this, options });
+      calls.push({ element: this, frames, options });
       return {
         finished: Promise.resolve(),
         cancel: () => {},
@@ -425,56 +429,64 @@ describe("CanvasReader Esc", () => {
       },
     };
   }
-
-  it("fades the canvas-owned open tile in place, chrome first", async () => {
+  it("fades and defocuses the content layers, not the reader, on the pills' exit", async () => {
     const anim = stubAnimate();
     const stepBack = renderOpenTile();
 
     fireEvent.click(screen.getByRole("link", { name: "Work" }));
 
-    expect(fadeOpen).toHaveBeenCalledTimes(1);
+    // No per-tile exit, no chrome-first beat.
+    expect(fadeOpen).not.toHaveBeenCalled();
     expect(canvasExit).not.toHaveBeenCalled();
-    // The pill, the caption and the close button leave on the chrome beat;
-    // the canvas owns the media, so the DOM frame is not animated.
-    const animated = anim.calls.map((call) => call.element.className);
-    expect(animated).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining("cv-reader__bottom-bar"),
-        "cv-viewer__caption",
-        "cv-viewer__close",
-      ]),
-    );
-    expect(animated).not.toContain("cv-viewer__frame");
-    expect(document.querySelector(".cv-reader")).toHaveAttribute(
-      "data-leaving",
-      "viewer",
-    );
+
+    const targets = anim.calls.map((call) => call.element);
+    const reader = document.querySelector(".cv-reader");
+    // The grid stage, the bottom pill and the viewer chrome; the reader (and
+    // so the background it sits on) is never animated.
+    expect(targets).not.toContain(reader);
+    expect(targets).toContain(document.querySelector(".cv-reader__stage"));
+    expect(targets).toContain(document.querySelector(".cv-reader__bottom-bar"));
+    expect(targets).toContain(document.querySelector(".cv-viewer__caption"));
+    expect(targets).toContain(document.querySelector(".cv-viewer__close"));
+
+    for (const call of anim.calls) {
+      expect(call.options).toMatchObject({
+        duration: 160,
+        easing: "ease-in",
+      });
+      expect(call.frames[1]).toMatchObject({
+        opacity: 0,
+        filter: "blur(16px)",
+      });
+      expect(call.frames[1]).not.toHaveProperty("transform");
+    }
     await waitFor(() => expect(stepBack).toHaveBeenCalledTimes(1));
     anim.restore();
   });
 
-  it("fades the DOM slide after an Arrow step on the tile timing", async () => {
+  it("ignores a repeat breadcrumb click while the fade runs", async () => {
     const anim = stubAnimate();
-    fadeOpen.mockImplementation(() => null);
     const stepBack = renderOpenTile();
-    fireEvent.click(screen.getByRole("button", { name: "Simulate step" }));
 
     fireEvent.click(screen.getByRole("link", { name: "Work" }));
+    const played = anim.calls.length;
+    fireEvent.click(screen.getByRole("link", { name: "Work" }));
 
-    const frame = anim.calls.find(
-      (call) => call.element.className === "cv-viewer__frame",
-    );
-    expect(frame?.options).toMatchObject({
-      delay: 100,
-      duration: 300,
-      easing: "cubic-bezier(0.4, 0, 1, 1)",
-    });
-    expect(canvasExit).not.toHaveBeenCalled();
-    expect(document.querySelector(".cv-reader")).toHaveAttribute(
-      "data-leaving",
-      "viewer",
-    );
+    expect(anim.calls).toHaveLength(played);
     await waitFor(() => expect(stepBack).toHaveBeenCalledTimes(1));
+    anim.restore();
+  });
+
+  it("leaves a modified breadcrumb click to the browser", () => {
+    const anim = stubAnimate();
+    const stepBack = renderOpenTile();
+
+    fireEvent.click(screen.getByRole("link", { name: "Work" }), {
+      metaKey: true,
+    });
+
+    expect(anim.calls).toHaveLength(0);
+    expect(stepBack).not.toHaveBeenCalled();
     anim.restore();
   });
 
@@ -670,11 +682,11 @@ describe("CanvasReader exit hand-off", () => {
     expect(first).not.toHaveBeenCalled();
   });
 
-  it("drops the held Home close when Back lands elsewhere mid-exit", async () => {
+  it("drops the held Esc exit when Back lands elsewhere mid-exit", async () => {
     const finish = heldExit();
-    const { close, rerender } = renderReader();
+    const { exit, rerender } = renderReader();
 
-    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    fireEvent.keyDown(window, { key: "Escape" });
     expect(canvasExit).toHaveBeenCalledTimes(1);
 
     // Back went through (the exit's own hand-off is not held) and the route
@@ -683,37 +695,37 @@ describe("CanvasReader exit hand-off", () => {
     rerender();
     await finish();
 
-    expect(close).not.toHaveBeenCalled();
+    expect(exit).not.toHaveBeenCalled();
   });
 
   it("drops the held action when the reader unmounts mid-exit", async () => {
     vi.useFakeTimers();
     const finish = heldExit();
-    const { close, unmount } = renderReader();
+    const { exit, unmount } = renderReader();
 
-    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    fireEvent.keyDown(window, { key: "Escape" });
     unmount();
     await finish();
     vi.advanceTimersByTime(2000);
 
-    expect(close).not.toHaveBeenCalled();
+    expect(exit).not.toHaveBeenCalled();
   });
 
   it("caps the exit at 1.2s when frames stop", () => {
     vi.useFakeTimers();
     heldExit();
-    const { close } = renderReader();
+    const { exit } = renderReader();
 
-    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    fireEvent.keyDown(window, { key: "Escape" });
     act(() => {
       vi.advanceTimersByTime(1199);
     });
-    expect(close).not.toHaveBeenCalled();
+    expect(exit).not.toHaveBeenCalled();
 
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(close).toHaveBeenCalledTimes(1);
+    expect(exit).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -783,7 +795,7 @@ describe("CanvasReader browser Back (Navigation API)", () => {
     heldExit();
     renderReader();
 
-    fireEvent.click(screen.getByRole("link", { name: "Home" }));
+    fireEvent.keyDown(window, { key: "Escape" });
     const passed = traverse(navigation);
 
     expect(passed.defaultPrevented).toBe(false);
@@ -811,5 +823,16 @@ describe("CanvasReader browser Back (Navigation API)", () => {
     const again = traverse(navigation);
     expect(again.defaultPrevented).toBe(true);
     expect(canvasExit).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("CanvasReader bottom pill ring", () => {
+  it("is a ring host with the home cards' ring layers", () => {
+    renderReader();
+
+    const bar = document.querySelector(".cv-reader__bottom-bar");
+    expect(bar).toHaveClass("ring-host");
+    expect(bar?.querySelector(".ring-frame .ring-glow")).not.toBeNull();
+    expect(bar?.querySelector(".ring-surface")).not.toBeNull();
   });
 });

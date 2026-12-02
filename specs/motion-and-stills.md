@@ -16,9 +16,12 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
 
 ## States
 - Intro: the grid plays its intro; the chrome enters once the intro clock starts.
-- Leaving (`data-leaving`): every action above plays the exit first. The chrome fades, then
-  tiles fade in place on a per-tile stagger (max 670ms); with the viewer up only the open tile
-  fades. Reduced motion: a 180ms opacity fade. The route moves on after at most 1.2s.
+- Leaving (`data-leaving`): Esc and browser Back play the chrome-then-tiles exit (max 670ms);
+  with the viewer up only the open tile fades. A plain click on the project chip or a breadcrumb
+  link plays the quick exit instead: stage, pill and viewer chrome fade and blur to 16px over
+  160ms, then the link follows over the panel surface. Reduced motion: the route moves at once.
+- The bottom pill is a ring host (the home cards' frame + glow); `data-ring-scale` keeps the
+  lit stretch short on the wide bar.
 - Back during a running exit lands where the browser goes; the held action is dropped.
 - Left (`data-left`): end state kept for the drawer's swap copy; cleared when the study shows again.
 - After unmount the WebGL context is released in idle time ~1.2s later, not on the next

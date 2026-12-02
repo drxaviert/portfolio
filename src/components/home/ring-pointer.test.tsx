@@ -114,3 +114,30 @@ describe("ring glow follow", () => {
     expect(queue).toHaveLength(0);
   });
 });
+
+describe("ring glow length", () => {
+  function sized(width: number, height: number, optIn: boolean) {
+    const { host, glow } = setup();
+
+    if (optIn) host.setAttribute("data-ring-scale", "");
+    Object.defineProperty(host, "offsetWidth", { value: width });
+    Object.defineProperty(host, "offsetHeight", { value: height });
+    act(() => {
+      host.dispatchEvent(
+        new MouseEvent("pointermove", { bubbles: true, clientX: 150, clientY: 20 }),
+      );
+    });
+
+    return glow.style.getPropertyValue("--ring-glow-scale");
+  }
+
+  it("shortens the lit stretch on a wide, thin host that opts in", () => {
+    // sqrt(413 * 42) = 131.7 over the 275px reference.
+    expect(Number(sized(413, 42, true))).toBeCloseTo(0.479, 2);
+  });
+
+  it("never lengthens it past the reference, and leaves other hosts alone", () => {
+    expect(sized(480, 480, true)).toBe("1");
+    expect(sized(413, 42, false)).toBe("");
+  });
+});

@@ -273,3 +273,45 @@
 .cv-reader[data-leaving="viewer"][data-left] .cv-viewer__frame {
   opacity: 0 !important;
 }
+
+/*
+ * The pills' quick exit (breadcrumb links, project chip): each content layer
+ * (the grid stage, the bottom pill and the viewer's chrome and tile) fades and
+ * defocuses on its own. The reader itself never fades, so the panel surface
+ * the transparent canvas sits on stays put. The end state is set once the
+ * fade has finished (data-left) so the drawer's swap copy keeps it.
+ */
+.cv-reader[data-leaving="quick"] .cv-viewer__caption,
+.cv-reader[data-leaving="quick"] .cv-viewer__close,
+.cv-reader[data-leaving="quick"] .cv-viewer__frame {
+  pointer-events: none;
+}
+
+.cv-reader[data-leaving="quick"][data-left] .cv-reader__stage,
+.cv-reader[data-leaving="quick"][data-left] .cv-viewer__caption,
+.cv-reader[data-leaving="quick"][data-left] .cv-viewer__close,
+.cv-reader[data-leaving="quick"][data-left] .cv-viewer__frame {
+  opacity: 0 !important;
+  transition: none;
+}
+
+/*
+ * The bottom pill is a ring host (ring-hover.css, the home cards' hover ring):
+ * the host box stays the pill, the fill moves to .ring-surface and the 1px
+ * glow frame grows outward on hover or keyboard focus, as it does on the now-
+ * playing card. The host keeps its own position and z-index (the ring's hover
+ * rule would drop it below the viewer) and takes the pill radius.
+ */
+.cv-reader .cv-reader__bottom-bar.ring-host {
+  --ring-radius: 999px;
+  --ring-inner-radius: 999px;
+
+  position: absolute;
+  z-index: 30;
+  background: transparent;
+}
+
+.cv-reader .cv-reader__bottom-bar.ring-host:hover,
+.cv-reader .cv-reader__bottom-bar.ring-host:has(:focus-visible) {
+  z-index: 30;
+}
