@@ -1,9 +1,12 @@
 "use client";
 
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -18,7 +21,8 @@ import "./media-zoom.css";
 /**
  * Click an image or video in a case study to enlarge it. A video plays on in
  * the lightbox as a muted loop with no controls (`loopMuted`, the canvas
- * viewer's contract).
+ * viewer's contract). ArrowLeft / ArrowRight step through the study's other
+ * media and wrap at both ends; `MediaZoomProvider` supplies the reading order.
  *
  * The thumbnail (`children`, rendered on the server) sits inside a button. The
  * lightbox is a native modal <dialog> in a portal: the top layer, the inert
@@ -57,6 +61,64 @@ function flightFrom(thumb: DOMRect, frame: DOMRect) {
   return `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
 }
 
+type ZoomEntry = {
+  host: HTMLDivElement;
+  media: MediaManifest;
+  alt: string;
+};
+
+type ZoomGroup = {
+  register: (entry: ZoomEntry) => () => void;
+  list: () => ZoomEntry[];
+};
+
+const ZoomGroupContext = createContext<ZoomGroup | null>(null);
+
+/**
+ * The study's media in reading order, so an open lightbox can step through it.
+ * The MDX body sits inside one provider; each `MediaZoom` registers its
+ * thumbnail on mount, and the group orders them by DOM position when the
+ * lightbox opens. Mount order is not reading order: React may mount siblings
+ * in any order, and the article can re-render underneath an open dialog.
+ */
+export function MediaZoomProvider({ children }: { children: ReactNode }) {
+  const registry = useRef(new Map<HTMLDivElement, ZoomEntry>());
+
+  const group = useMemo<ZoomGroup>(
+    () => ({
+      register(entry) {
+        registry.current.set(entry.host, entry);
+
+        return () => {
+          registry.current.delete(entry.host);
+        };
+      },
+      list() {
+        return [...registry.current.values()]
+          .filter((entry) => entry.host.isConnected)
+          .sort((a, b) =>
+            a.host.compareDocumentPosition(b.host) &
+            Node.DOCUMENT_POSITION_FOLLOWING
+              ? -1
+              : 1,
+          );
+      },
+    }),
+    [],
+  );
+
+  return (
+    <ZoomGroupContext.Provider value={group}>
+      {children}
+    </ZoomGroupContext.Provider>
+  );
+}
+
+type ZoomView = {
+  entries: ZoomEntry[];
+  index: number;
+};
+
 export function MediaZoom({
   media,
   alt,
@@ -66,7 +128,10 @@ export function MediaZoom({
   alt: string;
   children: ReactNode;
 }) {
+  const group = useContext(ZoomGroupContext);
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<ZoomView>({ entries: [], index: 0 });
+  const viewRef = useRef<ZoomView>({ entries: [], index: 0 });
   const hostRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -75,9 +140,21 @@ export function MediaZoom({
   const closingRef = useRef(false);
   const openingRef = useRef<Animation | null>(null);
 
-  const thumbRect = useCallback(() => {
-    const thumb =
-      hostRef.current?.querySelector<HTMLElement>(".media") ?? hostRef.current;
+  const setZoomView = useCallback((next: ZoomView) => {
+    viewRef.current = next;
+    setView(next);
+  }, []);
+
+  useEffect(() => {
+    const host = hostRef.current;
+
+    if (!group || !host) return;
+
+    return group.register({ host, media, alt });
+  }, [alt, group, media]);
+
+  const thumbRect = useCallback((host: HTMLElement | null) => {
+    const thumb = host?.querySelector<HTMLElement>(".media") ?? host;
 
     return thumb?.getBoundingClientRect() ?? null;
   }, []);
@@ -102,12 +179,22 @@ export function MediaZoom({
 
     dialog.dataset.status = "close";
 
+    // Fly home only to the thumbnail the lightbox opened from. After an arrow
+    // step the picture belongs to another figure, which may be scrolled away,
+    // so that close fades in place instead of travelling to an unseen rect.
+    const { entries, index } = viewRef.current;
+    const onOpenerThumb =
+      entries.length === 0 || entries[index]?.host === hostRef.current;
+
     // Hand the clip's time back while the thumbnail is still hidden: seek it
     // to where the lightbox will be when the flight lands (the lightbox keeps
     // playing), start it, and reveal it only once it has seeked.
     const zoomed = frame.querySelector("video");
-    const thumbVideo = hostRef.current?.querySelector("video");
-    const thumbHidden = hostRef.current?.dataset.flying === "true";
+    const thumbVideo = onOpenerThumb
+      ? (hostRef.current?.querySelector("video") ?? null)
+      : null;
+    const thumbHidden =
+      onOpenerThumb && hostRef.current?.dataset.flying === "true";
     let thumbReady: Promise<unknown> = Promise.resolve();
 
     if (
@@ -135,7 +222,7 @@ export function MediaZoom({
       }
     }
 
-    const thumb = thumbRect();
+    const thumb = onOpenerThumb ? thumbRect(hostRef.current) : null;
     const reduced = reducedMotion();
 
     // A close can land during the opening flight. The frame's box is still
@@ -185,6 +272,35 @@ export function MediaZoom({
     ]).then(settle);
   }, [thumbRect]);
 
+  const openZoom = useCallback(() => {
+    const host = hostRef.current;
+    const entries = group?.list() ?? [];
+    const at = host ? entries.findIndex((entry) => entry.host === host) : -1;
+    const own = host ? { host, media, alt } : null;
+
+    setZoomView(
+      at >= 0
+        ? { entries, index: at }
+        : { entries: own ? [own] : [], index: 0 },
+    );
+    setOpen(true);
+  }, [alt, group, media, setZoomView]);
+
+  const step = useCallback(
+    (delta: -1 | 1) => {
+      const current = viewRef.current;
+      const count = current.entries.length;
+
+      if (count < 2) return;
+
+      setZoomView({
+        entries: current.entries,
+        index: (current.index + delta + count) % count,
+      });
+    },
+    [setZoomView],
+  );
+
   useLayoutEffect(() => {
     if (!open) return;
 
@@ -224,7 +340,7 @@ export function MediaZoom({
       // hidden and let the close finish; it must not open mid-dismiss.
       if (cancelled || closingRef.current) return;
 
-      const thumb = thumbRect();
+      const thumb = thumbRect(host);
 
       // The thumbnail kept playing during the wait: re-read its time so the
       // lightbox starts in step, and let the lightbox carry on from there.
@@ -330,9 +446,19 @@ export function MediaZoom({
     // which skips an Escape that is already defaultPrevented: one Esc closes
     // the lightbox, the next one steps the drawer.
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        if (!event.repeat) requestClose();
+        return;
+      }
+
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (event.repeat) return;
+
+      // The dialog covers the reader, so an arrow here never pans or scrolls
+      // the page behind it; it steps the gallery and wraps at both ends.
       event.preventDefault();
-      if (!event.repeat) requestClose();
+      step(event.key === "ArrowRight" ? 1 : -1);
     };
 
     document.addEventListener("keydown", onKeyDown);
@@ -344,7 +470,12 @@ export function MediaZoom({
 
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
     };
-  }, [open, requestClose]);
+  }, [open, requestClose, step]);
+
+  const shown = view.entries[view.index];
+  const shownMedia = shown?.media ?? media;
+  const shownAlt = shown?.alt ?? alt;
+  const hasSiblings = view.entries.length > 1;
 
   return (
     <>
@@ -358,7 +489,7 @@ export function MediaZoom({
             alt ? `Enlarge ${media.kind}: ${alt}` : `Enlarge ${media.kind}`
           }
           aria-haspopup="dialog"
-          onClick={() => setOpen(true)}
+          onClick={openZoom}
         />
       </div>
 
@@ -367,7 +498,7 @@ export function MediaZoom({
             <dialog
               ref={dialogRef}
               className="wd-lightbox"
-              aria-label={alt || `Enlarged ${media.kind}`}
+              aria-label={shownAlt || `Enlarged ${shownMedia.kind}`}
               onCancel={(event) => event.preventDefault()}
               onClick={(event) => {
                 // The first click of a double-click opens the dialog under the
@@ -383,15 +514,16 @@ export function MediaZoom({
                 className="wd-lightbox-frame"
                 style={
                   {
-                    "--zoom-w": media.width,
-                    "--zoom-h": media.height,
+                    "--zoom-w": shownMedia.width,
+                    "--zoom-h": shownMedia.height,
                   } as CSSProperties
                 }
               >
-                {media.kind === "image" ? (
+                {shownMedia.kind === "image" ? (
                   <MediaImage
-                    media={media}
-                    alt={alt}
+                    key={shownMedia.id}
+                    media={shownMedia}
+                    alt={shownAlt}
                     className="wd-lightbox-media"
                     sizes="92vw"
                     fullRes
@@ -399,13 +531,20 @@ export function MediaZoom({
                   />
                 ) : (
                   <MediaVideo
-                    media={media}
-                    alt={alt}
+                    key={shownMedia.id}
+                    media={shownMedia}
+                    alt={shownAlt}
                     className="wd-lightbox-media"
                     loopMuted
                   />
                 )}
               </div>
+              {hasSiblings ? (
+                <p className="sr-only" aria-live="polite" aria-atomic="true">
+                  {view.index + 1} of {view.entries.length}:{" "}
+                  {shownAlt || shownMedia.kind}
+                </p>
+              ) : null}
               <button
                 ref={closeRef}
                 type="button"
