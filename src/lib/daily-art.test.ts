@@ -414,6 +414,24 @@ describe("fetchDailyArt", () => {
     expect(daily.fallback).toBe(false);
   });
 
+  it("walks past the first orbit when the pool length is a multiple of the stride", async () => {
+    // A 97-id pool makes PICK_STRIDE % length zero, so the old walk repeated one
+    // index for all 12 attempts and fell back while 96 usable ids sat unvisited.
+    const pool = Array.from({ length: 97 }, (_, i) => i + 1);
+    const start = hashDateKey(DATE) % pool.length;
+    const usable = pool[(start + 5) % pool.length];
+    const objects = Object.fromEntries(
+      pool.map((id) => [id, object({ objectID: id, isPublicDomain: false })]),
+    );
+
+    objects[usable] = object({ objectID: usable });
+
+    const daily = await fetchDailyArt(DATE, routedFetch(pool, objects));
+
+    expect(daily.fallback).toBe(false);
+    expect(daily.id).toBe(usable);
+  });
+
   it("gives up after a bounded number of candidates", async () => {
     const pool = Array.from({ length: 40 }, (_, i) => i + 1);
     const objects = Object.fromEntries(

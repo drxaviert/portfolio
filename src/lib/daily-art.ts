@@ -48,6 +48,31 @@ export const PICK_STRIDE = 97;
 const MIN_ASPECT = 1 / 4;
 const MAX_ASPECT = 4;
 
+function gcd(a: number, b: number): number {
+  while (b !== 0) {
+    const remainder = a % b;
+
+    a = b;
+    b = remainder;
+  }
+
+  return a;
+}
+
+/**
+ * The stride must be coprime with the pool size, or the walk stays inside one
+ * short orbit and the 12 attempts can only ever see a handful of ids. That is
+ * only possible when the pool length is a multiple of 97, so ordinary days keep
+ * the scattered prime stride.
+ */
+function coprimeStride(poolSize: number): number {
+  let stride = PICK_STRIDE;
+
+  while (gcd(stride, poolSize) !== 1) stride += 1;
+
+  return stride;
+}
+
 /**
  * Part of the cache key for the daily pick. Bump whenever DailyArt's shape or
  * mapping changes so a mapped record cached before the change cannot outlive
@@ -363,10 +388,11 @@ export async function fetchDailyArt(
     if (ids.length === 0) return fallbackArt(dateKey);
 
     const start = hashDateKey(dateKey) % ids.length;
+    const stride = coprimeStride(ids.length);
     const attempts = Math.min(MAX_PICK_ATTEMPTS, ids.length);
 
     for (let step = 0; step < attempts; step += 1) {
-      const id = ids[(start + step * PICK_STRIDE) % ids.length];
+      const id = ids[(start + step * stride) % ids.length];
 
       try {
         const object = await getJson<MetObject>(
