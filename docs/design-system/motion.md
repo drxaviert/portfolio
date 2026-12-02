@@ -1536,3 +1536,19 @@ beat and leads its value by one 80ms step. The `↑ Top` rail is a state-driven 
 the cascade. Reduced motion is unchanged: no per-item animation.
 
 - `src/components/work/entrance.css` (`wd-rule-enter`)
+
+## Case-study rule spotlight (2026-12-02, pf-3x9.31)
+
+The case study's horizontal hairlines - the header rule (`.wd-cells`), each section label (`.wd-prose > .wd-h2`), the
+notes rule (`.wd-notes`) and the next-link rule (`.wd-projnav`) - take the homepage frame-line hover: a primary-coloured
+pool follows the pointer along the rule while it is within 80px. It reuses the frame-line tokens and timings:
+`--frame-spot-color` / `--frame-spot-opacity`, `--duration-short-4`, `--ease-emphasized-standard`, the same sampled
+exp(-3x^2) mask at a 200px radius.
+
+- `rule-spotlight.tsx` writes `--rule-x` and `--rule-light` on the host; the pool is an `::after` (reader.css, end).
+  One rAF-batched `pointermove` on the reader, plus scroll, blur and pointer-leave; fit zoom is divided out so the
+  pool and its position stay in layout px.
+- No layout shift: the pool is absolute and `pointer-events: none`. Gated at `min-width: 768px` with
+  `(hover: hover) and (pointer: fine)`; no listener otherwise.
+- Reduced motion: no travelling pool, the whole rule fades at 0.4 strength over `--duration-short-3`.
+- Not covered: `.wd-hr`, table row borders, the canvas and play readers.
