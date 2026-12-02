@@ -30,6 +30,12 @@ Next.js portfolio; design work runs in Orca worktrees.
 - Keep the orchestrator chat separate from implementation chats.
 - Check for `package.json` before running `pnpm`; a design branch may not include one.
 
+## Worktree cleanup
+
+- `node scripts/worktree-clean.mjs --dry-run`, then `node scripts/worktree-clean.mjs` (add `--stale` to also quarantine unregistered `.claude/worktrees/agent-*` folders and leftover folders under the Orca workspaces root that have no `.git`).
+- It removes only worktrees whose HEAD is already in `origin/main` and whose tracked files are clean, quarantines untracked files under `C:/Users/Dat/orca/quarantine/`, and deletes merged branches. It never force-removes and never touches the current worktree.
+- Do not hand-roll `rm -rf`, `Remove-Item`, or `git branch -D` for this; those prompt by design. The script is the approved path.
+
 ## Specs
 
 - After a feature ships, add/update `specs/<feature>.md` (route, what's on it, actions, states; ≤30 lines).
