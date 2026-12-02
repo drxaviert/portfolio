@@ -22,17 +22,17 @@ export default function AboutPage() {
     <AboutReader meta={ABOUT_META}>
       <GridRow label="Bio">
         <p className="wd-p">
-          For the past six-plus years, I’ve bounced between 3D, motion
-          graphics, and code. I build visuals for product launches, brand
-          campaigns, and big screens, usually by wiring up procedural systems
-          so I don’t have to do the tedious stuff by hand. Currently designing
-          and animating at Docebo. Previously, I freelanced and worked at Good
-          Form Studio, Bruce Mau Design, and HUMANCONTACT.
+          For the past six-plus years, I’ve bounced between 3D, motion graphics,
+          and code. I build visuals for product launches, brand campaigns, and
+          big screens, usually by wiring up procedural systems so I don’t have
+          to do the tedious stuff by hand. Currently designing and animating at
+          Docebo. Previously, I freelanced and worked at Good Form Studio, Bruce
+          Mau Design, and HUMANCONTACT.
         </p>
         <p className="wd-p">
           Lately, I’ve been leaning back into design engineering and web work.
-          Off the clock, I’m probably creating interactive experiences,
-          breaking hardware, or queuing up ambient records.
+          Off the clock, I’m probably creating interactive experiences, breaking
+          hardware, or queuing up ambient records.
         </p>
         <p className="wd-p">
           Always down to collaborate on thoughtful work. Say chao at{" "}
