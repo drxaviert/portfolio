@@ -1493,12 +1493,14 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 | Trigger | Property | Duration | Delay | Easing | Values |
 | --- | --- | --- | --- | --- | --- |
 | Zoom opens | picture `transform` | 700ms (`--duration-medium-8`) | 0 | `cubic-bezier(0.22, 1, 0.36, 1)` (`--ease-out-quint`) | thumbnail pose (`translate` + `scale`, origin top left) → `none` |
-| Zoom opens | `::backdrop` `opacity` | 250ms (`--duration-medium-2`) | 0 | `ease` (`--ease-default`) | 0 → 1; the `--scrim-dialog` fill and `blur(3px)` are static |
-| Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | `none` → current thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
+| Zoom opens | `::backdrop` `opacity` | 250ms (`--duration-medium-2`) | 0 | `ease` (`--ease-default`) | 0 → 1; the `--scrim-dialog` fill is static, no blur |
+| Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | the pose it is showing (mid-flight if closed early) → the thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
 | Zoom closes | `::backdrop` `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
 | Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
 
-The thumbnail is `visibility: hidden` while the lightbox is open so the flight reads as one picture. A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, and the backdrop uses 160ms (`--duration-short-4`) `linear`.
+The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 700ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
+
+A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, and the backdrop uses 160ms (`--duration-short-4`) `linear`.
 
 - `src/components/work/media-zoom.tsx`, `media-zoom.css`; slots wired in `media-parts.tsx` (`MediaSlot`)
 

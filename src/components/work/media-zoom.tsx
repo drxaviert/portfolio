@@ -36,6 +36,7 @@ const REDUCED_MS = 150; // the dialog's reduced-motion crossfade
 const OPEN_EASE = "cubic-bezier(0.22, 1, 0.36, 1)"; // --ease-out-quint
 const CLOSE_EASE = "ease"; // --ease-default
 const EXIT_BACKSTOP_MS = 1500;
+const DECODE_CAP_MS = 250; // never hold the flight longer than this for a decode
 
 function reducedMotion() {
   return (
@@ -99,6 +100,39 @@ export function MediaZoom({
 
     dialog.dataset.status = "close";
 
+    // Hand the clip's time back while the thumbnail is still hidden: seek it
+    // to where the lightbox will be when the flight lands (the lightbox keeps
+    // playing), start it, and reveal it only once it has seeked.
+    const zoomed = frame.querySelector("video");
+    const thumbVideo = hostRef.current?.querySelector("video");
+    const thumbHidden = hostRef.current?.dataset.flying === "true";
+    let thumbReady: Promise<unknown> = Promise.resolve();
+
+    if (
+      thumbHidden &&
+      zoomed &&
+      thumbVideo &&
+      Number.isFinite(zoomed.currentTime)
+    ) {
+      let target = zoomed.currentTime + CLOSE_MS / 1000;
+
+      if (Number.isFinite(zoomed.duration) && zoomed.duration > 0) {
+        target %= zoomed.duration;
+      }
+
+      thumbReady = new Promise<void>((resolve) => {
+        thumbVideo.addEventListener("seeked", () => resolve(), { once: true });
+        window.setTimeout(resolve, CLOSE_MS + 100);
+      });
+
+      try {
+        thumbVideo.currentTime = target;
+        void thumbVideo.play().catch(() => undefined);
+      } catch {
+        // A seek that cannot land keeps the thumbnail's own time.
+      }
+    }
+
     const thumb = thumbRect();
     const reduced = reducedMotion();
 
@@ -110,6 +144,7 @@ export function MediaZoom({
     const opening = openingRef.current;
     openingRef.current = null;
     const pose = opening ? getComputedStyle(frame).transform : "none";
+    const poseOpacity = opening ? getComputedStyle(frame).opacity || "1" : "1";
 
     opening?.cancel();
     const fitted = frame.getBoundingClientRect();
@@ -118,16 +153,13 @@ export function MediaZoom({
       typeof frame.animate !== "function"
         ? null
         : reduced || !thumb
-          ? frame.animate([{ opacity: 1 }, { opacity: 0 }], {
+          ? frame.animate([{ opacity: poseOpacity }, { opacity: 0 }], {
               duration: REDUCED_MS,
               easing: "linear",
               fill: "forwards",
             })
           : frame.animate(
-              [
-                { transform: pose },
-                { transform: flightFrom(thumb, fitted) },
-              ],
+              [{ transform: pose }, { transform: flightFrom(thumb, fitted) }],
               { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" },
             );
 
@@ -145,7 +177,10 @@ export function MediaZoom({
     };
     const timer = window.setTimeout(settle, EXIT_BACKSTOP_MS);
 
-    void animation.finished.then(settle, settle);
+    void Promise.all([
+      animation.finished.catch(() => undefined),
+      thumbReady,
+    ]).then(settle);
   }, [thumbRect]);
 
   useLayoutEffect(() => {
@@ -170,33 +205,116 @@ export function MediaZoom({
     // browser has a start value to transition from.
     void dialog.getBoundingClientRect();
 
-    const thumb = thumbRect();
+    // Hold the picture back until the full-res image is decoded: the flight
+    // never starts on the blurry placeholder. The thumbnail stays visible
+    // meanwhile; it is hidden only once the lightbox picture takes over.
+    frame.style.visibility = "hidden";
 
-    if (typeof frame.animate === "function") {
-      if (reducedMotion() || !thumb) {
-        frame.animate([{ opacity: 0 }, { opacity: 1 }], {
-          duration: REDUCED_MS,
-          easing: "linear",
-        });
-      } else {
-        openingRef.current = frame.animate(
-          [
-            { transform: flightFrom(thumb, frame.getBoundingClientRect()) },
-            { transform: "none" },
-          ],
-          { duration: OPEN_MS, easing: OPEN_EASE },
-        );
+    let cancelled = false;
+    const host = hostRef.current;
+
+    const video = frame.querySelector("video");
+    const thumbVideo = host?.querySelector("video") ?? null;
+    const handOff = () => thumbVideo?.pause();
+
+    const fly = () => {
+      // A close may have started during the decode wait: leave the lightbox
+      // hidden and let the close finish; it must not open mid-dismiss.
+      if (cancelled || closingRef.current) return;
+
+      const thumb = thumbRect();
+
+      // The thumbnail kept playing during the wait: re-read its time so the
+      // lightbox starts in step, and let the lightbox carry on from there.
+      if (video && thumbVideo) {
+        if (video.readyState >= 1) {
+          const drift = Math.abs(video.currentTime - thumbVideo.currentTime);
+
+          if (drift > 0.1) {
+            try {
+              video.currentTime = thumbVideo.currentTime;
+            } catch {
+              // A seek that cannot land keeps the seeded frame.
+            }
+          }
+        }
+
+        // Hand off only now, at flight start, so a close during the decode
+        // wait leaves the thumbnail playing instead of paused forever.
+        if (video.paused) {
+          video.addEventListener("playing", handOff, { once: true });
+        } else {
+          thumbVideo.pause();
+        }
       }
+
+      frame.style.visibility = "";
+      if (host) host.dataset.flying = "true";
+
+      if (typeof frame.animate !== "function") return;
+
+      openingRef.current =
+        reducedMotion() || !thumb
+          ? frame.animate([{ opacity: 0 }, { opacity: 1 }], {
+              duration: REDUCED_MS,
+              easing: "linear",
+            })
+          : frame.animate(
+              [
+                { transform: flightFrom(thumb, frame.getBoundingClientRect()) },
+                { transform: "none" },
+              ],
+              { duration: OPEN_MS, easing: OPEN_EASE },
+            );
+    };
+
+    const img = frame.querySelector("img");
+    let ready: Promise<unknown> = Promise.resolve();
+
+    if (img && typeof img.decode === "function") {
+      ready = img.decode().catch(() => undefined);
+    } else if (video && thumbVideo) {
+      // The lightbox clip is a fresh element that would start at 0: seed it
+      // with the thumbnail's time and hold the flight until that frame is up.
+      const at = thumbVideo.currentTime;
+
+      ready = new Promise<void>((resolve) => {
+        const seek = () => {
+          if (Math.abs(video.currentTime - at) < 0.05) {
+            resolve();
+            return;
+          }
+          video.addEventListener("seeked", () => resolve(), { once: true });
+          try {
+            video.currentTime = at;
+          } catch {
+            resolve();
+          }
+        };
+
+        if (video.readyState >= 1) seek();
+        else video.addEventListener("loadedmetadata", seek, { once: true });
+      });
     }
+
+    const decoded: Promise<unknown> = Promise.race([
+      ready,
+      new Promise<void>((resolve) => window.setTimeout(resolve, DECODE_CAP_MS)),
+    ]);
+
+    void decoded.then(fly);
 
     const raf = window.requestAnimationFrame(() => {
       if (dialog.dataset.status === "initial") dialog.dataset.status = "open";
     });
 
     return () => {
-      window.cancelAnimationFrame(raf);
+      cancelled = true;
       openingRef.current?.cancel();
       openingRef.current = null;
+      window.cancelAnimationFrame(raf);
+      video?.removeEventListener("playing", handOff);
+      if (host) delete host.dataset.flying;
     };
   }, [open, thumbRect]);
 
@@ -228,7 +346,7 @@ export function MediaZoom({
 
   return (
     <>
-      <div className="wd-zoom" data-open={open ? "true" : undefined} ref={hostRef}>
+      <div className="wd-zoom" ref={hostRef}>
         {children}
         <button
           ref={buttonRef}
