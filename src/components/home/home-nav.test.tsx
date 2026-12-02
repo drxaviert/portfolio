@@ -272,13 +272,33 @@ describe("HomeNav", () => {
     );
 
     // The chosen hover: the ink at 5% into the container, revealed at the
-    // original 0.55 weight. It lives on the bar so the orb, outside the glide
-    // run, can carry the same fill.
+    // original 0.55 weight. The orb keeps its gradient unfiltered, so it gets
+    // no fill of its own.
     expect(itemsCss).toMatch(
       /\.nav-bar \{\s*--nav-hover-fill: color-mix\(\s*in oklab,\s*var\(--on-surface\) 5%,\s*var\(--surface-container\)\s*\);/,
     );
+    expect(itemsCss).not.toMatch(/\.nav-logo:hover::after/);
+  });
+
+  it("bends the orb eyes into the smile instead of crossfading", () => {
+    const itemsCss = readFileSync(
+      join(process.cwd(), "src", "components", "home", "nav-items.css"),
+      "utf8",
+    );
+    const orbSource = readFileSync(
+      join(process.cwd(), "src", "components", "home", "gaze-orb.tsx"),
+      "utf8",
+    );
+
+    // One element per eye: the bar itself squashes and widens into the dome,
+    // so there is no second shape to fade in or out.
+    expect(itemsCss).not.toMatch(/\.orb-eye-(open|happy)/);
+    expect(orbSource).not.toMatch(/orb-eye-(open|happy)/);
     expect(itemsCss).toMatch(
-      /\.nav-logo::after \{[^}]*var\(--nav-hover-fill\) 55%/,
+      /\.nav-logo:hover \.orb-eye \{[^}]*scaleX\(1\.96\)[^}]*scaleY\(0\.5625\)/,
+    );
+    expect(itemsCss).toMatch(
+      /transition:\s*transform var\(--duration-short-9\)[^}]*border-radius var\(--duration-short-9\)/,
     );
   });
 });

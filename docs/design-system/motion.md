@@ -258,7 +258,10 @@ The orb's two matte eyes look toward a fine pointer. The pair moves as one so th
 | Pointer on the head | same | same spring | spring | current → 0, 0 |
 | Real pointer leave or window blur | same | same spring | spring | current → 0, 0 |
 | Theme crossfade's synthetic leave | — | held | — | aim stays |
+| Hover or keyboard focus on the orb | eye bar `transform` + `border-radius` | 200ms (`--duration-short-9`) | `cubic-bezier(0.23, 1, 0.32, 1)` (`--ease-emphasized-decelerate`) | `3.4 × 8` bar → `6.7 × 4.5` dome |
 | Reduced motion or coarse pointer | — | no listener | — | held at 0, 0 |
+
+The face smiles on hover or keyboard focus. Each eye stays one element, so the bar bends into the dome the Figma face uses instead of a bar fading out under an arc fading in: `scale` does the squash and the spread, `border-radius` turns the pill's caps into the arch and its round lower corners, and a 0.5px lift lands the dome on the pixels the old arc occupied. Both are transitions, so a hover-out mid-morph reverses from where the shape is. Reduced motion snaps the shape, and the hover branch is fine-pointer only.
 
 The eyes are decorative (`aria-hidden`); the Home link keeps its name and 44px target. The effect is gated to `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`, and both queries are watched live. A theme crossfade disables hit tests for its length and reports a `pointerleave`; `isPhaseSwitching()` distinguishes it from a real leave, the same guard `NavItems` uses for its hover state. Scroll and resize re-aim at the last pointer so the gaze stays attached when the head moves.
 
@@ -266,7 +269,8 @@ The eyes are decorative (`aria-hidden`); the Home link keeps its name and 44px t
 - `src/components/home/gaze-orb.tsx:88-150` — closed-form eye-pair spring and aim
 - `src/components/home/gaze-orb.tsx:168-177` — theme-crossfade leave guard
 - `src/components/home/gaze-orb.tsx:207-228` — fine-pointer / reduced-motion gates
-- `src/components/home/gaze-orb.tsx:258-280` — the head and the moving eye pair
+- `src/components/home/gaze-orb.tsx:255-289` — the head and the moving eye pair
+- `src/components/home/nav-items.css` — the hover/focus eye morph (`transform`, `border-radius`)
 - `src/components/home/glide-spring.ts:82-140` — the shared closed-form spring step
 - `src/components/home/home-nav.tsx:54` — the shipped nav mounts the gaze orb
 - `src/components/home/gaze-orb.test.tsx` — aim, crossfade guard, reduced motion, coarse pointer, no Motion import
