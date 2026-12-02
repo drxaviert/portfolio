@@ -258,6 +258,7 @@ The orb's two matte eyes look toward a fine pointer. The pair moves as one so th
 | Pointer on the head | same | same spring | spring | current → 0, 0 |
 | Real pointer leave or window blur | same | same spring | spring | current → 0, 0 |
 | Theme crossfade's synthetic leave | — | held | — | aim stays |
+| Home link hovered (fine pointer) or focused | eye bar `opacity` + `scaleY`, "^" arc `opacity` + `scale` | 200ms (`--duration-short-9`) | 0 | `ease-out` (`--ease-decelerate`) | bar 1 → 0 at `scaleY` 0.35; arc 0 at 0.6 scale → 1; instant under reduced motion |
 | Reduced motion or coarse pointer | — | no listener | — | held at 0, 0 |
 
 The eyes are decorative (`aria-hidden`); the Home link keeps its name and 44px target. The effect is gated to `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`, and both queries are watched live. A theme crossfade disables hit tests for its length and reports a `pointerleave`; `isPhaseSwitching()` distinguishes it from a real leave, the same guard `NavItems` uses for its hover state. Scroll and resize re-aim at the last pointer so the gaze stays attached when the head moves.

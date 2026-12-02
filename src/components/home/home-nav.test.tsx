@@ -265,6 +265,26 @@ describe("HomeNav", () => {
     );
   });
 
+  it("swaps the orb's eyes for a smile on hover and focus", () => {
+    const itemsCss = readFileSync(
+      join(process.cwd(), "src", "components", "home", "nav-items.css"),
+      "utf8",
+    );
+
+    // Hover is fine-pointer only; focus-visible opens the same smile for
+    // keyboard users. Both run on the shared 200ms ease-out and go instant
+    // under reduced motion.
+    expect(itemsCss).toMatch(
+      /\.orb-eye-open,\s*\.orb-eye-happy \{[^}]*opacity var\(--duration-short-9\) var\(--ease-decelerate\)/,
+    );
+    expect(itemsCss).toMatch(
+      /\.nav-logo:focus-visible \.orb-eye-happy \{[^}]*opacity: 1;/,
+    );
+    expect(itemsCss).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\.orb-eye-open,\s*\.orb-eye-happy \{\s*transition: none;/,
+    );
+  });
+
   it("ships the neutral 5% hover fill", () => {
     const itemsCss = readFileSync(
       join(process.cwd(), "src", "components", "home", "nav-items.css"),
