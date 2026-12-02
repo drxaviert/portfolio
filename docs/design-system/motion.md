@@ -1554,3 +1554,28 @@ exp(-3x^2) mask at a 200px radius.
   `(hover: hover) and (pointer: fine)`; no listener otherwise.
 - Reduced motion: no travelling pool, the whole rule fades at 0.4 strength over `--duration-short-3`.
 - Not covered: `.wd-hr`, table row borders, the canvas and play readers.
+
+## Work canvas - pill quick exit and bottom-pill ring (2026-12-02, pf-3x9.30)
+
+The Motion & Stills canvas reader leaves through its content, not the panel: a plain click on the
+project chip (`.cv-viewer__chip`) or a breadcrumb Home/Work holds the link while each content layer
+- `.cv-reader__stage`, the bottom pill, and with the viewer up its caption, close and frame - fades
+and defocuses on its own, then re-clicks the link. The transparent WebGL canvas therefore leaves
+over the panel surface, which stays put. Esc, browser Back and the per-tile exit are unchanged.
+
+| Trigger | Property | Duration | Delay | Easing | From -> to |
+| --- | --- | --- | --- | --- | --- |
+| Project chip / breadcrumb Home or Work, plain click | content-layer `opacity`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1, `blur(0)` -> 0, `blur(16px)` |
+| Same, reduced motion | - | 0 | 0 | - | the link follows at once |
+| Modified or middle click | - | - | - | - | the browser follows the link, no exit |
+
+- 16px, not `wd-view-out`'s 8px: the dark, low-frequency photo tiles barely read at 8px. Applied per
+  layer because a filter on `.cv-reader` would become the containing block of the fixed viewer.
+- The end state (`data-leaving="quick"` + `data-left`) holds the layers at 0 for the drawer's swap copy.
+- The bottom pill is a `.ring-host` with the home cards' `RingLayers`: the frame grows 6px/3.5px on
+  `--ring-grow`, the glow trails the pointer, and `data-ring-scale` shrinks the glow to
+  `min(1, sqrt(w*h)/275)` so a 42px pill lights about 335px, not 614px.
+- `src/components/work/canvas-reader.tsx` - `quickOut`, `leave(..., quick)`, `leaveQuick`
+- `src/components/work/canvas-reader.css` - the quick layers and the pill's ring host
+- `src/components/canvas/focus-viewer.tsx` - `ProjectChip` holds and re-clicks the link
+- `src/components/home/ring-pointer.tsx` - `scaleGlow`; `ring-hover.css` - `--ring-glow-scale`

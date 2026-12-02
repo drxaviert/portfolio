@@ -15,9 +15,12 @@ import type {
 import type { Box } from "@/components/work/morph";
 import type { WorkMeta } from "@/lib/work";
 import { markPerf, perfEnabled } from "@/components/canvas/perf";
+import { RingHoverPointer } from "@/components/home/ring-pointer";
+import { RingLayers } from "@/components/home/ring-hover";
 import { Breadcrumb } from "./breadcrumb";
 import { useDrawerActions } from "./drawer-actions";
 import { READER_TITLE_ID } from "./parts";
+import "@/components/home/ring-hover.css";
 import "./canvas-reader.css";
 
 /**
@@ -77,9 +80,10 @@ type NavigationLike = EventTarget & {
 
 /**
  * How the reader is leaving: the grid's per-tile fade, the open tile's fade
- * (viewer up), or a plain fade when the canvas cannot play either (no WebGL).
+ * (viewer up), a plain fade when the canvas cannot play either (no WebGL), or
+ * the pills' quick exit: the content layers fade and defocus, the background stays.
  */
-type Leaving = "canvas" | "viewer" | "fade";
+type Leaving = "canvas" | "viewer" | "fade" | "quick";
 
 /** The chrome leaves first, accelerating: it is going, not arriving. */
 const CHROME_OUT_EASE = "cubic-bezier(0.55, 0, 1, 0.45)";
@@ -87,6 +91,43 @@ const CHROME_OUT_EASE = "cubic-bezier(0.55, 0, 1, 0.45)";
 const TILE_FADE_EASE = "cubic-bezier(0.4, 0, 1, 1)";
 /** No canvas to play the exit (WebGL failed): the reader just fades. */
 const FALLBACK_FADE_MS = 200;
+/**
+ * The canvas exit's defocus. `wd-view-out` (the case-study exit) ends on 8px,
+ * which reads on thin text; the canvas holds dark, low-frequency photo tiles
+ * that barely change at 8px, so the same exit looked weaker. 16px makes it read
+ * as clearly. The case-study exit stays at 8px.
+ */
+const QUICK_FADE_BLUR_PX = 16;
+
+/**
+ * The pills' exit is the study-to-index exit (drawer-shell.css `wd-view-out`):
+ * `--duration-short-4` on `--ease-accelerate`, read from the same tokens, with
+ * its blur (not its 7px drop).
+ */
+function quickFade(): { duration: number; easing: string } {
+  const root = getComputedStyle(document.documentElement);
+  const raw = root.getPropertyValue("--duration-short-4").trim();
+  const duration = parseFloat(raw) * (raw.endsWith("ms") ? 1 : 1000);
+
+  return {
+    duration: Number.isFinite(duration) ? duration : 160,
+    easing: root.getPropertyValue("--ease-accelerate").trim() || "ease-in",
+  };
+}
+
+/** One layer out on the pills' exit: fades and defocuses, no move. */
+function quickOut(element: HTMLElement): Animation {
+  const { duration, easing } = quickFade();
+
+  return element.animate(
+    [
+      { opacity: getComputedStyle(element).opacity, filter: "blur(0px)" },
+      { opacity: 0, filter: `blur(${QUICK_FADE_BLUR_PX}px)` },
+    ],
+    { duration, easing, fill: "forwards" },
+  );
+}
+
 /** The viewer's own chrome, which leaves with the bottom pill. */
 const VIEWER_CHROME = ".cv-viewer__caption, .cv-viewer__close";
 
@@ -193,12 +234,14 @@ export function CanvasReader({
   /**
    * Play the exit, then run `go` (the drawer's close, step-back or the held
    * traversal). The chrome leaves first; the tiles then fade in place on a
-   * per-tile stagger. With the viewer up only the open tile fades. The cap
+   * per-tile stagger. With the viewer up only the open tile fades. `quick` (the
+   * breadcrumb links and project chip: each content layer fades and defocuses
+   * on the study-to-index exit's tokens) skips all of that. The cap
    * keeps the route moving if frames stop (a hidden tab). If the study is no
    * longer active when the exit ends, `go` is dropped.
    */
   const leave = useCallback(
-    (go: () => void) => {
+    (go: () => void, quick = false) => {
       if (leavingRef.current) return;
       leavingRef.current = true;
 
@@ -209,7 +252,7 @@ export function CanvasReader({
 
       // The chrome goes first: the bottom pill, and with the viewer up its
       // caption, title chip and close button, all on the same beat.
-      if (root && animates) {
+      if (!quick && root && animates) {
         const chrome = [
           barRef.current,
           ...(viewerUp
@@ -225,7 +268,29 @@ export function CanvasReader({
       let done: Promise<unknown> | null = null;
       let mode: Leaving = "fade";
 
-      if (viewerUp) {
+      if (quick) {
+        // The content leaves; the background (the panel surface the
+        // transparent canvas sits on) stays put. Each layer fades and defocuses
+        // on its own: a filter on the reader itself would also turn it into
+        // the containing block of the fixed viewer.
+        const layers = [
+          root?.querySelector<HTMLElement>(".cv-reader__stage"),
+          barRef.current,
+          ...(viewerUp
+            ? (root?.querySelectorAll<HTMLElement>(
+                `${VIEWER_CHROME}, .cv-viewer__frame`,
+              ) ?? [])
+            : []),
+        ];
+
+        if (animates) {
+          for (const layer of layers) {
+            if (layer) fades.push(quickOut(layer));
+          }
+          done = Promise.all(fades.map((fade) => fade.finished));
+          mode = "quick";
+        }
+      } else if (viewerUp) {
         // The open tile is the one tile on screen: it fades in place on the
         // grid's per-tile timing, with no stagger offset. The canvas owns it
         // while it is the focused plane; after an Arrow step it is the DOM
@@ -292,6 +357,13 @@ export function CanvasReader({
       void (done ?? Promise.resolve()).then(once, once);
     },
     [reduce],
+  );
+
+  // The pills (breadcrumb links, project chip) share the quick fade: the
+  // content layers out in 160ms, then the route. Reduced motion goes straight there.
+  const leaveQuick = useCallback(
+    (go: () => void) => (reduce ? go() : leave(go, true)),
+    [leave, reduce],
   );
 
   // Esc on the idle grid plays the exit, then runs the drawer's own Esc. The
@@ -465,8 +537,14 @@ export function CanvasReader({
         />
       </div>
 
-      <div ref={barRef} className="cv-reader__pill cv-reader__bottom-bar">
-        <Breadcrumb title={meta.title} leave={leave} />
+      <RingHoverPointer />
+      <div
+        ref={barRef}
+        className="cv-reader__pill cv-reader__bottom-bar ring-host"
+        data-ring-scale=""
+      >
+        <RingLayers fill="bg-surface-container-low" />
+        <Breadcrumb title={meta.title} leave={leaveQuick} />
         <span className="cv-reader__bottom-divider" aria-hidden="true" />
         <span className="cv-reader__bottom-hint">
           Drag or scroll <span aria-hidden="true">·</span> Click to open
@@ -490,6 +568,7 @@ export function CanvasReader({
           onReopen={markViewerReopened}
           onReopenLanded={markViewerReopenLanded}
           onClosed={closeViewer}
+          onProject={leaveQuick}
           onStep={() => {
             setViewerStepped(true);
             canvasRef.current?.releaseOpen();
