@@ -25,6 +25,7 @@ const WORK_ORDER = [
   "urban-decay",
   "infiniti",
   "niod-deciem",
+  "eroxon",
   "good-form-rebrand",
   "attitude",
   "xylo-audio",
