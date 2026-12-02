@@ -4,7 +4,10 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, a drawer section rendered in `S
 
 ## On the page
 
-- Placeholder intro copy, then one live p5.js sketch beside the code that runs it.
+- Short bio (default): title line, three paragraphs, mailto link.
+- "Read the long version" arrow toggle (`src/components/about/read-more.tsx`) expands the long
+  bio: grid-rows height transition, chevron rotates, `inert` while closed, body mounts on first
+  open. Inside: the live p5.js sketch beside its code, and a dashed placeholder for 3D stills.
 - Canvas and code sit side by side when the column fits two 20rem panes, stacked below that
   (CSS grid `auto-fit`, so it reflows on live resize).
 
