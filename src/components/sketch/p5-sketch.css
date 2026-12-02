@@ -12,13 +12,13 @@
 .p5-sketch__canvas,
 .p5-sketch__code {
   min-width: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--surface-container);
 }
 
 .p5-sketch__canvas {
   position: relative;
-  min-height: 18rem;
+  min-height: clamp(14rem, 30vw, 20rem);
   overflow: hidden;
 }
 
@@ -35,7 +35,8 @@
 .p5-sketch__code pre {
   margin: 0;
   padding: 16px;
-  overflow-x: auto;
+  overflow: auto;
+  max-height: 24rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: var(--text-xs-plus);
   line-height: 1.6;
@@ -46,14 +47,16 @@
   position: absolute;
   top: 8px;
   right: 8px;
-  padding: 4px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--outline-variant);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--surface-container-high);
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
   cursor: pointer;
-  transition: color 120ms ease-out, background-color 120ms ease-out;
+  transition:
+    color var(--duration-short-2, 120ms) var(--ease-decelerate),
+    background-color var(--duration-short-2, 120ms) var(--ease-decelerate);
 }
 
 .p5-sketch__copy:hover {
