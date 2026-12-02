@@ -158,26 +158,19 @@ describe("GazeOrb", () => {
     expect(gaze(eyes).y).toBe(0);
   });
 
-  it("stacks a matte bar and a closed arc in each eye", () => {
+  it("draws each eye as one matte bar", () => {
     stubPointer();
     const { orb, eyes } = renderOrb();
 
-    // Both eyes swap the bar for the smile's "^" on the nav link's hover/focus
-    // (nav-items.css). The arc is stroked, round-capped and clipped to nothing
-    // but the head itself.
+    // One element per eye: the nav link's hover/focus bends the bar itself into
+    // the smile (nav-items.css), so there is no second shape stacked inside it.
     expect(orb).toHaveAttribute("aria-hidden", "true");
-    expect(eyes.querySelectorAll(".orb-eye")).toHaveLength(2);
+    const bars = eyes.querySelectorAll(".orb-eye");
+    expect(bars).toHaveLength(2);
 
-    for (const pair of eyes.querySelectorAll(".orb-eye")) {
-      expect(pair.querySelector(".orb-eye-open")).toHaveClass("bg-white");
-
-      const arc = pair.querySelector("svg.orb-eye-happy");
-      expect(arc).toHaveClass("overflow-visible");
-      expect(arc).toHaveAttribute("stroke-linecap", "round");
-      expect(arc?.querySelector("path")).toHaveAttribute(
-        "d",
-        "M1.8 4.6 Q5 0.4 8.2 4.6",
-      );
+    for (const bar of bars) {
+      expect(bar).toHaveClass("bg-white");
+      expect(bar.querySelector(".orb-eye-open, svg")).toBeNull();
     }
   });
 

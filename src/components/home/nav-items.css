@@ -35,8 +35,8 @@
  * revealed at the original 0.55 weight. It reads as a soft grey step in every
  * phase without pulling the accent hue into the nav.
  *
- * Declared on the bar, not on each target, so the capsule, the reduced-motion
- * item fill and the orb's own hover capsule share one value.
+ * Declared on the bar, not on each target, so the capsule and the
+ * reduced-motion item fill share one value.
  */
 .nav-bar {
   --nav-hover-fill: color-mix(
@@ -151,86 +151,52 @@
   }
 }
 
-/* ---------- Orb: hover and press ---------- */
+/* ---------- Orb: press and hover ---------- */
 
 /*
  * The orb sits outside the glide run (the run starts at "Work"), so it cannot
- * borrow the travelling capsule. It takes the nav's own hover fill instead: the
- * same 5% ink mix at the same 0.55 weight as the capsule, in a 36px round
- * capsule over the orb, plus the item run's 0.96 press. The fill is an overlay
- * pseudo-element because the orb's gradient is painted by its own child.
+ * borrow the travelling capsule, and it takes no hover fill of its own: a veil
+ * over the phase gradient mutes the colours the mark is made of. Hover only
+ * feeds the eyes (below); the item run's 0.96 press stays.
  */
 .nav-logo {
   transition: scale var(--duration-short-3) var(--ease-decelerate);
-}
-
-.nav-logo::after {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-color: color-mix(in oklab, var(--nav-hover-fill) 55%, transparent);
-  content: "";
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--duration-short-3) var(--ease-decelerate);
 }
 
 .nav-logo:active {
   scale: 0.96;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .nav-logo:hover::after {
-    opacity: 1;
-  }
-}
-
 /*
- * Happy eyes: on hover or keyboard focus each bar squashes away and a "^" arc
- * (a stroked SVG wider than the bar, sitting a little high) fades in. A
- * crossfade rather than a path morph so it is opacity + transform only.
+ * Happy eyes: hover or keyboard focus squashes each 3.4 × 8 bar down and out
+ * into the 6.7 × 4.5 dome the Figma face smiles with. It is one element, so the
+ * bar itself bends into the dome instead of one shape fading into another:
+ * scale does the squash and the spread, while border-radius keeps the ends
+ * round at the new size so the pill lands as an arch. The bar's top stays put,
+ * then lifts 0.5px so the dome sits on the same pixels the old arc did.
  */
-.orb-eye-open,
-.orb-eye-happy {
+.orb-eye {
+  border-radius: 1.7px / 4px;
+  transform-origin: 50% 0;
   transition:
-    opacity var(--duration-short-9) var(--ease-decelerate),
-    transform var(--duration-short-9) var(--ease-decelerate);
+    transform var(--duration-short-9) var(--ease-emphasized-decelerate),
+    border-radius var(--duration-short-9) var(--ease-emphasized-decelerate);
 }
 
-.orb-eye-happy {
-  top: 50%;
-  left: 50%;
-  width: 150%;
-  height: 90%;
-  opacity: 0;
-  transform: translate(-50%, -85%) scale(0.6);
-}
-
-.nav-logo:focus-visible .orb-eye-open {
-  opacity: 0;
-  transform: scaleY(0.35);
-}
-
-.nav-logo:focus-visible .orb-eye-happy {
-  opacity: 1;
-  transform: translate(-50%, -85%);
+.nav-logo:focus-visible .orb-eye {
+  transform: translateY(-0.5px) scaleX(1.96) scaleY(0.5625);
+  border-radius: 1.7px 1.7px 0.87px 0.87px / 4px 4px 3.02px 3.02px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nav-logo:hover .orb-eye-open {
-    opacity: 0;
-    transform: scaleY(0.35);
-  }
-
-  .nav-logo:hover .orb-eye-happy {
-    opacity: 1;
-    transform: translate(-50%, -85%);
+  .nav-logo:hover .orb-eye {
+    transform: translateY(-0.5px) scaleX(1.96) scaleY(0.5625);
+    border-radius: 1.7px 1.7px 0.87px 0.87px / 4px 4px 3.02px 3.02px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .orb-eye-open,
-  .orb-eye-happy {
+  .orb-eye {
     transition: none;
   }
 }

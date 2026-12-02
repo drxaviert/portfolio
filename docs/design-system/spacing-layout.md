@@ -157,7 +157,7 @@ the top band, and an open study's panel covers both bands rather than stacking u
 | Card-fade inset | `32px` (`inset-8`) | same | same | same | `home-cards.tsx:90` |
 | Play card (home) | `849×276` at 1440 | same | same | same | the home `PlayCard` is `flex-1` (`src/components/home/home-cards.tsx:193`; cell `min-w-0 flex-1` at `src/components/home/home-layout.tsx:156-162`), so its width is `1136 − 275 − 12 = 849` at 1440 and the height `276` follows the tracker card (`src/components/home/tracker-widget.tsx:78`); `/play` has its own fixed 849×276 at `src/components/play/play-card.tsx:30` |
 | Nav orb | `36px` | same | same | same | `src/components/home/gaze-orb.tsx:258` |
-| Orb eyes | `8×3.4px` at `top: 10.5px`, `left: 13.5px` / `20.6px` | same | same | same | `gaze-orb.tsx:27-30`, `:251-278` |
+| Orb eyes | `8×3.4px` at `top: 10.5px`, `left: 13.5px` / `20.6px`; hover/focus bends the same bar into a `6.7×4.5` dome | same | same | same | `gaze-orb.tsx:27-30`, `:255-289`, `nav-items.css` |
 | Nav item | `h-8` (32px), `px-2` | same | same | same | `src/components/home/nav-items.tsx:25` |
 | Nav divider | `mx-6` (24px), `h-5` (20px), `w-px` | visible | visible | visible | `nav-items.tsx:539` |
 | Nav glyph | `size-8` (32px) | visible | visible | visible | `nav-items.tsx:37` |

@@ -265,26 +265,6 @@ describe("HomeNav", () => {
     );
   });
 
-  it("swaps the orb's eyes for a smile on hover and focus", () => {
-    const itemsCss = readFileSync(
-      join(process.cwd(), "src", "components", "home", "nav-items.css"),
-      "utf8",
-    );
-
-    // Hover is fine-pointer only; focus-visible opens the same smile for
-    // keyboard users. Both run on the shared 200ms ease-out and go instant
-    // under reduced motion.
-    expect(itemsCss).toMatch(
-      /\.orb-eye-open,\s*\.orb-eye-happy \{[^}]*opacity var\(--duration-short-9\) var\(--ease-decelerate\)/,
-    );
-    expect(itemsCss).toMatch(
-      /\.nav-logo:focus-visible \.orb-eye-happy \{[^}]*opacity: 1;/,
-    );
-    expect(itemsCss).toMatch(
-      /@media \(prefers-reduced-motion: reduce\) \{\s*\.orb-eye-open,\s*\.orb-eye-happy \{\s*transition: none;/,
-    );
-  });
-
   it("ships the neutral 5% hover fill", () => {
     const itemsCss = readFileSync(
       join(process.cwd(), "src", "components", "home", "nav-items.css"),
@@ -292,13 +272,33 @@ describe("HomeNav", () => {
     );
 
     // The chosen hover: the ink at 5% into the container, revealed at the
-    // original 0.55 weight. It lives on the bar so the orb, outside the glide
-    // run, can carry the same fill.
+    // original 0.55 weight. The orb keeps its gradient unfiltered, so it gets
+    // no fill of its own.
     expect(itemsCss).toMatch(
       /\.nav-bar \{\s*--nav-hover-fill: color-mix\(\s*in oklab,\s*var\(--on-surface\) 5%,\s*var\(--surface-container\)\s*\);/,
     );
+    expect(itemsCss).not.toMatch(/\.nav-logo:hover::after/);
+  });
+
+  it("bends the orb eyes into the smile instead of crossfading", () => {
+    const itemsCss = readFileSync(
+      join(process.cwd(), "src", "components", "home", "nav-items.css"),
+      "utf8",
+    );
+    const orbSource = readFileSync(
+      join(process.cwd(), "src", "components", "home", "gaze-orb.tsx"),
+      "utf8",
+    );
+
+    // One element per eye: the bar itself squashes and widens into the dome,
+    // so there is no second shape to fade in or out.
+    expect(itemsCss).not.toMatch(/\.orb-eye-(open|happy)/);
+    expect(orbSource).not.toMatch(/orb-eye-(open|happy)/);
     expect(itemsCss).toMatch(
-      /\.nav-logo::after \{[^}]*var\(--nav-hover-fill\) 55%/,
+      /\.nav-logo:hover \.orb-eye \{[^}]*scaleX\(1\.96\)[^}]*scaleY\(0\.5625\)/,
+    );
+    expect(itemsCss).toMatch(
+      /transition:\s*transform var\(--duration-short-9\)[^}]*border-radius var\(--duration-short-9\)/,
     );
   });
 });
