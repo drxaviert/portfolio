@@ -15,7 +15,8 @@ import { StepFigurePanel } from "./step-figure";
  */
 
 /**
-/** One manifest in a slot; an image or a video opens in a lightbox on click. */
+ * One manifest in a slot; an image or a video opens in a lightbox on click.
+ */
 function MediaSlot({
   id,
   className,

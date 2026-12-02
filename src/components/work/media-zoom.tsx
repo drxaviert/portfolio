@@ -70,6 +70,7 @@ export function MediaZoom({
   const frameRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const closingRef = useRef(false);
+  const openingRef = useRef<Animation | null>(null);
 
   const thumbRect = useCallback(() => {
     const thumb =
@@ -100,6 +101,19 @@ export function MediaZoom({
 
     const thumb = thumbRect();
     const reduced = reducedMotion();
+
+    // A close can land during the opening flight. The frame's box is still
+    // transformed then, so measure and start from the pose it is showing, and
+    // cancel the flight before reading the fitted rect: getBoundingClientRect()
+    // includes transforms, and the close would otherwise fly to a rect the size
+    // of the halfway picture instead of the thumbnail.
+    const opening = openingRef.current;
+    openingRef.current = null;
+    const pose = opening ? getComputedStyle(frame).transform : "none";
+
+    opening?.cancel();
+    const fitted = frame.getBoundingClientRect();
+
     const animation =
       typeof frame.animate !== "function"
         ? null
@@ -111,8 +125,8 @@ export function MediaZoom({
             })
           : frame.animate(
               [
-                { transform: "none" },
-                { transform: flightFrom(thumb, frame.getBoundingClientRect()) },
+                { transform: pose },
+                { transform: flightFrom(thumb, fitted) },
               ],
               { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" },
             );
@@ -165,7 +179,7 @@ export function MediaZoom({
           easing: "linear",
         });
       } else {
-        frame.animate(
+        openingRef.current = frame.animate(
           [
             { transform: flightFrom(thumb, frame.getBoundingClientRect()) },
             { transform: "none" },
@@ -179,7 +193,11 @@ export function MediaZoom({
       if (dialog.dataset.status === "initial") dialog.dataset.status = "open";
     });
 
-    return () => window.cancelAnimationFrame(raf);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      openingRef.current?.cancel();
+      openingRef.current = null;
+    };
   }, [open, thumbRect]);
 
   useEffect(() => {
@@ -231,7 +249,14 @@ export function MediaZoom({
               className="wd-lightbox"
               aria-label={alt || `Enlarged ${media.kind}`}
               onCancel={(event) => event.preventDefault()}
-              onClick={requestClose}
+              onClick={(event) => {
+                // The first click of a double-click opens the dialog under the
+                // cursor, so the second one arrives here with `detail` 2 and
+                // would close what just opened. A multi-click gesture is one
+                // open, not an open and a dismiss.
+                if (event.detail > 1) return;
+                requestClose();
+              }}
             >
               <div
                 ref={frameRef}
