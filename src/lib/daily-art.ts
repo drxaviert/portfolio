@@ -1,89 +1,103 @@
 import { cacheLife } from "next/cache";
+import artLabels from "@/data/art-labels.json";
 import { hashDateKey, isValidDateKey, utcDateKey } from "./art-shared";
 
 export { hashDateKey, isValidDateKey, utcDateKey } from "./art-shared";
 
 /**
- * One public-domain painting per UTC day, from the Art Institute of Chicago.
+ * One public-domain painting per UTC day, from The Metropolitan Museum of Art
+ * Open Access API (CC0, no key).
  *
  * Server-only: the home card receives the plain `DailyArt` record as a prop.
- * The query is filtered live (public domain, paintings with a IIIF image) and
- * cached per day with `"use cache"` + `cacheLife("days")`, so the API sees at
- * most a couple of requests per day while every visitor of that day gets the
- * same painting. The date key is the cache key, and the day boundary is UTC so
- * the server and every visitor agree on which painting is "today".
+ * The pick is cached per day with `"use cache"` + `cacheLife("days")`, so the
+ * API sees a handful of requests per day while every visitor of that day gets
+ * the same painting. The date key is the cache key, and the day boundary is UTC
+ * so the server and every visitor agree on which painting is "today".
  *
- * The pick is deterministic: FNV-1a of the date key chooses a 24-painting
- * window in an id-sorted result set, and the same hash rotation picks inside
- * it. Extreme aspect ratios and missing dimensions are skipped, not shown in a
- * broken frame. Any failure (network, bad payload, empty result) returns the
- * bundled stand-in so the card can never be empty.
+ * Candidate pool: the Met's curated highlights classified as paintings that
+ * have images (`/v1.1/search?isHighlight=true&medium=Paintings&hasImages=true`,
+ * about 400 works). Highlights keep the card looking good; a single response
+ * lists every ID, so the pool is fetched once and sorted ascending, which makes
+ * the pick independent of the API's result order. FNV-1a of the date key picks
+ * a starting index; if that object is not public domain, has no image or has
+ * an unframable aspect, the pick steps by a prime stride (wrapping) for up to
+ * MAX_PICK_ATTEMPTS objects. Any failure returns the bundled stand-in so the
+ * card can never be empty.
  */
 
-const AIC_SEARCH_URL = "https://api.artic.edu/api/v1/artworks/search";
-/** Generic project name only; the AIC docs ask not to send an email address. */
-export const AIC_USER_AGENT = "Daily-Painting/1.0";
-const REQUEST_TIMEOUT_MS = 8_000;
-/** One seeded page, scanned here so a described pick never trusts the server. */
-const DESCRIBED_PAGE_SIZE = 100;
+const MET_API = "https://collectionapi.metmuseum.org/public/collection/v1";
 /**
- * AIC's public search refuses `from + limit > 1000` with a 403 ("Invalid
- * number of results"), regardless of the larger Elasticsearch window behind
- * it. The date hash must stay inside that accessible slice.
+ * The v1 `/search` was retired on 2026-10-01 (HTTP 410); v1.1 is Elastic-backed,
+ * paginated with offset/limit, and returns the full ID list when the limit is
+ * large enough for the pool.
  */
-const SEARCH_WINDOW = 1_000;
+const MET_SEARCH_URL =
+  "https://collectionapi.metmuseum.org/public/collection/v1.1/search";
+const POOL_QUERY =
+  "q=*&hasImages=true&isHighlight=true&medium=Paintings&limit=1000";
+const REQUEST_TIMEOUT_MS = 8_000;
+/** Objects fetched at most per day while stepping past unusable candidates. */
+const MAX_PICK_ATTEMPTS = 12;
+/**
+ * Index stride between candidates. Sorted ids cluster by department (the 48xxxx
+ * to 49xxxx modern runs are almost all still in copyright), so stepping by one
+ * can burn every attempt inside one non-public-domain run. A prime stride
+ * scatters the attempts across the pool, still deterministically.
+ */
+export const PICK_STRIDE = 97;
 const MIN_ASPECT = 1 / 4;
 const MAX_ASPECT = 4;
+
+function gcd(a: number, b: number): number {
+  while (b !== 0) {
+    const remainder = a % b;
+
+    a = b;
+    b = remainder;
+  }
+
+  return a;
+}
+
+/**
+ * The stride must be coprime with the pool size, or the walk stays inside one
+ * short orbit and the 12 attempts can only ever see a handful of ids. That is
+ * only possible when the pool length is a multiple of 97, so ordinary days keep
+ * the scattered prime stride.
+ */
+function coprimeStride(poolSize: number): number {
+  let stride = PICK_STRIDE;
+
+  while (gcd(stride, poolSize) !== 1) stride += 1;
+
+  return stride;
+}
 
 /**
  * Part of the cache key for the daily pick. Bump whenever DailyArt's shape or
  * mapping changes so a mapped record cached before the change cannot outlive
- * it. This is what keeps a new field (the synopsis) from silently disappearing
- * for the rest of a cached day.
+ * it.
  */
-export const ART_DATA_VERSION = 4;
+export const ART_DATA_VERSION = 8;
 
-const SEARCH_FIELDS = [
-  "id",
-  "title",
-  "artist_title",
-  "date_display",
-  "date_start",
-  "place_of_origin",
-  "style_title",
-  "image_id",
-  "thumbnail",
-  "medium_display",
-  "short_description",
-  "description",
-] as const;
+type ArtLabelEntry = {
+  label: string | null;
+  source: "met" | "met+wikipedia";
+  wikipedia?: string;
+};
 
-/*
- * A described-work query, so the count and page are already narrowed. AIC only
- * parses this JSON when the request is sent as application/json; searchAic
- * sets that header. A form-encoded body is ignored and returns the unfiltered
- * total, which is why the pick still checks descriptions client-side below.
+const ART_LABELS = artLabels.labels as Record<string, ArtLabelEntry>;
+
+/**
+ * The pre-generated, grounded label for an object, or null when its bundle was
+ * too thin to interpret without guessing. Labels are authored offline and
+ * committed, so the runtime never calls an AI service.
  */
-const BASE_QUERY = {
-  query: {
-    bool: {
-      must: [
-        { term: { is_public_domain: true } },
-        { term: { "artwork_type_title.keyword": "Painting" } },
-        { exists: { field: "image_id" } },
-      ],
-      should: [
-        { exists: { field: "short_description" } },
-        { exists: { field: "description" } },
-      ],
-      minimum_should_match: 1,
-    },
-  },
-  sort: [{ id: "asc" }],
-} as const;
+export function labelFor(objectID: number): string | null {
+  const label = ART_LABELS[String(objectID)]?.label?.trim();
 
-/** The card's synopsis target, cut at a sentence boundary. */
-const SYNOPSIS_LIMIT = 220;
+  return label ? label : null;
+}
 
 export type DailyArt = {
   /** UTC day the pick belongs to, YYYY-MM-DD. */
@@ -96,47 +110,53 @@ export type DailyArt = {
   dateStart: number | null;
   placeOfOrigin: string | null;
   styleTitle: string | null;
-  /** AIC's medium, or null when the record has none. Never fabricated. */
+  /** The Met's medium, or null when the record has none. Never fabricated. */
   medium: string | null;
-  /** 1-3 stripped museum sentences, or one line from origin/style. */
+  /** Museum medium and credit line; the Met API has no prose description. */
   synopsis: string;
+  /** Proxy key `<dir>~<file>` for the Met image, see `metImageId`. */
   imageId: string | null;
-  /** Original pixel dimensions, for the frame's aspect ratio. */
+  /** Physical aspect (cm) scaled to integers, for the frame's aspect ratio. */
   width: number;
   height: number;
-  /** AIC's tiny inline blur placeholder (a data URI), when available. */
+  /** The Met API has no blur placeholder; always null. */
   lqip: string | null;
-  articUrl: string | null;
+  /** Link to the object's page on metmuseum.org. */
+  sourceUrl: string | null;
   alt: string;
   fallback: boolean;
 };
 
-type AicThumbnail = {
-  width?: number | null;
-  height?: number | null;
-  lqip?: string | null;
-  alt_text?: string | null;
+type MetMeasurement = {
+  elementName?: string | null;
+  elementMeasurements?: {
+    Height?: number | null;
+    Width?: number | null;
+  } | null;
 };
 
-export type AicArtwork = {
-  id?: number | null;
+export type MetObject = {
+  objectID?: number | null;
+  isPublicDomain?: boolean | null;
+  primaryImage?: string | null;
+  primaryImageSmall?: string | null;
   title?: string | null;
-  artist_title?: string | null;
-  date_display?: string | null;
-  date_start?: number | null;
-  place_of_origin?: string | null;
-  style_title?: string | null;
-  image_id?: string | null;
-  thumbnail?: AicThumbnail | null;
-  medium_display?: string | null;
-  short_description?: string | null;
-  description?: string | null;
+  artistDisplayName?: string | null;
+  objectDate?: string | null;
+  objectBeginDate?: number | null;
+  medium?: string | null;
+  creditLine?: string | null;
+  department?: string | null;
+  artistDisplayBio?: string | null;
+  dimensions?: string | null;
+  culture?: string | null;
+  country?: string | null;
+  period?: string | null;
+  objectURL?: string | null;
+  measurements?: MetMeasurement[] | null;
 };
 
-type AicSearchResponse = {
-  pagination?: { total?: number | null };
-  data?: AicArtwork[] | null;
-};
+type MetSearchResponse = { total?: number | null; objectIDs?: number[] | null };
 
 type FetchLike = typeof fetch;
 
@@ -164,168 +184,122 @@ function finiteNumber(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: "&",
-  apos: "'",
-  gt: ">",
-  lt: "<",
-  nbsp: " ",
-  quot: '"',
-};
+const MET_IMAGE_URL =
+  /^https:\/\/images\.metmuseum\.org\/CRDImages\/([a-z]{2,6})\/(?:original|web-large)\/([A-Za-z0-9_.-]+\.jpe?g)$/i;
 
-function decodeHtml(value: string): string {
-  return value.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (_, code: string) => {
-    if (code.startsWith("#")) {
-      const hex = code[1]?.toLowerCase() === "x";
-      const point = Number.parseInt(code.slice(hex ? 2 : 1), hex ? 16 : 10);
+/**
+ * Collapse a Met image URL into a single URL-safe route segment. The route
+ * rebuilds the real URL from it, so only images.metmuseum.org/CRDImages paths
+ * can ever be requested.
+ */
+export function metImageId(imageUrl: string | null | undefined): string | null {
+  const match = MET_IMAGE_URL.exec(imageUrl?.trim() ?? "");
 
-      if (!Number.isFinite(point)) return " ";
-
-      try {
-        return String.fromCodePoint(point);
-      } catch {
-        return " ";
-      }
-    }
-
-    return NAMED_ENTITIES[code.toLowerCase()] ?? " ";
-  });
+  return match ? `${match[1].toLowerCase()}~${match[2]}` : null;
 }
 
-/** AIC descriptions arrive as HTML, sometimes with entities around tags. */
-function plainText(value: string | null | undefined): string | null {
-  if (!value) return null;
+/** The "Overall" measurement in cm, falling back to the first with both sides. */
+function overallSize(
+  measurements: MetObject["measurements"],
+): { width: number; height: number } | null {
+  const all = (measurements ?? []).filter((m) => {
+    const w = finiteNumber(m.elementMeasurements?.Width);
+    const h = finiteNumber(m.elementMeasurements?.Height);
 
-  const decoded = decodeHtml(value);
-  const stripped = decoded
-    .replace(/<[^>]*>/g, " ")
-    .replace(/\s+/g, " ")
-    .replace(/\s+([,.!?;:])/g, "$1")
-    .trim();
-  const again = decodeHtml(stripped)
-    .replace(/\s+/g, " ")
-    .replace(/\s+([,.!?;:])/g, "$1")
-    .trim();
+    return w !== null && h !== null && w > 0 && h > 0;
+  });
+  const chosen =
+    all.find((m) => m.elementName?.toLowerCase() === "overall") ?? all[0];
 
-  return again || null;
+  if (!chosen) return null;
+
+  return {
+    width: chosen.elementMeasurements?.Width as number,
+    height: chosen.elementMeasurements?.Height as number,
+  };
+}
+
+function sentence(...parts: (string | null)[]): string | null {
+  const joined = parts
+    .filter((part): part is string => Boolean(part))
+    .join(", ");
+
+  if (!joined) return null;
+
+  return /[.!?]$/.test(joined) ? joined : `${joined}.`;
 }
 
 /**
- * Keep up to three sentences, stopping before the next sentence would pass the
- * 220-character target. The first sentence is always kept; a single oversized
- * sentence is cut at a word boundary with an ellipsis. Ends with punctuation
- * even when AIC's short_description withheld its final period.
+ * The card's description, built only from fields the Met returns (it has no
+ * prose). Empty fields are skipped, never printed. The most descriptive parts
+ * come first because the card clamps to two or three lines: medium and date,
+ * origin (or department), the artist's bio, the first dimensions line, and
+ * last the credit line.
  */
-function clipSynopsis(value: string | null | undefined): string | null {
-  const clean = plainText(value);
+export function describeObject(item: MetObject): string {
+  const origin = sentence(
+    text(item.culture) ?? text(item.country),
+    text(item.period),
+  );
+  const dimensions = text(item.dimensions?.split(/\r?\n/)[0]);
 
-  if (!clean) return null;
-
-  const sentences = clean
-    .split(/(?<=[.!?])\s+(?=[A-Z"“])/)
-    .map((sentence) => sentence.trim())
-    .filter(Boolean);
-  let out = "";
-  let count = 0;
-
-  for (const sentence of sentences) {
-    const next = out ? `${out} ${sentence}` : sentence;
-
-    if (out && next.length > SYNOPSIS_LIMIT) break;
-
-    out = next;
-    count += 1;
-
-    if (count === 3 || out.length >= SYNOPSIS_LIMIT) break;
-  }
-
-  if (!out) return null;
-
-  if (out.length > SYNOPSIS_LIMIT) {
-    const clipped = out.slice(0, SYNOPSIS_LIMIT - 1);
-    const lastSpace = clipped.lastIndexOf(" ");
-
-    out = `${(lastSpace > 80 ? clipped.slice(0, lastSpace) : clipped).trimEnd()}…`;
-  }
-
-  if (!/[.!?…]["'”’)]*$/.test(out)) out = `${out}.`;
-
-  return out;
+  return [
+    sentence(text(item.medium), text(item.objectDate)),
+    origin ?? sentence(text(item.department)),
+    sentence(text(item.artistDisplayBio)),
+    sentence(dimensions),
+    sentence(text(item.creditLine)),
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(" ");
 }
 
-function usableArtwork(item: AicArtwork): boolean {
-  const imageId = text(item.image_id);
-  const width = finiteNumber(item.thumbnail?.width);
-  const height = finiteNumber(item.thumbnail?.height);
+export function toDailyArt(item: MetObject, dateKey: string): DailyArt | null {
+  if (item.isPublicDomain !== true) return null;
 
-  if (!imageId || width === null || height === null) return false;
+  const imageId = metImageId(item.primaryImageSmall ?? item.primaryImage);
+  const size = overallSize(item.measurements);
+  const id = finiteNumber(item.objectID);
 
-  return isAcceptableAspect(width, height);
-}
+  if (!imageId || !size || id === null) return null;
+  if (!text(item.primaryImage)) return null;
+  if (!isAcceptableAspect(size.width, size.height)) return null;
 
-export function toDailyArt(item: AicArtwork, dateKey: string): DailyArt | null {
-  if (!usableArtwork(item)) return null;
-
-  const id = finiteNumber(item.id);
-  const width = item.thumbnail?.width as number;
-  const height = item.thumbnail?.height as number;
-  const imageId = text(item.image_id) as string;
   const title = text(item.title) ?? "Untitled";
-  const artist = text(item.artist_title) ?? "Unknown artist";
-  const dateStart = finiteNumber(item.date_start);
-  const rawDateDisplay =
-    text(item.date_display) ?? (dateStart ? String(dateStart) : null);
-  const placeOfOrigin = text(item.place_of_origin);
-  const styleTitle = text(item.style_title);
-  const medium = text(item.medium_display);
-  const lqip = text(item.thumbnail?.lqip);
-  const synopsis =
-    clipSynopsis(item.short_description) ?? clipSynopsis(item.description);
+  const artist = text(item.artistDisplayName) ?? "Unknown artist";
+  const dateStart = finiteNumber(item.objectBeginDate);
+  const objectDate = text(item.objectDate);
+  const medium = text(item.medium);
+  /**
+   * The card reads like a museum wall label when the offline label exists;
+   * otherwise it keeps the facts-only line built from the Met record.
+   */
+  const synopsis = labelFor(id) ?? describeObject(item);
 
-  // The page scan re-checks museum text client-side, so an ignored server
-  // filter cannot select an undescribed work. The bundled offline painting
-  // remains for API failure.
   if (!synopsis) return null;
 
   return {
     date: dateKey,
-    id: id ?? 0,
+    id,
     title,
     artist,
-    dateDisplay: rawDateDisplay ?? "Undated",
+    dateDisplay: objectDate ?? (dateStart ? String(dateStart) : "Undated"),
     dateStart,
-    placeOfOrigin,
-    styleTitle,
+    placeOfOrigin: text(item.culture) ?? text(item.country),
+    styleTitle: text(item.period),
     medium,
     synopsis,
     imageId,
-    width,
-    height,
-    lqip: lqip?.startsWith("data:image/") ? lqip : null,
-    articUrl: id === null ? null : `https://www.artic.edu/artworks/${id}`,
-    alt:
-      text(item.thumbnail?.alt_text) ??
-      `${title} by ${artist}, ${text(item.date_display) ?? "undated"}`,
+    // Centimetres to integer tenths: only the ratio matters to the frame.
+    width: Math.round(size.width * 10),
+    height: Math.round(size.height * 10),
+    lqip: null,
+    sourceUrl:
+      text(item.objectURL) ??
+      `https://www.metmuseum.org/art/collection/search/${id}`,
+    alt: `${title} by ${artist}, ${objectDate ?? "undated"}`,
     fallback: false,
   };
-}
-
-/**
- * The page's first described, framable record. toDailyArt enforces the museum
- * text, image and aspect checks, so this never selects an undescribed work even
- * if AIC ignores the description filter.
- */
-function pickDescribedArtwork(
-  items: readonly AicArtwork[],
-  dateKey: string,
-): DailyArt | null {
-  for (const item of items) {
-    const daily = toDailyArt(item, dateKey);
-
-    if (daily) return daily;
-  }
-
-  return null;
 }
 
 /**
@@ -345,55 +319,50 @@ export function fallbackArt(dateKey: string): DailyArt {
     styleTitle: null,
     medium: "Ink, light and a little patience",
     synopsis:
-      "A bundled stand-in while the Art Institute of Chicago is unavailable.",
+      "A bundled stand-in while the Metropolitan Museum of Art is unavailable.",
     imageId: null,
     width: 4,
     height: 3,
     lqip: null,
-    articUrl: null,
+    sourceUrl: null,
     alt: "A muted abstract landscape standing in for today's painting.",
     fallback: true,
   };
 }
 
-async function searchAic(
+async function getJson<T>(
   fetchImpl: FetchLike,
-  body: Record<string, unknown>,
+  url: string,
   attempt = 0,
-): Promise<AicSearchResponse> {
-  const response = await fetchImpl(AIC_SEARCH_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "AIC-User-Agent": AIC_USER_AGENT,
-    },
-    body: JSON.stringify(body),
+): Promise<T> {
+  const response = await fetchImpl(url, {
+    headers: { Accept: "application/json" },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
 
   if (!response.ok) {
-    // 429/5xx are transient throttling. A 403 is a rejection (the old
-    // too-many-results case, a bad body, or a block); retrying it only doubles
-    // the wait before the fallback.
+    // 429/5xx are transient throttling; anything else is a rejection that a
+    // retry cannot fix.
     if (attempt === 0 && (response.status === 429 || response.status >= 500)) {
       await new Promise((resolve) => setTimeout(resolve, 400));
-      return searchAic(fetchImpl, body, attempt + 1);
+      return getJson<T>(fetchImpl, url, attempt + 1);
     }
 
     const detail = (await response.text().catch(() => "")).slice(0, 300);
 
     throw new Error(
-      `AIC search failed with ${response.status}${detail ? `: ${detail}` : ""}`,
+      `Met API ${response.status} for ${url}${detail ? `: ${detail}` : ""}`,
     );
   }
 
-  return (await response.json()) as AicSearchResponse;
+  return (await response.json()) as T;
 }
 
 /**
- * The uncached loader: two AIC calls (a count, then a window of candidates),
- * a deterministic pick and the fallback. Exported for the unit tests, which
- * inject a fetch; `getTodaysArt` is the app-facing cached wrapper.
+ * The uncached loader: one search for the candidate pool, then up to
+ * MAX_PICK_ATTEMPTS object fetches starting at the date's hashed index.
+ * Exported for the unit tests, which inject a fetch; `getTodaysArt` is the
+ * app-facing cached wrapper.
  */
 export async function fetchDailyArt(
   dateKey: string,
@@ -404,44 +373,42 @@ export async function fetchDailyArt(
   }
 
   try {
-    const first = await searchAic(fetchImpl, {
-      ...BASE_QUERY,
-      fields: ["id"],
-      limit: 1,
-      from: 0,
-    });
-    const total = finiteNumber(first.pagination?.total) ?? 0;
+    const pool = await getJson<MetSearchResponse>(
+      fetchImpl,
+      `${MET_SEARCH_URL}?${POOL_QUERY}`,
+    );
+    const ids = [
+      ...new Set(
+        (pool.objectIDs ?? []).filter((id): id is number =>
+          Number.isInteger(id),
+        ),
+      ),
+    ].sort((a, b) => a - b);
 
-    if (total <= 0) return fallbackArt(dateKey);
+    if (ids.length === 0) return fallbackArt(dateKey);
 
-    const seeded = hashDateKey(dateKey);
-    const available = Math.min(total, SEARCH_WINDOW);
-    const pageSize = Math.min(DESCRIBED_PAGE_SIZE, available);
-    const maxStart = Math.max(0, available - pageSize);
-    const from = maxStart > 0 ? seeded % (maxStart + 1) : 0;
+    const start = hashDateKey(dateKey) % ids.length;
+    const stride = coprimeStride(ids.length);
+    const attempts = Math.min(MAX_PICK_ATTEMPTS, ids.length);
 
-    const result = await searchAic(fetchImpl, {
-      ...BASE_QUERY,
-      fields: SEARCH_FIELDS,
-      limit: pageSize,
-      from,
-    });
-    const daily = pickDescribedArtwork(result.data ?? [], dateKey);
+    for (let step = 0; step < attempts; step += 1) {
+      const id = ids[(start + step * stride) % ids.length];
 
-    if (daily) return daily;
+      try {
+        const object = await getJson<MetObject>(
+          fetchImpl,
+          `${MET_API}/objects/${id}`,
+        );
+        const daily = toDailyArt(object, dateKey);
 
-    // The seeded page had no described, framable record. Check the start of the
-    // accessible window once before using the bundled offline painting.
-    if (from > 0) {
-      const retry = await searchAic(fetchImpl, {
-        ...BASE_QUERY,
-        fields: SEARCH_FIELDS,
-        limit: pageSize,
-        from: 0,
-      });
-      const retryDaily = pickDescribedArtwork(retry.data ?? [], dateKey);
-
-      if (retryDaily) return retryDaily;
+        if (daily) return daily;
+      } catch (error) {
+        // One missing object (404) must not sink the day; try the next one.
+        console.warn(
+          `[daily-art] Met object ${id} skipped:`,
+          error instanceof Error ? error.message : error,
+        );
+      }
     }
 
     return fallbackArt(dateKey);
@@ -449,7 +416,7 @@ export async function fetchDailyArt(
     // A fallback must not hide an outage silently; it also must not be cached
     // for a day, or the card stays empty long after the API recovers.
     console.warn(
-      `[daily-art] AIC unavailable for ${dateKey}:`,
+      `[daily-art] Met API unavailable for ${dateKey}:`,
       error instanceof Error ? error.message : error,
     );
 
@@ -501,13 +468,13 @@ async function getDailyArt(
  *
  * `version` is part of both cache keys. Bump ART_DATA_VERSION when DailyArt's
  * shape or mapping changes: an entry cached under the old key cannot be served
- * with a field missing. Without that, a mapped record created before the
- * synopsis existed could keep the card synopsis blank for the cache lifetime.
+ * with a field missing.
  *
  * `new Date()` cannot be read in a prerendered component (Next 16 blocks it),
  * so the clock read lives inside this cached scope. The outer entry uses the
  * one-minute profile only to notice UTC midnight; the inner day-keyed entry
- * still does the real caching, so AIC sees the same handful of requests a day.
+ * still does the real caching, so the Met sees the same handful of requests a
+ * day.
  */
 export async function getTodaysArt(version: number): Promise<DailyArt> {
   "use cache";

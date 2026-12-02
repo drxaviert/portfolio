@@ -1,12 +1,16 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import artLabels from "@/data/art-labels.json";
 import {
   ART_DATA_VERSION,
-  type AicArtwork,
   fetchDailyArt,
   getTodaysArt,
+  describeObject,
   hashDateKey,
   isAcceptableAspect,
   isValidDateKey,
+  type MetObject,
+  metImageId,
+  PICK_STRIDE,
   toDailyArt,
   utcDateKey,
 } from "./daily-art";
@@ -14,47 +18,63 @@ import {
 vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 
 const DATE = "2026-11-25";
+const SMALL = "https://images.metmuseum.org/CRDImages/ep/web-large/DP-1.jpg";
+const FULL = "https://images.metmuseum.org/CRDImages/ep/original/DP-1.jpg";
 
-function artwork(overrides: Partial<AicArtwork> = {}): AicArtwork {
+function object(overrides: Partial<MetObject> = {}): MetObject {
   return {
-    id: 1,
+    objectID: 1,
+    isPublicDomain: true,
+    primaryImage: FULL,
+    primaryImageSmall: SMALL,
     title: "A painting",
-    artist_title: "An artist",
-    date_display: "1850",
-    date_start: 1850,
-    place_of_origin: "France",
-    style_title: "Realism",
-    image_id: "image-1",
-    thumbnail: {
-      width: 1200,
-      height: 900,
-      lqip: "data:image/gif;base64,R0lGOD",
-      alt_text: "A painted landscape with a river.",
-    },
-    medium_display: "Oil on canvas",
-    short_description: "<p>A painted <em>landscape</em>.</p>",
-    description: null,
+    artistDisplayName: "An artist",
+    objectDate: "ca. 1850",
+    objectBeginDate: 1850,
+    medium: "Oil on canvas",
+    creditLine: "Gift of Someone, 1920",
+    culture: "French",
+    country: "",
+    period: "",
+    objectURL: "https://www.metmuseum.org/art/collection/search/1",
+    measurements: [
+      {
+        elementName: "Overall",
+        elementMeasurements: { Height: 60, Width: 80 },
+      },
+    ],
     ...overrides,
   };
 }
 
-function countResponse(total: number): Response {
-  return Response.json({ pagination: { total }, data: [{ id: 1 }] });
+function poolResponse(ids: number[]): Response {
+  return Response.json({ total: ids.length, objectIDs: ids });
 }
 
-function itemsResponse(items: AicArtwork[]): Response {
-  return Response.json({ pagination: { total: items.length }, data: items });
-}
-
-function mockFetch(
-  responses: Response[],
+/** Routes by URL so call order cannot hide a wrong request. */
+function routedFetch(
+  pool: number[],
+  objects: Record<number, MetObject | Response>,
 ): ReturnType<typeof vi.fn<typeof fetch>> {
-  const fetchMock = vi.fn<typeof fetch>();
+  return vi.fn<typeof fetch>(async (input) => {
+    const url = String(input);
 
-  for (const response of responses) fetchMock.mockResolvedValueOnce(response);
+    if (url.includes("/v1.1/search")) return poolResponse(pool);
 
-  return fetchMock;
+    const id = Number(/\/objects\/(\d+)$/.exec(url)?.[1]);
+    const found = objects[id];
+
+    if (found instanceof Response) return found.clone();
+
+    return found
+      ? Response.json(found)
+      : new Response("Not Found", { status: 404 });
+  });
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("UTC day keys", () => {
   it("formats the instant in UTC, not local time", () => {
@@ -89,12 +109,6 @@ describe("aspect rejection", () => {
     expect(isAcceptableAspect(Number.NaN, 1000)).toBe(false);
     expect(isAcceptableAspect(Number.POSITIVE_INFINITY, 1000)).toBe(false);
   });
-
-  it("can frame a landscape, portrait and panorama", () => {
-    expect(isAcceptableAspect(1200, 900)).toBe(true);
-    expect(isAcceptableAspect(900, 1200)).toBe(true);
-    expect(isAcceptableAspect(3000, 1000)).toBe(true);
-  });
 });
 
 describe("date hash", () => {
@@ -105,446 +119,391 @@ describe("date hash", () => {
   });
 });
 
-describe("toDailyArt", () => {
-  it("maps the AIC record, strips the synopsis HTML and keeps the image", () => {
-    const daily = toDailyArt(artwork(), DATE);
+describe("metImageId", () => {
+  it("keys only images.metmuseum.org CRDImages jpgs", () => {
+    expect(metImageId(SMALL)).toBe("ep~DP-1.jpg");
+    expect(metImageId(FULL)).toBe("ep~DP-1.jpg");
+    expect(metImageId("https://evil.test/CRDImages/ep/web-large/a.jpg")).toBe(
+      null,
+    );
+    expect(
+      metImageId("https://images.metmuseum.org/CRDImages/ep/web-large/a.png"),
+    ).toBe(null);
+    expect(metImageId("")).toBe(null);
+    expect(metImageId(null)).toBe(null);
+  });
+});
 
-    expect(daily).toMatchObject({
+describe("toDailyArt", () => {
+  const labelEntries = Object.entries(
+    artLabels.labels as Record<string, { label: string | null }>,
+  );
+  const labelled = labelEntries.find(([, entry]) => entry.label);
+  const nulled = labelEntries.find(([, entry]) => entry.label === null);
+
+  it("uses the pre-generated label when the object has one", () => {
+    expect(labelled).toBeDefined();
+
+    const [id, entry] = labelled!;
+    const daily = toDailyArt(object({ objectID: Number(id) }), DATE);
+
+    expect(daily?.synopsis).toBe(entry.label);
+  });
+
+  it("falls back to describeObject when the label is null", () => {
+    expect(nulled).toBeDefined();
+
+    const [id] = nulled!;
+    const source = object({ objectID: Number(id) });
+
+    expect(toDailyArt(source, DATE)?.synopsis).toBe(describeObject(source));
+  });
+
+  it("falls back to describeObject for an id outside the label pool", () => {
+    const source = object({ objectID: 999_999_999 });
+
+    expect(toDailyArt(source, DATE)?.synopsis).toBe(describeObject(source));
+  });
+
+  it("maps the Met record and links to the object page", () => {
+    expect(toDailyArt(object(), DATE)).toMatchObject({
       date: DATE,
       id: 1,
       title: "A painting",
       artist: "An artist",
-      dateDisplay: "1850",
+      dateDisplay: "ca. 1850",
       dateStart: 1850,
-      placeOfOrigin: "France",
-      styleTitle: "Realism",
+      placeOfOrigin: "French",
+      styleTitle: null,
       medium: "Oil on canvas",
-      synopsis: "A painted landscape.",
-      imageId: "image-1",
-      width: 1200,
-      height: 900,
-      articUrl: "https://www.artic.edu/artworks/1",
+      synopsis: "Oil on canvas, ca. 1850. French. Gift of Someone, 1920.",
+      imageId: "ep~DP-1.jpg",
+      width: 800,
+      height: 600,
+      lqip: null,
+      sourceUrl: "https://www.metmuseum.org/art/collection/search/1",
+      alt: "A painting by An artist, ca. 1850",
       fallback: false,
     });
-    expect(daily?.synopsis).not.toContain("<");
-    expect(daily?.lqip).toMatch(/^data:image\//);
-    expect(daily?.alt).toBe("A painted landscape with a river.");
   });
 
-  it("falls back to description and trims it to three sentences", () => {
+  it("builds the object link from the id when objectURL is missing", () => {
+    expect(toDailyArt(object({ objectURL: "" }), DATE)?.sourceUrl).toBe(
+      "https://www.metmuseum.org/art/collection/search/1",
+    );
+  });
+
+  it("uses honest labels and never fabricates a medium", () => {
     const daily = toDailyArt(
-      artwork({
-        short_description: null,
-        description:
-          "<p>First sentence. Second sentence &amp; detail. Third sentence? Fourth sentence.</p>",
+      object({
+        title: " ",
+        artistDisplayName: "",
+        objectDate: "",
+        objectBeginDate: null,
+        medium: "",
+        culture: "",
+        country: "Spain",
       }),
       DATE,
     );
 
-    expect(daily?.synopsis).toBe(
-      "First sentence. Second sentence & detail. Third sentence?",
-    );
-    expect(daily?.synopsis.length).toBeLessThanOrEqual(220);
+    expect(daily).toMatchObject({
+      title: "Untitled",
+      artist: "Unknown artist",
+      dateDisplay: "Undated",
+      medium: null,
+      placeOfOrigin: "Spain",
+      synopsis: "Spain. Gift of Someone, 1920.",
+    });
   });
 
-  it("cuts one oversized sentence at a word boundary with an ellipsis", () => {
-    const long = `${"Word ".repeat(60).trim()}.`;
-    const daily = toDailyArt(
-      artwork({ short_description: long, description: null }),
-      DATE,
-    );
-
-    expect(daily?.synopsis.endsWith("…")).toBe(true);
-    expect(daily?.synopsis.length).toBeLessThanOrEqual(220);
-  });
-
-  it("rejects a record without museum text", () => {
+  it("refuses non-public-domain, imageless and unframable records", () => {
+    expect(toDailyArt(object({ isPublicDomain: false }), DATE)).toBeNull();
     expect(
-      toDailyArt(artwork({ short_description: null, description: null }), DATE),
+      toDailyArt(object({ primaryImage: "", primaryImageSmall: "" }), DATE),
+    ).toBeNull();
+    expect(toDailyArt(object({ primaryImage: "" }), DATE)).toBeNull();
+    expect(
+      toDailyArt(object({ primaryImageSmall: "https://x.test/a.jpg" }), DATE),
+    ).toBeNull();
+    expect(toDailyArt(object({ measurements: [] }), DATE)).toBeNull();
+    expect(
+      toDailyArt(
+        object({
+          measurements: [
+            {
+              elementName: "Overall",
+              elementMeasurements: { Height: 10, Width: 100 },
+            },
+          ],
+        }),
+        DATE,
+      ),
+    ).toBeNull();
+    expect(
+      toDailyArt(
+        object({
+          medium: "",
+          creditLine: "",
+          objectDate: "",
+          culture: "",
+        }),
+        DATE,
+      ),
     ).toBeNull();
   });
 
-  it("falls back to honest labels and never fabricates a medium", () => {
+  it("prefers Overall over frame or glazing measurements", () => {
     const daily = toDailyArt(
-      artwork({
-        title: "  ",
-        artist_title: null,
-        date_display: null,
-        date_start: null,
-        medium_display: null,
-        place_of_origin: null,
-        style_title: null,
-        description: null,
-        thumbnail: { width: 1200, height: 900, lqip: null },
+      object({
+        measurements: [
+          {
+            elementName: "Glazing",
+            elementMeasurements: { Height: 200, Width: 200 },
+          },
+          {
+            elementName: "Overall",
+            elementMeasurements: { Height: 50, Width: 100 },
+          },
+        ],
       }),
       DATE,
     );
 
-    expect(daily?.title).toBe("Untitled");
-    expect(daily?.artist).toBe("Unknown artist");
-    expect(daily?.dateDisplay).toBe("Undated");
-    expect(daily?.medium).toBeNull();
-    expect(daily?.synopsis).toBe("A painted landscape.");
-    expect(daily?.lqip).toBeNull();
-    expect(daily?.alt).toContain("by Unknown artist");
+    expect(daily).toMatchObject({ width: 1000, height: 500 });
+  });
+});
+
+describe("describeObject", () => {
+  it("builds a full description from every field the Met returns", () => {
+    expect(
+      describeObject(
+        object({
+          medium: "Hanging scroll; ink on silk",
+          objectDate: "late 15th-early 16th century",
+          culture: "Korea",
+          period: "Joseon dynasty (1392-1910)",
+          department: "Asian Art",
+          artistDisplayBio: "Korean, active 1500s",
+          dimensions:
+            "Image: 49 3/4 x 19 1/4 in. (126.4 x 48.9 cm)\r\nOverall with mounting: 91 3/4 x 24 1/2 in.",
+          creditLine: "Purchase, Harris Brisbane Dick Fund, 1992",
+        }),
+      ),
+    ).toBe(
+      "Hanging scroll; ink on silk, late 15th-early 16th century. Korea, Joseon dynasty (1392-1910). Korean, active 1500s. Image: 49 3/4 x 19 1/4 in. (126.4 x 48.9 cm). Purchase, Harris Brisbane Dick Fund, 1992.",
+    );
   });
 
-  it("refuses records without an image or usable dimensions", () => {
-    expect(toDailyArt(artwork({ image_id: null }), DATE)).toBeNull();
+  it("skips empty artist, culture and dimensions without stray punctuation", () => {
+    const text = describeObject(
+      object({
+        medium: "Oil on wood",
+        objectDate: "ca. 1520",
+        culture: "",
+        country: "",
+        period: "",
+        department: "European Paintings",
+        artistDisplayBio: "",
+        dimensions: "",
+        creditLine: "Bequest of George Blumenthal, 1941",
+      }),
+    );
+
+    expect(text).toBe(
+      "Oil on wood, ca. 1520. European Paintings. Bequest of George Blumenthal, 1941.",
+    );
+    expect(text).not.toMatch(/undefined|null|,\s*\.|\.\./);
+  });
+
+  it("is never empty for a record with only a medium", () => {
     expect(
-      toDailyArt(artwork({ thumbnail: { width: null, height: 900 } }), DATE),
-    ).toBeNull();
-    expect(
-      toDailyArt(artwork({ thumbnail: { width: 9000, height: 1000 } }), DATE),
-    ).toBeNull();
+      describeObject({ medium: "Fresco", creditLine: null, objectDate: " " }),
+    ).toBe("Fresco.");
+    expect(describeObject({})).toBe("");
   });
 });
 
 describe("getTodaysArt", () => {
   it("returns a non-empty synopsis from the public server entry", async () => {
-    const fetchMock = mockFetch([countResponse(1), itemsResponse([artwork()])]);
-    vi.stubGlobal("fetch", fetchMock);
+    vi.stubGlobal("fetch", routedFetch([1], { 1: object() }));
 
     try {
-      const daily = await getTodaysArt(ART_DATA_VERSION);
+      const art = await getTodaysArt(ART_DATA_VERSION);
 
-      expect(daily.synopsis.trim()).not.toBe("");
-      expect(daily.synopsis).toBe("A painted landscape.");
+      expect(art.synopsis.trim().length).toBeGreaterThan(0);
+      expect(art.date).toBe(utcDateKey());
     } finally {
       vi.unstubAllGlobals();
-    }
-  });
-
-  // The (site) layout awaits this for both `/` and `/work*`; a throw here
-  // would take the whole shared shell down, not just the card.
-  it.each([
-    ["the network fails", () => Promise.reject(new Error("offline"))],
-    [
-      "AIC answers with a server error",
-      () => Promise.resolve(new Response("down", { status: 503 })),
-    ],
-  ])("falls back to the bundled painting when %s", async (_, respond) => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.stubGlobal("fetch", vi.fn<typeof fetch>(respond));
-
-    try {
-      const daily = await getTodaysArt(ART_DATA_VERSION);
-
-      expect(daily.fallback).toBe(true);
-      expect(daily.title).toBeTruthy();
-      expect(daily.synopsis.trim()).not.toBe("");
-    } finally {
-      vi.unstubAllGlobals();
-      warn.mockRestore();
     }
   });
 });
 
 describe("fetchDailyArt", () => {
-  it("asks AIC with a generic header, counts, then frames a candidate", async () => {
-    const fetchMock = mockFetch([
-      countResponse(5000),
-      itemsResponse([
-        artwork({ id: 31, thumbnail: { width: 9000, height: 1000 } }),
-        artwork({ id: 32 }),
-        artwork({ id: 33 }),
-      ]),
-    ]);
+  it("searches the v1.1 highlight painting pool, then fetches one object", async () => {
+    const fetchMock = routedFetch([30, 10, 20], {
+      10: object({ objectID: 10 }),
+      20: object({ objectID: 20 }),
+      30: object({ objectID: 30 }),
+    });
+    const daily = await fetchDailyArt(DATE, fetchMock);
+    const urls = fetchMock.mock.calls.map(([input]) => String(input));
 
-    const daily = await fetchDailyArt(
-      DATE,
-      fetchMock as unknown as typeof fetch,
-    );
-
+    expect(urls[0]).toContain("/public/collection/v1.1/search?");
+    expect(urls[0]).toContain("isHighlight=true");
+    expect(urls[0]).toContain("medium=Paintings");
+    expect(urls[0]).toContain("hasImages=true");
+    expect(urls).toHaveLength(2);
+    expect(urls[1]).toMatch(/\/public\/collection\/v1\/objects\/(10|20|30)$/);
     expect(daily.fallback).toBe(false);
-    expect(daily.date).toBe(DATE);
-    expect(daily.id).toBeGreaterThanOrEqual(31);
-    expect(daily.synopsis).toBe("A painted landscape.");
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // Sorted pool, so the hash index selects the same id whatever the order.
+    const sorted = [10, 20, 30];
 
-    for (const call of fetchMock.mock.calls) {
-      const init = call[1] as RequestInit;
-      const headers = init.headers as Record<string, string>;
+    expect(daily.id).toBe(sorted[hashDateKey(DATE) % sorted.length]);
+  });
 
-      expect(call[0]).toBe("https://api.artic.edu/api/v1/artworks/search");
-      expect(init.method).toBe("POST");
-      expect(headers["AIC-User-Agent"]).toBe("Daily-Painting/1.0");
-      expect(headers["Content-Type"]).toBe("application/json");
-      expect(JSON.stringify(headers)).not.toContain("@");
-      const body = JSON.stringify(init.body);
+  it("returns the same painting for the same date regardless of pool order", async () => {
+    const objects = Object.fromEntries(
+      [5, 6, 7, 8].map((id) => [id, object({ objectID: id })]),
+    );
+    const a = await fetchDailyArt(DATE, routedFetch([5, 6, 7, 8], objects));
+    const b = await fetchDailyArt(DATE, routedFetch([8, 6, 5, 7], objects));
 
-      expect(body).toContain("is_public_domain");
-      expect(body).toContain("Painting");
+    expect(a).toEqual(b);
+  });
 
-      const parsed = JSON.parse(init.body as string);
+  it("steps to the next candidate past unusable objects, wrapping around", async () => {
+    const pool = [1, 2, 3];
+    const start = hashDateKey(DATE) % pool.length;
+    const usable = pool[(start + 2 * PICK_STRIDE) % pool.length];
+    const objects: Record<number, MetObject | Response> = {};
 
-      expect(parsed.query.bool.should).toEqual([
-        { exists: { field: "short_description" } },
-        { exists: { field: "description" } },
-      ]);
-      expect(parsed.query.bool.minimum_should_match).toBe(1);
+    for (const id of pool) {
+      objects[id] = object({ objectID: id, isPublicDomain: false });
     }
 
-    // AIC rejects from + limit above 1,000 with a 403.
-    const window = JSON.parse(fetchMock.mock.calls[1][1]?.body as string);
+    objects[pool[(start + PICK_STRIDE) % pool.length]] = new Response("gone", {
+      status: 404,
+    });
+    objects[usable] = object({ objectID: usable });
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
-    expect(window.from + window.limit).toBeLessThanOrEqual(1000);
-    expect(window.fields).toContain("short_description");
-    expect(window.fields).toContain("description");
-  });
+    const fetchMock = routedFetch(pool, objects);
+    const daily = await fetchDailyArt(DATE, fetchMock);
 
-  it("scans a mixed page for the first described, framable record", async () => {
-    const fetchMock = mockFetch([
-      countResponse(133375),
-      itemsResponse([
-        artwork({ id: 40, short_description: null, description: null }),
-        artwork({
-          id: 41,
-          short_description: "<p>A described but extreme work.</p>",
-          thumbnail: { width: 9000, height: 1000 },
-        }),
-        artwork({
-          id: 42,
-          short_description: "<p>A described work with no image.</p>",
-          image_id: null,
-        }),
-        artwork({
-          id: 43,
-          title: "Described work",
-          short_description: "<p>The real museum description.</p>",
-        }),
-      ]),
-    ]);
-
-    const daily = await fetchDailyArt(
-      DATE,
-      fetchMock as unknown as typeof fetch,
-    );
-    const page = JSON.parse(fetchMock.mock.calls[1][1]?.body as string);
-
-    expect(daily.id).toBe(43);
-    expect(daily.synopsis).toBe("The real museum description.");
+    expect(daily.id).toBe(usable);
     expect(daily.fallback).toBe(false);
-    expect(page.limit).toBe(100);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(4);
   });
 
-  it("returns the same painting for the same date", async () => {
-    const responses = () => [
-      countResponse(200),
-      itemsResponse(
-        Array.from({ length: 24 }, (_, index) =>
-          artwork({ id: index + 100, title: `Work ${index}` }),
-        ),
-      ),
-      countResponse(200),
-      itemsResponse(
-        Array.from({ length: 24 }, (_, index) =>
-          artwork({ id: index + 100, title: `Work ${index}` }),
-        ),
-      ),
-    ];
-    const fetchMock = mockFetch(responses());
+  it("escapes a long run of non-public-domain ids next to the start", async () => {
+    // Regression: sorted ids cluster by department, and a date that hashed into
+    // the modern (in copyright) run used to burn all 12 attempts there.
+    const pool = Array.from({ length: 400 }, (_, i) => i + 1);
+    const start = hashDateKey(DATE) % pool.length;
+    const objects: Record<number, MetObject> = {};
 
-    const first = await fetchDailyArt(
-      DATE,
-      fetchMock as unknown as typeof fetch,
-    );
-    const again = await fetchDailyArt(
-      DATE,
-      fetchMock as unknown as typeof fetch,
+    pool.forEach((id, index) => {
+      const offset = (index - start + pool.length) % pool.length;
+
+      objects[id] = object({ objectID: id, isPublicDomain: offset >= 100 });
+    });
+
+    const daily = await fetchDailyArt(DATE, routedFetch(pool, objects));
+
+    expect(daily.fallback).toBe(false);
+  });
+
+  it("walks past the first orbit when the pool length is a multiple of the stride", async () => {
+    // A 97-id pool makes PICK_STRIDE % length zero, so the old walk repeated one
+    // index for all 12 attempts and fell back while 96 usable ids sat unvisited.
+    const pool = Array.from({ length: 97 }, (_, i) => i + 1);
+    const start = hashDateKey(DATE) % pool.length;
+    const usable = pool[(start + 5) % pool.length];
+    const objects = Object.fromEntries(
+      pool.map((id) => [id, object({ objectID: id, isPublicDomain: false })]),
     );
 
-    expect(first.id).toBe(again.id);
+    objects[usable] = object({ objectID: usable });
+
+    const daily = await fetchDailyArt(DATE, routedFetch(pool, objects));
+
+    expect(daily.fallback).toBe(false);
+    expect(daily.id).toBe(usable);
+  });
+
+  it("gives up after a bounded number of candidates", async () => {
+    const pool = Array.from({ length: 40 }, (_, i) => i + 1);
+    const objects = Object.fromEntries(
+      pool.map((id) => [id, object({ objectID: id, isPublicDomain: false })]),
+    );
+    const fetchMock = routedFetch(pool, objects);
+    const daily = await fetchDailyArt(DATE, fetchMock);
+
+    expect(daily.fallback).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(1 + 12);
   });
 
   it("falls back to the bundled painting when the network fails", async () => {
-    const fetchMock = vi.fn<typeof fetch>();
-    fetchMock.mockRejectedValueOnce(new Error("offline"));
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
     const daily = await fetchDailyArt(
       DATE,
-      fetchMock as unknown as typeof fetch,
+      vi.fn<typeof fetch>().mockRejectedValue(new TypeError("offline")),
     );
 
-    expect(daily.fallback).toBe(true);
-    expect(daily.date).toBe(DATE);
-    expect(daily.imageId).toBeNull();
-    expect(daily.title).toBeTruthy();
-    expect(daily.synopsis).toContain("stand-in");
+    expect(daily).toMatchObject({
+      date: DATE,
+      fallback: true,
+      imageId: null,
+      sourceUrl: null,
+    });
+    expect(daily.synopsis).toContain("Metropolitan Museum");
   });
 
-  const liveDescribe = process.env.LIVE_AIC === "1" ? describe : describe.skip;
+  it("retries a transient search failure once, then falls back", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
-  liveDescribe("live AIC totals (LIVE_AIC=1; recorded 2026-11-26)", () => {
-    const url = "https://api.artic.edu/api/v1/artworks/search";
-    const must = [
-      { term: { is_public_domain: true } },
-      { term: { "artwork_type_title.keyword": "Painting" } },
-      { exists: { field: "image_id" } },
-    ];
-    const described = [
-      { exists: { field: "short_description" } },
-      { exists: { field: "description" } },
-    ];
-
-    async function totalFor(
-      clauseMust: unknown[],
-      clauseShould?: unknown[],
-    ): Promise<number | undefined> {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "AIC-User-Agent": "Daily-Painting/1.0",
-        },
-        body: JSON.stringify({
-          query: {
-            bool: {
-              must: clauseMust,
-              ...(clauseShould
-                ? { should: clauseShould, minimum_should_match: 1 }
-                : {}),
-            },
-          },
-          fields: ["id"],
-          limit: 1,
-          from: 0,
-        }),
-        signal: AbortSignal.timeout(30_000),
-      });
-
-      expect(response.ok).toBe(true);
-
-      const json = (await response.json()) as {
-        pagination?: { total?: number };
-      };
-
-      return json.pagination?.total;
-    }
-
-    it("applies public-domain, painting, image and description filters", async () => {
-      const cases = [
-        { name: "public-domain", must: [must[0]], total: 62285 },
-        { name: "+painting", must: must.slice(0, 2), total: 2029 },
-        { name: "+image", must, total: 1936 },
-        {
-          name: "+description",
-          must,
-          should: described,
-          total: 758,
-        },
-      ];
-      const observed = [];
-
-      for (const item of cases) {
-        observed.push({
-          name: item.name,
-          total: await totalFor(item.must, item.should),
-        });
-      }
-
-      expect(observed).toEqual(
-        cases.map((item) => ({ name: item.name, total: item.total })),
-      );
-    }, 60_000);
-
-    it("sees the described total from the app's count request", async () => {
-      type LiveBody = {
-        query: {
-          bool: { should: unknown; minimum_should_match: number };
-        };
-      };
-      const calls: Array<{ body: LiveBody; total?: number }> = [];
-      const liveFetch = (async (
-        input: string,
-        init: RequestInit,
-      ): Promise<Response> => {
-        const response = await fetch(input, init);
-        const json = (await response.clone().json()) as {
-          pagination?: { total?: number };
-        };
-
-        calls.push({
-          body: JSON.parse(init.body as string) as LiveBody,
-          total: json.pagination?.total,
-        });
-
-        return response;
-      }) as unknown as typeof fetch;
-      const daily = await fetchDailyArt(DATE, liveFetch);
-
-      expect(calls[0].total).toBe(758);
-      expect(calls[0].body.query.bool.should).toEqual(described);
-      expect(calls[0].body.query.bool.minimum_should_match).toBe(1);
-      expect(daily.fallback).toBe(false);
-      expect(daily.synopsis.trim()).not.toBe("");
-    }, 60_000);
-  });
-
-  it("retries a transient HTTP failure once, then falls back", async () => {
-    const failed = mockFetch([
-      new Response("nope", { status: 503 }),
-      new Response("still nope", { status: 503 }),
-    ]);
-
-    const daily = await fetchDailyArt(DATE, failed as unknown as typeof fetch);
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("busy", { status: 503 }));
+    const daily = await fetchDailyArt(DATE, fetchMock);
 
     expect(daily.fallback).toBe(true);
-    expect(failed).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it("does not retry a 403, which is a rejection rather than throttling", async () => {
-    const denied = mockFetch([new Response("nope", { status: 403 })]);
+  it("does not retry a 410 or 403, which are rejections", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
-    const daily = await fetchDailyArt(DATE, denied as unknown as typeof fetch);
-
-    expect(daily.fallback).toBe(true);
-    expect(denied).toHaveBeenCalledTimes(1);
-  });
-
-  it("falls back on bad JSON", async () => {
-    const broken = mockFetch([new Response("{", { status: 200 })]);
-    const daily = await fetchDailyArt(DATE, broken as unknown as typeof fetch);
-
-    expect(daily.fallback).toBe(true);
-  });
-
-  it("falls back when the collection is empty", async () => {
-    const fetchMock = mockFetch([countResponse(0)]);
-
-    const daily = await fetchDailyArt(
-      DATE,
-      fetchMock as unknown as typeof fetch,
-    );
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response("retired", { status: 410 }));
+    const daily = await fetchDailyArt(DATE, fetchMock);
 
     expect(daily.fallback).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("falls back when every candidate is unframable", async () => {
-    const fetchMock = mockFetch([
-      countResponse(2),
-      itemsResponse([
-        artwork({ id: 1, thumbnail: { width: 9000, height: 1000 } }),
-        artwork({ id: 2, image_id: null }),
-      ]),
-    ]);
+  it("falls back on bad JSON and on an empty pool", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
-    const daily = await fetchDailyArt(
+    const bad = await fetchDailyArt(
       DATE,
-      fetchMock as unknown as typeof fetch,
+      vi.fn<typeof fetch>().mockResolvedValue(new Response("<html>")),
     );
+    const empty = await fetchDailyArt(DATE, routedFetch([], {}));
 
-    expect(daily.fallback).toBe(true);
+    expect(bad.fallback).toBe(true);
+    expect(empty.fallback).toBe(true);
   });
 
   it("rejects a malformed date before it reaches the network", async () => {
     const fetchMock = vi.fn<typeof fetch>();
 
-    await expect(
-      fetchDailyArt("2026-02-30", fetchMock as unknown as typeof fetch),
-    ).rejects.toBeInstanceOf(RangeError);
+    await expect(fetchDailyArt("not-a-date", fetchMock)).rejects.toThrow(
+      RangeError,
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

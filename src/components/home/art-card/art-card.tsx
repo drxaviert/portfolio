@@ -45,7 +45,7 @@ type ArtDialogComponent = ComponentType<{
  *   the Bin", jammed halfway); clicking again finishes the shred, the ribbons
  *   fall away and a fresh copy slides in;
  * - clicking anywhere else — or the keyboard-only "View full screen" button —
- *   opens the full view: a native modal dialog with the 1686px image and the
+ *   opens the full view: a native modal dialog with the full-size image and the
  *   museum label.
  *
  * There is one painting per UTC day; no browsing state, controls or date fetch.

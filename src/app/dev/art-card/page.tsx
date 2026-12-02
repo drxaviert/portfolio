@@ -9,7 +9,7 @@ import "./lab.css";
 /**
  * Dev lab for the daily painting card.
  *
- * Every sample is pinned to a real AIC id (except the bundled fallback) and
+ * Every sample is pinned to a real Met object id (except the bundled fallback) and
  * rendered at the three sizes the home actually gives the card:
  *
  *   1440 → 849 × 276
@@ -57,22 +57,22 @@ const SAMPLE_ROWS = [
   {
     sampleKey: "portrait-ornate",
     label: "Portrait",
-    note: "0.79 · The Music Lesson",
+    note: "0.77 · Madame Cézanne in a Red Dress",
   },
   {
     sampleKey: "landscape-carved",
     label: "Landscape",
-    note: "1.70 · John Thomlinson",
+    note: "2.07 · The Horse Fair",
   },
   {
     sampleKey: "square-walnut",
     label: "Square",
-    note: "1.00 · Irises",
+    note: "0.95 · Aristotle with a Bust of Homer",
   },
   {
     sampleKey: "scroll",
     label: "Tall scroll",
-    note: "0.41 · Beauty Beneath a Willow Tree",
+    note: "0.27 · Wild geese descending to sandbar",
   },
   {
     sampleKey: "fallback",
@@ -81,195 +81,164 @@ const SAMPLE_ROWS = [
   },
 ] as const;
 
-function baseArt(
-  fields: Omit<DailyArt, "articUrl" | "fallback" | "date">,
-  date: string,
-): DailyArt {
+type MetSample = Pick<
+  DailyArt,
+  | "id"
+  | "title"
+  | "artist"
+  | "dateDisplay"
+  | "dateStart"
+  | "placeOfOrigin"
+  | "styleTitle"
+  | "medium"
+  | "synopsis"
+  | "imageId"
+> & {
+  /** Width / height; the Met API gives centimetres, only the ratio matters. */
+  aspect: number;
+};
+
+function metArt(sample: MetSample, date: string): DailyArt {
+  const { aspect, ...fields } = sample;
+
   return {
     ...fields,
     date,
-    articUrl: fields.id ? `https://www.artic.edu/artworks/${fields.id}` : null,
+    width: Math.round(aspect * 1000),
+    height: 1000,
+    lqip: null,
+    sourceUrl: `https://www.metmuseum.org/art/collection/search/${sample.id}`,
+    alt: `${sample.title} by ${sample.artist}, ${sample.dateDisplay}`,
     fallback: false,
   };
 }
 
-function samples(today: string): LabSample[] {
-  const common = {
-    lqip: null,
-  };
+const MET_SAMPLES: Record<string, { caption: string; sample: MetSample }> = {
+  "portrait-ornate": {
+    caption: "Portrait · 0.77 · Madame Cézanne in a Red Dress, 1888-90",
+    sample: {
+      id: 435876,
+      title: "Madame Cézanne (Hortense Fiquet, 1850–1922) in a Red Dress",
+      artist: "Paul Cézanne",
+      dateDisplay: "1888–90",
+      dateStart: 1888,
+      placeOfOrigin: null,
+      styleTitle: null,
+      medium: "Oil on canvas",
+      synopsis: "Oil on canvas. The Met Museum, Open Access.",
+      imageId: "ep~DP320128.jpg",
+      aspect: 0.77,
+    },
+  },
+  "landscape-carved": {
+    caption: "Landscape · 2.07 · The Horse Fair, 1852-55",
+    sample: {
+      id: 435702,
+      title: "The Horse Fair",
+      artist: "Rosa Bonheur",
+      dateDisplay: "1852–55",
+      dateStart: 1852,
+      placeOfOrigin: null,
+      styleTitle: null,
+      medium: "Oil on canvas",
+      synopsis: "Oil on canvas. The Met Museum, Open Access.",
+      imageId: "ep~DP-23550-001.jpg",
+      aspect: 2.07,
+    },
+  },
+  "square-walnut": {
+    caption: "Near square · 0.95 · Aristotle with a Bust of Homer, 1653",
+    sample: {
+      id: 437394,
+      title: "Aristotle with a Bust of Homer",
+      artist: "Rembrandt (Rembrandt van Rijn)",
+      dateDisplay: "1653",
+      dateStart: 1653,
+      placeOfOrigin: null,
+      styleTitle: null,
+      medium: "Oil on canvas",
+      synopsis: "Oil on canvas. The Met Museum, Open Access.",
+      imageId: "ep~DP-30758-001.jpg",
+      aspect: 0.95,
+    },
+  },
+  "landscape-walnut": {
+    caption: "Landscape · 1.82 · Heart of the Andes, 1859",
+    sample: {
+      id: 10481,
+      title: "Heart of the Andes",
+      artist: "Frederic Edwin Church",
+      dateDisplay: "1859",
+      dateStart: 1859,
+      placeOfOrigin: "American",
+      styleTitle: null,
+      medium: "Oil on canvas",
+      synopsis: "Oil on canvas. The Met Museum, Open Access.",
+      imageId: "ad~DT78.jpg",
+      aspect: 1.82,
+    },
+  },
+  panorama: {
+    caption: "Panorama · 2.40 · A Hunting Scene, c. 1494-1500",
+    sample: {
+      id: 437283,
+      title: "A Hunting Scene",
+      artist: "Piero di Cosimo",
+      dateDisplay: "ca. 1494–1500",
+      dateStart: 1494,
+      placeOfOrigin: null,
+      styleTitle: null,
+      medium: "Tempera on wood",
+      synopsis: "Tempera on wood. The Met Museum, Open Access.",
+      imageId: "ep~DP-19296-001.jpg",
+      aspect: 2.4,
+    },
+  },
+  scroll: {
+    caption: "Tall scroll · 0.27 · Wild geese descending to sandbar",
+    sample: {
+      id: 39888,
+      title: "Wild geese descending to sandbar",
+      artist: "Unidentified artist",
+      dateDisplay: "late 15th–early 16th century",
+      dateStart: 1475,
+      placeOfOrigin: "Korea",
+      styleTitle: "Joseon dynasty (1392–1910)",
+      medium: "Hanging scroll; ink on silk",
+      synopsis: "Hanging scroll; ink on silk. The Met Museum, Open Access.",
+      imageId: "as~DT6930.jpg",
+      aspect: 0.27,
+    },
+  },
+  "portrait-walnut": {
+    caption: "Tall portrait · 0.52 · The Dream of the Shepherd, 1896",
+    sample: {
+      id: 634108,
+      title: "The Dream of the Shepherd (Der Traum des Hirten)",
+      artist: "Ferdinand Hodler",
+      dateDisplay: "1896",
+      dateStart: 1896,
+      placeOfOrigin: null,
+      styleTitle: null,
+      medium: "Oil on canvas",
+      synopsis: "Oil on canvas. The Met Museum, Open Access.",
+      imageId: "ep~DP318843.jpg",
+      aspect: 0.52,
+    },
+  },
+};
 
+function samples(today: string): LabSample[] {
   return [
-    {
-      key: "portrait-ornate",
-      caption: "Portrait · 0.79 · The Music Lesson, 1665",
-      art: baseArt(
-        {
-          id: 512,
-          title: "The Music Lesson",
-          artist: "Gerard ter Borch the Younger",
-          dateDisplay: "c. 1670",
-          dateStart: 1665,
-          placeOfOrigin: "Netherlands",
-          styleTitle: "17th Century",
-          medium: "Oil on canvas",
-          synopsis:
-            "A woman plays the double-headed lute while her companion marks the tempo. The intimate interior and the bed behind them leave the precise relationship tantalizingly ambiguous.",
-          imageId: "d55ad474-aa3c-6881-b10d-06a9ac6e05b7",
-          width: 6218,
-          height: 7855,
-          alt: "A work made of oil on canvas.",
-          ...common,
-        },
-        today,
-      ),
-    },
-    {
-      key: "landscape-carved",
-      caption: "Landscape · 1.70 · John Thomlinson and His Family, 1745",
-      art: baseArt(
-        {
-          id: 2169,
-          title: "John Thomlinson and His Family",
-          artist: "Arthur Devis",
-          dateDisplay: "1745",
-          dateStart: 1745,
-          placeOfOrigin: "England",
-          styleTitle: "18th Century",
-          medium: "Oil on canvas",
-          synopsis: "Painted in England — 18th Century.",
-          imageId: "e8a4e4ed-13cf-901a-adc9-4a0e9bc47424",
-          width: 3000,
-          height: 1767,
-          alt: "A work made of oil on canvas.",
-          ...common,
-        },
-        today,
-      ),
-    },
-    {
-      key: "square-walnut",
-      caption: "Square · 1.00 · Irises, 1914",
-      art: baseArt(
-        {
-          id: 4887,
-          title: "Irises",
-          artist: "Claude Monet",
-          dateDisplay: "1914-17",
-          dateStart: 1914,
-          placeOfOrigin: "France",
-          styleTitle: "Impressionism",
-          medium: "Oil on canvas",
-          synopsis:
-            "Irises is one of a series of paintings Monet undertook during World War I, experimenting with familiar motifs on an ever-expanding scale. Lacking a horizon, the viewer is both on top of and submerged in its encrusted surface.",
-          imageId: "1f925e43-ff81-5ad7-da75-b28ea651c09f",
-          width: 5407,
-          height: 5398,
-          alt: "A work made of oil on canvas.",
-          ...common,
-        },
-        today,
-      ),
-    },
-    {
-      key: "landscape-walnut",
-      caption: "Landscape · 1.49 · A Sunday on La Grande Jatte, 1884",
-      art: baseArt(
-        {
-          id: 27992,
-          title: "A Sunday on La Grande Jatte - 1884",
-          artist: "Georges Seurat",
-          dateDisplay: "1884-86",
-          dateStart: 1884,
-          placeOfOrigin: "France",
-          styleTitle: "Pointillism",
-          medium: "Oil on canvas",
-          synopsis:
-            "Seurat depicted Parisians strolling, lounging, sailing and fishing in La Grande Jatte on the River Seine. He used Pointillism, applying tiny dabs of colour that viewers see as a single brilliant hue.",
-          imageId: "2d484387-2509-5e8e-2c43-22f9981972eb",
-          width: 9310,
-          height: 6237,
-          alt: "Large painting of people in a crowded park, brushstrokes are dots.",
-          ...common,
-        },
-        today,
-      ),
-    },
-    {
-      key: "panorama",
-      caption: "Panorama · 3.04 · Landscape of the Four Seasons, c. 1560",
-      art: baseArt(
-        {
-          id: 7634,
-          title: "Landscape of the Four Seasons",
-          artist: "Sesson Shukei",
-          dateDisplay: "About 1560",
-          dateStart: 1501,
-          placeOfOrigin: "Japan",
-          styleTitle: "Japanese (culture or style)",
-          medium: "Pair of six-panel screens; ink and light color on paper",
-          synopsis:
-            "Sesson Shukei was a Zen Buddhist monk-painter who worked in eastern Japan without ever reaching Kyoto. His dreamlike Chinese landscape expands in spatial depth, with the seasons flowing from right to left.",
-          imageId: "58d58cdf-ed3d-c641-1910-504ae64b8ce8",
-          width: 3000,
-          height: 987,
-          alt: "A work made of pair of six-panel screens; ink and light color on paper.",
-          ...common,
-        },
-        today,
-      ),
-    },
-    {
-      key: "scroll",
-      caption: "Tall scroll · 0.41 · Beauty Beneath a Willow Tree, c. 1780",
-      art: baseArt(
-        {
-          id: 8900,
-          title: "Beauty Beneath a Willow Tree",
-          artist: "Isoda Koryusai",
-          dateDisplay: "Edo period, c. 1780",
-          dateStart: 1775,
-          placeOfOrigin: "Japan",
-          styleTitle: "Japanese (culture or style)",
-          medium: "Hanging scroll; ink on silk",
-          synopsis:
-            "A young woman strolls beneath a willow tree, lost in thought. Her black kimono, layered reds and phoenix-embroidered obi suggest she is on the way to an engagement.",
-          imageId: "5708fdd8-40e3-3c68-41bb-454684981dc5",
-          width: 924,
-          height: 2250,
-          alt: "A work made of hanging scroll; ink on silk.",
-          ...common,
-        },
-        today,
-      ),
-    },
-    {
-      key: "portrait-walnut",
-      caption: "Tall portrait · 0.53 · Mrs. George Swinton, 1897",
-      art: baseArt(
-        {
-          id: 4749,
-          title: "Mrs. George Swinton (Elizabeth Ebsworth)",
-          artist: "John Singer Sargent",
-          dateDisplay: "1897",
-          dateStart: 1897,
-          placeOfOrigin: "London",
-          styleTitle: "Impressionism",
-          medium: "Oil on canvas",
-          synopsis:
-            "Sargent was one of the most fashionable portraitists of the late 19th century. Here he harmonized the realism of his sitter's face with impressionistic brushstrokes describing her shimmering gown.",
-          imageId: "074c1b1b-fe92-01ce-9e62-cc99369142dd",
-          width: 3330,
-          height: 6269,
-          alt: "A work made of oil on canvas.",
-          ...common,
-        },
-        today,
-      ),
-    },
+    ...Object.entries(MET_SAMPLES).map(([key, { caption, sample }]) => ({
+      key,
+      caption,
+      art: metArt(sample, today),
+    })),
     {
       key: "fallback",
       caption: "Bundled stand-in · API unavailable · 4:3",
-      note: "No AIC request or image: this is the card's fallback painting.",
+      note: "No Met request or image: this is the card's fallback painting.",
       art: fallbackArt(today),
     },
   ];
@@ -296,10 +265,10 @@ export default async function ArtCardLabPage() {
           the source painting and the text column clamps first at 160px.
         </p>
         <p className="art-lab-note">
-          Artwork metadata is fixed by AIC id; image bytes still come from the
-          Art Institute&apos;s IIIF service. The frame material follows the
-          phase: ornate gilt on the light surface, the same ornate gilt with the
-          walnut palette at night.
+          Artwork metadata is fixed by Met object id; image bytes still come
+          from the Met&apos;s open-access image CDN through the local proxy. The
+          frame material follows the phase: ornate gilt on the light surface,
+          the same ornate gilt with the walnut palette at night.
         </p>
       </header>
 
