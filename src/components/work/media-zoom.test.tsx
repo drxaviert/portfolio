@@ -106,11 +106,15 @@ describe("MediaZoom", () => {
         document.querySelector<HTMLElement>(".wd-lightbox-frame")!.style
           .visibility,
       ).toBe("hidden");
+      // The scrim must not dim the page during that wait: it starts with the
+      // flight, not with the dialog.
+      expect(document.querySelector("dialog")!.dataset.status).toBe("initial");
 
       release();
       await vi.waitFor(() =>
         expect(host.getAttribute("data-flying")).toBe("true"),
       );
+      expect(document.querySelector("dialog")!.dataset.status).toBe("open");
     } finally {
       if (original) {
         Object.defineProperty(HTMLImageElement.prototype, "decode", {
