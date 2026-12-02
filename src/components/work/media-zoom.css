@@ -1,0 +1,164 @@
+/*
+ * Click-to-enlarge for case-study images and videos. Timing is the full-view dialog's
+ * (docs/design-system/motion.md, "Daily painting card"); the picture's own
+ * flight lives in image-zoom.tsx (WAAPI, transform only).
+ *
+ *   backdrop  enter opacity 0 -> 1, 250ms ease; exit 1 -> 0, 300ms ease
+ *   picture   enter FLIP thumbnail -> fitted, 450ms in-out cubic
+ *             exit  fitted -> thumbnail, 300ms in-out cubic
+ */
+
+.wd-zoom {
+  position: relative;
+  border-radius: inherit;
+}
+
+/* The trigger covers the thumbnail; a video's own play/pause (reduced motion) stays above it. */
+.wd-zoom-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: zoom-in;
+}
+
+.wd-zoom .media-play {
+  z-index: 2;
+}
+
+.wd-zoom-hit:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* The lightbox picture takes the thumbnail's place for the flight. */
+.wd-zoom[data-flying="true"] .media {
+  visibility: hidden;
+}
+
+.wd-lightbox {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: transparent;
+  color: var(--on-surface);
+  cursor: zoom-out;
+}
+
+.wd-lightbox[open] {
+  display: grid;
+  place-items: center;
+}
+
+.wd-lightbox::backdrop {
+  background: var(--scrim-dialog);
+  transition-property: opacity;
+}
+
+.wd-lightbox[data-status="initial"]::backdrop {
+  opacity: 0;
+}
+
+.wd-lightbox[data-status="open"]::backdrop {
+  opacity: 1;
+  transition-duration: var(--duration-medium-2);
+  transition-timing-function: var(--ease-default);
+}
+
+.wd-lightbox[data-status="close"]::backdrop {
+  opacity: 0;
+  transition-duration: var(--duration-medium-5);
+  transition-timing-function: var(--ease-default);
+}
+
+/* Fits both axes: 92vw wide or 90dvh tall, whichever binds first. */
+.wd-lightbox-frame {
+  width: min(92vw, calc(90dvh * var(--zoom-w) / var(--zoom-h)));
+  transform-origin: top left;
+  will-change: transform;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: none;
+}
+
+/* The shadow and the close button ride the backdrop's fade. At full strength on
+   the first frame they pop in around the thumbnail-sized picture: the flash. */
+/* At night the scrim is already near black: a shadow there only draws a darker
+   band (8 vs 11 at the edge, measured) between the frame and the backdrop. */
+[data-phase="night"] .wd-lightbox-frame {
+  box-shadow: none;
+}
+
+.wd-lightbox[data-status="initial"] .wd-lightbox-frame {
+  box-shadow: 0 0 0 transparent;
+}
+
+.wd-lightbox[data-status="initial"] .wd-lightbox-close {
+  opacity: 0;
+}
+
+/* The frame already clips to its radius. The media's own background and radius
+   would clip a second time, and the grey fill shows through the antialiased
+   corner as a light hairline around the picture. */
+.wd-lightbox-media {
+  width: 100%;
+  border-radius: 0;
+  background-color: transparent;
+}
+
+.wd-lightbox-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  cursor: pointer;
+  transition:
+    opacity var(--duration-medium-2) var(--ease-default),
+    background-color var(--duration-short-3) var(--ease-decelerate),
+    transform var(--duration-short-3) var(--ease-decelerate);
+}
+
+.wd-lightbox-close:active {
+  transform: scale(0.94);
+}
+
+.wd-lightbox-close:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .wd-lightbox-close:hover {
+    background: var(--surface-container-high);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wd-lightbox-frame,
+  .wd-lightbox-close {
+    transition-duration: var(--duration-short-4);
+  }
+
+  .wd-lightbox[data-status="open"]::backdrop,
+  .wd-lightbox[data-status="close"]::backdrop {
+    transition-duration: var(--duration-short-4);
+    transition-timing-function: linear;
+  }
+}

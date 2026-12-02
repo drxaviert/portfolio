@@ -6,6 +6,29 @@ import { rectZoom } from "./layout-zoom";
 
 const HOST = ".ring-host";
 const GLOW = ".ring-glow";
+/** Hosts that opt in (`data-ring-scale`) light a stretch of edge that grows with their size. */
+const SCALE_ATTR = "data-ring-scale";
+/** The host the lit length was tuned on: the now-playing card, ~275px across. */
+const SCALE_REFERENCE_PX = 275;
+
+/**
+ * Sets the glow's size multiplier from the host's own box: its mean side
+ * (sqrt of width x height, in layout px) over the reference. A wide pill is
+ * not a wide card: a 413 x 42 bar lights a short stretch, not its whole edge.
+ * Only opted-in hosts; every other host keeps the stylesheet's size.
+ */
+function scaleGlow(host: HTMLElement, glow: HTMLElement) {
+  if (!host.hasAttribute(SCALE_ATTR)) {
+    return;
+  }
+
+  const side = Math.sqrt(host.offsetWidth * host.offsetHeight);
+
+  glow.style.setProperty(
+    "--ring-glow-scale",
+    String(Math.min(1, side / SCALE_REFERENCE_PX)),
+  );
+}
 
 /**
  * Keeps the ring glow under the pointer, or under the focused control.
@@ -126,6 +149,7 @@ export function RingHoverPointer() {
 
       host = next;
       glow = nextGlow;
+      scaleGlow(next, nextGlow);
       rect = readBox(next);
       clientX = x;
       clientY = y;
@@ -201,6 +225,7 @@ export function RingHoverPointer() {
 
       host = entry;
       glow = entryGlow;
+      scaleGlow(entry, entryGlow);
       rect = readBox(entry);
       clientX = targetRect.left + targetRect.width / 2;
       clientY = targetRect.top + targetRect.height / 2;

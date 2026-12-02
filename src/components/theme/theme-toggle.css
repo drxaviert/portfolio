@@ -40,7 +40,6 @@
 
   opacity: 0;
   visibility: hidden;
-  transform: scale(0.96);
   transform-origin: bottom right;
   /* The shared toggle-to-row gap; the reader flips the side, not the value. */
   margin-bottom: var(--wd-phase-row-gap);
@@ -315,42 +314,65 @@
 }
 
 /*
- * Tooltip: the documented 150ms fade on the way in (300ms after hover, so
- * travel across the track does not flash labels), released at once on the way
- * out. Two labels can never be visible together, and the outgoing one cannot
- * cover the neighbouring icons. Above the segment by default; the dock puts the
- * mode track's labels on the far side of the Day row (nav-dock.css).
+ * Tooltip: enters in 160ms (opacity + scale 0.85 -> 1 + 4px rise, strong ease-out) after
+ * the 300ms hover delay, so travel across the track does not flash labels, and
+ * leaves in 100ms with no delay. Transitions, so a quick hover-out reverses
+ * mid-flight. The label sits above the segment by default, so it grows from its
+ * bottom edge; the dock flips labels below (nav-dock.css), where the origin
+ * follows. Two labels can never be visible together, and the outgoing one
+ * cannot cover the neighbouring icons.
  */
 .segment-tooltip {
   top: auto;
   bottom: calc(100% + 8px);
   opacity: 0;
+  --tooltip-rise: 4px;
+  transform: translateY(var(--tooltip-rise)) scale(0.85);
+  transform-origin: bottom center;
+  transition:
+    opacity var(--duration-short-1) var(--ease-decelerate),
+    transform var(--duration-short-1) var(--ease-decelerate);
 }
 
 .segment:focus-visible .segment-tooltip {
   opacity: 1;
-  transition: opacity var(--duration-short-3) var(--ease-decelerate);
+  transform: translateY(0) scale(1);
+  transition:
+    opacity var(--duration-short-4) var(--ease-emphasized-decelerate),
+    transform var(--duration-short-4) var(--ease-emphasized-decelerate);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .segment:hover .segment-tooltip {
     opacity: 1;
-    transition: opacity var(--duration-short-3) var(--ease-decelerate)
-      var(--duration-medium-5);
+    transform: translateY(0) scale(1);
+      transition:
+      opacity var(--duration-short-4) var(--ease-emphasized-decelerate)
+        var(--duration-medium-5),
+      transform var(--duration-short-4) var(--ease-emphasized-decelerate)
+        var(--duration-medium-5);
   }
 }
 
 /*
  * A warm group shows the next label on the frame the pointer reaches it: the
- * first one paid the delay, so the rest skip both the wait and the fade.
+ * first one paid the delay, so the rest skip both the wait and the entrance.
  */
 [data-tooltip-warm="true"] .segment:hover .segment-tooltip {
-  transition: none;
+  transition-duration: 0s;
+  transition-delay: 0s;
 }
 
-/* No transition in the released state, so a theme fade cannot stretch it. */
-.segment:not(:focus-visible):not(:hover) .segment-tooltip {
-  transition-property: none;
+/* Moving to a neighbour in a warm group: the outgoing label drops at once. */
+[data-tooltip-warm="true"]:has(.segment:hover) .segment:not(:hover) .segment-tooltip {
+  transition-duration: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment-tooltip {
+    transform: none;
+    transition-property: opacity;
+  }
 }
 
 /*
@@ -415,7 +437,6 @@
   .phase-row[data-visible="true"],
   .phase-row[data-visible="false"] {
     --phase-row-exit-ms: 120;
-    transform: none;
   }
 
   .phase-row[data-visible="true"] {

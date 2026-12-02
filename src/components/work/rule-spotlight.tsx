@@ -1,0 +1,124 @@
+"use client";
+
+import { useEffect } from "react";
+import { READER_SCROLL_ID } from "./parts";
+
+/**
+ * The home page's frame-line spotlight (home/frame-line-spotlight.tsx), for a
+ * case study's horizontal hairlines.
+ *
+ * Same behaviour and constants: a rule lights when the pointer is within 80px
+ * of it (smoothstep weight), the light is a pool centred under the pointer
+ * along the rule, and reduced motion swaps the pool for a whole-rule fade at
+ * 0.4 strength. Rules are pseudo-elements (`::after`, reader.css), so the
+ * script only writes `--rule-x` and `--rule-light` on the host. One rAF-batched
+ * pointermove listener; fine pointers only, from 768 up, like the home lines.
+ */
+
+const PROXIMITY = 80;
+const REDUCED_STRENGTH = 0.4;
+const HOSTS = ".wd-cells, .wd-prose > .wd-h2, .wd-notes, .wd-projnav";
+
+function smoothstep(value: number): number {
+  const t = Math.min(1, Math.max(0, value));
+
+  return t * t * (3 - 2 * t);
+}
+
+export function RuleSpotlight() {
+  useEffect(() => {
+    const scroll = document.getElementById(READER_SCROLL_ID);
+
+    if (!scroll) return;
+
+    const root = scroll;
+    const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+
+    if (!hoverQuery.matches) return;
+
+    const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let pointer: { x: number; y: number } | null = null;
+    let frame = 0;
+    let lit = new Set<HTMLElement>();
+
+    function release(host: HTMLElement) {
+      host.style.removeProperty("--rule-light");
+      host.style.removeProperty("--rule-x");
+    }
+
+    function apply() {
+      frame = 0;
+
+      const next = new Set<HTMLElement>();
+
+      if (pointer && window.innerWidth >= 768) {
+        const { x, y } = pointer;
+
+        for (const host of root.querySelectorAll<HTMLElement>(HOSTS)) {
+          const rect = host.getBoundingClientRect();
+          const distance = Math.abs(y - rect.top);
+
+          if (distance > PROXIMITY || rect.width === 0) continue;
+
+          // The reader can sit under a fit zoom: the rect is in screen px, the
+          // pseudo's width and --rule-x in layout px.
+          const zoom = rect.width / (host.offsetWidth || rect.width);
+          const width =
+            parseFloat(getComputedStyle(host, "::after").width) * zoom;
+
+          if (!(width > 0) || x < rect.left || x > rect.left + width) continue;
+
+          const weight = smoothstep(1 - distance / PROXIMITY);
+
+          host.style.setProperty(
+            "--rule-light",
+            (reducedQuery.matches ? weight * REDUCED_STRENGTH : weight).toFixed(
+              4,
+            ),
+          );
+          host.style.setProperty(
+            "--rule-x",
+            `${((x - rect.left) / zoom).toFixed(1)}px`,
+          );
+          next.add(host);
+        }
+      }
+
+      for (const host of lit) {
+        if (!next.has(host)) release(host);
+      }
+
+      lit = next;
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(apply);
+    }
+
+    function onPointerMove(event: PointerEvent) {
+      pointer = { x: event.clientX, y: event.clientY };
+      schedule();
+    }
+
+    function clearPointer() {
+      pointer = null;
+      schedule();
+    }
+
+    root.addEventListener("pointermove", onPointerMove, { passive: true });
+    root.addEventListener("pointerleave", clearPointer);
+    root.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("blur", clearPointer);
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      root.removeEventListener("pointermove", onPointerMove);
+      root.removeEventListener("pointerleave", clearPointer);
+      root.removeEventListener("scroll", schedule);
+      window.removeEventListener("blur", clearPointer);
+      for (const host of lit) release(host);
+    };
+  }, []);
+
+  return null;
+}

@@ -5,6 +5,9 @@ import { Breadcrumb } from "./breadcrumb";
 import { IntroBand, ProjectNav, READER_SCROLL_ID } from "./parts";
 import { ReaderMobileActions, ReaderRail } from "./reader-rail";
 import { BlurStack } from "./blur-stack";
+import { RuleSpotlight } from "./rule-spotlight";
+import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
+import { MediaZoomProvider } from "./media-zoom";
 import "@/components/home/ring-hover.css";
 import "./reader.css";
 import "./entrance.css";
@@ -28,6 +31,8 @@ export function Reader({ meta, children }: ReaderProps) {
   return (
     <>
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
+      <OverlayScrollbar targetId={READER_SCROLL_ID} />
+      <RuleSpotlight />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll">
         <div className="wd-reader-back-row">
@@ -46,7 +51,9 @@ export function Reader({ meta, children }: ReaderProps) {
           <div className="wd-reader-main">
             <IntroBand meta={meta} />
 
-            <div className="wd-prose">{children}</div>
+            <div className="wd-prose">
+              <MediaZoomProvider>{children}</MediaZoomProvider>
+            </div>
 
             <ProjectNav prev={prevWork(meta.slug)} next={nextWork(meta.slug)} />
           </div>

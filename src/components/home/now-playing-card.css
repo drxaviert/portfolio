@@ -54,11 +54,43 @@
   container-type: size;
 }
 
-.now-playing-art {
+.now-playing-art-wrap {
   position: relative;
+  display: flex;
   flex: 1 1 auto;
   min-height: 0;
   margin-bottom: 8px;
+}
+
+/* A blurred copy of the cover bleeds colour past the art while it plays. The
+   img is a 64px-class thumbnail, so the blur is cheap; only opacity animates. */
+.now-playing-glow {
+  position: absolute;
+  inset: 30%;
+  z-index: 0;
+  border-radius: var(--now-playing-art-radius);
+  opacity: 0;
+  pointer-events: none;
+  /* Same fade as the music-mode horizon (cosmic-sky.css): keyed off
+     html[data-listening], same --horizon-listen-* durations and --ease-calm. */
+  transition: opacity var(--horizon-listen-out, 1.2s) var(--ease-calm);
+}
+
+:root[data-listening="true"] .now-playing-glow {
+  opacity: 1;
+  transition-duration: var(--horizon-listen-in, 3.5s);
+}
+
+.now-playing-glow .now-playing-art-image {
+  filter: blur(29px) saturate(1.7);
+  transform: scale(1.59);
+}
+
+.now-playing-art {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
   border-radius: var(--now-playing-art-radius);
   background-color: var(--now-playing-art-bg);
@@ -335,6 +367,12 @@
   .now-playing-progress,
   .now-playing-progress-thumb {
     transition: none;
+  }
+
+  .now-playing-glow,
+  :root[data-listening="true"] .now-playing-glow {
+    transition-duration: var(--horizon-listen-reduced, 400ms);
+    transition-timing-function: var(--ease-standard);
   }
 
   .now-playing-spinner[data-visible="true"] svg {

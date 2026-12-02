@@ -20,8 +20,10 @@ export const WORK_BODIES: Record<WorkSlug, () => Promise<WorkBody>> = {
     import("../../content/work/tribeca-film-festival-deciem.mdx"),
   "urban-decay": () => import("../../content/work/urban-decay.mdx"),
   "niod-deciem": () => import("../../content/work/niod-deciem.mdx"),
+  eroxon: () => import("../../content/work/eroxon.mdx"),
   "good-form-rebrand": () => import("../../content/work/good-form-rebrand.mdx"),
   attitude: () => import("../../content/work/attitude.mdx"),
+  infiniti: () => import("../../content/work/infiniti.mdx"),
   "xylo-audio": () => import("../../content/work/xylo-audio.mdx"),
   lullavibes: () => import("../../content/work/lullavibes.mdx"),
   "cash-app-cash-flow": () =>

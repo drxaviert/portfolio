@@ -51,8 +51,13 @@ export function Intro({
         {meta.subtitle}
       </p>
       <p className="wd-intro-meta" dir="auto">
-        {meta.role}
-        {meta.year ? <> · {meta.year}</> : null}
+        <span className="wd-intro-role">{meta.role}</span>
+        {meta.year ? (
+          <>
+            <span className="wd-intro-dot"> · </span>
+            <span className="wd-intro-year">{meta.year}</span>
+          </>
+        ) : null}
       </p>
     </header>
   );

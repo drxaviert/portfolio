@@ -21,6 +21,7 @@ import { Cover } from "@/components/work/cover";
 import type { ThumbVideo } from "@/lib/media";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
+import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import type { RowMotion } from "./work-filter";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
 import { useDrawerEntrance } from "./use-drawer-entrance";
@@ -854,6 +855,7 @@ export function WorkList({
   return (
     <>
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
+      <OverlayScrollbar targetId={INDEX_SCROLL_ID} />
 
       <div id={INDEX_SCROLL_ID} className="wd-index-scroll" ref={scrollRef}>
         <div

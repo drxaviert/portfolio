@@ -229,3 +229,64 @@ describe("FocusViewer close focus", () => {
     expect(focusInOverlay).toBe(false);
   });
 });
+
+describe("FocusViewer project chip", () => {
+  const niod: CanvasItem = { ...item, project: "NIOD" };
+
+  function chipOf(onProject?: (go: () => void) => void) {
+    const { container } = render(
+      <FocusViewer
+        items={[niod]}
+        initialIndex={0}
+        canvasOwned
+        onProject={onProject}
+        onClosed={vi.fn()}
+      />,
+    );
+
+    return container.querySelector<HTMLAnchorElement>(".cv-viewer__chip")!;
+  }
+
+  it("holds a plain click until the exit has played, then follows the link", () => {
+    const onProject = vi.fn();
+    const chip = chipOf(onProject);
+    const clicks: boolean[] = [];
+
+    document.addEventListener("click", (event) => {
+      clicks.push(event.defaultPrevented);
+      event.preventDefault();
+    });
+
+    fireEvent.click(chip);
+    expect(onProject).toHaveBeenCalledTimes(1);
+
+    // The exit ends: `go` re-clicks the link, which now goes through.
+    onProject.mock.calls[0][0]();
+    expect(onProject).toHaveBeenCalledTimes(1);
+    expect(clicks).toHaveLength(2);
+  });
+
+  it("leaves modified clicks to the browser", () => {
+    const onProject = vi.fn();
+    const chip = chipOf(onProject);
+
+    fireEvent.click(chip, { metaKey: true });
+    fireEvent.click(chip, { ctrlKey: true });
+
+    expect(onProject).not.toHaveBeenCalled();
+  });
+
+  it("skips the exit under reduced motion", () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+    const onProject = vi.fn();
+    const chip = chipOf(onProject);
+
+    fireEvent.click(chip);
+
+    expect(onProject).not.toHaveBeenCalled();
+  });
+});

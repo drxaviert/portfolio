@@ -95,9 +95,10 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  width: var(--ring-glow-size);
-  height: var(--ring-glow-size);
-  margin: calc(var(--ring-glow-size) / -2) 0 0 calc(var(--ring-glow-size) / -2);
+  width: calc(var(--ring-glow-size) * var(--ring-glow-scale, 1));
+  height: calc(var(--ring-glow-size) * var(--ring-glow-scale, 1));
+  margin: calc(var(--ring-glow-size) * var(--ring-glow-scale, 1) / -2) 0 0
+    calc(var(--ring-glow-size) * var(--ring-glow-scale, 1) / -2);
   background-image: var(--ring-glow);
   -webkit-mask-image: radial-gradient(
     circle at 50% 50%,

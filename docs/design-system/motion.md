@@ -140,13 +140,13 @@ Selection is painted by the stretch highlight (next section); the segment itself
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
 | Selection enters, reduced motion | fill `background-color` | 120ms (`--duration-short-2`) | 0 | `ease-out` (`--ease-decelerate`) | transparent → `--toggle-selected` |
-| Segment focused | tooltip `opacity` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | 0 → 1 |
-| Segment blurred | tooltip `opacity` | 0 | 0 | — | 1 → 0 |
-| Pointer enters a segment | tooltip `opacity` | 150ms (`--duration-short-3`) | 300ms (`--duration-medium-5`) | `ease-out` (`--ease-decelerate`) | 0 → 1 |
-| Pointer enters a label in a warm group | tooltip `opacity` | 0 | 0 | — | 0 → 1, no fade |
-| Pointer leaves a segment | tooltip `opacity` | 0 | 0 | — | 1 → 0 |
+| Segment or glyph focused | tooltip `opacity` + `scale` | 160ms (`--duration-short-4`) | 0 | `--ease-emphasized-decelerate` | 0 → 1, scale 0.85 → 1, rise 4px → 0 (toward the trigger) |
+| Pointer enters a segment or glyph | tooltip `opacity` + `scale` | 160ms (`--duration-short-4`) | 300ms (`--duration-medium-5`) | `--ease-emphasized-decelerate` | 0 → 1, scale 0.85 → 1, rise 4px → 0 (toward the trigger) |
+| Pointer enters a label in a warm group | tooltip `opacity` + `scale` | 0 | 0 | — | snaps to 1, no entrance |
+| Pointer leaves, or focus leaves | tooltip `opacity` + `scale` | 100ms (`--duration-short-1`) | 0 | `ease-out` (`--ease-decelerate`) | 1 → 0, scale 1 → 0.85, 0 → 4px drop (same end state as the entrance start; opacity is ~0 well before it lands, so the visible exit delta is smaller) |
+| Pointer moves to a neighbour in a warm group | outgoing tooltip | 0 | 0 | — | drops at once |
 
-The fill row is the reduced-motion path only; the default highlight hides its layer and crossfades that fill in 120ms (`--duration-short-2`). The label fade is declared on `:focus-visible`/`:hover`, so losing the state removes the transition instead of starting the reverse one. The phase-row entrance stagger delays only `opacity`/`translate`; colour and scale are never delayed.
+The fill row is the reduced-motion path only; the default highlight hides its layer and crossfades that fill in 120ms (`--duration-short-2`). Tooltips are always mounted and animate by CSS transition, so a hover-out mid-entrance reverses from where it is. Transform-origin is the edge facing the trigger (`bottom center` above, `top center` where nav-dock.css flips the label below). The warm rule zeroes duration and delay (it does not set `transition: none`), so the first label keeps its entrance when the group warms at the same 300ms. Reduced motion: opacity only. Motion is one `transform: translateY(var(--tooltip-rise)) scale(0.85)` (`--tooltip-rise` is 4px above the trigger, -4px for labels flipped below, set in nav-dock.css); it composes with Tailwind's `translate` centering, and `scale:` is not used because the CSS build drops it beside `transform`. The phase-row entrance stagger delays only `opacity`/`translate`; colour and scale are never delayed.
 
 - `src/components/theme/theme-toggle.css:458` — reduced-motion fill crossfade (120ms (`--duration-short-2`))
 - `src/components/theme/theme-toggle.css:306` — tooltip hidden by default
@@ -1464,3 +1464,45 @@ edge on its way to the featured card never shifts the row. Approved 2026-11-30.
 - `src/components/home/carousel/home-carousel.tsx:613` — `clearIntent`, the one cancel path
 - `src/components/home/carousel/home-carousel.tsx:935` — the intent timer and its `hoverWant()` re-check
 - `src/components/home/carousel/hover-peek.test.tsx:214` — pass-through does not open, a 300ms rest does
+
+## Overlay scrollbar (2026-11-30, pf-3x9.22)
+
+The drawer's scrollers (reader, index, section panels) and the home art dialog's text column hide the
+native bar and draw a thumb in a sibling layer above the blur bands, so the top blur never touches it
+and its fade is ours to time. Approved 2026-11-30.
+
+| Trigger | Property | Duration | Easing | From → to |
+| --- | --- | --- | --- | --- |
+| Content starts overflowing | opacity + translateX | 180ms | `--ease-decelerate` (ease-out) | 0, 4px → 1, 0 |
+| Content stops overflowing | opacity + translateX | 120ms | `--ease-accelerate` (ease-in) | 1, 0 → 0, 4px |
+| Thumb length changes after a filter settles | height + transform | 240ms | `--ease-decelerate` | old → new |
+| Thumb hover / drag | width, colour | 150ms | `--ease-default` | 6px → 8px |
+
+- Frozen geometry: while there is no overflow the thumb keeps its last size and position, so the exit
+  fades a thumb of the same length instead of snapping to the full track.
+- Scroll intent at click time: a caller that is about to change the content height sends
+  `wd:scroll-intent` (`announceScrollIntent`). The /work filter sends the predicted height (current
+  height minus the leaving rows) so the fade starts on the click's own frame, not when the rows finally
+  drop out of layout; arriving rows trigger a synchronous re-measure on commit. The prediction only
+  drives show/hide; geometry stays frozen until the exit ends, then eases (240ms) to the new length.
+- Reduced motion: opacity only (no slide), and no thumb length or hover easing.
+- No layout shift: the bar overlays the panel (the native gutter is gone). Touch keeps this bar visible.
+- `src/components/ui/overlay-scrollbar.tsx` — measure, intent, drag; `.css` — timings above
+
+## Drawer dividers - draw-in (2026-12-02, pf-3x9.27)
+
+The hairlines of the drawer grid join the content entrance instead of appearing with it. Applies to the `/work`
+list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-cells`) and the section hairlines
+(`.wd-h2`). Layout: `drawer-grid.md`.
+
+| Trigger | Property | Duration | Delay | Easing | From → to |
+| --- | --- | --- | --- | --- | --- |
+| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section hairline: its block's `--wd-enter-delay`, 320-480ms; header rule: 160ms, after the title at 80 and before the meta at 240) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
+
+- Transform only. The rule is a `::before` inside the row, so it cannot show before the row's own fade; it starts
+  with the row and finishes with it. It cannot lead the text (the row is still at opacity 0), so no negative delay.
+- `backwards` fill: the base style is the end state, so a replay or an interrupted open leaves nothing to unwind.
+  Rows being filtered (`data-work-filter`) and rows after `clearEntrance` do not draw.
+- Reduced motion: no draw. The rules are present with their row (rows themselves follow their existing reduced
+  behaviour).
+- `src/components/work/entrance.css` — `wd-rule-draw`, reader rules; `work-list.css` — list and GridRow rules

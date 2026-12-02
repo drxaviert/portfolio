@@ -81,15 +81,25 @@ function videoInSlide(
  * for projects without one (Infiniti). A press that travels past the
  * pan's click threshold is a drag, so it does not navigate.
  */
-function ProjectChip({ project }: { project: string }) {
+function ProjectChip({
+  project,
+  onProject,
+}: {
+  project: string;
+  onProject?: (go: () => void) => void;
+}) {
   const href = projectHref(project);
   const start = useRef<{ x: number; y: number } | null>(null);
+  const linkRef = useRef<HTMLAnchorElement | null>(null);
+  /** The exit has played: the next click is the link's own, let it through. */
+  const released = useRef(false);
   const label = projectLabel(project);
 
   if (!href) return <span className="cv-viewer__chip">{label}</span>;
 
   return (
     <Link
+      ref={linkRef}
       href={href}
       className="cv-viewer__chip"
       data-link=""
@@ -97,6 +107,11 @@ function ProjectChip({ project }: { project: string }) {
         start.current = { x: event.clientX, y: event.clientY };
       }}
       onClick={(event) => {
+        if (released.current) {
+          released.current = false;
+          return;
+        }
+
         const from = start.current;
         start.current = null;
         if (
@@ -105,7 +120,30 @@ function ProjectChip({ project }: { project: string }) {
             PAN_TUNING.click.maxDistancePx
         ) {
           event.preventDefault();
+          return;
         }
+
+        // A plain click lets the canvas leave first (its content fades out),
+        // then the study arrives. Modified clicks, new tabs and reduced motion
+        // follow the link as it is.
+        if (
+          !onProject ||
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        onProject(() => {
+          released.current = true;
+          linkRef.current?.click();
+        });
       }}
     >
       {label}
@@ -128,6 +166,7 @@ export function FocusViewer({
   onReopenLanded,
   onClosed,
   onStep,
+  onProject,
 }: {
   items: CanvasItem[];
   initialIndex: number;
@@ -161,6 +200,11 @@ export function FocusViewer({
   onClosed: () => void;
   /** The reader stepped off the canvas-owned media onto a DOM slide. */
   onStep?: () => void;
+  /**
+   * A plain click on the project chip: play the reader's exit, then run `go`
+   * (the navigation to the case study).
+   */
+  onProject?: (go: () => void) => void;
 }) {
   const [index, setIndex] = useState(() =>
     Math.min(Math.max(initialIndex, 0), Math.max(items.length - 1, 0)),
@@ -960,7 +1004,7 @@ export function FocusViewer({
               ease: "easeOut",
             }}
           >
-            <ProjectChip project={item.project} />
+            <ProjectChip project={item.project} onProject={onProject} />
           </motion.p>
         ) : (
           <p
@@ -984,7 +1028,7 @@ export function FocusViewer({
                 closing || reduce ? "0ms" : `${TRANSITION.growDelayMs}ms`,
             }}
           >
-            <ProjectChip project={item.project} />
+            <ProjectChip project={item.project} onProject={onProject} />
           </p>
         )}
       </div>

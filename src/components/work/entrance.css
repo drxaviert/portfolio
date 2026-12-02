@@ -164,6 +164,41 @@
   animation-name: wd-enter-fade-lcp, wd-enter-defocus;
 }
 
+/*
+ * The dividers join the cascade: each hairline is drawn in from its left edge
+ * (scaleX 0 to 1, transform only) on the same 900ms curve as the content, on
+ * its row's beat. A rule is a pseudo-element inside the row that is fading in,
+ * so it cannot show before its row does; it starts with the row and finishes
+ * with it. The header rule (.wd-cells) is not inside a cascade block, so it
+ * takes its own beat, 160ms: after the title (80), before the meta (240).
+ * `backwards` fill, so the base style is the end state and a replay or an
+ * interrupted open has nothing to unwind. Reduced motion draws nothing: the
+ * rules are simply there with their row (these rules only exist under
+ * no-preference).
+ */
+@keyframes wd-rule-draw {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.wd-cells {
+  --wd-rule-delay: 160ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wd-expand-layer[data-reveal="on"] .wd-prose > .wd-h2::before,
+  .wd-expand-layer[data-reveal="on"] .wd-cells::before {
+    transform-origin: left center;
+    animation: wd-rule-draw var(--wd-enter-duration) var(--wd-enter-ease)
+      backwards;
+    animation-delay: var(--wd-rule-delay, var(--wd-enter-delay, 0ms));
+  }
+}
+
 /* Reduced motion keeps the state change and drops the choreography: one 120ms
    opacity pass on the scroll column, no per-item animation, no filter. */
 @media (prefers-reduced-motion: reduce) {

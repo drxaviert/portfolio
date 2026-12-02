@@ -1,0 +1,82 @@
+/*
+ * The drawer pages' shared row grid. One template (--wd-grid-cols in
+ * globals.css: meta | content | aside) is read by the /work list rows
+ * (work-list.css), the case-study reader (reader.css), and the GridRow below
+ * that About, Play and the other sections use, so the columns line up on every
+ * page instead of being copied per page.
+ *
+ * The meta cells share the list's small muted type; a row is a hairline on its
+ * top edge (none above the first) with the list's 18px of air.
+ */
+
+.wd-grid-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--wd-grid-cols);
+  column-gap: var(--wd-col-gap);
+  padding: 24px var(--wd-row-pad);
+  min-width: 0;
+}
+
+.wd-grid-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: var(--wd-row-pad);
+  left: var(--wd-row-pad);
+  height: 1px;
+  background: var(--outline-variant);
+  pointer-events: none;
+}
+
+.wd-grid-row:first-child::before {
+  display: none;
+}
+
+.wd-grid-meta,
+.wd-grid-aside {
+  min-width: 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--on-surface-variant);
+  overflow-wrap: anywhere;
+}
+
+.wd-grid-meta {
+  grid-column: 1 / span 2;
+  grid-row: 1;
+  margin-bottom: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.wd-grid-main {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+}
+
+.wd-grid-aside {
+  grid-column: 3;
+  grid-row: 1;
+  text-align: end;
+}
+
+/* Narrow: the list's own collapse. The meta keeps a 4rem cell beside the
+   content; the aside drops under the content, left aligned. */
+@media (max-width: 767.98px) {
+  .wd-grid-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wd-grid-meta,
+  .wd-grid-main,
+  .wd-grid-aside {
+    grid-column: 1;
+  }
+
+  .wd-grid-aside {
+    grid-row: 3;
+    text-align: start;
+    margin-top: 8px;
+  }
+}

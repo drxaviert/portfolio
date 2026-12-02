@@ -594,6 +594,12 @@
   --art-frame-inset: 0px;
 }
 
+.art-dialog-copy-wrap {
+  position: relative;
+  display: grid;
+  min-height: 0;
+}
+
 .art-dialog-copy {
   max-height: min(92dvh, 900px);
   padding: clamp(24px, 3.2vw, 44px);
@@ -729,6 +735,12 @@
     height: min(46dvh, 420px);
     min-height: 0;
     padding: 14px;
+  }
+
+  .art-dialog-copy-wrap {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
   }
 
   .art-dialog-copy {

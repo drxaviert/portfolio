@@ -204,6 +204,8 @@ the nav dock's offset is derived from `--card-h-xl` (see Nav dock).
 
 ## Reader (drawer)
 
+Since pf-3x9.27 the reader reads the shared three-column drawer grid ([drawer-grid.md](./drawer-grid.md)); the 12-column cells below describe layout v4 and are superseded where they disagree.
+
 | Item | Below 768 | 768+ | Source |
 | --- | --- | --- | --- |
 | `--wd-panel-inset` | `0px` | `16px` | `src/app/globals.css:348`, `:391` |

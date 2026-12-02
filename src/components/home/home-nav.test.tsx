@@ -242,10 +242,10 @@ describe("HomeNav", () => {
     );
 
     expect(toggleCss).toMatch(
-      /\[data-tooltip-warm="true"\] \.segment:hover \.segment-tooltip \{\s*transition: none;/,
+      /\[data-tooltip-warm="true"\] \.segment:hover \.segment-tooltip \{\s*transition-duration: 0s;\s*transition-delay: 0s;/,
     );
     expect(itemsCss).toMatch(
-      /\[data-tooltip-warm="true"\] \.nav-glyph:hover \.nav-tooltip,\s*\[data-tooltip-warm="true"\] \.nav-logo:hover \.nav-tooltip \{\s*transition: none;/,
+      /\[data-tooltip-warm="true"\] \.nav-glyph:hover \.nav-tooltip,\s*\[data-tooltip-warm="true"\] \.nav-logo:hover \.nav-tooltip \{\s*transition-duration: 0s;\s*transition-delay: 0s;/,
     );
   });
 
@@ -258,7 +258,7 @@ describe("HomeNav", () => {
     // The same 150ms fade in after the group's 300ms delay, and the same
     // release with no transition.
     expect(itemsCss).toMatch(
-      /\.nav-glyph:hover \.nav-tooltip,\s*\.nav-logo:hover \.nav-tooltip \{[^}]*var\(--duration-short-3\) var\(--ease-decelerate\)\s*var\(--duration-medium-5\);/,
+      /\.nav-glyph:hover \.nav-tooltip,\s*\.nav-logo:hover \.nav-tooltip \{[^}]*var\(--duration-short-4\) var\(--ease-emphasized-decelerate\)\s*var\(--duration-medium-5\)/,
     );
     expect(itemsCss).toMatch(
       /\.nav-glyph:focus-visible \.nav-tooltip,\s*\.nav-logo:focus-visible \.nav-tooltip \{[^}]*opacity: 1;/,

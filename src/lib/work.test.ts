@@ -56,7 +56,13 @@ describe("parseFrontmatter", () => {
 
 describe("listWork", () => {
   it("returns the visible case studies", () => {
-    expect(listWork()).toHaveLength(18);
+    expect(listWork()).toHaveLength(20);
+  });
+
+  it("tags every study Motion/3D for the index filter", () => {
+    for (const work of listWork()) {
+      expect(work.role, work.slug).toBe("Motion/3D");
+    }
   });
 
   it("gives every study a known cover", () => {
@@ -76,7 +82,9 @@ describe("listWork", () => {
       "celixir",
       "tribeca-film-festival-deciem",
       "urban-decay",
+      "infiniti",
       "niod-deciem",
+      "eroxon",
       "good-form-rebrand",
       "attitude",
       "xylo-audio",

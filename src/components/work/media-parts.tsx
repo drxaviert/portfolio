@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { Media } from "@/components/media/media";
+import { getMedia } from "@/lib/media";
+import { MediaZoom } from "./media-zoom";
 import { StepFigurePanel } from "./step-figure";
 
 /**
@@ -11,6 +13,27 @@ import { StepFigurePanel } from "./step-figure";
  * it draws the neutral `div.wd-media` box the site shipped with, which is why
  * every existing page renders exactly as it did.
  */
+
+/**
+/** One manifest in a slot; an image or a video opens in a lightbox on click. */
+function MediaSlot({
+  id,
+  className,
+  sizes,
+}: {
+  id: string;
+  className: string;
+  sizes?: string;
+}) {
+  const media = getMedia(id);
+  const frame = <Media id={id} className={className} sizes={sizes} />;
+
+  return (
+    <MediaZoom media={media} alt={media.alt}>
+      {frame}
+    </MediaZoom>
+  );
+}
 
 export function Figure({
   caption,
@@ -37,7 +60,7 @@ export function Figure({
   const slot =
     children ??
     (media ? (
-      <Media
+      <MediaSlot
         id={media}
         className="wd-media"
         sizes={
@@ -95,7 +118,7 @@ export function StepFigure({
 }) {
   const slot =
     children ??
-    (media ? <Media id={media} className="wd-step-media" /> : undefined);
+    (media ? <MediaSlot id={media} className="wd-step-media" /> : undefined);
 
   return <StepFigurePanel steps={steps} media={slot} />;
 }
@@ -111,7 +134,7 @@ export function ContactSheet({
 }) {
   const slot =
     children ??
-    (media ? <Media id={media} className="wd-contact-media" /> : null);
+    (media ? <MediaSlot id={media} className="wd-contact-media" /> : null);
 
   return (
     <figure className="wd-contact">
