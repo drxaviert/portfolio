@@ -1,13 +1,19 @@
 # /about
 
-Route: `src/app/(site)/(drawer)/about/page.tsx`, a drawer section rendered in `SectionPanel` (wide).
+Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src/components/about/about-reader.tsx`), the /work case study frame: BlurStack, scroll container `#wd-reader-scroll`, breadcrumb back row (Home / About), rail, `IntroBand`, `.wd-prose`, mobile reach-to-top. No next-study link.
+
+## Structure
+
+- Intro band: title (the bio headline) plus Role and Type cells; no Year.
+- From 768 the band and prose sit in the middle six of the 12 grid columns (`about-reader.css`, scoped by `.about-reader`); the p5 sketch and the stills figure break out to all 12. Below 768 it is the reader's single column.
+- The breadcrumb is indented to the same column (3 columns + gaps, derived from the back row's width) so its first letter lands on the title's left edge, as on every reader page. Y and type match all other drawer pages.
 
 ## On the page
 
 - Short bio (default): title line, three paragraphs, mailto link.
 - "Read the long version" arrow toggle (`src/components/about/read-more.tsx`) expands the long
   bio: grid-rows height transition, chevron rotates, `inert` while closed, body mounts on first
-  open. Inside: the live p5.js sketch beside its code, and a dashed placeholder for 3D stills.
+  open. Inside: the live p5.js sketch beside its code (wide figure) and a neutral wide `Figure` placeholder for 3D stills.
 - Canvas and code sit side by side when the column fits two 20rem panes, stacked below that
   (CSS grid `auto-fit`, so it reflows on live resize).
 

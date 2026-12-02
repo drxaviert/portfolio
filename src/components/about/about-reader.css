@@ -1,38 +1,34 @@
-/* TEMP (pf-3x9.26): v=1/v=3 centre the page on /about only. From 768 the intro
-   band and the prose take the middle six of the twelve columns; wide figures
-   keep all twelve. Scoped to the About reader, so case studies are untouched. */
+/* /about's reading column is centred: from 768 the intro band and the prose take
+   the middle six of the twelve grid columns, wide figures keep all twelve, and
+   the breadcrumb steps in to the same column so its first letter still lands on
+   the title's left edge, as it does on every other reader page. Scoped to the
+   About reader; case studies are untouched. */
 @media (min-width: 768px) {
-  [data-about-centre] .wd-band-title,
-  [data-about-centre] .wd-cells,
-  [data-about-centre]
-    .wd-prose
-    > :not(.wd-fig-wide, .wd-fig-row, .wd-contact) {
+  .about-reader .wd-band-title,
+  .about-reader .wd-cells,
+  .about-reader .wd-prose > :not(.wd-fig-wide, .wd-fig-row, .wd-contact) {
     grid-column: 4 / span 6;
   }
 
   /* The cells re-divide the six columns the band now owns. */
-  [data-about-centre] .wd-cells {
+  .about-reader .wd-cells {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     column-gap: var(--reader-col-gap);
   }
 
-  [data-about-centre] .wd-cell-role {
+  .about-reader .wd-cell-role {
     grid-column: 1 / span 3;
   }
 
-  [data-about-centre] .wd-cell-type {
+  .about-reader .wd-cell-type {
     grid-column: 4 / span 3;
   }
 
-  [data-about-centre] .wd-cells:has(.wd-cell-year) .wd-cell-role {
-    grid-column: 1 / span 2;
-  }
-
-  [data-about-centre] .wd-cells:has(.wd-cell-year) .wd-cell-year {
-    grid-column: 3 / span 2;
-  }
-
-  [data-about-centre] .wd-cells:has(.wd-cell-year) .wd-cell-type {
-    grid-column: 5 / span 2;
+  .about-reader .wd-breadcrumb {
+    /* Three of twelve columns plus their gaps, off the grid's own width (the
+       back row less the column's two gutters), so it tracks the title exactly, plus the breadcrumb's own 8px inset. */
+    margin-inline-start: calc(
+      (100% - 2 * var(--reader-gutter) + var(--reader-col-gap)) / 4 + 8px
+    );
   }
 }
