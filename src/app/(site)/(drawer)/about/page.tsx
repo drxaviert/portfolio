@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { ReadMore } from "@/components/about/read-more";
 import { ABOUT_SKETCH } from "@/components/sketch/about-sketch";
 import { P5Sketch } from "@/components/sketch/p5-sketch";
@@ -16,9 +17,41 @@ const ABOUT_META = {
   subtitle: "Based in Toronto",
 };
 
-export default function AboutPage() {
+/** TEMP (pf-3x9.26): `?v=1|2|3` compares centring options; default 1. */
+export default function AboutPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ v?: string }>;
+}) {
   return (
-    <AboutReader meta={ABOUT_META}>
+    <Suspense fallback={null}>
+      <AboutVariant searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function AboutVariant({
+  searchParams,
+}: {
+  searchParams: Promise<{ v?: string }>;
+}) {
+  const { v } = await searchParams;
+  const variant = v === "2" ? 2 : v === "3" ? 3 : 1;
+  const top = variant !== 1;
+  const sketch = (
+    <div className="wd-fig wd-fig-wide">
+      <P5Sketch
+        source={ABOUT_SKETCH}
+        caption="A live p5.js sketch and the code running it. Move the pointer over the dots."
+      />
+    </div>
+  );
+
+  return (
+    <AboutReader
+      meta={top ? { ...ABOUT_META, year: "—" } : ABOUT_META}
+      variant={variant}
+    >
       <p className="wd-p">
         For the past six-plus years, I’ve bounced between 3D, motion graphics,
         and code. I build visuals for product launches, brand campaigns, and big
@@ -27,6 +60,7 @@ export default function AboutPage() {
         Previously, I freelanced and worked at Good Form Studio, Bruce Mau
         Design, and HUMANCONTACT.
       </p>
+      {top ? sketch : null}
       <p className="wd-p">
         Lately, I’ve been leaning back into design engineering and web work. Off
         the clock, I’m probably creating interactive experiences, breaking
@@ -52,12 +86,7 @@ export default function AboutPage() {
           Even early on, I didn’t really want to just push pixels all day. I’d
           rather build a small system that could spit out variations for me.
         </p>
-        <div className="wd-fig wd-fig-wide">
-          <P5Sketch
-            source={ABOUT_SKETCH}
-            caption="A live p5.js sketch and the code running it. Move the pointer over the dots."
-          />
-        </div>
+        {top ? null : sketch}
         <p className="wd-p">
           That mindset really paid off when I moved into complex 3D motion work.
           Underneath a lot of heavy visuals is just a solid system. Setting

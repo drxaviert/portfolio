@@ -8,6 +8,7 @@ import type { WorkMeta } from "@/lib/work";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
 import "@/components/work/entrance.css";
+import "./about-reader.css";
 
 /**
  * /about inside the drawer, in the case study's frame: the same breadcrumb,
@@ -17,9 +18,12 @@ import "@/components/work/entrance.css";
  */
 export function AboutReader({
   meta,
+  variant = 1,
   children,
 }: {
   meta: Pick<WorkMeta, "title" | "subtitle" | "role" | "year">;
+  /** TEMP (pf-3x9.26): centring options under comparison, `?v=1|2|3`. */
+  variant?: 1 | 2 | 3;
   children: ReactNode;
 }) {
   return (
@@ -27,7 +31,11 @@ export function AboutReader({
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
 
-      <div id={READER_SCROLL_ID} className="wd-reader-scroll">
+      <div
+        id={READER_SCROLL_ID}
+        className="wd-reader-scroll"
+        data-about-centre={variant !== 2 ? "" : undefined}
+      >
         <div className="wd-reader-back-row">
           <Breadcrumb section="About" />
         </div>
