@@ -81,19 +81,15 @@
 
 /*
  * The grid, from 768. --reader-grid-w is the grid's width (less when the
- * scroller is narrower) and --reader-col one column of it. The column and the
- * back row keep their gutters, so the grid is the box inside them and the
- * breadcrumb's first letter still lands on the title's left edge. The prose
- * steps out of the way (display: contents) so its blocks are grid items of
- * the main box.
+ * scroller is narrower). The column and the back row keep their gutters, so
+ * the grid is the box inside them and the breadcrumb's first letter still
+ * lands on the title's left edge. The prose steps out of the way
+ * (display: contents) so its blocks are grid items of the main box.
  */
 @media (min-width: 768px) {
   .wd-reader-back-row,
   .wd-reader-column {
     --reader-grid-w: var(--wd-grid-w);
-    --reader-col: calc(
-      (var(--reader-grid-w) - 11 * var(--reader-col-gap)) / 12
-    );
     max-width: calc(var(--reader-grid-w) + var(--reader-gutter) * 2);
   }
 
