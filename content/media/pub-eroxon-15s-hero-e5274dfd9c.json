@@ -1,0 +1,28 @@
+{
+  "id": "pub-eroxon-15s-hero-e5274dfd9c",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "alt": "Eroxon launch advertisement",
+  "caption": "Eroxon",
+  "createdAt": "2026-12-02T05:18:23.279Z",
+  "original": "PUB_EROXON_15s_HERO.mp4",
+  "source": {
+    "bytes": 5157880,
+    "sha256": "e5274dfd9ce996a76a6ed39cadc96512f0f35da21d7f3fcdc360ff0c9c74157a"
+  },
+  "mp4": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/pub-eroxon-15s-hero-e5274dfd9c/video.mp4",
+    "bytes": 5157880
+  },
+  "canvas": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/pub-eroxon-15s-hero-e5274dfd9c/canvas.mp4",
+    "bytes": 834804
+  },
+  "poster": {
+    "avif": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/pub-eroxon-15s-hero-e5274dfd9c/poster.avif",
+    "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/pub-eroxon-15s-hero-e5274dfd9c/poster.jpg"
+  },
+  "duration": 15.04,
+  "hasAudio": true
+}

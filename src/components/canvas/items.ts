@@ -19,7 +19,7 @@ export const CANVAS_MEDIA = [
   { id: "niod-cail-a01-dt-front-1-0064-c282a2d915", project: "NIOD" },
   { id: "niod-cell01-anim-v03-final-rev-6ecfbdec88", project: "NIOD" },
   { id: "niod-cell02-anim-v03-final-de3d5e5d08", project: "NIOD" },
-  { id: "niod-cell03-anim-v02-745039b846", project: "NIOD" },
+  { id: "niod-cell03-anim-v03-final-e5fee14e1d", project: "NIOD" },
   { id: "niod-cell04-anim-v03-final-b6e7f401eb", project: "NIOD" },
   {
     id: "ord-sv-ripple-01h-hd-prob4-3554f8ab40",
