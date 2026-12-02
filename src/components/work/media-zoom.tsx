@@ -222,7 +222,31 @@ export function MediaZoom({
       }
     }
 
-    const thumb = onOpenerThumb ? thumbRect(hostRef.current) : null;
+    // The opener's thumbnail is not the landing spot after an arrow step, so
+    // give it back now instead of leaving a hole until the flight ends.
+    if (!onOpenerThumb && hostRef.current) {
+      delete hostRef.current.dataset.flying;
+      void hostRef.current.querySelector("video")?.play().catch(() => undefined);
+    }
+
+    // After an arrow step, fly to the shown figure's thumbnail when it is on
+    // screen; only an unseen one falls back to the in-place fade.
+    let thumb = onOpenerThumb ? thumbRect(hostRef.current) : null;
+
+    if (!onOpenerThumb) {
+      const shownRect = thumbRect(entries[index]?.host ?? null);
+      const visible =
+        shownRect &&
+        shownRect.width > 0 &&
+        shownRect.height > 0 &&
+        shownRect.bottom > 0 &&
+        shownRect.top < window.innerHeight &&
+        shownRect.right > 0 &&
+        shownRect.left < window.innerWidth;
+
+      if (visible) thumb = shownRect;
+    }
+
     const reduced = reducedMotion();
 
     // A close can land during the opening flight. The frame's box is still

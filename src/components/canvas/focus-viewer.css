@@ -55,7 +55,7 @@
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--surface-container-highest);
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
   will-change: transform;
   pointer-events: auto;
 }
