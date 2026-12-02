@@ -171,7 +171,8 @@
  * its row's beat. A rule is a pseudo-element inside the row that is fading in,
  * so it cannot show before its row does; it starts with the row and finishes
  * with it. The header rule (.wd-cells) is not inside a cascade block, so it
- * takes its own beat, 160ms: after the title (80), before the meta (240).
+ * takes its own beat, 160ms: after the title (80), before the meta (240). An
+ * About GridRow is a cascade block itself, so its rule rides its row's beat.
  * `backwards` fill, so the base style is the end state and a replay or an
  * interrupted open has nothing to unwind. Reduced motion draws nothing: the
  * rules are simply there with their row (these rules only exist under
@@ -192,6 +193,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .wd-expand-layer[data-reveal="on"] .wd-prose > .wd-h2::before,
+  .wd-expand-layer[data-reveal="on"] .wd-prose > .wd-grid-row::before,
   .wd-expand-layer[data-reveal="on"] .wd-cells::before {
     transform-origin: left center;
     animation: wd-rule-draw var(--wd-enter-duration) var(--wd-enter-ease)

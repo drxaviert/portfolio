@@ -3,7 +3,7 @@
 Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as `/work*`.
 
 ## Index
-- Rows use the shared drawer grid (`GridRow`, `drawer-grid.md`); rules draw in with the entrance.
+- Rows read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`); the title uses `GridRow` and rules draw in with the entrance.
 - `PlayPage` -> `SectionPanel` with one row per entry in `src/lib/play.ts` (`listPlay()`),
   using the work list's row classes (year, title, summary, role).
 
