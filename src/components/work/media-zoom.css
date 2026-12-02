@@ -10,6 +10,9 @@
 
 .wd-zoom {
   position: relative;
+  /* Keeps the trigger's own z-index inside the slot, so a sibling control that
+     paints over the picture (a step figure's tabs) stays above it. */
+  z-index: 0;
   border-radius: inherit;
 }
 
