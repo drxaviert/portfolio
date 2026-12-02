@@ -8,6 +8,7 @@ import {
   isValidDateKey,
   type MetObject,
   metImageId,
+  PICK_STRIDE,
   toDailyArt,
   utcDateKey,
 } from "./daily-art";
@@ -282,14 +283,14 @@ describe("fetchDailyArt", () => {
   it("steps to the next candidate past unusable objects, wrapping around", async () => {
     const pool = [1, 2, 3];
     const start = hashDateKey(DATE) % pool.length;
-    const usable = pool[(start + 2) % pool.length];
+    const usable = pool[(start + 2 * PICK_STRIDE) % pool.length];
     const objects: Record<number, MetObject | Response> = {};
 
     for (const id of pool) {
       objects[id] = object({ objectID: id, isPublicDomain: false });
     }
 
-    objects[pool[(start + 1) % pool.length]] = new Response("gone", {
+    objects[pool[(start + PICK_STRIDE) % pool.length]] = new Response("gone", {
       status: 404,
     });
     objects[usable] = object({ objectID: usable });
@@ -301,6 +302,24 @@ describe("fetchDailyArt", () => {
     expect(daily.id).toBe(usable);
     expect(daily.fallback).toBe(false);
     expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it("escapes a long run of non-public-domain ids next to the start", async () => {
+    // Regression: sorted ids cluster by department, and a date that hashed into
+    // the modern (in copyright) run used to burn all 12 attempts there.
+    const pool = Array.from({ length: 400 }, (_, i) => i + 1);
+    const start = hashDateKey(DATE) % pool.length;
+    const objects: Record<number, MetObject> = {};
+
+    pool.forEach((id, index) => {
+      const offset = (index - start + pool.length) % pool.length;
+
+      objects[id] = object({ objectID: id, isPublicDomain: offset >= 100 });
+    });
+
+    const daily = await fetchDailyArt(DATE, routedFetch(pool, objects));
+
+    expect(daily.fallback).toBe(false);
   });
 
   it("gives up after a bounded number of candidates", async () => {

@@ -19,7 +19,7 @@ export { hashDateKey, isValidDateKey, utcDateKey } from "./art-shared";
  * lists every ID, so the pool is fetched once and sorted ascending, which makes
  * the pick independent of the API's result order. FNV-1a of the date key picks
  * a starting index; if that object is not public domain, has no image or has
- * an unframable aspect, the pick steps to the next index (wrapping) for up to
+ * an unframable aspect, the pick steps by a prime stride (wrapping) for up to
  * MAX_PICK_ATTEMPTS objects. Any failure returns the bundled stand-in so the
  * card can never be empty.
  */
@@ -37,6 +37,13 @@ const POOL_QUERY =
 const REQUEST_TIMEOUT_MS = 8_000;
 /** Objects fetched at most per day while stepping past unusable candidates. */
 const MAX_PICK_ATTEMPTS = 12;
+/**
+ * Index stride between candidates. Sorted ids cluster by department (the 48xxxx
+ * to 49xxxx modern runs are almost all still in copyright), so stepping by one
+ * can burn every attempt inside one non-public-domain run. A prime stride
+ * scatters the attempts across the pool, still deterministically.
+ */
+export const PICK_STRIDE = 97;
 const MIN_ASPECT = 1 / 4;
 const MAX_ASPECT = 4;
 
@@ -301,7 +308,7 @@ export async function fetchDailyArt(
     const attempts = Math.min(MAX_PICK_ATTEMPTS, ids.length);
 
     for (let step = 0; step < attempts; step += 1) {
-      const id = ids[(start + step) % ids.length];
+      const id = ids[(start + step * PICK_STRIDE) % ids.length];
 
       try {
         const object = await getJson<MetObject>(
