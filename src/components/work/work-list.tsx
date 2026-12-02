@@ -18,6 +18,7 @@ import {
 } from "react";
 import { rectZoom } from "@/components/home/layout-zoom";
 import { Cover } from "@/components/work/cover";
+import { isDrawerPath } from "@/lib/drawer-routes";
 import type { ThumbVideo } from "@/lib/media";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
@@ -153,6 +154,9 @@ const getServerSnapshot = () => false;
  * thumbnail. Scroll tracking finds the row under the stationary pointer. The
  * media crossfades between rows.
  */
+/** What the nav dock clears off the top of the list, in layout px. */
+const NAV_CLEAR = 104;
+
 /**
  * Tags the rows for the entrance stagger; returns how many. The first row in
  * view (the list is already scrolled back to its place) is index 0 and the
@@ -165,9 +169,24 @@ function markEntranceRows(
   scroll: HTMLElement | null,
 ): number {
   const live = rows.filter((row): row is HTMLElement => row !== null);
-  const top = scroll ? visibleTop(scroll.getBoundingClientRect()) : 0;
-  const found = live.findIndex(
-    (row) => row.getBoundingClientRect().bottom > top,
+  const scrollRect = scroll?.getBoundingClientRect();
+  const top = scrollRect ? visibleTop(scrollRect) : 0;
+  const flying =
+    scroll?.closest<HTMLElement>(".wd-expand-layer")?.dataset.phase ===
+    "opening";
+  // While the drawer opens the panel is scaled (and zoomed), which shrinks the
+  // rows' rects but not the nav dock. A row's own rect/layout height ratio is
+  // that scale, so its distance from the scroll box divided by it is in layout
+  // px, where the dock clears NAV_CLEAR, the same at every width.
+  const scale =
+    flying && live[0] && live[0].offsetHeight > 0
+      ? live[0].getBoundingClientRect().height / live[0].offsetHeight
+      : 0;
+  const found = live.findIndex((row) =>
+    scale > 0 && scrollRect
+      ? (row.getBoundingClientRect().bottom - scrollRect.top) / scale >
+        NAV_CLEAR
+      : row.getBoundingClientRect().bottom > top,
   );
   const first = found < 0 ? 0 : found;
 
@@ -241,6 +260,16 @@ export function WorkList({
     scroll.scrollTop = listScroll;
 
     const record = () => {
+      // Going home hides this tree, and its box resets to 0; that is not where
+      // the visitor left the list. The phase can lag the route by a frame, so
+      // the route is the signal, and it still lets the visitor's own trip to
+      // the top (the rail's "↑ Top") be remembered.
+      if (!isDrawerPath(window.location.pathname)) return;
+
+      const phase = scroll.closest<HTMLElement>(".wd-expand-layer")?.dataset
+        .phase;
+      if (phase === "closing" || phase === "closed") return;
+
       listScroll = scroll.scrollTop;
     };
 
@@ -703,8 +732,13 @@ export function WorkList({
       const stagger = markEntranceRows(rowRefs.current, scrollRef.current);
 
       if (stagger > 0) {
-        if (inFlight) root.dataset.workLead = "";
-        else delete root.dataset.workLead;
+        // The 300ms lead lets the panel visibly grow before the first row. A list
+        // restored scrolled down starts at once, as it does inside an open drawer.
+        if (inFlight && (scrollRef.current?.scrollTop ?? 0) === 0) {
+          root.dataset.workLead = "";
+        } else {
+          delete root.dataset.workLead;
+        }
         root.dataset.workAnim = "on";
       }
     },

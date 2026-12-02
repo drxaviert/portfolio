@@ -401,4 +401,105 @@ describe("work list entrance stagger", () => {
       }
     });
   });
+
+  it("a list restored scrolled down arms in flight without the lead", () => {
+    vi.spyOn(HTMLElement.prototype, "scrollTop", "get").mockReturnValue(500);
+
+    const { container } = render(
+      <div className="wd-expand-layer" data-phase="opening">
+        <ThemeProvider>
+          <WorkList works={works} />
+        </ThemeProvider>
+      </div>,
+    );
+    const column = container.querySelector<HTMLElement>(".wd-work-column")!;
+
+    expect(column).toHaveAttribute("data-work-anim", "on");
+    expect(column).not.toHaveAttribute("data-work-lead");
+  });
+
+  it("a list at the top keeps the lead while the drawer opens", () => {
+    const { container } = render(
+      <div className="wd-expand-layer" data-phase="opening">
+        <ThemeProvider>
+          <WorkList works={works} />
+        </ThemeProvider>
+      </div>,
+    );
+
+    expect(container.querySelector(".wd-work-column")).toHaveAttribute(
+      "data-work-lead",
+    );
+  });
+});
+
+describe("work list scroll memory", () => {
+  function renderOpen() {
+    return render(
+      <div className="wd-expand-layer" data-phase="open">
+        <ThemeProvider>
+          <WorkList works={works} />
+        </ThemeProvider>
+      </div>,
+    );
+  }
+
+  afterEach(() => {
+    window.history.replaceState({}, "", "/");
+  });
+
+  it("records a jump to the top while the drawer is open, so ↑ Top is kept", () => {
+    // Under reduced motion the rail's "↑ Top" is one instant jump, not a
+    // smooth run of events: it must still be the position the list returns to.
+    window.history.replaceState({}, "", "/work");
+
+    const first = renderOpen();
+    const scroll = first.container.querySelector<HTMLElement>(
+      `#${INDEX_SCROLL_ID}`,
+    )!;
+
+    scroll.scrollTop = 900;
+    fireEvent.scroll(scroll);
+    scroll.scrollTop = 0;
+    fireEvent.scroll(scroll);
+    first.unmount();
+
+    const second = renderOpen();
+    const restored = second.container.querySelector<HTMLElement>(
+      `#${INDEX_SCROLL_ID}`,
+    )!;
+
+    expect(restored.scrollTop).toBe(0);
+  });
+
+  it("keeps the saved place when the route leaves the drawer", () => {
+    // Going home hides the index and its box resets to 0; that reset is not
+    // the visitor's position and must not become the place it returns to.
+    window.history.replaceState({}, "", "/work");
+
+    const first = renderOpen();
+    const scroll = first.container.querySelector<HTMLElement>(
+      `#${INDEX_SCROLL_ID}`,
+    )!;
+
+    scroll.scrollTop = 900;
+    fireEvent.scroll(scroll);
+
+    window.history.replaceState({}, "", "/");
+    scroll.scrollTop = 0;
+    fireEvent.scroll(scroll);
+    first.unmount();
+
+    window.history.replaceState({}, "", "/work");
+    const second = renderOpen();
+    const restored = second.container.querySelector<HTMLElement>(
+      `#${INDEX_SCROLL_ID}`,
+    )!;
+
+    expect(restored.scrollTop).toBe(900);
+
+    // Leave the module's saved place at the top for the next test.
+    restored.scrollTop = 0;
+    fireEvent.scroll(restored);
+  });
 });
