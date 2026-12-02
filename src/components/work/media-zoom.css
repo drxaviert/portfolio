@@ -39,7 +39,7 @@
 }
 
 /* The lightbox picture takes the thumbnail's place for the flight. */
-.wd-zoom[data-open="true"] .media {
+.wd-zoom[data-flying="true"] .media {
   visibility: hidden;
 }
 
@@ -64,7 +64,6 @@
 
 .wd-lightbox::backdrop {
   background: var(--scrim-dialog);
-  backdrop-filter: blur(3px);
   transition-property: opacity;
 }
 

@@ -6,7 +6,7 @@
 
 **Actions:** click the thumbnail to open; click anywhere on the lightbox, the × button or Esc to close. A double-click is one open, not an open and a dismiss. Esc closes only the lightbox; the next Esc steps the drawer. Focus goes to × on open and back to the thumbnail on close.
 
-**States:** thumbnail hidden while open; opening FLIPs from the thumbnail, closing flies back to its current rect (from wherever the flight is if the close lands mid-open). Reduced motion: 150ms crossfade, no flight.
+**States:** the thumbnail stays visible until the full-res picture decodes (250ms cap), then `data-flying` hides it and the open FLIPs from the thumbnail. Closing flies back to its current rect (from wherever the flight is if the close lands mid-open) and re-shows the thumbnail only after the flight and the seek land. A video keeps time across the flight: seeded from the thumbnail, the thumbnail pauses once the lightbox plays, and on close it seeks to the lightbox time + 300ms. Reduced motion: 150ms crossfade, no flight.
 
 **Motion:** see `docs/design-system/motion.md`, "Case-study media zoom".
 

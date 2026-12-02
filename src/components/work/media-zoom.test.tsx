@@ -15,7 +15,11 @@ const media: ImageMedia = {
   lqip: "",
   sources: [
     { format: "webp", width: 640, url: "https://media.example.com/t/640.webp" },
-    { format: "webp", width: 1600, url: "https://media.example.com/t/1600.webp" },
+    {
+      format: "webp",
+      width: 1600,
+      url: "https://media.example.com/t/1600.webp",
+    },
   ],
 };
 
@@ -74,6 +78,52 @@ describe("MediaZoom", () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it("keeps the thumbnail until the full-res picture has decoded", async () => {
+    let release!: () => void;
+    const decoded = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const original = HTMLImageElement.prototype.decode;
+
+    Object.defineProperty(HTMLImageElement.prototype, "decode", {
+      configurable: true,
+      writable: true,
+      value: vi.fn(() => decoded),
+    });
+
+    try {
+      setup();
+      const host = document.querySelector<HTMLElement>(".wd-zoom")!;
+      const thumb = screen.getByTestId("thumb");
+
+      fireEvent.click(screen.getByRole("button", { name: /enlarge image/i }));
+
+      // The lightbox is mounted but the flight is held back: the thumbnail is
+      // still there, so the open cannot start on the blurry placeholder.
+      expect(host.getAttribute("data-flying")).toBeNull();
+      expect(thumb).toBeVisible();
+      expect(
+        document.querySelector<HTMLElement>(".wd-lightbox-frame")!.style
+          .visibility,
+      ).toBe("hidden");
+
+      release();
+      await vi.waitFor(() =>
+        expect(host.getAttribute("data-flying")).toBe("true"),
+      );
+    } finally {
+      if (original) {
+        Object.defineProperty(HTMLImageElement.prototype, "decode", {
+          configurable: true,
+          writable: true,
+          value: original,
+        });
+      } else {
+        delete (HTMLImageElement.prototype as { decode?: unknown }).decode;
+      }
+    }
+  });
+
   it("keeps a double-click's second click from dismissing what it opened", async () => {
     setup();
     const opener = screen.getByRole("button", { name: /enlarge image/i });
@@ -108,7 +158,7 @@ describe("MediaZoom closing during the opening flight", () => {
     } as DOMRect;
   }
 
-  it("flies back to the fitted rect, not the halfway picture's box", () => {
+  it("flies back to the fitted rect, not the halfway picture's box", async () => {
     const frames: Keyframe[][] = [];
     let opening = true;
     const originalAnimate = Element.prototype.animate;
@@ -132,9 +182,8 @@ describe("MediaZoom closing during the opening flight", () => {
 
     try {
       setup();
-      screen
-        .getByTestId("thumb")
-        .getBoundingClientRect = () => box(100, 100, 10, 20);
+      screen.getByTestId("thumb").getBoundingClientRect = () =>
+        box(100, 100, 10, 20);
 
       fireEvent.click(screen.getByRole("button", { name: /enlarge image/i }));
 
@@ -142,7 +191,12 @@ describe("MediaZoom closing during the opening flight", () => {
       // 200 wide. Cancelling the flight restores the fitted 400.
       document.querySelector<HTMLElement>(
         ".wd-lightbox-frame",
-      )!.getBoundingClientRect = () => (opening ? box(200, 200) : box(400, 400));
+      )!.getBoundingClientRect = () =>
+        opening ? box(200, 200) : box(400, 400);
+
+      // The open waits for the full-res decode, so the flight starts a tick
+      // after the click.
+      await vi.waitFor(() => expect(frames).toHaveLength(1));
 
       fireEvent.click(screen.getByRole("button", { name: "Close" }));
 
