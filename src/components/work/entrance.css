@@ -106,6 +106,7 @@
 /* The study's breadcrumb opens the cascade on beat 0: the same fade
    and defocus the index's breadcrumb plays, on the study's own reveal, so a
    click-through and a direct load both bring it in with the content. */
+.wd-expand-layer[data-reveal="on"] .about-reader .wd-breadcrumb,
 .wd-expand-layer[data-reveal="on"] .wd-reader-back-row .wd-breadcrumb {
   animation:
     wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
@@ -177,7 +178,8 @@
     animation: none;
   }
 
-  .wd-expand-layer[data-reveal="on"] .wd-reader-back-row .wd-breadcrumb {
+  .wd-expand-layer[data-reveal="on"] .wd-reader-back-row .wd-breadcrumb,
+  .wd-expand-layer[data-reveal="on"] .about-reader .wd-breadcrumb {
     animation: none;
   }
 
