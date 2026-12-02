@@ -5,6 +5,7 @@ import { Breadcrumb } from "./breadcrumb";
 import { IntroBand, ProjectNav, READER_SCROLL_ID } from "./parts";
 import { ReaderMobileActions, ReaderRail } from "./reader-rail";
 import { BlurStack } from "./blur-stack";
+import { RuleSpotlight } from "./rule-spotlight";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import "@/components/home/ring-hover.css";
 import "./reader.css";
@@ -30,6 +31,7 @@ export function Reader({ meta, children }: ReaderProps) {
     <>
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
+      <RuleSpotlight />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll">
         <div className="wd-reader-back-row">

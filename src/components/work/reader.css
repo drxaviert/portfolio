@@ -933,6 +933,7 @@
 }
 
 .wd-notes {
+  position: relative;
   margin-top: var(--reader-gap-lg);
   padding-top: var(--reader-gap-pre);
   border-top: 1px solid var(--outline-variant);
@@ -1159,6 +1160,7 @@
 /* ----------------------------------------------------------- next link ---- */
 
 .wd-projnav {
+  position: relative;
   margin-top: var(--reader-gap-xl);
   padding-top: var(--reader-gap-pre);
   border-top: 1px solid var(--outline-variant);
@@ -1284,5 +1286,77 @@
 
   .wd-intro-role {
     order: 1;
+  }
+}
+
+/* ------------------------------------------------------ rule spotlight ---- */
+
+/*
+ * The home page's frame-line hover (home/frame-line-spotlight.css) on the
+ * study's hairlines: the header rule, each section rule, the notes rule and
+ * the next-link rule. An ::after on the same strip as the rule carries one
+ * primary-coloured pool under the pointer (the same exp(-3x^2) falloff, 200px
+ * radius, sampled at 0/20/40/... %). rule-spotlight.tsx writes --rule-x and
+ * --rule-light on the host; same colour/opacity tokens, same 160ms
+ * emphasized-standard fade, same visibility rule (>= 768, fine hover).
+ */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  :is(.wd-cells, .wd-prose > .wd-h2, .wd-notes, .wd-projnav)::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--frame-spot-color, var(--primary));
+    -webkit-mask-image: radial-gradient(
+      circle 200px at var(--rule-x, -400px) 0,
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.795) 20%,
+      rgb(0 0 0 / 0.599) 30%,
+      rgb(0 0 0 / 0.401) 40%,
+      rgb(0 0 0 / 0.236) 50%,
+      rgb(0 0 0 / 0.12) 60%,
+      rgb(0 0 0 / 0.05) 70%,
+      rgb(0 0 0 / 0.015) 80%,
+      rgb(0 0 0 / 0.003) 90%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      circle 200px at var(--rule-x, -400px) 0,
+      rgb(0 0 0 / 1) 0%,
+      rgb(0 0 0 / 0.795) 20%,
+      rgb(0 0 0 / 0.599) 30%,
+      rgb(0 0 0 / 0.401) 40%,
+      rgb(0 0 0 / 0.236) 50%,
+      rgb(0 0 0 / 0.12) 60%,
+      rgb(0 0 0 / 0.05) 70%,
+      rgb(0 0 0 / 0.015) 80%,
+      rgb(0 0 0 / 0.003) 90%,
+      transparent 100%
+    );
+    opacity: calc(var(--frame-spot-opacity, 0.85) * var(--rule-light, 0));
+    transition: opacity var(--duration-short-4) var(--ease-emphasized-standard);
+    pointer-events: none;
+  }
+
+  /* Section rules span the grid, not the whole row (see ::before above). */
+  .wd-prose > .wd-h2::after {
+    right: auto;
+    width: var(--reader-grid-w);
+  }
+
+  /* These two rules are borders: sit on the border row, not under it. */
+  :is(.wd-notes, .wd-projnav)::after {
+    top: -1px;
+  }
+}
+
+/* Reduced motion: no travelling pool, the whole rule fades instead. */
+@media (prefers-reduced-motion: reduce) {
+  :is(.wd-cells, .wd-prose > .wd-h2, .wd-notes, .wd-projnav)::after {
+    -webkit-mask-image: none;
+    mask-image: none;
+    transition: opacity var(--duration-short-3) var(--ease-emphasized-standard);
   }
 }
