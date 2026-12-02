@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import artLabels from "@/data/art-labels.json";
 import {
   ART_DATA_VERSION,
   fetchDailyArt,
@@ -134,6 +135,36 @@ describe("metImageId", () => {
 });
 
 describe("toDailyArt", () => {
+  const labelEntries = Object.entries(
+    artLabels.labels as Record<string, { label: string | null }>,
+  );
+  const labelled = labelEntries.find(([, entry]) => entry.label);
+  const nulled = labelEntries.find(([, entry]) => entry.label === null);
+
+  it("uses the pre-generated label when the object has one", () => {
+    expect(labelled).toBeDefined();
+
+    const [id, entry] = labelled!;
+    const daily = toDailyArt(object({ objectID: Number(id) }), DATE);
+
+    expect(daily?.synopsis).toBe(entry.label);
+  });
+
+  it("falls back to describeObject when the label is null", () => {
+    expect(nulled).toBeDefined();
+
+    const [id] = nulled!;
+    const source = object({ objectID: Number(id) });
+
+    expect(toDailyArt(source, DATE)?.synopsis).toBe(describeObject(source));
+  });
+
+  it("falls back to describeObject for an id outside the label pool", () => {
+    const source = object({ objectID: 999_999_999 });
+
+    expect(toDailyArt(source, DATE)?.synopsis).toBe(describeObject(source));
+  });
+
   it("maps the Met record and links to the object page", () => {
     expect(toDailyArt(object(), DATE)).toMatchObject({
       date: DATE,

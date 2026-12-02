@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import artLabels from "@/data/art-labels.json";
 import { hashDateKey, isValidDateKey, utcDateKey } from "./art-shared";
 
 export { hashDateKey, isValidDateKey, utcDateKey } from "./art-shared";
@@ -52,7 +53,26 @@ const MAX_ASPECT = 4;
  * mapping changes so a mapped record cached before the change cannot outlive
  * it.
  */
-export const ART_DATA_VERSION = 6;
+export const ART_DATA_VERSION = 8;
+
+type ArtLabelEntry = {
+  label: string | null;
+  source: "met" | "met+wikipedia";
+  wikipedia?: string;
+};
+
+const ART_LABELS = artLabels.labels as Record<string, ArtLabelEntry>;
+
+/**
+ * The pre-generated, grounded label for an object, or null when its bundle was
+ * too thin to interpret without guessing. Labels are authored offline and
+ * committed, so the runtime never calls an AI service.
+ */
+export function labelFor(objectID: number): string | null {
+  const label = ART_LABELS[String(objectID)]?.label?.trim();
+
+  return label ? label : null;
+}
 
 export type DailyArt = {
   /** UTC day the pick belongs to, YYYY-MM-DD. */
@@ -225,7 +245,11 @@ export function toDailyArt(item: MetObject, dateKey: string): DailyArt | null {
   const dateStart = finiteNumber(item.objectBeginDate);
   const objectDate = text(item.objectDate);
   const medium = text(item.medium);
-  const synopsis = describeObject(item);
+  /**
+   * The card reads like a museum wall label when the offline label exists;
+   * otherwise it keeps the facts-only line built from the Met record.
+   */
+  const synopsis = labelFor(id) ?? describeObject(item);
 
   if (!synopsis) return null;
 
