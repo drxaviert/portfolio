@@ -1,0 +1,62 @@
+.read-more__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-top: 0.5rem;
+  padding: 0.5rem 0;
+  /* The design system's 44px target (craft-rubric.md), as text-size padding
+     alone lands at ~36px. */
+  min-height: 2.75rem;
+  font-weight: 500;
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.read-more__toggle:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.read-more__arrow {
+  transition: transform var(--duration-medium-2, 300ms)
+    var(--ease-emphasized-standard);
+}
+
+.read-more[data-open] .read-more__arrow {
+  transform: rotate(180deg);
+}
+
+.read-more__panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows var(--duration-long-1, 450ms)
+      var(--ease-emphasized-standard),
+    opacity var(--duration-medium-2, 300ms) var(--ease-standard);
+}
+
+.read-more[data-open] .read-more__panel {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.read-more__inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.read-more__body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .read-more__arrow,
+  .read-more__panel {
+    transition: none;
+  }
+}
