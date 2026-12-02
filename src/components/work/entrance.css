@@ -103,6 +103,17 @@
   animation-delay: var(--wd-enter-delay, 0ms), var(--wd-enter-delay, 0ms);
 }
 
+/* The header band's labels and the next-study link ride the same two
+   animations (the values and the body blocks are in the list above). */
+.wd-expand-layer[data-reveal="on"]
+  :is(.wd-cell .wd-kicker, .wd-reader-main > .wd-projnav) {
+  animation:
+    wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
+    wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
+      backwards;
+  animation-delay: var(--wd-enter-delay, 0ms), var(--wd-enter-delay, 0ms);
+}
+
 /* The study's breadcrumb opens the cascade on beat 0: the same fade
    and defocus the index's breadcrumb plays, on the study's own reveal, so a
    click-through and a direct load both bring it in with the content. */
@@ -127,6 +138,23 @@
 
 .wd-intro-meta {
   --wd-enter-delay: 240ms;
+}
+
+/* The header band: each label shares the rule's 160ms beat and its value
+   follows on 240ms, so the label leads and the meta lands before the first
+   paragraph (320). */
+.wd-cell .wd-kicker {
+  --wd-enter-delay: 160ms;
+}
+
+.wd-cell .wd-intro-subtitle {
+  --wd-enter-delay: 240ms;
+}
+
+/* The next-study link is the end of the sequence, one beat after the last body
+   block. */
+.wd-reader-main > .wd-projnav {
+  --wd-enter-delay: 560ms;
 }
 
 .wd-prose > *:nth-child(1) {
@@ -187,6 +215,26 @@
   }
 }
 
+/*
+ * The header rule is not inside a cascade block, so unlike the section and list
+ * rules (children of a row that already fades and defocuses, which they inherit)
+ * it gets the row's fade and defocus itself: the same two keyframes' values, on
+ * the same duration, curves and 160ms beat, combined with the draw. It is one
+ * animation on one element, so it cannot double up with a parent.
+ */
+@keyframes wd-rule-enter {
+  from {
+    opacity: 0;
+    filter: blur(var(--wd-defocus-blur, 10px));
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+
 .wd-cells {
   --wd-rule-delay: 160ms;
 }
@@ -200,6 +248,10 @@
       backwards;
     animation-delay: var(--wd-rule-delay, var(--wd-enter-delay, 0ms));
   }
+
+  .wd-expand-layer[data-reveal="on"] .wd-cells::before {
+    animation-name: wd-rule-enter;
+  }
 }
 
 /* Reduced motion keeps the state change and drops the choreography: one 120ms
@@ -207,6 +259,11 @@
 @media (prefers-reduced-motion: reduce) {
   .wd-expand-layer[data-reveal="on"]
     :is(.wd-intro-title, .wd-intro-subtitle, .wd-intro-meta, .wd-prose > *) {
+    animation: none;
+  }
+
+  .wd-expand-layer[data-reveal="on"]
+    :is(.wd-cell .wd-kicker, .wd-reader-main > .wd-projnav) {
     animation: none;
   }
 

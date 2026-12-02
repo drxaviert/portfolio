@@ -133,6 +133,42 @@ describe("LCP block", () => {
   });
 });
 
+describe("header band and next-study entrance (pf-3x9.28)", () => {
+  it("puts the header rule on the title's 160ms beat, before the values", () => {
+    // The rule is not inside a fading block, so it carries its own 160ms beat,
+    // sharing it with the labels that sit under it.
+    expect(css).toMatch(/\.wd-cells \{\s*--wd-rule-delay: 160ms;/);
+    expect(blockDelay(".wd-cell .wd-kicker")).toBe(160);
+    expect(blockDelay(".wd-cell .wd-intro-subtitle")).toBe(240);
+  });
+
+  it("closes the cascade with the next-study link on 560ms", () => {
+    expect(blockDelay(".wd-reader-main > .wd-projnav")).toBe(560);
+  });
+
+  it("gives the header rule the fade and defocus as well as the draw", () => {
+    // The draw alone left the case-study hairline sharper than the text it
+    // enters with: it now fades, blurs and draws in one animation.
+    expect(css).toMatch(
+      /@keyframes wd-rule-enter \{\s*from \{\s*opacity: 0;\s*filter: blur\(var\(--wd-defocus-blur, 10px\)\);\s*transform: scaleX\(0\);/,
+    );
+    expect(css).toMatch(
+      /\.wd-expand-layer\[data-reveal="on"\] \.wd-cells::before \{\s*animation-name: wd-rule-enter;/,
+    );
+  });
+
+  it("drops the band and next-study items under reduced motion", () => {
+    const reduced =
+      css.match(
+        /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*)$/,
+      )?.[1] ?? "";
+
+    expect(reduced).toMatch(
+      /:is\(\.wd-cell \.wd-kicker, \.wd-reader-main > \.wd-projnav\) \{\s*animation: none;/,
+    );
+  });
+});
+
 describe("study breadcrumb entrance", () => {
   it("rides the cascade's 0ms slot on the reveal, with the same fade and defocus", () => {
     expect(css).toMatch(

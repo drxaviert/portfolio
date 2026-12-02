@@ -1519,3 +1519,20 @@ list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-
 - Reduced motion: no draw. The rules are present with their row (rows themselves follow their existing reduced
   behaviour).
 - `src/components/work/entrance.css` — `wd-rule-draw`, reader rules; `work-list.css` — list and GridRow rules
+
+## Drawer dividers - header rule blur entrance (2026-12-02, pf-3x9.28)
+
+**Blur entrance.** The section, GridRow and list rules are children of a row that already fades and defocuses, so they
+inherit that opacity and blur and only add the `wd-rule-draw` scale. The case-study header rule (`.wd-cells::before`) is
+not inside a cascade block, so it had the draw but no blur. It now runs `wd-rule-enter`: opacity 0 to 1, `blur(--wd-defocus-blur)`
+to none and `scaleX(0)` to none in one animation, on `--wd-enter-duration` / `--wd-enter-ease`, at the 160ms beat. Sampled on
+`/work/growth-factors-deciem` at t=460ms, the rule and the YEAR label both read opacity 0.823 and `blur(1.77px)`; the value
+follows one beat behind.
+
+**Beats (case study).** The header labels (`.wd-cell .wd-kicker`) and the next-study link (`.wd-reader-main > .wd-projnav`)
+used to appear with no entrance; they now play the same fade and defocus. Order in ms: breadcrumb 0, title 80, header rule
+and labels 160, values 240, first body block 320, second 400, the rest 480, next-study link 560. A label shares the rule's
+beat and leads its value by one 80ms step. The `↑ Top` rail is a state-driven control (hidden at the top), so it is not on
+the cascade. Reduced motion is unchanged: no per-item animation.
+
+- `src/components/work/entrance.css` (`wd-rule-enter`)
