@@ -42,10 +42,10 @@
 .wd-work-row {
   position: relative;
   display: grid;
-  grid-template-columns: 80px minmax(0, 1fr) 200px;
-  gap: 16px;
+  grid-template-columns: var(--wd-grid-cols);
+  gap: var(--wd-col-gap);
   align-items: center;
-  padding: 18px 16px;
+  padding: 18px var(--wd-row-pad);
   border-radius: 12px;
   color: inherit;
   text-decoration: none;
@@ -53,7 +53,7 @@
 
 /* A study with no year loses the 80px cell instead of leaving it empty. */
 .wd-work-row[data-work-no-year] {
-  grid-template-columns: minmax(0, 1fr) 200px;
+  grid-template-columns: minmax(0, 1fr) var(--wd-aside-col);
 }
 
 .wd-work-year {
@@ -127,8 +127,8 @@
   content: "";
   position: absolute;
   top: 0;
-  right: 16px;
-  left: 16px;
+  right: var(--wd-row-pad);
+  left: var(--wd-row-pad);
   height: 1px;
   background: var(--outline-variant);
   opacity: 1;
@@ -224,6 +224,20 @@
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms)
     );
+  }
+
+  /* The dividers draw in with their row (entrance.css, wd-rule-draw): the list
+     rules and the GridRow rules, on the row's own delay. Rows the filter is
+     moving are left to it. */
+  .wd-work-column[data-work-anim="on"]
+    .wd-work-row-item[data-work-enter]:not([data-work-filter])::before,
+  .wd-work-column[data-work-anim="on"]
+    .wd-section-copy[data-work-enter]
+    .wd-grid-row::before {
+    transform-origin: left center;
+    animation: wd-rule-draw var(--wd-enter-duration, 900ms)
+      var(--wd-enter-ease, cubic-bezier(0.25, 0.8, 0.25, 1)) backwards;
+    animation-delay: var(--work-enter-delay, 0ms);
   }
 
   .wd-work-column[data-work-lead] {

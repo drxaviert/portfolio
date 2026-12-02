@@ -1,9 +1,10 @@
 /*
- * The reader: one scroll container. From 768 it is the home 12-column grid
- * (--reader-grid, 1136px wide, --reader-col-gap gaps): the breadcrumb, the
- * title, the header hairline and the body share column 1's edge; prose takes
- * columns 1-6, margin notes 8-9, figures snap to 12, 6+6 and 4+4+4, and
- * Previous/Next subgrids all 12. The drawer layer scales that whole
+ * The reader: one scroll container. From 768 it is the drawer pages' shared
+ * three-column row grid (--wd-grid-cols: meta | content | aside, the /work
+ * list's own template, drawer-grid.css): the breadcrumb and the meta cells
+ * share the left edge; section labels (h2) and the header's Year sit in the
+ * meta column, prose in the content column, margin notes in the aside, and
+ * figures take content + aside. The drawer layer scales that whole
  * composition by --fit. Below 768 it is one centred column.
  *
  * Geometry is CSS only. Container query units on the scroll container size the
@@ -19,6 +20,9 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  /* A long breadcrumb's trailing padding must not make the reader scroll
+     sideways at 375px. */
+  overflow-x: hidden;
   overscroll-behavior: contain;
   /* Both edges, as the index: a right-only gutter pulls the centred column
      left by half the scrollbar's width, off the panel's and the nav's centre. */
@@ -77,33 +81,31 @@
 
 /*
  * The grid, from 768. --reader-grid-w is the grid's width (less when the
- * scroller is narrower) and --reader-col one column of it. The column and the
- * back row keep their gutters, so the grid is the box inside them and the
- * breadcrumb's first letter still lands on the title's left edge. The prose
- * steps out of the way (display: contents) so its blocks are grid items of
- * the main box.
+ * scroller is narrower). The column and the back row keep their gutters, so
+ * the grid is the box inside them and the breadcrumb's first letter still
+ * lands on the title's left edge. The prose steps out of the way
+ * (display: contents) so its blocks are grid items of the main box.
  */
 @media (min-width: 768px) {
   .wd-reader-back-row,
   .wd-reader-column {
-    --reader-grid-w: min(var(--reader-grid), 100cqi - var(--page-pad) * 2);
-    --reader-col: calc(
-      (var(--reader-grid-w) - 11 * var(--reader-col-gap)) / 12
-    );
+    --reader-grid-w: var(--wd-grid-w);
     max-width: calc(var(--reader-grid-w) + var(--reader-gutter) * 2);
   }
 
   .wd-reader-main {
     display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--reader-col-gap);
+    grid-template-columns: var(--wd-grid-cols);
+    column-gap: var(--wd-col-gap);
     align-items: start;
   }
 
-  /* Text hangs from column 1; the figures below widen it. */
+  /* One left edge: text starts on the grid's first line, with the breadcrumb,
+     the Year and the title. Body copy spans the meta and content columns (the
+     margin notes keep the aside), so it shares its row with a note. */
   .wd-intro,
   .wd-prose > * {
-    grid-column: 1 / span 6;
+    grid-column: 1 / span 2;
   }
 }
 
@@ -457,31 +459,97 @@
   }
 
   .wd-band-title {
-    grid-column: 1 / span 8;
+    grid-column: 1 / -1;
   }
 
   .wd-cells {
     grid-column: 1 / -1;
     display: grid;
     grid-template-columns: subgrid;
+    position: relative;
     padding-top: var(--reader-gap-xs);
-    border-top: 1px solid var(--outline-variant);
+  }
+
+  /* The header rule: a pseudo, not a border, so the entrance can draw it in
+     (entrance.css) and it takes no grid cell. */
+  .wd-cells::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: var(--outline-variant);
+    pointer-events: none;
   }
 
   .wd-cell {
     margin: 0;
   }
 
-  .wd-cell-role {
-    grid-column: 1 / span 3;
-  }
-
+  /* Year in the meta cell, Type on the content column, Role in the aside. */
   .wd-cell-year {
-    grid-column: 4 / span 3;
+    grid-column: 1;
+    grid-row: 1;
   }
 
   .wd-cell-type {
-    grid-column: 7 / span 6;
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .wd-cell-role {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: end;
+  }
+
+  /* A plain Intro (Play): the year in the meta cell, the role in the aside. */
+  .wd-intro:not(.wd-band) {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: start;
+  }
+
+  .wd-intro:not(.wd-band) > .wd-intro-title,
+  .wd-intro:not(.wd-band) > .wd-intro-subtitle {
+    grid-column: 1 / -1;
+  }
+
+  .wd-intro:not(.wd-band) > .wd-intro-title {
+    grid-row: 1;
+  }
+
+  .wd-intro:not(.wd-band) > .wd-intro-subtitle {
+    grid-row: 2;
+  }
+
+  .wd-intro-meta {
+    display: contents;
+  }
+
+  .wd-intro-year,
+  .wd-intro-role {
+    grid-row: 3;
+    margin: var(--reader-gap-xs) 0 0;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: var(--on-surface-variant);
+  }
+
+  .wd-intro-year {
+    grid-column: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wd-intro-role {
+    grid-column: 3;
+    text-align: end;
+  }
+
+  .wd-intro-dot {
+    display: none;
   }
 }
 
@@ -521,6 +589,56 @@
 
 .wd-h2 + .wd-p {
   margin-top: var(--reader-gap-heading);
+}
+
+/* Sections are rows: the heading becomes the row's label in the meta cell, a
+   hairline spans the whole row, and the block after it shares its row. Below
+   768 it stays a heading with the same hairline above. */
+@media (max-width: 767.98px) {
+  .wd-h2 {
+    position: relative;
+    padding-top: var(--reader-gap-xs);
+  }
+
+  .wd-h2::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background: var(--outline-variant);
+    pointer-events: none;
+  }
+}
+
+@media (min-width: 768px) {
+  .wd-prose > .wd-h2 {
+    position: relative;
+    grid-column: 1 / -1;
+    margin: var(--reader-gap-lg) 0 0;
+    padding-top: var(--reader-gap-sm);
+    color: var(--on-surface-variant);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    font-weight: 400;
+    text-wrap: pretty;
+  }
+
+  .wd-prose > .wd-h2::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--reader-grid-w);
+    height: 1px;
+    background: var(--outline-variant);
+  }
+
+  /* The block after a label sits under it, on the same left edge. */
+  .wd-prose > .wd-h2 + * {
+    margin-top: var(--reader-gap-heading);
+  }
 }
 
 .wd-link {
@@ -662,7 +780,7 @@
 
   .wd-fig-row,
   .wd-fig-row[data-cols="3"] {
-    gap: var(--reader-col-gap);
+    gap: var(--wd-col-gap);
   }
 }
 
@@ -735,7 +853,7 @@
  */
 @media (min-width: 768px) {
   .wd-note {
-    grid-column: 8 / span 2;
+    grid-column: 3;
     height: 0;
   }
 
@@ -749,8 +867,8 @@
   .wd-caption-margin {
     position: absolute;
     top: 4px;
-    left: calc(100% + var(--reader-col) + var(--reader-col-gap) * 2);
-    width: calc(var(--reader-col) * 2 + var(--reader-col-gap));
+    left: calc(100% + var(--wd-col-gap));
+    width: var(--wd-aside-col);
     margin: 0;
   }
 }
@@ -1025,7 +1143,7 @@
 
 @media (min-width: 768px) {
   .wd-contact-grid {
-    gap: var(--reader-col-gap);
+    gap: var(--wd-col-gap);
   }
 }
 
@@ -1111,15 +1229,20 @@
   .wd-projnav {
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
-    column-gap: var(--reader-col-gap);
+    column-gap: var(--wd-col-gap);
   }
 
   .wd-projlink-prev {
-    grid-column: 1 / span 6;
+    grid-column: 1 / span 2;
+    grid-row: 1;
+    max-width: 48%;
   }
 
   .wd-projlink-next {
-    grid-column: 7 / span 6;
+    grid-column: 2 / -1;
+    grid-row: 1;
+    justify-self: end;
+    max-width: 48%;
   }
 
   .wd-projlink-next {
@@ -1143,5 +1266,23 @@
   .wd-step-tab,
   .wd-step-replay {
     border: 1px solid CanvasText;
+  }
+}
+
+/* Below 768 the Year leads the Play intro's meta line, so it starts on the
+   same left edge as the title. From 768 the meta items are grid cells. */
+@media (max-width: 767.98px) {
+  .wd-intro-meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 0.5ch;
+  }
+
+  .wd-intro-year {
+    order: -1;
+  }
+
+  .wd-intro-role {
+    order: 1;
   }
 }

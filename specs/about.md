@@ -5,8 +5,8 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 ## Structure
 
 - Intro band: title (the bio headline) plus Role and Type cells; no Year.
-- From 768 the band and prose sit in the middle six of the 12 grid columns (`about-reader.css`, scoped by `.about-reader`). The sketch and the stills live inside the disclosure, so they stay in that six-column measure rather than breaking out to all 12. Below 768 it is the reader's single column.
-- The breadcrumb is NOT aligned to the centred column. It renders in the section pages' own frame (`.wd-index-column > .wd-work-controls`, as `SectionPanel` does), so its x,y equal /play, /work and /design-system at every width. Rule: the breadcrumb always matches /play's position.
+- The band, prose and GridRow rules read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`): breadcrumb, title, Year/labels and body copy all start on the same left edge, and the disclosure's sketch and stills run the full row. Below 768 it is the reader's single column.
+- Sections are `GridRow`s on that grid (`src/components/work/grid-row.tsx`): Bio and Story sit under the intro, their hairlines draw in with the entrance. The breadcrumb uses the reader back row (`.wd-reader-back-row`), so it shares the title's left edge at every width.
 
 ## On the page
 

@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { BlurStack } from "./blur-stack";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { Breadcrumb } from "./breadcrumb";
+import { GridRow } from "./grid-row";
 import { SectionEntrance } from "./section-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 import { IndexRail } from "./reader-rail";
@@ -19,6 +20,8 @@ export function SectionPanel({
   section,
   title,
   wide = false,
+  label,
+  aside,
   children,
 }: {
   /** The section's name, shown in the breadcrumb and as the page's h1. */
@@ -27,6 +30,10 @@ export function SectionPanel({
   title: string;
   /** Lets the body use the full column instead of the reading measure. */
   wide?: boolean;
+  /** Small muted label in the left meta cell of the opening row. */
+  label?: ReactNode;
+  /** Optional right-aligned meta in the opening row's right cell. */
+  aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -47,16 +54,25 @@ export function SectionPanel({
           <IndexRail />
 
           <div
-            className={`wd-section-copy mt-10 ${wide ? "" : "max-w-prose"}`}
+            className="wd-section-copy mt-4"
             data-work-enter=""
             style={{ "--work-enter-i": 1 } as CSSProperties}
           >
-            <p className="text-balance text-title-fluid font-semibold">
-              {title}
-            </p>
-            <div className="mt-5 space-y-4 text-base leading-relaxed text-on-surface-variant">
-              {children}
-            </div>
+            <GridRow label={label} aside={aside}>
+              <p className="text-balance text-title-fluid font-semibold">
+                {title}
+              </p>
+              {wide ? null : (
+                <div className="mt-5 max-w-prose space-y-4 text-base leading-relaxed text-on-surface-variant">
+                  {children}
+                </div>
+              )}
+            </GridRow>
+            {wide ? (
+              <div className="space-y-4 text-base leading-relaxed text-on-surface-variant">
+                {children}
+              </div>
+            ) : null}
           </div>
         </SectionEntrance>
       </div>

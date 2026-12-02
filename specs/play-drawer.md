@@ -3,24 +3,30 @@
 Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as `/work*`.
 
 ## Index
+
+- Rows read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`); the title uses `GridRow` and rules draw in with the entrance.
 - `PlayPage` -> `SectionPanel` with one row per entry in `src/lib/play.ts` (`listPlay()`),
   using the work list's row classes (year, title, summary, role).
 
 ## Study
+
 - `PlayStudyPage` loads `content/play/<slug>.mdx` through `PLAY_BODIES` and renders it in
   `PlayReader`: breadcrumb ("Home / Play / Title"), rail, intro, prose; no cover, no next link.
 - MDX uses the work `mdxComponents`, so `<DailyPaintingEmbed />` is available in any body.
 
 ## Daily painting (`/play/daily-painting`)
+
 - Live `ArtCard` on today's painting (`getTodaysArt`), 220px stage (276px from 1024).
   A separate instance from the home card: shredding here leaves the home card alone.
 - Behaviour of the card itself: `specs/daily-painting.md`.
 
 ## Drawer wiring
+
 - `drawer-shell.tsx` and `use-morph.ts` treat `/work/<slug>` and `/play/<slug>` alike
   (study vs section root); the breadcrumb's middle link goes to the section root.
 - Adding a study: add its meta and importer to `src/lib/play.ts` and an MDX file.
 
 ## Known gaps
+
 - No hover thumbnail or filter on the Play index; one entry only.
 - Copy has a `TODO(Dat)` for the year and role label.
