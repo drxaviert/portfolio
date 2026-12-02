@@ -3,6 +3,7 @@ import {
   ART_DATA_VERSION,
   fetchDailyArt,
   getTodaysArt,
+  describeObject,
   hashDateKey,
   isAcceptableAspect,
   isValidDateKey,
@@ -144,7 +145,7 @@ describe("toDailyArt", () => {
       placeOfOrigin: "French",
       styleTitle: null,
       medium: "Oil on canvas",
-      synopsis: "Oil on canvas. Gift of Someone, 1920.",
+      synopsis: "Oil on canvas, ca. 1850. French. Gift of Someone, 1920.",
       imageId: "ep~DP-1.jpg",
       width: 800,
       height: 600,
@@ -181,7 +182,7 @@ describe("toDailyArt", () => {
       dateDisplay: "Undated",
       medium: null,
       placeOfOrigin: "Spain",
-      synopsis: "Gift of Someone, 1920.",
+      synopsis: "Spain. Gift of Someone, 1920.",
     });
   });
 
@@ -208,7 +209,17 @@ describe("toDailyArt", () => {
         DATE,
       ),
     ).toBeNull();
-    expect(toDailyArt(object({ medium: "", creditLine: "" }), DATE)).toBeNull();
+    expect(
+      toDailyArt(
+        object({
+          medium: "",
+          creditLine: "",
+          objectDate: "",
+          culture: "",
+        }),
+        DATE,
+      ),
+    ).toBeNull();
   });
 
   it("prefers Overall over frame or glazing measurements", () => {
@@ -229,6 +240,56 @@ describe("toDailyArt", () => {
     );
 
     expect(daily).toMatchObject({ width: 1000, height: 500 });
+  });
+});
+
+describe("describeObject", () => {
+  it("builds a full description from every field the Met returns", () => {
+    expect(
+      describeObject(
+        object({
+          medium: "Hanging scroll; ink on silk",
+          objectDate: "late 15th-early 16th century",
+          culture: "Korea",
+          period: "Joseon dynasty (1392-1910)",
+          department: "Asian Art",
+          artistDisplayBio: "Korean, active 1500s",
+          dimensions:
+            "Image: 49 3/4 x 19 1/4 in. (126.4 x 48.9 cm)\r\nOverall with mounting: 91 3/4 x 24 1/2 in.",
+          creditLine: "Purchase, Harris Brisbane Dick Fund, 1992",
+        }),
+      ),
+    ).toBe(
+      "Hanging scroll; ink on silk, late 15th-early 16th century. Korea, Joseon dynasty (1392-1910). Korean, active 1500s. Image: 49 3/4 x 19 1/4 in. (126.4 x 48.9 cm). Purchase, Harris Brisbane Dick Fund, 1992.",
+    );
+  });
+
+  it("skips empty artist, culture and dimensions without stray punctuation", () => {
+    const text = describeObject(
+      object({
+        medium: "Oil on wood",
+        objectDate: "ca. 1520",
+        culture: "",
+        country: "",
+        period: "",
+        department: "European Paintings",
+        artistDisplayBio: "",
+        dimensions: "",
+        creditLine: "Bequest of George Blumenthal, 1941",
+      }),
+    );
+
+    expect(text).toBe(
+      "Oil on wood, ca. 1520. European Paintings. Bequest of George Blumenthal, 1941.",
+    );
+    expect(text).not.toMatch(/undefined|null|,\s*\.|\.\./);
+  });
+
+  it("is never empty for a record with only a medium", () => {
+    expect(
+      describeObject({ medium: "Fresco", creditLine: null, objectDate: " " }),
+    ).toBe("Fresco.");
+    expect(describeObject({})).toBe("");
   });
 });
 

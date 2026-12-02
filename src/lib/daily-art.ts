@@ -52,7 +52,7 @@ const MAX_ASPECT = 4;
  * mapping changes so a mapped record cached before the change cannot outlive
  * it.
  */
-export const ART_DATA_VERSION = 5;
+export const ART_DATA_VERSION = 6;
 
 export type DailyArt = {
   /** UTC day the pick belongs to, YYYY-MM-DD. */
@@ -101,6 +101,9 @@ export type MetObject = {
   objectBeginDate?: number | null;
   medium?: string | null;
   creditLine?: string | null;
+  department?: string | null;
+  artistDisplayBio?: string | null;
+  dimensions?: string | null;
   culture?: string | null;
   country?: string | null;
   period?: string | null;
@@ -171,6 +174,41 @@ function overallSize(
   };
 }
 
+function sentence(...parts: (string | null)[]): string | null {
+  const joined = parts
+    .filter((part): part is string => Boolean(part))
+    .join(", ");
+
+  if (!joined) return null;
+
+  return /[.!?]$/.test(joined) ? joined : `${joined}.`;
+}
+
+/**
+ * The card's description, built only from fields the Met returns (it has no
+ * prose). Empty fields are skipped, never printed. The most descriptive parts
+ * come first because the card clamps to two or three lines: medium and date,
+ * origin (or department), the artist's bio, the first dimensions line, and
+ * last the credit line.
+ */
+export function describeObject(item: MetObject): string {
+  const origin = sentence(
+    text(item.culture) ?? text(item.country),
+    text(item.period),
+  );
+  const dimensions = text(item.dimensions?.split(/\r?\n/)[0]);
+
+  return [
+    sentence(text(item.medium), text(item.objectDate)),
+    origin ?? sentence(text(item.department)),
+    sentence(text(item.artistDisplayBio)),
+    sentence(dimensions),
+    sentence(text(item.creditLine)),
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(" ");
+}
+
 export function toDailyArt(item: MetObject, dateKey: string): DailyArt | null {
   if (item.isPublicDomain !== true) return null;
 
@@ -187,11 +225,7 @@ export function toDailyArt(item: MetObject, dateKey: string): DailyArt | null {
   const dateStart = finiteNumber(item.objectBeginDate);
   const objectDate = text(item.objectDate);
   const medium = text(item.medium);
-  const credit = text(item.creditLine);
-  const synopsis = [medium, credit]
-    .filter((part): part is string => Boolean(part))
-    .map((part) => (/[.!?]$/.test(part) ? part : `${part}.`))
-    .join(" ");
+  const synopsis = describeObject(item);
 
   if (!synopsis) return null;
 
