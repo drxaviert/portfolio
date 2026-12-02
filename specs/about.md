@@ -6,7 +6,7 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 
 - Intro band: title (the bio headline) plus Role and Type cells; no Year.
 - From 768 the band and prose sit in the middle six of the 12 grid columns (`about-reader.css`, scoped by `.about-reader`); the p5 sketch and the stills figure break out to all 12. Below 768 it is the reader's single column.
-- The breadcrumb is indented to the same column (3 columns + gaps, derived from the back row's width) so its first letter lands on the title's left edge, as on every reader page. Y and type match all other drawer pages.
+- The breadcrumb is NOT aligned to the centred column. It renders in the section pages' own frame (`.wd-index-column > .wd-work-controls`, as `SectionPanel` does), so its x,y equal /play, /work and /design-system at every width. Rule: the breadcrumb always matches /play's position.
 
 ## On the page
 

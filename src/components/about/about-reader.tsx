@@ -7,6 +7,7 @@ import { ReaderMobileActions, ReaderRail } from "@/components/work/reader-rail";
 import type { WorkMeta } from "@/lib/work";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
+import "@/components/work/work-index.css";
 import "@/components/work/entrance.css";
 import "./about-reader.css";
 
@@ -29,8 +30,13 @@ export function AboutReader({
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll about-reader">
-        <div className="wd-reader-back-row">
-          <Breadcrumb section="About" />
+        {/* The breadcrumb row is /play's, /work's and /design-system's own
+            (SectionPanel's column + controls), so it sits in exactly their
+            position on every width; it does not follow the centred column. */}
+        <div className="wd-index-column">
+          <div className="wd-work-controls">
+            <Breadcrumb section="About" />
+          </div>
         </div>
 
         <div className="wd-reader-column">

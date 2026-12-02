@@ -1,7 +1,6 @@
 /* /about's reading column is centred: from 768 the intro band and the prose take
-   the middle six of the twelve grid columns, wide figures keep all twelve, and
-   the breadcrumb steps in to the same column so its first letter still lands on
-   the title's left edge, as it does on every other reader page. Scoped to the
+   the middle six of the twelve grid columns, wide figures keep all twelve. The breadcrumb is NOT part of
+   this: it always sits where /play puts it (see about-reader.tsx). Scoped to the
    About reader; case studies are untouched. */
 @media (min-width: 768px) {
   .about-reader .wd-band-title,
@@ -23,12 +22,10 @@
   .about-reader .wd-cell-type {
     grid-column: 4 / span 3;
   }
+}
 
-  .about-reader .wd-breadcrumb {
-    /* Three of twelve columns plus their gaps, off the grid's own width (the
-       back row less the column's two gutters), so it tracks the title exactly, plus the breadcrumb's own 8px inset. */
-    margin-inline-start: calc(
-      (100% - 2 * var(--reader-gutter) + var(--reader-col-gap)) / 4 + 8px
-    );
-  }
+/* The breadcrumb row is the section pages' own (.wd-index-column), which carries
+   a foot for the list rows; there is nothing under it here. */
+.about-reader .wd-index-column {
+  padding-bottom: 0;
 }
