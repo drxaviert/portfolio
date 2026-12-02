@@ -153,19 +153,32 @@ const getServerSnapshot = () => false;
  * thumbnail. Scroll tracking finds the row under the stationary pointer. The
  * media crossfades between rows.
  */
-/** Tags every row, in index order, for the entrance stagger; returns how many. */
-function markEntranceRows(rows: readonly (HTMLElement | null)[]): number {
-  let stagger = 0;
+/**
+ * Tags the rows for the entrance stagger; returns how many. The first row in
+ * view (the list is already scrolled back to its place) is index 0 and the
+ * rows after it continue the count. Rows above it are left untagged and sit in
+ * place, so returning low in the list does not wait for the cascade to reach
+ * the screen. At scrollTop 0 that row is the first one.
+ */
+function markEntranceRows(
+  rows: readonly (HTMLElement | null)[],
+  scroll: HTMLElement | null,
+): number {
+  const live = rows.filter((row): row is HTMLElement => row !== null);
+  const top = scroll ? visibleTop(scroll.getBoundingClientRect()) : 0;
+  const found = live.findIndex(
+    (row) => row.getBoundingClientRect().bottom > top,
+  );
+  const first = found < 0 ? 0 : found;
 
-  for (const row of rows) {
-    if (!row) continue;
+  live.forEach((row, i) => {
+    if (i < first) return;
 
     row.dataset.workEnter = "";
-    row.style.setProperty("--work-enter-i", String(stagger));
-    stagger += 1;
-  }
+    row.style.setProperty("--work-enter-i", String(i - first));
+  });
 
-  return stagger;
+  return live.length - first;
 }
 
 export function WorkList({
@@ -681,13 +694,13 @@ export function WorkList({
 
   // The row entrance joins the drawer's open beat, and replays when this view
   // arrives inside a drawer that is already open (useDrawerEntrance). The
-  // stagger runs through the whole list in index order, on screen or not, so
-  // a quick scroll shows later rows still waiting: that is the cascade.
+  // stagger counts from the first row in view, through the rest of the list in
+  // order; rows above it (a list restored scrolled down) get no entrance.
   const playEntrance = useCallback(
     (root: HTMLElement, inFlight: boolean) => {
       clearEntrance();
 
-      const stagger = markEntranceRows(rowRefs.current);
+      const stagger = markEntranceRows(rowRefs.current, scrollRef.current);
 
       if (stagger > 0) {
         if (inFlight) root.dataset.workLead = "";
