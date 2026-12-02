@@ -24,7 +24,7 @@ export const PLAY: readonly PlayMeta[] = [
     year: "2026",
     role: "Interactive",
     summary:
-      "The card on the home page: today's painting from the Art Institute of Chicago, a frame that changes with the time of day, and a shredder.",
+      "The card on the home page: today's painting from The Metropolitan Museum of Art, a frame that changes with the time of day, and a shredder.",
   },
 ];
 

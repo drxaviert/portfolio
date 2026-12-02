@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 
-const IMAGE_ID = "0f8a5cbc-1234-4abc-9def-0123456789ab";
+const IMAGE_ID = "ep~DP-42549-001.jpg";
 
 function context(imageId: string) {
   return { params: Promise.resolve({ imageId }) };
@@ -13,17 +13,28 @@ afterEach(() => {
 });
 
 describe("painting image proxy", () => {
-  it("rejects a non-AIC id before fetching", async () => {
+  it("rejects ids that are not a Met image key before fetching", async () => {
     const fetchMock = vi.fn<typeof fetch>();
 
     vi.stubGlobal("fetch", fetchMock);
 
-    const response = await GET(
-      new Request("http://localhost/api/art/image/not-an-id"),
-      context("not-an-id"),
-    );
+    for (const bad of [
+      "not-an-id",
+      "ep~..%2F..%2Fsecret.jpg",
+      "ep~a..b.jpg",
+      "ep~DP-1.png",
+      "e~DP-1.jpg",
+      "https://evil.test/x.jpg",
+      "ep/DP-1.jpg",
+    ]) {
+      const response = await GET(
+        new Request("http://localhost/api/art/image/x"),
+        context(bad),
+      );
 
-    expect(response.status).toBe(400);
+      expect(response.status).toBe(400);
+    }
+
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -46,7 +57,7 @@ describe("painting image proxy", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("asks AIC with the project header and serves immutable bytes", async () => {
+  it("asks the Met CDN for web-large and serves immutable bytes", async () => {
     const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
       new Response(bytes, {
@@ -71,13 +82,12 @@ describe("painting image proxy", () => {
     const headers = (init as RequestInit).headers as Record<string, string>;
 
     expect(url).toBe(
-      `https://www.artic.edu/iiif/2/${IMAGE_ID}/full/1686,/0/default.jpg`,
+      "https://images.metmuseum.org/CRDImages/ep/web-large/DP-42549-001.jpg",
     );
-    expect(headers["AIC-User-Agent"]).toBe("Daily-Painting/1.0");
     expect(JSON.stringify(headers)).not.toContain("@");
   });
 
-  it("returns a 502 when AIC refuses a valid request", async () => {
+  it("returns a 502 when the Met refuses a valid request", async () => {
     const fetchMock = vi
       .fn<typeof fetch>()
       .mockResolvedValue(new Response("nope", { status: 403 }));

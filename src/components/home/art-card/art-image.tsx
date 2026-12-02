@@ -5,7 +5,7 @@ import type { DailyArt } from "@/lib/daily-art";
 import { FallbackPainting } from "./fallback-painting";
 import { ImageUnavailable } from "./image-unavailable";
 
-/** The one src the card and dialog share for an AIC image. */
+/** The one src the card and dialog share for a Met image. */
 export function artImageSrc(imageId: string, variant: "card" | "full"): string {
   const width = variant === "full" ? 1686 : 843;
 
@@ -13,12 +13,11 @@ export function artImageSrc(imageId: string, variant: "card" | "full"): string {
 }
 
 /**
- * The IIIF image at the frame's width, with AIC's inline LQIP underneath.
+ * The Met image at the frame's width, with an optional inline LQIP underneath
+ * (the Met API supplies none, so the frame's flat colour shows while loading).
  *
- * The src is our own proxy (`/api/art/image/...`), not the IIIF host: AIC's
- * image CDN requires an `AIC-User-Agent` header that a browser <img> cannot
- * send, and its same-origin CORP header blocks a direct embed anyway. The
- * proxy fetches with the header once and the browser caches the bytes.
+ * The src is our own proxy (`/api/art/image/...`), not the Met CDN, so the
+ * host is allowlisted server-side and the bytes are cached immutably.
  *
  * Failure is keyed to the src and owned by this instance:
  * - a new src is a new state, so an old failure cannot leak onto the new art;

@@ -44,7 +44,7 @@ function art(overrides: Partial<DailyArt> = {}): DailyArt {
     width: 1200,
     height: 900,
     lqip: null,
-    articUrl: "https://www.artic.edu/artworks/9",
+    sourceUrl: "https://www.metmuseum.org/art/collection/search/9",
     alt: "A painted landscape with a river.",
     fallback: false,
     ...overrides,
@@ -556,8 +556,8 @@ describe("ArtCard", () => {
         ),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("link", { name: /Art Institute/ }),
-      ).toHaveAttribute("href", "https://www.artic.edu/artworks/9");
+        screen.getByRole("link", { name: /Metropolitan Museum/ }),
+      ).toHaveAttribute("href", "https://www.metmuseum.org/art/collection/search/9");
 
       const dialogImage = dialog.querySelector(".art-image img");
 
@@ -569,7 +569,7 @@ describe("ArtCard", () => {
 
       // Tab from Close reaches the link; another Tab wraps back to Close.
       await user.tab();
-      expect(screen.getByRole("link", { name: /Art Institute/ })).toHaveFocus();
+      expect(screen.getByRole("link", { name: /Metropolitan Museum/ })).toHaveFocus();
       await user.tab();
       expect(closeButton).toHaveFocus();
 

@@ -33,6 +33,16 @@ Route: `/` (and the same HomeScreen under the `/work*` drawer).
 - Hard load always starts idle. Reduced motion skips the descent.
 - Image unavailable shows a note and disables shredding.
 
+## Source
+- The Metropolitan Museum of Art Open Access API (CC0, no key). Pool: v1.1
+  `/search?q=*&hasImages=true&isHighlight=true&medium=Paintings` (about 420 ids,
+  sorted ascending). FNV-1a of the UTC date picks an index; non-public-domain,
+  imageless or unframable objects step to the next id (max 12 fetches), else the
+  bundled stand-in. Synopsis is medium plus credit line (the API has no prose).
+- Images go through `/api/art/image/<dir>~<file>.jpg`, which only fetches
+  `images.metmuseum.org/CRDImages/<dir>/web-large/<file>`. The dialog link goes
+  to the object's `objectURL` on metmuseum.org.
+
 ## Known gaps
 - Player playback across navigation not exercised in browser tests (one audio
   element confirmed, no playback).

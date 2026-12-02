@@ -275,15 +275,14 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
             {imageUnavailable ? (
               <p className="art-dialog-note" role="status">
                 The image service did not respond, so the painting itself could
-                not be loaded. The record and the Art Institute link are still
-                valid.
+                not be loaded. The record and the Met link are still valid.
               </p>
             ) : null}
 
             {art.fallback ? (
               <p className="art-dialog-note">
-                The Art Institute could not be reached, so this is a bundled
-                stand-in. Close and try again in a little while.
+                The Metropolitan Museum could not be reached, so this is a
+                bundled stand-in. Close and try again in a little while.
               </p>
             ) : (
               <dl className="art-dialog-facts">
@@ -312,14 +311,14 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
               </dl>
             )}
 
-            {art.articUrl ? (
+            {art.sourceUrl ? (
               <a
                 className="art-dialog-link"
-                href={art.articUrl}
+                href={art.sourceUrl}
                 target="_blank"
                 rel="noreferrer"
               >
-                View at the Art Institute of Chicago
+                View at The Metropolitan Museum of Art
                 <span aria-hidden="true"> ↗</span>
               </a>
             ) : null}

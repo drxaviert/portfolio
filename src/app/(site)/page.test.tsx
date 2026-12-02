@@ -68,7 +68,7 @@ describe("home page", () => {
     // The home card receives a non-empty synopsis prop from the server entry.
     expect(
       screen.getAllByText(
-        "A bundled stand-in while the Art Institute of Chicago is unavailable.",
+        "A bundled stand-in while the Metropolitan Museum of Art is unavailable.",
       ).length,
     ).toBeGreaterThan(0);
   });

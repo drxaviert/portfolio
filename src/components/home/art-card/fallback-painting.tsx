@@ -3,7 +3,7 @@
 import { useId } from "react";
 
 /**
- * The bundled stand-in for the rare failed AIC request: a small abstract
+ * The bundled stand-in for the rare failed Met request: a small abstract
  * landscape painted in SVG, so the frame is never empty and no fallback image
  * costs a second request. The palette is deliberately quieter than a real
  * painting so it cannot be mistaken for the day's pick.
