@@ -90,26 +90,11 @@
   will-change: transform;
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: var(--art-dialog-shadow);
-  transition: box-shadow var(--duration-medium-2) var(--ease-default);
-}
-
-/* At night the scrim is already near black: a shadow there only draws a darker
-   band (8 vs 11 at the edge, measured) between the frame and the backdrop. */
-[data-phase="night"] .wd-lightbox-frame {
   box-shadow: none;
 }
 
-/* The shadow and the close button ride the backdrop's fade. At full strength on
-   the first frame they pop in around the thumbnail-sized picture: the flash.
-   The start shadow keeps both of --art-dialog-shadow's layers at zero alpha so
-   the fade interpolates instead of snapping (box-shadow needs equal lengths). */
-.wd-lightbox[data-status="initial"] .wd-lightbox-frame {
-  box-shadow:
-    0 2px 6px rgb(0 0 0 / 0),
-    0 40px 100px -24px rgb(0 0 0 / 0);
-}
-
+/* The close button rides the backdrop's fade. At full strength on the first
+   frame it pops in around the thumbnail-sized picture: the flash. */
 .wd-lightbox[data-status="initial"] .wd-lightbox-close {
   opacity: 0;
 }
