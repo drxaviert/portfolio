@@ -59,6 +59,12 @@ describe("listWork", () => {
     expect(listWork()).toHaveLength(20);
   });
 
+  it("tags every study Motion/3D for the index filter", () => {
+    for (const work of listWork()) {
+      expect(work.role, work.slug).toBe("Motion/3D");
+    }
+  });
+
   it("gives every study a known cover", () => {
     for (const work of listWork()) {
       expect(work.cover).toMatch(
