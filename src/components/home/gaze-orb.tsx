@@ -273,15 +273,32 @@ export function GazeOrb({
       }}
     >
       <div ref={eyesRef} className="absolute inset-0">
-        <span
-          className="absolute rounded-full bg-white"
-          style={eye(EYE_LEFT[0])}
-        />
-        <span
-          className="absolute rounded-full bg-white"
-          style={eye(EYE_LEFT[1])}
-        />
+        <Eye style={eye(EYE_LEFT[0])} />
+        <Eye style={eye(EYE_LEFT[1])} />
       </div>
     </div>
+  );
+}
+
+/**
+ * One eye: the matte bar and a closed "^" arc stacked in the same box. The
+ * nav link's hover and focus swap them in nav-items.css (the face smiles).
+ */
+function Eye({ style }: { style: CSSProperties }) {
+  return (
+    <span className="orb-eye absolute" style={style}>
+      <span className="orb-eye-open absolute inset-0 rounded-full bg-white" />
+      <svg
+        className="orb-eye-happy absolute overflow-visible"
+        viewBox="0 0 10 6"
+        fill="none"
+        stroke="white"
+        strokeWidth="6.67"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M1.8 4.6 Q5 0.4 8.2 4.6" />
+      </svg>
+    </span>
   );
 }

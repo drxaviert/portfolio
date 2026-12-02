@@ -158,6 +158,29 @@ describe("GazeOrb", () => {
     expect(gaze(eyes).y).toBe(0);
   });
 
+  it("stacks a matte bar and a closed arc in each eye", () => {
+    stubPointer();
+    const { orb, eyes } = renderOrb();
+
+    // Both eyes swap the bar for the smile's "^" on the nav link's hover/focus
+    // (nav-items.css). The arc is stroked, round-capped and clipped to nothing
+    // but the head itself.
+    expect(orb).toHaveAttribute("aria-hidden", "true");
+    expect(eyes.querySelectorAll(".orb-eye")).toHaveLength(2);
+
+    for (const pair of eyes.querySelectorAll(".orb-eye")) {
+      expect(pair.querySelector(".orb-eye-open")).toHaveClass("bg-white");
+
+      const arc = pair.querySelector("svg.orb-eye-happy");
+      expect(arc).toHaveClass("overflow-visible");
+      expect(arc).toHaveAttribute("stroke-linecap", "round");
+      expect(arc?.querySelector("path")).toHaveAttribute(
+        "d",
+        "M1.8 4.6 Q5 0.4 8.2 4.6",
+      );
+    }
+  });
+
   it("keeps Motion out of the nav's first-load module", () => {
     // The nav lives in the root layout; importing motion/react here would put
     // it back into every route's first load. PR #41 removed it (-28.9 kB gzip).

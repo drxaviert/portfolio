@@ -185,6 +185,56 @@
   }
 }
 
+/*
+ * Happy eyes: on hover or keyboard focus each bar squashes away and a "^" arc
+ * (a stroked SVG wider than the bar, sitting a little high) fades in. A
+ * crossfade rather than a path morph so it is opacity + transform only.
+ */
+.orb-eye-open,
+.orb-eye-happy {
+  transition:
+    opacity var(--duration-short-9) var(--ease-decelerate),
+    transform var(--duration-short-9) var(--ease-decelerate);
+}
+
+.orb-eye-happy {
+  top: 50%;
+  left: 50%;
+  width: 150%;
+  height: 90%;
+  opacity: 0;
+  transform: translate(-50%, -85%) scale(0.6);
+}
+
+.nav-logo:focus-visible .orb-eye-open {
+  opacity: 0;
+  transform: scaleY(0.35);
+}
+
+.nav-logo:focus-visible .orb-eye-happy {
+  opacity: 1;
+  transform: translate(-50%, -85%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-logo:hover .orb-eye-open {
+    opacity: 0;
+    transform: scaleY(0.35);
+  }
+
+  .nav-logo:hover .orb-eye-happy {
+    opacity: 1;
+    transform: translate(-50%, -85%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-eye-open,
+  .orb-eye-happy {
+    transition: none;
+  }
+}
+
 /* ---------- Touch targets ---------- */
 
 /*
