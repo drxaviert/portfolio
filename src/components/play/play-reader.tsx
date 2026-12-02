@@ -8,6 +8,7 @@ import {
   ReaderMobileActions,
   ReaderRail,
 } from "@/components/work/reader-rail";
+import { RingHoverPointer } from "@/components/home/ring-pointer";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
 import "@/components/work/entrance.css";
@@ -25,6 +26,7 @@ export function PlayReader({
 }) {
   return (
     <>
+      <RingHoverPointer />
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
 
