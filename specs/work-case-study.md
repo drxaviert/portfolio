@@ -19,6 +19,8 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   the column 12 line), tracks `minmax(0, 1fr)`. Both wrap (first's Previous is the last study, last's Next the first).
   Below 768 Previous stacks above Next, each row a 44px target. aria-labels "Previous project: X" / "Next project: X".
 - Breadcrumb Home / Work step back; Esc closes; "Top" rail (>=1024) or thumb buttons; scroll ruler beside the column.
+- Hover (>=768, fine pointer): the header, section, notes and Prev/Next hairlines light under the cursor like the
+  homepage frame lines — one primary pool within 80px, 160ms fade; reduced motion fades the whole rule.
 - Open morph targets the panel (`use-morph.ts`); the entrance cascade: breadcrumb 0ms, title 80, header rule and labels 160,
   values 240, body 320 / 400 / 480 (the first two paragraphs fade from 0.01 for LCP), Prev/Next 560. Every item fades and
   defocuses; the header rule also draws scaleX 0 to 1 in the same animation, h2 rules draw with their block.
