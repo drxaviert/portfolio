@@ -1,7 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageMedia } from "@/lib/media-types";
-import { MediaZoom } from "./media-zoom";
+import { MediaZoom, MediaZoomProvider } from "./media-zoom";
 
 const media: ImageMedia = {
   id: "test-image-0000000000",
@@ -22,6 +22,21 @@ const media: ImageMedia = {
     },
   ],
 };
+
+function imageAt(index: number, count = 3): ImageMedia {
+  return {
+    ...media,
+    id: `test-image-${index}`,
+    alt: `Frame ${index + 1} of ${count}`,
+    sources: [
+      {
+        format: "webp",
+        width: 1600,
+        url: `https://media.example.com/t/${index}.webp`,
+      },
+    ],
+  };
+}
 
 beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue(undefined);
@@ -212,6 +227,97 @@ describe("MediaZoom closing during the opening flight", () => {
     } finally {
       Element.prototype.animate = originalAnimate;
     }
+  });
+});
+
+describe("MediaZoom in a study", () => {
+  function setupGallery() {
+    const frames = [0, 1, 2].map((index) => imageAt(index));
+
+    return render(
+      <MediaZoomProvider>
+        {frames.map((frame) => (
+          <MediaZoom key={frame.id} media={frame} alt={frame.alt}>
+            <div className="media" />
+          </MediaZoom>
+        ))}
+      </MediaZoomProvider>,
+    );
+  }
+
+  function press(key: string) {
+    const event = new KeyboardEvent("keydown", {
+      key,
+      bubbles: true,
+      cancelable: true,
+    });
+
+    act(() => {
+      document.dispatchEvent(event);
+    });
+
+    return event;
+  }
+
+  function shownSource() {
+    return document.querySelector("dialog img")?.getAttribute("src");
+  }
+
+  it("steps right in reading order and wraps at the end", () => {
+    setupGallery();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[0],
+    );
+
+    expect(shownSource()).toContain("/0.webp");
+
+    expect(press("ArrowRight").defaultPrevented).toBe(true);
+    expect(shownSource()).toContain("/1.webp");
+
+    press("ArrowRight");
+    expect(shownSource()).toContain("/2.webp");
+
+    press("ArrowRight");
+    expect(shownSource()).toContain("/0.webp");
+  });
+
+  it("steps left and wraps from the first item to the last", () => {
+    setupGallery();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[0],
+    );
+
+    press("ArrowLeft");
+    expect(shownSource()).toContain("/2.webp");
+
+    press("ArrowLeft");
+    expect(shownSource()).toContain("/1.webp");
+  });
+
+  it("opens on the clicked figure, not the first", () => {
+    setupGallery();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[1],
+    );
+
+    expect(shownSource()).toContain("/1.webp");
+
+    press("ArrowRight");
+    expect(shownSource()).toContain("/2.webp");
+  });
+
+  it("closes after a step and returns focus to the opener", async () => {
+    setupGallery();
+    const opener = screen.getAllByRole("button", {
+      name: /enlarge image/i,
+    })[0];
+
+    fireEvent.click(opener);
+    press("ArrowRight");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull());
+    expect(document.activeElement).toBe(opener);
   });
 });
 

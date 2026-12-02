@@ -22,6 +22,9 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 - Breadcrumb Home / Work step back; Esc closes; "Top" rail (>=1024) or thumb buttons; scroll ruler beside the column.
 - Case-study media: click an image or video to open the zoom dialog; click it, the × button or Esc to close (the next Esc steps the drawer).
   Open FLIPs 450ms in-out cubic, close 300ms the same curve; the scrim, frame shadow and close button start with the flight, not the decode wait (250ms cap; video keeps its time). Night draws no frame shadow: on the near-black scrim it reads as a halo.
+- Zoom gallery: ArrowLeft / ArrowRight step through the study's media in reading order and wrap at both ends; the dialog
+  names the current figure for assistive tech. Close returns focus to the opener. After a step, close fades in place (the
+  opener's thumbnail may be out of view); from the opener it still flies back to that thumbnail.
 - Hover (>=768, fine pointer): the header, section, notes and Prev/Next hairlines light under the cursor like the
   homepage frame lines — one primary pool within 80px, 160ms fade; reduced motion fades the whole rule.
 - Open morph targets the panel (`use-morph.ts`); the entrance cascade: breadcrumb 0ms, title 80, header rule and labels 160,
