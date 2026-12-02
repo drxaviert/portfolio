@@ -346,4 +346,59 @@ describe("work list entrance stagger", () => {
       expect(row.style.getPropertyValue("--work-enter-i")).toBe(String(index));
     });
   });
+
+  it("counts the stagger from the first row in view, rows above stay put", () => {
+    const rect = (top: number, height: number) =>
+      ({
+        top,
+        height,
+        bottom: top + height,
+        left: 0,
+        right: 0,
+        width: 0,
+        x: 0,
+        y: top,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const el = this as HTMLElement;
+
+        if (el.id === INDEX_SCROLL_ID) return rect(0, 900);
+        if (el.classList.contains("wd-work-row-item")) {
+          const all = Array.from(
+            document.querySelectorAll(".wd-work-row-item"),
+          );
+
+          // Rows 0-4 are scrolled off above the list's top edge.
+          return rect((all.indexOf(el) - 5) * 100 + 40, 100);
+        }
+
+        return rect(0, 0);
+      },
+    );
+
+    const { container } = render(
+      <div className="wd-expand-layer" data-phase="open">
+        <ThemeProvider>
+          <WorkList works={works} />
+        </ThemeProvider>
+      </div>,
+    );
+    const rows = Array.from(
+      container.querySelectorAll<HTMLElement>(".wd-work-row-item"),
+    );
+
+    rows.forEach((row, index) => {
+      if (index < 5) {
+        expect(row).not.toHaveAttribute("data-work-enter");
+      } else {
+        expect(row).toHaveAttribute("data-work-enter");
+        expect(row.style.getPropertyValue("--work-enter-i")).toBe(
+          String(index - 5),
+        );
+      }
+    });
+  });
 });
