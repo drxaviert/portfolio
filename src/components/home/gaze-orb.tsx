@@ -12,7 +12,8 @@ import { rectZoom } from "./layout-zoom";
  *
  * Geometry is the shipped 36px head: two matte white bars, 3.4 × 8 at
  * (13.5, 10.5) and (20.6, 10.5). The dev prototype scales the same face to 4×
- * by passing a larger `size`, so the tuning there reads the real thing.
+ * by passing a larger `size`, so the tuning there reads the real thing. The nav
+ * link's hover and focus bend each bar into the closed "^" in nav-items.css.
  *
  * A fine pointer aims the pair; reduced motion and coarse pointers keep it
  * still. A theme crossfade reports a synthetic pointerleave (the live document
@@ -281,24 +282,9 @@ export function GazeOrb({
 }
 
 /**
- * One eye: the matte bar and a closed "^" arc stacked in the same box. The
- * nav link's hover and focus swap them in nav-items.css (the face smiles).
+ * One eye: a single matte bar. The nav link's hover and focus bend it into a
+ * closed "^" in nav-items.css (the face smiles).
  */
 function Eye({ style }: { style: CSSProperties }) {
-  return (
-    <span className="orb-eye absolute" style={style}>
-      <span className="orb-eye-open absolute inset-0 rounded-full bg-white" />
-      <svg
-        className="orb-eye-happy absolute overflow-visible"
-        viewBox="0 0 10 6"
-        fill="none"
-        stroke="white"
-        strokeWidth="6.67"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M1.8 4.6 Q5 0.4 8.2 4.6" />
-      </svg>
-    </span>
-  );
+  return <span className="orb-eye absolute bg-white" style={style} />;
 }
