@@ -75,11 +75,45 @@ type ZoomGroup = {
 const ZoomGroupContext = createContext<ZoomGroup | null>(null);
 
 /**
+ * Where one entry sits in reading order. Normally that is DOM order, which is
+ * also the Tab order. A masonry row is the exception: it deals its figures into
+ * columns, so the DOM runs column by column. Each cell carries the index it had
+ * in the source, and all cells share the row as their anchor, so the row's
+ * figures step 1, 2, 3 in the order they were written.
+ */
+function readingAnchor(host: HTMLElement): {
+  anchor: Element;
+  index: number;
+} {
+  const cell = host.closest<HTMLElement>("[data-masonry-index]");
+
+  if (!cell) return { anchor: host, index: 0 };
+
+  return {
+    anchor: cell.closest("[data-masonry]") ?? cell,
+    index: Number(cell.dataset.masonryIndex) || 0,
+  };
+}
+
+function compareReadingOrder(a: HTMLElement, b: HTMLElement) {
+  const left = readingAnchor(a);
+  const right = readingAnchor(b);
+
+  if (left.anchor === right.anchor) return left.index - right.index;
+
+  return left.anchor.compareDocumentPosition(right.anchor) &
+    Node.DOCUMENT_POSITION_FOLLOWING
+    ? -1
+    : 1;
+}
+
+/**
  * The study's media in reading order, so an open lightbox can step through it.
  * The MDX body sits inside one provider; each `MediaZoom` registers its
- * thumbnail on mount, and the group orders them by DOM position when the
- * lightbox opens. Mount order is not reading order: React may mount siblings
- * in any order, and the article can re-render underneath an open dialog.
+ * thumbnail on mount, and the group orders them when the lightbox opens (see
+ * `readingAnchor`: source order inside a masonry row, DOM order elsewhere).
+ * Mount order is not reading order: React may mount siblings in any order, and
+ * the article can re-render underneath an open dialog.
  */
 export function MediaZoomProvider({ children }: { children: ReactNode }) {
   const registry = useRef(new Map<HTMLDivElement, ZoomEntry>());
@@ -96,12 +130,7 @@ export function MediaZoomProvider({ children }: { children: ReactNode }) {
       list() {
         return [...registry.current.values()]
           .filter((entry) => entry.host.isConnected)
-          .sort((a, b) =>
-            a.host.compareDocumentPosition(b.host) &
-            Node.DOCUMENT_POSITION_FOLLOWING
-              ? -1
-              : 1,
-          );
+          .sort((a, b) => compareReadingOrder(a.host, b.host));
       },
     }),
     [],
@@ -226,7 +255,10 @@ export function MediaZoom({
     // give it back now instead of leaving a hole until the flight ends.
     if (!onOpenerThumb && hostRef.current) {
       delete hostRef.current.dataset.flying;
-      void hostRef.current.querySelector("video")?.play().catch(() => undefined);
+      void hostRef.current
+        .querySelector("video")
+        ?.play()
+        .catch(() => undefined);
     }
 
     // After an arrow step, fly to the shown figure's thumbnail when it is on
@@ -593,6 +625,41 @@ export function MediaZoom({
                   <path d="M5 5l10 10M15 5L5 15" />
                 </svg>
               </button>
+              {hasSiblings
+                ? (["prev", "next"] as const).map((side) => (
+                    <button
+                      key={side}
+                      type="button"
+                      className={`wd-lightbox-step wd-lightbox-${side}`}
+                      aria-label={
+                        side === "prev" ? "Previous image" : "Next image"
+                      }
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        step(side === "prev" ? -1 : 1);
+                      }}
+                    >
+                      <svg
+                        viewBox="0 0 20 20"
+                        width="16"
+                        height="16"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          d={
+                            side === "prev" ? "M12 4L6 10l6 6" : "M8 4l6 6-6 6"
+                          }
+                        />
+                      </svg>
+                    </button>
+                  ))
+                : null}
             </dialog>,
             document.body,
           )

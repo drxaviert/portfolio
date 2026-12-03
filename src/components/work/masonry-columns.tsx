@@ -41,7 +41,17 @@ export function MasonryColumns({ items }: { items: MasonryItem[] }) {
     <>
       {stacks.map((stack, c) => (
         <div className="wd-masonry-col" key={c}>
-          {stack.map((index) => items[index].node)}
+          {stack.map((index) => (
+            // Carry the source position through the column layout: the zoom
+            // steps in reading order, not column by column.
+            <div
+              className="wd-masonry-cell"
+              data-masonry-index={index}
+              key={index}
+            >
+              {items[index].node}
+            </div>
+          ))}
         </div>
       ))}
     </>
