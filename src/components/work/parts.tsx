@@ -65,15 +65,19 @@ export function Intro({
 
 /**
  * A case study's header: the title, then the meta as labelled cells under one
- * hairline (Role, Year, Type). A study with no year leaves its cell out and the
- * others keep their columns.
+ * hairline (Type, Year, Client). The cells are named by `labels`, which the
+ * About page overrides, since its "Type" and "Client" would read oddly. A
+ * study with no year leaves its cell out and the others keep their columns.
  */
 export function IntroBand({
   meta,
   titleId = READER_TITLE_ID,
+  labels = { role: "Type", subtitle: "Client" },
 }: {
   meta: Pick<WorkMeta, "title" | "subtitle" | "role" | "year">;
   titleId?: string;
+  /** Visible names of the `role` cell and the `subtitle` cell. */
+  labels?: { role: string; subtitle: string };
 }) {
   return (
     <header className="wd-intro wd-band">
@@ -87,7 +91,7 @@ export function IntroBand({
       </h1>
       <dl className="wd-cells">
         <div className="wd-cell wd-cell-role">
-          <dt className="wd-kicker">Role</dt>
+          <dt className="wd-kicker">{labels.role}</dt>
           <dd className="wd-intro-subtitle" dir="auto">
             {meta.role}
           </dd>
@@ -101,7 +105,7 @@ export function IntroBand({
           </div>
         ) : null}
         <div className="wd-cell wd-cell-type">
-          <dt className="wd-kicker">Type</dt>
+          <dt className="wd-kicker">{labels.subtitle}</dt>
           <dd className="wd-intro-subtitle" dir="auto">
             {meta.subtitle}
           </dd>

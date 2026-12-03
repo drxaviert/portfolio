@@ -3,7 +3,7 @@
 Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the same frame (`PlayReader`, plain `Intro`).
 
 ## Content
-- Back row: Breadcrumb ("Home / Work / <title>"), then the header band (`IntroBand`: title, hairline, Role / Year / Type
+- Back row: Breadcrumb ("Home / Work / <title>"), then the header band (`IntroBand`: title, hairline, Type / Year / Client
   cells), the MDX body, and a Previous / Next footer (`ProjectNav` in `parts.tsx`; `prevWork` / `nextWork`). No hero image.
 - Body: prose (`.wd-p`, 68ch cap), figures, media rows, contact sheet, notes/footnotes, brief, table.
 - Figures, contact-sheet tiles and step-figure slots open the media zoom (`specs/media-zoom.md`); bare MDX `<Media>` tags do not.

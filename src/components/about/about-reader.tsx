@@ -41,7 +41,10 @@ export function AboutReader({
           </div>
 
           <div className="wd-reader-main">
-            <IntroBand meta={meta} />
+            <IntroBand
+              meta={meta}
+              labels={{ role: "Role", subtitle: "Type" }}
+            />
 
             <div className="wd-prose">{children}</div>
           </div>
