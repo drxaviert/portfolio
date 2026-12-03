@@ -298,6 +298,16 @@ describe("reader content", () => {
     expect(css).not.toContain("--reading-rail");
   });
 
+  it("hides descriptions only in the case-study prose", () => {
+    renderReader(<p>Case-study body</p>);
+
+    expect(document.querySelector(".wd-prose")).toHaveClass("wd-prose-case");
+
+    const css = reader();
+    expect(css).toMatch(/\.wd-prose-case > \.wd-p \{\s*display: none;/);
+    expect(css).not.toMatch(/^\.wd-prose > \.wd-p \{/m);
+  });
+
   it("puts the grid's display: contents after the prose's base display", () => {
     // Same specificity, so source order decides: a media rule placed before the
     // base `display: flow-root` lost, and every block collapsed into column 1.
@@ -326,7 +336,7 @@ describe("reader content", () => {
       join(process.cwd(), "src", "components", "work", "reader.css"),
       "utf8",
     );
-    const paragraph = css.match(/\.wd-p \{[^}]*\}/)?.[0];
+    const paragraph = css.match(/^\.wd-p \{[^}]*\}/m)?.[0];
 
     expect(paragraph).toMatch(/max-width: 68ch;/);
 

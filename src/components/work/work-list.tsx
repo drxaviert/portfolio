@@ -266,8 +266,8 @@ export function WorkList({
       // the top (the rail's "↑ Top") be remembered.
       if (!isDrawerPath(window.location.pathname)) return;
 
-      const phase = scroll.closest<HTMLElement>(".wd-expand-layer")?.dataset
-        .phase;
+      const phase =
+        scroll.closest<HTMLElement>(".wd-expand-layer")?.dataset.phase;
       if (phase === "closing" || phase === "closed") return;
 
       listScroll = scroll.scrollTop;
@@ -903,7 +903,10 @@ export function WorkList({
                         <span className="wd-work-title" dir="auto">
                           {work.title}
                         </span>
-                        <span className="wd-work-summary" dir="auto">
+                        <span
+                          className="wd-work-summary wd-work-summary-off"
+                          dir="auto"
+                        >
                           {work.summary}
                         </span>
                       </span>

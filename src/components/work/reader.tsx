@@ -51,7 +51,7 @@ export function Reader({ meta, children }: ReaderProps) {
           <div className="wd-reader-main">
             <IntroBand meta={meta} />
 
-            <div className="wd-prose">
+            <div className="wd-prose wd-prose-case">
               <MediaZoomProvider>{children}</MediaZoomProvider>
             </div>
 
