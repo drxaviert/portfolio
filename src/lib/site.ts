@@ -31,6 +31,6 @@ function stripSlash(url: string): string {
 
 export const SITE_URL = resolveSiteUrl();
 
-export const SITE_NAME = "Portfolio";
+export const SITE_NAME = "Dat Tran";
 
 export const SITE_DESCRIPTION = "Design engineer portfolio.";
