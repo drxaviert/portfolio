@@ -21,7 +21,7 @@ import {
 } from "./drawer-actions";
 
 const releaseOpen = vi.hoisted(() => vi.fn());
-const route = vi.hoisted(() => ({ pathname: "/work/motion-and-stills" }));
+const route = vi.hoisted(() => ({ pathname: "/work/work-playground" }));
 const canvasExit = vi.hoisted(() =>
   vi.fn<() => Promise<void> | null>(() => Promise.resolve()),
 );
@@ -141,8 +141,8 @@ vi.mock("@/components/canvas/focus-viewer", () => ({
 }));
 
 const meta = {
-  slug: "motion-and-stills",
-  title: "Motion & Stills",
+  slug: "work-playground",
+  title: "Work Playground",
   subtitle: "",
   year: "2026",
   role: "",
@@ -242,7 +242,7 @@ function bottomBar() {
 }
 
 beforeEach(() => {
-  route.pathname = "/work/motion-and-stills";
+  route.pathname = "/work/work-playground";
   canvasExit.mockReset();
   canvasExit.mockImplementation(() => Promise.resolve());
   fadeOpen.mockReset();
@@ -284,7 +284,7 @@ describe("CanvasReader breadcrumb bar", () => {
     );
     expect(
       within(nav)
-        .getByText("Motion & Stills", {
+        .getByText("Work Playground", {
           selector: ".breadcrumb-text",
         })
         .closest(".breadcrumb-current")!,
@@ -816,7 +816,7 @@ describe("CanvasReader browser Back (Navigation API)", () => {
     // study leaves and comes back: the next Back to that key plays the exit.
     route.pathname = "/work";
     rerender();
-    route.pathname = "/work/motion-and-stills";
+    route.pathname = "/work/work-playground";
     rerender();
     heldExit();
 

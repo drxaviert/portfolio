@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Work",
 };
 
-/** Motion & Stills leads, then the featured study, as on the homepage. */
+/** Work Playground leads, then the featured study, as on the homepage. */
 function rank(slug: string): number {
   if (slug === PINNED_SLUG) return 0;
   if (slug === FEATURED_SLUG) return 1;

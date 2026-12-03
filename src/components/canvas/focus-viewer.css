@@ -1,6 +1,6 @@
 /*
  * The shared focus viewer. It is a full-viewport layer over the canvas, used
- * by the live Motion & Stills study and the dev prototype alike.
+ * by the live Work Playground study and the dev prototype alike.
  */
 
 .cv-viewer {

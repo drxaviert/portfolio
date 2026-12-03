@@ -1,6 +1,6 @@
-# Drag canvas (Motion & Stills)
+# Drag canvas (Work Playground)
 
-Route: `/work/motion-and-stills` (`CanvasReader` -> `InfiniteCanvas`; dev proto at `/dev/proto/canvas`).
+Route: `/work/work-playground` (`CanvasReader` -> `InfiniteCanvas`; dev proto at `/dev/proto/canvas`).
 
 ## Content
 - `CANVAS_MEDIA` in `src/components/canvas/items.ts`: the Optimized-folder set, grouped by project.

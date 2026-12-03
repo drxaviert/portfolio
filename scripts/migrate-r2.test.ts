@@ -27,7 +27,7 @@ const image: ImageMedia = {
   kind: "image",
   width: 3840,
   height: 2160,
-  alt: "Celixir still",
+  alt: "Cellixir still",
   caption: "",
   createdAt: "2026-11-20T00:00:00.000Z",
   original: "Cellixir_01_v01a.webp",

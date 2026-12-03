@@ -115,7 +115,7 @@ function ClearIcon() {
  * Breadcrumb ("Home / Work") and the Motion/3D pill at the top of the list.
  *
  * The pill starts on and reads as a selected filter: filled, with an X on the
- * right. Turning it off hides every Motion/3D study except Motion & Stills.
+ * right. Turning it off hides every Motion/3D study except Work Playground.
  * Leaving rows stay mounted while they rise and fade out, and are dropped once
  * the last one is gone; arriving rows mount at once and play the list's own
  * entrance (rise out of a blur), both staggered top-down.

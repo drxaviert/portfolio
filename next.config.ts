@@ -69,10 +69,16 @@ const nextConfig: NextConfig = {
   // Lets Dat test dev servers from a laptop on the LAN (Next 16 blocks
   // cross-origin dev requests, so the page never hydrates without this).
   allowedDevOrigins: ["192.168.2.33", "192.168.2.28"],
-  // The study was renamed Cellixir → Celixir; keep old links working.
+  // Renamed studies keep their old links working: Celixir -> Cellixir, and
+  // Motion & Stills -> Work Playground.
   async redirects() {
     return [
-      { source: "/work/cellixir", destination: "/work/celixir", permanent: true },
+      { source: "/work/celixir", destination: "/work/cellixir", permanent: true },
+      {
+        source: "/work/motion-and-stills",
+        destination: "/work/work-playground",
+        permanent: true,
+      },
     ];
   },
 };

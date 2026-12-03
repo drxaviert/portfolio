@@ -79,7 +79,7 @@ describe("listWork", () => {
       "klaris",
       "shapes-in-motion",
       "growth-factors-deciem",
-      "celixir",
+      "cellixir",
       "tribeca-film-festival-deciem",
       "urban-decay",
       "infiniti",
@@ -93,7 +93,7 @@ describe("listWork", () => {
       "metaview",
       "linksys",
       "london-public-library",
-      "motion-and-stills",
+      "work-playground",
       "personal",
     ]);
   });
@@ -109,17 +109,17 @@ describe("getWork", () => {
     expect(getWork(FEATURED_SLUG)?.layout).toBe("reader");
   });
 
-  it("reads Motion & Stills as the canvas study", () => {
-    const work = getWork("motion-and-stills");
+  it("reads Work Playground as the canvas study", () => {
+    const work = getWork("work-playground");
 
     expect(work?.layout).toBe("canvas");
     expect(work?.cover).toBe("media:good-form-reel-3ab73b7312");
     expect(work?.coverImage?.width).toBeGreaterThan(0);
   });
 
-  it("gives every study but Motion & Stills a hover video from its canvas encode", () => {
+  it("gives every study but Work Playground a hover video from its canvas encode", () => {
     for (const work of listWork()) {
-      if (work.slug === "motion-and-stills") {
+      if (work.slug === "work-playground") {
         expect(work.thumbVideo).toBeUndefined();
         expect(work.thumbImage?.avif).toContain(
           "motion-and-stills-grid-b20ba19d14",
@@ -157,7 +157,7 @@ describe("year", () => {
 
   it("reads ongoing studies as Current", () => {
     expect(getWork("personal")?.year).toBe("Current");
-    expect(getWork("motion-and-stills")?.year).toBe("Current");
+    expect(getWork("work-playground")?.year).toBe("Current");
   });
 });
 
@@ -167,11 +167,11 @@ describe("nextWork", () => {
   });
 
   it("steps from the last 2D study to the canvas study", () => {
-    expect(nextWork("london-public-library").slug).toBe("motion-and-stills");
+    expect(nextWork("london-public-library").slug).toBe("work-playground");
   });
 
   it("skips the hidden study between the canvas study and personal", () => {
-    expect(nextWork("motion-and-stills").slug).toBe("personal");
+    expect(nextWork("work-playground").slug).toBe("personal");
   });
 
   it("wraps from the last study back to the first", () => {
@@ -195,7 +195,7 @@ describe("prevWork", () => {
   });
 
   it("skips the hidden study between the canvas study and personal", () => {
-    expect(prevWork("personal").slug).toBe("motion-and-stills");
+    expect(prevWork("personal").slug).toBe("work-playground");
   });
 
   it("wraps from the first study back to the last", () => {

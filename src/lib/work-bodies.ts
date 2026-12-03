@@ -15,7 +15,7 @@ export const WORK_BODIES: Record<WorkSlug, () => Promise<WorkBody>> = {
   "shapes-in-motion": () => import("../../content/work/shapes-in-motion.mdx"),
   "growth-factors-deciem": () =>
     import("../../content/work/growth-factors-deciem.mdx"),
-  celixir: () => import("../../content/work/celixir.mdx"),
+  cellixir: () => import("../../content/work/cellixir.mdx"),
   "tribeca-film-festival-deciem": () =>
     import("../../content/work/tribeca-film-festival-deciem.mdx"),
   "urban-decay": () => import("../../content/work/urban-decay.mdx"),
@@ -32,7 +32,7 @@ export const WORK_BODIES: Record<WorkSlug, () => Promise<WorkBody>> = {
   linksys: () => import("../../content/work/linksys.mdx"),
   "london-public-library": () =>
     import("../../content/work/london-public-library.mdx"),
-  "motion-and-stills": () => import("../../content/work/motion-and-stills.mdx"),
+  "work-playground": () => import("../../content/work/work-playground.mdx"),
   "human-contact": () => import("../../content/work/human-contact.mdx"),
   personal: () => import("../../content/work/personal.mdx"),
 };

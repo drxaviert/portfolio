@@ -133,7 +133,7 @@
  *
  * The live page is the only named participant. On open its snapshot starts as
  * the case-study embed's rect and grows to the viewport; on close it shrinks
- * back. The timing is the Motion & Stills canvas tile's own: 1s power3.inOut
+ * back. The timing is the Work Playground canvas tile's own: 1s power3.inOut
  * open (the glide), 600ms shrink close, with the case study leaving on the
  * open's 900ms sibling fade and returning with the shrink. Storing the rect
  * instead of pairing with the embed keeps the motion working when the work

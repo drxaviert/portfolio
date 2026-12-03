@@ -84,12 +84,22 @@
   color: var(--on-surface-variant);
   text-wrap: pretty;
   overflow-wrap: anywhere;
-  /* Two lines, then an ellipsis; the full text stays in the DOM. */
+  /* Two lines on mobile, then an ellipsis; the full text stays in the DOM. */
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   overflow: hidden;
+}
+
+/* From 768 the text column is wide enough that every summary fits in three
+   lines (Klaris is the longest, at exactly three); only longer copy gets the
+   ellipsis. Below 768 the column is narrow, so it stays at two. */
+@media (min-width: 768px) {
+  .wd-work-summary {
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+  }
 }
 
 .wd-work-role {
