@@ -96,6 +96,96 @@
   background-color: var(--now-playing-art-bg);
 }
 
+/* Variants (?art=fade, ?art=fade-overlay): the bottom ~42% of the art blurs progressively and
+   melts into the card surface. Six stacked backdrop-blur layers, each masked to
+   an overlapping band, then an eased surface-colour gradient (multi-stop, to
+   avoid banding) over the bottom ~32%. Top corners keep the radius; the bottom
+   edge dissolves, so its corners are squared. Static, nothing animates. */
+.now-playing-art-fade {
+  display: none;
+}
+
+.now-playing-card[data-art^="fade"] .now-playing-art {
+  border-radius: var(--now-playing-art-radius) var(--now-playing-art-radius) 0 0;
+}
+
+.now-playing-card[data-art^="fade"] .now-playing-art-fade {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  display: block;
+  height: 42%;
+  pointer-events: none;
+}
+
+.now-playing-art-fade span {
+  position: absolute;
+  inset: 0;
+}
+
+.now-playing-art-fade span:nth-child(1) {
+  backdrop-filter: blur(0.5px);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 30%, transparent 45%);
+}
+
+.now-playing-art-fade span:nth-child(2) {
+  backdrop-filter: blur(1px);
+  mask-image: linear-gradient(to bottom, transparent 15%, #000 30%, #000 45%, transparent 60%);
+}
+
+.now-playing-art-fade span:nth-child(3) {
+  backdrop-filter: blur(2px);
+  mask-image: linear-gradient(to bottom, transparent 30%, #000 45%, #000 60%, transparent 75%);
+}
+
+.now-playing-art-fade span:nth-child(4) {
+  backdrop-filter: blur(4px);
+  mask-image: linear-gradient(to bottom, transparent 45%, #000 60%, #000 75%, transparent 90%);
+}
+
+.now-playing-art-fade span:nth-child(5) {
+  backdrop-filter: blur(8px);
+  mask-image: linear-gradient(to bottom, transparent 60%, #000 75%, #000 100%);
+}
+
+.now-playing-art-fade span:nth-child(6) {
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(to bottom, transparent 80%, #000 100%);
+}
+
+.now-playing-art-fade::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 76%;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--now-playing-art-bg) 0%, transparent) 0%,
+    color-mix(in oklab, var(--now-playing-art-bg) 4%, transparent) 10%,
+    color-mix(in oklab, var(--now-playing-art-bg) 12%, transparent) 20%,
+    color-mix(in oklab, var(--now-playing-art-bg) 25%, transparent) 30%,
+    color-mix(in oklab, var(--now-playing-art-bg) 42%, transparent) 42%,
+    color-mix(in oklab, var(--now-playing-art-bg) 60%, transparent) 54%,
+    color-mix(in oklab, var(--now-playing-art-bg) 78%, transparent) 68%,
+    color-mix(in oklab, var(--now-playing-art-bg) 92%, transparent) 82%,
+    var(--now-playing-art-bg) 100%
+  );
+}
+
+/* ?art=fade-overlay: the time row sits on the fully faded bottom of the art.
+   The row gets a fixed 20px height and a -20px top margin, so the art grows by
+   exactly that row and its bottom edge meets the row's bottom edge. */
+.now-playing-card[data-art="fade-overlay"] .now-playing-art-wrap {
+  margin-bottom: 0;
+}
+
+.now-playing-card[data-art="fade-overlay"] .now-playing-timebar {
+  position: relative;
+  z-index: 2;
+  height: 20px;
+  margin-top: -20px;
+}
+
 .now-playing-art-image {
   object-fit: cover;
 }
