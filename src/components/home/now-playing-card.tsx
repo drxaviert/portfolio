@@ -99,10 +99,7 @@ export function NowPlayingCard({
       <div className="now-playing-body">
         <div className="now-playing-art-wrap">
           {artFailed ? null : (
-            <div
-              className="now-playing-glow"
-              aria-hidden="true"
-            >
+            <div className="now-playing-glow" aria-hidden="true">
               <Image
                 key={artVariant}
                 src={thumbnailUrl(track.videoId, artVariant)}

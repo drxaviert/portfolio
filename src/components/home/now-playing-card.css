@@ -166,22 +166,46 @@
 
 .now-playing-art-fade span:nth-child(1) {
   backdrop-filter: blur(0.5px);
-  mask-image: linear-gradient(to bottom, transparent 0%, #000 15%, #000 30%, transparent 45%);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 15%,
+    #000 30%,
+    transparent 45%
+  );
 }
 
 .now-playing-art-fade span:nth-child(2) {
   backdrop-filter: blur(1px);
-  mask-image: linear-gradient(to bottom, transparent 15%, #000 30%, #000 45%, transparent 60%);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 15%,
+    #000 30%,
+    #000 45%,
+    transparent 60%
+  );
 }
 
 .now-playing-art-fade span:nth-child(3) {
   backdrop-filter: blur(2px);
-  mask-image: linear-gradient(to bottom, transparent 30%, #000 45%, #000 60%, transparent 75%);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 30%,
+    #000 45%,
+    #000 60%,
+    transparent 75%
+  );
 }
 
 .now-playing-art-fade span:nth-child(4) {
   backdrop-filter: blur(4px);
-  mask-image: linear-gradient(to bottom, transparent 45%, #000 60%, #000 75%, transparent 90%);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 45%,
+    #000 60%,
+    #000 75%,
+    transparent 90%
+  );
 }
 
 .now-playing-art-fade span:nth-child(5) {
