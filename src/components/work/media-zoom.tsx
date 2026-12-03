@@ -625,41 +625,6 @@ export function MediaZoom({
                   <path d="M5 5l10 10M15 5L5 15" />
                 </svg>
               </button>
-              {hasSiblings
-                ? (["prev", "next"] as const).map((side) => (
-                    <button
-                      key={side}
-                      type="button"
-                      className={`wd-lightbox-step wd-lightbox-${side}`}
-                      aria-label={
-                        side === "prev" ? "Previous image" : "Next image"
-                      }
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        step(side === "prev" ? -1 : 1);
-                      }}
-                    >
-                      <svg
-                        viewBox="0 0 20 20"
-                        width="16"
-                        height="16"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.6"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                        focusable="false"
-                      >
-                        <path
-                          d={
-                            side === "prev" ? "M12 4L6 10l6 6" : "M8 4l6 6-6 6"
-                          }
-                        />
-                      </svg>
-                    </button>
-                  ))
-                : null}
             </dialog>,
             document.body,
           )

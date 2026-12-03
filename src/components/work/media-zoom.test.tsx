@@ -67,9 +67,6 @@ describe("MediaZoom", () => {
     expect(dialog).not.toBeNull();
     expect(dialog?.querySelector("img")?.getAttribute("src")).toContain("t/");
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
-    // One picture: there is nowhere to step, so the arrows are not drawn.
-    expect(screen.queryByRole("button", { name: "Previous image" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Next image" })).toBeNull();
   });
 
   it("takes Escape before the drawer does", () => {
@@ -295,28 +292,6 @@ describe("MediaZoom in a study", () => {
 
     press("ArrowLeft");
     expect(shownSource()).toContain("/1.webp");
-  });
-
-  it("steps with the on-screen buttons and wraps at both ends", () => {
-    setupGallery();
-    fireEvent.click(
-      screen.getAllByRole("button", { name: /enlarge image/i })[0],
-    );
-
-    const next = screen.getByRole("button", { name: "Next image" });
-    const previous = screen.getByRole("button", { name: "Previous image" });
-
-    fireEvent.click(next);
-    expect(shownSource()).toContain("/1.webp");
-
-    fireEvent.click(next);
-    expect(shownSource()).toContain("/2.webp");
-
-    fireEvent.click(next);
-    expect(shownSource()).toContain("/0.webp");
-
-    fireEvent.click(previous);
-    expect(shownSource()).toContain("/2.webp");
   });
 
   it("steps in reading order across masonry columns, not column by column", () => {
