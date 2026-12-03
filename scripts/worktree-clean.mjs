@@ -58,6 +58,7 @@ function main() {
   if (!gitQuiet(mainRoot, 'rev-parse', '--verify', 'origin/main')) {
     fail('origin/main not found. Run `git fetch origin` first.');
   }
+  const originMain = git(mainRoot, 'rev-parse', 'origin/main').trim();
 
   const quarantine = path.join(
     process.env.ORCA_QUARANTINE_ROOT || path.join(process.env.USERPROFILE || process.env.HOME || mainRoot, 'orca', 'quarantine'),
@@ -84,10 +85,29 @@ function main() {
   const registered = new Set(worktrees.map((w) => norm(w.path)));
 
   for (const wt of worktrees) {
-    if (norm(wt.path) === norm(currentRoot)) continue;
     if (!fs.existsSync(wt.path)) continue;
 
     const branch = wt.branch ? wt.branch.replace('refs/heads/', '') : '(detached)';
+    // Exclusions run before the merge check so a clean main checkout can never
+    // be mistaken for finished feature work. `git worktree list` prints the
+    // main checkout first; its branch may be something other than main, so the
+    // path check is separate from the branch check.
+    const protectedReason =
+      norm(wt.path) === norm(mainRoot)
+        ? 'main checkout'
+        : norm(wt.path) === norm(currentRoot)
+          ? 'current worktree'
+          : branch === 'main'
+            ? 'main branch'
+            : !wt.branch
+              ? 'detached HEAD'
+              : wt.head === originMain
+                ? 'fresh at origin/main'
+                : null;
+    if (protectedReason) {
+      skipped.push(`${wt.path} [${branch}] ${protectedReason}`);
+      continue;
+    }
     if (!isMerged(mainRoot, wt.head)) {
       skipped.push(`${wt.path} [${branch}] unmerged`);
       continue;
