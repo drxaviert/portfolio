@@ -4,7 +4,7 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 
 ## Content
 - One row per study from `listWork()`: year, title, summary, role.
-- Order: Motion & Stills (`PINNED_SLUG`) first, then the featured study (`FEATURED_SLUG`),
+- Order: Work Playground (`PINNED_SLUG`) first, then the featured study (`FEATURED_SLUG`),
   then `WORK_ORDER`.
 
 ## Top row
@@ -26,7 +26,7 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   instead of jumping. On the way out the X turns 90° clockwise while it fades, and
   turns back on the way in (160ms, `--ease-decelerate`, the icon's feedback curve).
   Reduced motion snaps the slot and crossfades the fill; the turn snaps with it.
-- Off: every `role: Motion/3D` study hides except Motion & Stills (`filterWork`).
+- Off: every `role: Motion/3D` study hides except Work Playground (`filterWork`).
 - The state is kept for the session's client navigation (Home and back keeps it);
   a reload starts on again.
 

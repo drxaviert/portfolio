@@ -1,7 +1,7 @@
 import type { WorkMeta } from "@/lib/work";
 
 /** The study every filter leaves in place, at the top of the list. */
-export const PINNED_SLUG = "motion-and-stills";
+export const PINNED_SLUG = "work-playground";
 
 /** The one role the index can toggle. */
 export const MOTION_3D = "Motion/3D";

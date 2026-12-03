@@ -1,5 +1,5 @@
 /**
- * The Human Contact route transition, taken from the Motion & Stills canvas
+ * The Human Contact route transition, taken from the Work Playground canvas
  * rather than invented here: open on the 1s glide, close on the 600ms shrink,
  * both power3.inOut. The case study around the tile leaves on the open's 900ms
  * sibling fade; the study returns with the shrink and ends on the same frame.

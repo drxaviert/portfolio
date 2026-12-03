@@ -1,11 +1,11 @@
-# Motion & Stills (study route)
+# Work Playground (study route)
 
-Route: `/work/motion-and-stills` (`CanvasReader` -> `InfiniteCanvas`). Canvas layout, content
+Route: `/work/work-playground` (`CanvasReader` -> `InfiniteCanvas`). Canvas layout, content
 and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/motion.md`
 ("Drag canvas - Motion & Stills").
 
 ## On the page
-- Full-bleed drag canvas; bottom pill with the breadcrumb (Home / Work / Motion & Stills) and hint.
+- Full-bleed drag canvas; bottom pill with the breadcrumb (Home / Work / Work Playground) and hint.
 - Focus viewer over the canvas when a tile is open.
 
 ## Actions

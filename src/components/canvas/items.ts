@@ -6,7 +6,7 @@
  * project is one contiguous group, and the group order is the placement order
  * of the canvas clusters (`clusters.ts`): the first five are the featured
  * projects that open the first view (pf-9cv.23), the rest fill outward.
- * Shared by the live Motion & Stills study and the dev prototype.
+ * Shared by the live Work Playground study and the dev prototype.
  */
 
 export type CanvasMediaEntry = {

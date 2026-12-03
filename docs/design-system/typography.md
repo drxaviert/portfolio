@@ -150,7 +150,7 @@ The work-card scene is drawn on a fixed 753 × 416 canvas and scaled as one imag
 
 ## Canvas type
 
-The Motion & Stills canvas chrome uses the token scale, not canvas px:
+The Work Playground canvas chrome uses the token scale, not canvas px:
 
 | Element | Size | Source |
 | --- | --- | --- |

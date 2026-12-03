@@ -139,7 +139,7 @@ describe("work index breadcrumb", () => {
 });
 
 describe("work index Motion/3D pill", () => {
-  it("starts on and, turned off, keeps only Motion & Stills of the Motion/3D work", async () => {
+  it("starts on and, turned off, keeps only Work Playground of the Motion/3D work", async () => {
     const user = userEvent.setup();
     const { container } = render(
       <ThemeProvider>
@@ -177,12 +177,12 @@ describe("work index Motion/3D pill", () => {
       expect(rows()).toEqual(
         works
           .filter(
-            (w) => w.slug === "motion-and-stills" || w.role !== "Motion/3D",
+            (w) => w.slug === "work-playground" || w.role !== "Motion/3D",
           )
           .map((w) => `/work/${w.slug}`),
       ),
     );
-    expect(rows()).toContain("/work/motion-and-stills");
+    expect(rows()).toContain("/work/work-playground");
 
     await user.click(pill);
 
@@ -216,7 +216,7 @@ describe("work index filter memory", () => {
     expect(pill).toHaveAttribute("aria-pressed", "false");
     expect(second.container.querySelectorAll(".wd-work-row")).toHaveLength(
       works.filter(
-        (w) => w.slug === "motion-and-stills" || w.role !== "Motion/3D",
+        (w) => w.slug === "work-playground" || w.role !== "Motion/3D",
       ).length,
     );
 

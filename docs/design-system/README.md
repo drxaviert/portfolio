@@ -82,7 +82,7 @@ Token values in the foundation tables were re-checked against source on 2026-11-
 
 - Shipped UI only. The `/dev/*` prototype routes and their CSS (`src/app/dev/proto/…`) are not
   recorded.
-- WebGL/GLSL is out of scope, except the Motion & Stills edge-blur pass recorded in `motion.md`.
+- WebGL/GLSL is out of scope, except the Work Playground edge-blur pass recorded in `motion.md`.
   The horizon shader source is the inline `FRAGMENT_SOURCE` in
   `src/components/horizon/horizon-shader.tsx`; the CSS fallback it sits over is recorded in
   `color.md` (horizon tokens) and `spacing-layout.md` (blob geometry).

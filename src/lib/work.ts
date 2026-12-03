@@ -36,7 +36,7 @@ const WORK_ORDER = [
   "linksys",
   "london-public-library",
   // Studies built for this site.
-  "motion-and-stills",
+  "work-playground",
   "human-contact",
   // The personal page.
   "personal",

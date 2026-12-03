@@ -155,7 +155,7 @@ function chromeOut(element: HTMLElement, reduce: boolean): Animation {
 }
 
 /**
- * The live Motion & Stills study: the approved canvas prototype inside the
+ * The live Work Playground study: the approved canvas prototype inside the
  * existing WorkDrawer, with the dev panel removed and the locked defaults.
  *
  * The canvas fills the panel, not the viewport, so the drawer's inset, radius,

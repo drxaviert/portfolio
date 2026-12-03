@@ -14,7 +14,7 @@ describe("sitemap", () => {
       ),
     ]);
     expect(urls).toContain(
-      new URL("/work/motion-and-stills", SITE_URL).toString(),
+      new URL("/work/work-playground", SITE_URL).toString(),
     );
   });
 

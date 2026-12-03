@@ -122,7 +122,7 @@ describe("work page", () => {
     const slugs = generateStaticParams().map(({ slug }) => slug);
 
     expect(slugs).toEqual(listWork().map((work) => work.slug));
-    expect(slugs).toContain("motion-and-stills");
+    expect(slugs).toContain("work-playground");
     expect(slugs).not.toContain("human-contact");
   });
 
@@ -138,7 +138,7 @@ describe("work page", () => {
   });
 
   it("renders the canvas layout through CanvasReader", async () => {
-    await renderStudy("motion-and-stills");
+    await renderStudy("work-playground");
 
     expect(document.querySelector("[data-canvas-reader]")).toHaveTextContent(
       "Work Playground",
@@ -150,7 +150,7 @@ describe("work page", () => {
   });
 
   it("passes edgeblur=off to the canvas reader's A/B view", async () => {
-    await renderStudy("motion-and-stills", { edgeblur: "off" });
+    await renderStudy("work-playground", { edgeblur: "off" });
 
     expect(document.querySelector("[data-canvas-reader]")).toHaveAttribute(
       "data-edge-blur",
