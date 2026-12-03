@@ -32,10 +32,10 @@ export default function AboutPage() {
         <p className="wd-p">
           Lately, I’ve been leaning back into design engineering and web work.
           Off the clock, I’m probably creating interactive experiences, breaking
-          hardware, or queuing up ambient records.
+          hardware, or queuing up another ambient song.
         </p>
         <p className="wd-p">
-          Always down to collaborate on thoughtful work. Say chao at{" "}
+          Always down to collaborate on thoughtful work. Say ‘chao’ at{" "}
           <a href="mailto:chao@dattran.design" className="wd-link">
             chao@dattran.design
           </a>
@@ -74,9 +74,9 @@ export default function AboutPage() {
           />
           <p className="wd-p">
             Even so, spending years in motion design got me thinking about how
-            short-lived the work actually is. A whole team spends weeks or
-            months on a one-minute video, people watch ten seconds of it, and
-            then they’re already scrolling to the next thing.
+            short-lived the work actually is. Many talented people spend weeks
+            or months on a one-minute video, viewers watch ten seconds of it,
+            and then they’re already scrolling to the next thing.
           </p>
           <p className="wd-p">
             That’s a big reason I’m drawn back to interactive web work and
