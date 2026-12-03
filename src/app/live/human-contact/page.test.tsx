@@ -10,9 +10,17 @@ const { connection, notFound } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ notFound }));
 vi.mock("next/server", () => ({ connection }));
 
-import LiveHumanContactPage from "./page";
+import LiveHumanContactPage, { metadata } from "./page";
 
 describe("live human contact page", () => {
+  it("titles the route without a site-name suffix", () => {
+    expect(metadata).toMatchObject({
+      title: "Human Contact",
+      openGraph: { title: "Human Contact" },
+      twitter: { title: "Human Contact" },
+    });
+  });
+
   it("404s while the study is hidden", async () => {
     await expect(LiveHumanContactPage()).rejects.toThrow("NEXT_NOT_FOUND");
 
