@@ -903,10 +903,7 @@ export function WorkList({
                         <span className="wd-work-title" dir="auto">
                           {work.title}
                         </span>
-                        <span
-                          className="wd-work-summary wd-work-summary-off"
-                          dir="auto"
-                        >
+                        <span className="wd-work-summary" dir="auto">
                           {work.summary}
                         </span>
                       </span>

@@ -92,13 +92,6 @@
   overflow: hidden;
 }
 
-/* /work rows show no description under the title (the text stays in the DOM and
-   the metadata). /play shares .wd-work-summary and keeps showing it. Remove the
-   class in work-list.tsx to bring it back. */
-.wd-work-summary-off {
-  display: none;
-}
-
 .wd-work-role {
   font-size: var(--text-sm);
   line-height: 1.4;

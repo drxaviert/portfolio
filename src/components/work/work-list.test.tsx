@@ -180,8 +180,8 @@ describe("work list", () => {
       expect(row.querySelector(".wd-work-summary")).toHaveTextContent(
         work.summary,
       );
-      // Kept in the DOM, but hidden by CSS on /work (shown on /play).
-      expect(row.querySelector(".wd-work-summary")).toHaveClass(
+      // Shown under the title again, with the two-line clamp.
+      expect(row.querySelector(".wd-work-summary")).not.toHaveClass(
         "wd-work-summary-off",
       );
       expect(row.querySelector(".wd-work-role")).toHaveTextContent(work.role);
