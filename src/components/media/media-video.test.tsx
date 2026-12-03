@@ -61,6 +61,23 @@ describe("MediaVideo", () => {
     expect(sources[0].getAttribute("type")).toBe("video/mp4");
   });
 
+  it("fetches the viewer clip in CORS mode unless the viewer opts out", () => {
+    const cors = render(
+      <MediaVideo media={media} alt="" loopMuted viewerOwned />,
+    );
+
+    expect(cors.container.querySelector("video")?.crossOrigin).toBe(
+      "anonymous",
+    );
+    cors.unmount();
+
+    const plain = render(
+      <MediaVideo media={media} alt="" loopMuted corsMedia={false} />,
+    );
+
+    expect(plain.container.querySelector("video")?.crossOrigin).toBeNull();
+  });
+
   it("keeps the adaptive HLS contract outside the canvas viewer", () => {
     const { container } = render(<MediaVideo media={media} alt={media.alt} />);
     const video = container.querySelector("video");

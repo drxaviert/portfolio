@@ -592,6 +592,7 @@ export function MediaZoom({
                     alt={shownAlt}
                     className="wd-lightbox-media"
                     loopMuted
+                    corsMedia={false}
                   />
                 )}
               </div>
