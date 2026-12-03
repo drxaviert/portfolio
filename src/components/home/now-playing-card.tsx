@@ -151,6 +151,7 @@ export function NowPlayingCard({
               <span />
               <span />
               <span />
+              <span />
             </div>
           </div>
         </div>

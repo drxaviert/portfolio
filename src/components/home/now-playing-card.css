@@ -172,6 +172,74 @@
   );
 }
 
+/* ?art=fade only ("bottomless pit"): a taller, much stronger blur (seven
+   layers up to 64px, compounding) starting higher, and a colour ease that
+   accelerates so the last ~12% is solid surface. fade-overlay keeps the six
+   layer version above. */
+.now-playing-art-fade span:nth-child(7) {
+  display: none;
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade {
+  height: 50%;
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade span:nth-child(7) {
+  display: block;
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade span:nth-child(1) {
+  backdrop-filter: blur(1px);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 24%, transparent 36%);
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade span:nth-child(2) {
+  backdrop-filter: blur(3px);
+  mask-image: linear-gradient(to bottom, transparent 10%, #000 24%, #000 36%, transparent 48%);
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade span:nth-child(3) {
+  backdrop-filter: blur(7px);
+  mask-image: linear-gradient(to bottom, transparent 22%, #000 36%, #000 48%, transparent 60%);
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade span:nth-child(4) {
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(to bottom, transparent 34%, #000 48%, #000 60%, transparent 72%);
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade span:nth-child(5) {
+  backdrop-filter: blur(24px);
+  mask-image: linear-gradient(to bottom, transparent 46%, #000 60%, #000 72%, transparent 84%);
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade span:nth-child(6) {
+  backdrop-filter: blur(40px);
+  mask-image: linear-gradient(to bottom, transparent 58%, #000 72%, #000 84%, transparent 96%);
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade span:nth-child(7) {
+  backdrop-filter: blur(64px);
+  mask-image: linear-gradient(to bottom, transparent 70%, #000 85%, #000 100%);
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art-fade::after {
+  height: 80%;
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--now-playing-art-bg) 0%, transparent) 0%,
+    color-mix(in oklab, var(--now-playing-art-bg) 3%, transparent) 10%,
+    color-mix(in oklab, var(--now-playing-art-bg) 8%, transparent) 22%,
+    color-mix(in oklab, var(--now-playing-art-bg) 16%, transparent) 34%,
+    color-mix(in oklab, var(--now-playing-art-bg) 30%, transparent) 46%,
+    color-mix(in oklab, var(--now-playing-art-bg) 52%, transparent) 58%,
+    color-mix(in oklab, var(--now-playing-art-bg) 78%, transparent) 70%,
+    color-mix(in oklab, var(--now-playing-art-bg) 94%, transparent) 80%,
+    color-mix(in oklab, var(--now-playing-art-bg) 100%, transparent) 88%,
+    var(--now-playing-art-bg) 100%
+  );
+}
+
 /* ?art=fade-overlay: the time row sits on the fully faded bottom of the art.
    The row gets a fixed 20px height and a -20px top margin, so the art grows by
    exactly that row and its bottom edge meets the row's bottom edge. */
