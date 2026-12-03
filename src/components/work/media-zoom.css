@@ -95,8 +95,7 @@
 
 /* The close button rides the backdrop's fade. At full strength on the first
    frame it pops in around the thumbnail-sized picture: the flash. */
-.wd-lightbox[data-status="initial"] .wd-lightbox-close,
-.wd-lightbox[data-status="initial"] .wd-lightbox-step {
+.wd-lightbox[data-status="initial"] .wd-lightbox-close {
   opacity: 0;
 }
 
@@ -138,55 +137,15 @@
   outline-offset: 2px;
 }
 
-/* Previous / next: the close button's look, at the 44px target floor. */
-.wd-lightbox-step {
-  position: absolute;
-  top: 50%;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-top: -22px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--surface-container-low);
-  color: var(--on-surface);
-  cursor: pointer;
-  transition:
-    opacity var(--duration-medium-2) var(--ease-default),
-    background-color var(--duration-short-3) var(--ease-decelerate),
-    transform var(--duration-short-3) var(--ease-decelerate);
-}
-
-.wd-lightbox-prev {
-  left: 16px;
-}
-
-.wd-lightbox-next {
-  right: 16px;
-}
-
-.wd-lightbox-step:active {
-  transform: scale(0.94);
-}
-
-.wd-lightbox-step:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
 @media (hover: hover) {
-  .wd-lightbox-close:hover,
-  .wd-lightbox-step:hover {
+  .wd-lightbox-close:hover {
     background: var(--surface-container-high);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .wd-lightbox-frame,
-  .wd-lightbox-close,
-  .wd-lightbox-step {
+  .wd-lightbox-close {
     transition-duration: var(--duration-short-4);
   }
 
