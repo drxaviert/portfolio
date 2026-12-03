@@ -84,6 +84,12 @@
   color: var(--on-surface-variant);
   text-wrap: pretty;
   overflow-wrap: anywhere;
+  /* Two lines, then an ellipsis; the full text stays in the DOM. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }
 
 .wd-work-role {
