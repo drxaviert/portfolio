@@ -803,7 +803,7 @@
   gap: var(--wd-col-gap);
 }
 
-.wd-masonry-col > .wd-fig {
+.wd-masonry-cell > .wd-fig {
   margin-top: 0;
 }
 

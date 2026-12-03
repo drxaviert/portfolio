@@ -67,6 +67,9 @@ describe("MediaZoom", () => {
     expect(dialog).not.toBeNull();
     expect(dialog?.querySelector("img")?.getAttribute("src")).toContain("t/");
     expect(screen.getByRole("button", { name: "Close" })).toBeTruthy();
+    // One picture: there is nowhere to step, so the arrows are not drawn.
+    expect(screen.queryByRole("button", { name: "Previous image" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Next image" })).toBeNull();
   });
 
   it("takes Escape before the drawer does", () => {
@@ -292,6 +295,81 @@ describe("MediaZoom in a study", () => {
 
     press("ArrowLeft");
     expect(shownSource()).toContain("/1.webp");
+  });
+
+  it("steps with the on-screen buttons and wraps at both ends", () => {
+    setupGallery();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[0],
+    );
+
+    const next = screen.getByRole("button", { name: "Next image" });
+    const previous = screen.getByRole("button", { name: "Previous image" });
+
+    fireEvent.click(next);
+    expect(shownSource()).toContain("/1.webp");
+
+    fireEvent.click(next);
+    expect(shownSource()).toContain("/2.webp");
+
+    fireEvent.click(next);
+    expect(shownSource()).toContain("/0.webp");
+
+    fireEvent.click(previous);
+    expect(shownSource()).toContain("/2.webp");
+  });
+
+  it("steps in reading order across masonry columns, not column by column", () => {
+    // distribute(Array(9).fill(1), 3): the DOM runs column by column, but the
+    // source order is the index each cell carries.
+    const columns = [
+      [0, 3, 6],
+      [1, 4, 7],
+      [2, 5, 8],
+    ];
+
+    render(
+      <MediaZoomProvider>
+        <div className="wd-fig-row" data-masonry="">
+          {columns.map((stack, column) => (
+            <div className="wd-masonry-col" key={column}>
+              {stack.map((index) => {
+                const frame = imageAt(index, 9);
+
+                return (
+                  <div data-masonry-index={index} key={index}>
+                    <MediaZoom media={frame} alt={frame.alt}>
+                      <div className="media" />
+                    </MediaZoom>
+                  </div>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      </MediaZoomProvider>,
+    );
+
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[0],
+    );
+
+    const order = [shownSource()];
+
+    for (let i = 1; i < 9; i += 1) {
+      press("ArrowRight");
+      order.push(shownSource());
+    }
+
+    expect(order).toEqual(
+      Array.from({ length: 9 }, (_, index) =>
+        expect.stringContaining(`/${index}.webp`),
+      ),
+    );
+
+    // And round the end: 8 -> 0.
+    press("ArrowRight");
+    expect(shownSource()).toContain("/0.webp");
   });
 
   it("opens on the clicked figure, not the first", () => {

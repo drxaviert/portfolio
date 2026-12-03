@@ -68,6 +68,16 @@ describe("media row", () => {
         [...col.querySelectorAll("figcaption")].map((c) => c.textContent),
       ),
     ).toEqual([["a", "d"], ["b"], ["c"]]);
+
+    // Each cell keeps the index it had in the source, so the zoom can step in
+    // reading order instead of down column 1, then column 2.
+    expect(
+      columns.map((col) =>
+        [...col.querySelectorAll("[data-masonry-index]")].map((cell) =>
+          cell.getAttribute("data-masonry-index"),
+        ),
+      ),
+    ).toEqual([["0", "3"], ["1"], ["2"]]);
   });
 
   it("uses one gap token for both masonry axes", () => {
