@@ -47,4 +47,38 @@ describe("media row", () => {
       /@media \(max-width: 767\.98px\)[\s\S]*?\.wd-fig-row\[data-cols="3"\][\s\S]*?grid-template-columns: minmax\(0, 1fr\)/,
     );
   });
+
+  it("deals a masonry row into three columns, in reading order", () => {
+    const { container } = render(
+      <Row cols={3} masonry>
+        <Figure aspect="1 / 1" caption="a" />
+        <Figure aspect="1 / 2" caption="b" />
+        <Figure aspect="1 / 1" caption="c" />
+        <Figure aspect="1 / 1" caption="d" />
+      </Row>,
+    );
+
+    const row = container.querySelector(".wd-fig-row");
+    const columns = [...container.querySelectorAll(".wd-masonry-col")];
+
+    expect(row).toHaveAttribute("data-masonry");
+    expect(columns).toHaveLength(3);
+    expect(
+      columns.map((col) =>
+        [...col.querySelectorAll("figcaption")].map((c) => c.textContent),
+      ),
+    ).toEqual([["a", "d"], ["b"], ["c"]]);
+  });
+
+  it("uses one gap token for both masonry axes", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "components", "work", "reader.css"),
+      "utf8",
+    );
+
+    expect(css).toMatch(
+      /\.wd-fig-row\[data-masonry\] \{[^}]*gap: var\(--wd-col-gap\)/,
+    );
+    expect(css).toMatch(/\.wd-masonry-col \{[^}]*gap: var\(--wd-col-gap\)/);
+  });
 });
