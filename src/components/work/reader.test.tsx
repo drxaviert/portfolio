@@ -326,7 +326,7 @@ describe("reader content", () => {
       join(process.cwd(), "src", "components", "work", "reader.css"),
       "utf8",
     );
-    const paragraph = css.match(/\.wd-p \{[^}]*\}/)?.[0];
+    const paragraph = css.match(/^\.wd-p \{[^}]*\}/m)?.[0];
 
     expect(paragraph).toMatch(/max-width: 68ch;/);
 

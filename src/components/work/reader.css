@@ -559,6 +559,13 @@
   display: flow-root;
 }
 
+/* Case studies show no description: the MDX paragraphs stay in the page but are
+   not displayed, and display: none takes their margins with them, so no gap is
+   left. Delete this rule to bring the text back. */
+.wd-prose > .wd-p {
+  display: none;
+}
+
 /* From 768 its blocks are grid items of the main box (see the grid above). */
 @media (min-width: 768px) {
   .wd-prose {

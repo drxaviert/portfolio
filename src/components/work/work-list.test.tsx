@@ -180,6 +180,10 @@ describe("work list", () => {
       expect(row.querySelector(".wd-work-summary")).toHaveTextContent(
         work.summary,
       );
+      // Kept in the DOM, but hidden by CSS on /work (shown on /play).
+      expect(row.querySelector(".wd-work-summary")).toHaveClass(
+        "wd-work-summary-off",
+      );
       expect(row.querySelector(".wd-work-role")).toHaveTextContent(work.role);
     });
   });
