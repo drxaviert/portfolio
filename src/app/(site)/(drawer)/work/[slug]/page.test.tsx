@@ -84,7 +84,7 @@ describe("work page", () => {
 
     // The homepage card has the same title; the article's is the one by id.
     const title = document.getElementById(READER_TITLE_ID);
-    expect(title).toHaveTextContent("AI AGENTS | GOOGLE");
+    expect(title).toHaveTextContent("AI Agents | Google");
     expect(screen.getByText("Case-study body")).toBeInTheDocument();
   });
 
@@ -106,7 +106,7 @@ describe("work page", () => {
     await renderStudy();
 
     expect(
-      screen.getByRole("link", { name: "Next project: KLARIS" }),
+      screen.getByRole("link", { name: "Next project: Klaris" }),
     ).toHaveAttribute("href", "/work/klaris");
   });
 

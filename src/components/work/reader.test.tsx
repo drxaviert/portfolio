@@ -128,14 +128,14 @@ describe("reader content", () => {
     const home = screen.getByRole("link", { name: "Home" });
     const work = screen.getByRole("link", { name: "Work" });
     const title = screen
-      .getByText("AI AGENTS | GOOGLE", {
+      .getByText("AI Agents | Google", {
         selector: ".breadcrumb-text",
       })
       .closest(".breadcrumb-current")!;
     const row = document.querySelector(".wd-reader-back-row");
     const column = document.querySelector(".wd-reader-column");
 
-    expect(nav).toHaveTextContent("Home/Work/AI AGENTS | GOOGLE");
+    expect(nav).toHaveTextContent("Home/Work/AI Agents | Google");
     expect(home).toHaveAttribute("href", "/");
     expect(work).toHaveAttribute("href", "/work");
     expect(title).toHaveAttribute("aria-current", "page");
@@ -191,7 +191,7 @@ describe("reader content", () => {
     renderReader(<p>Case-study body</p>);
 
     const next = screen.getByRole("link", {
-      name: "Next project: KLARIS",
+      name: "Next project: Klaris",
     });
 
     expect(next).toHaveAttribute("href", "/work/klaris");
@@ -249,7 +249,7 @@ describe("reader content", () => {
     renderReader(<p>Case-study body</p>);
 
     const next = screen.getByRole("link", {
-      name: "Next project: KLARIS",
+      name: "Next project: Klaris",
     });
     const click = createEvent.click(next);
     fireEvent(next, click);

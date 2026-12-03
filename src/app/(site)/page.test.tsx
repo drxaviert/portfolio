@@ -50,7 +50,7 @@ describe("home page", () => {
     // Below md the stacked card and from md the carousel card both render
     // (CSS picks one), so the featured study appears twice in the markup.
     const cards = screen.getAllByRole("link", {
-      name: "AI AGENTS | GOOGLE",
+      name: "AI Agents | Google",
     });
     expect(cards.length).toBeGreaterThan(0);
     for (const link of cards) {
@@ -101,13 +101,13 @@ describe("home page", () => {
 
     // Every visible study and the placeholder that closes the row.
     expect(slides).toHaveLength(listWork().length + 1);
-    expect(front()).toBe("AI AGENTS | GOOGLE");
+    expect(front()).toBe("AI Agents | Google");
 
     fireEvent.keyDown(carousel, { key: "ArrowRight" });
-    expect(front()).toBe("KLARIS");
+    expect(front()).toBe("Klaris");
 
     fireEvent.keyDown(carousel, { key: "ArrowLeft" });
-    expect(front()).toBe("AI AGENTS | GOOGLE");
+    expect(front()).toBe("AI Agents | Google");
   });
 
   it("does not render dev-only tools", async () => {
