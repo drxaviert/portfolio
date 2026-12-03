@@ -4,7 +4,7 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 
 ## Structure
 
-- Intro band: title (the bio headline) plus Role and Type cells; no Year.
+- Intro band: title (the bio headline) plus Role and Type cells (it overrides the case study labels, which now read Type, Year, Client); no Year.
 - The band, prose and GridRow rules read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`): breadcrumb, title, Year/labels and body copy all start on the same left edge, and the disclosure's sketch and stills run the full row. Below 768 it is the reader's single column.
 - Sections are `GridRow`s on that grid (`src/components/work/grid-row.tsx`): Bio and Story sit under the intro, their hairlines draw in with the entrance. The breadcrumb uses the reader back row (`.wd-reader-back-row`), so it shares the title's left edge at every width.
 

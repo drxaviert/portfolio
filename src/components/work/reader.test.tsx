@@ -95,16 +95,16 @@ describe("reader content", () => {
     expect(document.getElementById(READER_TITLE_ID)).toBeInTheDocument();
   });
 
-  it("renders the header band: Role, Year and Type cells under the title", () => {
+  it("renders the header band: Type, Year and Client cells under the title", () => {
     renderReader(<p>Case-study body</p>);
 
     const meta = workMeta();
     const cells = [...document.querySelectorAll(".wd-cells > .wd-cell")];
 
     expect(cells.map((cell) => cell.querySelector("dt")?.textContent)).toEqual([
-      "Role",
-      "Year",
       "Type",
+      "Year",
+      "Client",
     ]);
     expect(cells[0]).toHaveClass("wd-cell-role");
     expect(cells[0]).toHaveTextContent(meta.role);
