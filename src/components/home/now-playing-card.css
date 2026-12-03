@@ -105,8 +105,32 @@
   display: none;
 }
 
+@property --art-fade {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* --art-fade (0..1) drives the whole effect. fade-overlay is always 1. The
+   plain fade variant follows music mode with the glow's own duration/easing,
+   so blur, mask and bottom radius come in and out together with it. */
+.now-playing-card[data-art="fade-overlay"] {
+  --art-fade: 1;
+}
+
+.now-playing-card[data-art="fade"] .now-playing-art {
+  transition: --art-fade var(--horizon-listen-out, 1.2s) var(--ease-calm);
+}
+
+:root[data-listening="true"] .now-playing-card[data-art="fade"] .now-playing-art {
+  --art-fade: 1;
+  transition-duration: var(--horizon-listen-in, 3.5s);
+}
+
 .now-playing-card[data-art^="fade"] .now-playing-art {
-  border-radius: var(--now-playing-art-radius) var(--now-playing-art-radius) 0 0;
+  border-radius: var(--now-playing-art-radius) var(--now-playing-art-radius)
+    calc(var(--now-playing-art-radius) * (1 - var(--art-fade)))
+    calc(var(--now-playing-art-radius) * (1 - var(--art-fade)));
 }
 
 /* Side feather: an ellipse anchored at the top centre. Corners at the top sit
@@ -123,23 +147,23 @@
       to bottom,
       #000 0%,
       #000 55%,
-      rgb(0 0 0 / 0.97) 62%,
-      rgb(0 0 0 / 0.88) 69%,
-      rgb(0 0 0 / 0.72) 76%,
-      rgb(0 0 0 / 0.5) 83%,
-      rgb(0 0 0 / 0.28) 89%,
-      rgb(0 0 0 / 0.1) 95%,
-      transparent 100%
+      rgb(0 0 0 / calc(1 - 0.03 * var(--art-fade))) 62%,
+      rgb(0 0 0 / calc(1 - 0.12 * var(--art-fade))) 69%,
+      rgb(0 0 0 / calc(1 - 0.28 * var(--art-fade))) 76%,
+      rgb(0 0 0 / calc(1 - 0.50 * var(--art-fade))) 83%,
+      rgb(0 0 0 / calc(1 - 0.72 * var(--art-fade))) 89%,
+      rgb(0 0 0 / calc(1 - 0.90 * var(--art-fade))) 95%,
+      rgb(0 0 0 / calc(1 - var(--art-fade))) 100%
     ),
     radial-gradient(
       ellipse 85% 118% at 50% 0%,
       #000 0%,
       #000 72%,
-      rgb(0 0 0 / 0.85) 78%,
-      rgb(0 0 0 / 0.6) 84%,
-      rgb(0 0 0 / 0.32) 90%,
-      rgb(0 0 0 / 0.1) 95%,
-      transparent 100%
+      rgb(0 0 0 / calc(1 - 0.15 * var(--art-fade))) 78%,
+      rgb(0 0 0 / calc(1 - 0.40 * var(--art-fade))) 84%,
+      rgb(0 0 0 / calc(1 - 0.68 * var(--art-fade))) 90%,
+      rgb(0 0 0 / calc(1 - 0.90 * var(--art-fade))) 95%,
+      rgb(0 0 0 / calc(1 - var(--art-fade))) 100%
     );
   mask-composite: intersect;
 }
@@ -155,6 +179,7 @@
   z-index: 1;
   display: block;
   height: 42%;
+  opacity: var(--art-fade);
   pointer-events: none;
 }
 
@@ -482,6 +507,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .now-playing-card[data-art="fade"] .now-playing-art {
+    transition: none;
+  }
+
   .now-playing-button,
   .now-playing-button:active {
     transform: none;
