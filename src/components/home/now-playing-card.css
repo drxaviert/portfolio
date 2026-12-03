@@ -98,8 +98,8 @@
 
 /* Variants (?art=fade, ?art=fade-overlay): the bottom ~42% of the art blurs progressively and
    melts into the card surface. Six stacked backdrop-blur layers, each masked to
-   an overlapping band, then an eased surface-colour gradient (multi-stop, to
-   avoid banding) over the bottom ~32%. Top corners keep the radius; the bottom
+   an overlapping band, then an eased alpha mask (multi-stop, to
+   avoid banding) fading the art itself over the bottom ~45%. Top corners keep the radius; the bottom
    edge dissolves, so its corners are squared. Static, nothing animates. */
 .now-playing-art-fade {
   display: none;
@@ -115,16 +115,38 @@
    bottom. The mask is on the art box, so the blur layers inside are cut by it
    too and cannot leave a hard rectangular edge. */
 .now-playing-card[data-art^="fade"] .now-playing-art {
-  mask-image: radial-gradient(
-    ellipse 85% 118% at 50% 0%,
-    #000 0%,
-    #000 72%,
-    rgb(0 0 0 / 0.85) 78%,
-    rgb(0 0 0 / 0.6) 84%,
-    rgb(0 0 0 / 0.32) 90%,
-    rgb(0 0 0 / 0.1) 95%,
-    transparent 100%
-  );
+  /* Transparent, not painted: in music mode the glow behind the art (and in any
+     mode the card surface) shows through, so no colour has to match. */
+  background-color: transparent;
+  mask-image:
+    linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 55%,
+      rgb(0 0 0 / 0.97) 62%,
+      rgb(0 0 0 / 0.88) 69%,
+      rgb(0 0 0 / 0.72) 76%,
+      rgb(0 0 0 / 0.5) 83%,
+      rgb(0 0 0 / 0.28) 89%,
+      rgb(0 0 0 / 0.1) 95%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 85% 118% at 50% 0%,
+      #000 0%,
+      #000 72%,
+      rgb(0 0 0 / 0.85) 78%,
+      rgb(0 0 0 / 0.6) 84%,
+      rgb(0 0 0 / 0.32) 90%,
+      rgb(0 0 0 / 0.1) 95%,
+      transparent 100%
+    );
+  mask-composite: intersect;
+}
+
+/* The colour gradient is replaced by the alpha mask above. */
+.now-playing-card[data-art^="fade"] .now-playing-art-fade::after {
+  display: none;
 }
 
 .now-playing-card[data-art^="fade"] .now-playing-art-fade {
