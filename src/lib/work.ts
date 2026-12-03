@@ -20,7 +20,7 @@ const WORK_ORDER = [
   "klaris",
   "shapes-in-motion",
   "growth-factors-deciem",
-  "celixir",
+  "cellixir",
   "tribeca-film-festival-deciem",
   "urban-decay",
   "infiniti",

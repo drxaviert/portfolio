@@ -12,7 +12,7 @@ import { listWork } from "@/lib/work";
 const PROJECT_COUNTS: Record<string, number> = {
   Attitude: 1,
   "Cash App": 1,
-  Celixir: 5,
+  Cellixir: 5,
   "Good Form Rebrand": 1,
   Google: 1,
   Infiniti: 1,

@@ -141,7 +141,7 @@ describe("work page", () => {
     await renderStudy("motion-and-stills");
 
     expect(document.querySelector("[data-canvas-reader]")).toHaveTextContent(
-      "Motion & Stills",
+      "Work Playground",
     );
     expect(document.querySelector("[data-canvas-reader]")).toHaveAttribute(
       "data-edge-blur",

@@ -142,7 +142,7 @@ vi.mock("@/components/canvas/focus-viewer", () => ({
 
 const meta = {
   slug: "motion-and-stills",
-  title: "Motion & Stills",
+  title: "Work Playground",
   subtitle: "",
   year: "2026",
   role: "",
@@ -284,7 +284,7 @@ describe("CanvasReader breadcrumb bar", () => {
     );
     expect(
       within(nav)
-        .getByText("Motion & Stills", {
+        .getByText("Work Playground", {
           selector: ".breadcrumb-text",
         })
         .closest(".breadcrumb-current")!,
