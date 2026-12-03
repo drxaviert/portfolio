@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { Children, isValidElement, type ReactNode } from "react";
 import { Media } from "@/components/media/media";
 import { getMedia } from "@/lib/media";
+import { MasonryColumns } from "./masonry-columns";
+import { parseAspect } from "./masonry";
 import { MediaZoom } from "./media-zoom";
 import { StepFigurePanel } from "./step-figure";
 
@@ -96,16 +98,42 @@ export function Figure({
  */
 export function Row({
   cols = 2,
+  masonry = false,
   children,
 }: {
   cols?: 2 | 3;
+  /** Packs figures into flex columns (3, then 2, then 1) at their own aspect;
+   *  the count follows the viewport, not `cols`. */
+  masonry?: boolean;
   children: ReactNode;
 }) {
+  if (!masonry) {
+    return (
+      <div className="wd-fig-row" data-cols={cols}>
+        {children}
+      </div>
+    );
+  }
+
+  const items = Children.toArray(children)
+    .filter(isValidElement)
+    .map((node) => ({ node, ratio: figureRatio(node.props) }));
+
   return (
-    <div className="wd-fig-row" data-cols={cols}>
-      {children}
+    <div className="wd-fig-row" data-cols={cols} data-masonry="">
+      <MasonryColumns items={items} />
     </div>
   );
+}
+
+/** A figure's width / height: its manifest when it has one, else its aspect. */
+function figureRatio(props: unknown): number {
+  const { media, aspect } = props as { media?: string; aspect?: string };
+  if (media) {
+    const { width, height } = getMedia(media);
+    return width / height;
+  }
+  return (aspect && parseAspect(aspect)) || 16 / 9;
 }
 
 export function StepFigure({
