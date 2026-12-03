@@ -96,88 +96,64 @@
   background-color: var(--now-playing-art-bg);
 }
 
-/* Variants (?art=fade, ?art=fade-overlay): the bottom ~42% of the art blurs progressively and
-   melts into the card surface. Six stacked backdrop-blur layers, each masked to
-   an overlapping band, then an eased alpha mask (multi-stop, to
-   avoid banding) fading the art itself over the bottom ~45%. Top corners keep the radius; the bottom
-   edge dissolves, so its corners are squared. Static, nothing animates. */
-.now-playing-art-fade {
-  display: none;
-}
-
+/* Music-mode dissolve. --art-fade (0..1) eases in with the glow behind the art
+   (same duration and easing, keyed off html[data-listening]) and drives the
+   mask, the blur layers' opacity and the bottom radius together. At 0 the art
+   is the plain rounded rectangle. */
 @property --art-fade {
   syntax: "<number>";
   inherits: true;
   initial-value: 0;
 }
 
-/* --art-fade (0..1) drives the whole effect. fade-overlay is always 1. The
-   plain fade variant follows music mode with the glow's own duration/easing,
-   so blur, mask and bottom radius come in and out together with it. */
-.now-playing-card[data-art="fade-overlay"] {
-  --art-fade: 1;
-}
-
-.now-playing-card[data-art="fade"] .now-playing-art {
+.now-playing-art {
   transition: --art-fade var(--horizon-listen-out, 1.2s) var(--ease-calm);
-}
+  --now-playing-art-bottom-radius: calc(
+    var(--now-playing-art-radius) * (1 - var(--art-fade))
+  );
 
-:root[data-listening="true"] .now-playing-card[data-art="fade"] .now-playing-art {
-  --art-fade: 1;
-  transition-duration: var(--horizon-listen-in, 3.5s);
-}
-
-.now-playing-card[data-art^="fade"] .now-playing-art {
   border-radius: var(--now-playing-art-radius) var(--now-playing-art-radius)
-    calc(var(--now-playing-art-radius) * (1 - var(--art-fade)))
-    calc(var(--now-playing-art-radius) * (1 - var(--art-fade)));
-}
-
-/* Side feather: an ellipse anchored at the top centre. Corners at the top sit
-   inside its opaque core (crisp); lower down the left/right edges fall into the
-   transparent ramp, so the art melts into the card at the sides as well as the
-   bottom. The mask is on the art box, so the blur layers inside are cut by it
-   too and cannot leave a hard rectangular edge. */
-.now-playing-card[data-art^="fade"] .now-playing-art {
-  /* Transparent, not painted: in music mode the glow behind the art (and in any
-     mode the card surface) shows through, so no colour has to match. */
-  background-color: transparent;
+    var(--now-playing-art-bottom-radius) var(--now-playing-art-bottom-radius);
+  /* Alpha mask, not a painted colour: the glow or card surface behind shows
+     through, so no colour has to match. A vertical ease fades the bottom ~45%;
+     the ellipse anchored at the top centre keeps the top corners crisp and
+     feathers the sides lower down. The blur layers sit inside, so the mask cuts
+     them too. */
   mask-image:
     linear-gradient(
       to bottom,
-      #000 0%,
       #000 55%,
       rgb(0 0 0 / calc(1 - 0.03 * var(--art-fade))) 62%,
       rgb(0 0 0 / calc(1 - 0.12 * var(--art-fade))) 69%,
       rgb(0 0 0 / calc(1 - 0.28 * var(--art-fade))) 76%,
-      rgb(0 0 0 / calc(1 - 0.50 * var(--art-fade))) 83%,
+      rgb(0 0 0 / calc(1 - 0.5 * var(--art-fade))) 83%,
       rgb(0 0 0 / calc(1 - 0.72 * var(--art-fade))) 89%,
-      rgb(0 0 0 / calc(1 - 0.90 * var(--art-fade))) 95%,
-      rgb(0 0 0 / calc(1 - var(--art-fade))) 100%
+      rgb(0 0 0 / calc(1 - 0.9 * var(--art-fade))) 95%,
+      rgb(0 0 0 / calc(1 - 1 * var(--art-fade))) 100%
     ),
     radial-gradient(
       ellipse 85% 118% at 50% 0%,
-      #000 0%,
       #000 72%,
       rgb(0 0 0 / calc(1 - 0.15 * var(--art-fade))) 78%,
-      rgb(0 0 0 / calc(1 - 0.40 * var(--art-fade))) 84%,
+      rgb(0 0 0 / calc(1 - 0.4 * var(--art-fade))) 84%,
       rgb(0 0 0 / calc(1 - 0.68 * var(--art-fade))) 90%,
-      rgb(0 0 0 / calc(1 - 0.90 * var(--art-fade))) 95%,
-      rgb(0 0 0 / calc(1 - var(--art-fade))) 100%
+      rgb(0 0 0 / calc(1 - 0.9 * var(--art-fade))) 95%,
+      rgb(0 0 0 / calc(1 - 1 * var(--art-fade))) 100%
     );
   mask-composite: intersect;
 }
 
-/* The colour gradient is replaced by the alpha mask above. */
-.now-playing-card[data-art^="fade"] .now-playing-art-fade::after {
-  display: none;
+:root[data-listening="true"] .now-playing-art {
+  --art-fade: 1;
+  transition-duration: var(--horizon-listen-in, 3.5s);
 }
 
-.now-playing-card[data-art^="fade"] .now-playing-art-fade {
+/* Progressive blur over the bottom 42% of the art: six backdrop-blur layers of
+   increasing strength, each masked to an overlapping band. */
+.now-playing-art-fade {
   position: absolute;
   inset: auto 0 0;
   z-index: 1;
-  display: block;
   height: 42%;
   opacity: var(--art-fade);
   pointer-events: none;
@@ -216,39 +192,6 @@
 .now-playing-art-fade span:nth-child(6) {
   backdrop-filter: blur(14px);
   mask-image: linear-gradient(to bottom, transparent 80%, #000 100%);
-}
-
-.now-playing-art-fade::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 76%;
-  background: linear-gradient(
-    to bottom,
-    color-mix(in oklab, var(--now-playing-art-bg) 0%, transparent) 0%,
-    color-mix(in oklab, var(--now-playing-art-bg) 4%, transparent) 10%,
-    color-mix(in oklab, var(--now-playing-art-bg) 12%, transparent) 20%,
-    color-mix(in oklab, var(--now-playing-art-bg) 25%, transparent) 30%,
-    color-mix(in oklab, var(--now-playing-art-bg) 42%, transparent) 42%,
-    color-mix(in oklab, var(--now-playing-art-bg) 60%, transparent) 54%,
-    color-mix(in oklab, var(--now-playing-art-bg) 78%, transparent) 68%,
-    color-mix(in oklab, var(--now-playing-art-bg) 92%, transparent) 82%,
-    var(--now-playing-art-bg) 100%
-  );
-}
-
-/* ?art=fade-overlay: the time row sits on the fully faded bottom of the art.
-   The row gets a fixed 20px height and a -20px top margin, so the art grows by
-   exactly that row and its bottom edge meets the row's bottom edge. */
-.now-playing-card[data-art="fade-overlay"] .now-playing-art-wrap {
-  margin-bottom: 0;
-}
-
-.now-playing-card[data-art="fade-overlay"] .now-playing-timebar {
-  position: relative;
-  z-index: 2;
-  height: 20px;
-  margin-top: -20px;
 }
 
 .now-playing-art-image {
@@ -507,7 +450,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .now-playing-card[data-art="fade"] .now-playing-art {
+  .now-playing-art {
     transition: none;
   }
 

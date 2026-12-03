@@ -50,16 +50,6 @@ export function NowPlayingCard({
   const [showSpinner, setShowSpinner] = useState(false);
   const [artVariant, setArtVariant] = useState<ArtVariant>(MAXRES);
   const [artFailed, setArtFailed] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
-
-  // Dev toggle: ?art=fade (or fade-overlay) melts the bottom of the art into the card surface.
-  // Set on the node after mount so the server markup never differs.
-  useEffect(() => {
-    const art = new URLSearchParams(window.location.search).get("art");
-    if (art === "fade" || art === "fade-overlay") {
-      cardRef.current?.setAttribute("data-art", art);
-    }
-  }, []);
 
   const playing = status === "playing" || status === "loading";
   const spinnerVisible = showSpinner && status === "loading";
@@ -99,7 +89,6 @@ export function NowPlayingCard({
       role="group"
       aria-label="Now playing"
       data-phase={status}
-      ref={cardRef}
       onPointerEnter={store.warm}
       onFocus={store.warm}
       onPointerDown={store.warm}
