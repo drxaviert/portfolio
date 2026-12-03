@@ -30,6 +30,7 @@ export function MediaVideo({
   viewerOwned = false,
   loopMuted = false,
   deferPlayback = false,
+  corsMedia = true,
 }: {
   media: VideoMedia;
   alt: string;
@@ -52,6 +53,14 @@ export function MediaVideo({
    * which stalls the opening frames; a paused first frame does not.
    */
   deferPlayback?: boolean;
+  /**
+   * Fetch the clip and its poster in CORS mode (`loopMuted` only), which the
+   * canvas viewer needs to upload frames to WebGL. A viewer that only plays the
+   * clip passes false: a CORS fetch of the poster replaces the page's no-cors
+   * copy in the browser's memory cache, so the next copy of the thumbnail (the
+   * drawer's swap snapshot) re-fetches it and paints grey until it lands.
+   */
+  corsMedia?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reduce = useReducedMotion();
@@ -251,7 +260,7 @@ export function MediaVideo({
         width={media.width}
         height={media.height}
         poster={media.poster.jpg}
-        crossOrigin={loopMuted ? "anonymous" : undefined}
+        crossOrigin={loopMuted && corsMedia ? "anonymous" : undefined}
         muted={loopMuted ? true : streaming ? !media.hasAudio : true}
         loop={loopMuted || !streaming}
         playsInline
