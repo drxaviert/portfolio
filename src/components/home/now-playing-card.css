@@ -96,6 +96,128 @@
   background-color: var(--now-playing-art-bg);
 }
 
+/* Music-mode dissolve. --art-fade (0..1) eases in with the glow behind the art
+   (same duration and easing, keyed off html[data-listening]) and drives the
+   mask, the blur layers' opacity and the bottom radius together. At 0 the art
+   is the plain rounded rectangle. */
+@property --art-fade {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.now-playing-art {
+  transition: --art-fade var(--horizon-listen-out, 1.2s) var(--ease-calm);
+  --now-playing-art-bottom-radius: calc(
+    var(--now-playing-art-radius) * (1 - var(--art-fade))
+  );
+
+  border-radius: var(--now-playing-art-radius) var(--now-playing-art-radius)
+    var(--now-playing-art-bottom-radius) var(--now-playing-art-bottom-radius);
+  /* Alpha mask, not a painted colour: the glow or card surface behind shows
+     through, so no colour has to match. A vertical ease fades the bottom ~45%;
+     the ellipse anchored at the top centre keeps the top corners crisp and
+     feathers the sides lower down. The blur layers sit inside, so the mask cuts
+     them too. */
+  mask-image:
+    linear-gradient(
+      to bottom,
+      #000 55%,
+      rgb(0 0 0 / calc(1 - 0.03 * var(--art-fade))) 62%,
+      rgb(0 0 0 / calc(1 - 0.12 * var(--art-fade))) 69%,
+      rgb(0 0 0 / calc(1 - 0.28 * var(--art-fade))) 76%,
+      rgb(0 0 0 / calc(1 - 0.5 * var(--art-fade))) 83%,
+      rgb(0 0 0 / calc(1 - 0.72 * var(--art-fade))) 89%,
+      rgb(0 0 0 / calc(1 - 0.9 * var(--art-fade))) 95%,
+      rgb(0 0 0 / calc(1 - 1 * var(--art-fade))) 100%
+    ),
+    radial-gradient(
+      ellipse 85% 118% at 50% 0%,
+      #000 72%,
+      rgb(0 0 0 / calc(1 - 0.15 * var(--art-fade))) 78%,
+      rgb(0 0 0 / calc(1 - 0.4 * var(--art-fade))) 84%,
+      rgb(0 0 0 / calc(1 - 0.68 * var(--art-fade))) 90%,
+      rgb(0 0 0 / calc(1 - 0.9 * var(--art-fade))) 95%,
+      rgb(0 0 0 / calc(1 - 1 * var(--art-fade))) 100%
+    );
+  mask-composite: intersect;
+}
+
+:root[data-listening="true"] .now-playing-art {
+  --art-fade: 1;
+  transition-duration: var(--horizon-listen-in, 3.5s);
+}
+
+/* Progressive blur over the bottom 42% of the art: six backdrop-blur layers of
+   increasing strength, each masked to an overlapping band. */
+.now-playing-art-fade {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 1;
+  height: 42%;
+  opacity: var(--art-fade);
+  pointer-events: none;
+}
+
+.now-playing-art-fade span {
+  position: absolute;
+  inset: 0;
+}
+
+.now-playing-art-fade span:nth-child(1) {
+  backdrop-filter: blur(0.5px);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 15%,
+    #000 30%,
+    transparent 45%
+  );
+}
+
+.now-playing-art-fade span:nth-child(2) {
+  backdrop-filter: blur(1px);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 15%,
+    #000 30%,
+    #000 45%,
+    transparent 60%
+  );
+}
+
+.now-playing-art-fade span:nth-child(3) {
+  backdrop-filter: blur(2px);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 30%,
+    #000 45%,
+    #000 60%,
+    transparent 75%
+  );
+}
+
+.now-playing-art-fade span:nth-child(4) {
+  backdrop-filter: blur(4px);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 45%,
+    #000 60%,
+    #000 75%,
+    transparent 90%
+  );
+}
+
+.now-playing-art-fade span:nth-child(5) {
+  backdrop-filter: blur(8px);
+  mask-image: linear-gradient(to bottom, transparent 60%, #000 75%, #000 100%);
+}
+
+.now-playing-art-fade span:nth-child(6) {
+  backdrop-filter: blur(14px);
+  mask-image: linear-gradient(to bottom, transparent 80%, #000 100%);
+}
+
 .now-playing-art-image {
   object-fit: cover;
 }
@@ -352,6 +474,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .now-playing-art {
+    transition: none;
+  }
+
   .now-playing-button,
   .now-playing-button:active {
     transform: none;

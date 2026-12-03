@@ -24,3 +24,4 @@ States
 - Dusk + music mode: `--horizon-1-listen-damp` (0.65 at dusk, default 1) softens it. The CSS fallback without WebGL is not damped.
 
 Spec: `docs/design-system/motion.md` (Cosmic sky).
+- The now-playing card's art dissolves into the card (blur, mask, square bottom) while music mode is on, synced to the glow; see `docs/design-system/motion.md`.
