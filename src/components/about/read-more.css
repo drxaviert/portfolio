@@ -280,6 +280,7 @@
    ease-out opacity pass, as the reader's own. */
 @media (prefers-reduced-motion: reduce) {
   .read-more__item,
+  .read-more__item:has(> .wd-p),
   .read-more[data-revealed] .read-more__item {
     transform: none;
     filter: none;
