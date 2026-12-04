@@ -25,6 +25,7 @@
    never shifts. Each label is its text plus its own chevron, flush left, so
    the chevron sits right after whichever label is showing. */
 .read-more__labels {
+  position: relative;
   display: inline-grid;
 }
 
@@ -75,44 +76,46 @@
   filter: none;
 }
 
-/* Underline: scaleX 0 to 1 anchored left on hover, and back to 0 toward the
-   same left point on hover-out. One transition, so a reversal mid-way picks up
-   from the current scale. */
-.read-more__text::after {
-  content: "";
+/* One underline for the button, two nested layers. The outer is as long as the
+   longer label's text and scales 0 to 1 from the left on hover or focus (200ms,
+   interruptible, retracts to the left). The inner scales to the visible label's
+   share of that length, 250ms, so a switch while the line is showing stretches
+   or shrinks the same line instead of handing off. --ul-max (px) and --ul-r0 /
+   --ul-r1 (unitless) are measured in read-more.tsx; until then the fallbacks
+   give the collapsed text width (cell minus the 22px chevron and gap). */
+.read-more__line {
   position: absolute;
-  inset: auto 0 0;
+  bottom: 0;
+  left: 0;
+  width: var(--ul-max, calc(100% - 22px));
   height: 1px;
-  background: currentColor;
+  pointer-events: none;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--duration-short-9)
     var(--ease-emphasized-decelerate);
 }
 
-/* Only the visible label draws its underline: both labels sit in one cell and
-   both match the button hover, so the hidden one (up to 171px wide) used to
-   show a line far wider than "Show less". The hidden label retracts. */
-.read-more:not([data-open])
-  .read-more__toggle:focus-visible
-  .read-more__label:nth-child(1)
-  .read-more__text::after,
-.read-more[data-open]
-  .read-more__toggle:focus-visible
-  .read-more__label:nth-child(2)
-  .read-more__text::after {
+.read-more__line > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform: scaleX(var(--ul-r0, 1));
+  transform-origin: left;
+  transition: transform var(--duration-short-9) var(--ease-decelerate);
+  transition-duration: 250ms;
+}
+
+.read-more[data-open] .read-more__line > span {
+  transform: scaleX(var(--ul-r1, 0.53));
+}
+
+.read-more__toggle:focus-visible .read-more__line {
   transform: scaleX(1);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .read-more:not([data-open])
-    .read-more__toggle:hover
-    .read-more__label:nth-child(1)
-    .read-more__text::after,
-  .read-more[data-open]
-    .read-more__toggle:hover
-    .read-more__label:nth-child(2)
-    .read-more__text::after {
+  .read-more__toggle:hover .read-more__line {
     transform: scaleX(1);
   }
 }
@@ -208,33 +211,23 @@
     transition-delay: 0ms;
   }
 
-  .read-more__text::after {
+  .read-more__line {
     transform: none;
     opacity: 0;
     transition: opacity var(--duration-short-2) ease-out;
   }
 
-  .read-more:not([data-open])
-    .read-more__toggle:focus-visible
-    .read-more__label:nth-child(1)
-    .read-more__text::after,
-  .read-more[data-open]
-    .read-more__toggle:focus-visible
-    .read-more__label:nth-child(2)
-    .read-more__text::after {
+  .read-more__line > span {
+    transition: none;
+  }
+
+  .read-more__toggle:focus-visible .read-more__line {
     opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
-  .read-more:not([data-open])
-    .read-more__toggle:hover
-    .read-more__label:nth-child(1)
-    .read-more__text::after,
-  .read-more[data-open]
-    .read-more__toggle:hover
-    .read-more__label:nth-child(2)
-    .read-more__text::after {
+  .read-more__toggle:hover .read-more__line {
     opacity: 1;
   }
 }

@@ -3,13 +3,14 @@
 import {
   Children,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useId,
   useState,
   type CSSProperties,
   type ReactNode,
 } from "react";
 import "./read-more.css";
-
 
 /**
  * A disclosure for the long version of a piece of copy. The arrow button
@@ -31,7 +32,33 @@ export function ReadMore({
   const [revealed, setRevealed] = useState(false);
   const [settled, setSettled] = useState(false);
   const id = useId();
+  const labelsRef = useRef<HTMLSpanElement>(null);
   const items = Children.toArray(children);
+
+  // The underline's length: the longer label's text width, and each label's
+  // share of it. Measured on the text spans, which the letters' transforms do
+  // not resize, and again when fonts load or the box resizes.
+  useLayoutEffect(() => {
+    const labels = labelsRef.current;
+    if (!labels) return;
+    const texts = Array.from(
+      labels.querySelectorAll<HTMLElement>(".read-more__text"),
+    );
+    const measure = () => {
+      const w = texts.map((t) => parseFloat(getComputedStyle(t).width));
+      const max = Math.max(...w);
+      if (!max) return;
+      labels.style.setProperty("--ul-max", `${max}px`);
+      w.forEach((n, i) =>
+        labels.style.setProperty(`--ul-r${i}`, String(n / max)),
+      );
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    texts.forEach((t) => ro.observe(t));
+    void document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, []);
 
   // The blocks mount hidden and only then flip, two frames later, so the first
   // open has a closed style to transition from.
@@ -66,7 +93,7 @@ export function ReadMore({
           setOpen((o) => !o);
         }}
       >
-        <span className="read-more__labels">
+        <span className="read-more__labels" ref={labelsRef}>
           {[label, "Show less"].map((text, i) => (
             <span
               key={text}
@@ -98,13 +125,19 @@ export function ReadMore({
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 style={
-                  { "--i": text.length, "--n": text.length + 1 } as CSSProperties
+                  {
+                    "--i": text.length,
+                    "--n": text.length + 1,
+                  } as CSSProperties
                 }
               >
                 <path d={i === 0 ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
               </svg>
             </span>
           ))}
+          <span className="read-more__line" aria-hidden="true">
+            <span />
+          </span>
         </span>
       </button>
       <div
