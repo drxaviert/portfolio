@@ -127,13 +127,13 @@ The carousel remembers its position in memory for the life of the document (`src
 | Nav inset | `16px`; `md` `28px` | `globals.css:209`, `:218` | `--wd-nav-inset` |
 | Nav height | `64px` (`4rem`) | `globals.css:210` | `--wd-nav-height` |
 | Nav → content gap | `24px`; `md` `32px` | `globals.css:211`, `:219` | `--wd-nav-content-gap` |
-| Column | below 768 `max-width: 582px` (`550px` measure + `2 × 16px` gutters); from 768 `--reader-grid` `1136px` (12 columns, `12px` gaps) + `2 × 16px` gutters | `reader.css` | `--reading-column`, `--reader-grid`, `--reader-col-gap` |
-| Back row | the column's own box (same `max-width`, same centre), no inline padding; top `nav inset + nav height + content gap`; the reading column below has no top padding | `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
-| Column padding | inline `16px`, top `0` (the back row clears the nav), bottom `64px` | `reader.css` | — |
+| Column | below 768 `max-width: 582px` (`550px` measure + `2 × 16px` gutters); from 768 the shared 12-column drawer grid (`min(1024px, 100cqi - 96px)` + `2 × 16px` gutters; 24px gutter, 63.33px columns at 1440), scaled by `--fit` | `reader.css`; `drawer-grid.md` | `--wd-grid-w`, `--wd-grid-cols`, `--wd-col-gap` |
+| Back row | the column's own box (same `max-width`, same centre), no inline padding; top `nav inset + nav height + content gap`; the reading column below starts with `--wd-intro-gap` (40px) | `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--wd-intro-gap` |
+| Column padding | inline `16px`, top `--wd-intro-gap` (40px; 52px to first content including the breadcrumb's 12px margin), bottom `64px` | `reader.css` | `--wd-intro-gap` |
 | Column bottom, no rail | `88px` below 1024 | `reader.css` | — |
 | Body measure | `68ch` | `reader.css` | `--text-base` |
-| Header band (`IntroBand`) | title, hairline across columns 1-12, Role 1-3 / Year 4-6 / Type 7-12 cells (kicker label over value); stacked below 768; `/play` keeps the plain `Intro` | `parts.tsx`; `reader.css` `.wd-band` | `--reader-gap-*` |
-| Previous / Next (`ProjectNav`) | subgrid across columns 1-12, Previous 1-6, Next 7-12 | `parts.tsx`; `reader.css` `.wd-projnav` | `--reader-col-gap` |
+| Header band (`IntroBand`) | title, hairline across 1-12; Year c1, Client c2-5, Type c11-12 right (kicker label over value); stacked below 768; `/play` keeps the plain `Intro` | `parts.tsx`; `reader.css` `.wd-band` | `--reader-gap-*` |
+| Previous / Next (`ProjectNav`) | subgrid across 1-12, Previous c1-4, Next c9-12 | `parts.tsx`; `reader.css` `.wd-projnav` | `--wd-col-gap` |
 | Rail at `lg`+ | right margin past column 12: `left: calc(100% - 16px + 20px)`, `width: max-content`, `min-width: 44px`, `z-index: 1`; the reach-to-top control only | `reader.css` | — |
 | Reach-to-top thumb below `lg` | `44 × 44px`, `999px` radius, `z-index: 1`, bottom-right | `reader.css` | `--surface-container-low`, `--shadow-card` |
 | Blur stack | height `nav inset + nav height`; six bands `1/2/4/8/16/32px`; `z-index: 1` | `src/components/work/reader.tsx:43`; `src/components/work/blur-stack.css:26`, `:57-92` | `--wd-nav-inset`, `--wd-nav-height` |
@@ -164,7 +164,7 @@ The index lives in the drawer panel, under the same nav, in the reader's own col
 | Column | `max-width: 1120px`; top `nav inset + nav height + content gap`; inline `16px`, `md` `32px`; bottom `96px` + safe area | `work-index.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
 | Filter pill | `32px` high, `9999` radius, `0 14px` padding (`10px` right when on), `1px` outline → `--on-surface` fill when pressed; trailing X `16 × 16` at stroke `1.4` in a `0 → 24px` slot on an `8px` gap | `work-index.css`, `work-index.tsx` | `--outline-variant`, `--on-surface`, `--surface`, `--text-sm` |
 | Filter pill, hover and state | on hover: fill and border `color-mix(in oklab, var(--on-surface) 92%, var(--surface))`, X `0.7 → 1`; state change: slot and pad 160ms, in `--ease-emphasized-decelerate`, out `--ease-accelerate`; X turns `90°` clockwise out and back in at 160ms `--ease-decelerate`; reduced motion crossfades the fill and snaps the slot | `work-index.css` | `--ease-decelerate`, `--ease-emphasized-decelerate`, `--ease-accelerate`, `--duration-short-4`, `--duration-short-2` |
-| Row | grid `80px / 1fr / 200px`, `16px` gap, `18px 16px` padding, 12px radius; hover fill `--surface-container` over 200ms | `work-list.css`, `work-list.tsx` | `--text-xl`, `--text-sm`, `--surface-container`, `--on-surface-variant` |
+| Row | 12-column grid: year c1, title + summary c2-10, tag c11-12 right (`c1-10` without a year); `24px` gutter, `18px 16px` padding, 12px radius; hover fill `--surface-container` over 200ms | `work-list.css`, `work-list.tsx`; `drawer-grid.md` | `--wd-grid-cols`, `--wd-col-gap`, `--wd-list-row-pad-y`, `--text-xl`, `--text-sm`, `--surface-container`, `--on-surface-variant` |
 | Divider | `1px` `--outline-variant`, `16px` in from the row's text edges; none above the first row; the current row and the row after fade theirs over 200ms | `work-list.css` | `--outline-variant` |
 | Row dim | non-current row child `opacity: 0.4`, 200ms with an 80ms grace between rows; the divider stays at full opacity | `work-list.tsx`, `work-list.css` | `--ease-emphasized-decelerate` |
 | Thumbnail | `480 × 360`, `--radius-lg`, `--shadow-card`, no border; the inner layer enters from `opacity: 0.6` and `scale(0.96)` | `work-list.tsx`, `work-list.css` | `--radius-lg`, `--shadow-card` |
@@ -182,7 +182,7 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |
-| Position | index: first child of the 1120px list column, with 16/32px inline padding; reader: a back row on the reading column's own box (582px below 768; the 1136px grid + gutters from 768), no inline padding, so the 8px wrapper margin + 8px item padding land on column 1; both with the same top clearance | `src/components/work/breadcrumb.css`, `work-index.css`, `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--reader-gutter` |
+| Position | index: first child of the 1120px list column, with 16/32px inline padding; reader: a back row on the reading column's own box (582px below 768; the 1024px grid + gutters from 768), no inline padding, so the 8px wrapper margin + 8px item padding land on column 1; both with the same top clearance | `src/components/work/breadcrumb.css`, `work-index.css`, `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--reader-gutter` |
 | Alignment | wrapper `margin-left: 8px` + item `padding-left: 8px`; the first segment's ink lands on the year column's x | `breadcrumb.css`, `work-list.css` | — |
 | Row | `32px` high, no vertical padding; the same row as the nav item | `breadcrumb.css`, `nav-item-class.ts` | — |
 | Item | `32px` high, `0 8px` padding, `8px` radius, `16px` / `500` / `on-surface-variant`; current and hover → `on-surface` | `nav-item-class.ts`, `nav-items.css` | `--text-base`, `--radius-md`, `--on-surface-variant`, `--on-surface` |

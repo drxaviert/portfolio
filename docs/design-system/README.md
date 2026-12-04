@@ -54,7 +54,7 @@ Every foundation page has the same seven sections, in this order:
 | [typography.md](./typography.md) | Work Sans, `--text-*` scale, weights, line-height, tracking, reader role map, canvas and card type. |
 | [spacing-layout.md](./spacing-layout.md) | Base unit, home frame and `--fit`, nav dock, layer order, carousel, reader geometry, breakpoints, derived values. |
 | [radii-shadows-borders.md](./radii-shadows-borders.md) | `--radius-*`, `--shadow-card` and other shadows, borders, focus outlines, forced colours. |
-| [drawer-grid.md](./drawer-grid.md) | The drawer pages' shared row grid: `--wd-*` tokens, `GridRow`, the single left edge, collapse, do/don't. |
+| [drawer-grid.md](./drawer-grid.md) | The drawer pages' shared 12-column grid: `--grid-*` / `--wd-*` tokens, `.wd-grid` + spans, the per-page span map, the breadcrumb gap, collapse, when to use. |
 | [motion-tokens.md](./motion-tokens.md) | The four motion jobs, `--ease-*` and `--duration-*`, aliases, literals, the calm exception. |
 
 ## Reference
