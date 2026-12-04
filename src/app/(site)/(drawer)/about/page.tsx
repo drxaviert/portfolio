@@ -3,7 +3,6 @@ import { ReadMore } from "@/components/about/read-more";
 import { ABOUT_SKETCH } from "@/components/sketch/about-sketch";
 import { P5Sketch } from "@/components/sketch/p5-sketch";
 import { AboutReader } from "@/components/about/about-reader";
-import { GridRow } from "@/components/work/grid-row";
 import { Figure } from "@/components/work/media-parts";
 
 export const metadata: Metadata = {
@@ -11,16 +10,13 @@ export const metadata: Metadata = {
   description: "Dat is a Toronto-based designer, motion artist and coder.",
 };
 
-const ABOUT_META = {
-  title: "Hi, I’m Dat. I’m a Toronto-based designer, motion artist, and coder.",
-  role: "Designer, motion artist, coder",
-  subtitle: "Based in Toronto",
-};
+const ABOUT_TITLE =
+  "Hi, I’m Dat. I’m a Toronto-based designer, motion artist, and coder.";
 
 export default function AboutPage() {
   return (
-    <AboutReader meta={ABOUT_META}>
-      <GridRow label="Bio">
+    <AboutReader title={ABOUT_TITLE}>
+      <>
         <p className="wd-p">
           For the past six-plus years, I’ve bounced between 3D, motion graphics,
           and code. I build visuals for product launches, brand campaigns, and
@@ -41,9 +37,9 @@ export default function AboutPage() {
           </a>
           .
         </p>
-      </GridRow>
+      </>
 
-      <GridRow label="Story">
+      <>
         <ReadMore label="Read the long version">
           <p className="wd-p">
             I’ve been lucky to wear a lot of different hats and pick up bits and
@@ -87,7 +83,7 @@ export default function AboutPage() {
             stumbles onto them.
           </p>
         </ReadMore>
-      </GridRow>
+      </>
     </AboutReader>
   );
 }
