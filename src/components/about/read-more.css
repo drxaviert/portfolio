@@ -90,12 +90,29 @@
     var(--ease-emphasized-decelerate);
 }
 
-.read-more__toggle:focus-visible .read-more__text::after {
+/* Only the visible label draws its underline: both labels sit in one cell and
+   both match the button hover, so the hidden one (up to 171px wide) used to
+   show a line far wider than "Show less". The hidden label retracts. */
+.read-more:not([data-open])
+  .read-more__toggle:focus-visible
+  .read-more__label:nth-child(1)
+  .read-more__text::after,
+.read-more[data-open]
+  .read-more__toggle:focus-visible
+  .read-more__label:nth-child(2)
+  .read-more__text::after {
   transform: scaleX(1);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .read-more__toggle:hover .read-more__text::after {
+  .read-more:not([data-open])
+    .read-more__toggle:hover
+    .read-more__label:nth-child(1)
+    .read-more__text::after,
+  .read-more[data-open]
+    .read-more__toggle:hover
+    .read-more__label:nth-child(2)
+    .read-more__text::after {
     transform: scaleX(1);
   }
 }
@@ -197,13 +214,27 @@
     transition: opacity var(--duration-short-2) ease-out;
   }
 
-  .read-more__toggle:focus-visible .read-more__text::after {
+  .read-more:not([data-open])
+    .read-more__toggle:focus-visible
+    .read-more__label:nth-child(1)
+    .read-more__text::after,
+  .read-more[data-open]
+    .read-more__toggle:focus-visible
+    .read-more__label:nth-child(2)
+    .read-more__text::after {
     opacity: 1;
   }
 }
 
 @media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
-  .read-more__toggle:hover .read-more__text::after {
+  .read-more:not([data-open])
+    .read-more__toggle:hover
+    .read-more__label:nth-child(1)
+    .read-more__text::after,
+  .read-more[data-open]
+    .read-more__toggle:hover
+    .read-more__label:nth-child(2)
+    .read-more__text::after {
     opacity: 1;
   }
 }
