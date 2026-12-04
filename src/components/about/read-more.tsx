@@ -9,6 +9,11 @@ import {
   type ReactNode,
 } from "react";
 import "./read-more.css";
+import {
+  ToggleContent,
+  VariantSwitcher,
+  useToggleVariant,
+} from "./read-more-variants";
 
 /**
  * A disclosure for the long version of a piece of copy. The arrow button
@@ -30,6 +35,8 @@ export function ReadMore({
   const [revealed, setRevealed] = useState(false);
   const [settled, setSettled] = useState(false);
   const id = useId();
+  const [variant, setVariant] = useToggleVariant();
+  const [underline, setUnderline] = useState<"in" | "out">();
   const items = Children.toArray(children);
 
   // The blocks mount hidden and only then flip, two frames later, so the first
@@ -49,6 +56,7 @@ export function ReadMore({
   return (
     <div
       className="read-more"
+      data-variant={variant}
       data-open={open ? "" : undefined}
       data-revealed={revealed ? "" : undefined}
       data-settled={settled ? "" : undefined}
@@ -58,6 +66,8 @@ export function ReadMore({
         className="read-more__toggle"
         aria-expanded={open}
         aria-controls={id}
+        onPointerEnter={() => setUnderline("in")}
+        onPointerLeave={() => setUnderline("out")}
         onClick={() => {
           setMounted(true);
           if (open) setRevealed(false);
@@ -65,28 +75,12 @@ export function ReadMore({
           setOpen((o) => !o);
         }}
       >
-        <span className="read-more__labels">
-          <span className="read-more__label" aria-hidden={open || undefined}>
-            {label}
-          </span>
-          <span className="read-more__label" aria-hidden={!open || undefined}>
-            Show less
-          </span>
-        </span>
-        <svg
-          className="read-more__arrow"
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M4 6l4 4 4-4" />
-        </svg>
+        <ToggleContent
+          variant={variant}
+          open={open}
+          label={label}
+          underline={underline}
+        />
       </button>
       <div
         id={id}
@@ -112,6 +106,7 @@ export function ReadMore({
           ) : null}
         </div>
       </div>
+      <VariantSwitcher variant={variant} onChange={setVariant} />
     </div>
   );
 }

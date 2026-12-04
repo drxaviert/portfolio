@@ -3,9 +3,9 @@
   align-items: center;
   gap: 0.375rem;
   /* Was 0.5rem (8px, ~18px of air above the label once the 44px target is
-     centred); one step up the reader scale, so ~26px, clear of the 16px
-     paragraph gap. */
-  margin-top: var(--reader-gap-xs, 1rem);
+     centred); --reader-gap-sm (28px) after a 16px round-1 step, so the toggle reads
+     as its own beat below the copy. */
+  margin-top: var(--reader-gap-sm, 1.75rem);
   padding: 0.5rem 0;
   /* The design system's 44px target (craft-rubric.md), as text-size padding
      alone lands at ~36px. */
@@ -30,6 +30,8 @@
 
 .read-more__label {
   grid-area: 1 / 1;
+  /* Flush left, and only as wide as its own text, so the underline matches. */
+  justify-self: start;
   position: relative;
   white-space: nowrap;
   transition:

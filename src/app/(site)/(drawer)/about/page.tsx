@@ -8,13 +8,13 @@ import { Figure } from "@/components/work/media-parts";
 
 export const metadata: Metadata = {
   title: "About",
-  description: "Dat is a Toronto-based designer, motion artist and coder.",
+  description: "Dat is a Toronto-based designer, animator and coder.",
 };
 
 const ABOUT_PHOTO = "beautyplus-20260923102451269-save-a01b9d7d40";
 
 const ABOUT_TITLE =
-  "Hi, I’m Dat. I’m a Toronto-based designer, motion artist, and coder.";
+  "Hi, I’m Dat. I’m a Toronto-based designer, animator, and coder.";
 
 export default function AboutPage() {
   return (

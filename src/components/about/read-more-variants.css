@@ -1,0 +1,255 @@
+/* PROTOTYPE (pf-wsz): toggle variants b, c, d. See read-more-variants.tsx.
+   Variant a is the shipped style in read-more.css. */
+
+.rmv-switcher {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--surface-container-high, rgb(0 0 0 / 0.08));
+  font-size: 12px;
+}
+
+.rmv-switcher button {
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 6px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.rmv-switcher button[aria-pressed="true"] {
+  background: var(--on-surface);
+  color: var(--surface, #fff);
+}
+
+.rmv-labels {
+  display: inline-grid;
+  overflow: hidden;
+}
+
+.rmv-label {
+  grid-area: 1 / 1;
+  justify-self: start;
+  white-space: pre;
+}
+
+.rmv-text {
+  position: relative;
+  display: inline-block;
+}
+
+.rmv-text::before,
+.rmv-text::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background: currentColor;
+}
+
+.rmv-text::before {
+  display: none;
+}
+
+.rmv-chevron {
+  transition: transform var(--duration-medium-2, 300ms)
+    var(--ease-emphasized-standard);
+}
+
+.read-more[data-open] .rmv-chevron {
+  transform: rotate(180deg);
+}
+
+/* ---- b: vertical roll, underline grows from the centre ---- */
+.rmv-labels[data-v="b"] .rmv-label {
+  transition:
+    transform var(--duration-short-9) var(--ease-emphasized-decelerate),
+    opacity var(--duration-short-9) var(--ease-decelerate);
+}
+
+.rmv-labels[data-v="b"] .rmv-label:nth-child(1) {
+  transform: none;
+  opacity: 1;
+}
+
+.rmv-labels[data-v="b"] .rmv-label:nth-child(2) {
+  transform: translateY(100%);
+  opacity: 0;
+}
+
+.read-more[data-open] .rmv-labels[data-v="b"] .rmv-label:nth-child(1) {
+  transform: translateY(-100%);
+  opacity: 0;
+}
+
+.read-more[data-open] .rmv-labels[data-v="b"] .rmv-label:nth-child(2) {
+  transform: none;
+  opacity: 1;
+}
+
+.rmv-labels[data-v="b"] .rmv-text::after {
+  transform: scaleX(0);
+  transition: transform var(--duration-short-9)
+    var(--ease-emphasized-decelerate);
+}
+
+/* ---- c: per-letter stagger, underline wipes left to right both ways ---- */
+.rmv-ch {
+  display: inline-block;
+  white-space: pre;
+  transition:
+    opacity var(--duration-short-3) var(--ease-decelerate),
+    transform var(--duration-short-3) var(--ease-decelerate);
+  /* stagger spread over 100ms whatever the length: 100 + 150 = 250ms max */
+  transition-delay: calc(var(--i) * 100ms / var(--n));
+}
+
+.rmv-labels[data-v="c"] .rmv-label:nth-child(1) .rmv-ch {
+  opacity: 1;
+  transform: none;
+}
+
+.rmv-labels[data-v="c"] .rmv-label:nth-child(2) .rmv-ch {
+  opacity: 0;
+  transform: translateY(0.4em);
+}
+
+.read-more[data-open] .rmv-labels[data-v="c"] .rmv-label:nth-child(1) .rmv-ch {
+  opacity: 0;
+  transform: translateY(-0.4em);
+}
+
+.read-more[data-open] .rmv-labels[data-v="c"] .rmv-label:nth-child(2) .rmv-ch {
+  opacity: 1;
+  transform: none;
+}
+
+.rmv-labels[data-v="c"] .rmv-text::after {
+  clip-path: inset(0 100% 0 0);
+}
+
+@keyframes rmv-wipe-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes rmv-wipe-out {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+.rmv-labels[data-v="c"]:has(+ *:focus-visible) .rmv-text::after,
+.rmv-labels[data-v="c"] .rmv-text::after {
+  animation-duration: var(--duration-short-9);
+  animation-timing-function: var(--ease-emphasized-decelerate);
+  animation-fill-mode: both;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rmv-labels[data-v="c"][data-ul="in"] .rmv-text::after {
+    animation-name: rmv-wipe-in;
+  }
+
+  .rmv-labels[data-v="c"][data-ul="out"] .rmv-text::after {
+    animation-name: rmv-wipe-out;
+  }
+}
+
+.read-more__toggle:focus-visible .rmv-labels[data-v="c"] .rmv-text::after {
+  animation: none;
+  clip-path: inset(0);
+}
+
+/* ---- d: plus that turns to a cross, crossfade, faint line that fills ---- */
+.rmv-labels[data-v="d"] .rmv-label {
+  transition: opacity var(--duration-short-3) var(--ease-decelerate);
+}
+
+.rmv-labels[data-v="d"] .rmv-label:nth-child(2),
+.read-more[data-open] .rmv-labels[data-v="d"] .rmv-label:nth-child(1) {
+  opacity: 0;
+}
+
+.read-more[data-open] .rmv-labels[data-v="d"] .rmv-label:nth-child(2) {
+  opacity: 1;
+}
+
+.rmv-labels[data-v="d"] .rmv-text::before {
+  display: block;
+  opacity: 0.3;
+}
+
+.rmv-labels[data-v="d"] .rmv-text::after {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-short-9)
+    var(--ease-emphasized-decelerate);
+}
+
+.rmv-plus {
+  transition: transform var(--duration-medium-1, 240ms)
+    var(--ease-emphasized-standard);
+}
+
+.read-more[data-open] .rmv-plus {
+  transform: rotate(135deg);
+}
+
+/* ---- shared: hover fill-ins (b, d) and keyboard focus ---- */
+.read-more__toggle:focus-visible .rmv-labels[data-v="b"] .rmv-text::after,
+.read-more__toggle:focus-visible .rmv-labels[data-v="d"] .rmv-text::after {
+  transform: scaleX(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .read-more__toggle:hover .rmv-labels[data-v="b"] .rmv-text::after,
+  .read-more__toggle:hover .rmv-labels[data-v="d"] .rmv-text::after {
+    transform: scaleX(1);
+  }
+}
+
+/* ---- reduced motion: opacity only, underline fades ---- */
+@media (prefers-reduced-motion: reduce) {
+  .rmv-label,
+  .rmv-ch {
+    transform: none !important;
+    transition: opacity var(--duration-short-2) ease-out !important;
+    transition-delay: 0ms !important;
+  }
+
+  .rmv-chevron,
+  .rmv-plus {
+    transition: none;
+  }
+
+  .rmv-labels .rmv-text::after {
+    transform: none !important;
+    clip-path: none !important;
+    animation: none !important;
+    opacity: 0;
+    transition: opacity var(--duration-short-2) ease-out;
+  }
+
+  .read-more__toggle:focus-visible .rmv-labels .rmv-text::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  .read-more__toggle:hover .rmv-labels .rmv-text::after {
+    opacity: 1;
+  }
+}
