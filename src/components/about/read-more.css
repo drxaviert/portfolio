@@ -10,7 +10,11 @@
   /* The design system's 44px target (craft-rubric.md), as text-size padding
      alone lands at ~36px. */
   min-height: 2.75rem;
-  font-weight: 500;
+  /* A control, not copy: one step down from the body's --text-base, regular
+     weight, so it sits back from the text above it. */
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  font-weight: 400;
   /* Dimmed at rest, full colour on hover and focus. The only token below
      --on-surface-variant is --outline, which is 2.85:1 on the light phases
      (under 3:1), so the rest colour is --on-surface-variant mixed 75% into the
@@ -195,10 +199,12 @@
   transform: none;
 }
 
+/* No flex gap: each block carries its own margin-top, as in the bio and the
+   case-study reader (.wd-p 16px, .wd-fig 24px). A 1rem gap on top of that
+   double-counted, putting the paragraphs 32px apart. */
 .read-more__body {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
 }
 
 /*
