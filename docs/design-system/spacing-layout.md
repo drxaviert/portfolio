@@ -251,6 +251,28 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | Hover card | `280px` wide, `12px` from the ruler, padding `10px 12px 11px` | `scroll-ruler.css:146-160` |
 | Jump hold | `1200ms` | `scroll-ruler.tsx:89` |
 
+## About page
+
+The portrait sits on columns 1-6 and the copy on 7-12 of the shared drawer grid; the intro line's box top
+(trimmed to cap height) shares the portrait's top.
+
+| Item | Value | Token | Source |
+| --- | --- | --- | --- |
+| Gap under the lead | 24px | `--reader-gap-fig` (`.about-lead + .wd-p`) | `about-reader.css` |
+| Paragraph spacing, bio and long story | 16px | `.wd-p` margin-top (`--reader-gap-xs`) | `reader.css` |
+| Figure spacing in the long story | 24px | `.wd-fig` margin-top (`--reader-gap-fig`) | `reader.css` |
+| Gap above the toggle | 28px | `--reader-gap-sm` | `read-more.css` |
+| Toggle box | min-height 44px, padding 8px 0 | the 44px target | `read-more.css` |
+| Toggle label to divider | about 25.7px | 16px `--reader-gap-xs` margin plus the toggle's own padding | `read-more.css` |
+| Divider to first long-story paragraph | about 23.7px | 8px `--reader-gap-2xs` margin plus the 16px paragraph margin | `read-more.css` |
+| Chevron gap and size | 6px, 16px | `--rm-gap`, `--rm-chevron` (the label cell's padding is derived from them) | `read-more.css` |
+
+- **One spacing rule for paragraphs.** Every block carries its own margin-top, in the bio and in the long story.
+  The long story's body is a flex column with no `gap`: an earlier `gap: 1rem` on top of each paragraph's 16px
+  margin put the paragraphs 32px apart (measured 31.6px).
+- Divider structure: toggle, then a 1px `--outline-variant` hairline, then the long story; the line draws in and
+  carries the rule-spotlight glow (see [motion.md](./motion.md) "About").
+
 ## Controls
 
 | Element | Value | Source |

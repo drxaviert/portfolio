@@ -2,35 +2,184 @@
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  margin-top: 0.5rem;
+  /* Was 0.5rem (8px, ~18px of air above the label once the 44px target is
+     centred); --reader-gap-sm (28px) after a 16px round-1 step, so the toggle reads
+     as its own beat below the copy. */
+  margin-top: var(--reader-gap-sm, 1.75rem);
   padding: 0.5rem 0;
   /* The design system's 44px target (craft-rubric.md), as text-size padding
      alone lands at ~36px. */
   min-height: 2.75rem;
-  font-weight: 500;
-  color: var(--on-surface);
+  /* A control, not copy: one step down from the body's --text-base, regular
+     weight, so it sits back from the text above it. */
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  font-weight: 400;
+  /* Dimmed at rest, full colour on hover and focus. The only token below
+     --on-surface-variant is --outline, which is 2.85:1 on the light phases
+     (under 3:1), so the rest colour is --on-surface-variant mixed 75% into the
+     page --surface: >=4.5:1 in every phase. The underline and chevron are
+     currentColor, so they follow. */
+  color: color-mix(in oklab, var(--on-surface-variant) 75%, var(--surface));
   cursor: pointer;
+  /* Press feedback on the button itself; the chevron and underline carry their
+     own transforms inside it, so the two do not fight. Origin left keeps the
+     label's left edge on the copy's. */
+  transform-origin: left center;
+  transition:
+    color var(--duration-short-6) var(--ease-decelerate),
+    transform var(--duration-short-4) var(--ease-decelerate);
+}
+
+.read-more__toggle:active {
+  transform: scale(0.97);
+}
+
+/* On a phone the body is also --text-sm, so the control steps down once more to
+   stay quieter than the copy. */
+@media (max-width: 767.98px) {
+  .read-more__toggle {
+    font-size: var(--text-xs);
+  }
 }
 
 .read-more__toggle:focus-visible {
+  color: var(--on-surface);
   outline: 2px solid var(--primary);
   outline-offset: 4px;
   border-radius: 2px;
 }
 
+/* Both labels share one grid cell, so the button is as wide as the longer text
+   plus the chevron's gap and box (--rm-gap + --rm-chevron) and never shifts. */
+.read-more__labels {
+  --rm-gap: 6px;
+  --rm-chevron: 16px;
+  position: relative;
+  display: inline-grid;
+  padding-right: calc(var(--rm-gap) + var(--rm-chevron));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .read-more__toggle:hover {
+    color: var(--on-surface);
+  }
+}
+
+/* One chevron: it travels to 6px after the visible text and turns over (down
+   when collapsed, up when open), 250ms like the underline's length, so the two
+   move together. Vertically centred on the label's line. */
 .read-more__arrow {
-  transition: transform var(--duration-medium-2, 300ms)
-    var(--ease-emphasized-standard);
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: block;
+  width: var(--rm-chevron);
+  height: var(--rm-chevron);
+  /* No-JS fallbacks are the 14px label widths (~130px and ~69px). */
+  transform: translate(calc(var(--ul-w0, 130px) + var(--rm-gap)), -50%)
+    rotate(0deg);
+  transition: transform 250ms var(--ease-decelerate);
 }
 
 .read-more[data-open] .read-more__arrow {
-  transform: rotate(180deg);
+  transform: translate(calc(var(--ul-w1, 69px) + var(--rm-gap)), -50%)
+    rotate(180deg);
+}
+
+.read-more__label {
+  grid-area: 1 / 1;
+  justify-self: start;
+  white-space: pre;
+}
+
+/* The underline spans the text only, not the chevron. */
+.read-more__text {
+  position: relative;
+  display: inline-block;
+}
+
+/* The letters move together: opacity, 4px blur and a 0.4em drop, 150ms
+   ease-out, staggered over 100ms (delay = i * 100ms / n), so the whole switch
+   ends by 250ms. Expanding goes down: the old letters sink out, the new ones
+   come in from above. Collapsing mirrors it, going up. */
+.read-more__ch {
+  display: inline-block;
+  white-space: pre;
+  transition:
+    opacity var(--duration-short-3) var(--ease-decelerate),
+    transform var(--duration-short-3) var(--ease-decelerate),
+    filter var(--duration-short-3) var(--ease-decelerate);
+  transition-delay: calc(var(--i) * 100ms / var(--n));
+}
+
+.read-more__label:nth-child(2) .read-more__ch {
+  opacity: 0;
+  transform: translateY(-0.4em);
+  filter: blur(4px);
+}
+
+.read-more[data-open] .read-more__label:nth-child(1) .read-more__ch {
+  opacity: 0;
+  transform: translateY(0.4em);
+  filter: blur(4px);
+}
+
+.read-more[data-open] .read-more__label:nth-child(2) .read-more__ch {
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* One underline for the button, two nested layers. The outer is as long as the
+   longer label's text and scales 0 to 1 from the left on hover or focus (200ms,
+   interruptible, retracts to the left). The inner scales to the visible label's
+   share of that length, 250ms, so a switch while the line is showing stretches
+   or shrinks the same line instead of handing off. --ul-max (px) and --ul-r0 /
+   --ul-r1 (unitless) are measured in read-more.tsx; until then the fallbacks
+   give the collapsed text width (cell minus the 22px chevron and gap). */
+.read-more__line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--ul-max, calc(100% - var(--rm-gap) - var(--rm-chevron)));
+  height: 1px;
+  pointer-events: none;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-short-9)
+    var(--ease-emphasized-decelerate);
+}
+
+.read-more__line > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
+  transform: scaleX(var(--ul-r0, 1));
+  transform-origin: left;
+  transition: transform var(--duration-short-9) var(--ease-decelerate);
+  transition-duration: 250ms;
+}
+
+.read-more[data-open] .read-more__line > span {
+  transform: scaleX(var(--ul-r1, 0.53));
+}
+
+.read-more__toggle:focus-visible .read-more__line {
+  transform: scaleX(1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .read-more__toggle:hover .read-more__line {
+    transform: scaleX(1);
+  }
 }
 
 .read-more__panel {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 700ms var(--ease-standard, ease-in-out) 420ms;
+  transition: grid-template-rows var(--duration-long-1)
+    var(--ease-emphasized-standard) var(--duration-short-4);
 }
 
 .read-more[data-open] .read-more__panel {
@@ -57,56 +206,137 @@
   overflow: visible;
 }
 
+/* The divider between the bio (and the toggle) and the long story: the drawer's
+   hairline (1px --outline-variant, as .wd-hr and the row rules). 16px
+   (--reader-gap-xs) below the toggle's box, 8px (--reader-gap-2xs) above the
+   first paragraph whose own 16px margin makes it 24px, so the air reads
+   evenly either side. It draws in from the left with the reveal. */
+.read-more__rule {
+  position: relative;
+  height: 1px;
+  margin: var(--reader-gap-xs) 0 var(--reader-gap-2xs);
+}
+
+/* The host stays still and carries the case study's rule spotlight (::after,
+   work/reader.css, driven by rule-spotlight.tsx); the line is the inner span,
+   so the draw-in scale never moves the glow. */
+.read-more__rule > span {
+  display: block;
+  height: 100%;
+  background: var(--outline-variant);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-short-9) var(--ease-decelerate);
+}
+
+.read-more[data-revealed] .read-more__rule > span {
+  transform: none;
+}
+
+/* No flex gap: each block carries its own margin-top, as in the bio and the
+   case-study reader (.wd-p 16px, .wd-fig 24px). A 1rem gap on top of that
+   double-counted, putting the paragraphs 32px apart. */
 .read-more__body {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding-top: 1rem;
 }
 
 /*
- * The blocks reuse the reader's entrance (work/entrance.css:73-82, measured on
- * a project's drawer): opacity, a 10px rise and a 10px defocus, 900ms on
- * cubic-bezier(0.25, 0.8, 0.25, 1), an 80ms beat top to bottom capped at 480ms.
- * The exit is the drawer's content exit (drawer-shell.css, --wd-content-out)
- * slowed to 600ms: opacity alone, every block together. The space closes 420ms
- * in (~70% through the fade) over 700ms, so the two read as one move.
+ * The blocks echo the reader's entrance (work/entrance.css): opacity and a 10px
+ * rise, 600ms on its cubic-bezier(0.25, 0.8, 0.25, 1), a 60ms beat top to
+ * bottom capped at 300ms, so the last block lands as the 400ms height settles.
+ * Only text blocks defocus (4px, as the toggle's letters); figures and the p5
+ * canvas fade and rise without a filter, since blurring a canvas repaints it
+ * every frame. The exit is opacity alone: 240ms ease-out, every block at once;
+ * the space starts closing 160ms in (~65% through the fade) over 400ms.
  */
 .read-more__item {
   opacity: 0;
   transform: translateY(10px);
-  filter: blur(var(--wd-defocus-blur, 10px));
   /* The rise and defocus snap back once the fade has finished, unseen. */
   transition:
-    opacity 600ms var(--ease-default),
-    transform 0s 600ms,
-    filter 0s 600ms;
+    opacity var(--duration-medium-1) var(--ease-decelerate),
+    transform 0s var(--duration-medium-1),
+    filter 0s var(--duration-medium-1);
+}
+
+.read-more__item:has(> .wd-p) {
+  filter: blur(4px);
 }
 
 .read-more[data-revealed] .read-more__item {
   opacity: 1;
   transform: none;
   filter: none;
-  transition-duration: var(--wd-enter-duration, 900ms);
+  transition-duration: 600ms;
   transition-timing-function: var(
     --wd-enter-ease,
     cubic-bezier(0.25, 0.8, 0.25, 1)
   );
-  transition-delay: min(calc(var(--i) * 80ms), 480ms);
+  transition-delay: min(calc(var(--i) * 60ms), 300ms);
 }
 
 /* Reduced motion: no height animation, no rise or defocus, no beat; one 120ms
    ease-out opacity pass, as the reader's own. */
 @media (prefers-reduced-motion: reduce) {
   .read-more__item,
+  .read-more__item:has(> .wd-p),
   .read-more[data-revealed] .read-more__item {
     transform: none;
     filter: none;
     transition: opacity var(--wd-fade-reduced, 120ms ease-out);
   }
 
-  .read-more__arrow,
-  .read-more__panel {
+  .read-more__panel,
+  .read-more__arrow {
     transition: none;
+  }
+
+  .read-more__toggle {
+    transition: color var(--duration-short-6) var(--ease-decelerate);
+  }
+
+  .read-more__toggle:active {
+    transform: none;
+  }
+
+  .read-more__rule > span,
+  .read-more[data-revealed] .read-more__rule > span {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--duration-short-2) ease-out;
+  }
+
+  .read-more[data-revealed] .read-more__rule > span {
+    opacity: 1;
+  }
+
+  /* Labels swap on opacity alone (no rise, no blur); the underline fades. */
+  .read-more .read-more__label:nth-child(n) .read-more__ch,
+  .read-more[data-open] .read-more__label:nth-child(n) .read-more__ch {
+    transform: none;
+    filter: none;
+    transition: opacity var(--duration-short-2) ease-out;
+    transition-delay: 0ms;
+  }
+
+  .read-more__line {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--duration-short-2) ease-out;
+  }
+
+  .read-more__line > span {
+    transition: none;
+  }
+
+  .read-more__toggle:focus-visible .read-more__line {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  .read-more__toggle:hover .read-more__line {
+    opacity: 1;
   }
 }

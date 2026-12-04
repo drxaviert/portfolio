@@ -9,20 +9,51 @@
 }
 
 /* The portrait takes its figure's natural ratio at full column width. Its top
-   is the intro line's box top (the .wd-p margin), so the two start level. */
+   meets the intro line cap height (.about-lead trims its line box). */
 .about-photo-fig {
   margin: 0 0 var(--reader-gap-fig);
 }
 
-/* The intro line is body copy, not a display title: the .wd-p size, in the
-   primary text colour. */
+/* The intro line is display type. Below 768 it is --text-2xl (24px) at 1.2, so
+   a phone gets three lines, not four; from 768 it is --text-title-sm (32px)
+   with that token's own leading and -0.01em tracking. */
 .about-lead {
   margin-top: 0;
+  /* The portrait and the copy share a grid row top, but the line box carries
+     ~5px of half-leading plus the ascender gap above the cap height, so the
+     text read lower than the image. Trim the first line to cap height so the
+     glyph tops sit on the image's top edge. */
+  text-box-trim: trim-start;
+  text-box-edge: cap alphabetic;
   color: var(--on-surface);
+  text-wrap: balance;
+  font-size: var(--text-2xl);
+  line-height: 1.2;
   font-weight: 400;
 }
 
+/* The first paragraph under the lead takes the figure gap, so the display line
+   is not crowded by a body-sized margin. */
+.about-lead + .wd-p {
+  margin-top: var(--reader-gap-fig);
+}
+
+/* Phone body copy (bio and long story) steps down to --text-sm to lengthen the
+   measure on the 16px-gutter column; leading stays the .wd-p 1.55. */
+@media (max-width: 767.98px) {
+  .about-text > .wd-p:not(.about-lead),
+  .read-more__item .wd-p {
+    font-size: var(--text-sm);
+  }
+}
+
 @media (min-width: 768px) {
+  .about-lead {
+    font-size: var(--text-title-sm);
+    line-height: var(--text-title-sm--line-height);
+    letter-spacing: var(--text-title-sm--letter-spacing);
+  }
+
   .about-reader .wd-prose > .about-copy {
     grid-column: 1 / -1;
   }

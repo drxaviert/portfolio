@@ -3,6 +3,8 @@
 import {
   Children,
   useEffect,
+  useLayoutEffect,
+  useRef,
   useId,
   useState,
   type CSSProperties,
@@ -30,7 +32,34 @@ export function ReadMore({
   const [revealed, setRevealed] = useState(false);
   const [settled, setSettled] = useState(false);
   const id = useId();
+  const labelsRef = useRef<HTMLSpanElement>(null);
   const items = Children.toArray(children);
+
+  // The underline's length: the longer label's text width, and each label's
+  // share of it. Measured on the text spans, which the letters' transforms do
+  // not resize, and again when fonts load or the box resizes.
+  useLayoutEffect(() => {
+    const labels = labelsRef.current;
+    if (!labels) return;
+    const texts = Array.from(
+      labels.querySelectorAll<HTMLElement>(".read-more__text"),
+    );
+    const measure = () => {
+      const w = texts.map((t) => parseFloat(getComputedStyle(t).width));
+      const max = Math.max(...w);
+      if (!max) return;
+      labels.style.setProperty("--ul-max", `${max}px`);
+      w.forEach((n, i) => {
+        labels.style.setProperty(`--ul-r${i}`, String(n / max));
+        labels.style.setProperty(`--ul-w${i}`, `${n}px`);
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    texts.forEach((t) => ro.observe(t));
+    void document.fonts?.ready.then(measure);
+    return () => ro.disconnect();
+  }, []);
 
   // The blocks mount hidden and only then flip, two frames later, so the first
   // open has a closed style to transition from.
@@ -65,21 +94,51 @@ export function ReadMore({
           setOpen((o) => !o);
         }}
       >
-        <span>{open ? "Show less" : label}</span>
-        <svg
-          className="read-more__arrow"
-          aria-hidden="true"
-          viewBox="0 0 16 16"
-          width="16"
-          height="16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M4 6l4 4 4-4" />
-        </svg>
+        <span className="read-more__labels" ref={labelsRef}>
+          {[label, "Show less"].map((text, i) => (
+            <span
+              key={text}
+              className="read-more__label"
+              aria-hidden={i === (open ? 0 : 1) || undefined}
+            >
+              <span className="read-more__text">
+                {/* The name is read once as a whole; the letters are only for
+                    the eye. */}
+                <span className="sr-only">{text}</span>
+                <span aria-hidden="true">
+                  {Array.from(text).map((ch, j, all) => (
+                    <span
+                      key={j}
+                      className="read-more__ch"
+                      style={{ "--i": j, "--n": all.length } as CSSProperties}
+                    >
+                      {ch}
+                    </span>
+                  ))}
+                </span>
+              </span>
+            </span>
+          ))}
+          {/* One chevron for both labels: it travels to the end of the visible
+              text (--ul-w0 / --ul-w1) and turns over. */}
+          <svg
+            className="read-more__arrow"
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 6l4 4 4-4" />
+          </svg>
+          <span className="read-more__line" aria-hidden="true">
+            <span />
+          </span>
+        </span>
       </button>
       <div
         id={id}
@@ -91,17 +150,22 @@ export function ReadMore({
       >
         <div className="read-more__inner">
           {mounted ? (
-            <div className="read-more__body">
-              {items.map((child, i) => (
-                <div
-                  key={i}
-                  className="read-more__item"
-                  style={{ "--i": i, "--n": items.length } as CSSProperties}
-                >
-                  {child}
-                </div>
-              ))}
-            </div>
+            <>
+              <div className="read-more__rule" aria-hidden="true">
+                <span />
+              </div>
+              <div className="read-more__body">
+                {items.map((child, i) => (
+                  <div
+                    key={i}
+                    className="read-more__item"
+                    style={{ "--i": i, "--n": items.length } as CSSProperties}
+                  >
+                    {child}
+                  </div>
+                ))}
+              </div>
+            </>
           ) : null}
         </div>
       </div>
