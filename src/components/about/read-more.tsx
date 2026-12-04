@@ -28,6 +28,7 @@ export function ReadMore({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [settled, setSettled] = useState(false);
   const id = useId();
   const items = Children.toArray(children);
 
@@ -50,6 +51,7 @@ export function ReadMore({
       className="read-more"
       data-open={open ? "" : undefined}
       data-revealed={revealed ? "" : undefined}
+      data-settled={settled ? "" : undefined}
     >
       <button
         type="button"
@@ -59,6 +61,7 @@ export function ReadMore({
         onClick={() => {
           setMounted(true);
           if (open) setRevealed(false);
+          setSettled(false);
           setOpen((o) => !o);
         }}
       >
@@ -78,7 +81,14 @@ export function ReadMore({
           <path d="M4 6l4 4 4-4" />
         </svg>
       </button>
-      <div id={id} className="read-more__panel" inert={!open}>
+      <div
+        id={id}
+        className="read-more__panel"
+        inert={!open}
+        onTransitionEnd={(e) => {
+          if (e.target === e.currentTarget && open) setSettled(true);
+        }}
+      >
         <div className="read-more__inner">
           {mounted ? (
             <div className="read-more__body">
