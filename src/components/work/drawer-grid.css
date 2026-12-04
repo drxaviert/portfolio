@@ -1,13 +1,56 @@
 /*
- * The drawer pages' shared row grid. One template (--wd-grid-cols in
- * globals.css: meta | content | aside) is read by the /work list rows
- * (work-list.css), the case-study reader (reader.css), and the GridRow below
- * that About, Play and the other sections use, so the columns line up on every
- * page instead of being copied per page.
+ * The drawer pages' shared 12-column grid. One template (--wd-grid-cols and
+ * --grid-gutter in globals.css) is read by the /work and /play list rows
+ * (work-list.css), the case-study reader (reader.css), About, and the GridRow
+ * below, so the columns line up on every page instead of being copied per
+ * page. .wd-grid is the container; .wd-col-N-M place a child on columns N to
+ * M (from 768; below it everything stacks in one column).
  *
  * The meta cells share the list's small muted type; a row is a hairline on its
  * top edge (none above the first) with the list's 18px of air.
  */
+
+.wd-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+@media (min-width: 768px) {
+  .wd-grid {
+    grid-template-columns: var(--wd-grid-cols);
+    column-gap: var(--wd-col-gap);
+  }
+
+  .wd-col-1 {
+    grid-column: 1;
+  }
+
+  .wd-col-1-6 {
+    grid-column: 1 / span 6;
+  }
+
+  .wd-col-1-9 {
+    grid-column: 1 / span 9;
+  }
+
+  .wd-col-1-12 {
+    grid-column: 1 / -1;
+  }
+
+  .wd-col-2-10 {
+    grid-column: 2 / span 9;
+  }
+
+  .wd-col-7-12 {
+    grid-column: 7 / span 6;
+  }
+
+  .wd-col-11-12 {
+    grid-column: 11 / span 2;
+    text-align: end;
+  }
+}
 
 .wd-grid-row {
   position: relative;
@@ -43,20 +86,20 @@
 }
 
 .wd-grid-meta {
-  grid-column: 1 / span 2;
+  grid-column: 1;
   grid-row: 1;
   margin-bottom: 8px;
   font-variant-numeric: tabular-nums;
 }
 
 .wd-grid-main {
-  grid-column: 1 / -1;
+  grid-column: 1 / span 9;
   grid-row: 2;
   min-width: 0;
 }
 
 .wd-grid-aside {
-  grid-column: 3;
+  grid-column: 11 / span 2;
   grid-row: 1;
   text-align: end;
 }

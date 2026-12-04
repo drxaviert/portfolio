@@ -7,12 +7,13 @@ import { ReaderMobileActions, ReaderRail } from "@/components/work/reader-rail";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
 import "@/components/work/entrance.css";
+import "@/components/work/drawer-grid.css";
 import "./about-reader.css";
 
 /**
  * /about inside the drawer, in the case study's frame: the same breadcrumb row,
  * rail and prose column as `Reader`, minus the intro band and the next-study
- * link. The copy sits in the right half of the grid. The
+ * link. The portrait sits on columns 1-6 of the shared 12-column grid, the copy on 7-12. The
  * breadcrumb stops at the section ("Home / About") because About is a page, not
  * a study.
  */
@@ -45,9 +46,11 @@ export function AboutReader({
 
           <div className="wd-reader-main">
             <div className="wd-prose">
-              <div className="about-copy">
-                {photo ? <div className="about-photo">{photo}</div> : null}
-                <div className="about-text">
+              <div className="about-copy wd-grid">
+                {photo ? (
+                  <div className="about-photo wd-col-1-6">{photo}</div>
+                ) : null}
+                <div className="about-text wd-col-7-12">
                   <h1
                     id={READER_TITLE_ID}
                     tabIndex={-1}

@@ -11,6 +11,7 @@ import { MediaZoomProvider } from "./media-zoom";
 import "@/components/home/ring-hover.css";
 import "./reader.css";
 import "./entrance.css";
+import "./drawer-grid.css";
 
 export { READER_SCROLL_ID, READER_TITLE_ID } from "./parts";
 

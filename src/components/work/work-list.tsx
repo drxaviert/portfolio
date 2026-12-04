@@ -32,6 +32,7 @@ import "./entrance.css";
 import "./reader.css";
 import "./work-index.css";
 import "./work-list.css";
+import "./drawer-grid.css";
 
 const THUMB_WIDTH = 480;
 const THUMB_HEIGHT = 360;

@@ -12,6 +12,7 @@ import { RingHoverPointer } from "@/components/home/ring-pointer";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
 import "@/components/work/entrance.css";
+import "@/components/work/drawer-grid.css";
 
 /**
  * A Play study inside the drawer: the work reader's frame (breadcrumb, rail,

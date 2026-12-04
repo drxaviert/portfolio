@@ -1,7 +1,8 @@
 /* /about reads the case study's reader frame (reader.css), minus the intro band
-   and the row dividers. From 768 a two-column grid on the same gutter: the
-   portrait in the left half, the copy in the right. Below 768 the portrait
-   stacks above the copy, full width. */
+   and the row dividers. From 768 it sits on the shared 12 columns
+   (drawer-grid.css): the portrait on columns 1-6, the copy on 7-12, a 24px
+   gutter between (the Paper grid proposal). Below 768 the portrait stacks above
+   the copy, full width. */
 .about-text > *,
 .about-photo {
   min-width: 0;
@@ -23,17 +24,6 @@
 @media (min-width: 768px) {
   .about-reader .wd-prose > .about-copy {
     grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: var(--wd-col-gap);
-  }
-
-  .about-photo {
-    grid-column: 1;
-  }
-
-  .about-text {
-    grid-column: 2;
   }
 
   .about-photo-fig {
