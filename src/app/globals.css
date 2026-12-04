@@ -391,6 +391,12 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   );
   --wd-col-gap: var(--grid-gutter);
   --wd-row-pad: 16px;
+  --wd-row-pad-y: 24px;
+  --wd-list-row-pad-y: 18px;
+  /* The space between the breadcrumb row and the first line of content on
+     every drawer page (/play's: 16px margin plus its 24px row padding). The
+     pages that open with a block of their own padding or margin take it out. */
+  --wd-intro-gap: 40px;
   --wd-grid-cols: repeat(var(--grid-cols), minmax(0, 1fr));
   /* The grid's own width: the index column (1120 less 32px padding) less the
      rows' 16px inset each side; narrower scrollers lose the same 96px. */

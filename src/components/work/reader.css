@@ -55,8 +55,10 @@
      notes): a long unbreakable token (URL, hash, file name) wraps inside the
      column instead of pushing it wider. */
   overflow-wrap: anywhere;
-  /* The back row above owns the header nav's clearance. */
-  padding: 0 var(--reader-gutter) 64px;
+  /* The back row above owns the header nav's clearance; the first block sits
+     the shared breadcrumb-to-content gap below it (its own top margin is
+     dropped, below). */
+  padding: var(--wd-intro-gap) var(--reader-gutter) 64px;
 
   /* The xl reader rhythm. At >=768 the drawer layer scales the whole design by
      --fit; there is no smaller desktop step. */
@@ -384,6 +386,11 @@
 
 .wd-intro {
   margin-top: var(--reader-gap-sm);
+}
+
+/* The column's padding sets the gap below the breadcrumb. */
+.wd-reader-main > .wd-intro:first-child {
+  margin-top: 0;
 }
 
 .wd-kicker {

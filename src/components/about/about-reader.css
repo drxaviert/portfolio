@@ -11,12 +11,13 @@
 /* The portrait takes its figure's natural ratio at full column width. Its top
    is the intro line's box top (the .wd-p margin), so the two start level. */
 .about-photo-fig {
-  margin: var(--reader-gap-xs) 0 var(--reader-gap-fig);
+  margin: 0 0 var(--reader-gap-fig);
 }
 
 /* The intro line is body copy, not a display title: the .wd-p size, in the
    primary text colour. */
 .about-lead {
+  margin-top: 0;
   color: var(--on-surface);
   font-weight: 400;
 }

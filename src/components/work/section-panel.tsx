@@ -54,7 +54,7 @@ export function SectionPanel({
           <IndexRail />
 
           <div
-            className="wd-section-copy mt-4"
+            className="wd-section-copy"
             data-work-enter=""
             style={{ "--work-enter-i": 1 } as CSSProperties}
           >

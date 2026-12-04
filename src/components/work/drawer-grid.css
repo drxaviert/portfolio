@@ -57,7 +57,7 @@
   display: grid;
   grid-template-columns: var(--wd-grid-cols);
   column-gap: var(--wd-col-gap);
-  padding: 24px var(--wd-row-pad);
+  padding: var(--wd-row-pad-y) var(--wd-row-pad);
   min-width: 0;
 }
 
