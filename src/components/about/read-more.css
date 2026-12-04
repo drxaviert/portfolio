@@ -30,8 +30,7 @@
 .read-more__panel {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows var(--duration-long-1, 450ms)
-    var(--ease-emphasized-standard) 260ms;
+  transition: grid-template-rows 500ms var(--ease-standard, ease-in-out) 300ms;
 }
 
 .read-more[data-open] .read-more__panel {
@@ -52,28 +51,27 @@
 }
 
 /*
- * The blocks reuse the reader's entrance (work/entrance.css): opacity, a 10px
- * rise and a 10px defocus, 900ms on cubic-bezier(0.25, 0.8, 0.25, 1), on the
- * same 80ms beat, top to bottom. The exit is the drawer's content exit
- * (drawer-shell.css, --wd-content-out): opacity alone, 260ms on --ease-default,
- * every block together. The space closes only after that fade (the panel's
- * 260ms delay), so the blocks are seen leaving instead of being clipped away.
+ * The blocks reuse the reader's entrance (work/entrance.css): opacity and a
+ * 10px rise, 900ms on cubic-bezier(0.25, 0.8, 0.25, 1), on the same 80ms beat,
+ * top to bottom. Not its defocus: the panel clips (overflow: hidden, needed for
+ * the height close), and a blur reaches past each block's box, so the clip
+ * cut it off in hard edges, and 10px smears 16px copy. The exit is the drawer's
+ * content exit (drawer-shell.css, --wd-content-out) slowed to 420ms: opacity
+ * alone, every block together. The space closes 300ms in (~70% through the
+ * fade) over 500ms, so the two read as one move and no visible text is clipped.
  */
 .read-more__item {
   opacity: 0;
   transform: translateY(10px);
-  filter: blur(var(--wd-defocus-blur, 10px));
-  /* Rise and defocus snap back once the fade has finished, unseen. */
+  /* The rise snaps back once the fade has finished, unseen. */
   transition:
-    opacity 260ms var(--ease-default),
-    transform 0s 260ms,
-    filter 0s 260ms;
+    opacity 420ms var(--ease-default),
+    transform 0s 420ms;
 }
 
 .read-more[data-revealed] .read-more__item {
   opacity: 1;
   transform: none;
-  filter: none;
   transition-duration: var(--wd-enter-duration, 900ms);
   transition-timing-function: var(
     --wd-enter-ease,
@@ -88,7 +86,6 @@
   .read-more__item,
   .read-more[data-revealed] .read-more__item {
     transform: none;
-    filter: none;
     transition: opacity var(--wd-fade-reduced, 120ms ease-out);
   }
 
