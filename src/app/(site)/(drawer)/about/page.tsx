@@ -55,7 +55,7 @@ export default function AboutPage() {
       </>
 
       <>
-        <ReadMore label="Read the long version">
+        <ReadMore label="If you’re interested">
           <p className="wd-p">
             I’ve been lucky to wear a lot of different hats and pick up bits and
             pieces along the way that shaped how I work today. At the core, I

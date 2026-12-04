@@ -65,7 +65,14 @@ export function ReadMore({
           setOpen((o) => !o);
         }}
       >
-        <span>{open ? "Show less" : label}</span>
+        <span className="read-more__labels">
+          <span className="read-more__label" aria-hidden={open || undefined}>
+            {label}
+          </span>
+          <span className="read-more__label" aria-hidden={!open || undefined}>
+            Show less
+          </span>
+        </span>
         <svg
           className="read-more__arrow"
           aria-hidden="true"

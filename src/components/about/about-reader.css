@@ -9,7 +9,7 @@
 }
 
 /* The portrait takes its figure's natural ratio at full column width. Its top
-   is the intro line's box top (the .wd-p margin), so the two start level. */
+   meets the intro line cap height (.about-lead trims its line box). */
 .about-photo-fig {
   margin: 0 0 var(--reader-gap-fig);
 }
@@ -18,6 +18,12 @@
    primary text colour. */
 .about-lead {
   margin-top: 0;
+  /* The portrait and the copy share a grid row top, but the line box carries
+     ~5px of half-leading plus the ascender gap above the cap height, so the
+     text read lower than the image. Trim the first line to cap height so the
+     glyph tops sit on the image's top edge. */
+  text-box-trim: trim-start;
+  text-box-edge: cap alphabetic;
   color: var(--on-surface);
   font-weight: 400;
 }
