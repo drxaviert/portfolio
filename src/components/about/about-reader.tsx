@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { BlurStack } from "@/components/work/blur-stack";
+import { RuleSpotlight } from "@/components/work/rule-spotlight";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { Breadcrumb } from "@/components/work/breadcrumb";
 import { READER_SCROLL_ID, READER_TITLE_ID } from "@/components/work/parts";
@@ -31,6 +32,7 @@ export function AboutReader({
     <>
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
+      <RuleSpotlight />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll about-reader">
         {/* The case study's back row: the breadcrumb takes the reading column's

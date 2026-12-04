@@ -204,15 +204,24 @@
    first paragraph whose own 16px margin makes it 24px, so the air reads
    evenly either side. It draws in from the left with the reveal. */
 .read-more__rule {
+  position: relative;
   height: 1px;
   margin: var(--reader-gap-xs) 0 var(--reader-gap-2xs);
+}
+
+/* The host stays still and carries the case study's rule spotlight (::after,
+   work/reader.css, driven by rule-spotlight.tsx); the line is the inner span,
+   so the draw-in scale never moves the glow. */
+.read-more__rule > span {
+  display: block;
+  height: 100%;
   background: var(--outline-variant);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--duration-short-9) var(--ease-decelerate);
 }
 
-.read-more[data-revealed] .read-more__rule {
+.read-more[data-revealed] .read-more__rule > span {
   transform: none;
 }
 
@@ -282,14 +291,14 @@
     transform: none;
   }
 
-  .read-more__rule,
-  .read-more[data-revealed] .read-more__rule {
+  .read-more__rule > span,
+  .read-more[data-revealed] .read-more__rule > span {
     transform: none;
     opacity: 0;
     transition: opacity var(--duration-short-2) ease-out;
   }
 
-  .read-more[data-revealed] .read-more__rule {
+  .read-more[data-revealed] .read-more__rule > span {
     opacity: 1;
   }
 

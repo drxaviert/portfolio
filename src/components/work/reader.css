@@ -1338,7 +1338,13 @@
  * emphasized-standard fade, same visibility rule (>= 768, fine hover).
  */
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
-  :is(.wd-cells, .wd-prose > .wd-h2, .wd-notes, .wd-projnav)::after {
+  :is(
+    .wd-cells,
+    .wd-prose > .wd-h2,
+    .wd-notes,
+    .wd-projnav,
+    .read-more__rule
+  )::after {
     content: "";
     position: absolute;
     top: 0;
@@ -1391,7 +1397,13 @@
 
 /* Reduced motion: no travelling pool, the whole rule fades instead. */
 @media (prefers-reduced-motion: reduce) {
-  :is(.wd-cells, .wd-prose > .wd-h2, .wd-notes, .wd-projnav)::after {
+  :is(
+    .wd-cells,
+    .wd-prose > .wd-h2,
+    .wd-notes,
+    .wd-projnav,
+    .read-more__rule
+  )::after {
     -webkit-mask-image: none;
     mask-image: none;
     transition: opacity var(--duration-short-3) var(--ease-emphasized-standard);

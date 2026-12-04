@@ -151,7 +151,9 @@ export function ReadMore({
         <div className="read-more__inner">
           {mounted ? (
             <>
-              <div className="read-more__rule" aria-hidden="true" />
+              <div className="read-more__rule" aria-hidden="true">
+                <span />
+              </div>
               <div className="read-more__body">
                 {items.map((child, i) => (
                   <div
