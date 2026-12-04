@@ -49,9 +49,10 @@ export function ReadMore({
       const max = Math.max(...w);
       if (!max) return;
       labels.style.setProperty("--ul-max", `${max}px`);
-      w.forEach((n, i) =>
-        labels.style.setProperty(`--ul-r${i}`, String(n / max)),
-      );
+      w.forEach((n, i) => {
+        labels.style.setProperty(`--ul-r${i}`, String(n / max));
+        labels.style.setProperty(`--ul-w${i}`, `${n}px`);
+      });
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -105,36 +106,30 @@ export function ReadMore({
                   <span
                     key={j}
                     className="read-more__ch"
-                    style={{ "--i": j, "--n": all.length + 1 } as CSSProperties}
+                    style={{ "--i": j, "--n": all.length } as CSSProperties}
                   >
                     {ch}
                   </span>
                 ))}
               </span>
-              {/* The chevron belongs to its label: it follows the visible
-                  text instead of hanging at the longer label's right edge. */}
-              <svg
-                className="read-more__ch read-more__arrow"
-                aria-hidden="true"
-                viewBox="0 0 16 16"
-                width="16"
-                height="16"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={
-                  {
-                    "--i": text.length,
-                    "--n": text.length + 1,
-                  } as CSSProperties
-                }
-              >
-                <path d={i === 0 ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
-              </svg>
             </span>
           ))}
+          {/* One chevron for both labels: it travels to the end of the visible
+              text (--ul-w0 / --ul-w1) and turns over. */}
+          <svg
+            className="read-more__arrow"
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M4 6l4 4 4-4" />
+          </svg>
           <span className="read-more__line" aria-hidden="true">
             <span />
           </span>

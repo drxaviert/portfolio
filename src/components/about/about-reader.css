@@ -14,8 +14,10 @@
   margin: 0 0 var(--reader-gap-fig);
 }
 
-/* The intro line is body copy, not a display title: the .wd-p size, in the
-   primary text colour. */
+/* The intro line steps up from body copy: --text-xl (20px, two steps over the
+   .wd-p --text-base) at 1.4 leading, in the primary text colour. The type scale
+   has no per-step leading token, so the unitless 1.4 sits between the title
+   (1.1) and body (1.55) leadings. */
 .about-lead {
   margin-top: 0;
   /* The portrait and the copy share a grid row top, but the line box carries
@@ -25,6 +27,8 @@
   text-box-trim: trim-start;
   text-box-edge: cap alphabetic;
   color: var(--on-surface);
+  font-size: var(--text-xl);
+  line-height: 1.4;
   font-weight: 400;
 }
 
