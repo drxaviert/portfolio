@@ -9,11 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import "./read-more.css";
-import {
-  ToggleContent,
-  VariantSwitcher,
-  useToggleVariant,
-} from "./read-more-variants";
+
 
 /**
  * A disclosure for the long version of a piece of copy. The arrow button
@@ -35,8 +31,6 @@ export function ReadMore({
   const [revealed, setRevealed] = useState(false);
   const [settled, setSettled] = useState(false);
   const id = useId();
-  const [variant, setVariant] = useToggleVariant();
-  const [underline, setUnderline] = useState<"in" | "out">();
   const items = Children.toArray(children);
 
   // The blocks mount hidden and only then flip, two frames later, so the first
@@ -56,7 +50,6 @@ export function ReadMore({
   return (
     <div
       className="read-more"
-      data-variant={variant}
       data-open={open ? "" : undefined}
       data-revealed={revealed ? "" : undefined}
       data-settled={settled ? "" : undefined}
@@ -66,8 +59,6 @@ export function ReadMore({
         className="read-more__toggle"
         aria-expanded={open}
         aria-controls={id}
-        onPointerEnter={() => setUnderline("in")}
-        onPointerLeave={() => setUnderline("out")}
         onClick={() => {
           setMounted(true);
           if (open) setRevealed(false);
@@ -75,12 +66,46 @@ export function ReadMore({
           setOpen((o) => !o);
         }}
       >
-        <ToggleContent
-          variant={variant}
-          open={open}
-          label={label}
-          underline={underline}
-        />
+        <span className="read-more__labels">
+          {[label, "Show less"].map((text, i) => (
+            <span
+              key={text}
+              className="read-more__label"
+              aria-hidden={i === (open ? 0 : 1) || undefined}
+            >
+              <span className="read-more__text">
+                {Array.from(text).map((ch, j, all) => (
+                  <span
+                    key={j}
+                    className="read-more__ch"
+                    style={{ "--i": j, "--n": all.length + 1 } as CSSProperties}
+                  >
+                    {ch}
+                  </span>
+                ))}
+              </span>
+              {/* The chevron belongs to its label: it follows the visible
+                  text instead of hanging at the longer label's right edge. */}
+              <svg
+                className="read-more__ch read-more__arrow"
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                width="16"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={
+                  { "--i": text.length, "--n": text.length + 1 } as CSSProperties
+                }
+              >
+                <path d={i === 0 ? "M4 6l4 4 4-4" : "M4 10l4-4 4 4"} />
+              </svg>
+            </span>
+          ))}
+        </span>
       </button>
       <div
         id={id}
@@ -106,7 +131,6 @@ export function ReadMore({
           ) : null}
         </div>
       </div>
-      <VariantSwitcher variant={variant} onChange={setVariant} />
     </div>
   );
 }
