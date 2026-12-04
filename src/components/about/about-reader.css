@@ -1,9 +1,16 @@
 /* /about reads the case study's reader frame (reader.css), minus the intro band
-   and the row dividers. The copy sits in the right half of the grid: from 768 a
-   two-column grid on the same gutter, with every block in the second column.
-   Below 768 the grid collapses and the copy runs full width. */
-.about-copy > * {
+   and the row dividers. From 768 a two-column grid on the same gutter: the
+   portrait in the left half, the copy in the right. Below 768 the portrait
+   stacks above the copy, full width. */
+.about-text > *,
+.about-photo {
   min-width: 0;
+}
+
+/* The portrait takes its figure's natural ratio at full column width. Its top
+   is the intro line's box top (the .wd-p margin), so the two start level. */
+.about-photo-fig {
+  margin: var(--reader-gap-xs) 0 var(--reader-gap-fig);
 }
 
 /* The intro line is body copy, not a display title: the .wd-p size, in the
@@ -21,7 +28,15 @@
     column-gap: var(--wd-col-gap);
   }
 
-  .about-copy > * {
+  .about-photo {
+    grid-column: 1;
+  }
+
+  .about-text {
     grid-column: 2;
+  }
+
+  .about-photo-fig {
+    margin-bottom: 0;
   }
 }

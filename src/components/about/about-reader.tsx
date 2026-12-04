@@ -18,9 +18,12 @@ import "./about-reader.css";
  */
 export function AboutReader({
   title,
+  photo,
   children,
 }: {
   title: string;
+  /** Drawn in the left half of the grid, level with the first line of copy. */
+  photo?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -43,15 +46,18 @@ export function AboutReader({
           <div className="wd-reader-main">
             <div className="wd-prose">
               <div className="about-copy">
-                <h1
-                  id={READER_TITLE_ID}
-                  tabIndex={-1}
-                  dir="auto"
-                  className="wd-p about-lead"
-                >
-                  {title}
-                </h1>
-                {children}
+                {photo ? <div className="about-photo">{photo}</div> : null}
+                <div className="about-text">
+                  <h1
+                    id={READER_TITLE_ID}
+                    tabIndex={-1}
+                    dir="auto"
+                    className="wd-p about-lead"
+                  >
+                    {title}
+                  </h1>
+                  {children}
+                </div>
               </div>
             </div>
           </div>

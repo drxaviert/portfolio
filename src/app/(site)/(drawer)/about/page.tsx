@@ -3,6 +3,7 @@ import { ReadMore } from "@/components/about/read-more";
 import { ABOUT_SKETCH } from "@/components/sketch/about-sketch";
 import { P5Sketch } from "@/components/sketch/p5-sketch";
 import { AboutReader } from "@/components/about/about-reader";
+import { Media } from "@/components/media/media";
 import { Figure } from "@/components/work/media-parts";
 
 export const metadata: Metadata = {
@@ -10,12 +11,26 @@ export const metadata: Metadata = {
   description: "Dat is a Toronto-based designer, motion artist and coder.",
 };
 
+const ABOUT_PHOTO = "beautyplus-20260923102451269-save-a01b9d7d40";
+
 const ABOUT_TITLE =
   "Hi, I’m Dat. I’m a Toronto-based designer, motion artist, and coder.";
 
 export default function AboutPage() {
   return (
-    <AboutReader title={ABOUT_TITLE}>
+    <AboutReader
+      title={ABOUT_TITLE}
+      photo={
+        <Figure className="about-photo-fig">
+          <Media
+            id={ABOUT_PHOTO}
+            className="wd-media"
+            priority
+            sizes="(min-width: 768px) 50vw, 100vw"
+          />
+        </Figure>
+      }
+    >
       <>
         <p className="wd-p">
           For the past six-plus years, I’ve bounced between 3D, motion graphics,
