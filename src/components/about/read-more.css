@@ -35,6 +35,14 @@
   transform: scale(0.97);
 }
 
+/* On a phone the body is also --text-sm, so the control steps down once more to
+   stay quieter than the copy. */
+@media (max-width: 767.98px) {
+  .read-more__toggle {
+    font-size: var(--text-xs);
+  }
+}
+
 .read-more__toggle:focus-visible {
   color: var(--on-surface);
   outline: 2px solid var(--primary);

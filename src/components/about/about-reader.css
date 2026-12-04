@@ -14,9 +14,9 @@
   margin: 0 0 var(--reader-gap-fig);
 }
 
-/* The intro line is display type: --text-title-sm (32px) with its -0.01em
-   tracking. Leading is a unitless 1.15, a touch looser than the token's 1.1 so
-   the wrapped lines do not crowd; it is the one deviation from the token. */
+/* The intro line is display type. Below 768 it is --text-2xl (24px) at 1.2, so
+   a phone gets three lines, not four; from 768 it is --text-title-sm (32px)
+   with that token's own leading and -0.01em tracking. */
 .about-lead {
   margin-top: 0;
   /* The portrait and the copy share a grid row top, but the line box carries
@@ -27,13 +27,33 @@
   text-box-edge: cap alphabetic;
   color: var(--on-surface);
   text-wrap: balance;
-  font-size: var(--text-title-sm);
-  letter-spacing: var(--text-title-sm--letter-spacing);
-  line-height: 1.15;
+  font-size: var(--text-2xl);
+  line-height: 1.2;
   font-weight: 400;
 }
 
+/* The first paragraph under the lead takes the figure gap, so the display line
+   is not crowded by a body-sized margin. */
+.about-lead + .wd-p {
+  margin-top: var(--reader-gap-fig);
+}
+
+/* Phone body copy (bio and long story) steps down to --text-sm to lengthen the
+   measure on the 16px-gutter column; leading stays the .wd-p 1.55. */
+@media (max-width: 767.98px) {
+  .about-text > .wd-p:not(.about-lead),
+  .read-more__item .wd-p {
+    font-size: var(--text-sm);
+  }
+}
+
 @media (min-width: 768px) {
+  .about-lead {
+    font-size: var(--text-title-sm);
+    line-height: var(--text-title-sm--line-height);
+    letter-spacing: var(--text-title-sm--letter-spacing);
+  }
+
   .about-reader .wd-prose > .about-copy {
     grid-column: 1 / -1;
   }
