@@ -22,7 +22,17 @@
      currentColor, so they follow. */
   color: color-mix(in oklab, var(--on-surface-variant) 75%, var(--surface));
   cursor: pointer;
-  transition: color var(--duration-short-6) var(--ease-decelerate);
+  /* Press feedback on the button itself; the chevron and underline carry their
+     own transforms inside it, so the two do not fight. Origin left keeps the
+     label's left edge on the copy's. */
+  transform-origin: left center;
+  transition:
+    color var(--duration-short-6) var(--ease-decelerate),
+    transform var(--duration-short-4) var(--ease-decelerate);
+}
+
+.read-more__toggle:active {
+  transform: scale(0.97);
 }
 
 .read-more__toggle:focus-visible {
@@ -33,11 +43,13 @@
 }
 
 /* Both labels share one grid cell, so the button is as wide as the longer text
-   plus the chevron's 6px gap and 16px box (22px) and never shifts. */
+   plus the chevron's gap and box (--rm-gap + --rm-chevron) and never shifts. */
 .read-more__labels {
+  --rm-gap: 6px;
+  --rm-chevron: 16px;
   position: relative;
   display: inline-grid;
-  padding-right: 22px;
+  padding-right: calc(var(--rm-gap) + var(--rm-chevron));
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -53,14 +65,18 @@
   position: absolute;
   top: 50%;
   left: 0;
-  margin-top: -8px;
   display: block;
-  transform: translateX(calc(var(--ul-w0, 149px) + 6px)) rotate(0deg);
+  width: var(--rm-chevron);
+  height: var(--rm-chevron);
+  /* No-JS fallbacks are the 14px label widths (~130px and ~69px). */
+  transform: translate(calc(var(--ul-w0, 130px) + var(--rm-gap)), -50%)
+    rotate(0deg);
   transition: transform 250ms var(--ease-decelerate);
 }
 
 .read-more[data-open] .read-more__arrow {
-  transform: translateX(calc(var(--ul-w1, 79px) + 6px)) rotate(180deg);
+  transform: translate(calc(var(--ul-w1, 69px) + var(--rm-gap)), -50%)
+    rotate(180deg);
 }
 
 .read-more__label {
@@ -118,7 +134,7 @@
   position: absolute;
   bottom: 0;
   left: 0;
-  width: var(--ul-max, calc(100% - 22px));
+  width: var(--ul-max, calc(100% - var(--rm-gap) - var(--rm-chevron)));
   height: 1px;
   pointer-events: none;
   transform: scaleX(0);
@@ -154,7 +170,8 @@
 .read-more__panel {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 700ms var(--ease-standard, ease-in-out) 420ms;
+  transition: grid-template-rows var(--duration-long-1)
+    var(--ease-emphasized-standard) var(--duration-short-4);
 }
 
 .read-more[data-open] .read-more__panel {
@@ -208,34 +225,38 @@
 }
 
 /*
- * The blocks reuse the reader's entrance (work/entrance.css:73-82, measured on
- * a project's drawer): opacity, a 10px rise and a 10px defocus, 900ms on
- * cubic-bezier(0.25, 0.8, 0.25, 1), an 80ms beat top to bottom capped at 480ms.
- * The exit is the drawer's content exit (drawer-shell.css, --wd-content-out)
- * slowed to 600ms: opacity alone, every block together. The space closes 420ms
- * in (~70% through the fade) over 700ms, so the two read as one move.
+ * The blocks echo the reader's entrance (work/entrance.css): opacity and a 10px
+ * rise, 600ms on its cubic-bezier(0.25, 0.8, 0.25, 1), a 60ms beat top to
+ * bottom capped at 300ms, so the last block lands as the 400ms height settles.
+ * Only text blocks defocus (4px, as the toggle's letters); figures and the p5
+ * canvas fade and rise without a filter, since blurring a canvas repaints it
+ * every frame. The exit is opacity alone: 240ms ease-out, every block at once;
+ * the space starts closing 160ms in (~65% through the fade) over 400ms.
  */
 .read-more__item {
   opacity: 0;
   transform: translateY(10px);
-  filter: blur(var(--wd-defocus-blur, 10px));
   /* The rise and defocus snap back once the fade has finished, unseen. */
   transition:
-    opacity 600ms var(--ease-default),
-    transform 0s 600ms,
-    filter 0s 600ms;
+    opacity var(--duration-medium-1) var(--ease-decelerate),
+    transform 0s var(--duration-medium-1),
+    filter 0s var(--duration-medium-1);
+}
+
+.read-more__item:has(> .wd-p) {
+  filter: blur(4px);
 }
 
 .read-more[data-revealed] .read-more__item {
   opacity: 1;
   transform: none;
   filter: none;
-  transition-duration: var(--wd-enter-duration, 900ms);
+  transition-duration: 600ms;
   transition-timing-function: var(
     --wd-enter-ease,
     cubic-bezier(0.25, 0.8, 0.25, 1)
   );
-  transition-delay: min(calc(var(--i) * 80ms), 480ms);
+  transition-delay: min(calc(var(--i) * 60ms), 300ms);
 }
 
 /* Reduced motion: no height animation, no rise or defocus, no beat; one 120ms
@@ -251,6 +272,14 @@
   .read-more__panel,
   .read-more__arrow {
     transition: none;
+  }
+
+  .read-more__toggle {
+    transition: color var(--duration-short-6) var(--ease-decelerate);
+  }
+
+  .read-more__toggle:active {
+    transform: none;
   }
 
   .read-more__rule,

@@ -27,6 +27,7 @@
   text-box-trim: trim-start;
   text-box-edge: cap alphabetic;
   color: var(--on-surface);
+  text-wrap: balance;
   font-size: var(--text-xl);
   line-height: 1.4;
   font-weight: 400;

@@ -102,15 +102,20 @@ export function ReadMore({
               aria-hidden={i === (open ? 0 : 1) || undefined}
             >
               <span className="read-more__text">
-                {Array.from(text).map((ch, j, all) => (
-                  <span
-                    key={j}
-                    className="read-more__ch"
-                    style={{ "--i": j, "--n": all.length } as CSSProperties}
-                  >
-                    {ch}
-                  </span>
-                ))}
+                {/* The name is read once as a whole; the letters are only for
+                    the eye. */}
+                <span className="sr-only">{text}</span>
+                <span aria-hidden="true">
+                  {Array.from(text).map((ch, j, all) => (
+                    <span
+                      key={j}
+                      className="read-more__ch"
+                      style={{ "--i": j, "--n": all.length } as CSSProperties}
+                    >
+                      {ch}
+                    </span>
+                  ))}
+                </span>
               </span>
             </span>
           ))}
