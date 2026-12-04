@@ -31,6 +31,13 @@
 
 .wd-work-group {
   position: relative;
+  /* The shared breadcrumb-to-content gap, less the first row's own padding. */
+  margin-top: calc(var(--wd-intro-gap) - var(--wd-list-row-pad-y));
+}
+
+/* /play's opening row: the same gap, less the row's own padding. */
+.wd-section-copy {
+  margin-top: calc(var(--wd-intro-gap) - var(--wd-row-pad-y));
 }
 
 .wd-work-list {
@@ -45,15 +52,31 @@
   grid-template-columns: var(--wd-grid-cols);
   gap: var(--wd-col-gap);
   align-items: center;
-  padding: 18px var(--wd-row-pad);
+  padding: var(--wd-list-row-pad-y) var(--wd-row-pad);
   border-radius: 12px;
   color: inherit;
   text-decoration: none;
 }
 
-/* A study with no year loses the 80px cell instead of leaving it empty. */
-.wd-work-row[data-work-no-year] {
-  grid-template-columns: minmax(0, 1fr) var(--wd-aside-col);
+/* From 768 a row sits on the shared 12 columns: year c1, title and summary
+   c2-10, tag c11-12 right aligned. A study with no year gives its column to
+   the title (c1-10) instead of leaving it empty. */
+@media (min-width: 768px) {
+  .wd-work-year {
+    grid-column: 1;
+  }
+
+  .wd-work-main {
+    grid-column: 2 / span 9;
+  }
+
+  .wd-work-row[data-work-no-year] > .wd-work-main {
+    grid-column: 1 / span 10;
+  }
+
+  .wd-work-role {
+    grid-column: 11 / span 2;
+  }
 }
 
 .wd-work-year {

@@ -379,14 +379,25 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
      gaps. Prose, notes, figures and Previous/Next place on its lines. */
   --reader-grid: 1136px;
   --reader-col-gap: 12px;
-  /* The drawer pages' one row grid (drawer-grid.css): the /work list's three
-     columns. A narrow meta cell, the content, a right-aligned meta cell. The
-     list, the case-study reader, About and Play all read these. */
-  --wd-meta-col: 80px;
-  --wd-aside-col: 200px;
-  --wd-col-gap: 16px;
+  /* The drawer pages' one grid (drawer-grid.css): 12 columns, a 24px gutter,
+     208-1232 at 1440. /work, /play, /about and the case-study reader all place
+     their content on these columns (the .wd-col-* spans). */
+  --grid-cols: 12;
+  --grid-gutter: 24px;
+  /* Three columns and their two gutters: the margin notes' and captions' width
+     (columns 10-12). */
+  --wd-aside-col: calc(
+    (var(--wd-grid-w) - 11 * var(--grid-gutter)) / 12 * 3 + 2 * var(--grid-gutter)
+  );
+  --wd-col-gap: var(--grid-gutter);
   --wd-row-pad: 16px;
-  --wd-grid-cols: var(--wd-meta-col) minmax(0, 1fr) var(--wd-aside-col);
+  --wd-row-pad-y: 24px;
+  --wd-list-row-pad-y: 18px;
+  /* The space between the breadcrumb row and the first line of content on
+     every drawer page (/play's: 16px margin plus its 24px row padding). The
+     pages that open with a block of their own padding or margin take it out. */
+  --wd-intro-gap: 40px;
+  --wd-grid-cols: repeat(var(--grid-cols), minmax(0, 1fr));
   /* The grid's own width: the index column (1120 less 32px padding) less the
      rows' 16px inset each side; narrower scrollers lose the same 96px. */
   --wd-grid-w: min(1024px, 100cqi - 96px);

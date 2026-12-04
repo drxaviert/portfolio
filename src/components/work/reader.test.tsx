@@ -223,13 +223,12 @@ describe("reader content", () => {
     );
 
     // v4 (pf-3x9.18): the nav spans columns 1-12 and subgrids them; Previous
-    // takes 1-6 and Next 7-12, so Next's right edge is the column 12 line.
+    // takes 1-4 and Next 9-12, so Next's right edge is the column 12 line.
     expect(wide).toMatch(/\.wd-projnav \{[^}]*grid-column: 1 \/ -1;/);
     expect(wide).toMatch(/\.wd-projnav \{[^}]*grid-template-columns: subgrid;/);
-    // pf-3x9.27: the shared three columns; Previous starts at the meta edge,
-    // Next ends on the aside's right edge.
-    expect(wide).toMatch(/\.wd-projlink-prev \{\s*grid-column: 1 \/ span 2;/);
-    expect(wide).toMatch(/\.wd-projlink-next \{\s*grid-column: 2 \/ -1;/);
+    // pf-7mp: the shared 12 columns; Previous c1-4, Next c9-12.
+    expect(wide).toMatch(/\.wd-projlink-prev \{\s*grid-column: 1 \/ span 4;/);
+    expect(wide).toMatch(/\.wd-projlink-next \{\s*grid-column: 9 \/ span 4;/);
 
     // Never the 6-column span on the nav itself (the prototype's collision that
     // left the hairline over half the width).
@@ -291,8 +290,10 @@ describe("reader content", () => {
     expect(css).toMatch(
       /\.wd-prose > :is\(\.wd-fig-wide, \.wd-fig-row, \.wd-contact\) \{\s*grid-column: 1 \/ -1;/,
     );
-    expect(css).toMatch(/\.wd-intro,\s*\.wd-prose > \* \{\s*grid-column: 1 \/ span 2;/);
-    expect(css).toMatch(/\.wd-note \{\s*grid-column: 3;/);
+    // Header all 12 columns, body c3-9, margin notes c10-12.
+    expect(css).toMatch(/\.wd-intro \{\s*grid-column: 1 \/ -1;/);
+    expect(css).toMatch(/\.wd-prose > \* \{\s*grid-column: 3 \/ span 7;/);
+    expect(css).toMatch(/\.wd-note \{\s*grid-column: 10 \/ span 3;/);
     // The 880px centred breakout and the 170px rail width are gone.
     expect(css).not.toContain("880px");
     expect(css).not.toContain("--reading-rail");

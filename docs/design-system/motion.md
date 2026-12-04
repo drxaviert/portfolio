@@ -1590,3 +1590,26 @@ over the panel surface, which stays put. Esc, browser Back and the per-tile exit
 - `src/components/work/canvas-reader.css` - the quick layers and the pill's ring host
 - `src/components/canvas/focus-viewer.tsx` - `ProjectChip` holds and re-clicks the link
 - `src/components/home/ring-pointer.tsx` - `scaleGlow`; `ring-hover.css` - `--ring-glow-scale`
+
+## About - ReadMore long story entrance and collapse (2026-12-04, pf-ofr)
+
+The long version on /about is a disclosure. On open its blocks reuse the reader's entrance (fade, a 10px
+rise and a 10px defocus, staggered top to bottom); on close they fade together as the drawer content exits,
+and the height closes behind the fade, so nothing still visible is clipped. Approved by Dat before
+shipping `feat/about-right-half`.
+
+| Trigger | Property | Duration | Delay | Easing | From -> to |
+| --- | --- | --- | --- | --- | --- |
+| Open | block `opacity`, `transform`, `filter` | 900ms (`--wd-enter-duration`) | 80ms per block, capped at 480ms | `cubic-bezier(0.25, 0.8, 0.25, 1)` (`--wd-enter-ease`) | 0 / `translateY(10px)` / `blur(10px)` (`--wd-defocus-blur`) -> 1 / none / none |
+| Open | panel `grid-template-rows` | 700ms | 0 | `ease-in-out` (`--ease-standard`) | `0fr` -> `1fr` |
+| Close | block `opacity` | 600ms | 0 | `ease` (`--ease-default`) | 1 -> 0, every block together |
+| Close | block `transform`, `filter` | 0 | 600ms | - | snapped back once invisible |
+| Close | panel `grid-template-rows` | 700ms | 420ms (~70% through the fade) | `ease-in-out` (`--ease-standard`) | `1fr` -> `0fr` |
+| Reduced motion | block `opacity` | 120ms (`--wd-fade-reduced`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat or height animation |
+
+- The body mounts hidden and flips `data-revealed` two frames later, so the first open has a closed style to
+  transition from; a click mid-flight reverses from the current values. `data-settled` (the panel's
+  `transitionend`) releases `overflow-y: clip` to `visible` once the height has finished opening, so the
+  10px defocus is never cut at a box edge; the height keeps clipping while it is still moving.
+- `src/components/about/read-more.css` - the panel transition, block entrance and exit, reduced motion
+- `src/components/about/read-more.tsx` - two-frame reveal, `data-settled` on transition end

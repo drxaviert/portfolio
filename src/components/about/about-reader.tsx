@@ -2,25 +2,29 @@ import type { ReactNode } from "react";
 import { BlurStack } from "@/components/work/blur-stack";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { Breadcrumb } from "@/components/work/breadcrumb";
-import { IntroBand, READER_SCROLL_ID } from "@/components/work/parts";
+import { READER_SCROLL_ID, READER_TITLE_ID } from "@/components/work/parts";
 import { ReaderMobileActions, ReaderRail } from "@/components/work/reader-rail";
-import type { WorkMeta } from "@/lib/work";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
 import "@/components/work/entrance.css";
+import "@/components/work/drawer-grid.css";
 import "./about-reader.css";
 
 /**
  * /about inside the drawer, in the case study's frame: the same breadcrumb row,
- * rail, intro band and prose column as `Reader`, minus the next-study link. The
+ * rail and prose column as `Reader`, minus the intro band and the next-study
+ * link. The portrait sits on columns 1-6 of the shared 12-column grid, the copy on 7-12. The
  * breadcrumb stops at the section ("Home / About") because About is a page, not
  * a study.
  */
 export function AboutReader({
-  meta,
+  title,
+  photo,
   children,
 }: {
-  meta: Pick<WorkMeta, "title" | "subtitle" | "role" | "year">;
+  title: string;
+  /** Drawn in the left half of the grid, level with the first line of copy. */
+  photo?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -41,12 +45,24 @@ export function AboutReader({
           </div>
 
           <div className="wd-reader-main">
-            <IntroBand
-              meta={meta}
-              labels={{ role: "Role", subtitle: "Type" }}
-            />
-
-            <div className="wd-prose">{children}</div>
+            <div className="wd-prose">
+              <div className="about-copy wd-grid">
+                {photo ? (
+                  <div className="about-photo wd-col-1-6">{photo}</div>
+                ) : null}
+                <div className="about-text wd-col-7-12">
+                  <h1
+                    id={READER_TITLE_ID}
+                    tabIndex={-1}
+                    dir="auto"
+                    className="wd-p about-lead"
+                  >
+                    {title}
+                  </h1>
+                  {children}
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>

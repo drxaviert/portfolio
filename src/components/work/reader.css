@@ -1,10 +1,9 @@
 /*
  * The reader: one scroll container. From 768 it is the drawer pages' shared
- * three-column row grid (--wd-grid-cols: meta | content | aside, the /work
- * list's own template, drawer-grid.css): the breadcrumb and the meta cells
- * share the left edge; section labels (h2) and the header's Year sit in the
- * meta column, prose in the content column, margin notes in the aside, and
- * figures take content + aside. The drawer layer scales that whole
+ * 12-column grid (--wd-grid-cols, 24px gutter, drawer-grid.css, the same
+ * columns as /work and /play): the title, hero, figures and Previous/Next
+ * take all 12 (Previous c1-4, Next c9-12), the header's Year sits on c1,
+ * Client on c2, Type on c11-12, prose on c3-9 and margin notes on c10-12. The drawer layer scales that whole
  * composition by --fit. Below 768 it is one centred column.
  *
  * Geometry is CSS only. Container query units on the scroll container size the
@@ -56,8 +55,10 @@
      notes): a long unbreakable token (URL, hash, file name) wraps inside the
      column instead of pushing it wider. */
   overflow-wrap: anywhere;
-  /* The back row above owns the header nav's clearance. */
-  padding: 0 var(--reader-gutter) 64px;
+  /* The back row above owns the header nav's clearance; the first block sits
+     the shared breadcrumb-to-content gap below it (its own top margin is
+     dropped, below). */
+  padding: var(--wd-intro-gap) var(--reader-gutter) 64px;
 
   /* The xl reader rhythm. At >=768 the drawer layer scales the whole design by
      --fit; there is no smaller desktop step. */
@@ -100,12 +101,13 @@
     align-items: start;
   }
 
-  /* One left edge: text starts on the grid's first line, with the breadcrumb,
-     the Year and the title. Body copy spans the meta and content columns (the
-     margin notes keep the aside), so it shares its row with a note. */
-  .wd-intro,
+  /* Body copy is columns 3-9; the header (.wd-intro) takes all 12. */
+  .wd-intro {
+    grid-column: 1 / -1;
+  }
+
   .wd-prose > * {
-    grid-column: 1 / span 2;
+    grid-column: 3 / span 7;
   }
 }
 
@@ -386,6 +388,11 @@
   margin-top: var(--reader-gap-sm);
 }
 
+/* The column's padding sets the gap below the breadcrumb. */
+.wd-reader-main > .wd-intro:first-child {
+  margin-top: 0;
+}
+
 .wd-kicker {
   margin: 0;
   color: var(--on-surface-variant);
@@ -487,19 +494,20 @@
     margin: 0;
   }
 
-  /* Year in the meta cell, Type on the content column, Role in the aside. */
+  /* Year on column 1, Client (the subtitle) on column 2, Type (the role) on
+     columns 11-12. */
   .wd-cell-year {
     grid-column: 1;
     grid-row: 1;
   }
 
   .wd-cell-type {
-    grid-column: 2;
+    grid-column: 2 / span 4;
     grid-row: 1;
   }
 
   .wd-cell-role {
-    grid-column: 3;
+    grid-column: 11 / span 2;
     grid-row: 1;
     text-align: end;
   }
@@ -514,7 +522,7 @@
 
   .wd-intro:not(.wd-band) > .wd-intro-title,
   .wd-intro:not(.wd-band) > .wd-intro-subtitle {
-    grid-column: 1 / -1;
+    grid-column: 1 / span 9;
   }
 
   .wd-intro:not(.wd-band) > .wd-intro-title {
@@ -544,7 +552,7 @@
   }
 
   .wd-intro-role {
-    grid-column: 3;
+    grid-column: 11 / span 2;
     text-align: end;
   }
 
@@ -877,14 +885,14 @@
 }
 
 /*
- * From 768 a margin note anchors on its own cells, columns 8-9, and fills them.
- * The anchor shares the row of the block it follows and aligns to that block's
- * first line. A margin caption lands in the same cells: one empty column past
- * the text, two columns wide.
+ * From 768 a margin note anchors on its own cells, columns 10-12, and fills
+ * them. The anchor shares the row of the block it follows and aligns to that
+ * block's first line. A margin caption lands past the text's right edge, in
+ * the same cells.
  */
 @media (min-width: 768px) {
   .wd-note {
-    grid-column: 3;
+    grid-column: 10 / span 3;
     height: 0;
   }
 
@@ -1255,7 +1263,7 @@
 }
 
 /* From 768 the nav spans columns 1-12 (hairline included) and subgrids them:
-   Previous in 1-6, Next in 7-12 with its right edge on the column 12 line. The
+   Previous in 1-4, Next in 9-12 with its right edge on the column 12 line. The
    tracks are the main grid's minmax(0, 1fr) ones, so a long title cannot widen
    a column. */
 @media (min-width: 768px) {
@@ -1266,16 +1274,14 @@
   }
 
   .wd-projlink-prev {
-    grid-column: 1 / span 2;
+    grid-column: 1 / span 4;
     grid-row: 1;
-    max-width: 48%;
   }
 
   .wd-projlink-next {
-    grid-column: 2 / -1;
+    grid-column: 9 / span 4;
     grid-row: 1;
     justify-self: end;
-    max-width: 48%;
   }
 
   .wd-projlink-next {

@@ -1,18 +1,33 @@
-/* /about reads the case study's reader frame (reader.css): the same row grid,
-   one left edge. Its sections are GridRows on that grid, so a row's hairline
-   runs the full grid width and its label and body start where the title does,
-   not the list's 16px row inset. */
+/* /about reads the case study's reader frame (reader.css), minus the intro band
+   and the row dividers. From 768 it sits on the shared 12 columns
+   (drawer-grid.css): the portrait on columns 1-6, the copy on 7-12, a 24px
+   gutter between (the Paper grid proposal). Below 768 the portrait stacks above
+   the copy, full width. */
+.about-text > *,
+.about-photo {
+  min-width: 0;
+}
+
+/* The portrait takes its figure's natural ratio at full column width. Its top
+   is the intro line's box top (the .wd-p margin), so the two start level. */
+.about-photo-fig {
+  margin: 0 0 var(--reader-gap-fig);
+}
+
+/* The intro line is body copy, not a display title: the .wd-p size, in the
+   primary text colour. */
+.about-lead {
+  margin-top: 0;
+  color: var(--on-surface);
+  font-weight: 400;
+}
+
 @media (min-width: 768px) {
-  .about-reader .wd-prose > .wd-grid-row {
+  .about-reader .wd-prose > .about-copy {
     grid-column: 1 / -1;
   }
-}
 
-.about-reader .wd-grid-row {
-  padding-inline: 0;
-}
-
-.about-reader .wd-grid-row::before {
-  right: 0;
-  left: 0;
+  .about-photo-fig {
+    margin-bottom: 0;
+  }
 }

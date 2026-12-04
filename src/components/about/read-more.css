@@ -30,21 +30,31 @@
 .read-more__panel {
   display: grid;
   grid-template-rows: 0fr;
-  opacity: 0;
-  transition:
-    grid-template-rows var(--duration-long-1, 450ms)
-      var(--ease-emphasized-standard),
-    opacity var(--duration-medium-2, 300ms) var(--ease-standard);
+  transition: grid-template-rows 700ms var(--ease-standard, ease-in-out) 420ms;
 }
 
 .read-more[data-open] .read-more__panel {
   grid-template-rows: 1fr;
-  opacity: 1;
+  transition-delay: 0ms;
 }
 
 .read-more__inner {
   min-height: 0;
   overflow: hidden;
+}
+
+/* Only the height needs clipping: clip vertically and let the blur spill
+   sideways, and once the panel has finished opening clip nothing, so the
+   blocks' defocus is never cut at a box edge. */
+@supports (overflow: clip) {
+  .read-more__inner {
+    overflow-x: visible;
+    overflow-y: clip;
+  }
+}
+
+.read-more[data-settled] .read-more__inner {
+  overflow: visible;
 }
 
 .read-more__body {
@@ -54,7 +64,47 @@
   padding-top: 1rem;
 }
 
+/*
+ * The blocks reuse the reader's entrance (work/entrance.css:73-82, measured on
+ * a project's drawer): opacity, a 10px rise and a 10px defocus, 900ms on
+ * cubic-bezier(0.25, 0.8, 0.25, 1), an 80ms beat top to bottom capped at 480ms.
+ * The exit is the drawer's content exit (drawer-shell.css, --wd-content-out)
+ * slowed to 600ms: opacity alone, every block together. The space closes 420ms
+ * in (~70% through the fade) over 700ms, so the two read as one move.
+ */
+.read-more__item {
+  opacity: 0;
+  transform: translateY(10px);
+  filter: blur(var(--wd-defocus-blur, 10px));
+  /* The rise and defocus snap back once the fade has finished, unseen. */
+  transition:
+    opacity 600ms var(--ease-default),
+    transform 0s 600ms,
+    filter 0s 600ms;
+}
+
+.read-more[data-revealed] .read-more__item {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition-duration: var(--wd-enter-duration, 900ms);
+  transition-timing-function: var(
+    --wd-enter-ease,
+    cubic-bezier(0.25, 0.8, 0.25, 1)
+  );
+  transition-delay: min(calc(var(--i) * 80ms), 480ms);
+}
+
+/* Reduced motion: no height animation, no rise or defocus, no beat; one 120ms
+   ease-out opacity pass, as the reader's own. */
 @media (prefers-reduced-motion: reduce) {
+  .read-more__item,
+  .read-more[data-revealed] .read-more__item {
+    transform: none;
+    filter: none;
+    transition: opacity var(--wd-fade-reduced, 120ms ease-out);
+  }
+
   .read-more__arrow,
   .read-more__panel {
     transition: none;
