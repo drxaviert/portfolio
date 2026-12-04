@@ -30,7 +30,7 @@
 .read-more__panel {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 500ms var(--ease-standard, ease-in-out) 300ms;
+  transition: grid-template-rows 700ms var(--ease-standard, ease-in-out) 420ms;
 }
 
 .read-more[data-open] .read-more__panel {
@@ -69,8 +69,8 @@
  * a project's drawer): opacity, a 10px rise and a 10px defocus, 900ms on
  * cubic-bezier(0.25, 0.8, 0.25, 1), an 80ms beat top to bottom capped at 480ms.
  * The exit is the drawer's content exit (drawer-shell.css, --wd-content-out)
- * slowed to 420ms: opacity alone, every block together. The space closes 300ms
- * in (~70% through the fade) over 500ms, so the two read as one move.
+ * slowed to 600ms: opacity alone, every block together. The space closes 420ms
+ * in (~70% through the fade) over 700ms, so the two read as one move.
  */
 .read-more__item {
   opacity: 0;
@@ -78,9 +78,9 @@
   filter: blur(var(--wd-defocus-blur, 10px));
   /* The rise and defocus snap back once the fade has finished, unseen. */
   transition:
-    opacity 420ms var(--ease-default),
-    transform 0s 420ms,
-    filter 0s 420ms;
+    opacity 600ms var(--ease-default),
+    transform 0s 600ms,
+    filter 0s 600ms;
 }
 
 .read-more[data-revealed] .read-more__item {
