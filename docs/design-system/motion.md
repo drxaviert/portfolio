@@ -1591,25 +1591,64 @@ over the panel surface, which stays put. Esc, browser Back and the per-tile exit
 - `src/components/canvas/focus-viewer.tsx` - `ProjectChip` holds and re-clicks the link
 - `src/components/home/ring-pointer.tsx` - `scaleGlow`; `ring-hover.css` - `--ring-glow-scale`
 
-## About - ReadMore long story entrance and collapse (2026-12-04, pf-ofr)
+## About - "If you're interested" disclosure (2026-12-04, pf-ofr, pf-wsz)
 
-The long version on /about is a disclosure. On open its blocks reuse the reader's entrance (fade, a 10px
-rise and a 10px defocus, staggered top to bottom); on close they fade together as the drawer content exits,
-and the height closes behind the fade, so nothing still visible is clipped. Approved by Dat before
-shipping `feat/about-right-half`.
+The long version on /about is a disclosure behind one toggle. Approved by Dat after rounds of preview
+(`feat/about-disclosure-polish`); it replaces the earlier entry that recorded the 700ms height and 900ms
+entrance. Tokens come from `globals.css`; the literal values are noted where no token matches.
+
+### Toggle
+
+The label is "If you're interested" collapsed and "Show less" expanded, in one grid cell (the button is as wide
+as the longer text plus the chevron, so it never shifts). Hover applies only under
+`(hover: hover) and (pointer: fine)`; `:focus-visible` gets the same bright state plus the 2px `--primary` outline.
+
+| Part | Property | Duration | Easing | Spec |
+| --- | --- | --- | --- | --- |
+| Rest colour | `color` | 180ms (`--duration-short-6`) | `--ease-decelerate` | `--on-surface-variant` mixed 75% into `--surface` (oklab): 5.02:1 on day/dawn/dusk, 4.70:1 on night. `--outline` was rejected (2.85:1 on the light phases). Hover and focus-visible: `--on-surface`. The underline and chevron are `currentColor` |
+| Press | `transform` | 160ms (`--duration-short-4`) | `--ease-decelerate` | `:active` `scale(0.97)`, origin left, on the button (the chevron and underline carry their own transforms inside) |
+| Letters | `opacity`, `transform`, `filter` | 150ms (`--duration-short-3`) | `--ease-decelerate` | Per-letter spans, delay `i * 100ms / n` (stagger spread over 100ms, so the swap ends by 250ms). Hidden state: opacity 0, `blur(4px)`, 0.4em shift. **Expanding goes down**: the old letters sink out (+0.4em), the new ones drop in from above (-0.4em). **Collapsing mirrors it, going up** |
+| Chevron | `transform` | 250ms | `--ease-decelerate` | One element for both labels. `translate(textWidth + --rm-gap (6px), -50%)`, `rotate(0)` collapsed (down) to `rotate(180deg)` expanded (up); it travels to the end of the visible text while turning, in step with the underline |
+| Underline hover | outer `transform` | 200ms (`--duration-short-9`) | `--ease-emphasized-decelerate` | `scaleX(0)` to `scaleX(1)`, origin left; hover-out retracts to the same left point; one transition, so a reversal mid-way is smooth |
+| Underline morph | inner `transform` | 250ms | `--ease-decelerate` | The outer layer is as long as the longer label's text; the inner is `scaleX(labelWidth / maxWidth)`, so switching while the line is showing stretches or shrinks the same line (130 to 69px at 1440, 14px label) |
+
+- Widths come from `getComputedStyle(...).width` (CSS px) in a `useLayoutEffect`, re-run by `ResizeObserver` and
+  `document.fonts.ready`, written as `--ul-max`, `--ul-r0/1`, `--ul-w0/1`. Do not use `getBoundingClientRect`: the
+  drawer sits under a fit zoom (about 0.989 at 1440) and rects are in screen px. No-JS fallbacks are the 14px
+  widths (130px and 69px).
+- The accessible name is read once from a visually-hidden span; the per-letter spans are `aria-hidden`.
+  `aria-expanded` carries the state.
+- Reduced motion: letters fade on opacity only (120ms, `--duration-short-2`; no shift, no blur), the chevron
+  and the underline's length change instantly, the underline fades instead of drawing (120ms), the press scale is
+  off.
+
+### Disclosure
 
 | Trigger | Property | Duration | Delay | Easing | From -> to |
 | --- | --- | --- | --- | --- | --- |
-| Open | block `opacity`, `transform`, `filter` | 900ms (`--wd-enter-duration`) | 80ms per block, capped at 480ms | `cubic-bezier(0.25, 0.8, 0.25, 1)` (`--wd-enter-ease`) | 0 / `translateY(10px)` / `blur(10px)` (`--wd-defocus-blur`) -> 1 / none / none |
-| Open | panel `grid-template-rows` | 700ms | 0 | `ease-in-out` (`--ease-standard`) | `0fr` -> `1fr` |
-| Close | block `opacity` | 600ms | 0 | `ease` (`--ease-default`) | 1 -> 0, every block together |
-| Close | block `transform`, `filter` | 0 | 600ms | - | snapped back once invisible |
-| Close | panel `grid-template-rows` | 700ms | 420ms (~70% through the fade) | `ease-in-out` (`--ease-standard`) | `1fr` -> `0fr` |
-| Reduced motion | block `opacity` | 120ms (`--wd-fade-reduced`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat or height animation |
+| Open | panel `grid-template-rows` | 400ms (`--duration-long-1`) | 0 | `--ease-emphasized-standard` | `0fr` -> `1fr` |
+| Open | block `opacity`, `transform`, `filter` | 600ms | 60ms per block, capped at 300ms | `cubic-bezier(0.25, 0.8, 0.25, 1)` (`--wd-enter-ease`) | 0 / `translateY(10px)` / `blur(4px)` -> 1 / none / none |
+| Open | divider line `transform` | 200ms (`--duration-short-9`) | 0 | `--ease-decelerate` | `scaleX(0)` -> 1, origin left |
+| Close | block `opacity` | 240ms (`--duration-medium-1`) | 0 | `--ease-decelerate` | 1 -> 0, every block together |
+| Close | block `transform`, `filter` | 0 | 240ms | - | snapped back once invisible |
+| Close | panel `grid-template-rows` | 400ms | 160ms (`--duration-short-4`, about 65% through the fade) | `--ease-emphasized-standard` | `1fr` -> `0fr` |
+| Reduced motion | block and divider `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat, height animation or draw-in |
 
+- Only text blocks defocus (`.read-more__item:has(> .wd-p)`, 4px, as the toggle's letters). Figures and the p5
+  canvas fade and rise with no filter, because blurring a canvas repaints it every frame.
 - The body mounts hidden and flips `data-revealed` two frames later, so the first open has a closed style to
   transition from; a click mid-flight reverses from the current values. `data-settled` (the panel's
-  `transitionend`) releases `overflow-y: clip` to `visible` once the height has finished opening, so the
-  10px defocus is never cut at a box edge; the height keeps clipping while it is still moving.
-- `src/components/about/read-more.css` - the panel transition, block entrance and exit, reduced motion
-- `src/components/about/read-more.tsx` - two-frame reveal, `data-settled` on transition end
+  `transitionend`) releases `overflow-y: clip` to `visible` once the height has finished opening.
+- **Divider.** A 1px `--outline-variant` hairline between the toggle and the long story. The host is the
+  case-study rule-spotlight host (`.read-more__rule` is in `RuleSpotlight`'s host list and in the `::after` and
+  reduced-motion selectors of `reader.css`; `AboutReader` mounts `RuleSpotlight`), so hovering it lights the same
+  primary pool as the case-study rules (opacity 0.8465 at the pointer, 160ms `--ease-emphasized-standard` fade;
+  reduced motion: no pool, 0.4 strength, 150ms). The host stays still; the line is an inner span, so the draw-in
+  scale never moves the glow. Spacing: [spacing-layout.md](./spacing-layout.md) "About page".
+
+Measured (headless Chromium, 1440 and 390): collapse underline start 41-46ms after the click, no long tasks, max
+frame gap 33ms.
+
+- `src/components/about/read-more.css` - toggle, letters, chevron, underline, panel, blocks, divider, reduced motion
+- `src/components/about/read-more.tsx` - label markup, measurement hook, two-frame reveal, `data-settled`
+- `src/components/work/rule-spotlight.tsx`, `src/components/work/reader.css` (rule spotlight) - the divider's glow

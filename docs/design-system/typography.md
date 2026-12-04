@@ -131,6 +131,16 @@ Sizes are tokens; leading is the literal listed.
 | Step chip | `--text-xs` 12px | — | `tabular-nums` | `:894-907` |
 | Ruler card | `--text-xs` 12px | `1.35` title / `1.5` body | title weight 600 | `src/components/work/scroll-ruler.css:179-196` |
 
+## About page
+
+Sizes are tokens; leading is the literal listed unless it is a token.
+
+| Role | Below 768 | 768 and up | Other | Source |
+| --- | --- | --- | --- | --- |
+| Lead (`h1.about-lead`) | `--text-2xl` 24px, `1.2` | `--text-title-sm` 32px, `--text-title-sm--line-height` (1.1), `--text-title-sm--letter-spacing` (-0.01em) | weight 400, `text-wrap: balance`, `text-box-trim: trim-start` with `text-box-edge: cap alphabetic` so the portrait's top meets the cap height (Firefox lacks it: the image sits about 7px above the glyphs there) | `src/components/about/about-reader.css` |
+| Bio and long-story body | `--text-sm` 14px, `1.55` | `--text-base` 16px, `1.55` | 43-52 characters per line at 390; 53-65 at 1440 | `about-reader.css`, `reader.css` (`.wd-p`) |
+| Toggle label | `--text-xs` 12px, `1.5` | `--text-sm` 14px, `1.5` | weight 400; one step below the body at both sizes so the control sits back | `src/components/about/read-more.css` |
+
 ## Nav and controls
 
 | Element | Type | Source |
