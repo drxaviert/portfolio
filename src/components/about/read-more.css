@@ -31,7 +31,7 @@
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows var(--duration-long-1, 450ms)
-    var(--ease-emphasized-standard) 120ms;
+    var(--ease-emphasized-standard) 260ms;
 }
 
 .read-more[data-open] .read-more__panel {
@@ -54,18 +54,20 @@
 /*
  * The blocks reuse the reader's entrance (work/entrance.css): opacity, a 10px
  * rise and a 10px defocus, 900ms on cubic-bezier(0.25, 0.8, 0.25, 1), on the
- * same 80ms beat, top to bottom. The exit is the drawer's close (300ms, ease),
- * bottom to top on the 40ms --duration-stagger-1 beat.
+ * same 80ms beat, top to bottom. The exit is the drawer's content exit
+ * (drawer-shell.css, --wd-content-out): opacity alone, 260ms on --ease-default,
+ * every block together. The space closes only after that fade (the panel's
+ * 260ms delay), so the blocks are seen leaving instead of being clipped away.
  */
 .read-more__item {
   opacity: 0;
   transform: translateY(10px);
   filter: blur(var(--wd-defocus-blur, 10px));
+  /* Rise and defocus snap back once the fade has finished, unseen. */
   transition:
-    opacity 300ms ease,
-    transform 300ms ease,
-    filter 300ms ease;
-  transition-delay: calc((var(--n) - 1 - var(--i)) * 40ms);
+    opacity 260ms var(--ease-default),
+    transform 0s 260ms,
+    filter 0s 260ms;
 }
 
 .read-more[data-revealed] .read-more__item {
@@ -87,8 +89,7 @@
   .read-more[data-revealed] .read-more__item {
     transform: none;
     filter: none;
-    transition: opacity 120ms ease-out;
-    transition-delay: 0ms;
+    transition: opacity var(--wd-fade-reduced, 120ms ease-out);
   }
 
   .read-more__arrow,
