@@ -11,9 +11,12 @@
      alone lands at ~36px. */
   min-height: 2.75rem;
   font-weight: 500;
-  /* Dimmed at rest (the body copy's colour), full colour on hover and focus.
-     The underline and chevron are currentColor, so they follow. */
-  color: var(--on-surface-variant);
+  /* Dimmed at rest, full colour on hover and focus. The only token below
+     --on-surface-variant is --outline, which is 2.85:1 on the light phases
+     (under 3:1), so the rest colour is --on-surface-variant mixed 75% into the
+     page --surface: >=4.5:1 in every phase. The underline and chevron are
+     currentColor, so they follow. */
+  color: color-mix(in oklab, var(--on-surface-variant) 75%, var(--surface));
   cursor: pointer;
   transition: color var(--duration-short-6) var(--ease-decelerate);
 }
@@ -174,11 +177,28 @@
   overflow: visible;
 }
 
+/* The divider between the bio (and the toggle) and the long story: the drawer's
+   hairline (1px --outline-variant, as .wd-hr and the row rules). 16px
+   (--reader-gap-xs) below the toggle's box, 8px (--reader-gap-2xs) above the
+   first paragraph whose own 16px margin makes it 24px, so the air reads
+   evenly either side. It draws in from the left with the reveal. */
+.read-more__rule {
+  height: 1px;
+  margin: var(--reader-gap-xs) 0 var(--reader-gap-2xs);
+  background: var(--outline-variant);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-short-9) var(--ease-decelerate);
+}
+
+.read-more[data-revealed] .read-more__rule {
+  transform: none;
+}
+
 .read-more__body {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  padding-top: 1rem;
 }
 
 /*
@@ -225,6 +245,17 @@
   .read-more__panel,
   .read-more__arrow {
     transition: none;
+  }
+
+  .read-more__rule,
+  .read-more[data-revealed] .read-more__rule {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--duration-short-2) ease-out;
+  }
+
+  .read-more[data-revealed] .read-more__rule {
+    opacity: 1;
   }
 
   /* Labels swap on opacity alone (no rise, no blur); the underline fades. */

@@ -145,17 +145,20 @@ export function ReadMore({
       >
         <div className="read-more__inner">
           {mounted ? (
-            <div className="read-more__body">
-              {items.map((child, i) => (
-                <div
-                  key={i}
-                  className="read-more__item"
-                  style={{ "--i": i, "--n": items.length } as CSSProperties}
-                >
-                  {child}
-                </div>
-              ))}
-            </div>
+            <>
+              <div className="read-more__rule" aria-hidden="true" />
+              <div className="read-more__body">
+                {items.map((child, i) => (
+                  <div
+                    key={i}
+                    className="read-more__item"
+                    style={{ "--i": i, "--n": items.length } as CSSProperties}
+                  >
+                    {child}
+                  </div>
+                ))}
+              </div>
+            </>
           ) : null}
         </div>
       </div>
