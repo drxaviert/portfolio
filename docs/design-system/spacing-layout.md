@@ -204,7 +204,7 @@ the nav dock's offset is derived from `--card-h-xl` (see Nav dock).
 
 ## Reader (drawer)
 
-Since pf-3x9.27 the reader reads the shared three-column drawer grid ([drawer-grid.md](./drawer-grid.md)); the 12-column cells below describe layout v4 and are superseded where they disagree.
+Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md](./drawer-grid.md): 24px gutter, 1024px at 1440, scaled by `--fit`). The table below records the reader's own geometry and gaps.
 
 | Item | Below 768 | 768+ | Source |
 | --- | --- | --- | --- |
@@ -214,18 +214,18 @@ Since pf-3x9.27 the reader reads the shared three-column drawer grid ([drawer-gr
 | `--wd-nav-content-gap` | `24px` | `32px` | `:351`, `:393` |
 | `--wd-phase-row-gap` | `4px` | `4px` | `:352` |
 | Panel radius / elevation | none | `12px`, `--shadow-card` + ambient shadow | `src/components/work/reader.css:23-29` |
-| Column max width | `582px` (550 measure + 2 × `--reader-gutter` 16px), one centred column | the grid: `--reader-grid` `1136px` (12 columns, `--reader-col-gap` 12px, `83.67px` each) + 2 × gutter; `min(1136px, 100cqi - 2 × --page-pad)` | `reader.css` `.wd-reader-column`; tokens in `globals.css` |
+| Column max width | `582px` (550 measure + 2 × `--reader-gutter` 16px), one centred column | `min(1024px, 100cqi - 96px)` grid + 2 × `--reader-gutter`; 12 columns, 24px gutter, 63.33px each at 1440, scaled by `--fit` | `reader.css` `.wd-reader-column`; `globals.css` `--wd-grid-w`, `--wd-grid-cols`, `--wd-col-gap` |
 | Back row | the column's own box (same max-width, same centre line), no inline padding, so the breadcrumb's first letter (8px overhang + 8px item padding) sits on column 1, the title's left edge | same | `reader.css` `.wd-reader-back-row` |
-| Column padding | inline `--reader-gutter` (16px), bottom `64px`; the back row owns the nav clearance | same | `reader.css` `.wd-reader-column` |
+| Column padding | inline `--reader-gutter` (16px), top `--wd-intro-gap` (40px; 52px to first content with the breadcrumb's 12px margin), bottom `64px`; the back row owns the nav clearance | same | `reader.css` `.wd-reader-column` |
 | Column bottom, no rail | `88px` (below 1024) | `64px` | `reader.css:246-249` |
 | Rail | hidden | shown ≥1024, in the right margin: `left: calc(100% - gutter + --reader-note-gap)`, `width: max-content`, `min-width: 44px` | `reader.css` `.wd-rail` |
-| Margin note / caption | in the flow | note: columns 8-9 (`grid-column: 8 / span 2`), top `2px`; caption: the same cells, `left: calc(100% + col + 2 × gap)`, `width: 2 × col + gap`, top `4px` | `reader.css` `.wd-note`, `.wd-caption-margin` |
-| Body / figures | blocks stack in one column | prose and the intro: columns 1-6; wide figure, contact sheet: 1-12; 2-up row 6+6, 3-up row 4+4+4 (`--reader-col-gap` between); figures take no breakout width | `reader.css` `.wd-prose > *`, `.wd-fig-*`, `.wd-contact` |
+| Margin note / caption | in the flow | note: c10-12 (`grid-column: 10 / span 3`), top `2px`; caption: the same cells, width `--wd-aside-col` (238px at 1440) at `left: calc(100% + var(--wd-col-gap))`, top `4px` | `reader.css` `.wd-note`, `.wd-caption-margin` |
+| Body / figures | blocks stack in one column | body and plain figures: c3-9; wide figure, media row and contact sheet: 1-12; 2-up row 6+6, 3-up row 4+4+4 (`--wd-col-gap` between) | `reader.css` `.wd-prose > *`, `.wd-fig-*`, `.wd-contact` |
 | Masonry media row (`<Row masonry>`) | one column | 3 columns from 1024, 2 from 768: each figure, in source order, into the currently shortest column at its manifest aspect (no crop); `--wd-col-gap` between columns and between the figures in one column | `masonry.ts`, `masonry-columns.tsx`; `reader.css` `.wd-fig-row[data-masonry]`, `.wd-masonry-col` |
 | Reader gaps | `--reader-gutter`, `--reader-gap-2xs/-meta/-heading/-xs/-sm/-fig/-pre/-contact/-lg/-xl`, `--reader-note-gap` | same | `reader.css` `.wd-reader-column` |
-| Header band | title, then Role / Year / Type cells stacked | title, hairline across 1-12, then cells on columns 1-3, 4-6, 7-12 (tracked uppercase label over its value) | `reader.css` `.wd-band`, `.wd-cells`; `IntroBand` in `parts.tsx` |
-| Previous / Next | stacked, one hairline | subgrid across 1-12: Previous 1-6, Next 7-12, Next's right edge on the column 12 line; tracks are the main grid's `minmax(0, 1fr)` | `reader.css` `.wd-projnav` |
-| Contact grid | 4 columns, `--reader-gap-2xs` gap, `4/3` cells | 4 columns, `--reader-col-gap` gap, `4/3` cells | `reader.css` `.wd-contact-grid` |
+| Header band | title, then Year / Client / Type cells stacked | title and hairline across 1-12; Year c1, Client c2-5, Type c11-12 right (tracked uppercase label over its value) | `reader.css` `.wd-band`, `.wd-cells`; `IntroBand` in `parts.tsx` |
+| Previous / Next | stacked, one hairline | subgrid across 1-12: Previous c1-4, Next c9-12, Next's right edge on the column 12 line; tracks are the main grid's `minmax(0, 1fr)` | `reader.css` `.wd-projnav` |
+| Contact grid | 4 columns, `--reader-gap-2xs` gap, `4/3` cells | 4 columns, `--wd-col-gap` gap, `4/3` cells | `reader.css` `.wd-contact-grid` |
 | Step media | `16 / 9` | same | `reader.css:873` |
 | Step bar inset | `12px`, `12px` gap | same | `reader.css:876-886` |
 | Step tab | `30×30`, radius `6px`, `4px` gap | same | `reader.css:888-907` |
@@ -335,8 +335,9 @@ its horizon.
   below `md` (`824`) is a literal too, while from `md` it is derived from `--card-h-xl`.
 - `--wd-nav-offset` below `md` (824px) is the one term that does not equal its own sum; recorded above
   as it is. From `md` it is derived from `--card-h-xl`.
-- Below 768 the reader is one 582px column (550px of measure plus two 16px gutters); from 768 it is the 12-column
-  grid (`--reader-grid`, 1136px) and the 582px cap no longer applies. Body text is still capped at `68ch`.
+- Below 768 the reader is one 582px column (550px of measure plus two 16px gutters); from 768 it is the shared
+  12-column drawer grid (1024px at 1440, 24px gutter, scaled by `--fit`) and the 582px cap no longer applies.
+  Body text is still capped at `68ch`.
 
 ## Decisions worth knowing
 
