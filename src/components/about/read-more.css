@@ -226,46 +226,45 @@
   position: relative;
   height: 1px;
   margin: var(--reader-gap-xs) 0 var(--reader-gap-2xs);
-  opacity: 0;
-  filter: blur(4px);
-  /* Exit: the line and its spotlight glow (::after, work/reader.css) leave
-     together, fading and defocusing (4px, as the toggle's letters) on their own
-     400ms ease-out, starting at once. It is on the host because the glow is
-     the host's pseudo-element, not the span: it has its own opacity, driven by
-     the pointer, and no exit, so it held at full strength until the panel clip
-     cut it. The line cannot ride the 1000ms ease-in-out of the collapse either:
-     that holds it near full opacity for ~400ms, then drops it as the clip
-     arrives, which reads as a snap. */
-  transition:
-    opacity 400ms cubic-bezier(0.23, 1, 0.32, 1),
-    filter 400ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Expand: opacity and filter reset at once (the line is scaleX(0) then, so
-   nothing shows), so there is no blur-in. */
-.read-more[data-revealed] .read-more__rule {
-  opacity: 1;
-  filter: none;
-  transition:
-    opacity 0s,
-    filter 0s;
-}
-
-/* The line is the inner span, so the draw-in scale never moves the glow. It
-   stays full length during the exit and snaps back once the host has faded,
-   unseen. */
+/* The host stays still and carries the case study's rule spotlight (::after,
+   work/reader.css, driven by rule-spotlight.tsx); the line is the inner span,
+   so the draw-in scale never moves the glow. */
 .read-more__rule > span {
   display: block;
   height: 100%;
   background: var(--outline-variant);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0s 400ms;
+  transition: transform var(--duration-short-9) var(--ease-decelerate);
 }
 
 .read-more[data-revealed] .read-more__rule > span {
   transform: none;
-  transition: transform var(--duration-short-9) var(--ease-decelerate);
+}
+
+/* The rule spotlight's glow (::after, work/reader.css) leaves with a 400ms
+   ease-out fade and 4px defocus when the panel collapses. Its opacity is
+   already driven by the pointer (--rule-light), so the exit rides filter
+   (opacity() blur()), which composes with it instead of replacing it. The
+   line is untouched. On expand the filter resets at once: no blur-in. The
+   selector is one class deeper than reader.css so its transition list is
+   replaced here with the hover fade kept. */
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .read-more .read-more__rule::after {
+    filter: opacity(0) blur(4px);
+    transition:
+      opacity var(--duration-short-4) var(--ease-emphasized-standard),
+      filter 400ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  .read-more[data-revealed] .read-more__rule::after {
+    filter: none;
+    transition:
+      opacity var(--duration-short-4) var(--ease-emphasized-standard),
+      filter 0s;
+  }
 }
 
 /* No flex gap: each block carries its own margin-top, as in the bio and the
@@ -335,17 +334,15 @@
     transform: none;
   }
 
-  .read-more__rule,
-  .read-more[data-revealed] .read-more__rule {
-    opacity: 1;
+  .read-more .read-more__rule::after,
+  .read-more[data-revealed] .read-more__rule::after {
     filter: none;
-    transition: none;
+    transition: opacity var(--duration-short-3) var(--ease-emphasized-standard);
   }
 
   .read-more__rule > span,
   .read-more[data-revealed] .read-more__rule > span {
     transform: none;
-    filter: none;
     opacity: 0;
     transition: opacity var(--duration-short-2) ease-out;
   }
