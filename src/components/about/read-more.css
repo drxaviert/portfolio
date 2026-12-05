@@ -237,11 +237,22 @@
   background: var(--outline-variant);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform var(--duration-short-9) var(--ease-decelerate);
+  opacity: 0;
+  /* Exit: the line fades on the collapse's own duration and curve, as the
+     blocks do (.read-more__item), so it leaves with the copy instead of
+     lingering until the height closes. The draw-in scale snaps back once the
+     fade has finished, unseen. */
+  transition:
+    transform 0s var(--rm-collapse-duration),
+    opacity var(--rm-collapse-duration) var(--rm-collapse-ease);
 }
 
 .read-more[data-revealed] .read-more__rule > span {
   transform: none;
+  opacity: 1;
+  transition:
+    transform var(--duration-short-9) var(--ease-decelerate),
+    opacity var(--duration-short-9) var(--ease-decelerate);
 }
 
 /* No flex gap: each block carries its own margin-top, as in the bio and the

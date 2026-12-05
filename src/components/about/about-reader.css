@@ -9,8 +9,11 @@
 }
 
 /* The portrait takes its figure's natural ratio at full column width. Its top
-   meets the intro line cap height (.about-lead trims its line box). */
-.about-photo-fig {
+   meets the intro line cap height (.about-lead trims its line box). The figure
+   also carries .wd-fig (reader.css, margin-top 24px), a single-class rule that
+   ties this one, so the portrait sat 24px low whenever .wd-fig was injected
+   last. The .about-photo ancestor makes this selector win either way. */
+.about-photo .about-photo-fig {
   margin: 0 0 var(--reader-gap-fig);
 }
 
@@ -63,7 +66,7 @@
     grid-column: 1 / -1;
   }
 
-  .about-photo-fig {
+  .about-photo .about-photo-fig {
     margin-bottom: 0;
   }
 }
