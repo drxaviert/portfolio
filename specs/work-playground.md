@@ -26,3 +26,4 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
 - Left (`data-left`): end state kept for the drawer's swap copy; cleared when the study shows again.
 - After unmount the WebGL context is released in idle time ~1.2s later, not on the next
   route's entrance frames.
+- /work hover thumb: 10s canvas loop per phase (`thumb-<phase>` 60 fps + `thumb-<phase>-30` fallback in the mdx, `useTheme().phase`, pf-3xh.17). 30 fps plays up front on saveData, 2g/3g, prefers-reduced-data or <=4 cores, or after >10% dropped frames in the first 1.5s (remembered per session). Render: `MEDIA_ORIGIN=local pnpm dev:log -p 3217`, edit no source meanwhile (HMR corrupts frames), `pnpm capture:canvas-loop --port 3217 --phase all` (paused clock, direct scroll hook, figure-8, 600 frames, `-60`/`-30` mp4), then `pnpm post --poster-at 0 --alt "..."`. New ids: update the eight `thumb-*` keys + `work.test.ts`.

@@ -1,0 +1,24 @@
+{
+  "id": "work-playground-loop-f1f868305d",
+  "kind": "video",
+  "width": 1440,
+  "height": 1080,
+  "alt": "Looping capture of the Work Playground canvas: a grid of project clips dragged slowly through a globe lens",
+  "caption": "",
+  "createdAt": "2026-12-05T04:52:53.541Z",
+  "original": "work-playground-loop.webm",
+  "mp4": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-f1f868305d/video.mp4",
+    "bytes": 2474468
+  },
+  "canvas": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-f1f868305d/canvas.mp4",
+    "bytes": 340506
+  },
+  "poster": {
+    "avif": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-f1f868305d/poster.avif",
+    "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-f1f868305d/poster.jpg"
+  },
+  "duration": 7.4,
+  "hasAudio": false
+}

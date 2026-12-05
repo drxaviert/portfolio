@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { coverImageFor, getMedia, thumbVideoFor } from "./media";
 import type { CoverImage, ThumbVideo } from "./media";
+import type { ThumbVideoByPhase } from "./thumb-phase";
 import { FEATURED_SLUG } from "./work-order";
 
 export type CoverScene = "tiles" | "window" | "phone";
@@ -64,6 +65,13 @@ export type WorkMeta = {
   thumbVideo?: ThumbVideo;
   thumbImage?: CoverImage;
   /**
+   * `thumb-dawn`, `thumb-day`, `thumb-dusk` and `thumb-night` in frontmatter:
+   * one hover video per site phase (60 fps), each with an optional
+   * `thumb-<phase>-30` half-rate fallback. All four or none; `thumbVideo` is
+   * the day one.
+   */
+  thumbVideoByPhase?: ThumbVideoByPhase;
+  /**
    * `hidden: true` in the file's frontmatter: the study stays in the repo and
    * in `WORK_BODIES`, but every listing filters it out and its routes 404.
    */
@@ -118,6 +126,45 @@ export function parseFrontmatter(source: string): Record<string, string> {
   return fields;
 }
 
+const THUMB_PHASES = ["dawn", "day", "dusk", "night"] as const;
+
+/** `thumb-<phase>: media:<id>` for all four phases, or none. */
+function phaseThumbs(
+  slug: string,
+  fields: Record<string, string>,
+): ThumbVideoByPhase | undefined {
+  const given = THUMB_PHASES.filter((phase) => fields[`thumb-${phase}`]);
+
+  if (given.length === 0) return undefined;
+
+  if (given.length !== THUMB_PHASES.length) {
+    throw new Error(
+      `content/work/${slug}.mdx sets thumb-${given.join(", thumb-")}; set all four phases or none`,
+    );
+  }
+
+  const clips = {} as ThumbVideoByPhase;
+
+  for (const phase of THUMB_PHASES) {
+    const id = MEDIA_COVER.exec(fields[`thumb-${phase}`])?.[1];
+
+    if (!id) {
+      throw new Error(
+        `content/work/${slug}.mdx has thumb-${phase} "${fields[`thumb-${phase}`]}"; expected media:<id>`,
+      );
+    }
+
+    const lowId = MEDIA_COVER.exec(fields[`thumb-${phase}-30`] ?? "")?.[1];
+
+    clips[phase] = {
+      ...thumbVideoFor(id),
+      ...(lowId ? { fallback: thumbVideoFor(lowId) } : {}),
+    };
+  }
+
+  return clips;
+}
+
 function readWork(slug: WorkSlug): WorkMeta {
   const file = path.join(CONTENT_DIR, `${slug}.mdx`);
   const fields = parseFrontmatter(fs.readFileSync(file, "utf8"));
@@ -152,6 +199,8 @@ function readWork(slug: WorkSlug): WorkMeta {
     );
   }
 
+  const thumbVideoByPhase = phaseThumbs(slug, fields);
+
   return {
     slug,
     title,
@@ -165,7 +214,10 @@ function readWork(slug: WorkSlug): WorkMeta {
     ...(cover.startsWith("media:")
       ? { coverImage: coverImageFor(cover.slice("media:".length)) }
       : {}),
-    ...(thumbId
+    ...(thumbVideoByPhase
+      ? { thumbVideo: thumbVideoByPhase.day, thumbVideoByPhase }
+      : {}),
+    ...(thumbId && !thumbVideoByPhase
       ? getMedia(thumbId).kind === "video"
         ? { thumbVideo: thumbVideoFor(thumbId) }
         : { thumbImage: coverImageFor(thumbId) }

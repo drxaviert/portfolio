@@ -117,16 +117,9 @@ describe("getWork", () => {
     expect(work?.coverImage?.width).toBeGreaterThan(0);
   });
 
-  it("gives every study but Work Playground a hover video from its canvas encode", () => {
+  it("gives every study a hover video from its canvas encode", () => {
     for (const work of listWork()) {
-      if (work.slug === "work-playground") {
-        expect(work.thumbVideo).toBeUndefined();
-        expect(work.thumbImage?.avif).toContain(
-          "motion-and-stills-grid-b20ba19d14",
-        );
-        continue;
-      }
-
+      expect(work.thumbImage, work.slug).toBeUndefined();
       expect(work.thumbVideo?.src, work.slug).toMatch(/\/canvas\.mp4$/);
       expect(work.thumbVideo?.poster, work.slug).toMatch(/\/poster\.jpg$/);
     }
@@ -139,6 +132,28 @@ describe("getWork", () => {
     expect(getWork("personal")?.thumbVideo?.src).toContain(
       "flower-nosound-7512432863",
     );
+  });
+
+  it("gives Work Playground one hover clip per phase", () => {
+    const work = getWork("work-playground");
+
+    for (const phase of ["dawn", "day", "dusk", "night"] as const) {
+      const clip = work?.thumbVideoByPhase?.[phase];
+
+      expect(clip?.src).toMatch(
+        new RegExp(
+          `work-playground-loop-${phase}-60-[0-9a-f]{10}/canvas\\.mp4$`,
+        ),
+      );
+      expect(clip?.fallback?.src).toMatch(
+        new RegExp(
+          `work-playground-loop-${phase}-30-[0-9a-f]{10}/canvas\\.mp4$`,
+        ),
+      );
+    }
+
+    expect(work?.thumbVideo).toBe(work?.thumbVideoByPhase?.day);
+    expect(getWork("personal")?.thumbVideoByPhase).toBeUndefined();
   });
 
   it("returns null for an unknown slug", () => {

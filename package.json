@@ -15,6 +15,7 @@
     "post": "node scripts/post.ts",
     "media:delete-r2": "node scripts/delete-r2-prefixes.ts",
     "og:capture": "node scripts/capture-og.mjs",
+    "capture:canvas-loop": "node scripts/capture-canvas-loop.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

@@ -1,0 +1,24 @@
+{
+  "id": "work-playground-loop-night-30-427edb41c4",
+  "kind": "video",
+  "width": 960,
+  "height": 720,
+  "alt": "",
+  "caption": "",
+  "createdAt": "2026-12-05T05:30:28.225Z",
+  "original": "work-playground-loop-night-30.mp4",
+  "mp4": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-night-30-427edb41c4/video.mp4",
+    "bytes": 972858
+  },
+  "canvas": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-night-30-427edb41c4/canvas.mp4",
+    "bytes": 378207
+  },
+  "poster": {
+    "avif": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-night-30-427edb41c4/poster.avif",
+    "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-night-30-427edb41c4/poster.jpg"
+  },
+  "duration": 10,
+  "hasAudio": false
+}
