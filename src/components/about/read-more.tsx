@@ -10,48 +10,26 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import {
+  SCROLL_DURATION_MIN,
+  parseCubicBezier,
+  tweenScrollTop,
+} from "@/components/motion/scroll-tween";
 import "./read-more.css";
-
-/** A CSS cubic-bezier(x1, y1, x2, y2) as a function of time fraction. */
-function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
-  const bez = (a: number, b: number, t: number) =>
-    3 * a * (1 - t) * (1 - t) * t + 3 * b * (1 - t) * t * t + t * t * t;
-  const slope = (a: number, b: number, t: number) =>
-    3 * a * (1 - t) * (1 - t) + 6 * (b - a) * (1 - t) * t + 3 * (1 - b) * t * t;
-  return (x: number) => {
-    if (x <= 0 || x >= 1) return Math.min(1, Math.max(0, x));
-    let t = x;
-    for (let i = 0; i < 8; i++) {
-      const err = bez(x1, x2, t) - x;
-      const d = slope(x1, x2, t);
-      if (Math.abs(err) < 1e-6 || Math.abs(d) < 1e-6) break;
-      t -= err / d;
-    }
-    let lo = 0;
-    let hi = 1;
-    for (let i = 0; i < 20 && Math.abs(bez(x1, x2, t) - x) > 1e-6; i++) {
-      if (bez(x1, x2, t) < x) lo = t;
-      else hi = t;
-      t = (lo + hi) / 2;
-    }
-    return bez(y1, y2, t);
-  };
-}
 
 /**
  * Scrolls the reader back for the whole length of the collapse. The closing
  * panel shrinks the page, and the browser clamps scrollTop to the new maximum,
  * which ends a scroll tied to the panel's height early (the page fits the
- * viewport long before the panel is closed). So the scroll is its own tween:
- * the reader column is pinned at its current height (min-height) so the maximum
- * scroll cannot fall under the tween, scrollTop runs from where it was to
+ * viewport long before the panel is closed). So the scroll is its own tween
+ * (scroll-tween.ts): the reader column is pinned at its current height
+ * (min-height) so the maximum scroll cannot fall under it, scrollTop runs to
  * min(start, maximum after collapse) on the panel's own duration and
  * cubic-bezier (read from its computed transition, so the two cannot drift),
  * and the pin is released once both are done. At release the final scrollTop is
- * within the new maximum, so releasing moves nothing. The user's wheel, touch,
- * key or pointer, a reopen or unmount cancels (and releases). Reduced motion
- * has no panel transition, so the browser's own clamp is already the instant
- * result and nothing runs.
+ * within the new maximum, so releasing moves nothing. Input, a reopen or unmount
+ * cancels (and releases). Reduced motion has no panel transition, so the
+ * browser's own clamp is already the instant result and nothing runs.
  */
 function followCollapse(
   toggle: HTMLElement | null,
@@ -70,44 +48,18 @@ function followCollapse(
   if (final >= start) return;
 
   column.style.minHeight = `${column.offsetHeight}px`;
-
-  let raf = 0;
-  const events = ["wheel", "touchstart", "keydown", "pointerdown"];
-  const stop = () => {
-    cancelAnimationFrame(raf);
-    for (const type of events) window.removeEventListener(type, stop, true);
-    column.style.minHeight = "";
-    cancelRef.current = null;
-  };
-  for (const type of events)
-    window.addEventListener(type, stop, { capture: true, passive: true });
-  cancelRef.current = stop;
-
-  // Start on the first frame after React commits the close, the frame the CSS
-  // transition starts on.
-  let t0 = 0;
-  let duration = 700;
-  let ease = (x: number) => x;
-  const tick = (now: number) => {
-    if (!t0) {
-      t0 = now;
-      const cs = getComputedStyle(panel);
-      duration = parseFloat(cs.transitionDuration) * 1000 || duration;
-      const m = /cubic-bezier\(([^)]+)\)/.exec(cs.transitionTimingFunction);
-      const p = m?.[1].split(",").map(Number);
-      if (p?.length === 4) ease = cubicBezier(p[0], p[1], p[2], p[3]);
-    }
-    const elapsed = now - t0;
-    const x = Math.min(1, elapsed / duration);
-    scroller.scrollTop = start + (final - start) * ease(x);
-    if (x >= 1 && (panel.offsetHeight < 1 || elapsed > duration + 400)) {
-      scroller.scrollTop = final;
-      stop();
-      return;
-    }
-    raf = requestAnimationFrame(tick);
-  };
-  raf = requestAnimationFrame(tick);
+  cancelRef.current = tweenScrollTop(scroller, final, {
+    duration: () =>
+      parseFloat(getComputedStyle(panel).transitionDuration) * 1000 ||
+      SCROLL_DURATION_MIN,
+    ease: () =>
+      parseCubicBezier(getComputedStyle(panel).transitionTimingFunction),
+    settle: () => panel.offsetHeight < 1,
+    onEnd: () => {
+      column.style.minHeight = "";
+      cancelRef.current = null;
+    },
+  });
 }
 
 /**

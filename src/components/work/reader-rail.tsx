@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useSyncExternalStore, type RefObject } from "react";
+import { tweenScrollTop } from "@/components/motion/scroll-tween";
 import { READER_SCROLL_ID, READER_TITLE_ID } from "./parts";
 import { useShowTop } from "./use-show-top";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
@@ -56,9 +57,9 @@ function subscribeToMount(onStoreChange: () => void) {
 function scrollToTop(scrollEl: HTMLElement | null, titleId: string) {
   if (!scrollEl) return;
 
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  scrollEl.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
+  // The site's shared ease-in-out tween (motion/scroll-tween.ts), not the
+  // browser's native smooth scroll; reduced motion jumps inside it.
+  tweenScrollTop(scrollEl, 0);
   document.getElementById(titleId)?.focus({ preventScroll: true });
 }
 

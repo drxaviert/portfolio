@@ -86,16 +86,14 @@ describe("ReaderRail", () => {
     await scrollPastOneScreen();
   });
 
-  it("scrolls to the top smoothly, then focuses the title", async () => {
+  it("tweens to the top, then focuses the title", async () => {
     render(<ReaderRail />);
 
     await scrollPastOneScreen();
     fireEvent.click(screen.getByLabelText("Back to top"));
 
-    expect(scroll.scrollTo).toHaveBeenCalledWith({
-      top: 0,
-      behavior: "smooth",
-    });
+    await waitFor(() => expect(scroll.scrollTop).toBe(0), { timeout: 2000 });
+    expect(scroll.scrollTo).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(title);
   });
 
@@ -106,7 +104,7 @@ describe("ReaderRail", () => {
     await scrollPastOneScreen();
     fireEvent.click(screen.getByLabelText("Back to top"));
 
-    expect(scroll.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "auto" });
+    expect(scroll.scrollTop).toBe(0);
   });
 });
 
@@ -127,10 +125,8 @@ describe("ReaderMobileActions", () => {
     await scrollPastOneScreen();
     fireEvent.click(screen.getByLabelText("Back to top"));
 
-    expect(scroll.scrollTo).toHaveBeenCalledWith({
-      top: 0,
-      behavior: "smooth",
-    });
+    await waitFor(() => expect(scroll.scrollTop).toBe(0), { timeout: 2000 });
+    expect(scroll.scrollTo).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(title);
   });
 });
@@ -158,9 +154,8 @@ describe("IndexRail", () => {
     await waitFor(() => expect(button).not.toHaveAttribute("inert"));
 
     fireEvent.click(button);
-    expect(indexScroll.scrollTo).toHaveBeenCalledWith({
-      top: 0,
-      behavior: "smooth",
+    await waitFor(() => expect(indexScroll.scrollTop).toBe(0), {
+      timeout: 2000,
     });
     expect(scroll.scrollTo).not.toHaveBeenCalled();
     expect(document.activeElement).toBe(indexTitle);
