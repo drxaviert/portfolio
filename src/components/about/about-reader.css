@@ -16,8 +16,10 @@
 
 /* The intro line is display type. Below 768 it is --text-2xl (24px) at 1.2, so
    a phone gets three lines, not four; from 768 it is --text-title-sm (32px)
-   with that token's own leading and -0.01em tracking. */
-.about-lead {
+   with that token's own leading and -0.01em tracking. The h1 also carries
+   .wd-p, so both classes are named: at equal specificity, whichever of
+   reader.css and this file is injected last would win. */
+.wd-p.about-lead {
   margin-top: 0;
   /* The portrait and the copy share a grid row top, but the line box carries
      ~5px of half-leading plus the ascender gap above the cap height, so the
@@ -48,7 +50,7 @@
 }
 
 @media (min-width: 768px) {
-  .about-lead {
+  .wd-p.about-lead {
     font-size: var(--text-title-sm);
     line-height: var(--text-title-sm--line-height);
     letter-spacing: var(--text-title-sm--letter-spacing);

@@ -179,12 +179,11 @@
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows var(--duration-long-1)
-    var(--ease-emphasized-standard) var(--duration-short-4);
+    var(--ease-emphasized-standard);
 }
 
 .read-more[data-open] .read-more__panel {
   grid-template-rows: 1fr;
-  transition-delay: 0ms;
 }
 
 .read-more__inner {
@@ -248,7 +247,7 @@
  * Only text blocks defocus (4px, as the toggle's letters); figures and the p5
  * canvas fade and rise without a filter, since blurring a canvas repaints it
  * every frame. The exit is opacity alone: 240ms ease-out, every block at once;
- * the space starts closing 160ms in (~65% through the fade) over 400ms.
+ * the space starts closing on the same frame, over 400ms.
  */
 .read-more__item {
   opacity: 0;

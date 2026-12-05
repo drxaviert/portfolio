@@ -1631,7 +1631,7 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
 | Open | divider line `transform` | 200ms (`--duration-short-9`) | 0 | `--ease-decelerate` | `scaleX(0)` -> 1, origin left |
 | Close | block `opacity` | 240ms (`--duration-medium-1`) | 0 | `--ease-decelerate` | 1 -> 0, every block together |
 | Close | block `transform`, `filter` | 0 | 240ms | - | snapped back once invisible |
-| Close | panel `grid-template-rows` | 400ms | 160ms (`--duration-short-4`, about 65% through the fade) | `--ease-emphasized-standard` | `1fr` -> `0fr` |
+| Close | panel `grid-template-rows` | 400ms | 0 | `--ease-emphasized-standard` | `1fr` -> `0fr` |
 | Reduced motion | block and divider `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat, height animation or draw-in |
 
 - Only text blocks defocus (`.read-more__item:has(> .wd-p)`, 4px, as the toggle's letters). Figures and the p5
