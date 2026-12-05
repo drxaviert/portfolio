@@ -232,8 +232,17 @@
 @media (prefers-reduced-motion: no-preference) {
   /* Held only until the entrance is armed (the first frame of the open). */
   .wd-expand-layer[data-phase="opening"]
-    .wd-work-column:not([data-work-anim="on"])
-    :is(.wd-work-row-item, .wd-section-copy, .wd-breadcrumb, .wd-work-pill) {
+    :is(.wd-work-column, .about-entrance):not([data-work-anim="on"])
+    :is(
+      .wd-work-row-item,
+      .wd-section-copy,
+      .wd-breadcrumb,
+      .wd-work-pill,
+      .about-lead,
+      .about-photo,
+      .about-text > .wd-p:not(.about-lead),
+      .about-text > .read-more
+    ) {
     opacity: 0;
   }
 
@@ -242,8 +251,18 @@
      fade). use-drawer-entrance takes the attribute off as it arms. Gated on
      html[data-js] (root layout head script) so no-JS never holds, and released
      by data-js-late after 3s when the bundle fails or is late. */
-  html[data-js]:not([data-js-late]) .wd-work-column[data-work-pending]
-    :is(.wd-work-row-item, .wd-section-copy, .wd-breadcrumb, .wd-work-pill) {
+  html[data-js]:not([data-js-late])
+    :is(.wd-work-column, .about-entrance)[data-work-pending]
+    :is(
+      .wd-work-row-item,
+      .wd-section-copy,
+      .wd-breadcrumb,
+      .wd-work-pill,
+      .about-lead,
+      .about-photo,
+      .about-text > .wd-p:not(.about-lead),
+      .about-text > .read-more
+    ) {
     opacity: 0;
   }
 
@@ -252,8 +271,17 @@
      starts, it waits a 300ms lead so the panel is visibly growing first. The
      Breadcrumb and the Motion/3D pill go together on the lead; the rows follow
      80ms apart. */
-  .wd-work-column[data-work-anim="on"]
-    :is(.wd-breadcrumb, .wd-work-pill, .wd-work-row-item[data-work-enter], .wd-section-copy[data-work-enter]) {
+  :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
+    :is(
+      .wd-breadcrumb,
+      .wd-work-pill,
+      .wd-work-row-item[data-work-enter],
+      .wd-section-copy[data-work-enter],
+      .about-lead,
+      .about-photo,
+      .about-text > .wd-p:not(.about-lead),
+      .about-text > .read-more
+    ) {
     animation:
       wd-enter-fade var(--wd-enter-duration, 900ms)
         var(--wd-enter-ease, cubic-bezier(0.25, 0.8, 0.25, 1)) backwards,
@@ -279,11 +307,19 @@
     animation-delay: var(--work-enter-delay, 0ms);
   }
 
-  .wd-work-column[data-work-lead] {
+  :is(.wd-work-column, .about-entrance)[data-work-lead] {
     --work-enter-lead: 300ms;
   }
 
-  .wd-work-column[data-work-anim="on"] :is(.wd-work-row-item, .wd-section-copy)[data-work-enter] {
+  :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
+    :is(
+      .wd-work-row-item[data-work-enter],
+      .wd-section-copy[data-work-enter],
+      .about-lead,
+      .about-photo,
+      .about-text > .wd-p:not(.about-lead),
+      .about-text > .read-more
+    ) {
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms) +
         (var(--work-enter-i, 0) + 1) * 80ms
@@ -293,7 +329,7 @@
   /* A study just left (the drawer-shell exit, 160ms): the entrance waits for
      it. Set at mount and kept until the drawer closes, so the delay never
      changes under a running animation. */
-  .wd-work-column[data-work-hold] {
+  :is(.wd-work-column, .about-entrance)[data-work-hold] {
     --work-hold: var(--duration-short-4);
   }
 }
@@ -375,7 +411,8 @@
 .wd-work-thumb-clip[data-work-active] .wd-work-thumb-in {
   opacity: 1;
   transform: scale(1);
-  animation: wd-work-thumb-enter var(--duration-short-9) var(--ease-emphasized-decelerate);
+  animation: wd-work-thumb-enter var(--duration-short-9)
+    var(--ease-emphasized-decelerate);
   transition:
     opacity var(--duration-short-9) var(--ease-emphasized-decelerate),
     transform var(--duration-short-9) var(--ease-emphasized-decelerate);
@@ -463,7 +500,8 @@
   .wd-work-column
     .wd-work-list-column
     .wd-work-row-item[data-work-filter="out"] {
-    animation: wd-work-filter-out var(--duration-medium-7) var(--ease-exit-in) both;
+    animation: wd-work-filter-out var(--duration-medium-7) var(--ease-exit-in)
+      both;
     animation-delay: calc(var(--work-filter-i, 0) * 24ms);
   }
 
@@ -479,13 +517,15 @@
   .wd-work-column
     .wd-work-list-column
     .wd-work-row-item[data-work-filter="out"] {
-    animation: wd-work-filter-fade var(--duration-short-3) var(--ease-decelerate) reverse both;
+    animation: wd-work-filter-fade var(--duration-short-3)
+      var(--ease-decelerate) reverse both;
   }
 
   .wd-work-column
     .wd-work-list-column
     .wd-work-row-item[data-work-filter="in"] {
-    animation: wd-work-filter-fade var(--duration-short-3) var(--ease-decelerate) backwards;
+    animation: wd-work-filter-fade var(--duration-short-3)
+      var(--ease-decelerate) backwards;
   }
 }
 

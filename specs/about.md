@@ -8,6 +8,10 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 - The band, prose and GridRow rules read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`): breadcrumb, title, Year/labels and body copy all start on the same left edge, and the disclosure's sketch and stills run the full row. Below 768 it is the reader's single column.
 - Sections are `GridRow`s on that grid (`src/components/work/grid-row.tsx`): Bio and Story sit under the intro, their hairlines draw in with the entrance. The breadcrumb uses the reader back row (`.wd-reader-back-row`), so it shares the title's left edge at every width.
 
+## Entrance
+
+- Rides the /work index entrance clock (`work-list.css`, `SectionEntrance`): armed at `opening`, 300ms lead, 900ms rise + defocus, 80ms slots. Breadcrumb 300ms, headline 380ms, photo, paragraphs. Reduced motion: no animation. Case studies keep the reader cascade.
+
 ## On the page
 
 - Short bio (default): title line, three paragraphs, mailto link.
