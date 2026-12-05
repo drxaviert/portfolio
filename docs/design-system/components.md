@@ -209,7 +209,7 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 | Reader content | Home / Work / the study title; the title is static with `aria-current="page"`; past `240px` it becomes the ticker with the `24px` fade on both edges, a title that fits shows no mask | `breadcrumb.tsx`, `breadcrumb.css` | — |
 | Index action | Home runs the drawer's `exit` (step-back-or-close, generation + 350ms burst guards); a plain click is prevented, a modified click follows the `/` href | `breadcrumb.tsx`, `drawer-shell.tsx` | — |
 | Reader actions | Home closes the whole drawer to `/`; Work runs `stepBack`: history back when the index is the entry behind, else `/work`, with the panel and the list's scroll kept; modified clicks follow the hrefs | `breadcrumb.tsx`, `use-morph.ts` | — |
-| Index entrance | the list's Soft-focus: `opacity: 0` while `data-phase="opening"`, then `wd-work-soft` 700ms with no delay; the rows follow their own 40ms stagger | `work-list.css` | `--ease-calm` |
+| Index entrance | `opacity: 0` while `data-phase="opening"`, then `wd-enter-fade` + `wd-enter-defocus` (900ms, 10px rise, 10px blur) after a 300ms lead; rows follow an 80ms `--work-enter-i` stagger. Shared by /work, /play, /design-system and /about | `work-list.css` | `cubic-bezier(0.25, 0.8, 0.25, 1)` |
 | Reader entrance | rides the scroll column's reveal; the component has no animation of its own | `entrance.css`, `reader.css` | — |
 | Landmark | `<nav aria-label="Breadcrumb"><ol>`; separators are `aria-hidden`; Home and Work are links, the current segment is not | `breadcrumb.tsx` | — |
 | Orb on `/work*` | clicking it runs the drawer close (the dock captures the link) and lands on `/` | `src/components/nav/nav-dock.tsx` | — |
