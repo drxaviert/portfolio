@@ -66,7 +66,9 @@ export type WorkMeta = {
   thumbImage?: CoverImage;
   /**
    * `thumb-dawn`, `thumb-day`, `thumb-dusk` and `thumb-night` in frontmatter:
-   * one hover video per site phase. All four or none; `thumbVideo` is the day one.
+   * one hover video per site phase (60 fps), each with an optional
+   * `thumb-<phase>-30` half-rate fallback. All four or none; `thumbVideo` is
+   * the day one.
    */
   thumbVideoByPhase?: ThumbVideoByPhase;
   /**
@@ -152,7 +154,12 @@ function phaseThumbs(
       );
     }
 
-    clips[phase] = thumbVideoFor(id);
+    const lowId = MEDIA_COVER.exec(fields[`thumb-${phase}-30`] ?? "")?.[1];
+
+    clips[phase] = {
+      ...thumbVideoFor(id),
+      ...(lowId ? { fallback: thumbVideoFor(lowId) } : {}),
+    };
   }
 
   return clips;

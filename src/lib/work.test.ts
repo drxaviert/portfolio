@@ -138,8 +138,17 @@ describe("getWork", () => {
     const work = getWork("work-playground");
 
     for (const phase of ["dawn", "day", "dusk", "night"] as const) {
-      expect(work?.thumbVideoByPhase?.[phase].src).toMatch(
-        new RegExp(`work-playground-loop-${phase}-[0-9a-f]{10}/canvas\\.mp4$`),
+      const clip = work?.thumbVideoByPhase?.[phase];
+
+      expect(clip?.src).toMatch(
+        new RegExp(
+          `work-playground-loop-${phase}-60-[0-9a-f]{10}/canvas\\.mp4$`,
+        ),
+      );
+      expect(clip?.fallback?.src).toMatch(
+        new RegExp(
+          `work-playground-loop-${phase}-30-[0-9a-f]{10}/canvas\\.mp4$`,
+        ),
       );
     }
 

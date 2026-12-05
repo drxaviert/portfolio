@@ -21,6 +21,13 @@ import { Cover } from "@/components/work/cover";
 import { isDrawerPath } from "@/lib/drawer-routes";
 import { useTheme } from "@/components/theme/theme-provider";
 import { pickThumbVideo } from "@/lib/thumb-phase";
+import {
+  clipForFps,
+  DROP_CHECK_MS,
+  lowFpsNow,
+  markDowngraded,
+  shouldDowngrade,
+} from "@/lib/thumb-fps";
 import type { ThumbVideo } from "@/lib/media";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
@@ -99,6 +106,11 @@ function HoverVideo({
   playing: boolean;
 }) {
   const ref = useRef<HTMLVideoElement | null>(null);
+  // The 60 fps clip unless the device or connection asks for the 30 fps one,
+  // or an earlier hover this session already saw 60 fps drop frames.
+  const [low, setLow] = useState(lowFpsNow);
+  const resumeAt = useRef<number | null>(null);
+  const clip = clipForFps(video, low);
 
   useEffect(() => {
     const element = ref.current;
@@ -108,18 +120,46 @@ function HoverVideo({
       // A play() the browser refuses leaves the poster up; nothing to recover.
       Promise.resolve(element.play()).catch(() => {});
     } else {
+      resumeAt.current = null;
       element.pause();
       element.currentTime = 0;
     }
-  }, [playing, video.src]);
+  }, [playing, clip.src]);
+
+  // First ~1.5 s of playback: if the 60 fps clip drops too many frames, swap
+  // to the 30 fps one at the same time (same frames, so the motion carries on).
+  useEffect(() => {
+    if (!playing || low || !video.fallback || prefersReducedMotion()) return;
+
+    const timer = window.setTimeout(() => {
+      const element = ref.current;
+      const quality = element?.getVideoPlaybackQuality?.();
+
+      if (element && quality && shouldDowngrade(quality)) {
+        resumeAt.current = element.currentTime;
+        markDowngraded();
+        setLow(true);
+      }
+    }, DROP_CHECK_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [playing, low, video.fallback]);
+
+  const resume = (element: HTMLVideoElement) => {
+    if (resumeAt.current === null) return;
+
+    element.currentTime = resumeAt.current;
+    resumeAt.current = null;
+  };
 
   return (
     <div className="relative h-full w-full overflow-hidden rounded-[12px] bg-surface-container">
       <video
         ref={ref}
         className="absolute inset-0 h-full w-full object-cover"
-        src={video.src}
-        poster={video.poster}
+        src={clip.src}
+        poster={clip.poster}
+        onLoadedMetadata={(event) => resume(event.currentTarget)}
         width={video.width}
         height={video.height}
         muted

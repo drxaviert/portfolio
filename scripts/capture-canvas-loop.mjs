@@ -8,11 +8,11 @@
  * software GL), and the pan came from synthesised pointer events with a decaying
  * glide that never closed exactly. This version never records the screen:
  *
- *  - `page.clock` is paused after the intro; each 30 fps frame is two 60 Hz
- *    sub-steps of the page's own clock (rAF, performance.now, timers), so render
+ *  - `page.clock` is paused after the intro; each 60 fps frame is one 1/60 s
+ *    step of the page's own clock (rAF, performance.now, timers), so render
  *    speed cannot change what a frame shows.
  *  - The pan offset is set directly through the dev-only
- *    `window.__canvasSetScroll` (infinite-canvas.tsx), once per sub-step.
+ *    `window.__canvasSetScroll` (infinite-canvas.tsx), once per frame.
  *  - The path is a closed figure-8 at constant speed, x = A sin(2πt/T),
  *    y = B sin(4πt/T). T is 10 s, a whole number of the 5 s breathing periods,
  *    so frame N is frame 0 with no hold or settle. A 2 s warm-up runs the same
@@ -20,8 +20,11 @@
  *  - Tile videos are frozen (`play()` is a no-op), so they show their first
  *    frame and cannot stutter or break the seam.
  *
- * Frames are piped into ffmpeg as a constant 30 fps H.264 file of 960x720
- * (4:3, the thumb slot) at `media/inbox/work-playground-loop-<phase>.mp4`.
+ * Frames (600 per phase) are piped into ffmpeg twice: a constant 60 fps H.264
+ * file and a constant 30 fps one made by dropping every other frame, so both
+ * share the same path and frames. 960x720 (4:3, the thumb slot), written to
+ * `media/inbox/work-playground-loop-<phase>-60.mp4` and `-30.mp4`; the 30 is
+ * the HoverVideo fallback for data-saver, slow or weak devices.
  *
  * Media rule: serve the page with `MEDIA_ORIGIN=local` (tile media from
  * `media/local/`). Any request to the production R2 host is aborted and fails
@@ -42,10 +45,10 @@ import { chromium } from "playwright";
 const PHASES = ["dawn", "day", "dusk", "night"];
 const VIEWPORT = { width: 1440, height: 1080 };
 const OUTPUT_SIZE = { width: 960, height: 720 };
-const FPS = 30;
+const FPS = 60;
 const PERIOD_S = 10;
 const FRAMES = FPS * PERIOD_S;
-const SUBSTEPS = 2;
+const SUBSTEPS = 1;
 const STEP_MS = 1000 / (FPS * SUBSTEPS);
 const WARMUP_S = 2;
 /** Figure-8 amplitudes in canvas scroll units. */
@@ -113,7 +116,25 @@ function pathAt(t) {
   return { x: AMP_X * Math.sin(turn), y: AMP_Y * Math.sin(2 * turn) };
 }
 
-function startEncoder(outPath) {
+function startEncoder(out60, out30) {
+  const encode = (filter, fps, file) => [
+    "-vf",
+    `scale=${OUTPUT_SIZE.width}:${OUTPUT_SIZE.height}:flags=lanczos${filter}`,
+    "-r",
+    String(fps),
+    "-c:v",
+    "libx264",
+    "-crf",
+    "16",
+    "-preset",
+    "slow",
+    "-pix_fmt",
+    "yuv420p",
+    "-an",
+    "-movflags",
+    "+faststart",
+    file,
+  ];
   const child = spawn(
     "ffmpeg",
     [
@@ -128,22 +149,9 @@ function startEncoder(outPath) {
       "png",
       "-i",
       "-",
-      "-vf",
-      `scale=${OUTPUT_SIZE.width}:${OUTPUT_SIZE.height}:flags=lanczos`,
-      "-r",
-      String(FPS),
-      "-c:v",
-      "libx264",
-      "-crf",
-      "14",
-      "-preset",
-      "slow",
-      "-pix_fmt",
-      "yuv420p",
-      "-an",
-      "-movflags",
-      "+faststart",
-      outPath,
+      ...encode("", FPS, out60),
+      // Every other frame: the same path at half the rate.
+      ...encode(",select='not(mod(n,2))',setpts=N/(30*TB)", FPS / 2, out30),
     ],
     { stdio: ["pipe", "inherit", "inherit"] },
   );
@@ -210,14 +218,15 @@ async function capture(browser, phase) {
 
     await page.clock.pauseAt(now + 1000);
 
-    const outPath = path.resolve(
-      projectRoot,
-      `media/inbox/work-playground-loop-${phase}.mp4`,
-    );
+    const outPath = (fps) =>
+      path.resolve(
+        projectRoot,
+        `media/inbox/work-playground-loop-${phase}-${fps}.mp4`,
+      );
 
-    await mkdir(path.dirname(outPath), { recursive: true });
+    await mkdir(path.dirname(outPath(60)), { recursive: true });
 
-    const encoder = startEncoder(outPath);
+    const encoder = startEncoder(outPath(60), outPath(30));
     const substepAt = async (seconds) => {
       const point = pathAt(seconds);
 
@@ -252,8 +261,8 @@ async function capture(browser, phase) {
     encoder.child.stdin.end();
     await encoder.done;
     process.stdout.write(
-      `[canvas-loop] ${phase}: ${path.relative(projectRoot, outPath)} ` +
-        `${FRAMES} frames @ ${FPS} fps = ${PERIOD_S}s, ` +
+      `[canvas-loop] ${phase}: ${path.relative(projectRoot, outPath(60))} + -30 ` +
+        `${FRAMES} frames @ ${FPS} fps (and ${FPS / 2}) = ${PERIOD_S}s, ` +
         `${OUTPUT_SIZE.width}x${OUTPUT_SIZE.height}\n`,
     );
   } finally {
