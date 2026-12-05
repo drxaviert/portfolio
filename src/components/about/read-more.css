@@ -224,24 +224,26 @@
    evenly either side. It draws in from the left with the reveal.
 
    It sits in its own height box (.read-more__rulebox), outside the panel, so
-   the panel's clip never reaches it. On collapse it leaves last: the copy
-   fades over 1000ms (~0.1 opacity at 700ms); the divider (line and spotlight
-   glow as one unit) waits --rm-rule-delay, blur-fades out over --rm-rule-dur
-   (ease-out), and only then does its box close (--rm-rule-close), so the
-   collapse runs ~300ms longer. */
+   the panel's clip never reaches it. On collapse it is the next step of the
+   copy's exit: the blocks all fade at once (no stagger) over 1000ms on the
+   collapse ease; the divider (line and spotlight glow as one unit) does the
+   same one 60ms beat later (the reader's entrance beat), with a 4px defocus
+   the blocks do not have. Its box closes (--rm-rule-close) so as to end with
+   the divider, after the line has faded below ~0.05: the collapse ends 60ms
+   after the copy's 1000ms. */
 .read-more {
-  --rm-rule-delay: 750ms;
-  --rm-rule-dur: 350ms;
+  --rm-rule-delay: 60ms;
+  --rm-rule-dur: var(--rm-collapse-duration);
   --rm-rule-close: 200ms;
   --rm-rule-end: calc(var(--rm-rule-delay) + var(--rm-rule-dur));
-  --rm-rule-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --rm-rule-ease: var(--rm-collapse-ease);
 }
 
 .read-more__rulebox {
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows var(--rm-rule-close) ease-out
-    var(--rm-rule-end);
+    calc(var(--rm-rule-end) - var(--rm-rule-close));
 }
 
 .read-more[data-open] .read-more__rulebox {
@@ -372,7 +374,7 @@
      closing after the fade. Expand fades in as before. */
   .read-more__rule {
     filter: none;
-    transition: opacity var(--wd-fade-reduced, 120ms ease-out) 120ms;
+    transition: opacity var(--wd-fade-reduced, 120ms ease-out) 60ms;
   }
 
   .read-more[data-revealed] .read-more__rule {
@@ -380,7 +382,7 @@
   }
 
   .read-more__rulebox {
-    transition: grid-template-rows 0s 240ms;
+    transition: grid-template-rows 0s 180ms;
   }
 
   .read-more[data-open] .read-more__rulebox {
