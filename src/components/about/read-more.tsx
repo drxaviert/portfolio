@@ -10,7 +10,57 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
+import {
+  SCROLL_DURATION_MIN,
+  parseCubicBezier,
+  tweenScrollTop,
+} from "@/components/motion/scroll-tween";
 import "./read-more.css";
+
+/**
+ * Scrolls the reader back for the whole length of the collapse. The closing
+ * panel shrinks the page, and the browser clamps scrollTop to the new maximum,
+ * which ends a scroll tied to the panel's height early (the page fits the
+ * viewport long before the panel is closed). So the scroll is its own tween
+ * (scroll-tween.ts): the reader column is pinned at its current height
+ * (min-height) so the maximum scroll cannot fall under it, scrollTop runs to
+ * min(start, maximum after collapse) on the panel's own duration and
+ * cubic-bezier (read from its computed transition, so the two cannot drift),
+ * and the pin is released once both are done. At release the final scrollTop is
+ * within the new maximum, so releasing moves nothing. Input, a reopen or unmount
+ * cancels (and releases). Reduced motion has no panel transition, so the
+ * browser's own clamp is already the instant result and nothing runs.
+ */
+function followCollapse(
+  toggle: HTMLElement | null,
+  panel: HTMLElement | null,
+  cancelRef: { current: (() => void) | null },
+) {
+  const scroller = toggle?.closest<HTMLElement>(".wd-reader-scroll");
+  const column = scroller?.querySelector<HTMLElement>(".wd-reader-column");
+  if (!scroller || !column || !panel) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const h0 = panel.offsetHeight;
+  const start = scroller.scrollTop;
+  if (h0 <= 0 || start <= 0) return;
+  const startMax = scroller.scrollHeight - scroller.clientHeight;
+  const final = Math.min(start, Math.max(0, startMax - h0));
+  if (final >= start) return;
+
+  column.style.minHeight = `${column.offsetHeight}px`;
+  cancelRef.current = tweenScrollTop(scroller, final, {
+    duration: () =>
+      parseFloat(getComputedStyle(panel).transitionDuration) * 1000 ||
+      SCROLL_DURATION_MIN,
+    ease: () =>
+      parseCubicBezier(getComputedStyle(panel).transitionTimingFunction),
+    settle: () => panel.offsetHeight < 1,
+    onEnd: () => {
+      column.style.minHeight = "";
+      cancelRef.current = null;
+    },
+  });
+}
 
 /**
  * A disclosure for the long version of a piece of copy. The arrow button
@@ -33,6 +83,11 @@ export function ReadMore({
   const [settled, setSettled] = useState(false);
   const id = useId();
   const labelsRef = useRef<HTMLSpanElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const cancelFollowRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => cancelFollowRef.current?.(), []);
   const items = Children.toArray(children);
 
   // The underline's length: the longer label's text width, and each label's
@@ -83,13 +138,22 @@ export function ReadMore({
       data-settled={settled ? "" : undefined}
     >
       <button
+        ref={toggleRef}
         type="button"
         className="read-more__toggle"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => {
           setMounted(true);
-          if (open) setRevealed(false);
+          cancelFollowRef.current?.();
+          if (open) {
+            setRevealed(false);
+            followCollapse(
+              toggleRef.current,
+              panelRef.current,
+              cancelFollowRef,
+            );
+          }
           setSettled(false);
           setOpen((o) => !o);
         }}
@@ -142,6 +206,7 @@ export function ReadMore({
       </button>
       <div
         id={id}
+        ref={panelRef}
         className="read-more__panel"
         inert={!open}
         onTransitionEnd={(e) => {

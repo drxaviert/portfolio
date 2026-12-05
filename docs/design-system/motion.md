@@ -1492,6 +1492,29 @@ and its fade is ours to time. Approved 2026-11-30.
 - Reduced motion: unchanged (opacity only, driven by the user's own scroll).
 - `src/components/work/use-show-top.ts`, `reader-rail.tsx`; `reader.css` (`.wd-rail-top`, `.wd-reader-action`); `work-index.css` (`.wd-index-rail`)
 
+## Shared scroll tween (2026-12-04, pf-90n)
+
+Every programmatic back-to-top scroll, and the About "Show less" scroll, runs one rAF tween of the panel's
+`scrollTop` instead of native `scrollTo({ behavior: "smooth" })`, whose fixed near-linear curve read as robotic.
+Dat approved the "long" variant after A/B-ing four.
+
+| Trigger | Property | Duration | Easing | From -> to |
+| --- | --- | --- | --- | --- |
+| "↑ Top" (rail and thumb button), any panel | scroller `scrollTop` | `clamp(900 + 0.1 * distance, 900, 1200)`ms: 1000ms at 1000px, 1200ms from 3000px | `cubic-bezier(0.77, 0, 0.175, 1)` (`SCROLL_EASE`), a real cubic Bezier (Newton plus bisection), not an approximation | current -> 0 |
+| Show less | scroller `scrollTop` | the panel's collapse, 1000ms | the panel's computed curve, the same Bezier | start -> `min(start, max after collapse)` |
+
+- One tween per scroller: a second click restarts from the current position, no stacking. Wheel, touch, key or
+  pointer input cancels it where it is. Reduced motion jumps at once.
+- The tween writes `scroll-behavior: auto` on the scroller for its length, so a CSS `scroll-behavior: smooth` rule
+  cannot make each write lag. None exists today. No `scroll-snap`.
+- Focus still moves to the panel's title on "↑ Top", with `preventScroll: true`, so it never scrolls or shifts layout.
+- Rejected variants (live A/B): `cubic-bezier(0.65, 0, 0.35, 1)` and `cubic-bezier(0.37, 0, 0.63, 1)` at 600 to
+  1000ms, and 0.77 at 600 to 1000ms (it held still about 50ms and braked sharply over its last 17%).
+- Measured (1393x900, `/work/klaris`, 900px scroll): reaches 0 at about 976ms. The curve is also solved in
+  `scroll-tween.ts`, covered by `scroll-tween.test.ts`.
+- `src/components/motion/scroll-tween.ts` (constants, `tweenScrollTop`), `src/components/work/reader-rail.tsx`
+  (`scrollToTop`), `src/components/about/read-more.tsx` (`followCollapse`)
+
 ## Case-study media zoom (2026-12-02, pf-2qb.5; retuned pf-3x9.33)
 
 Clicking an image or video in a case study opens it in a native modal `<dialog>` lightbox. The picture FLIPs between the thumbnail's rect and its fitted rect (92vw or 90dvh, whichever binds first) with `transform` only, on the daily painting's full-view timing, retuned to a 450ms in-out cubic. WAAPI in `media-zoom.tsx`; the backdrop is CSS keyed on `data-status` (`initial` → `open` → `close`), as in `.art-dialog`.
@@ -1629,11 +1652,21 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
 | Open | panel `grid-template-rows` | 400ms (`--duration-long-1`) | 0 | `--ease-emphasized-standard` | `0fr` -> `1fr` |
 | Open | block `opacity`, `transform`, `filter` | 600ms | 60ms per block, capped at 300ms | `cubic-bezier(0.25, 0.8, 0.25, 1)` (`--wd-enter-ease`) | 0 / `translateY(10px)` / `blur(4px)` -> 1 / none / none |
 | Open | divider line `transform` | 200ms (`--duration-short-9`) | 0 | `--ease-decelerate` | `scaleX(0)` -> 1, origin left |
-| Close | block `opacity` | 240ms (`--duration-medium-1`) | 0 | `--ease-decelerate` | 1 -> 0, every block together |
-| Close | block `transform`, `filter` | 0 | 240ms | - | snapped back once invisible |
-| Close | panel `grid-template-rows` | 400ms | 0 | `--ease-emphasized-standard` | `1fr` -> `0fr` |
+| Close | block `opacity` | 1000ms (`--rm-collapse-duration`) | 0 | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-collapse-ease`) | 1 -> 0, every block together |
+| Close | block `transform`, `filter` | 0 | 1000ms | - | snapped back once invisible |
+| Close | panel `grid-template-rows` | 1000ms (`--rm-collapse-duration`; was 400ms after a 160ms beat) | 0 | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-collapse-ease`) | `1fr` -> `0fr` |
+| Close | reader `scrollTop` | the panel's own duration, read from its computed transition | starts on the same frame | the panel's own curve | start -> `min(start, max after collapse)`, see "Shared scroll tween" |
 | Reduced motion | block and divider `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat, height animation or draw-in |
 
+- Expand is unchanged (400ms `--ease-emphasized-standard`, restated on `.read-more[data-open]`); only the collapse
+  uses `--rm-collapse-duration` and `--rm-collapse-ease`, defined on `.read-more`.
+- **Scroll on collapse.** The closed page is shorter than the viewport, so the browser's max-scroll clamp would end
+  a scroll tied to the panel height at about 75% closed. `followCollapse()` pins `.wd-reader-column` at its current
+  height (`min-height`) so the clamp cannot fall under the scroll, tweens `scrollTop` to `min(start, max after
+  collapse)` for the full collapse, then releases the pin (the final `scrollTop` is within the new max, so nothing
+  moves, and the overlay scrollbar re-measures and hides). Wheel, touch, key or pointer input, a reopen or unmount
+  cancels and releases. Reduced motion has no panel transition, so the clamp is already the instant result and
+  nothing runs.
 - Only text blocks defocus (`.read-more__item:has(> .wd-p)`, 4px, as the toggle's letters). Figures and the p5
   canvas fade and rise with no filter, because blurring a canvas repaints it every frame.
 - The body mounts hidden and flips `data-revealed` two frames later, so the first open has a closed style to
