@@ -1,22 +1,27 @@
 /**
  * The site's one programmatic scroll: a rAF tween of an element's scrollTop on
- * a strong ease-in-out. Native `scrollTo({ behavior: "smooth" })` is a fixed,
+ * an asymmetric ease-in-out: a quick start and a long, soft settle. Native `scrollTo({ behavior: "smooth" })` is a fixed,
  * near-linear browser curve the site cannot shape, and it reads as robotic;
  * this runs the same curve as the About "Show less" collapse.
  */
 
-/** cubic-bezier(0.77, 0, 0.175, 1): slow start, fast middle, slow end. */
-export const SCROLL_EASE = [0.77, 0, 0.175, 1] as const;
+/**
+ * cubic-bezier(0.55, 0, 0.1, 1): short ease-in, then an expo-like tail. The
+ * old symmetric quart (0.77, 0, 0.175, 1) carried ~340px/frame to within 20px
+ * of the top in 100ms, so the stop read as abrupt; this one starts braking
+ * earlier and spends its last quarter-second on the final few dozen px.
+ */
+export const SCROLL_EASE = [0.55, 0, 0.1, 1] as const;
 
 /** Duration for a short jump, and the cap, ms. */
-export const SCROLL_DURATION_MIN = 900;
-export const SCROLL_DURATION_MAX = 1200;
+export const SCROLL_DURATION_MIN = 1100;
+export const SCROLL_DURATION_MAX = 1500;
 /** Extra ms per px travelled, so a long page is not a blur. */
 export const SCROLL_DURATION_PER_PX = 0.1;
 
 /**
- * clamp(900 + 0.1 * distance, 900, 1200) ms: 1000ms at 1000px, 1200ms from
- * 3000px up.
+ * clamp(1100 + 0.1 * distance, 1100, 1500) ms: 1200ms at 1000px, 1500ms from
+ * 4000px up.
  */
 export function scrollDuration(distance: number) {
   return Math.min(
