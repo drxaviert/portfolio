@@ -64,9 +64,9 @@ export type SkyTuning = {
   starBrightness: number;
   /** Multiplier on aurora alpha. */
   auroraOpacity: number;
-  /** Multiplier on the dawn aurora strength (default 1.4). */
+  /** Multiplier on the dawn aurora strength (default 3). */
   dawnAuroraGain: number;
-  /** Multiplier on the midday (day phase) aurora strength (default 1.4). */
+  /** Multiplier on the midday (day phase) aurora strength (default 3). */
   dayAuroraGain: number;
   /** Multiplier on aurora sway / fold speed. */
   auroraSpeed: number;
@@ -87,8 +87,8 @@ export const SKY_TUNING_DEFAULTS: SkyTuning = {
   starDensity: 3.5,
   starBrightness: 1,
   auroraOpacity: 1,
-  dawnAuroraGain: 1.4,
-  dayAuroraGain: 1.4,
+  dawnAuroraGain: 3,
+  dayAuroraGain: 3,
   auroraSpeed: 1,
   blurMin: 1,
   blurMax: 28,
