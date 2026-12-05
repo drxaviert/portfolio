@@ -29,7 +29,17 @@
   text-wrap: balance;
   font-size: var(--text-2xl);
   line-height: 1.2;
-  font-weight: 400;
+  font-weight: 500;
+}
+
+/* Engines without text-box-trim (Firefox, Safari before 18.2, Chromium before
+   133) keep the line box's half-leading and ascender gap, so the copy sat lower
+   than the portrait. Pull the first line up by that gap instead: (line-height -
+   1.173em content area) / 2 + 0.208em (Work Sans ascent above cap height). */
+@supports not (text-box-trim: trim-start) {
+  .about-lead {
+    margin-top: -0.22em;
+  }
 }
 
 /* The first paragraph under the lead takes the figure gap, so the display line
@@ -52,6 +62,12 @@
     font-size: var(--text-title-sm);
     line-height: var(--text-title-sm--line-height);
     letter-spacing: var(--text-title-sm--letter-spacing);
+  }
+
+  @supports not (text-box-trim: trim-start) {
+    .about-lead {
+      margin-top: -0.17em;
+    }
   }
 
   .about-reader .wd-prose > .about-copy {
