@@ -240,12 +240,15 @@
   opacity: 0;
   filter: blur(4px);
   /* Exit: the line stays full length and fades and defocuses (4px, as the
-     toggle's letters) on the collapse's own duration and curve, leaving with
-     the copy. The draw-in scale snaps back once the exit has finished, unseen. */
+     toggle's letters) on its own 400ms ease-out, starting at once. It cannot
+     ride the 1000ms ease-in-out of the collapse: that holds it near full
+     opacity for ~400ms, then drops it as the panel clips it away (~0.1 opacity
+     at the clip), which reads as a snap. The draw-in scale snaps back once the
+     exit has finished, unseen. */
   transition:
-    transform 0s var(--rm-collapse-duration),
-    opacity var(--rm-collapse-duration) var(--rm-collapse-ease),
-    filter var(--rm-collapse-duration) var(--rm-collapse-ease);
+    transform 0s 400ms,
+    opacity 400ms cubic-bezier(0.23, 1, 0.32, 1),
+    filter 400ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* Expand: the draw-in alone. Opacity and filter reset at once (the line is
