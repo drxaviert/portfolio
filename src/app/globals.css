@@ -1192,7 +1192,7 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
  */
 @utility text-title-fluid {
   font-size: var(--title-fluid);
-  line-height: 1.1;
+  line-height: var(--leading-display);
   letter-spacing: -0.01em;
 }
 
@@ -1209,6 +1209,17 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   }
 }
 
+/*
+ * Shared leading. `static` keeps them in the output even when only a
+ * component stylesheet reads them. UI chrome sets its own leading.
+ */
+@theme static {
+  --leading-prose: 1.7; /* reading copy */
+  --leading-display: 1.25; /* multi-line titles */
+  --leading-display-sm: 1.3; /* small titles, 18-24px */
+  --leading-caption: 1.42; /* captions and small notes */
+}
+
 @theme {
   --spacing: 0.25rem;
 
@@ -1223,14 +1234,14 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   --text-3xl: 1.875rem;
   --text-4xl: 2.25rem;
 
-  /* Display steps for the highlight card title (Figma: 40/44 at ≥768,
-     32/35.2 at 375). Leading and tracking are unitless so the two steps keep
+  /* Display steps for the highlight card title (Figma: 40 at ≥768, 32
+     at 375; the frames' 1.1 leading is superseded). Unitless, so both steps keep
      the same ratio. */
   --text-title: 2.5rem;
-  --text-title--line-height: 1.1;
+  --text-title--line-height: var(--leading-display);
   --text-title--letter-spacing: -0.01em;
   --text-title-sm: 2rem;
-  --text-title-sm--line-height: 1.1;
+  --text-title-sm--line-height: var(--leading-display);
   --text-title-sm--letter-spacing: -0.01em;
 
   --radius-xs: 2px;

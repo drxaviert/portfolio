@@ -17,7 +17,7 @@
   margin: 0 0 var(--reader-gap-fig);
 }
 
-/* The intro line is display type. Below 768 it is --text-2xl (24px) at 1.2, so
+/* The intro line is display type. Below 768 it is --text-2xl (24px) at 1.3, so
    a phone gets three lines, not four; from 768 it is --text-title-sm (32px)
    with that token's own leading and -0.01em tracking. The h1 also carries
    .wd-p, so both classes are named: at equal specificity, whichever of
@@ -33,8 +33,8 @@
   color: var(--on-surface);
   text-wrap: balance;
   font-size: var(--text-2xl);
-  line-height: 1.2;
-  font-weight: 500;
+  line-height: var(--leading-display-sm);
+  font-weight: 600;
 }
 
 /* Engines without text-box-trim get the same offset from lead-align.tsx,
@@ -47,7 +47,7 @@
 }
 
 /* Phone body copy (bio and long story) steps down to --text-sm to lengthen the
-   measure on the 16px-gutter column; leading stays the .wd-p 1.55. */
+   measure on the 16px-gutter column; leading stays the .wd-p one. */
 @media (max-width: 767.98px) {
   .about-text > .wd-p:not(.about-lead),
   .read-more__item .wd-p {

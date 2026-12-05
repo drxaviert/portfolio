@@ -13,7 +13,7 @@ runs at that size.
 | Which family? | Work Sans, everywhere | `--font-sans` stack, `--font-work-sans` |
 | Which size? | A named step | `--text-2xs` to `--text-4xl`, plus `--text-title` and `--text-title-sm` |
 | Which weight? | 400, 500 or 600 | `font-normal`, `font-medium`, `font-semibold` |
-| Which leading? | Unitless, set per use | `1.1` for titles, `1.42` to `1.6` for reading text |
+| Which leading? | Unitless, from the shared tokens | `--leading-display` 1.25 for titles, `--leading-display-sm` 1.3 for 18-24px titles, `--leading-prose` 1.7 for reading copy, `--leading-caption` 1.42 for captions and notes; UI chrome sets its own |
 | Smaller than 12px? | Only the documented exceptions | `--text-2xs` and the human-contact clamps |
 
 ## How the scale works
@@ -21,7 +21,7 @@ runs at that size.
 Sizes are rem tokens declared in `@theme` in `src/app/globals.css`, so Tailwind's `text-*` utilities
 read them. The scale is not geometric: it has `--text-xs-plus` (13px) because live chrome already ran
 at 13px and we recorded it as a step rather than snapping it to 12 or 14. The two title steps carry
-their own leading (`1.1`) and tracking (`-0.01em`) through `--text-title--line-height` and
+their own leading (`--leading-display`, `1.25`) and tracking (`-0.01em`) through `--text-title--line-height` and
 `--text-title--letter-spacing`. Line numbers in the source columns below date from 2026-11-18; find a
 token with `rg -n "<token>:" src/app/globals.css`.
 
@@ -59,11 +59,11 @@ card's container-query text) is the one exception, listed below.
 | `--text-2xl` | `1.5rem` (24px) | inherited | — | `:1194` | art dialog title (`src/components/home/art-card/art-card.css:556`); dev pages |
 | `--text-3xl` | `1.875rem` (30px) | inherited | — | `:1195` | no shipped consumer found |
 | `--text-4xl` | `2.25rem` (36px) | inherited | — | `:1196` | no shipped consumer found |
-| `--text-title` | `2.5rem` (40px) | `1.1` | `-0.01em` | `:1201-1203` | featured card and carousel title at `md`+, message-screen `h1` at `md`+ |
-| `--text-title-sm` | `2rem` (32px) | `1.1` | `-0.01em` | `:1204-1206` | the same titles below `md` (375 reference) |
+| `--text-title` | `2.5rem` (40px) | `1.25` | `-0.01em` | `:1201-1203` | featured card and carousel title at `md`+, message-screen `h1` at `md`+ |
+| `--text-title-sm` | `2rem` (32px) | `1.25` | `-0.01em` | `:1204-1206` | the same titles below `md` (375 reference) |
 
 Display steps are documented in place as Figma 40/44 at ≥768 and 32/35.2 at 375
-(comment at `src/app/globals.css:1198-1200`): the token stores unitless `1.1`, so 40 × 1.1 = 44 and 32 × 1.1 = 35.2.
+(comment at `src/app/globals.css:1198-1200`): those frames drew 1.1 (44 and 35.2); the site now leads them at `--leading-display` 1.25 (50 and 40).
 
 ## Weights in use
 
@@ -71,7 +71,7 @@ Display steps are documented in place as Figma 40/44 at ≥768 and 32/35.2 at 37
 | --- | --- | --- |
 | 400 (default) | body copy, nav labels' inherited weight is overridden, most reader text | `src/app/globals.css:782-792` |
 | 500 | nav labels, theme menu rows, reader kicker, table head, tooltips (`font-medium`) | `src/components/home/nav-items.tsx:26`, `src/components/theme/theme-toggle.tsx:1589`, `src/components/work/reader.css:449`, `:840` |
-| 600 | featured/carousel card title, reader `h2`, reader `strong`, ruler card title, message-screen `h1` (`font-semibold`) | `src/components/home/home-cards.tsx:92`, `src/components/work/reader.css:509`, `:591`, `src/components/work/scroll-ruler.css:183` |
+| 600 | featured/carousel card title, reader `h2`, reader `strong`, ruler card title, message-screen `h1` (`font-semibold`), About lead | `src/components/home/home-cards.tsx:92`, `src/components/work/reader.css:509`, `:591`, `src/components/work/scroll-ruler.css:183` |
 
 No 700 weight is used in shipped CSS or TSX.
 
@@ -79,18 +79,19 @@ No 700 weight is used in shipped CSS or TSX.
 
 | Value | Where | Source |
 | --- | --- | --- |
-| `1.1` | title tokens | `src/app/globals.css:770`, `:773` |
+| `--leading-display` (1.25) | title tokens and `text-title-fluid` (case study, Play and message-screen titles) | `src/app/globals.css` |
+| `--leading-display-sm` (1.3) | small titles, 18-24px: About lead below 768, art dialog title, reader `h2`, work-list title | `about-reader.css`, `art-card.css`, `reader.css`, `work-list.css` |
+| `--leading-caption` (1.42) | captions and small notes: reader rail, captions, margin notes, notes list, human-contact embed caption, focus-viewer caption, art dialog day note, ruler card body | `reader.css`, `human-contact.css`, `focus-viewer.css`, `art-card.css`, `scroll-ruler.css` |
+| `--leading-prose` (1.7) | reader paragraphs, subtitle, lists, quotes; work-list summary; art dialog synopsis and note; credit block; message-screen, section-panel and design-system prose (`leading-prose`) | `reader.css`, `work-list.css`, `art-card.css`, `human-contact.css` |
 | `5` (= `1.25rem` on `text-base`) | nav labels, theme menu rows (`leading-5`) | `src/components/home/nav-items.tsx:26`; `src/components/theme/theme-toggle.tsx:1589` |
 | `1` | reader thumb buttons | `src/components/work/reader.css:239` |
 | `1.15` | faux-UI headline | `src/components/faux-ui/faux-ui.css:523` |
-| `1.3` | reader `h2`, faux-UI small line | `src/components/work/reader.css:508`; `src/components/faux-ui/faux-ui.css:91` |
+| `1.3` | faux-UI small line | `src/components/faux-ui/faux-ui.css:91` |
 | `1.35` | ruler card title | `src/components/work/scroll-ruler.css:184` |
 | `1.4` | reader next-link | `src/components/work/reader.css:995` |
-| `1.42` | rail, captions, margin notes, backlinks, notes list | `src/components/work/reader.css:114`, `:142`, `:625`, `:669`, `:776` |
-| `1.5` | intro meta, reader table, ruler card body | `src/components/work/reader.css:483`, `:819`; `src/components/work/scroll-ruler.css:193` |
-| `1.55` | reader paragraphs, subtitle, lists | `src/components/work/reader.css:474`, `:499`, `:541` |
+| `1.4` / `1.45` | single-line and short UI metadata (list year and role, grid labels, bar pill, art dialog artist and facts, art card lines) | `work-list.css`, `drawer-grid.css`, `canvas-reader.css`, `art-card.css` |
+| `1.5` | intro meta, tables, About toggle, canvas hover tag | `reader.css`, `design-system.css`, `read-more.css`, `infinite-canvas.css` |
 | `1.6` | reader `pre` | `src/components/work/reader.css:800` |
-| `leading-relaxed` (1.625) | message-screen body | `src/components/system/message-screen.tsx:45` |
 | `0` | footnote reference (superscript) | `src/components/work/reader.css:706` |
 
 All leading is unitless except `leading-5`, so a size change and its line can move independently.
@@ -115,21 +116,21 @@ Sizes are tokens; leading is the literal listed.
 | Role | Size | Leading | Other | Source |
 | --- | --- | --- | --- | --- |
 | Kicker | `--text-xs` 12px | — | weight 500, `0.09em`, uppercase | `src/components/work/reader.css:445-452` |
-| Title | `--text-title-sm` / `md:--text-title` | token `1.1` | `text-balance` | `src/components/work/parts.tsx:68` |
-| Subtitle | `--text-base` 16px | `1.55` | `text-wrap: pretty` | `src/components/work/reader.css:470-477` |
+| Title | `--text-title-sm` / `md:--text-title` | `--leading-display` 1.25 | `text-balance` | `src/components/work/parts.tsx:68` |
+| Subtitle | `--text-base` 16px | `--leading-prose` 1.7 | `text-wrap: pretty` | `src/components/work/reader.css:470-477` |
 | Meta | `--text-xs` 12px | `1.5` | — | `:479-484` |
-| Body | `--text-base` 16px | `1.55` | `max-width: 68ch`, `text-wrap: pretty` | `:492-502` |
-| `h2` | `--text-lg` 18px | `1.3` | weight 600, `text-wrap: balance` | `:504-511` |
-| Lists | `--text-base` 16px | `1.55` | `max-width: 68ch`, `padding-inline-start: 1.35em` | `:534-544` |
+| Body | `--text-base` 16px | `--leading-prose` 1.7 | `max-width: 68ch`, `text-wrap: pretty` | `:492-502` |
+| `h2` | `--text-lg` 18px | `--leading-display-sm` 1.3 | weight 600, `text-wrap: balance` | `:504-511` |
+| Lists | `--text-base` 16px | `--leading-prose` 1.7 | `max-width: 68ch`, `padding-inline-start: 1.35em` | `:534-544` |
 | Quote | inherits body | — | `padding-inline-start: 16px`, 2px inline border | `:561-567` |
 | Inline code | `--text-sm` 14px | — | mono stack, `padding: 1px 4px` | `:573-581` |
 | `pre` | `--text-sm` 14px | `1.6` | mono stack, `padding: 16px` | `:790-802` |
 | Table | `--text-sm` 14px | `1.5` | `tabular-nums` | `:815-821` |
 | Table head | `--text-xs` 12px | — | weight 500, `0.06em`, uppercase | `:837-843` |
-| Caption / margin note | `--text-xs` 12px | `1.42` | — | `:621-627`, `:666-672` |
-| Rail | `--text-xs` 12px | `1.42` | — | `:109-116` |
+| Caption / margin note | `--text-xs` 12px | `--leading-caption` 1.42 | — | `:621-627`, `:666-672` |
+| Rail | `--text-xs` 12px | `--leading-caption` 1.42 | — | `:109-116` |
 | Step chip | `--text-xs` 12px | — | `tabular-nums` | `:894-907` |
-| Ruler card | `--text-xs` 12px | `1.35` title / `1.5` body | title weight 600 | `src/components/work/scroll-ruler.css:179-196` |
+| Ruler card | `--text-xs` 12px | `1.35` title / `--leading-caption` body | title weight 600 | `src/components/work/scroll-ruler.css:179-196` |
 
 ## About page
 
@@ -137,8 +138,8 @@ Sizes are tokens; leading is the literal listed unless it is a token.
 
 | Role | Below 768 | 768 and up | Other | Source |
 | --- | --- | --- | --- | --- |
-| Lead (`h1.about-lead`) | `--text-2xl` 24px, `1.2` | `--text-title-sm` 32px, `--text-title-sm--line-height` (1.1), `--text-title-sm--letter-spacing` (-0.01em) | weight 500 (Work Sans is a variable font, so 500 is a real instance, one step above the 400 body), `text-wrap: balance`. **Top alignment:** the portrait's top edge meets the cap height of the lead's first line (the H, D, T), not the line box. The line box carries half-leading plus the ascent-above-cap gap (about 5.5px at 32px), so `text-box-trim: trim-start` with `text-box-edge: cap alphabetic` removes it; measured in Chromium, Firefox and WebKit the "H" cap top lands within 0.5px of the image top (pixel-scanned at 1257x700, 1257x1000, 1440 and 1024). Where `text-box-trim` is unsupported, `lead-align.tsx` measures the same gap from the drawn font on a canvas (`(line-height - (ascent + descent)) / 2 + (ascent - cap height)`) and sets a negative `margin-top` on the h1, re-run on resize and font load (within about 1.25px when forced on). A fixed em constant was tried and rejected: the gap depends on each engine's font metrics | `src/components/about/about-reader.css`, `src/components/about/lead-align.tsx` |
-| Bio and long-story body | `--text-sm` 14px, `1.55` | `--text-base` 16px, `1.55` | 43-52 characters per line at 390; 53-65 at 1440 | `about-reader.css`, `reader.css` (`.wd-p`) |
+| Lead (`h1.about-lead`) | `--text-2xl` 24px, `--leading-display-sm` (1.3) | `--text-title-sm` 32px, `--text-title-sm--line-height` (1.25), `--text-title-sm--letter-spacing` (-0.01em) | weight 600, `text-wrap: balance`. **Top alignment:** the portrait's top edge meets the cap height of the lead's first line (the H, D, T), not the line box. The line box carries half-leading plus the ascent-above-cap gap (about 5.5px at 32px), so `text-box-trim: trim-start` with `text-box-edge: cap alphabetic` removes it; measured in Chromium, Firefox and WebKit the "H" cap top lands within 0.5px of the image top (pixel-scanned at 1257x700, 1257x1000, 1440 and 1024). Where `text-box-trim` is unsupported, `lead-align.tsx` measures the same gap from the drawn font on a canvas (`(line-height - (ascent + descent)) / 2 + (ascent - cap height)`) and sets a negative `margin-top` on the h1, re-run on resize and font load (within about 1.25px when forced on). A fixed em constant was tried and rejected: the gap depends on each engine's font metrics | `src/components/about/about-reader.css`, `src/components/about/lead-align.tsx` |
+| Bio and long-story body | `--text-sm` 14px, `--leading-prose` (1.7) | `--text-base` 16px, `--leading-prose` (1.7) | 43-52 characters per line at 390; 53-65 at 1440 | `about-reader.css`, `reader.css` (`.wd-p`) |
 | Toggle label | `--text-xs` 12px, `1.5` | `--text-sm` 14px, `1.5` | weight 400; one step below the body at both sizes so the control sits back | `src/components/about/read-more.css` |
 
 ## Nav and controls
@@ -149,7 +150,7 @@ Sizes are tokens; leading is the literal listed unless it is a token.
 | Nav tooltip / segment tooltip | `text-xs` (12px) | `src/components/home/nav-items.tsx:561`; `src/components/theme/theme-toggle.tsx:785` |
 | Theme menu row | `text-base` / `leading-5` / `font-medium` | `src/components/theme/theme-toggle.tsx:1589`, `:1618` |
 | Message-screen CTA | `text-base` / `font-medium` | `src/components/system/message-screen.tsx:11` |
-| Message-screen body | `text-base` / `leading-relaxed` | `src/components/system/message-screen.tsx:45` |
+| Message-screen body | `text-base` / `leading-prose` | `src/components/system/message-screen.tsx:45` |
 
 ## Faux-UI canvas type
 
@@ -250,7 +251,7 @@ Prefer: `className="font-semibold"`
 Why: no 700 weight ships in the app.
 
 Avoid: `line-height: 20px;` on running text
-Prefer: `line-height: 1.55;`
+Prefer: `line-height: var(--leading-prose);`
 Why: a fixed line breaks when the size token changes.
 
 Avoid: `className="text-[10px] text-on-surface-variant"` on a control

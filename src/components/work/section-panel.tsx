@@ -63,13 +63,13 @@ export function SectionPanel({
                 {title}
               </p>
               {wide ? null : (
-                <div className="mt-5 max-w-prose space-y-4 text-base leading-relaxed text-on-surface-variant">
+                <div className="mt-5 max-w-prose space-y-4 text-base leading-prose text-on-surface-variant">
                   {children}
                 </div>
               )}
             </GridRow>
             {wide ? (
-              <div className="space-y-4 text-base leading-relaxed text-on-surface-variant">
+              <div className="space-y-4 text-base leading-prose text-on-surface-variant">
                 {children}
               </div>
             ) : null}

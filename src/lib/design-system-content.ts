@@ -277,7 +277,7 @@ export const SECTIONS: DocSection[] = [
         rows: [
           { avoid: "`text-[13px]`", prefer: "`text-xs-plus`", why: "Every size is a named step." },
           { avoid: "`font-bold` (700)", prefer: "`font-semibold`", why: "The family ships three weights in use." },
-          { avoid: "`leading-[22px]`", prefer: "unitless leading, `1.42` to `1.6`", why: "Unitless leading scales with the size." },
+          { avoid: "`leading-[22px]`", prefer: "a `--leading-*` token or a unitless value", why: "Unitless leading scales with the size." },
         ],
       },
     ],
@@ -407,7 +407,7 @@ export const SECTIONS: DocSection[] = [
         rows: [
           ["Hierarchy", "Size, weight and surface step down in order; removing colour keeps the order", "`text-title` / `font-semibold`; body `text-sm`; meta `text-xs text-on-surface-variant`"],
           ["Rhythm and spacing", "One gap per level, derived from tokens", "rows `py-3`, groups `gap-8`"],
-          ["Type", "Tokens throughout, unitless leading, balanced wrapping", "`text-sm` body at `1.55`"],
+          ["Type", "Tokens throughout, unitless leading, balanced wrapping", "`text-sm` reading copy at `leading-prose`"],
           ["Colour and phase", "Roles only, checked in all four phases, `shadow-card` for edges", "`bg-surface-container` + `text-on-surface`"],
           ["Motion job-fit", "Job named, tokens used, exit shorter than entrance", "feedback: `--duration-short-3` + `--ease-decelerate`"],
           ["States and a11y", "All states, focus ring with offset, 44px coarse hit area", "`outline: 2px solid var(--primary)` offset 2px"],

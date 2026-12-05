@@ -91,8 +91,8 @@ The ring surface uses `--radius-lg` outside and `calc(var(--radius-lg) - 1px)` f
 | Token | Value | Where |
 | --- | --- | --- |
 | `--text-xs` … `--text-4xl` | 0.75 / 0.875 / 1 / 1.125 / 1.25 / 1.5 / 1.875 / 2.25rem | body and UI steps |
-| `--text-title` | 2.5rem / 1.1, tracking -0.01em | highlight card title, ≥768 |
-| `--text-title-sm` | 2rem / 1.1, tracking -0.01em | highlight card title, 375 |
+| `--text-title` | 2.5rem / 1.25, tracking -0.01em | highlight card title, ≥768 |
+| `--text-title-sm` | 2rem / 1.25, tracking -0.01em | highlight card title, 375 |
 | `--font-sans` | Work Sans → system sans | whole app |
 
 The reader (`components/work/reader.css`, `scroll-ruler.css`) declares no px sizes: each role reads a
@@ -100,10 +100,10 @@ step of the scale above, and leading stays unitless so the step and its line can
 
 | Reader role | Token | Size / leading | Where |
 | --- | --- | --- | --- |
-| Body, standfirst, lists, quotes | `--text-base` | 16px / 1.55 | `.wd-p`, `.wd-intro-subtitle`, `.wd-ul`, `.wd-ol`, `.wd-quote` |
-| Section heading | `--text-lg` | 18px / 1.3 | `.wd-h2` |
+| Body, standfirst, lists, quotes | `--text-base` | 16px / 1.7 (`--leading-prose`) | `.wd-p`, `.wd-intro-subtitle`, `.wd-ul`, `.wd-ol`, `.wd-quote` |
+| Section heading | `--text-lg` | 18px / 1.3 (`--leading-display-sm`) | `.wd-h2` |
 | Code, decision table | `--text-sm` | 14px / 1.5–1.6 | `.wd-pre`, `.wd-code`, `.wd-table` |
-| Meta, captions, notes, labels, controls | `--text-xs` | 12px / 1.35–1.5 | kickers, captions, margin notes, table head, step chips, rail |
+| Meta, captions, notes, labels, controls | `--text-xs` | 12px / 1.35–1.5; captions and notes 1.42 (`--leading-caption`) | kickers, captions, margin notes, table head, step chips, rail |
 
 12px is the reader's floor: nothing readable or interactive goes below it, and every control keeps a
 target of at least 24px (44px for the step replay) through padding or an invisible `::after`.
