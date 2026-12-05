@@ -132,9 +132,19 @@ describe("getWork", () => {
     expect(getWork("personal")?.thumbVideo?.src).toContain(
       "flower-nosound-7512432863",
     );
-    expect(getWork("work-playground")?.thumbVideo?.src).toContain(
-      "work-playground-loop-f1f868305d",
-    );
+  });
+
+  it("gives Work Playground one hover clip per phase", () => {
+    const work = getWork("work-playground");
+
+    for (const phase of ["dawn", "day", "dusk", "night"] as const) {
+      expect(work?.thumbVideoByPhase?.[phase].src).toMatch(
+        new RegExp(`work-playground-loop-${phase}-[0-9a-f]{10}/canvas\\.mp4$`),
+      );
+    }
+
+    expect(work?.thumbVideo).toBe(work?.thumbVideoByPhase?.day);
+    expect(getWork("personal")?.thumbVideoByPhase).toBeUndefined();
   });
 
   it("returns null for an unknown slug", () => {

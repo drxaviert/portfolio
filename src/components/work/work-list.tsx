@@ -19,6 +19,8 @@ import {
 import { rectZoom } from "@/components/home/layout-zoom";
 import { Cover } from "@/components/work/cover";
 import { isDrawerPath } from "@/lib/drawer-routes";
+import { useTheme } from "@/components/theme/theme-provider";
+import { pickThumbVideo } from "@/lib/thumb-phase";
 import type { ThumbVideo } from "@/lib/media";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
@@ -109,7 +111,7 @@ function HoverVideo({
       element.pause();
       element.currentTime = 0;
     }
-  }, [playing]);
+  }, [playing, video.src]);
 
   return (
     <div className="relative h-full w-full overflow-hidden rounded-[12px] bg-surface-container">
@@ -212,6 +214,7 @@ export function WorkList({
   /** Chrome above the rows (the shared Breadcrumb), part of the column. */
   topControl?: ReactNode;
 }) {
+  const { phase } = useTheme();
   const [hovered, setHovered] = useState<number | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
   const [dimActive, setDimActive] = useState(false);
@@ -794,6 +797,7 @@ export function WorkList({
   const mediaSlots = ([0, 1] as const).map((slot) => {
     const index = slots.items[slot];
     const work = index === null ? null : works[index];
+    const thumbVideo = work ? pickThumbVideo(work, phase) : undefined;
 
     return (
       <div
@@ -801,10 +805,10 @@ export function WorkList({
         className="wd-work-thumb-img"
         data-front={slots.front === slot ? "" : undefined}
       >
-        {work?.thumbVideo ? (
+        {work && thumbVideo ? (
           <HoverVideo
             key={work.slug}
-            video={work.thumbVideo}
+            video={thumbVideo}
             playing={thumbActive && slots.front === slot}
           />
         ) : work ? (

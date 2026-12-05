@@ -1,51 +1,58 @@
 /**
- * Records the Work Playground canvas as the hover thumbnail loop.
+ * Renders the Work Playground canvas as the /work hover thumbnail loops, one
+ * per site phase (dawn, day, dusk, night).
  *
- * It opens `/work/work-playground` on a LOCAL dev server, waits for the intro
- * to settle, then drags the canvas along a closed, eased path and records the
- * page with Playwright's `recordVideo`. The pre-intro frames are trimmed off and
- * `media/inbox/work-playground-loop.webm` is written; `pnpm post` then encodes
- * and uploads it like any other clip.
+ * Deterministic, frame by frame. A screen recording (`recordVideo`) was the
+ * first version and it stuttered: Chromium's screencast is variable-frame-rate
+ * (pf-3xh.17 notes: 25 fps nominal, gaps up to 200 ms, ~4 fps in headless
+ * software GL), and the pan came from synthesised pointer events with a decaying
+ * glide that never closed exactly. This version never records the screen:
  *
- * Why the loop is seamless: the pan model (`src/components/canvas/use-pan.ts`)
- * turns pointer deltas into velocity that decays by 0.95 a frame, so the total
- * travel is proportional to the sum of the deltas. The path leaves the start,
- * returns to it and eases to a stop (zero closing delta), so the camera comes
- * back to where it began once the glide settles. The clip holds still for a beat
- * at both ends so the join is a still frame.
+ *  - `page.clock` is paused after the intro; each 30 fps frame is two 60 Hz
+ *    sub-steps of the page's own clock (rAF, performance.now, timers), so render
+ *    speed cannot change what a frame shows.
+ *  - The pan offset is set directly through the dev-only
+ *    `window.__canvasSetScroll` (infinite-canvas.tsx), once per sub-step.
+ *  - The path is a closed figure-8 at constant speed, x = A sin(2πt/T),
+ *    y = B sin(4πt/T). T is 10 s, a whole number of the 5 s breathing periods,
+ *    so frame N is frame 0 with no hold or settle. A 2 s warm-up runs the same
+ *    path first so the parallax and lens easing start in their steady state.
+ *  - Tile videos are frozen (`play()` is a no-op), so they show their first
+ *    frame and cannot stutter or break the seam.
  *
- * Media rule: the page must be served with `MEDIA_ORIGIN=local` (tile media from
- * `media/local/`). Any request to the production R2 host is aborted and fails the
- * run, so this script can never pull production media.
+ * Frames are piped into ffmpeg as a constant 30 fps H.264 file of 960x720
+ * (4:3, the thumb slot) at `media/inbox/work-playground-loop-<phase>.mp4`.
+ *
+ * Media rule: serve the page with `MEDIA_ORIGIN=local` (tile media from
+ * `media/local/`). Any request to the production R2 host is aborted and fails
+ * the run. The browser is headed: headless uses software GL, which is far too
+ * slow for the intro.
  *
  *   MEDIA_ORIGIN=local pnpm dev:log -p 3217
- *   pnpm capture:canvas-loop --port 3217
+ *   pnpm capture:canvas-loop --port 3217 --phase all
  *
- * Flags: --url <page url>  --port <n>  --out <file>  --headless  --still <png>
- *   (--still writes one frame just before the drag, for checking the framing).
+ * Flags: --phase dawn|day|dusk|night|all (default all)  --port <n>  --url <u>
+ *   --still <png> (write frame 0 of each phase as <png>-<phase>.png)
  */
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
 
-/** The hover thumb is 4:3 (480x360 design px) until a study gives its own ratio. */
+const PHASES = ["dawn", "day", "dusk", "night"];
 const VIEWPORT = { width: 1440, height: 1080 };
-/** Still head and tail so the join of the loop is a held frame. */
-const LEAD_MS = 450;
-const DRAG_MS = 4600;
-const SETTLE_MS = 2350;
-/** Out-and-back travel in CSS px; the glide doubles it on the canvas. */
-const DRAG_X = 380;
-const DRAG_Y = 90;
-/**
- * The dev canvas publishes `window.__canvasProto.introEnded` (infinite-canvas.tsx);
- * after it flips the tile videos and lens still need a moment to settle.
- */
-const INTRO_TIMEOUT_MS = 90_000;
-const POST_INTRO_MS = 3000;
-const EVENT_MS = 1000 / 60;
+const OUTPUT_SIZE = { width: 960, height: 720 };
+const FPS = 30;
+const PERIOD_S = 10;
+const FRAMES = FPS * PERIOD_S;
+const SUBSTEPS = 2;
+const STEP_MS = 1000 / (FPS * SUBSTEPS);
+const WARMUP_S = 2;
+/** Figure-8 amplitudes in canvas scroll units. */
+const AMP_X = 420;
+const AMP_Y = 170;
+const INTRO_TIMEOUT_MS = 120_000;
+const POST_INTRO_MS = 1500;
 
 const projectRoot = path.resolve(import.meta.dirname, "..");
 
@@ -58,24 +65,37 @@ function argValue(name) {
 const port = Number(argValue("--port") ?? process.env.CANVAS_PORT ?? 3000);
 const url =
   argValue("--url") ?? `http://localhost:${port}/work/work-playground`;
-const outPath = path.resolve(
-  projectRoot,
-  argValue("--out") ?? "media/inbox/work-playground-loop.webm",
-);
-const stillPath = argValue("--still");
-const headed = !process.argv.includes("--headless");
+const phaseArg = argValue("--phase") ?? "all";
+const stillBase = argValue("--still");
 
-/** Seeds the Day theme the same way capture-og.mjs does. */
-function seedTheme() {
+if (phaseArg !== "all" && !PHASES.includes(phaseArg)) {
+  throw new Error(`--phase must be one of ${PHASES.join(", ")} or all.`);
+}
+
+/** Seeds the theme keys `src/lib/theme.ts` documents, before any page script. */
+function seedTheme(phase) {
   try {
-    window.localStorage.setItem("theme", "day");
-    window.localStorage.setItem("theme-day-phase", "day");
+    if (phase === "night") {
+      window.localStorage.setItem("theme", "night");
+    } else {
+      window.localStorage.setItem("theme", "day");
+      window.localStorage.setItem("theme-day-phase", phase);
+    }
   } catch {
-    // Storage can be blocked; the page then follows the clock.
+    // Storage can be blocked; the phase assertion after load reports it.
   }
 }
 
-/** Cursorless chrome: Playwright never paints a pointer, so hide the UI. */
+/** Tile videos stay on their first frame; the canvas never starts them. */
+function freezeVideos() {
+  HTMLMediaElement.prototype.play = function play() {
+    this.pause();
+
+    return Promise.resolve();
+  };
+}
+
+/** Playwright paints no cursor; this hides the page's own chrome. */
 const HIDE_CHROME = `
   .cv-reader__pill, .cv-reader__title, .wd-nav-dock, .wd-expand-backdrop,
   .ring-host, section.fixed, nextjs-portal, #__next-build-watcher
@@ -86,54 +106,74 @@ const HIDE_CHROME = `
   }
 `;
 
-const easeInOut = (t) => (1 - Math.cos(Math.PI * t)) / 2;
+/** The closed figure-8 at time `t` seconds. */
+function pathAt(t) {
+  const turn = (2 * Math.PI * t) / PERIOD_S;
 
-/** Closed path: starts and ends at (0,0) with zero velocity at both ends. */
-function pathAt(u) {
-  const lap = easeInOut(u);
-
-  return {
-    x: DRAG_X * (1 - Math.cos(2 * Math.PI * lap)) * 0.5,
-    y: DRAG_Y * Math.sin(2 * Math.PI * lap),
-  };
+  return { x: AMP_X * Math.sin(turn), y: AMP_Y * Math.sin(2 * turn) };
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-function runFfmpeg(args) {
-  return new Promise((resolve, reject) => {
-    const child = spawn("ffmpeg", ["-y", "-loglevel", "error", ...args], {
-      stdio: ["ignore", "inherit", "inherit"],
-    });
-
+function startEncoder(outPath) {
+  const child = spawn(
+    "ffmpeg",
+    [
+      "-y",
+      "-loglevel",
+      "error",
+      "-f",
+      "image2pipe",
+      "-framerate",
+      String(FPS),
+      "-c:v",
+      "png",
+      "-i",
+      "-",
+      "-vf",
+      `scale=${OUTPUT_SIZE.width}:${OUTPUT_SIZE.height}:flags=lanczos`,
+      "-r",
+      String(FPS),
+      "-c:v",
+      "libx264",
+      "-crf",
+      "14",
+      "-preset",
+      "slow",
+      "-pix_fmt",
+      "yuv420p",
+      "-an",
+      "-movflags",
+      "+faststart",
+      outPath,
+    ],
+    { stdio: ["pipe", "inherit", "inherit"] },
+  );
+  const done = new Promise((resolve, reject) => {
     child.on("error", reject);
     child.on("exit", (code) =>
       code === 0 ? resolve() : reject(new Error(`ffmpeg exited ${code}`)),
     );
   });
+
+  return { child, done };
 }
 
-async function main() {
-  const videoDir = await mkdtemp(path.join(tmpdir(), "canvas-loop-"));
-  const browser = await chromium.launch({
-    headless: !headed,
-    args: [
-      "--ignore-gpu-blocklist",
-      "--enable-gpu-rasterization",
-      "--hide-scrollbars",
-    ],
-  });
+async function writeFrame(stdin, buffer) {
+  if (!stdin.write(buffer)) {
+    await new Promise((resolve) => stdin.once("drain", resolve));
+  }
+}
+
+async function capture(browser, phase) {
   const context = await browser.newContext({
     viewport: VIEWPORT,
     deviceScaleFactor: 1,
-    colorScheme: "light",
+    colorScheme: phase === "night" ? "dark" : "light",
     locale: "en-US",
-    recordVideo: { dir: videoDir, size: VIEWPORT },
   });
-
-  await context.addInitScript(seedTheme);
-
   const problems = [];
+
+  await context.addInitScript(seedTheme, phase);
+  await context.addInitScript(freezeVideos);
 
   // Hard stop on production media (media rules): R2 is never contacted.
   await context.route(/\.r2\.dev\//, (route) => {
@@ -143,93 +183,106 @@ async function main() {
   });
 
   const page = await context.newPage();
-  const pageStart = Date.now();
 
   page.on("pageerror", (error) => problems.push(error.message));
+  await page.clock.install({ time: 0 });
 
   try {
     await page.goto(url, { waitUntil: "load" });
     await page.addStyleTag({ content: HIDE_CHROME });
-    await page.evaluate(() => document.fonts.ready);
+
+    const active = await page.evaluate(
+      () => document.documentElement.dataset.phase,
+    );
+
+    if (active !== phase) {
+      throw new Error(`Expected phase "${phase}", the page is "${active}".`);
+    }
+
     await page.waitForFunction(
       () => window.__canvasProto?.introEnded === true,
-      {
-        timeout: INTRO_TIMEOUT_MS,
-      },
+      { timeout: INTRO_TIMEOUT_MS },
     );
-    await sleep(POST_INTRO_MS);
+    await page.waitForTimeout(POST_INTRO_MS);
 
-    const origin = {
-      x: VIEWPORT.width / 2,
-      y: VIEWPORT.height / 2,
-    };
+    // From here the page's clock only moves when this script moves it.
+    const now = await page.evaluate(() => Date.now());
 
-    await page.mouse.move(origin.x, origin.y);
-    await sleep(LEAD_MS);
+    await page.clock.pauseAt(now + 1000);
 
-    if (stillPath) {
-      await page.screenshot({ path: path.resolve(projectRoot, stillPath) });
-    }
-
-    const dragStart = Date.now() - pageStart;
-
-    await page.mouse.down();
-
-    const startedAt = performance.now();
-    let elapsed = 0;
-
-    while (elapsed < DRAG_MS) {
-      elapsed = performance.now() - startedAt;
-
-      const point = pathAt(Math.min(elapsed / DRAG_MS, 1));
-
-      await page.mouse.move(origin.x + point.x, origin.y + point.y);
-      await sleep(EVENT_MS);
-    }
-
-    await page.mouse.move(origin.x, origin.y);
-    await page.mouse.up();
-    await sleep(SETTLE_MS);
-
-    const clipMs = LEAD_MS + DRAG_MS + SETTLE_MS;
-    const video = page.video();
-
-    await context.close();
-
-    const recorded = await video.path();
-    const trimFrom = Math.max(0, (dragStart - LEAD_MS) / 1000);
+    const outPath = path.resolve(
+      projectRoot,
+      `media/inbox/work-playground-loop-${phase}.mp4`,
+    );
 
     await mkdir(path.dirname(outPath), { recursive: true });
-    await runFfmpeg([
-      "-ss",
-      trimFrom.toFixed(3),
-      "-i",
-      recorded,
-      "-t",
-      (clipMs / 1000).toFixed(3),
-      "-an",
-      "-c:v",
-      "libvpx-vp9",
-      "-crf",
-      "12",
-      "-b:v",
-      "0",
-      "-pix_fmt",
-      "yuv420p",
-      outPath,
-    ]);
 
+    const encoder = startEncoder(outPath);
+    const substepAt = async (seconds) => {
+      const point = pathAt(seconds);
+
+      await page.evaluate(
+        ([x, y]) => window.__canvasSetScroll(x, y),
+        [point.x, point.y],
+      );
+      await page.clock.runFor(STEP_MS);
+    };
+
+    // Warm-up: the same periodic path, ending exactly at t = 0.
+    const warmSteps = WARMUP_S * FPS * SUBSTEPS;
+
+    for (let step = warmSteps; step > 0; step--) {
+      await substepAt(-(step * STEP_MS) / 1000);
+    }
+
+    for (let frame = 0; frame < FRAMES; frame++) {
+      for (let sub = 0; sub < SUBSTEPS; sub++) {
+        await substepAt(((frame * SUBSTEPS + sub) * STEP_MS) / 1000);
+      }
+
+      const shot = await page.screenshot({ type: "png" });
+
+      if (frame === 0 && stillBase) {
+        await writeFileSafe(`${stillBase}-${phase}.png`, shot);
+      }
+
+      await writeFrame(encoder.child.stdin, shot);
+    }
+
+    encoder.child.stdin.end();
+    await encoder.done;
     process.stdout.write(
-      `[canvas-loop] ${path.relative(projectRoot, outPath)}: ${(clipMs / 1000).toFixed(2)}s, ` +
-        `${VIEWPORT.width}x${VIEWPORT.height}, trimmed ${trimFrom.toFixed(2)}s of intro\n`,
+      `[canvas-loop] ${phase}: ${path.relative(projectRoot, outPath)} ` +
+        `${FRAMES} frames @ ${FPS} fps = ${PERIOD_S}s, ` +
+        `${OUTPUT_SIZE.width}x${OUTPUT_SIZE.height}\n`,
     );
   } finally {
-    await browser.close();
-    await rm(videoDir, { recursive: true, force: true });
+    await context.close();
   }
 
   if (problems.length > 0) {
     throw new Error(`Problems during capture:\n${problems.join("\n")}`);
+  }
+}
+
+async function writeFileSafe(file, buffer) {
+  const { writeFile } = await import("node:fs/promises");
+
+  await writeFile(path.resolve(file), buffer);
+}
+
+async function main() {
+  const browser = await chromium.launch({
+    headless: false,
+    args: ["--ignore-gpu-blocklist", "--hide-scrollbars"],
+  });
+
+  try {
+    for (const phase of phaseArg === "all" ? PHASES : [phaseArg]) {
+      await capture(browser, phase);
+    }
+  } finally {
+    await browser.close();
   }
 }
 
