@@ -238,21 +238,26 @@
   transform: scaleX(0);
   transform-origin: left;
   opacity: 0;
-  /* Exit: the line fades on the collapse's own duration and curve, as the
-     blocks do (.read-more__item), so it leaves with the copy instead of
-     lingering until the height closes. The draw-in scale snaps back once the
-     fade has finished, unseen. */
+  filter: blur(4px);
+  /* Exit: the line stays full length and fades and defocuses (4px, as the
+     toggle's letters) on the collapse's own duration and curve, leaving with
+     the copy. The draw-in scale snaps back once the exit has finished, unseen. */
   transition:
     transform 0s var(--rm-collapse-duration),
-    opacity var(--rm-collapse-duration) var(--rm-collapse-ease);
+    opacity var(--rm-collapse-duration) var(--rm-collapse-ease),
+    filter var(--rm-collapse-duration) var(--rm-collapse-ease);
 }
 
+/* Expand: the draw-in alone. Opacity and filter reset at once (the line is
+   scaleX(0) then, so nothing shows), so there is no blur-in. */
 .read-more[data-revealed] .read-more__rule > span {
   transform: none;
   opacity: 1;
+  filter: none;
   transition:
     transform var(--duration-short-9) var(--ease-decelerate),
-    opacity var(--duration-short-9) var(--ease-decelerate);
+    opacity 0s,
+    filter 0s;
 }
 
 /* No flex gap: each block carries its own margin-top, as in the bio and the
@@ -325,6 +330,7 @@
   .read-more__rule > span,
   .read-more[data-revealed] .read-more__rule > span {
     transform: none;
+    filter: none;
     opacity: 0;
     transition: opacity var(--duration-short-2) ease-out;
   }
