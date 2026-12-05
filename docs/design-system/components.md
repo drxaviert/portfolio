@@ -114,6 +114,21 @@ on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx:
 | Top band | tracker card + `12px` gap + play shell at `275 + 12 + 849` in the 1440 frame | `home-layout.tsx:147-164` | — |
 | Empty-work band | `420 / 560 / 360 / 416px` | `home-layout.tsx:167-173` | — |
 
+### Today's painting art card (home)
+
+Layout rules for the art card (`src/components/home/art-card/art-card.css`). Approved 2026-12-05 (pf-ot7).
+
+| Item | Value |
+| --- | --- |
+| Frame position | Always left of the text, at every card width and aspect ratio |
+| DOM order | The painting button comes first, so it takes focus first |
+| Frame width | `--art-frame-share = max(40px, min(frame-max, 100cqw - 2*pad - gap - label-min))` |
+| Frame max share | `44cqw` below 460px, `42cqw` at 460px and up |
+| Label min width | `84px` below 460px, `180px` from 460px, `220px` from 780px |
+| Gap | `10px` below 460px, `clamp(20px, 3cqw, 36px)` at 460px and up |
+| Title clamp | 3 lines below 460px |
+| Artwork | Never cropped or distorted |
+
 ## Work drawer and carousel
 
 The carousel remembers its position in memory for the life of the document (`src/components/home/carousel/carousel-memory.ts`). `/` and `/work*` mount separate HomeScreen trees, so opening or closing the drawer remounts it; it restarts from the remembered card on its first render, with no step animation. A reload starts from the default card. Nothing is persisted to storage.
