@@ -15,7 +15,8 @@ import "./read-more.css";
 /**
  * Scrolls the reader in step with the panel closing, so collapsing never makes
  * the browser clamp scrollTop in one frame. The content under the toggle shrinks
- * by the panel's height h0, so scrollTop may be at most finalMax + h. Each frame
+ * by the panel's height h0, so scrollTop may be at most finalMax + h (and never
+ * below 0 once the page is shorter than the viewport). Each frame
  * scrollTop is set to start + (final - start) * (1 - h / h0): linear in the
  * panel's live height, so it rides the collapse's own easing, always sits under
  * that ceiling (equal at h = h0, at h = 0 it is final) and is never clamped. All
@@ -34,12 +35,11 @@ function followCollapse(
   const h0 = panel.offsetHeight;
   const start = scroller.scrollTop;
   if (h0 <= 0 || start <= 0) return;
-  const finalMax = Math.max(
-    0,
-    scroller.scrollHeight - h0 - scroller.clientHeight,
-  );
+  const startMax = scroller.scrollHeight - scroller.clientHeight;
+  const finalMax = Math.max(0, startMax - h0);
   const final = Math.min(start, finalMax);
   if (final >= start) return;
+  const arrive = Math.min(1, (startMax - final) / h0);
 
   let raf = 0;
   const stop = () => {
@@ -55,7 +55,17 @@ function followCollapse(
   const t0 = performance.now();
   const tick = () => {
     const progress = 1 - Math.min(1, Math.max(0, panel.offsetHeight / h0));
-    scroller.scrollTop = start + (final - start) * progress;
+    // The page never gets shorter than the viewport, so the ceiling
+    // (startMax - progress * h0) reaches the final scroll at progress
+    // arrive = (startMax - final) / h0, before the panel is fully closed. The
+    // scroll eases (smoothstep, zero velocity at both ends) over 0..arrive so it
+    // lands softly exactly as the ceiling meets it; the min() is a safety net.
+    const u = Math.min(1, progress / arrive);
+    const eased = u * u * (3 - 2 * u);
+    scroller.scrollTop = Math.min(
+      start + (final - start) * eased,
+      Math.max(0, startMax - progress * h0),
+    );
     if (progress >= 1 || performance.now() - t0 > 2000) {
       scroller.scrollTop = final;
       stop();
