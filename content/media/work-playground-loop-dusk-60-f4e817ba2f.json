@@ -1,0 +1,24 @@
+{
+  "id": "work-playground-loop-dusk-60-f4e817ba2f",
+  "kind": "video",
+  "width": 960,
+  "height": 720,
+  "alt": "",
+  "caption": "",
+  "createdAt": "2026-12-05T05:30:26.945Z",
+  "original": "work-playground-loop-dusk-60.mp4",
+  "mp4": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-dusk-60-f4e817ba2f/video.mp4",
+    "bytes": 1324177
+  },
+  "canvas": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-dusk-60-f4e817ba2f/canvas.mp4",
+    "bytes": 547927
+  },
+  "poster": {
+    "avif": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-dusk-60-f4e817ba2f/poster.avif",
+    "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-dusk-60-f4e817ba2f/poster.jpg"
+  },
+  "duration": 10,
+  "hasAudio": false
+}

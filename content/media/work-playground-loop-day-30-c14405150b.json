@@ -1,0 +1,24 @@
+{
+  "id": "work-playground-loop-day-30-c14405150b",
+  "kind": "video",
+  "width": 960,
+  "height": 720,
+  "alt": "",
+  "caption": "",
+  "createdAt": "2026-12-05T05:30:21.648Z",
+  "original": "work-playground-loop-day-30.mp4",
+  "mp4": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-day-30-c14405150b/video.mp4",
+    "bytes": 1021660
+  },
+  "canvas": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-day-30-c14405150b/canvas.mp4",
+    "bytes": 410295
+  },
+  "poster": {
+    "avif": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-day-30-c14405150b/poster.avif",
+    "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-day-30-c14405150b/poster.jpg"
+  },
+  "duration": 10,
+  "hasAudio": false
+}

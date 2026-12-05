@@ -1,0 +1,24 @@
+{
+  "id": "work-playground-loop-dawn-60-03087b80bb",
+  "kind": "video",
+  "width": 960,
+  "height": 720,
+  "alt": "",
+  "caption": "",
+  "createdAt": "2026-12-05T05:30:20.360Z",
+  "original": "work-playground-loop-dawn-60.mp4",
+  "mp4": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-dawn-60-03087b80bb/video.mp4",
+    "bytes": 1329979
+  },
+  "canvas": {
+    "url": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-dawn-60-03087b80bb/canvas.mp4",
+    "bytes": 547887
+  },
+  "poster": {
+    "avif": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-dawn-60-03087b80bb/poster.avif",
+    "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-dawn-60-03087b80bb/poster.jpg"
+  },
+  "duration": 10,
+  "hasAudio": false
+}

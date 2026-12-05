@@ -393,6 +393,8 @@ export type ThumbVideo = {
   poster: string;
   width: number;
   height: number;
+  /** The same frames at half the rate, for data-saver and weak devices. */
+  fallback?: ThumbVideo;
 };
 
 /** The video a study's `thumb: "media:<id>"` resolves to. */

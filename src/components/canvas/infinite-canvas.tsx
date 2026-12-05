@@ -1416,6 +1416,16 @@ export const InfiniteCanvas = forwardRef<
     if (debug) {
       (window as Window & { __canvasProto?: CanvasDebug }).__canvasProto =
         debug;
+      // Dev-only: scripts/capture-canvas-loop.mjs sets the pan offset directly,
+      // frame by frame, instead of synthesising pointer events.
+      (
+        window as Window & {
+          __canvasSetScroll?: (x: number, y: number) => void;
+        }
+      ).__canvasSetScroll = (x, y) => {
+        scrollRef.current.x = x;
+        scrollRef.current.y = y;
+      };
     }
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
