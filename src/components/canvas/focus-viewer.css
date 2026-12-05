@@ -136,7 +136,7 @@
   max-width: min(88vw, 720px);
   margin: 0;
   font-size: var(--text-xs-plus);
-  line-height: 1.5;
+  line-height: var(--leading-caption);
   text-align: center;
   text-wrap: pretty;
   pointer-events: auto;

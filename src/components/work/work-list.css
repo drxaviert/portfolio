@@ -95,7 +95,7 @@
 
 .wd-work-title {
   font-size: var(--text-xl);
-  line-height: 1.2;
+  line-height: var(--leading-display-sm);
   font-weight: 500;
   text-wrap: balance;
   overflow-wrap: anywhere;
@@ -103,7 +103,7 @@
 
 .wd-work-summary {
   font-size: var(--text-sm);
-  line-height: 1.5;
+  line-height: var(--leading-prose);
   color: var(--on-surface-variant);
   text-wrap: pretty;
   overflow-wrap: anywhere;

@@ -105,8 +105,8 @@ on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx:
 | Tracker cell radius | `2px` (`rounded-xs`) | `tracker-widget.tsx:45` | `--radius-xs` |
 | Tracker cell fills | `tracker-0` … `tracker-4` | `tracker-widget.tsx:14-20` | `--tracker-0` … `--tracker-4` |
 | Featured card fill | `surface-container-low` | `home-cards.tsx:77` | `--surface-container-low` |
-| Card title below `md` | `32px / 1.1`, `-0.01em`, weight `600` | `home-cards.tsx:96` | `--text-title-sm` |
-| Card title at `md`+ | `40px / 1.1`, `-0.01em`, weight `600` | `home-cards.tsx:96` | `--text-title` |
+| Card title below `md` | `32px / 1.25`, `-0.01em`, weight `600` | `home-cards.tsx:96` | `--text-title-sm` |
+| Card title at `md`+ | `40px / 1.25`, `-0.01em`, weight `600` | `home-cards.tsx:96` | `--text-title` |
 | Card title clamp | 3 lines | `src/components/home/home-cards.css:46-51` | — |
 | Card fade | `96%` intensity, `74% × 54%` reach, `80%` falloff | `home-cards.css:12-16` | `--surface-dim` |
 | Card layer order | scene `z-0`, fade `z-1`, title `z-10` | `home-cards.tsx:82`, `:90`, `:96` | — |

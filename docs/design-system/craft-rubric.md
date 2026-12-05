@@ -49,7 +49,7 @@ Sizes, weights and leading come from the scale. Nothing readable is below 12px. 
 - 1: raw px sizes, a 700 weight, or readable text under 12px.
 - 2: all tokens; one line-height or tracking value is ad hoc.
 - 3: tokens throughout, unitless leading, balanced or pretty wrapping where lines break.
-- Evidence example: "`text-sm` body at `1.55`, labels `font-medium`, kicker `0.09em` uppercase".
+- Evidence example: "`text-sm` reading copy at `--leading-prose`, labels `font-medium`, kicker `0.09em` uppercase".
 
 ### 4. Colour and phase fidelity
 

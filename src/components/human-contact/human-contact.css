@@ -206,7 +206,7 @@
   margin: 8px 0 0;
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
-  line-height: 1.42;
+  line-height: var(--leading-caption);
   overflow-wrap: anywhere;
 }
 
@@ -260,7 +260,7 @@
   border-top: 1px solid var(--outline-variant);
   color: var(--on-surface-variant);
   font-size: var(--text-sm);
-  line-height: 1.6;
+  line-height: var(--leading-prose);
 }
 
 .hc-credit-block p {

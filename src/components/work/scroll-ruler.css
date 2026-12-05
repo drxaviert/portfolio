@@ -207,7 +207,7 @@
   overflow: hidden;
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
-  line-height: 1.5;
+  line-height: var(--leading-caption);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }

@@ -80,13 +80,13 @@ function BlockView({ block }: { block: Block }) {
   switch (block.kind) {
     case "p":
       return (
-        <p className="max-w-prose text-base leading-relaxed text-on-surface-variant text-pretty">
+        <p className="max-w-prose text-base leading-prose text-on-surface-variant text-pretty">
           <Inline text={block.text} />
         </p>
       );
     case "list":
       return (
-        <ul className="max-w-prose list-disc space-y-2 pl-5 text-base leading-relaxed text-on-surface-variant marker:text-outline">
+        <ul className="max-w-prose list-disc space-y-2 pl-5 text-base leading-prose text-on-surface-variant marker:text-outline">
           {block.items.map((item) => (
             <li key={item}>
               <Inline text={item} />
