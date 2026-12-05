@@ -465,31 +465,6 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
 
   return (
     <div className="art-card-scene">
-      <div className="art-card-label">
-        <p className="art-card-kicker">Today’s painting</p>
-        <h3 className="art-card-title" dir="auto">
-          {art.title}
-        </h3>
-        <p className="art-card-artist">{art.artist}</p>
-        {meta ? <p className="art-card-meta">{meta}</p> : null}
-        <p className="art-card-synopsis">{art.synopsis}</p>
-        {imageUnavailable ? (
-          <p className="art-card-image-note">Image unavailable</p>
-        ) : null}
-        <button
-          type="button"
-          className="art-card-fullscreen"
-          aria-haspopup="dialog"
-          aria-describedby={imageUnavailable ? noteId : undefined}
-          onClick={(event) => {
-            event.stopPropagation();
-            onOpen();
-          }}
-        >
-          View full screen
-        </button>
-      </div>
-
       <button
         type="button"
         className="art-card-painting-button"
@@ -530,6 +505,31 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
           ) : null}
         </PaintingFrame>
       </button>
+
+      <div className="art-card-label">
+        <p className="art-card-kicker">Today’s painting</p>
+        <h3 className="art-card-title" dir="auto">
+          {art.title}
+        </h3>
+        <p className="art-card-artist">{art.artist}</p>
+        {meta ? <p className="art-card-meta">{meta}</p> : null}
+        <p className="art-card-synopsis">{art.synopsis}</p>
+        {imageUnavailable ? (
+          <p className="art-card-image-note">Image unavailable</p>
+        ) : null}
+        <button
+          type="button"
+          className="art-card-fullscreen"
+          aria-haspopup="dialog"
+          aria-describedby={imageUnavailable ? noteId : undefined}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen();
+          }}
+        >
+          View full screen
+        </button>
+      </div>
 
       {imageUnavailable ? (
         <p id={noteId} className="sr-only">

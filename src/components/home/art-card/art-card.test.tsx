@@ -148,7 +148,7 @@ describe("ArtCard", () => {
     expect(screen.queryByText("1850 · ")).not.toBeInTheDocument();
   });
 
-  it("places the label before the frame and has no browsing controls or tilt", () => {
+  it("places the frame before the label and has no browsing controls or tilt", () => {
     const { container } = renderCard();
     const scene = container.querySelector(".art-card-scene");
     const order = Array.from(scene?.children ?? []).map(
@@ -156,8 +156,8 @@ describe("ArtCard", () => {
     );
     const label = container.querySelector(".art-card-label");
 
-    expect(order[0]).toContain("art-card-label");
-    expect(order[1]).toContain("art-card-painting-button");
+    expect(order[0]).toContain("art-card-painting-button");
+    expect(order[1]).toContain("art-card-label");
     expect(
       within(label as HTMLElement).getByRole("button", {
         name: "View full screen",

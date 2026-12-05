@@ -9,7 +9,9 @@
 
 .art-card {
   --art-card-pad: 10px;
-  --art-frame-share: 62cqw;
+  --art-gap: 10px;
+  --art-label-min: 84px;
+  --art-frame-max: 44cqw;
   --art-frame-inset: calc(var(--art-card-pad) * 2);
 
   container-type: size;
@@ -27,7 +29,9 @@
 @container (min-width: 460px) {
   .art-card-body {
     --art-card-pad: 12px;
-    --art-frame-share: 50cqw;
+    --art-gap: clamp(20px, 3cqw, 36px);
+    --art-label-min: 180px;
+    --art-frame-max: 42cqw;
     --art-frame-inset: 24px;
   }
 }
@@ -35,7 +39,8 @@
 @container (min-width: 780px) {
   .art-card-body {
     --art-card-pad: 14px;
-    --art-frame-share: 58cqw;
+    --art-label-min: 220px;
+    --art-frame-max: 42cqw;
     --art-frame-inset: 28px;
   }
 }
@@ -47,6 +52,19 @@
 
 /* Body. One scene: the frame on the left, the text block on the right. */
 .art-card-body {
+  /*
+   * The frame takes at most --art-frame-max of the card, and never so much that
+   * the text drops below --art-label-min. Width is the frame's only free
+   * dimension (its aspect is fixed), so a very tall painting stays slim.
+   */
+  --art-frame-share: max(
+    40px,
+    min(
+      var(--art-frame-max),
+      calc(100cqw - var(--art-card-pad) * 2 - var(--art-gap) - var(--art-label-min))
+    )
+  );
+
   position: relative;
   z-index: 1;
   display: flex;
@@ -61,7 +79,7 @@
   flex: 1 1 auto;
   align-items: center;
   justify-content: center;
-  gap: clamp(8px, 1.8cqw, 18px);
+  gap: var(--art-gap);
   min-width: 0;
   height: 100%;
 }
@@ -73,8 +91,6 @@
 .art-card-painting-button {
   display: block;
   flex: none;
-  /* The frame leads and the text follows; the DOM keeps the label first. */
-  order: -1;
   padding: 0;
   border: 0;
   border-radius: 4px;
@@ -218,14 +234,13 @@
   flex: 0 1 auto;
   flex-direction: column;
   justify-content: center;
+  /* The text always keeps this much width; the frame gives way first. */
+  min-width: var(--art-label-min);
   gap: 4px;
   padding-inline: 0 4px;
 }
 
 @container (min-width: 460px) {
-  .art-card-scene {
-    gap: clamp(24px, 4cqw, 48px);
-  }
 
   .art-card-label {
     gap: 6px;
@@ -262,11 +277,12 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
 }
 
 @container (min-width: 460px) {
   .art-card-title {
+    -webkit-line-clamp: 2;
     font-size: var(--text-base);
     line-height: 1.25;
   }
