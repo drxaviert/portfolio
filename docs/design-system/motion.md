@@ -1694,3 +1694,17 @@ frame gap 33ms.
 - `src/components/about/read-more.css` - toggle, letters, chevron, underline, panel, blocks, divider, reduced motion
 - `src/components/about/read-more.tsx` - label markup, measurement hook, two-frame reveal, `data-settled`
 - `src/components/work/rule-spotlight.tsx`, `src/components/work/reader.css` (rule spotlight) - the divider's glow
+
+## Back-to-top scroll settle (2026-12-05, pf-5lp.28)
+
+The reader and index "Top" controls run the site's one programmatic scroll, `tweenScrollTop` (`src/components/motion/scroll-tween.ts`), not native smooth scroll.
+
+| Property | Value |
+| --- | --- |
+| Curve | `cubic-bezier(0.55, 0, 0.1, 1)` (`SCROLL_EASE`): short ease-in, expo-like tail. Was `(0.77, 0, 0.175, 1)` |
+| Duration | `clamp(1100 + 0.1 * distance, 1100, 1500)` ms: 1200ms at 1000px, 1500ms from 4000px. Was 900-1200ms |
+| Reduced motion | `prefers-reduced-motion: reduce` jumps to the target at once, no tween |
+| Cancel | wheel, touchstart, keydown or pointerdown cancels the tween and leaves the scroll where it is; a new tween replaces the running one |
+| Landing | the last frame writes the target exactly (scrollTop 0) |
+
+Why: the old curve carried about 340px/frame to within 20px of the top, so its last 20px took about 100ms and read as a hard stop. The new curve brakes earlier and spends about 400ms on the last 90px (about 5 to 2px/frame). About "Show less" reuses the tween but takes its duration and curve from the panel's CSS transition; only its fallback duration (`SCROLL_DURATION_MIN`) moved, 900 to 1100ms.
