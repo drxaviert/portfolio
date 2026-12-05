@@ -70,3 +70,7 @@ media/local/
 
 # dev-only perf reports from ?perf=1 HUD
 .perf-reports/
+
+# local agent state and quarantine
+.claude/
+.quarantine/
