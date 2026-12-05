@@ -12,18 +12,46 @@ import {
 } from "react";
 import "./read-more.css";
 
+/** A CSS cubic-bezier(x1, y1, x2, y2) as a function of time fraction. */
+function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
+  const bez = (a: number, b: number, t: number) =>
+    3 * a * (1 - t) * (1 - t) * t + 3 * b * (1 - t) * t * t + t * t * t;
+  const slope = (a: number, b: number, t: number) =>
+    3 * a * (1 - t) * (1 - t) + 6 * (b - a) * (1 - t) * t + 3 * (1 - b) * t * t;
+  return (x: number) => {
+    if (x <= 0 || x >= 1) return Math.min(1, Math.max(0, x));
+    let t = x;
+    for (let i = 0; i < 8; i++) {
+      const err = bez(x1, x2, t) - x;
+      const d = slope(x1, x2, t);
+      if (Math.abs(err) < 1e-6 || Math.abs(d) < 1e-6) break;
+      t -= err / d;
+    }
+    let lo = 0;
+    let hi = 1;
+    for (let i = 0; i < 20 && Math.abs(bez(x1, x2, t) - x) > 1e-6; i++) {
+      if (bez(x1, x2, t) < x) lo = t;
+      else hi = t;
+      t = (lo + hi) / 2;
+    }
+    return bez(y1, y2, t);
+  };
+}
+
 /**
- * Scrolls the reader in step with the panel closing, so collapsing never makes
- * the browser clamp scrollTop in one frame. The content under the toggle shrinks
- * by the panel's height h0, so scrollTop may be at most finalMax + h (and never
- * below 0 once the page is shorter than the viewport). Each frame
- * scrollTop is set to start + (final - start) * (1 - h / h0): linear in the
- * panel's live height, so it rides the collapse's own easing, always sits under
- * that ceiling (equal at h = h0, at h = 0 it is final) and is never clamped. All
- * values are the scroller's own layout units (offsetHeight, scrollHeight), so
- * the drawer's zoom cancels. The user's wheel, touch, key or pointer, a reopen
- * or unmount hands scrolling back; reduced motion collapses at once, so the first
- * frame already lands on final.
+ * Scrolls the reader back for the whole length of the collapse. The closing
+ * panel shrinks the page, and the browser clamps scrollTop to the new maximum,
+ * which ends a scroll tied to the panel's height early (the page fits the
+ * viewport long before the panel is closed). So the scroll is its own tween:
+ * the reader column is pinned at its current height (min-height) so the maximum
+ * scroll cannot fall under the tween, scrollTop runs from where it was to
+ * min(start, maximum after collapse) on the panel's own duration and
+ * cubic-bezier (read from its computed transition, so the two cannot drift),
+ * and the pin is released once both are done. At release the final scrollTop is
+ * within the new maximum, so releasing moves nothing. The user's wheel, touch,
+ * key or pointer, a reopen or unmount cancels (and releases). Reduced motion
+ * has no panel transition, so the browser's own clamp is already the instant
+ * result and nothing runs.
  */
 function followCollapse(
   toggle: HTMLElement | null,
@@ -31,49 +59,55 @@ function followCollapse(
   cancelRef: { current: (() => void) | null },
 ) {
   const scroller = toggle?.closest<HTMLElement>(".wd-reader-scroll");
-  if (!scroller || !panel) return;
+  const column = scroller?.querySelector<HTMLElement>(".wd-reader-column");
+  if (!scroller || !column || !panel) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const h0 = panel.offsetHeight;
   const start = scroller.scrollTop;
   if (h0 <= 0 || start <= 0) return;
   const startMax = scroller.scrollHeight - scroller.clientHeight;
-  const finalMax = Math.max(0, startMax - h0);
-  const final = Math.min(start, finalMax);
+  const final = Math.min(start, Math.max(0, startMax - h0));
   if (final >= start) return;
-  const arrive = Math.min(1, (startMax - final) / h0);
+
+  column.style.minHeight = `${column.offsetHeight}px`;
 
   let raf = 0;
+  const events = ["wheel", "touchstart", "keydown", "pointerdown"];
   const stop = () => {
     cancelAnimationFrame(raf);
-    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"])
-      window.removeEventListener(type, stop, true);
+    for (const type of events) window.removeEventListener(type, stop, true);
+    column.style.minHeight = "";
     cancelRef.current = null;
   };
-  for (const type of ["wheel", "touchstart", "keydown", "pointerdown"])
+  for (const type of events)
     window.addEventListener(type, stop, { capture: true, passive: true });
   cancelRef.current = stop;
 
-  const t0 = performance.now();
-  const tick = () => {
-    const progress = 1 - Math.min(1, Math.max(0, panel.offsetHeight / h0));
-    // The page never gets shorter than the viewport, so the ceiling
-    // (startMax - progress * h0) reaches the final scroll at progress
-    // arrive = (startMax - final) / h0, before the panel is fully closed. The
-    // scroll eases (smoothstep, zero velocity at both ends) over 0..arrive so it
-    // lands softly exactly as the ceiling meets it; the min() is a safety net.
-    const u = Math.min(1, progress / arrive);
-    const eased = u * u * (3 - 2 * u);
-    scroller.scrollTop = Math.min(
-      start + (final - start) * eased,
-      Math.max(0, startMax - progress * h0),
-    );
-    if (progress >= 1 || performance.now() - t0 > 2000) {
+  // Start on the first frame after React commits the close, the frame the CSS
+  // transition starts on.
+  let t0 = 0;
+  let duration = 700;
+  let ease = (x: number) => x;
+  const tick = (now: number) => {
+    if (!t0) {
+      t0 = now;
+      const cs = getComputedStyle(panel);
+      duration = parseFloat(cs.transitionDuration) * 1000 || duration;
+      const m = /cubic-bezier\(([^)]+)\)/.exec(cs.transitionTimingFunction);
+      const p = m?.[1].split(",").map(Number);
+      if (p?.length === 4) ease = cubicBezier(p[0], p[1], p[2], p[3]);
+    }
+    const elapsed = now - t0;
+    const x = Math.min(1, elapsed / duration);
+    scroller.scrollTop = start + (final - start) * ease(x);
+    if (x >= 1 && (panel.offsetHeight < 1 || elapsed > duration + 400)) {
       scroller.scrollTop = final;
       stop();
       return;
     }
     raf = requestAnimationFrame(tick);
   };
-  tick();
+  raf = requestAnimationFrame(tick);
 }
 
 /**
