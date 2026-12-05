@@ -224,6 +224,7 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | Masonry media row (`<Row masonry>`) | one column | 3 columns from 1024, 2 from 768: each figure, in source order, into the currently shortest column at its manifest aspect (no crop); `--wd-col-gap` between columns and between the figures in one column | `masonry.ts`, `masonry-columns.tsx`; `reader.css` `.wd-fig-row[data-masonry]`, `.wd-masonry-col` |
 | Reader gaps | `--reader-gutter`, `--reader-gap-2xs/-meta/-heading/-xs/-sm/-fig/-pre/-contact/-lg/-xl`, `--reader-note-gap` | same | `reader.css` `.wd-reader-column` |
 | Header band | title, then Year / Client / Type cells stacked | title and hairline across 1-12; Year c1, Client c2-5, Type c11-12 right (tracked uppercase label over its value) | `reader.css` `.wd-band`, `.wd-cells`; `IntroBand` in `parts.tsx` |
+| Case-study header to first figure | `56px` | same; equals figure to Previous / Next (`--reader-gap-xl`): band margin `xl - fig` (32px) + the figure's 24px | `reader.css` `.wd-band:has(+ .wd-prose-case)` |
 | Previous / Next | stacked, one hairline | subgrid across 1-12: Previous c1-4, Next c9-12, Next's right edge on the column 12 line; tracks are the main grid's `minmax(0, 1fr)` | `reader.css` `.wd-projnav` |
 | Contact grid | 4 columns, `--reader-gap-2xs` gap, `4/3` cells | 4 columns, `--wd-col-gap` gap, `4/3` cells | `reader.css` `.wd-contact-grid` |
 | Step media | `16 / 9` | same | `reader.css:873` |

@@ -561,6 +561,13 @@
   }
 }
 
+/* A case study's first figure sits as far under the header as the project
+   footer sits under the last one (--reader-gap-xl). The figure brings its own
+   --reader-gap-fig and .wd-prose is flow-root, so the band adds the rest. */
+.wd-band:has(+ .wd-prose-case) {
+  margin-bottom: calc(var(--reader-gap-xl) - var(--reader-gap-fig));
+}
+
 /* ----------------------------------------------------------------- text ---- */
 
 .wd-prose {
