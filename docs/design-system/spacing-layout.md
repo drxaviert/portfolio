@@ -254,7 +254,9 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 ## About page
 
 The portrait sits on columns 1-6 and the copy on 7-12 of the shared drawer grid; the intro line's box top
-(trimmed to cap height) shares the portrait's top.
+(trimmed to cap height) shares the portrait's top. The portrait figure also carries `.wd-fig` (reader.css,
+`margin-top: 24px`), so its margin rule is `.about-photo .about-photo-fig` (two classes) and wins regardless of
+stylesheet order; the photo top equals the heading's cap-top.
 
 | Item | Value | Token | Source |
 | --- | --- | --- | --- |

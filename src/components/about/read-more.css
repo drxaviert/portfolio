@@ -221,27 +221,86 @@
    hairline (1px --outline-variant, as .wd-hr and the row rules). 16px
    (--reader-gap-xs) below the toggle's box, 8px (--reader-gap-2xs) above the
    first paragraph whose own 16px margin makes it 24px, so the air reads
-   evenly either side. It draws in from the left with the reveal. */
+   evenly either side. It draws in from the left with the reveal.
+
+   It sits in its own height box (.read-more__rulebox), outside the panel, so
+   the panel's clip never reaches it. On collapse it is the next step of the
+   copy's exit: the blocks all fade at once (no stagger) over 1000ms on the
+   collapse ease; the divider (line and spotlight glow as one unit) does the
+   same one 60ms beat later (the reader's entrance beat), with a 4px defocus
+   the blocks do not have. Its box closes (--rm-rule-close) so as to end with
+   the divider, after the line has faded below ~0.05: the collapse ends 60ms
+   after the copy's 1000ms. */
+.read-more {
+  --rm-rule-delay: 60ms;
+  --rm-rule-dur: var(--rm-collapse-duration);
+  --rm-rule-close: 200ms;
+  --rm-rule-end: calc(var(--rm-rule-delay) + var(--rm-rule-dur));
+  --rm-rule-ease: var(--rm-collapse-ease);
+}
+
+.read-more__rulebox {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--rm-rule-close) ease-out
+    calc(var(--rm-rule-end) - var(--rm-rule-close));
+}
+
+.read-more[data-open] .read-more__rulebox {
+  grid-template-rows: 1fr;
+  transition-duration: var(--duration-long-1);
+  transition-timing-function: var(--ease-emphasized-standard);
+  transition-delay: 0ms;
+}
+
+.read-more__rulebox-in {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@supports (overflow: clip) {
+  .read-more__rulebox-in {
+    overflow-x: visible;
+    overflow-y: clip;
+  }
+}
+
+/* The host carries the case study's rule spotlight (::after, work/reader.css,
+   driven by rule-spotlight.tsx), so fading the host takes the glow with the
+   line. Expand resets opacity and blur at once (the line is scaleX(0) then),
+   so there is no blur-in. */
 .read-more__rule {
   position: relative;
   height: 1px;
   margin: var(--reader-gap-xs) 0 var(--reader-gap-2xs);
+  opacity: 0;
+  filter: blur(4px);
+  transition:
+    opacity var(--rm-rule-dur) var(--rm-rule-ease) var(--rm-rule-delay),
+    filter var(--rm-rule-dur) var(--rm-rule-ease) var(--rm-rule-delay);
 }
 
-/* The host stays still and carries the case study's rule spotlight (::after,
-   work/reader.css, driven by rule-spotlight.tsx); the line is the inner span,
-   so the draw-in scale never moves the glow. */
+.read-more[data-revealed] .read-more__rule {
+  opacity: 1;
+  filter: none;
+  transition: none;
+}
+
+/* The line is the inner span, so the draw-in scale never moves the glow. It
+   stays full length through the exit and snaps back once the host has faded,
+   unseen. */
 .read-more__rule > span {
   display: block;
   height: 100%;
   background: var(--outline-variant);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform var(--duration-short-9) var(--ease-decelerate);
+  transition: transform 0s var(--rm-rule-end);
 }
 
 .read-more[data-revealed] .read-more__rule > span {
   transform: none;
+  transition: transform var(--duration-short-9) var(--ease-decelerate);
 }
 
 /* No flex gap: each block carries its own margin-top, as in the bio and the
@@ -311,15 +370,29 @@
     transform: none;
   }
 
-  .read-more__rule > span,
-  .read-more[data-revealed] .read-more__rule > span {
-    transform: none;
-    opacity: 0;
+  /* The divider: a plain fade after the copy (no blur, no scale), its box
+     closing after the fade. Expand fades in as before. */
+  .read-more__rule {
+    filter: none;
+    transition: opacity var(--wd-fade-reduced, 120ms ease-out) 60ms;
+  }
+
+  .read-more[data-revealed] .read-more__rule {
     transition: opacity var(--duration-short-2) ease-out;
   }
 
+  .read-more__rulebox {
+    transition: grid-template-rows 0s 180ms;
+  }
+
+  .read-more[data-open] .read-more__rulebox {
+    transition: none;
+  }
+
+  .read-more__rule > span,
   .read-more[data-revealed] .read-more__rule > span {
-    opacity: 1;
+    transform: none;
+    transition: none;
   }
 
   /* Labels swap on opacity alone (no rise, no blur); the underline fades. */
