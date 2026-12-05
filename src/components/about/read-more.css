@@ -313,9 +313,10 @@
 
 /*
  * The blocks echo the reader's entrance (work/entrance.css): opacity and a 10px
- * rise, 600ms on its cubic-bezier(0.25, 0.8, 0.25, 1), a 60ms beat top to
- * bottom capped at 300ms, so the last block lands as the 400ms height settles.
- * Only text blocks defocus (4px, as the toggle's letters); figures and the p5
+ * rise, 900ms on its cubic-bezier(0.25, 0.8, 0.25, 1), an 80ms beat top to
+ * bottom capped at 400ms: the index entrance's clock (work-list.css), run by a
+ * transition because this is an in-page reveal, not a drawer open.
+ * Only text blocks defocus (10px, as the drawer's entrance); figures and the p5
  * canvas fade and rise without a filter, since blurring a canvas repaints it
  * every frame. The exit is opacity alone, every block at once, on the collapse's
  * own 1000ms ease-in-out (--rm-collapse-*), so it ends as the space closes.
@@ -331,19 +332,19 @@
 }
 
 .read-more__item:has(> .wd-p) {
-  filter: blur(4px);
+  filter: blur(var(--wd-defocus-blur, 10px));
 }
 
 .read-more[data-revealed] .read-more__item {
   opacity: 1;
   transform: none;
   filter: none;
-  transition-duration: 600ms;
+  transition-duration: var(--wd-enter-duration, 900ms);
   transition-timing-function: var(
     --wd-enter-ease,
     cubic-bezier(0.25, 0.8, 0.25, 1)
   );
-  transition-delay: min(calc(var(--i) * 60ms), 300ms);
+  transition-delay: min(calc(var(--i) * 80ms), 400ms);
 }
 
 /* Reduced motion: no height animation, no rise or defocus, no beat; one 120ms

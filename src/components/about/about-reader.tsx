@@ -4,11 +4,13 @@ import { RuleSpotlight } from "@/components/work/rule-spotlight";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { LeadAlign } from "./lead-align";
 import { Breadcrumb } from "@/components/work/breadcrumb";
+import { SectionEntrance } from "@/components/work/section-entrance";
 import { READER_SCROLL_ID, READER_TITLE_ID } from "@/components/work/parts";
 import { ReaderMobileActions, ReaderRail } from "@/components/work/reader-rail";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
 import "@/components/work/entrance.css";
+import "@/components/work/work-list.css";
 import "@/components/work/drawer-grid.css";
 import "./about-reader.css";
 
@@ -37,38 +39,40 @@ export function AboutReader({
       <LeadAlign targetId={READER_TITLE_ID} />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll about-reader">
-        {/* The case study's back row: the breadcrumb takes the reading column's
+        <SectionEntrance className="about-entrance">
+          {/* The case study's back row: the breadcrumb takes the reading column's
             box, so its first letter lands on the title's left edge. */}
-        <div className="wd-reader-back-row">
-          <Breadcrumb section="About" />
-        </div>
-
-        <div className="wd-reader-column">
-          <div className="wd-rail">
-            <ReaderRail />
+          <div className="wd-reader-back-row">
+            <Breadcrumb section="About" />
           </div>
 
-          <div className="wd-reader-main">
-            <div className="wd-prose">
-              <div className="about-copy wd-grid">
-                {photo ? (
-                  <div className="about-photo wd-col-1-6">{photo}</div>
-                ) : null}
-                <div className="about-text wd-col-7-12">
-                  <h1
-                    id={READER_TITLE_ID}
-                    tabIndex={-1}
-                    dir="auto"
-                    className="wd-p about-lead"
-                  >
-                    {title}
-                  </h1>
-                  {children}
+          <div className="wd-reader-column">
+            <div className="wd-rail">
+              <ReaderRail />
+            </div>
+
+            <div className="wd-reader-main">
+              <div className="wd-prose about-prose">
+                <div className="about-copy wd-grid">
+                  {photo ? (
+                    <div className="about-photo wd-col-1-6">{photo}</div>
+                  ) : null}
+                  <div className="about-text wd-col-7-12">
+                    <h1
+                      id={READER_TITLE_ID}
+                      tabIndex={-1}
+                      dir="auto"
+                      className="wd-p about-lead"
+                    >
+                      {title}
+                    </h1>
+                    {children}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
+        </SectionEntrance>
       </div>
 
       <ReaderMobileActions />

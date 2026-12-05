@@ -56,7 +56,7 @@
 /* The scroll column is invisible for the whole morph, then joins the content
    entrance: instantly, because the items below animate on their own. `closing`
    always wins over a reveal that already happened. */
-.wd-expand-layer[data-reveal="pending"] .wd-reader-scroll {
+.wd-expand-layer[data-reveal="pending"] .wd-reader-scroll:not(.about-reader) {
   opacity: 0;
   transition: none;
 }
@@ -94,7 +94,12 @@
 /* ------------------------------------------------------ blur, on the beat -- */
 
 .wd-expand-layer[data-reveal="on"]
-  :is(.wd-intro-title, .wd-intro-subtitle, .wd-intro-meta, .wd-prose > *) {
+  :is(
+    .wd-intro-title,
+    .wd-intro-subtitle,
+    .wd-intro-meta,
+    .wd-prose:not(.about-prose) > *
+  ) {
   animation:
     wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
     wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
@@ -117,8 +122,10 @@
 /* The study's breadcrumb opens the cascade on beat 0: the same fade
    and defocus the index's breadcrumb plays, on the study's own reveal, so a
    click-through and a direct load both bring it in with the content. */
-.wd-expand-layer[data-reveal="on"] .about-reader .wd-breadcrumb,
-.wd-expand-layer[data-reveal="on"] .wd-reader-back-row .wd-breadcrumb {
+.wd-expand-layer[data-reveal="on"]
+  .wd-reader-scroll:not(.about-reader)
+  .wd-reader-back-row
+  .wd-breadcrumb {
   animation:
     wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
     wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
@@ -189,7 +196,9 @@
   }
 }
 
-.wd-expand-layer[data-reveal="on"] .wd-prose > .wd-p:nth-of-type(-n + 2) {
+.wd-expand-layer[data-reveal="on"]
+  .wd-prose:not(.about-prose)
+  > .wd-p:nth-of-type(-n + 2) {
   animation-name: wd-enter-fade-lcp, wd-enter-defocus;
 }
 
@@ -258,7 +267,12 @@
    opacity pass on the scroll column, no per-item animation, no filter. */
 @media (prefers-reduced-motion: reduce) {
   .wd-expand-layer[data-reveal="on"]
-    :is(.wd-intro-title, .wd-intro-subtitle, .wd-intro-meta, .wd-prose > *) {
+    :is(
+      .wd-intro-title,
+      .wd-intro-subtitle,
+      .wd-intro-meta,
+      .wd-prose:not(.about-prose) > *
+    ) {
     animation: none;
   }
 
@@ -268,7 +282,9 @@
   }
 
   /* The LCP blocks' rise is transform motion, so it is dropped here too. */
-  .wd-expand-layer[data-reveal="on"] .wd-prose > .wd-p:nth-of-type(-n + 2) {
+  .wd-expand-layer[data-reveal="on"]
+    .wd-prose:not(.about-prose)
+    > .wd-p:nth-of-type(-n + 2) {
     animation: none;
   }
 

@@ -116,7 +116,7 @@ describe("work index breadcrumb", () => {
     const list = readFileSync(
       join(process.cwd(), "src", "components", "work", "work-list.css"),
       "utf8",
-    );
+    ).replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
 
     // The exact nav item geometry and type; the shared class is the contract.
     for (const token of [
@@ -133,7 +133,7 @@ describe("work index breadcrumb", () => {
     expect(home).toHaveClass("focus-visible:outline-primary");
     expect(document.querySelector(".nav-glide")).not.toBeNull();
     expect(list).toMatch(
-      /\.wd-work-column\[data-work-anim="on"\]\s*:is\(\.wd-breadcrumb, \.wd-work-pill, \.wd-work-row-item\[data-work-enter\], \.wd-section-copy\[data-work-enter\]\) \{\s*animation:\s*wd-enter-fade/,
+      /:is\(\.wd-work-column, \.about-entrance\)\[data-work-anim="on"\]\s*:is\(\.wd-breadcrumb, \.wd-work-pill, \.wd-work-row-item\[data-work-enter\], \.wd-section-copy\[data-work-enter\], .*?\) \{\s*animation:\s*wd-enter-fade/,
     );
   });
 });

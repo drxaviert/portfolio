@@ -13,7 +13,7 @@ function read(name: string) {
   return readFileSync(
     join(process.cwd(), "src", "components", "work", name),
     "utf8",
-  );
+  ).replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
 }
 
 const shell = read("drawer-shell.css");
@@ -198,7 +198,7 @@ describe("drawer motion values", () => {
     expect(index).not.toMatch(/\.wd-index-scroll \{\s*opacity: 0;/);
     // Rows are held until the entrance is armed on the reveal beat.
     expect(list).toMatch(
-      /\[data-phase="opening"\]\s*\.wd-work-column:not\(\[data-work-anim="on"\]\)\s*:is\(\.wd-work-row-item, \.wd-section-copy, \.wd-breadcrumb, \.wd-work-pill\) \{\s*opacity: 0;/,
+      /\[data-phase="opening"\]\s*:is\(\.wd-work-column, \.about-entrance\):not\(\[data-work-anim="on"\]\)\s*:is\(\.wd-work-row-item, \.wd-section-copy, \.wd-breadcrumb, \.wd-work-pill, .*?\) \{\s*opacity: 0;/,
     );
     // The rows play the case study's entrance: rise + defocus, 80ms apart.
     expect(list).toMatch(/wd-enter-fade var\(--wd-enter-duration, 900ms\)/);
@@ -234,7 +234,7 @@ describe("drawer motion values", () => {
     // The drawer only sets custom properties, so the reduced rules
     // (animation: none) still drop every per-block animation.
     expect(reduced).toMatch(
-      /\.wd-expand-layer\[data-reveal="on"\]\s+:is\(\.wd-intro-title, \.wd-intro-subtitle, \.wd-intro-meta, \.wd-prose > \*\) \{\s*animation: none;/,
+      /\.wd-expand-layer\[data-reveal="on"\]\s+:is\(\.wd-intro-title, \.wd-intro-subtitle, \.wd-intro-meta, \.wd-prose:not\(\.about-prose\) > \*\) \{\s*animation: none;/,
     );
     expect(reduced).not.toContain("--wd-enter-duration");
   });

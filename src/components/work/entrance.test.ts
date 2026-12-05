@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync(
   join(process.cwd(), "src", "components", "work", "entrance.css"),
   "utf8",
-);
+).replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
 
 /** A block's own `--wd-enter-delay`, in ms. */
 function blockDelay(selector: string): number {
@@ -23,7 +23,7 @@ function blockDelay(selector: string): number {
 /** The breadcrumb's animation-delay, in ms: the cascade's first beat. */
 function leadDelay(): number {
   const rule = css.match(
-    /\.wd-expand-layer\[data-reveal="on"\] \.wd-reader-back-row \.wd-breadcrumb \{[^}]*animation-delay: (?:calc\()?(\d+)ms/,
+    /\.wd-expand-layer\[data-reveal="on"\]\s+\.wd-reader-scroll:not\(\.about-reader\)\s+\.wd-reader-back-row\s+\.wd-breadcrumb \{[^}]*animation-delay: (?:calc\()?(\d+)ms/,
   );
 
   expect(rule).not.toBeNull();
@@ -98,7 +98,7 @@ describe("LCP block", () => {
   /** The first two paragraphs' own rule. */
   function firstParagraphRule(): string {
     const rule = css.match(
-      /\.wd-expand-layer\[data-reveal="on"\] \.wd-prose > \.wd-p:nth-of-type\(-n \+ 2\) \{[^}]*\}/,
+      /\.wd-expand-layer\[data-reveal="on"\]\s+\.wd-prose:not\(\.about-prose\)\s+> \.wd-p:nth-of-type\(-n \+ 2\) \{[^}]*\}/,
     )?.[0];
 
     expect(rule).toBeTruthy();
@@ -128,7 +128,7 @@ describe("LCP block", () => {
       )?.[1] ?? "";
 
     expect(reduced).toMatch(
-      /\.wd-expand-layer\[data-reveal="on"\] \.wd-prose > \.wd-p:nth-of-type\(-n \+ 2\) \{\s*animation: none;/,
+      /\.wd-expand-layer\[data-reveal="on"\] \.wd-prose:not\(\.about-prose\) > \.wd-p:nth-of-type\(-n \+ 2\) \{\s*animation: none;/,
     );
   });
 });
@@ -172,7 +172,7 @@ describe("header band and next-study entrance (pf-3x9.28)", () => {
 describe("study breadcrumb entrance", () => {
   it("rides the cascade's 0ms slot on the reveal, with the same fade and defocus", () => {
     expect(css).toMatch(
-      /data-reveal="on"\] \.wd-reader-back-row \.wd-breadcrumb \{[^}]*wd-enter-fade[^}]*wd-enter-defocus[^}]*animation-delay: 0ms, 0ms/,
+      /data-reveal="on"\]\s+\.wd-reader-scroll:not\(\.about-reader\)\s+\.wd-reader-back-row\s+\.wd-breadcrumb \{[^}]*wd-enter-fade[^}]*wd-enter-defocus[^}]*animation-delay: 0ms, 0ms/,
     );
     expect(leadDelay()).toBe(0);
   });
