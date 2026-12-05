@@ -13,6 +13,60 @@ import {
 import "./read-more.css";
 
 /**
+ * Scrolls the reader in step with the panel closing, so collapsing never makes
+ * the browser clamp scrollTop in one frame. The content under the toggle shrinks
+ * by the panel's height h0, so scrollTop may be at most finalMax + h. Each frame
+ * scrollTop is set to start + (final - start) * (1 - h / h0): linear in the
+ * panel's live height, so it rides the collapse's own easing, always sits under
+ * that ceiling (equal at h = h0, at h = 0 it is final) and is never clamped. All
+ * values are the scroller's own layout units (offsetHeight, scrollHeight), so
+ * the drawer's zoom cancels. The user's wheel, touch, key or pointer, a reopen
+ * or unmount hands scrolling back; reduced motion collapses at once, so the first
+ * frame already lands on final.
+ */
+function followCollapse(
+  toggle: HTMLElement | null,
+  panel: HTMLElement | null,
+  cancelRef: { current: (() => void) | null },
+) {
+  const scroller = toggle?.closest<HTMLElement>(".wd-reader-scroll");
+  if (!scroller || !panel) return;
+  const h0 = panel.offsetHeight;
+  const start = scroller.scrollTop;
+  if (h0 <= 0 || start <= 0) return;
+  const finalMax = Math.max(
+    0,
+    scroller.scrollHeight - h0 - scroller.clientHeight,
+  );
+  const final = Math.min(start, finalMax);
+  if (final >= start) return;
+
+  let raf = 0;
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    for (const type of ["wheel", "touchstart", "keydown", "pointerdown"])
+      window.removeEventListener(type, stop, true);
+    cancelRef.current = null;
+  };
+  for (const type of ["wheel", "touchstart", "keydown", "pointerdown"])
+    window.addEventListener(type, stop, { capture: true, passive: true });
+  cancelRef.current = stop;
+
+  const t0 = performance.now();
+  const tick = () => {
+    const progress = 1 - Math.min(1, Math.max(0, panel.offsetHeight / h0));
+    scroller.scrollTop = start + (final - start) * progress;
+    if (progress >= 1 || performance.now() - t0 > 2000) {
+      scroller.scrollTop = final;
+      stop();
+      return;
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+/**
  * A disclosure for the long version of a piece of copy. The arrow button
  * toggles a grid-rows height transition; the body mounts on first open (so the
  * p5 sketch inside never measures a zero-height box) and stays mounted after.
@@ -34,6 +88,10 @@ export function ReadMore({
   const id = useId();
   const labelsRef = useRef<HTMLSpanElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const cancelFollowRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => cancelFollowRef.current?.(), []);
   const items = Children.toArray(children);
 
   // The underline's length: the longer label's text width, and each label's
@@ -91,27 +149,14 @@ export function ReadMore({
         aria-controls={id}
         onClick={() => {
           setMounted(true);
+          cancelFollowRef.current?.();
           if (open) {
             setRevealed(false);
-            // The content below the toggle is about to shrink out from under
-            // the scroll position. If the toggle is scrolled out of view, bring
-            // it back as the panel closes (smooth, interruptible by the user's
-            // own scroll; instant under reduced motion) so the page never jumps.
-            const toggle = toggleRef.current;
-            const scroller = toggle?.closest(".wd-reader-scroll");
-            if (toggle && scroller) {
-              const t = toggle.getBoundingClientRect();
-              const s = scroller.getBoundingClientRect();
-              if (t.top < s.top || t.bottom > s.bottom) {
-                const reduced = window.matchMedia(
-                  "(prefers-reduced-motion: reduce)",
-                ).matches;
-                toggle.scrollIntoView({
-                  block: "center",
-                  behavior: reduced ? "instant" : "smooth",
-                });
-              }
-            }
+            followCollapse(
+              toggleRef.current,
+              panelRef.current,
+              cancelFollowRef,
+            );
           }
           setSettled(false);
           setOpen((o) => !o);
@@ -165,6 +210,7 @@ export function ReadMore({
       </button>
       <div
         id={id}
+        ref={panelRef}
         className="read-more__panel"
         inert={!open}
         onTransitionEnd={(e) => {
