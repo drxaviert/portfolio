@@ -104,7 +104,10 @@ type WorkSliversProps = {
   entrance?: EntranceVariant;
 };
 
-/** Decorative work-column stand-ins; empty by design. */
+/**
+ * Decorative work-column stand-ins; empty by design. They belong to the md+
+ * row only: below md the home shows the lead card alone (pf-h2p.2).
+ */
 export function WorkSlivers({ items, entrance }: WorkSliversProps = {}) {
   if (items) {
     return (
@@ -118,6 +121,7 @@ export function WorkSlivers({ items, entrance }: WorkSliversProps = {}) {
               variant={entrance}
               item={4 + index}
               row={2}
+              className="max-md:hidden"
             >
               <button
                 type="button"
@@ -145,7 +149,13 @@ export function WorkSlivers({ items, entrance }: WorkSliversProps = {}) {
   return (
     <>
       {WORK_SLIVERS.map((sliver, index) => (
-        <EntranceCell key={index} variant={entrance} item={4 + index} row={2}>
+        <EntranceCell
+          key={index}
+          variant={entrance}
+          item={4 + index}
+          row={2}
+          className="max-md:hidden"
+        >
           <div
             aria-hidden="true"
             className={`ring-host rounded-lg md:h-auto ${sliver.height}`}

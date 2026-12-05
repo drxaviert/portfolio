@@ -38,6 +38,8 @@ import "./nav-dock.css";
 /** Half of the 120ms reduced-motion crossfade. */
 const FADE_S = 0.06;
 const SNAP_PX = 0.5;
+/** Below md the home dock is pinned to the viewport bottom (nav-dock.css). */
+const PINNED_QUERY = "(max-width: 767.98px)";
 
 /**
  * A node's top in document space from layout alone. `offsetTop` ignores
@@ -256,6 +258,13 @@ export function NavDock() {
     const align = () => {
       const slot = document.querySelector<HTMLElement>(SLOT_SELECTOR);
       if (!slot || stateRef.current !== "home" || flyingRef.current) return;
+
+      // The pinned bar is not on the slot; drop any top left from a wider
+      // window so dragging across 768 hands placement back to the CSS.
+      if (window.matchMedia(PINNED_QUERY).matches) {
+        el.style.removeProperty("top");
+        return;
+      }
 
       const slotTop = layoutTop(slot);
       const navTop = layoutTop(el);
