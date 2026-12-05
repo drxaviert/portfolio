@@ -29,8 +29,11 @@
   text-wrap: balance;
   font-size: var(--text-2xl);
   line-height: 1.2;
-  font-weight: 400;
+  font-weight: 500;
 }
+
+/* Engines without text-box-trim get the same offset from lead-align.tsx,
+   measured from the drawn font's metrics. */
 
 /* The first paragraph under the lead takes the figure gap, so the display line
    is not crowded by a body-sized margin. */

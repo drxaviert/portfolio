@@ -99,6 +99,11 @@ export function OverlayScrollbar({ targetId }: { targetId: string }) {
 
     scroller.addEventListener(SCROLL_INTENT_EVENT, onIntent);
     scroller.addEventListener("scroll", schedule, { passive: true });
+    /* A height transition ending can change the scrollable overflow without
+       resizing any observed box (an overflow:clip flipping, a clamped
+       transform), so re-measure when any transition inside settles or cancels. */
+    scroller.addEventListener("transitionend", schedule);
+    scroller.addEventListener("transitioncancel", schedule);
     const resize = new ResizeObserver(schedule);
     resize.observe(scroller);
     for (const child of Array.from(scroller.children)) resize.observe(child);
@@ -148,6 +153,8 @@ export function OverlayScrollbar({ targetId }: { targetId: string }) {
       window.clearTimeout(settleTimer);
       scroller.removeEventListener(SCROLL_INTENT_EVENT, onIntent);
       scroller.removeEventListener("scroll", schedule);
+      scroller.removeEventListener("transitionend", schedule);
+      scroller.removeEventListener("transitioncancel", schedule);
       resize.disconnect();
       mutate.disconnect();
       thumb.removeEventListener("pointerdown", onThumbDown);

@@ -175,15 +175,26 @@
   }
 }
 
+/* Collapse (the rest state): 1000ms strong ease-in-out (was 400ms on
+   --ease-emphasized-standard after a 160ms beat), so followCollapse() in
+   read-more.tsx eases the scroll with it: slow start, fast middle, slow end.
+   Expand keeps its own 400ms / --ease-emphasized-standard below. */
+.read-more {
+  --rm-collapse-duration: 1000ms;
+  --rm-collapse-ease: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
 .read-more__panel {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows var(--duration-long-1)
-    var(--ease-emphasized-standard) var(--duration-short-4);
+  transition: grid-template-rows var(--rm-collapse-duration)
+    var(--rm-collapse-ease);
 }
 
 .read-more[data-open] .read-more__panel {
   grid-template-rows: 1fr;
+  transition-duration: var(--duration-long-1);
+  transition-timing-function: var(--ease-emphasized-standard);
   transition-delay: 0ms;
 }
 
@@ -247,17 +258,17 @@
  * bottom capped at 300ms, so the last block lands as the 400ms height settles.
  * Only text blocks defocus (4px, as the toggle's letters); figures and the p5
  * canvas fade and rise without a filter, since blurring a canvas repaints it
- * every frame. The exit is opacity alone: 240ms ease-out, every block at once;
- * the space starts closing 160ms in (~65% through the fade) over 400ms.
+ * every frame. The exit is opacity alone, every block at once, on the collapse's
+ * own 1000ms ease-in-out (--rm-collapse-*), so it ends as the space closes.
  */
 .read-more__item {
   opacity: 0;
   transform: translateY(10px);
   /* The rise and defocus snap back once the fade has finished, unseen. */
   transition:
-    opacity var(--duration-medium-1) var(--ease-decelerate),
-    transform 0s var(--duration-medium-1),
-    filter 0s var(--duration-medium-1);
+    opacity var(--rm-collapse-duration) var(--rm-collapse-ease),
+    transform 0s var(--rm-collapse-duration),
+    filter 0s var(--rm-collapse-duration);
 }
 
 .read-more__item:has(> .wd-p) {
