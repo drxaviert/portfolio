@@ -1,0 +1,266 @@
+/*
+ * Feature-card content prototypes (pf-3x9.44).
+ *
+ * A face sits inside the card's `.car-content`, which is laid out at the wide
+ * slot's width and cropped to the slot. `100cqw` therefore reads the visible
+ * slot (`.car-clip` is a size container), so titles follow the slot while the
+ * media keeps its own box and never reflows during a step.
+ */
+
+/*
+ * The carousel fades the last 28px of a slim card's content to keep drawn
+ * content from ending on a hard slice (home-carousel.css). Over full media it
+ * reads as a white bar, so this route turns it off. A port has to decide this.
+ */
+[data-fc] .car-clip .car-content {
+  mask-image: none;
+}
+
+.fc-face {
+  --fc-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fc-stacked {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  container-type: size;
+}
+
+.fc-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.fc-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+}
+
+.dark .fc-frame::after {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.fc-frame[data-placeholder="bright"] {
+  background: linear-gradient(160deg, #fff, #e9e9e9);
+}
+
+.fc-frame[data-placeholder="dark"] {
+  background: linear-gradient(160deg, #3a3a3a, #141414);
+}
+
+.fc-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Eased stops, dense enough under the title to hold white text on white. */
+.fc-scrim {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / 0.82) 0%,
+    rgb(0 0 0 / 0.72) 22%,
+    rgb(0 0 0 / 0.6) 38%,
+    rgb(0 0 0 / 0.38) 50%,
+    rgb(0 0 0 / 0.18) 62%,
+    rgb(0 0 0 / 0.05) 74%,
+    rgb(0 0 0 / 0) 85%
+  );
+}
+
+.fc-title {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: block;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: break-word;
+  color: #fff;
+  opacity: 0;
+}
+
+.fc-title > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-wrap: balance;
+}
+
+/* docs/design-system/components.md: 32/40 then 40/50, 600, -0.01em, 3 lines. */
+.fc-title-large {
+  width: min(100cqw, 36rem);
+  padding: 20px;
+  font-size: 2rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.fc-title-large > span {
+  -webkit-line-clamp: 3;
+}
+
+/* The right padding clears the carousel's 28px slice fade on slim cards. */
+.fc-title-small {
+  width: clamp(112px, 100cqw, 15rem);
+  padding: 12px 24px 12px 12px;
+  font-size: 0.875rem;
+  line-height: 1.3;
+  hyphens: auto;
+}
+
+.fc-title-small > span {
+  -webkit-line-clamp: 4;
+}
+
+@media (min-width: 768px) {
+  .fc-title-large {
+    padding: 32px;
+    font-size: 2.5rem;
+  }
+}
+
+/* Under 112px a slot cannot hold a legible word, so it shows media only. */
+@container (min-width: 400px) {
+  .fc-title-large {
+    opacity: 1;
+  }
+}
+
+@container (min-width: 112px) and (max-width: 399.98px) {
+  .fc-title-small {
+    opacity: 1;
+  }
+}
+
+.fc-face > .fc-title,
+.fc-face > .fc-scrim {
+  transition:
+    opacity 180ms var(--fc-ease),
+    transform 180ms var(--fc-ease);
+}
+
+/* The stacked card below md is the featured card at any width, 358px included. */
+.fc-stacked .fc-face .fc-title-large {
+  opacity: 1;
+}
+
+.fc-stacked .fc-face .fc-title-small {
+  opacity: 0;
+}
+
+/* B: media only at rest. Touch has no hover, so it keeps the title. */
+@media (hover: hover) and (pointer: fine) {
+  [data-fc="b"] .ring-host:not(:hover):not(:focus-visible) .fc-scrim {
+    opacity: 0;
+  }
+
+  [data-fc="b"] .ring-host:not(:hover):not(:focus-visible) .fc-title {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* C: inset media (12px card radius − 8px inset = 4px) over a caption strip. */
+[data-fc="c"] .fc-face {
+  --fc-inset: 8px;
+  --fc-strip: 76px;
+}
+
+[data-fc="c"] .fc-frame {
+  top: var(--fc-inset);
+  left: var(--fc-inset);
+  right: auto;
+  bottom: var(--fc-strip);
+  width: calc(100cqw - 2 * var(--fc-inset));
+  border-radius: calc(var(--radius-lg) - var(--fc-inset));
+}
+
+[data-fc="c"] .fc-scrim {
+  display: none;
+}
+
+[data-fc="c"] .fc-title {
+  height: var(--fc-strip);
+  align-content: center;
+  color: var(--color-on-surface);
+}
+
+[data-fc="c"] .fc-title-large {
+  padding: 0 20px;
+  font-size: 1.5rem;
+}
+
+[data-fc="c"] .fc-title-large > span {
+  -webkit-line-clamp: 2;
+}
+
+[data-fc="c"] .fc-title-small {
+  padding: 0 24px 0 12px;
+  font-size: 0.8125rem;
+}
+
+[data-fc="c"] .fc-title-small > span {
+  -webkit-line-clamp: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-face > .fc-title,
+  .fc-face > .fc-scrim {
+    transform: none !important;
+    transition-property: opacity;
+  }
+}
+
+/* The switcher is a tool, used often: no motion beyond the colour change. */
+.fc-switch {
+  position: fixed;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  white-space: nowrap;
+  background: var(--color-surface-container);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 2px 8px rgb(0 0 0 / 0.12);
+}
+
+.fc-switch button {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+}
+
+.fc-switch button[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-on-surface);
+}
