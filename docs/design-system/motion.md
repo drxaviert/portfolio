@@ -1656,7 +1656,11 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
 | Close | block `transform`, `filter` | 0 | 1000ms | - | snapped back once invisible |
 | Close | panel `grid-template-rows` | 1000ms (`--rm-collapse-duration`; was 400ms after a 160ms beat) | 0 | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-collapse-ease`) | `1fr` -> `0fr` |
 | Close | reader `scrollTop` | the panel's own duration, read from its computed transition | starts on the same frame | the panel's own curve | start -> `min(start, max after collapse)`, see "Shared scroll tween" |
-| Reduced motion | block and divider `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat, height animation or draw-in |
+| Close | divider (`.read-more__rule`, line and glow) `opacity`, `filter` | 1000ms (`--rm-rule-dur`) | 60ms (`--rm-rule-delay`, the reader's entrance beat) | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-rule-ease`) | 1 -> 0, `none` -> `blur(4px)` |
+| Close | divider box `grid-template-rows` | 200ms (`--rm-rule-close`) | 860ms (`--rm-rule-end` 1060ms minus 200ms) | `ease-out` | `1fr` -> `0fr`, ending with the divider |
+| Expand | divider | line draws in (`scaleX`, `--duration-short-9`, decelerate) | with the reveal | - | opacity and blur reset at once, so no blur-in |
+| Reduced motion | block `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat, height animation or draw-in |
+| Reduced motion | divider `opacity` | 120ms (`--wd-fade-reduced`) | 60ms on collapse (box closes at 180ms) | `ease-out` | plain fade, no blur or scale; expand fades in over `--duration-short-2` |
 
 - Expand is unchanged (400ms `--ease-emphasized-standard`, restated on `.read-more[data-open]`); only the collapse
   uses `--rm-collapse-duration` and `--rm-collapse-ease`, defined on `.read-more`.
@@ -1676,8 +1680,13 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
   case-study rule-spotlight host (`.read-more__rule` is in `RuleSpotlight`'s host list and in the `::after` and
   reduced-motion selectors of `reader.css`; `AboutReader` mounts `RuleSpotlight`), so hovering it lights the same
   primary pool as the case-study rules (opacity 0.8465 at the pointer, 160ms `--ease-emphasized-standard` fade;
-  reduced motion: no pool, 0.4 strength, 150ms). The host stays still; the line is an inner span, so the draw-in
-  scale never moves the glow. Spacing: [spacing-layout.md](./spacing-layout.md) "About page".
+  reduced motion: no pool, 0.4 strength, 150ms). The host stays still on expand; the line is an inner span, so the
+  draw-in scale never moves the glow. **Structure:** the divider lives in its own `.read-more__rulebox` >
+  `.read-more__rulebox-in` (grid `0fr`/`1fr`, clipped on y), a sibling before the panel, so the panel's clip never
+  reaches it. On collapse it is the next step of the copy's exit: the host (line plus `::after` glow as one unit)
+  fades and defocuses 4px one 60ms beat after the blocks, with the same 1000ms ease; the line span stays full
+  length and snaps back unseen. `followCollapse()` counts the box's height in the distance it tweens and waits for
+  both the panel and the box to close. Spacing: [spacing-layout.md](./spacing-layout.md) "About page".
 
 Measured (headless Chromium, 1440 and 390): collapse underline start 41-46ms after the click, no long tasks, max
 frame gap 33ms.
