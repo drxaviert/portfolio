@@ -37,7 +37,7 @@ type ArtDialogComponent = ComponentType<{
  *
  * Server data is the first frame: the frame already has today's aspect, so
  * hydration changes nothing in layout. The card is the plain ring surface the
- * other home cards use; the label sits left and the frame right.
+ * other home cards use; the frame sits left and the label right.
  *
  * Two interactions share the card:
  * - clicking the painting pulls it down through the frame's bottom rod and

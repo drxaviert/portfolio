@@ -3,7 +3,7 @@
  *
  * The card is a size container, which is what lets the frame size itself:
  * 100cqh is the card's content height, and --art-frame-share is the widest a
- * painting may be at that breakpoint. The text block sits left and the frame
+ * painting may be at that breakpoint. The frame sits left and the text block
  * right; at 160px card height the text column is the part that clamps.
  */
 
@@ -45,7 +45,7 @@
  * vignette or spotlight, in every phase.
  */
 
-/* Body. One scene: the text block on the left, the frame on the right. */
+/* Body. One scene: the frame on the left, the text block on the right. */
 .art-card-body {
   position: relative;
   z-index: 1;
@@ -73,6 +73,8 @@
 .art-card-painting-button {
   display: block;
   flex: none;
+  /* The frame leads and the text follows; the DOM keeps the label first. */
+  order: -1;
   padding: 0;
   border: 0;
   border-radius: 4px;
