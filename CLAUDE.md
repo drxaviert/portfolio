@@ -19,7 +19,7 @@ Next.js portfolio; design work runs in Orca worktrees.
 
 ## Design and MCP sessions
 
-- Opus orchestrates. Delegate Figma, Mobbin, Paper, and browser/design work to a DeepSeek OpenCode worker when it can do it; otherwise Sonnet. Opus makes the final judgment.
+- Opus orchestrates. Delegate Figma, Mobbin, Paper, and browser/design work to a Sonnet 5.5 subagent or Orca worker. Opus makes the final judgment.
 - One design pass per session. Start a fresh session for implementation after exploration.
 - Image budget: at most 10 new images or node exports per session. Prefer node data and text scans over screenshots. Summarize each image in one or two lines before the next tool call.
 - At ~100k tokens, update the active issue (notes + status) and start a fresh session; task state lives in beads (see `docs/beads.md`).
