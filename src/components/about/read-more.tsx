@@ -40,7 +40,10 @@ function followCollapse(
   const column = scroller?.querySelector<HTMLElement>(".wd-reader-column");
   if (!scroller || !column || !panel) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const h0 = panel.offsetHeight;
+  // The divider's box closes after the panel does, so it counts toward the
+  // height that leaves.
+  const rulebox = panel.previousElementSibling as HTMLElement | null;
+  const h0 = panel.offsetHeight + (rulebox?.offsetHeight ?? 0);
   const start = scroller.scrollTop;
   if (h0 <= 0 || start <= 0) return;
   const startMax = scroller.scrollHeight - scroller.clientHeight;
@@ -54,7 +57,7 @@ function followCollapse(
       SCROLL_DURATION_MIN,
     ease: () =>
       parseCubicBezier(getComputedStyle(panel).transitionTimingFunction),
-    settle: () => panel.offsetHeight < 1,
+    settle: () => panel.offsetHeight < 1 && (rulebox?.offsetHeight ?? 0) < 1,
     onEnd: () => {
       column.style.minHeight = "";
       cancelRef.current = null;
@@ -204,6 +207,15 @@ export function ReadMore({
           </span>
         </span>
       </button>
+      <div className="read-more__rulebox">
+        <div className="read-more__rulebox-in">
+          {mounted ? (
+            <div className="read-more__rule" aria-hidden="true">
+              <span />
+            </div>
+          ) : null}
+        </div>
+      </div>
       <div
         id={id}
         ref={panelRef}
@@ -215,22 +227,17 @@ export function ReadMore({
       >
         <div className="read-more__inner">
           {mounted ? (
-            <>
-              <div className="read-more__rule" aria-hidden="true">
-                <span />
-              </div>
-              <div className="read-more__body">
-                {items.map((child, i) => (
-                  <div
-                    key={i}
-                    className="read-more__item"
-                    style={{ "--i": i, "--n": items.length } as CSSProperties}
-                  >
-                    {child}
-                  </div>
-                ))}
-              </div>
-            </>
+            <div className="read-more__body">
+              {items.map((child, i) => (
+                <div
+                  key={i}
+                  className="read-more__item"
+                  style={{ "--i": i, "--n": items.length } as CSSProperties}
+                >
+                  {child}
+                </div>
+              ))}
+            </div>
           ) : null}
         </div>
       </div>
