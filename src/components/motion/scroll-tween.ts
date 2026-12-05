@@ -8,42 +8,23 @@
 /** cubic-bezier(0.77, 0, 0.175, 1): slow start, fast middle, slow end. */
 export const SCROLL_EASE = [0.77, 0, 0.175, 1] as const;
 
-/** The back-to-top duration for a short jump, ms. */
-export const SCROLL_DURATION_MIN = 600;
-export const SCROLL_DURATION_MAX = 1000;
+/** Duration for a short jump, and the cap, ms. */
+export const SCROLL_DURATION_MIN = 900;
+export const SCROLL_DURATION_MAX = 1200;
 /** Extra ms per px travelled, so a long page is not a blur. */
 export const SCROLL_DURATION_PER_PX = 0.1;
 
-export type ScrollEaseSettings = {
-  ease: readonly [number, number, number, number];
-  /** ms at zero distance, and the cap. */
-  min: number;
-  max: number;
-  perPx: number;
-};
-
-const DEFAULT_SETTINGS: ScrollEaseSettings = {
-  ease: SCROLL_EASE,
-  min: SCROLL_DURATION_MIN,
-  max: SCROLL_DURATION_MAX,
-  perPx: SCROLL_DURATION_PER_PX,
-};
-
-let settings = DEFAULT_SETTINGS;
-
-/** The curve and duration law in use; the dev picker swaps it, nothing else. */
-export function setScrollEaseSettings(next: ScrollEaseSettings | null) {
-  settings = next ?? DEFAULT_SETTINGS;
-}
-
 /**
- * clamp(min + 0.1 * distance, min, max) ms; by default clamp(600 + 0.1 * d, 600,
- * 1000): 700ms at 1000px, 1000ms from 4000px up.
+ * clamp(900 + 0.1 * distance, 900, 1200) ms: 1000ms at 1000px, 1200ms from
+ * 3000px up.
  */
 export function scrollDuration(distance: number) {
   return Math.min(
-    settings.max,
-    Math.max(settings.min, settings.min + Math.abs(distance) * settings.perPx),
+    SCROLL_DURATION_MAX,
+    Math.max(
+      SCROLL_DURATION_MIN,
+      SCROLL_DURATION_MIN + Math.abs(distance) * SCROLL_DURATION_PER_PX,
+    ),
   );
 }
 
@@ -138,7 +119,7 @@ export function tweenScrollTop(
 
   let t0 = -1;
   let duration = scrollDuration(to - start);
-  let ease = cubicBezier(...settings.ease);
+  let ease = cubicBezier(...SCROLL_EASE);
   const tick = (now: number) => {
     if (t0 < 0) {
       t0 = now;

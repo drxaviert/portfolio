@@ -175,12 +175,12 @@
   }
 }
 
-/* Collapse (the rest state): 700ms strong ease-in-out (was 400ms on
+/* Collapse (the rest state): 1000ms strong ease-in-out (was 400ms on
    --ease-emphasized-standard after a 160ms beat), so followCollapse() in
    read-more.tsx eases the scroll with it: slow start, fast middle, slow end.
    Expand keeps its own 400ms / --ease-emphasized-standard below. */
 .read-more {
-  --rm-collapse-duration: 700ms;
+  --rm-collapse-duration: 1000ms;
   --rm-collapse-ease: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
@@ -258,8 +258,8 @@
  * bottom capped at 300ms, so the last block lands as the 400ms height settles.
  * Only text blocks defocus (4px, as the toggle's letters); figures and the p5
  * canvas fade and rise without a filter, since blurring a canvas repaints it
- * every frame. The exit is opacity alone: 240ms ease-out, every block at once;
- * the space starts closing 160ms in (~65% through the fade) over 400ms.
+ * every frame. The exit is opacity alone, every block at once, on the collapse's
+ * own 1000ms ease-in-out (--rm-collapse-*), so it ends as the space closes.
  */
 .read-more__item {
   opacity: 0;

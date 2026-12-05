@@ -50,10 +50,10 @@ describe("cubicBezier", () => {
 });
 
 describe("scrollDuration", () => {
-  it("clamps 600..1000ms and is 700ms at 1000px", () => {
-    expect(scrollDuration(0)).toBe(600);
-    expect(scrollDuration(1000)).toBe(700);
-    expect(scrollDuration(99999)).toBe(1000);
+  it("clamps 900..1200ms and is 1000ms at 1000px", () => {
+    expect(scrollDuration(0)).toBe(900);
+    expect(scrollDuration(1000)).toBe(1000);
+    expect(scrollDuration(99999)).toBe(1200);
   });
 });
 
@@ -66,7 +66,7 @@ describe("tweenScrollTop", () => {
     frame(350);
     expect(el.scrollTop).toBeGreaterThan(0);
     expect(el.scrollTop).toBeLessThan(950);
-    frame(700);
+    frame(1000);
     expect(el.scrollTop).toBe(0);
   });
 

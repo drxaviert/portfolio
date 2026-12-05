@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Work_Sans } from "next/font/google";
 import type { ReactNode } from "react";
-import { ScrollEasePicker } from "@/components/dev/scroll-ease-picker";
 import { HUMAN_CONTACT_MOTION_CSS } from "@/components/human-contact/human-contact-motion";
 import { NavDock } from "@/components/nav/nav-dock";
 import { PersistentPlayerProvider } from "@/components/player/persistent-player-provider";
@@ -93,8 +92,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 mounted by `/` itself (app/(site)/page.tsx), not here. */}
             <NavDock />
             <MobileGate />
-            {/* TEMPORARY dev-only scroll easing picker; remove before the PR. */}
-            <ScrollEasePicker />
           </PersistentPlayerProvider>
         </ThemeProvider>
       </body>
