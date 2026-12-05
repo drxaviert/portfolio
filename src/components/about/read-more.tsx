@@ -33,6 +33,7 @@ export function ReadMore({
   const [settled, setSettled] = useState(false);
   const id = useId();
   const labelsRef = useRef<HTMLSpanElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const items = Children.toArray(children);
 
   // The underline's length: the longer label's text width, and each label's
@@ -83,13 +84,35 @@ export function ReadMore({
       data-settled={settled ? "" : undefined}
     >
       <button
+        ref={toggleRef}
         type="button"
         className="read-more__toggle"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => {
           setMounted(true);
-          if (open) setRevealed(false);
+          if (open) {
+            setRevealed(false);
+            // The content below the toggle is about to shrink out from under
+            // the scroll position. If the toggle is scrolled out of view, bring
+            // it back as the panel closes (smooth, interruptible by the user's
+            // own scroll; instant under reduced motion) so the page never jumps.
+            const toggle = toggleRef.current;
+            const scroller = toggle?.closest(".wd-reader-scroll");
+            if (toggle && scroller) {
+              const t = toggle.getBoundingClientRect();
+              const s = scroller.getBoundingClientRect();
+              if (t.top < s.top || t.bottom > s.bottom) {
+                const reduced = window.matchMedia(
+                  "(prefers-reduced-motion: reduce)",
+                ).matches;
+                toggle.scrollIntoView({
+                  block: "center",
+                  behavior: reduced ? "instant" : "smooth",
+                });
+              }
+            }
+          }
           setSettled(false);
           setOpen((o) => !o);
         }}
