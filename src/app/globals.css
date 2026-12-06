@@ -349,6 +349,8 @@ html[data-human-contact-transition="close"]::view-transition-new(root) {
   --wd-nav-inset: 16px;
   --wd-nav-height: 4rem;
   --wd-nav-content-gap: 24px;
+  /* One source of truth: space between content edge and the "Top" rail (reader and index panels). */
+  --reader-note-gap: 64px;
   --wd-phase-row-gap: 4px;
 
   /* Home frame fit. Below 768 the mobile gate owns the layout, so the frame is
