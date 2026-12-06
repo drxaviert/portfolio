@@ -6,7 +6,30 @@ import {
   nextWork,
   prevWork,
   parseFrontmatter,
+  workCardMedia,
 } from "./work";
+
+describe("workCardMedia", () => {
+  it("uses the thumb clip the /work drawer plays, not the cover", () => {
+    for (const slug of ["shapes-in-motion", "personal"]) {
+      const work = getWork(slug)!;
+      const card = workCardMedia(work);
+
+      expect(card?.video).toBe(work.thumbVideo?.src);
+      expect(card?.poster).toBe(work.thumbVideo?.poster);
+      expect(card?.poster).not.toBe(work.coverImage?.fallback);
+    }
+  });
+
+  it("falls back to the cover still, and null for a drawn scene", () => {
+    const still = { fallback: "still.webp" } as never;
+
+    expect(workCardMedia({ coverImage: still })).toEqual({
+      poster: "still.webp",
+    });
+    expect(workCardMedia({})).toBeNull();
+  });
+});
 
 describe("parseFrontmatter", () => {
   const BODY = "---\ntitle: A study\nrole: Design\n---\n\n# Body\n";

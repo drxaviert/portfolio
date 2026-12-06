@@ -238,6 +238,25 @@ export function getWork(slug: string): WorkMeta | null {
   return work.hidden ? null : work;
 }
 
+/**
+ * The picture a study's card shows: a poster, plus the hover video for a clip.
+ * One rule for every surface that draws a study as a card. The /work drawer's
+ * rows and the homepage carousel both resolve it here, so they cannot drift:
+ * the `thumb` (video, else still) wins over `cover`, as the drawer always drew.
+ * A drawn-scene cover has no picture and returns null.
+ */
+export function workCardMedia(
+  work: Pick<WorkMeta, "thumbVideo" | "thumbImage" | "coverImage">,
+): { poster: string; video?: string } | null {
+  if (work.thumbVideo) {
+    return { poster: work.thumbVideo.poster, video: work.thumbVideo.src };
+  }
+
+  const still = work.thumbImage ?? work.coverImage;
+
+  return still ? { poster: still.fallback } : null;
+}
+
 /** The visible study after `slug`; the last one wraps to the first. */
 export function nextWork(slug: string): WorkMeta {
   const works = listWork();
