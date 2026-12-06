@@ -225,6 +225,38 @@ export function Proto({
     return () => observer.disconnect();
   }, []);
 
+  // C's featured card shares the now-playing card's inset and art radius, so
+  // read both from it rather than keep a second copy. Transitions are switched
+  // on only afterwards: the first paint is already settled.
+  useEffect(() => {
+    const root = rootRef.current;
+    const card = root?.querySelector<HTMLElement>(".now-playing-card");
+    const art = card?.querySelector<HTMLElement>(".now-playing-art");
+    if (!root || !card || !art) return;
+    const read = () => {
+      root.style.setProperty(
+        "--fc-feature-inset",
+        getComputedStyle(card).paddingLeft,
+      );
+      root.style.setProperty(
+        "--fc-feature-radius",
+        getComputedStyle(art).borderTopLeftRadius,
+      );
+    };
+    read();
+    const observer = new ResizeObserver(read);
+    observer.observe(card);
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() =>
+        root.setAttribute("data-fc-ready", ""),
+      );
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, []);
+
   const pick = (id: Variant) => {
     const url = new URL(window.location.href);
     url.searchParams.set("v", id);
