@@ -130,3 +130,52 @@ describe("Face video resume", () => {
     expect(times.get(container.querySelector("video")!)).toBe(3.25);
   });
 });
+
+describe("Face pause and enter (pf-3x9.62)", () => {
+  const cover = { poster: "/p.jpg", video: "/v.mp4" };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("pauses the same element when the card leaves, plays it on return", () => {
+    const play = vi
+      .spyOn(HTMLMediaElement.prototype, "play")
+      .mockResolvedValue();
+    const pause = vi
+      .spyOn(HTMLMediaElement.prototype, "pause")
+      .mockImplementation(() => {});
+    const { container, rerender } = render(
+      <Face title="Klaris" cover={cover} playing main />,
+    );
+    const video = container.querySelector("video");
+    expect(video).not.toBeNull();
+    expect(pause).not.toHaveBeenCalled();
+
+    rerender(<Face title="Klaris" cover={cover} playing paused main={false} />);
+    expect(pause).toHaveBeenCalledTimes(1);
+    // Still the same element: nothing remounted, so no seek and no blank frame.
+    expect(container.querySelector("video")).toBe(video);
+
+    // A paused <video> reports paused; brought back, it plays on in place.
+    Object.defineProperty(video, "paused", { value: true, configurable: true });
+    const plays = play.mock.calls.length;
+    rerender(<Face title="Klaris" cover={cover} playing main />);
+    expect(play.mock.calls.length).toBe(plays + 1);
+    expect(container.querySelector("video")).toBe(video);
+  });
+
+  it("mounts an entering face non-main, then flips it to main", () => {
+    const { container } = render(
+      <Face title="Klaris" cover={cover} playing={false} main enter />,
+    );
+    // The layout effect has flipped it by the time render returns, after
+    // computing the non-main style once, so the move into main is a transition.
+    expect(container.querySelector(".fc-face[data-main]")).not.toBeNull();
+  });
+
+  it("a face that is not entering is main from its first render", () => {
+    const { container } = render(
+      <Face title="Klaris" cover={cover} playing={false} main />,
+    );
+    expect(container.querySelector(".fc-face[data-main]")).not.toBeNull();
+  });
+});

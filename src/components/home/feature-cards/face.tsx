@@ -147,10 +147,17 @@ const SHOW_CAP_MS = 1200;
 function Video({
   src,
   poster,
+  paused,
   onShown,
 }: {
   src: string;
   poster: string;
+  /**
+   * The element stays mounted but stopped: the card left the main slot and is
+   * kept for a moment (feature-cards.tsx HOLD_MS) so a card brought back plays
+   * on with no remount. It stops on the frame it is showing.
+   */
+  paused: boolean;
   /** True once the clip has painted a frame at its resume time; false on unmount. */
   onShown: (shown: boolean) => void;
 }) {
@@ -167,6 +174,26 @@ function Video({
   useEffect(() => {
     shownRef.current = onShown;
   });
+
+  // Pause / resume in place (pf-3x9.62). A layout effect, so the pause is in the
+  // commit that follows the step's slot change, ahead of the glide's first
+  // paint. Mounted paused is not a state (a card is kept only after it played),
+  // and the mount effect below starts a clip that is not paused.
+  const firstRun = useRef(true);
+  useLayoutEffect(() => {
+    const video = ref.current;
+    if (!video) return;
+    if (firstRun.current) {
+      firstRun.current = false;
+      if (!paused) return;
+    }
+    if (paused) {
+      video.pause();
+      if (landedRef.current) rememberTime(src, video.currentTime);
+    } else if (video.paused) {
+      video.play()?.catch(() => {});
+    }
+  }, [paused, src]);
 
   // Hold the frame the clip stops on (see `frames`). A layout cleanup runs while
   // the element is still attached, so its size is still known.
@@ -329,23 +356,52 @@ export function Face({
   title,
   cover,
   playing,
+  paused = false,
   main,
+  enter = false,
   hold = false,
 }: {
   title: string;
   cover: Cover;
+  /** The clip's element is mounted: it plays, or is held paused (`paused`). */
   playing: boolean;
+  /** Mounted but stopped (the card left the main slot a moment ago). */
+  paused?: boolean;
   main: boolean;
+  /**
+   * Mounted mid-step (the carousel's seam copy). A face that appears already in
+   * its main state would skip the 700 ms move into it, so this one draws its
+   * non-main state first and flips to main once that has been computed, which
+   * is what runs the transition on the card entering the main slot.
+   */
+  enter?: boolean;
   /** Keep the clip's last frame on show while it is not playing. */
   hold?: boolean;
 }) {
   // The clip has painted its first frame since it mounted.
   const [shown, setShown] = useState(false);
+  const faceRef = useRef<HTMLSpanElement>(null);
+  const [entered, setEntered] = useState(!enter);
+  useLayoutEffect(() => {
+    if (entered) return;
+    // Reading the style computes it, so the flip below is a change to animate.
+    if (faceRef.current)
+      getComputedStyle(faceRef.current).getPropertyValue("--fc-i");
+    // A layout effect on purpose: the flip lands before the first paint, after
+    // the style read above, so the browser sees non-main then main.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEntered(true);
+  }, [entered]);
   // A line never starts with the pipe: it stays with the word before it.
   const label = title.replaceAll(" |", " |");
 
   return (
-    <span className="fc-face" aria-hidden="true" data-main={main || undefined}>
+    <span
+      ref={faceRef}
+      className="fc-face"
+      aria-hidden="true"
+      data-main={(main && entered) || undefined}
+    >
       <span className="fc-frame" data-placeholder={cover.placeholder}>
         {cover.placeholder === undefined ? (
           <>
@@ -355,13 +411,14 @@ export function Face({
               <Video
                 src={cover.video}
                 poster={cover.poster}
+                paused={paused}
                 onShown={setShown}
               />
             ) : null}
             {hold && cover.video ? (
               <HeldFrame
                 src={cover.video}
-                covered={!(playing && shown)}
+                covered={!(playing && shown) && !paused}
                 playing={playing}
               />
             ) : null}

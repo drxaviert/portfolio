@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
@@ -25,8 +26,14 @@ type Target = {
   title: string;
   /** A carousel card, or the stacked featured card below md. */
   kind: "slide" | "stacked";
-  /** The card whose video may play: the first slot, never a blur copy. */
+  /**
+   * The card in the first slot, which shows the main composition: the inset, the
+   * caption strip and the title. A seam copy counts, so the card that enters
+   * through the seam is already main when it lands (pf-3x9.62).
+   */
   lead: boolean;
+  /** A seam copy: it mounts mid-step, so it flips into main after its first frame. */
+  ghost: boolean;
   /**
    * A card that may decode a clip: any real copy (a slide or its seam copy), not
    * a blur layer or the hover peek's copy. Whether it does is `active` below.
@@ -37,11 +44,14 @@ type Target = {
 };
 
 /**
- * Clips keep playing through a slide (pf-3x9.54): the card that was in front
- * keeps its clip until it has been gone this long (a run is 900 ms), at most
- * KEEP_FORMER of them, and a card that becomes the front mounts at once unless
- * the front has been changing faster than MOUNT_QUIET_MS (a held key), when
- * mounting waits for it to settle. That keeps two or three decoders live.
+ * The card that was in front keeps its <video> element for this long (a run is
+ * 900 ms), at most KEEP_FORMER of them, but paused from the step's first frame
+ * (pf-3x9.62): a clip that leaves the main slot stops as it shrinks. Keeping the
+ * element is what lets a card brought back within the window play on with no
+ * remount, no seek and no blank frame (pf-3x9.54). A card that becomes the front
+ * mounts at once unless the front has been changing faster than MOUNT_QUIET_MS
+ * (a held key), when mounting waits for it to settle. That keeps two or three
+ * decoders live, only one of them running.
  */
 const HOLD_MS = 1100;
 const KEEP_FORMER = 1;
@@ -80,8 +90,8 @@ function findTargets(root: HTMLElement): Target[] {
         element,
         title,
         kind: "slide",
-        lead:
-          slide.dataset.slot === "0" && !("ghost" in slide.dataset) && !copy,
+        lead: slide.dataset.slot === "0" && !copy,
+        ghost: "ghost" in slide.dataset,
         eligible,
         front: eligible && slide.dataset.slot === "0",
       });
@@ -97,6 +107,7 @@ function findTargets(root: HTMLElement): Target[] {
       title: element.getAttribute("aria-label") ?? "",
       kind: "stacked",
       lead: true,
+      ghost: false,
       eligible: true,
       front: false,
     });
@@ -133,8 +144,10 @@ export function FeatureCards({
   const rootRef = useRef<HTMLDivElement>(null);
   const [targets, setTargets] = useState<Target[]>([]);
   const [ready, setReady] = useState(false);
-  // Titles whose clips may decode now (see HOLD_MS).
+  // Titles whose clips play now, and the ones that keep a paused element for
+  // HOLD_MS (see above).
   const [active, setActive] = useState<ReadonlySet<string>>(() => new Set());
+  const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
     const root = rootRef.current;
@@ -142,11 +155,15 @@ export function FeatureCards({
     let current = "";
     let front = new Set<string>();
     let former: { title: string; at: number }[] = [];
+    // Titles with a <video> element now: the playing ones and the paused former.
+    let mounted = new Set<string>();
     let playing = new Set<string>();
+    let paused = new Set<string>();
     let changedAt = -Infinity;
     // The front changed again within MOUNT_QUIET_MS of its last change.
     let burst = false;
     let timer: number | undefined;
+    let live = false;
 
     const evaluate = () => {
       window.clearTimeout(timer);
@@ -156,10 +173,12 @@ export function FeatureCards({
         .slice(0, KEEP_FORMER);
       const quiet = !burst || now - changedAt >= MOUNT_QUIET_MS;
       const next = new Set<string>();
+      const hold = new Set<string>();
       // A new front mounts at once unless the front keeps changing (a held key).
       for (const title of front)
-        if (quiet || playing.has(title)) next.add(title);
-      for (const f of former) if (playing.has(f.title)) next.add(f.title);
+        if (quiet || mounted.has(title)) next.add(title);
+      // A former front keeps its element, paused, while it is within HOLD_MS.
+      for (const f of former) if (mounted.has(f.title)) hold.add(f.title);
 
       let wake = Infinity;
       if (!quiet) wake = changedAt + MOUNT_QUIET_MS;
@@ -168,12 +187,21 @@ export function FeatureCards({
         timer = window.setTimeout(evaluate, Math.max(wake - now, 0) + 5);
       }
 
-      if (
-        next.size !== playing.size ||
-        [...next].some((title) => !playing.has(title))
-      ) {
+      const same = (a: Set<string>, b: Set<string>) =>
+        a.size === b.size && [...a].every((title) => b.has(title));
+      if (!same(next, playing) || !same(hold, paused)) {
         playing = next;
-        setActive(next);
+        paused = hold;
+        mounted = new Set([...next, ...hold]);
+        // Synchronous: the pause has to land in the commit that follows the
+        // step's slot change, before the first frame of the glide is painted.
+        const apply = () => {
+          setActive(next);
+          setKept(hold);
+        };
+        // The first pass runs inside this effect, where React cannot flush.
+        if (live) flushSync(apply);
+        else apply();
       }
     };
 
@@ -204,6 +232,7 @@ export function FeatureCards({
       evaluate();
     };
     sync();
+    live = true;
     const observer = new MutationObserver(sync);
     observer.observe(root, {
       subtree: true,
@@ -270,9 +299,16 @@ export function FeatureCards({
                 !covered &&
                 (target.kind === "stacked"
                   ? target.lead
-                  : target.eligible && active.has(target.title))
+                  : target.eligible &&
+                    (active.has(target.title) || kept.has(target.title)))
+              }
+              paused={
+                target.kind === "slide" &&
+                !active.has(target.title) &&
+                kept.has(target.title)
               }
               main={target.lead}
+              enter={target.ghost}
               hold={target.eligible}
             />
           );
