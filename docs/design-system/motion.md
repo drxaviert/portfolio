@@ -420,6 +420,8 @@ The drawer's open is the home carousel's step, read from its source (`carousel-s
 | Card opened | panel `transform` | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | card rect → panel box (`translate` + `scale`, origin top left) |
 | Study → study | panel, shadow, backdrop, nav | 0 | — | — | stay put; only the article swaps (see "Work drawer — study hand-off") |
 | Reverse morph | panel `transform` | 300ms | 0 | `ease` (`0.25, 0.1, 0.25, 1`) | current pose → the card's live rect |
+| Study closing to the homepage (pf-3x9.52) | `.wd-drawer-view` `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0, overlaps the 300ms flight | `--ease-accelerate` | 1 / 0 / `blur(0)` → 0 / `translateY(7px)` / `blur(8px)` (`wd-view-out`, same as study → index) |
+| Index closing, or any close in reduced motion | `.wd-drawer-view` `opacity` | 260ms (`--wd-content-out`; 120ms reduced) | 0 | `ease` | 1 → 0 |
 | Close with no card on screen | panel `opacity`, `scale` | 300ms | 0 | `ease` | 1 → 0, `scale(1)` → `scale(0.95)` about the visible centre |
 | Opened or closed, reduced motion | panel `opacity` | 120ms | 0 | `ease-out` | 0 → 1 / 1 → 0, `transform: none` |
 | Close interrupts the open | panel `transform` | 300ms | 0 | `ease` | retargeted from the live pose, never from zero |
@@ -780,6 +782,8 @@ The drawer is one surface for `/work` and every `/work/<slug>`: it opens from th
 The content swap snapshots the outgoing view before React mutates the DOM, so the copy is the view that was on screen rather than the new route's: it stays inert and `aria-hidden`, keeps the reader's scroll position, and has its inner animations and transitions neutralised so it paints at rest.
 
 **Close B.** Esc and the backdrop step a study back to the index; on the index they close the drawer. The logo closes from anywhere. The shared "← Work" Breadcrumb is the same step back, and browser Back is the platform's. A step back uses `router.back()` only when the entry behind this one is the index; after "Next project" the entry behind is another study, so the index is pushed instead.
+
+**Study close exit (pf-3x9.52).** A study closing to the homepage plays `wd-view-out` on its view from the first close frame, finished by 160ms while the panel flight runs to 300ms, so the close is no longer than before. Scoped to `[data-phase="closing"][data-view="study"] .wd-drawer-view:not([data-leave])` under `prefers-reduced-motion: no-preference`; the Back ghost clone carries both attributes and plays it too. The index keeps the 260ms opacity transition: as an underlying `opacity: 0` it would hide a study at t=0, so that rule is scoped to `data-view="index"` (plus a reduced-motion study variant). Without the Navigation API (Firefox) Back unmounts with no exit (pf-3x9.53).
 
 **Esc guard.** One burst of presses cannot step back and then close: Esc is ignored while a step-back transition is in flight, and for `ESC_BURST_MS = 350ms` after the index lands. Auto-repeat from a held key is ignored too (`event.repeat`). A single deliberate press is unchanged: one steps back, a later one closes.
 
