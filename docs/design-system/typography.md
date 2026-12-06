@@ -11,10 +11,10 @@ runs at that size.
 | Question | Answer | Token or rule |
 | --- | --- | --- |
 | Which family? | Work Sans, everywhere | `--font-sans` stack, `--font-work-sans` |
-| Which size? | A named step | `--text-2xs` to `--text-4xl`, plus `--text-title` and `--text-title-sm` |
+| Which size? | A named step | `--text-xs` to `--text-4xl`, plus `--text-title` and `--text-title-sm` |
 | Which weight? | 400, 500 or 600 | `font-normal`, `font-medium`, `font-semibold` |
 | Which leading? | Unitless, from the shared tokens | `--leading-display` 1.25 for titles, `--leading-display-sm` 1.3 for 18-24px titles, `--leading-prose` 1.7 for reading copy, `--leading-caption` 1.42 for captions and notes; UI chrome sets its own |
-| Smaller than 12px? | Only the documented exceptions | `--text-2xs` and the human-contact clamps |
+| Smaller than 12px? | No; 12px is the floor | `--text-xs` |
 
 ## How the scale works
 
@@ -40,16 +40,15 @@ token with `rg -n "<token>:" src/app/globals.css`.
 
 Defined in `@theme` (`src/app/globals.css:1184-1206`); Tailwind's `text-*` utilities read these names.
 
-**Units: rem, on purpose.** Every size token is in `rem` (`--text-2xs: 0.6875rem` ... `--text-4xl: 2.25rem`).
+**Units: rem, on purpose.** Every size token is in `rem` (`--text-xs: 0.75rem` ... `--text-4xl: 2.25rem`).
 The px figures in the table are the values at the default 16px root only. Dat chose to keep rem on
 2026-11-28 (pf-5lp.15.4), accepting that a user who raises the browser's default font size scales the
 type: an intentional accessibility deviation from "pixel-identical to the Figma frames". Do not
-convert a token to px to "match Figma". Canvas-px type (faux-UI, human-contact clamps, the art
+convert a token to px to "match Figma". Canvas-px type (faux-UI, the art
 card's container-query text) is the one exception, listed below.
 
 | Token | Value | Line-height | Letter-spacing | Source | Consumers |
 | --- | --- | --- | --- | --- | --- |
-| `--text-2xs` | `0.6875rem` (11px) | per use | — | `src/app/globals.css:1187` | human-contact back link and 720px nav (`src/components/human-contact/human-contact.css:162`, `:306`). Below the 12px floor; see Notes |
 | `--text-xs` | `0.75rem` (12px) | inherited / set per use | — | `:1188` | reader rail, captions, margin notes, table head, tooltips (`text-xs`), ruler card, step chips |
 | `--text-xs-plus` | `0.8125rem` (13px) | per use | — | `:1189` | canvas hover tag (`src/components/canvas/infinite-canvas.css:52`), canvas empty state (`:96`), focus-viewer caption (`src/components/canvas/focus-viewer.css:138`). Live chrome is 13px, not 12 or 14, so it has its own step rather than being snapped |
 | `--text-sm` | `0.875rem` (14px) | inherited | — | `:1190` | reader code, pre, table |
@@ -81,8 +80,8 @@ No 700 weight is used in shipped CSS or TSX.
 | --- | --- | --- |
 | `--leading-display` (1.25) | title tokens and `text-title-fluid` (case study, Play and message-screen titles) | `src/app/globals.css` |
 | `--leading-display-sm` (1.3) | small titles, 18-24px: About lead below 768, art dialog title, reader `h2`, work-list title | `about-reader.css`, `art-card.css`, `reader.css`, `work-list.css` |
-| `--leading-caption` (1.42) | captions and small notes: reader rail, captions, margin notes, notes list, human-contact embed caption, focus-viewer caption, art dialog day note, ruler card body | `reader.css`, `human-contact.css`, `focus-viewer.css`, `art-card.css`, `scroll-ruler.css` |
-| `--leading-prose` (1.7) | reader paragraphs, subtitle, lists, quotes; work-list summary; art dialog synopsis and note; credit block; message-screen, section-panel and design-system prose (`leading-prose`) | `reader.css`, `work-list.css`, `art-card.css`, `human-contact.css` |
+| `--leading-caption` (1.42) | captions and small notes: reader rail, captions, margin notes, notes list, focus-viewer caption, art dialog day note, ruler card body | `reader.css`, `focus-viewer.css`, `art-card.css`, `scroll-ruler.css` |
+| `--leading-prose` (1.7) | reader paragraphs, subtitle, lists, quotes; work-list summary; art dialog synopsis and note; credit block; message-screen, section-panel and design-system prose (`leading-prose`) | `reader.css`, `work-list.css`, `art-card.css` |
 | `5` (= `1.25rem` on `text-base`) | nav labels, theme menu rows (`leading-5`) | `src/components/home/nav-items.tsx:26`; `src/components/theme/theme-toggle.tsx:1589` |
 | `1` | reader thumb buttons | `src/components/work/reader.css:239` |
 | `1.15` | faux-UI headline | `src/components/faux-ui/faux-ui.css:523` |
@@ -172,25 +171,6 @@ The Work Playground canvas chrome uses the token scale, not canvas px:
 | Bottom-bar pill (`.cv-reader__pill`) | `--text-xs` | `src/components/work/canvas-reader.css:77` |
 | Bottom-bar actions | `--text-base` | `canvas-reader.css:155` |
 
-## Human-contact type
-
-`/live/human-contact` and its case-study embed are dark by design (`--hc-*` colours; see `color.md`)
-and mix tokens with canvas-relative sizes (`src/components/human-contact/human-contact.css`):
-
-| Element | Size | Tracking | Source |
-| --- | --- | --- | --- |
-| Monogram `.hc-monogram` | `--text-base` (`--text-sm` under 720px) | `0.06em` | `:108`, `:300` |
-| Nav `.hc-nav` | `--text-lg`; `15px` under 900px; `--text-2xs` under 720px; `9px` under 460px | `0.01em` | `:124`, `:292`, `:306`, `:318` |
-| Wordmark `.hc-wordmark` | `clamp(24px, 3.12vw, 68px)` | `0.32em` | `:149-151` |
-| Back link `.hc-back` | `--text-2xs` | `0.06em` | `:162-164` |
-| Embed caption `.hc-embed-caption` | `--text-xs` | — | `:208` |
-| Credits `.hc-credit-block` | `--text-sm` | — | `:262` |
-| Embedded artwork (`.hc-embed-box`) | monogram `clamp(9px, 1.5cqw, 16px)`, nav `clamp(10px, 1.7cqw, 18px)`, wordmark `clamp(14px, 5.4cqw, 58px)` at `0.3em` | | `:235-246` |
-
-The `15px`, the `9px` and the `clamp()` sizes are literal on purpose: they are scene-relative
-(viewport or container units) or not on the scale, and swapping them for tokens would change the
-rendered size. They are documented exceptions, not drift.
-
 ## Art card: container-query text
 
 The art card's "image unavailable" text is sized from the container (`container-type: size` at
@@ -206,8 +186,7 @@ Dat approved lifting both from their 9-10px minimums on 2026-11-28. The title st
 ## Notes
 
 - 12px is the reader's floor: every readable and interactive element in the reader resolves to `--text-xs`
-  or above (`tokens.md`, "Type"). Documented exceptions below the floor: `--text-2xs` (11px) on the
-  human-contact back link and small-viewport nav, the human-contact `9px` / `10px` clamps. The art
+  or above (`tokens.md`, "Type"). The art
   card's container-query text is at the floor.
 - `text-wrap: pretty` is used on body, subtitle and margin notes; `text-wrap: balance` on `h2` and card
   titles.
@@ -224,8 +203,7 @@ Dat approved lifting both from their 9-10px minimums on 2026-11-28. The title st
 - We chose no 700 weight. Three weights are enough: regular, medium for labels, semibold for titles.
 - We chose unitless line-heights so a size change carries its leading with it. `leading-5` on nav and
   menu rows is the one fixed value, because those rows need a fixed 20px line.
-- We chose a 12px floor for anything readable or interactive in the reader. Below it, only
-  `--text-2xs` (11px) on two human-contact surfaces and the human-contact clamps.
+- We chose a 12px floor for anything readable or interactive in the reader.
 
 ## Usage
 

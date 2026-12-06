@@ -338,11 +338,10 @@ export function NavDock() {
     }
   }
 
-  // The dock is the site's nav; the /dev prototype routes and the /live
-  // full-screen pieces draw their own chrome, and the dock's reader rules
-  // would cover their corners (T16 M3).
+  // The dock is the site's nav; the /dev prototype routes draw their own
+  // chrome, and the dock's reader rules would cover their corners (T16 M3).
   const devRoute = pathname.startsWith("/dev");
-  if (devRoute || pathname.startsWith("/live")) return null;
+  if (devRoute) return null;
 
   return (
     <>

@@ -85,12 +85,8 @@ describe("home page", () => {
     expect(container.querySelector(".wd-edge-blur--bottom")).not.toBeNull();
   });
 
-  it("leaves the hidden study out and still steps with the arrow keys", async () => {
+  it("still steps with the arrow keys", async () => {
     await renderPage();
-
-    expect(
-      screen.queryByRole("link", { name: "Human Contact" }),
-    ).not.toBeInTheDocument();
 
     const carousel = screen.getByRole("region", { name: "Selected work" });
     const slides = carousel.querySelectorAll(".car-slide:not([data-ghost])");

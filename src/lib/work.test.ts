@@ -128,10 +128,6 @@ describe("listWork", () => {
       "personal",
     ]);
   });
-
-  it("leaves the study behind the hidden switch out of the list", () => {
-    expect(listWork().map((work) => work.slug)).not.toContain("human-contact");
-  });
 });
 
 describe("getWork", () => {
@@ -191,9 +187,6 @@ describe("getWork", () => {
     expect(getWork("nope")).toBeNull();
   });
 
-  it("returns null for a hidden study, so its routes 404", () => {
-    expect(getWork("human-contact")).toBeNull();
-  });
 });
 
 describe("year", () => {
@@ -216,16 +209,9 @@ describe("nextWork", () => {
     expect(nextWork("london-public-library").slug).toBe("work-playground");
   });
 
-  it("skips the hidden study between the canvas study and personal", () => {
-    expect(nextWork("work-playground").slug).toBe("personal");
-  });
 
   it("wraps from the last study back to the first", () => {
     expect(nextWork("personal").slug).toBe("ai-agents-google");
-  });
-
-  it("treats a hidden slug as the end of the reading order", () => {
-    expect(nextWork("human-contact").slug).toBe("ai-agents-google");
   });
 });
 
@@ -240,16 +226,8 @@ describe("prevWork", () => {
     expect(prevWork("klaris").slug).toBe("ai-agents-google");
   });
 
-  it("skips the hidden study between the canvas study and personal", () => {
-    expect(prevWork("personal").slug).toBe("work-playground");
-  });
-
   it("wraps from the first study back to the last", () => {
     expect(prevWork("ai-agents-google").slug).toBe("personal");
-  });
-
-  it("treats a hidden slug as past the end", () => {
-    expect(prevWork("human-contact").slug).toBe("personal");
   });
 
   it("is the inverse of nextWork", () => {

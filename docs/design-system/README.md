@@ -50,7 +50,7 @@ Every foundation page has the same seven sections, in this order:
 
 | Page | Covers |
 | --- | --- |
-| [color.md](./color.md) | `--palette-*` primitives, per-phase roles, tracker, horizon and orb tokens, colour literals outside the tokens, domain sets (`--art-*`, `--hc-*`, `--play-*`). |
+| [color.md](./color.md) | `--palette-*` primitives, per-phase roles, tracker, horizon and orb tokens, colour literals outside the tokens, domain sets (`--art-*`, `--play-*`). |
 | [typography.md](./typography.md) | Work Sans, `--text-*` scale, weights, line-height, tracking, reader role map, canvas and card type. |
 | [spacing-layout.md](./spacing-layout.md) | Base unit, home frame and `--fit`, nav dock, layer order, carousel, reader geometry, breakpoints, derived values. |
 | [radii-shadows-borders.md](./radii-shadows-borders.md) | `--radius-*`, `--shadow-card` and other shadows, borders, focus outlines, forced colours. |

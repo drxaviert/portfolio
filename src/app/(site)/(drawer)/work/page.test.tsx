@@ -59,9 +59,6 @@ describe("work index page", () => {
     expect(
       links.some((link) => link.getAttribute("href") === "/work/work-playground"),
     ).toBe(true);
-    expect(
-      links.some((link) => link.getAttribute("href") === "/work/human-contact"),
-    ).toBe(false);
     // The drawer's panel is the layout's, so the page is only the content.
     expect(container.querySelector(".wd-expand-layer")).toBeNull();
     expect(container.querySelector("[data-work-card]")).toBeNull();

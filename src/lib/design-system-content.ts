@@ -91,7 +91,6 @@ export type TypeStep = { token: string; cls: string };
 
 // Class names are written out in full so Tailwind's scanner emits them.
 export const TYPE_STEPS: TypeStep[] = [
-  { token: "--text-2xs", cls: "text-2xs" },
   { token: "--text-xs", cls: "text-xs" },
   { token: "--text-xs-plus", cls: "text-xs-plus" },
   { token: "--text-sm", cls: "text-sm" },
@@ -261,7 +260,7 @@ export const SECTIONS: DocSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "One family (Work Sans), a short size scale and three weights. Hierarchy comes from size and weight alone, so a page stays calm when colours change. Nothing readable is below 12px except the documented `--text-2xs`.",
+        text: "One family (Work Sans), a short size scale and three weights. Hierarchy comes from size and weight alone, so a page stays calm when colours change. Nothing readable is below 12px.",
       },
       {
         kind: "table",

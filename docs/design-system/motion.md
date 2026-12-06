@@ -2,7 +2,7 @@
 
 > **Record of shipped motion.** Per-component choreography. The jobs, the curve and duration registry and the review rules live in [motion-tokens.md](./motion-tokens.md). Add an approved animation here, and only here; do not log motion to Figma. Foundation order and rules: [README](./README.md).
 
-The shipped motion of the theme toggle, the Day phase row, the home nav's Glide capsule and the Work drawer, recorded from the code (toggle and nav from PR #12, `5bbfba9` / `d574d89`; drawer at `98b6429`; the shipped drawer, its close rules and the index layout switch approved at `cb6785a`, 2026-11-19; the /work hover-thumbnail list approved 2026-11-22 (its cursor-follow preview retuned 2026-11-30, pf-3x9.23); the canvas open/close approved 2026-11-25 in PR #121 (`f0bc21a`) and the Human Contact embed <-> live route on the same motion in PR #119 (`1faa998`), both in the last two sections; the work reader's Lenis smooth scroll approved 2026-11-27 in PR #133; the drawer close was later retuned to 300ms on `ease` in PR #80, and the nav motion blur added in PR #68). Values here are the ones the app actually runs, so new components reuse them instead of re-inventing a curve or a stagger.
+The shipped motion of the theme toggle, the Day phase row, the home nav's Glide capsule and the Work drawer, recorded from the code (toggle and nav from PR #12, `5bbfba9` / `d574d89`; drawer at `98b6429`; the shipped drawer, its close rules and the index layout switch approved at `cb6785a`, 2026-11-19; the /work hover-thumbnail list approved 2026-11-22 (its cursor-follow preview retuned 2026-11-30, pf-3x9.23); the canvas open/close approved 2026-11-25 in PR #121 (`f0bc21a`) (the Human Contact route that reused it was removed 2026-12-06); the work reader's Lenis smooth scroll approved 2026-11-27 in PR #133; the drawer close was later retuned to 300ms on `ease` in PR #80, and the nav motion blur added in PR #68). Values here are the ones the app actually runs, so new components reuse them instead of re-inventing a curve or a stagger.
 
 ## Principles
 
@@ -1209,44 +1209,6 @@ Full-screen post-pass: the scene renders into a **1.6×** render target (30% sou
 ### Runtime and performance
 
 The live study pauses the canvas when the route is not active, which stops the rAF and pauses every canvas video; the InfiniteCanvas effect disposes its renderer, render target, textures and video elements on unmount. The capability probe is cached and its context released, so the three open/close cycle test returns to the same context baseline (no leaked canvas contexts). Production idle + hover at 1440×900 with 12 videos measured **p95 8.1ms, max 8.9ms**, 0 frames over 17ms and 0 long tasks; GPU WebGL work was ~75ms per 10s with videos and ~23ms per 10s breathing + hover only.
-
-## Human Contact - embed <-> live (2026-11-25)
-
-Approved 2026-11-25 (bd pf-9cv.9; PR #119, `1faa998`). The `/work/human-contact` case study and `/live/human-contact` do not invent a route curve: they reuse the canvas tile's motion. `human-contact-motion.ts` imports `TRANSITION` and `POWER3_IN_OUT_EASE` from `src/components/canvas/transition.ts` and writes the durations into the `--human-contact-*` custom properties that `globals.css` reads, so there is no second set of numbers in CSS. The live page is the only named participant: its snapshot starts at the embed's stored rect on the way in and ends on it on the way out, so the motion does not depend on the destination page pairing with the source.
-
-| Trigger | Property | Duration | Easing | From -> to |
-| --- | --- | --- | --- | --- |
-| Open (embed -> live) | live snapshot `transform`, `clip-path` | 1000ms (`openMs` = `glideMs`) | power3.inOut (`POWER3_IN_OUT_EASE`, `cubic-bezier(0.65, 0, 0.35, 1)`) | embed rect: `translate` + `scale`, origin `0 0`, inset crop -> viewport: `translate(0, 0) scale(1)`, `inset(0 0 0 0)` |
-| Open | live snapshot `opacity` | first 18% (180ms) | power3.inOut | 0 -> 1 over the real embed, so the container-query type scale does not pop |
-| Open | old root `opacity` (the case study) | 900ms (`pageFadeMs` = `fadeOutMs`) | power3.inOut | 1 -> 0 |
-| Close (live -> embed) | old snapshot `transform`, `clip-path` | 600ms (`closeMs` = `closeShrinkMs`) | power3.inOut | viewport -> the stored embed rect |
-| Close | snapshot `opacity` | last 20% (480-600ms) | power3.inOut | 1 -> 0 over the real embed, so the landing frame has no content pop |
-| Close | new root `opacity` (the case study) | 600ms (same close duration) | power3.inOut | 0 -> 1 |
-| Reduced motion | - | 0 | - | no `<ViewTransition>`; both directions land directly |
-| No stored rect (direct load) | - | 0 | - | plain navigation, no morph |
-
-The close is exact because the embed stores its viewport rect on the forward click (`rememberTile`) and the drawer restores the study's internal scroll to that rect before the close snapshot is taken (`HumanContactEmbed` layout effect), then the close keyframes end on those same variables. Measured at 1440x900: the open started from `{272.5, 193.7, 880, 495}` and the close ended on exactly that rect, with no landing snap.
-
-Reduced motion returns the children with no `<ViewTransition>` at all when the preference is reduce or there is no stored rect, so both routes land directly. If the preference flips between the routes, `globals.css` forces `animation-duration: 0s` on every `view-transition` pseudo.
-
-- `src/components/human-contact/human-contact-motion.ts:11` — imports `POWER3_IN_OUT_EASE` and `TRANSITION` from the canvas
-- `src/components/human-contact/human-contact-motion.ts:19` — `HUMAN_CONTACT_MOTION`: `openMs` = `glideMs`, `closeMs` = `closeShrinkMs`, `pageFadeMs` = `fadeOutMs`, `ease` = `POWER3_IN_OUT_EASE`
-- `src/components/human-contact/human-contact-motion.ts:26` — writes the durations and ease into the `--human-contact-*` custom properties
-- `src/components/human-contact/human-contact-motion.ts:137` — `humanContactTileTransform`, the cover map and clip insets
-- `src/components/human-contact/human-contact-motion.ts:158` — `applyHumanContactTileVars`
-- `src/components/human-contact/human-contact-motion.ts:185` — `markHumanContactDirection`, the `data-human-contact-transition` attribute
-- `src/components/human-contact/human-contact-transition.tsx:54` — reduced motion or no stored rect: no view transition
-- `src/components/human-contact/human-contact-transition.tsx:57` — the one named participant and its open/close types
-- `src/components/human-contact/human-contact-embed.tsx:59` — `rememberTile`, the rect and geometry stored on the forward click
-- `src/components/human-contact/human-contact-embed.tsx:43` — the return restore, scrolls the study back to the stored rect before the close snapshot
-- `src/components/human-contact/human-contact-embed.tsx:88` — the link carries `transitionTypes={[HUMAN_CONTACT_OPEN]}` and calls `rememberTile`
-- `src/app/globals.css:166` — `::view-transition-new(.human-contact-open)`, 1000ms on the canvas ease
-- `src/app/globals.css:177` — `::view-transition-old(.human-contact-close)`, 600ms on the same ease
-- `src/app/globals.css:183` — `human-contact-open` keyframes, opacity 1 by 18%
-- `src/app/globals.css:206` — `human-contact-close` keyframes, opacity holds to 80%
-- `src/app/globals.css:229` — the open's root fade, 900ms
-- `src/app/globals.css:244` — the close's root fade-in, 600ms
-- `src/app/globals.css:262` — reduced motion forces every view-transition pseudo to 0s
 
 ## Work reader — Lenis smooth scroll (2026-11-27)
 

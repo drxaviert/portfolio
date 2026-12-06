@@ -33,6 +33,5 @@ export const WORK_BODIES: Record<WorkSlug, () => Promise<WorkBody>> = {
   "london-public-library": () =>
     import("../../content/work/london-public-library.mdx"),
   "work-playground": () => import("../../content/work/work-playground.mdx"),
-  "human-contact": () => import("../../content/work/human-contact.mdx"),
   personal: () => import("../../content/work/personal.mdx"),
 };

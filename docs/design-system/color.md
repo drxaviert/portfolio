@@ -303,22 +303,6 @@ Consumers: `src/components/home/art-card/art-card.css`, `painting-frame.css`, an
 `fallback-painting.tsx:25-27` (`style={{ stopColor: "var(--art-fallback-…)" }}`). `painting-frame.css`
 keeps `rgb(0 0 0 / var(--seg-shade-*))`: its alpha is computed per segment, so it stays a literal.
 
-### `--hc-*` (human contact)
-
-`/live/human-contact` and its case-study embed are dark by design.
-
-| Token | Value | Source |
-| --- | --- | --- |
-| `--hc-bg` | `#111` | `globals.css:695` |
-| `--hc-fg` | `#fff` | `:696` |
-| `--hc-fg-muted` | `#c5c5c5` | `:697` |
-| `--hc-fg-dim` | `rgba(255, 255, 255, 0.62)` | `:698` |
-| `--hc-cover` | `rgba(0, 0, 0, 0.2)` | `:699` |
-| `--hc-vignette-mid` / `-edge` | `rgba(0, 0, 0, 0.12)` / `rgba(0, 0, 0, 0.58)` | `:700-701` |
-
-Consumer: `src/components/human-contact/human-contact.css` (e.g. `.hc-live` background and colour at
-`:20-21`).
-
 ### `--play-*` (play card and lab)
 
 `--play-bg-top`, `--play-bg-mid`, `--play-base`, `--play-bg-bottom`, `--play-strand` and
@@ -389,8 +373,8 @@ not tokens and need none.
   `var(--primary)`.
 - Hairlines: `--outline-variant` for dividers inside a surface, `--frame-line` for the home frame.
 - Edges: `shadow-card` on any card or menu.
-- A colour that has no role (art card, human contact, play card) goes in its own domain token set
-  (`--art-*`, `--hc-*`, `--play-*`, section 5) before it goes in a component.
+- A colour that has no role (art card, play card) goes in its own domain token set
+  (`--art-*`, `--play-*`, section 5) before it goes in a component.
 
 ## Avoid / Prefer
 
