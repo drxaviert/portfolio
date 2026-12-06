@@ -116,11 +116,11 @@ on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx:
 
 ### Feature cards (prototype, pf-3x9.44)
 
-Cover media in the home carousel, variant C (bleed). Shipped on `/` in pf-3x9.45 (`src/components/home/feature-cards/feature-cards.css`; the numbers below were measured in the prototype, `src/app/dev/proto/feature-cards/_variants/feature-cards.css`). Spec: [specs/feature-cards.md](../../specs/feature-cards.md).
+Cover media in the home carousel, variant C (bleed). Shipped on `/` in pf-3x9.45 (`src/components/home/feature-cards/feature-cards.css`; the numbers below were measured in the since-removed prototype, pf-3x9.44). Spec: [specs/feature-cards.md](../../specs/feature-cards.md).
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Main card inset (top, left, right) | `12px` at `md`+, `7px` below 768 (stacked card at 390: `7px` on all sides) | `src/app/dev/proto/feature-cards/_variants/feature-cards.css:111-120` |
+| Main card inset (top, left, right) | `12px` at `md`+, `7px` below 768 (stacked card at 390: `7px` on all sides) | `src/components/home/feature-cards/feature-cards.css` |
 | Main card caption strip | `78px` at the bottom, holds the title (`24px`, one line) | `feature-cards.css` (`--fc-b`) |
 | Main media radius | `8px` at `md`+, `5px` below 768 (matches the now-playing art, not concentric) | `feature-cards.css` (`--fc-feature-radius`) |
 | Non-main (slim, peek) cards | full bleed: inset `0` on all sides, radius `--radius-lg` (12px), no title | `feature-cards.css:172-174` |

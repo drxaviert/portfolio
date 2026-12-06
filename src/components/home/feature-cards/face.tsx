@@ -5,7 +5,7 @@ import "./feature-cards.css";
 
 /**
  * A card's cover: a flat placeholder, or a poster with an optional video.
- * Ported from the approved prototype (app/dev/proto/feature-cards).
+ * Ported from the approved feature-cards prototype (pf-3x9.44, since removed).
  */
 export type Cover =
   | { placeholder: "bright" | "dark" }

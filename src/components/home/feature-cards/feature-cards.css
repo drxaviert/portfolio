@@ -1,6 +1,6 @@
 /*
  * Homepage feature cards (pf-3x9.45), ported unchanged from the approved
- * prototype (app/dev/proto/feature-cards, pf-3x9.44).
+ * prototype (pf-3x9.44, since removed).
  *
  * A face sits inside the card's `.car-content`, which is laid out at the wide
  * slot's width and cropped to the slot. `100cqw` therefore reads the visible
