@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { WorkDrawer } from "@/components/work/work-drawer";
-import { GapCompare } from "@/components/work/gap-compare"; // TEMP pf-3x9.61 gap compare
 
 /**
  * `/work` and `/work/<slug>` are one route segment, so they share this layout:
@@ -12,10 +11,5 @@ import { GapCompare } from "@/components/work/gap-compare"; // TEMP pf-3x9.61 ga
  * carousel and player included.
  */
 export default function WorkLayout({ children }: { children: ReactNode }) {
-  return (
-    <WorkDrawer>
-      {children}
-      <GapCompare /> {/* TEMP pf-3x9.61 gap compare */}
-    </WorkDrawer>
-  );
+  return <WorkDrawer>{children}</WorkDrawer>;
 }

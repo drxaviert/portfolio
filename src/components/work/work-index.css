@@ -179,12 +179,12 @@
 /*
  * "↑ Top" on the index-style panels (/work, About, Play, Design system): the
  * reader's margin rail (reader.css, .wd-rail / .wd-rail-top) in the column's
- * right margin, one note gap (40px) past the content edge. The column is the
+ * right margin, one note gap (64px, --reader-note-gap) past the content edge. The column is the
  * rail's containing block, so the sticky label rides the panel's foot for the
  * column's whole height.
  *
  * The column fills the panel until it reaches 1120px, so there is a margin to
- * hold the label only once the scroller is wider than the column plus room for
+ * hold the label only once the scroller is wider than the column plus room (>= 76px: 64 gap - 32 inset + 44 min-width) for
  * it each side; narrower, the rail is not drawn (the reader also has no rail
  * where it has no margin). At >=768 the drawer is the xl composition under
  * --fit, so this holds at every desktop width.
@@ -197,10 +197,10 @@
   display: none;
 }
 
-@container (min-width: 1232px) {
+@container (min-width: 1280px) {
   .wd-rail.wd-index-rail {
     display: flex;
     right: auto;
-    left: calc(100% - 32px + var(--reader-note-gap, 40px));
+    left: calc(100% - 32px + var(--reader-note-gap));
   }
 }
