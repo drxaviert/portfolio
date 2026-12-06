@@ -65,18 +65,14 @@ export default async function FeatureCardsPage() {
     (a, b) =>
       Number(b.slug === FEATURED_SLUG) - Number(a.slug === FEATURED_SLUG),
   );
-  const items: CarouselItem[] = [
-    ...works.map((work) => ({
-      kind: "work" as const,
-      slug: work.slug,
-      title: work.title,
-    })),
-  ];
-  const covers: Record<string, Cover> = {
-    ...Object.fromEntries(
-      works.map((work) => [work.title, coverFor(work.slug, work.cover)]),
-    ),
-  };
+  const items: CarouselItem[] = works.map((work) => ({
+    kind: "work" as const,
+    slug: work.slug,
+    title: work.title,
+  }));
+  const covers: Record<string, Cover> = Object.fromEntries(
+    works.map((work) => [work.title, coverFor(work.slug, work.cover)]),
+  );
 
   const art = await getTodaysArt(ART_DATA_VERSION);
 
