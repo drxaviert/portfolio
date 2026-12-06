@@ -646,6 +646,34 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
   pointer-events: none;
+
+  /* The face melts on the host (below) but this shadow stayed at full strength,
+     so at the drawn right edge it read as a thin pale line over the melted face.
+     It rides the same melt ramp, so it fades out with the face. The ramp is the
+     host's (--car-xk/--car-xe), repeated because the custom properties are set
+     on the host, not on the slide. */
+  --car-xk: clamp(
+    0px,
+    100% - 24px - var(--car-cross-r),
+    var(--peek-fade-right, 33px)
+  );
+  --car-xe: calc(
+    12px + var(--car-cross-r) + max(0px, var(--car-shadow-pad) - var(--car-xk))
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    #000 calc(var(--car-xe) - var(--car-xk)),
+    transparent var(--car-xe)
+  );
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(var(--car-xe) - var(--car-xk)),
+    transparent var(--car-xe)
+  );
+  mask-repeat: no-repeat;
+  mask-size: calc(100% + 24px) calc(100% + 24px);
+  mask-position: -12px -12px;
+  mask-clip: no-clip;
 }
 
 .car-row[data-stepping]:not([data-peeking])
