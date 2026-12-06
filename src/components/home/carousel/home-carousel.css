@@ -711,6 +711,13 @@
   clip-path: inset(-12px 0 -12px -6px);
 }
 
+/* While a run is masked in the peek arrangement the left outset closes too: the
+   cards at that end are faded by masks that stop at the column edge, so the 6px
+   past it painted a strip of unfaded card (pf-3x9.66). */
+.car-row[data-peeking][data-mask] {
+  clip-path: inset(-12px 0 -12px 0);
+}
+
 /*
  * Hover peek (hover-peek.ts). The previous item is a plain aria-hidden copy of
  * its card. It has no focusable content, so it takes the pointer itself and
