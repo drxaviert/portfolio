@@ -2,9 +2,15 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
+import type { ReactNode } from "react";
+import { PhasePicker } from "@/app/dev/prototype/phase-picker";
+import { ViewportEdgeBlur } from "@/components/edge-blur/viewport-edge-blur";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
 import { HomeLayout } from "@/components/home/home-layout";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
+import { NavDock } from "@/components/nav/nav-dock";
+import { WarmReader } from "@/components/work/warm-reader";
+import "@/components/home/home-entrance.css";
 import "./feature-cards.css";
 
 export type Cover =
@@ -142,6 +148,9 @@ function Face({
   cover: Cover;
   playing: boolean;
 }) {
+  // A line never starts with the pipe: it stays with the word before it.
+  const label = title.replaceAll(" |", " |");
+
   return (
     <span className="fc-face" aria-hidden="true">
       <span className="fc-frame" data-placeholder={cover.placeholder}>
@@ -162,10 +171,10 @@ function Face({
       </span>
       <span className="fc-scrim" />
       <span className="fc-title fc-title-large">
-        <span>{title}</span>
+        <span>{label}</span>
       </span>
       <span className="fc-title fc-title-small">
-        <span>{title}</span>
+        <span>{label}</span>
       </span>
     </span>
   );
@@ -174,9 +183,11 @@ function Face({
 export function Proto({
   items,
   covers,
+  playCard,
 }: {
   items: CarouselItem[];
   covers: Record<string, Cover>;
+  playCard: ReactNode;
 }) {
   const variant = useSyncExternalStore(
     subscribeVariant,
@@ -223,7 +234,18 @@ export function Proto({
 
   return (
     <div ref={rootRef} data-fc={variant}>
-      <HomeLayout items={items} />
+      {/* The same props home-screen.tsx passes; only the cards are filled. */}
+      <WarmReader />
+      <HomeLayout
+        entrance="soft"
+        shipped
+        horizon={false}
+        items={items}
+        playCard={playCard}
+      />
+      <ViewportEdgeBlur />
+      <NavDock showOnDev />
+      <PhasePicker />
 
       {targets.map((target) => {
         const cover = covers[target.title];

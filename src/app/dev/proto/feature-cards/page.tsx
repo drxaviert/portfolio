@@ -2,6 +2,10 @@ import { notFound } from "next/navigation";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
 import { EMPTY_WORK_LABEL } from "@/components/home/empty-work";
 import { coverImageFor, getMedia } from "@/lib/media";
+import { ArtCard } from "@/components/home/art-card/art-card";
+import { ListeningSync } from "@/components/horizon/listening-sync";
+import { SharedHorizon } from "@/components/horizon/shared-horizon";
+import { ART_DATA_VERSION, getTodaysArt } from "@/lib/daily-art";
 import { FEATURED_SLUG, listWork } from "@/lib/work";
 import { Proto } from "./_variants/proto";
 import type { Cover } from "./_variants/proto";
@@ -51,7 +55,7 @@ function coverFor(slug: string, cover: string): Cover {
   };
 }
 
-export default function FeatureCardsPage() {
+export default async function FeatureCardsPage() {
   if (process.env.NODE_ENV === "production") {
     notFound();
   }
@@ -73,5 +77,15 @@ export default function FeatureCardsPage() {
     works.map((work) => [work.title, coverFor(work.slug, work.cover)]),
   );
 
-  return <Proto items={items} covers={covers} />;
+  const art = await getTodaysArt(ART_DATA_VERSION);
+
+  // The shell app/(site)/layout.tsx puts around the homepage, minus its dev
+  // tuning panel, which would cover the composition under review.
+  return (
+    <>
+      <SharedHorizon />
+      <ListeningSync />
+      <Proto items={items} covers={covers} playCard={<ArtCard art={art} />} />
+    </>
+  );
 }
