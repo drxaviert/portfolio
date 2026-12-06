@@ -128,7 +128,19 @@
  * layout; the frame keeps its box.
  * @property makes the custom property itself animatable.
  */
+@property --fc-i {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
 @property --fc-bottom {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --fc-r {
   syntax: "<length>";
   inherits: true;
   initial-value: 0px;
@@ -138,12 +150,28 @@
   --fc-i: var(--fc-feature-inset);
   --fc-b: calc(30px + 4 * var(--fc-feature-inset));
   --fc-r: var(--fc-feature-radius);
-  --fc-bottom: var(--fc-i);
-  transition: --fc-bottom var(--duration-medium-8) var(--ease-emphasized-decelerate);
+  --fc-bottom: var(--fc-feature-inset);
+  transition:
+    --fc-i var(--duration-medium-8) var(--ease-emphasized-decelerate),
+    --fc-bottom var(--duration-medium-8) var(--ease-emphasized-decelerate),
+    --fc-r var(--duration-medium-8) var(--ease-emphasized-decelerate);
 }
 
 .fc-face[data-main] {
   --fc-bottom: var(--fc-b);
+}
+
+/*
+ * ?small=bleed: the smaller cards (slim slots, peeks, blur copies) carry no
+ * padding. The media fills the slot and is clipped by the surface's own radius,
+ * so no white frame shows. The main card keeps its inset, caption strip and
+ * inner radius; a card moving into or out of the main slot animates between
+ * the two on the same tokens (clip-path only, no layout).
+ */
+[data-small="bleed"] .fc-face:not([data-main]) {
+  --fc-i: 0px;
+  --fc-bottom: 0px;
+  --fc-r: var(--radius-lg);
 }
 
 .fc-frame {
@@ -168,6 +196,39 @@
 
 .fc-stacked .fc-title {
   width: 100%;
+}
+
+/* Dev toggle: top centre, clear of the cards, the nav dock and the picker. */
+.fc-switch {
+  position: fixed;
+  top: calc(8px + env(safe-area-inset-top));
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  white-space: nowrap;
+  background: var(--color-surface-container);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 2px 8px rgb(0 0 0 / 0.12);
+}
+
+.fc-switch button {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--color-on-surface-variant);
+  cursor: pointer;
+}
+
+.fc-switch button[aria-pressed="true"] {
+  background: var(--color-surface);
+  color: var(--color-on-surface);
 }
 
 @media (prefers-reduced-motion: reduce) {
