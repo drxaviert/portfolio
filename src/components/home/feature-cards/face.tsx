@@ -73,11 +73,17 @@ const SEEK_READY = ["loadedmetadata", "loadeddata", "canplay", "playing"];
  * also kept while the clip plays, so it is not read back from an element that is
  * already being torn down.
  */
+const SHOW_CAP_MS = 1200;
+
 function Video({ src, poster }: { src: string; poster: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   // Frozen for this mount: a later re-render must not change the element's src.
   const [startAt] = useState(() => resumeTime(src));
   const source = startAt > 0 ? `${src}#t=${startAt.toFixed(2)}` : src;
+  // A clip that resumes shows a frame other than the poster's, so it fades in
+  // over the poster once that frame is drawn instead of cutting to it
+  // (feature-cards.css). A clip from the start is the poster's own frame.
+  const [shown, setShown] = useState(startAt <= 0);
 
   useEffect(() => {
     // React does not reflect `muted` to the attribute; set it before play().
@@ -116,9 +122,19 @@ function Video({ src, poster }: { src: string; poster: string }) {
     seek();
     video.play()?.catch(() => {});
 
+    // Never leave the clip hidden: a frame ready before this effect (cached, or
+    // loaded before hydration) already fired its events, an error has nothing
+    // to wait for, and a cap covers a stalled load.
+    const reveal = () => setShown(true);
+    if (video.readyState >= 2) reveal();
+    video.addEventListener("error", reveal);
+    const cap = window.setTimeout(reveal, SHOW_CAP_MS);
+
     return () => {
       for (const type of SEEK_READY) video.removeEventListener(type, seek);
       video.removeEventListener("timeupdate", track);
+      video.removeEventListener("error", reveal);
+      window.clearTimeout(cap);
       if (landed) rememberTime(src, video.currentTime);
     };
   }, [src, startAt]);
@@ -133,6 +149,9 @@ function Video({ src, poster }: { src: string; poster: string }) {
       loop
       playsInline
       preload="metadata"
+      data-resume={shown ? undefined : "pending"}
+      onLoadedData={() => setShown(true)}
+      onPlaying={() => setShown(true)}
     />
   );
 }

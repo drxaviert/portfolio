@@ -224,7 +224,7 @@ export function findCard(slug: string): Box | null {
 }
 
 /**
- * A study closing to the homepage is sequenced: the content leaves first
+ * A drawer (study or index) closing to the homepage is sequenced: the content leaves first
  * (`wd-view-out`, drawer-shell.css, keyed on the layer's `data-exit`), the
  * panel and the nav hold still, and the reverse flight starts when it has
  * finished. The wait is the keyframes' own end, with a timer on the same token
@@ -267,9 +267,64 @@ function playContentExit(layer: HTMLElement): Promise<void> {
   });
 }
 
-/** Whether a layer is a study (not the index) closing with motion. */
+/**
+ * The homepage card a close flies to keeps its face (poster, title) held at 0
+ * while the panel covers it - it is covered from the first flight frame, so
+ * nothing is seen to go - and brings it in (`wd-card-in`, feature-cards.css)
+ * the moment the panel is gone, instead of the face popping into view as the
+ * panel's opacity drops. `data-wd-land` is `hold`, then `in` for the length
+ * of the animation. Only one card is ever held.
+ */
+let landing: HTMLElement | null = null;
+const LAND_CAP_MS = 600;
+
+// A hold never outlives the longest close by much: whatever ends the close
+// without reaching its landing (an unmount, a stopped frame loop) brings the
+// card back rather than leaving it invisible.
+const HOLD_CAP_MS = 1500;
+let holdTimer = 0;
+
+function dropLanding() {
+  window.clearTimeout(holdTimer);
+  if (!landing) return;
+
+  delete landing.dataset.wdLand;
+  landing = null;
+}
+
+function holdLanding(card: HTMLElement | null) {
+  dropLanding();
+  if (!card || !card.isConnected) return;
+
+  card.dataset.wdLand = "hold";
+  landing = card;
+  holdTimer = window.setTimeout(dropLanding, HOLD_CAP_MS);
+}
+
+function revealLanding() {
+  const card = landing;
+  if (!card) return;
+
+  window.clearTimeout(holdTimer);
+  landing = null;
+  card.dataset.wdLand = "in";
+
+  const clear = () => {
+    window.clearTimeout(timer);
+    card.removeEventListener("animationend", onEnd);
+    if (card.dataset.wdLand === "in") delete card.dataset.wdLand;
+  };
+  const onEnd = (event: AnimationEvent) => {
+    if (event.animationName === "wd-card-in") clear();
+  };
+  const timer = window.setTimeout(clear, LAND_CAP_MS);
+
+  card.addEventListener("animationend", onEnd);
+}
+
+/** Whether a layer (study or index) closes to the homepage with motion. */
 function sequencesClose(layer: HTMLElement | null, reduce: boolean): boolean {
-  return !reduce && layer?.dataset.view === "study";
+  return !reduce && layer !== null;
 }
 
 /**
@@ -427,6 +482,7 @@ export function useDrawerMorph(
 
     return () => {
       mountedRef.current = false;
+      dropLanding();
     };
   }, []);
 
@@ -458,6 +514,7 @@ export function useDrawerMorph(
         ].filter((video) => !video.paused);
         for (const video of heldVideos.current) video.pause();
       } else if (next !== "closed") {
+        dropLanding();
         // The content exit belongs to the close that started it.
         delete panelRef.current?.closest<HTMLElement>(".wd-expand-layer")
           ?.dataset.exit;
@@ -719,6 +776,7 @@ export function useDrawerMorph(
         m.flight?.stop();
         m.flight = null;
         m.closing = null;
+        dropLanding();
         m.hidden = false;
         m.phase = "open";
         m.entry = readEntry();
@@ -845,6 +903,24 @@ export function useDrawerMorph(
    * nav's capsule. Nothing means the close takes the scale-and-fade path rather
    * than collapsing the panel into a zero-size point.
    */
+  /** The card the flight lands on, when it lands on a card (not the capsule). */
+  const landingCard = useCallback((): HTMLElement | null => {
+    const entry = machine.current.entry;
+
+    if (
+      entry.kind !== "capsule" &&
+      entry.origin &&
+      entry.origin.isConnected &&
+      laidOut(entry.origin)
+    ) {
+      return entry.origin;
+    }
+
+    const again = findOrigin(slug);
+
+    return again && again !== capsuleElement() && laidOut(again) ? again : null;
+  }, [slug]);
+
   const originBox = useCallback((): Box | null => {
     const entry = machine.current.entry;
 
@@ -915,9 +991,10 @@ export function useDrawerMorph(
     });
     const remove = () => {
       copy.remove();
+      revealLanding();
       finish();
     };
-    // A study's content leaves first on the copy too, the panel still, then
+    // The content leaves first on the copy too, the panel still, then
     // the flight; the cap covers both.
     const sequenced = sequencesClose(copy, reduce);
     const cap = window.setTimeout(
@@ -941,6 +1018,7 @@ export function useDrawerMorph(
       const box = originBox();
 
       if (box) {
+        holdLanding(landingCard());
         copyPanel.style.transformOrigin = "left top";
         void animate(
           copyPanel,
@@ -973,7 +1051,7 @@ export function useDrawerMorph(
     }
 
     return gone;
-  }, [originBox, panelRef, reduce]);
+  }, [landingCard, originBox, panelRef, reduce]);
 
   // Navigation is the route's own signal, and the only one that fires for a
   // same-URL push (clicking Work while already on /work), which never changes
@@ -1086,7 +1164,7 @@ export function useDrawerMorph(
         return;
       }
 
-      // A study's content leaves first, with the panel, the scrim and the nav
+      // The content leaves first, with the panel, the scrim and the nav
       // holding still; the flight starts when it has finished. A re-entry
       // meanwhile bumps the generation and this close ends here.
       if (layer && sequencesClose(layer, reduce)) {
@@ -1099,6 +1177,8 @@ export function useDrawerMorph(
       // The carousel settles, and the origin is measured, as the flight starts.
       announceOverlayClosing();
       const box = originBox();
+      // The card under the flight holds its face until the panel is gone.
+      if (!reduce && box) holdLanding(landingCard());
 
       // The nav returns on the same timing as whatever the panel does: the
       // close flight, or the 120ms fade. Both waits are capped at that timing
@@ -1147,6 +1227,7 @@ export function useDrawerMorph(
       m.flight = null;
       panel.style.removeProperty("transform");
       panel.style.opacity = "0";
+      revealLanding();
 
       // Ask the route to leave. A slow exit lands whenever the router gets
       // there; a cancelled one leaves the route here.
@@ -1176,7 +1257,7 @@ export function useDrawerMorph(
     m.closing = closing;
 
     return closing;
-  }, [commit, originBox, panelRef, reduce, router]);
+  }, [commit, landingCard, originBox, panelRef, reduce, router]);
 
   return { phase, reveal, close, stepBack, originRef, restoreToken };
 }

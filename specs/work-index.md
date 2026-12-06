@@ -7,6 +7,11 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 - Order: Work Playground (`PINNED_SLUG`) first, then the featured study (`FEATURED_SLUG`),
   then `WORK_ORDER`.
 
+## Close to the homepage
+- Logo, breadcrumb Home, Esc/backdrop, or browser Back: the content exits first (opacity 0,
+  7px down, 8px blur, 160ms accelerate) with the panel, scrim and nav still, then the 300ms
+  flight to the nav's Work capsule (pf-3x9.57). Reduced motion: the plain 120ms fade.
+
 ## Top row
 - Breadcrumb ("Home / Work") on the left, the Motion/3D filter pill on the right.
 - On open both enter first (300ms lead), then the visible rows 80ms apart (case-study
