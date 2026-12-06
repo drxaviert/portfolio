@@ -181,7 +181,11 @@
   }
 }
 
-/* C: inset media (12px card radius − 8px inset = 4px) over a caption strip. */
+/*
+ * C: media inset 8px on three sides over a caption strip. The inner radius is
+ * the surface's radius minus that inset: 12 − 8 at rest, 11 − 8 once the ring
+ * has grown, eased with it. Titles share a first baseline at both sizes.
+ */
 [data-fc="c"] .fc-face {
   --fc-inset: 8px;
   --fc-strip: 76px;
@@ -194,6 +198,17 @@
   bottom: var(--fc-strip);
   width: calc(100cqw - 2 * var(--fc-inset));
   border-radius: calc(var(--radius-lg) - var(--fc-inset));
+  transition: border-radius var(--ring-grow, 0s) var(--ring-ease, ease);
+}
+
+[data-fc="c"] .ring-host:focus-visible .fc-frame {
+  border-radius: calc(var(--ring-inner-radius) - var(--fc-inset));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-fc="c"] .ring-host:hover .fc-frame {
+    border-radius: calc(var(--ring-inner-radius) - var(--fc-inset));
+  }
 }
 
 [data-fc="c"] .fc-scrim {
@@ -202,29 +217,39 @@
 
 [data-fc="c"] .fc-title {
   height: var(--fc-strip);
-  align-content: center;
   color: var(--color-on-surface);
 }
 
+/* One line; the link's accessible name carries the full title. */
 [data-fc="c"] .fc-title-large {
-  padding: 0 20px;
+  padding: 23px 20px 0;
   font-size: 1.5rem;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
 }
 
 [data-fc="c"] .fc-title-large > span {
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
+  overflow-wrap: anywhere;
 }
 
 [data-fc="c"] .fc-title-small {
-  padding: 0 24px 0 12px;
+  padding: 33px 12px 0;
   font-size: 0.8125rem;
+  line-height: 1.3;
+  letter-spacing: 0;
 }
 
 [data-fc="c"] .fc-title-small > span {
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
+  text-wrap: pretty;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-fc="c"] .fc-frame {
+    transition: none;
+  }
+
   .fc-face > .fc-title,
   .fc-face > .fc-scrim {
     transform: none !important;
@@ -233,13 +258,13 @@
 }
 
 /*
- * A: the ring's surface grows past the host box on hover or focus
+ * A and C: the ring's surface grows past the host box on hover or focus
  * (ring-hover.css), so the media's clip has to grow with it, on the same
  * inset, duration and ease, or the surface shows as a seam around the media.
  * Layout inset, not scale, for the reason ring-hover.css gives.
  */
-[data-fc="a"] .car-clip,
-[data-fc="a"] .fc-stacked {
+:is([data-fc="a"], [data-fc="c"]) .car-clip,
+:is([data-fc="a"], [data-fc="c"]) .fc-stacked {
   transition:
     inset var(--ring-grow) var(--ring-ease),
     border-radius var(--ring-grow) var(--ring-ease);
@@ -264,14 +289,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  [data-fc="a"] .ring-host:hover :is(.car-clip, .fc-stacked) {
+  :is([data-fc="a"], [data-fc="c"]) .ring-host:hover :is(.car-clip, .fc-stacked) {
     inset: calc((var(--ring-grow-y) - 1px) * -1)
       calc((var(--ring-grow-x) - 1px) * -1);
     border-radius: var(--ring-inner-radius);
   }
 }
 
-[data-fc="a"] .ring-host:focus-visible :is(.car-clip, .fc-stacked) {
+:is([data-fc="a"], [data-fc="c"]) .ring-host:focus-visible :is(.car-clip, .fc-stacked) {
   inset: calc((var(--ring-grow-y) - 1px) * -1)
     calc((var(--ring-grow-x) - 1px) * -1);
   border-radius: var(--ring-inner-radius);
@@ -279,12 +304,12 @@
 
 /* No growth with reduced motion: the ring is drawn inside the box instead. */
 @media (prefers-reduced-motion: reduce) {
-  [data-fc="a"] .car-clip,
-  [data-fc="a"] .fc-stacked {
+  :is([data-fc="a"], [data-fc="c"]) .car-clip,
+  :is([data-fc="a"], [data-fc="c"]) .fc-stacked {
     transition: none;
   }
 
-  [data-fc="a"] .ring-host:is(:hover, :focus-visible) :is(.car-clip, .fc-stacked) {
+  :is([data-fc="a"], [data-fc="c"]) .ring-host:is(:hover, :focus-visible) :is(.car-clip, .fc-stacked) {
     inset: 1px;
     border-radius: var(--ring-inner-radius);
   }
