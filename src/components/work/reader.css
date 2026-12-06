@@ -108,6 +108,17 @@
   .wd-prose > * {
     grid-column: 3 / span 7;
   }
+
+  /* Play studies: the copy starts at the grid's midpoint (columns 7-12), under
+     a full-grid hairline (.wd-copy-rule) so the half-width block hangs off
+     the grid instead of floating under the figure. */
+  .wd-prose-play > .wd-p {
+    grid-column: 7 / -1;
+  }
+
+  .wd-prose-play > .wd-copy-rule {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ------------------------------------------------------------ ways back ---- */
@@ -611,6 +622,20 @@
 
 .wd-h2 + .wd-p {
   margin-top: var(--reader-gap-heading);
+}
+
+/* Play studies: the hairline above the copy. xl above (the figure rhythm), sm
+   below, the same rule an h2 row draws; the spotlight lights it (see the rule
+   spotlight section). */
+.wd-copy-rule {
+  position: relative;
+  height: 1px;
+  margin: var(--reader-gap-xl) 0 0;
+  background: var(--outline-variant);
+}
+
+.wd-copy-rule + .wd-p {
+  margin-top: var(--reader-gap-sm);
 }
 
 /* Sections are rows: the heading becomes the row's label in the meta cell, a
@@ -1388,7 +1413,8 @@
     .wd-prose > .wd-h2,
     .wd-notes,
     .wd-projnav,
-    .read-more__rule
+    .read-more__rule,
+    .wd-copy-rule
   )::after {
     content: "";
     position: absolute;
@@ -1447,7 +1473,8 @@
     .wd-prose > .wd-h2,
     .wd-notes,
     .wd-projnav,
-    .read-more__rule
+    .read-more__rule,
+    .wd-copy-rule
   )::after {
     -webkit-mask-image: none;
     mask-image: none;
