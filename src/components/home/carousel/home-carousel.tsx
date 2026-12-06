@@ -17,7 +17,7 @@ import type { EntranceVariant } from "../entrance-cell";
 import { RingLayers } from "../ring-hover";
 import { FaceFallback } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
-import { EDGE_KEYFRAMES } from "./edge-blur";
+import { leftMaskKeyframes } from "./edge-blur";
 import { restStyle, playEntity } from "./carousel-dom";
 import {
   EMPTY_GEOMETRY,
@@ -31,7 +31,9 @@ import {
   edgeLeftKeys,
   entityKey,
   keyStep,
+  lerp,
   restEntities,
+  retargetSpec,
   planIsClean,
   planStep,
   retarget,
@@ -1269,16 +1271,11 @@ export function HomeCarousel({
     const peekAfter = hoverWant();
     // An interrupt starts on a card that is already moving, so it takes an
     // ease-out that carries speed instead of the gentle-start default.
-    const spec = held
+    let spec = held
       ? bezierSpec(LINEAR_BEZIER)
       : running
         ? bezierSpec(RETARGET_BEZIER)
         : easeSpec(s.ease, s.custom);
-    const ease = spec.fn;
-    const easing =
-      spec.css.startsWith("linear(") && !supportsLinearEasing()
-        ? FALLBACK_EASING
-        : spec.css;
     const now = performance.now();
 
     // An interrupt plans from the cards as they are drawn this instant, so
@@ -1373,6 +1370,56 @@ export function HomeCarousel({
     // Every card the step pushes out through the left end takes the peek's
     // left edge for the run (a step of two or three pushes out more than one).
     const leaving = planned.filter((e) => e.edgeLeft && !e.ghost);
+
+    // An interrupt opens at the speed the cards are going (pf-3x9.65): the
+    // curve is set from the card that has the furthest to go, so the click
+    // turns the glide round instead of jolting it.
+    if (running && !held) {
+      const elapsed = now - running.t0;
+      const mover = planned
+        .filter((e) => !e.ghost)
+        .reduce<Entity | null>(
+          (best, e) =>
+            !best ||
+            Math.abs(e.to.x - e.from.x) > Math.abs(best.to.x - best.from.x)
+              ? e
+              : best,
+          null,
+        );
+      const was = mover
+        ? sampleEntities(
+            running.entities,
+            elapsed,
+            running.duration,
+            running.ease,
+          )
+        : null;
+      const soon = mover
+        ? sampleEntities(
+            running.entities,
+            elapsed + 1,
+            running.duration,
+            running.ease,
+          )
+        : null;
+      const a = was?.find(
+        (e) => e.item === mover!.item && e.ghost === mover!.ghost,
+      );
+      const b = soon?.find(
+        (e) => e.item === mover!.item && e.ghost === mover!.ghost,
+      );
+      if (mover && a && b)
+        spec = retargetSpec(
+          b.from.x - a.from.x,
+          mover.to.x - mover.from.x,
+          duration,
+        );
+    }
+    const ease = spec.fn;
+    const easing =
+      spec.css.startsWith("linear(") && !supportsLinearEasing()
+        ? FALLBACK_EASING
+        : spec.css;
 
     closePeeks();
 
@@ -1470,12 +1517,15 @@ export function HomeCarousel({
       // were faded by the cards' masks), so it never pops.
       animations.push(
         row.animate(
-          EDGE_KEYFRAMES.map((k, index) => ({
-            offset: k.offset,
-            easing: k.easing,
-            "--car-rm":
-              index === 0 ? Math.max(maskNow, fadeNow, k.fade) : k.fade,
-          })),
+          leftMaskKeyframes(
+            (progress) =>
+              planned.map((e) => ({
+                x: lerp(e.from.x, e.to.x, ease(progress)),
+                w: lerp(e.from.w, e.to.w, ease(progress)),
+              })),
+            s.edgeWidth,
+            Math.max(maskNow, fadeNow),
+          ),
           { duration: duration, easing: "linear", fill: "both" },
         ),
       );
