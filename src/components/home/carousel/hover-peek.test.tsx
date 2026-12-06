@@ -212,6 +212,9 @@ function clickPeek(c: HTMLElement) {
   finishStep();
 }
 
+/** An interrupted run opens at the speed it was going (pf-3x9.65): quint-out's shape, its opening slope set per click. */
+const RETARGET_CURVE = /^cubic-bezier[(]0[.]22, [0-9.]+, 0[.]36, 1[)]$/;
+
 describe("left hover peek", () => {
   it("does not open for a pointer that passes through before the hover intent", () => {
     const { container } = render(<HomeCarousel items={ITEMS} />);
@@ -789,7 +792,7 @@ describe("left hover peek", () => {
       .filter((r) => "--car-x" in r.keyframes)
       .slice(-4);
     for (const run of cardRuns)
-      expect(run.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+      expect(run.options.easing).toMatch(RETARGET_CURVE);
 
     finishStep();
 

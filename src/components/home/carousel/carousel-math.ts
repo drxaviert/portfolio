@@ -878,3 +878,25 @@ export function sampleEntities(
     from: { x: lerp(e.from.x, e.to.x, p), w: lerp(e.from.w, e.to.w, p) },
   }));
 }
+
+/**
+ * The ease of an interrupted run. It opens at the speed the card was moving
+ * when it was interrupted (`v0`, px/ms, signed) and eases out to the new end,
+ * so the click turns the glide round without a hitch: a fixed curve opened at
+ * whatever slope it had (quint-out starts 4.5x the average speed), which read
+ * as a jolt on the first frames after the click. The opening slope of a
+ * cubic-bezier is y1/x1, so y1 is set to `slope * x1`; it is capped at the
+ * ease-out's own (y1 = 1), the most the curve can open at.
+ */
+export function retargetSpec(
+  v0: number,
+  travel: number,
+  duration: number,
+): EaseSpec {
+  const [x1, , x2, y2] = RETARGET_BEZIER;
+  const slope = travel === 0 ? 0 : (v0 * duration) / travel;
+  // A zero duration or non-finite speed makes the slope NaN: open flat.
+  const y1 = Number.isFinite(slope) ? Math.min(Math.max(slope * x1, 0), 1) : 0;
+
+  return bezierSpec([x1, Number(y1.toFixed(4)), x2, y2]);
+}
