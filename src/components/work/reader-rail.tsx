@@ -124,8 +124,8 @@ export function ReaderRail({
 
 /**
  * The same "↑ Top" for the index-style panels (/work, About, Play, Design
- * system), in the right margin of their column. It appears only once the panel
- * has scrolled half a screen, so a short section never shows it.
+ * system), in the right margin of their column. It fades in after about a screen
+ * of scroll, clamped to the panel's scroll range (see useShowTop).
  */
 export function IndexRail() {
   return (
@@ -133,7 +133,7 @@ export function IndexRail() {
       <ReaderRail
         scrollId={INDEX_SCROLL_ID}
         titleId={INDEX_TITLE_ID}
-        screens={0.5}
+        screens={1}
       />
     </div>
   );
