@@ -34,6 +34,10 @@ beforeEach(() => {
     configurable: true,
     value: 600,
   });
+  Object.defineProperty(scroll, "scrollHeight", {
+    configurable: true,
+    value: 5000,
+  });
   scroll.scrollTo = vi.fn();
 
   title = document.createElement("h1");
@@ -138,6 +142,10 @@ describe("IndexRail", () => {
     Object.defineProperty(indexScroll, "clientHeight", {
       configurable: true,
       value: 600,
+    });
+    Object.defineProperty(indexScroll, "scrollHeight", {
+      configurable: true,
+      value: 5000,
     });
     indexScroll.scrollTo = vi.fn();
     const indexTitle = document.createElement("h1");
