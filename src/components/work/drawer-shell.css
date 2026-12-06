@@ -82,13 +82,13 @@
    * across the panel's radius. At rest, and through the whole open, nothing
    * changes.
    */
-  .wd-expand-layer[data-phase="closing"] .wd-reader-panel {
+  .wd-expand-layer[data-phase="closing"]:not([data-exit="content"]) .wd-reader-panel {
     box-shadow: var(--shadow-card);
   }
 }
 
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .wd-expand-layer[data-phase="closing"] .wd-reader-panel {
+  .wd-expand-layer[data-phase="closing"]:not([data-exit="content"]) .wd-reader-panel {
     transition: box-shadow var(--duration-medium-5) var(--ease-default);
   }
 }
@@ -107,6 +107,13 @@
 
 .wd-expand-layer[data-phase="closing"] .wd-expand-backdrop {
   animation: wd-backdrop-out var(--wd-backdrop-out) both;
+}
+
+/* A study's close is sequenced (use-morph.ts): the scrim holds at full while
+   the content leaves, and fades with the flight that follows. */
+.wd-expand-layer[data-phase="closing"][data-exit="content"]
+  .wd-expand-backdrop {
+  animation-play-state: paused;
 }
 
 /* Height and width are the reader's own CSS; this wrapper is only the inert
@@ -207,16 +214,17 @@
 }
 
 /*
- * A study closing to the homepage: the same exit, started at t=0 of the close
- * and finished (160ms) while the panel's 300ms reverse flight carries on, so
- * the content is gone by the time the panel is half-way home and the close is
- * no longer than before. The Back ghost is a clone of the layer, so it carries
- * data-phase="closing" and data-view="study" and plays it too. The index does
- * not: its list is not a reading surface, and it sits in a panel that is
- * already shrinking. Reduced motion keeps the panel's own 120ms fade.
+ * A study closing to the homepage is sequenced: the same exit as study -> index
+ * plays first, from t=0 of the close (160ms), with the panel, the scrim and the
+ * nav holding still; the 300ms reverse flight starts when it has finished
+ * (use-morph.ts sets the layer's data-exit to "content", then "flight", which
+ * keeps the content at 0 for the flight). The Back ghost is a clone of the
+ * layer, so it carries data-exit and data-view="study" and plays it too. The
+ * index does not: its list is not a reading surface, and it closes as it
+ * always did. Reduced motion never sets data-exit: the panel's own 120ms fade.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .wd-expand-layer[data-phase="closing"][data-view="study"]
+  .wd-expand-layer[data-exit][data-view="study"]
     .wd-drawer-view:not([data-leave]) {
     animation: wd-view-out var(--duration-short-4) var(--ease-accelerate) both;
   }

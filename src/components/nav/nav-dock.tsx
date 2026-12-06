@@ -13,6 +13,7 @@ import type { animate as motionAnimate } from "motion/react";
 import { HomeNav } from "@/components/home/home-nav";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { isDrawerPath } from "@/lib/drawer-routes";
+import { OVERLAY_FLIGHT_EVENT } from "@/components/work/overlay-exit";
 import {
   SLOT_SELECTOR,
   getDockAnimate,
@@ -279,6 +280,16 @@ export function NavDock() {
   // still has to put the nav back over the home slot.
   useEffect(() => {
     if (readerRoute || stateRef.current === "home") return;
+
+    // A study's Back exit plays its content out first; the nav holds its place
+    // until the flight starts.
+    if (document.querySelector('[data-exit-ghost][data-exit="content"]')) {
+      const go = () => void fly("home", "fade");
+
+      window.addEventListener(OVERLAY_FLIGHT_EVENT, go, { once: true });
+
+      return () => window.removeEventListener(OVERLAY_FLIGHT_EVENT, go);
+    }
 
     void fly("home", "fade");
   }, [readerRoute, fly]);
