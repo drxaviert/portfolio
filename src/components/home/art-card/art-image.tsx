@@ -72,6 +72,9 @@ export function ArtImage({
     [src, onAvailable],
   );
 
+  const placeholderSrc =
+    variant === "full" && art.imageId ? artImageSrc(art.imageId, "card") : null;
+
   if (!src) return <FallbackPainting />;
   if (failedSrc === src) return <ImageUnavailable />;
 
@@ -87,9 +90,23 @@ export function ArtImage({
           aria-hidden="true"
         />
       ) : null}
+      {/* The full view opens on the card's already-cached image so the frame
+          is never empty; the larger file fades in over it. */}
+      {placeholderSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          className="art-image-placeholder"
+          src={placeholderSrc}
+          alt=""
+          aria-hidden="true"
+          decoding="sync"
+          draggable={false}
+        />
+      ) : null}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         key={src}
+        className={variant === "full" ? "art-image-main" : undefined}
         ref={attachImage}
         src={src}
         alt={art.alt}

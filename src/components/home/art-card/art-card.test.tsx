@@ -559,7 +559,7 @@ describe("ArtCard", () => {
         screen.getByRole("link", { name: /Metropolitan Museum/ }),
       ).toHaveAttribute("href", "https://www.metmuseum.org/art/collection/search/9");
 
-      const dialogImage = dialog.querySelector(".art-image img");
+      const dialogImage = dialog.querySelector(".art-image-main");
 
       fireEvent.error(dialogImage as HTMLImageElement);
 
@@ -646,7 +646,7 @@ describe("ArtCard", () => {
       const dialog = screen.getByRole("dialog");
 
       fireEvent.error(
-        dialog.querySelector(".art-image img") as HTMLImageElement,
+        dialog.querySelector(".art-image-main") as HTMLImageElement,
       );
 
       expect(within(dialog).getByRole("status")).toHaveTextContent(

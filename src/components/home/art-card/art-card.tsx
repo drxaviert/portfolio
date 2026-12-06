@@ -243,6 +243,12 @@ export function ArtCard({ art }: ArtCardProps) {
   const warmDialog = useCallback(() => {
     void loadArtDialog().then((m) => setArtDialog(() => m.ArtDialog));
   }, []);
+  // Fetch the full-size file on intent so it is cached by the time it opens.
+  const warmFullImage = useCallback(() => {
+    if (!art.imageId) return;
+
+    new Image().src = artImageSrc(art.imageId, "full");
+  }, [art.imageId]);
   const openDialog = useCallback(() => {
     warmDialog();
     setDialogOpen(true);
@@ -265,8 +271,14 @@ export function ArtCard({ art }: ArtCardProps) {
       className="ring-host art-card flex-1 rounded-lg"
       aria-label="Daily painting"
       onClick={openDialog}
-      onPointerEnter={warmDialog}
-      onFocus={warmDialog}
+      onPointerEnter={() => {
+        warmDialog();
+        warmFullImage();
+      }}
+      onFocus={() => {
+        warmDialog();
+        warmFullImage();
+      }}
     >
       <RingLayers fill="bg-surface-container-low" />
 

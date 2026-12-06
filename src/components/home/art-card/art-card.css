@@ -374,6 +374,16 @@
   object-fit: cover;
 }
 
+/* Full view: the cached card image holds the frame; the hi-res fades in on top. */
+.art-image-main {
+  opacity: 0;
+  transition: opacity var(--duration-short-7) var(--ease-default);
+}
+
+.art-image[data-loaded="true"] .art-image-main {
+  opacity: 1;
+}
+
 .art-image-lqip {
   position: absolute;
   inset: -6%;
@@ -429,7 +439,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .art-image-lqip {
+  .art-image-lqip,
+  .art-image-main {
     transition: none;
   }
 }
