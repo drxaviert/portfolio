@@ -11,11 +11,26 @@ import { NAV_ITEM_CLASS } from "./nav-item-class";
 import { NavGlyphIcon } from "./nav-glyph-icon";
 import "./nav-items.css";
 
+/**
+ * `textEm` is each label's advance width in Work Sans Medium (500), in em.
+ * Work Sans loads with `display: swap` over a size-adjusted fallback whose
+ * advances differ by 1-3px, so an item sized by its text moves when the font
+ * arrives. Each item is instead given its Work Sans width up front (see
+ * `reservedWidth`) and the swap only changes glyphs inside a fixed box. The
+ * font file is pinned by next/font; re-measure these if the weight, the label
+ * or the font changes: render the label at `font: 500 1000px "Work Sans"` and
+ * divide its width by 1000.
+ */
 const LINKS = [
-  { label: "Work", href: "/work" },
-  { label: "Play", href: "/play" },
-  { label: "About", href: "/about" },
+  { label: "Work", href: "/work", textEm: 2.52925 },
+  { label: "Play", href: "/play", textEm: 2.011453 },
+  { label: "About", href: "/about", textEm: 2.934 },
 ];
+
+/** Label width plus the item's px-2 (0.5rem a side), in the item's own units. */
+function reservedWidth(textEm: number): string {
+  return `calc(${textEm}em + 1rem)`;
+}
 
 /**
  * Work is current only on its own route. The home page and the prototype are
@@ -57,6 +72,11 @@ function useClippedLabels(
 
     const check = () => {
       if (!alive) return;
+      // Items are sized for Work Sans, so the fallback's wider glyphs would
+      // read as overflow and flash an ellipsis. Judge only the real font.
+      if (document.fonts && !document.fonts.check('500 16px "Work Sans"')) {
+        return;
+      }
 
       const next: number[] = [];
       for (let index = 0; index < count; index += 1) {
@@ -97,11 +117,13 @@ function useClippedLabels(
     }
     // A font swap changes every label's width, and the observer cannot see it.
     document.fonts?.ready.then(check);
+    document.fonts?.addEventListener?.("loadingdone", check);
     check();
 
     return () => {
       alive = false;
       observer.disconnect();
+      document.fonts?.removeEventListener?.("loadingdone", check);
     };
   }, [items, count]);
 
@@ -178,6 +200,7 @@ export function NavItems() {
             aria-label={link.label}
             aria-current={current ? "page" : undefined}
             onPointerEnter={(event) => enter(index, event)}
+            style={{ width: reservedWidth(link.textEm) }}
             className={`no-underline ${classes}`}
           >
             {label}
@@ -189,6 +212,7 @@ export function NavItems() {
             ref={ref}
             aria-label={link.label}
             onPointerEnter={(event) => enter(index, event)}
+            style={{ width: reservedWidth(link.textEm) }}
             // Preflight already resets font, colour, background, border and
             // padding; these three still differ from an anchor's UA style.
             className={`${classes} appearance-none cursor-pointer text-start`}
