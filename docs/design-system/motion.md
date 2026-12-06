@@ -1715,3 +1715,16 @@ Shipped on `/about` (`src/components/about/family-photo-annotations.tsx`, `annot
 | Reduced motion | fully drawn, variant 0, no boil; removed instantly |
 
 Tune: `family-faces.ts` (coordinates, check with `/about?faces`), frame spans in `annotation-timeline.ts`, stroke width and font size in the CSS. Unverified: Safari, real touch devices.
+
+## Case-study prev/next - root-out underline (2026-12-06, pf-3x9.72)
+
+The Previous / Next footer links lost their arrows; the title alone is the link. Hover draws a hairline under the title (`.wd-projlink-title::after`, `reader.css`).
+
+| Property | Value |
+| --- | --- |
+| Animated | `transform: scaleX(0 -> 1)` on a 1px `currentColor` line, `inset: auto 0 1px 0`; transform only |
+| Timing | 250ms, `cubic-bezier(0.23, 1, 0.32, 1)`, as a transition so a mid-hover reversal continues from the current scale |
+| Origin | the edge the title is anchored to: `left` for Previous and for Next below 768; `right` for Next from 768 (right-aligned). Grows from and retracts toward that root |
+| Gating | hover only under `(hover: hover) and (pointer: fine)`; `:focus-visible` also shows it (no pointer needed) |
+| Wrapped titles | one underline spans the title block, at the last line bottom |
+| Reduced motion | transition removed; the line appears and disappears instantly |

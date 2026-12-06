@@ -218,9 +218,7 @@ describe("reader content", () => {
 
     expect(nav).toContain("border-top: 1px solid");
     expect(nav).not.toContain("grid-template-columns");
-    expect(css.match(/\.wd-projlink-prev \.wd-projlink-arrow \{[^}]*\}/)?.[0]).toContain(
-      "order: -1",
-    );
+    expect(css).not.toContain("wd-projlink-arrow");
 
     // v4 (pf-3x9.18): the nav spans columns 1-12 and subgrids them; Previous
     // takes 1-4 and Next 9-12, so Next's right edge is the column 12 line.

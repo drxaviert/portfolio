@@ -251,13 +251,13 @@ export function DecisionTable({ rows }: { rows: DecisionRow[] }) {
 }
 
 const PROJECT_DIRECTION = {
-  prev: { label: "Previous project", path: "M16.5 10h-13M9 4.5L3.5 10 9 15.5" },
-  next: { label: "Next project", path: "M3.5 10h13M11 4.5l5.5 5.5-5.5 5.5" },
+  prev: { label: "Previous project" },
+  next: { label: "Next project" },
 } as const;
 
 type ProjectDirection = keyof typeof PROJECT_DIRECTION;
 
-/** One side of the project footer. Both sides share this markup; only the arrow and the label differ. */
+/** One side of the project footer. Both sides share this markup; only the label differs. */
 function ProjectLink({
   direction,
   work,
@@ -265,7 +265,7 @@ function ProjectLink({
   direction: ProjectDirection;
   work: WorkMeta;
 }) {
-  const { label, path } = PROJECT_DIRECTION[direction];
+  const { label } = PROJECT_DIRECTION[direction];
   const titleId = `wd-${direction}link-title`;
   // A plain push: the drawer stays and its content cross-fades to the other
   // study (drawer-shell.tsx). Back returns to this one.
@@ -283,23 +283,6 @@ function ProjectLink({
         aria-label={`${label}: ${work.title}`}
       >
         <span className="wd-projlink-title">{work.title}</span>
-        {/* Drawn, not typed: Work Sans does have U+2192, but Google's three
-            subsets (latin, latin-ext, vietnamese) all omit it, so the text
-            glyph fell back to Arial. 1.25em matches the 13x11px ink the glyph
-            would have had at 16px, and centres on the line box like it did. */}
-        <span className="wd-projlink-arrow" aria-hidden="true">
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.25"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            focusable="false"
-          >
-            <path d={path} />
-          </svg>
-        </span>
       </Link>
     </section>
   );
