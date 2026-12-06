@@ -1710,3 +1710,17 @@ The reader and index "Top" controls run the site's one programmatic scroll, `twe
 | Landing | the last frame writes the target exactly (scrollTop 0) |
 
 Why: the old curve carried about 340px/frame to within 20px of the top, so its last 20px took about 100ms and read as a hard stop. The new curve brakes earlier and spends about 400ms on the last 90px (about 5 to 2px/frame). About "Show less" reuses the tween but takes its duration and curve from the panel's CSS transition; only its fallback duration (`SCROLL_DURATION_MIN`) moved, 900 to 1100ms.
+
+## Feature cards: main-slot settle (2026-12-05, pf-3x9.44)
+
+Prototype only (`/dev/proto/feature-cards`), Continuity role per motion-tokens.md.
+
+| Property | Value |
+| --- | --- |
+| Clip inset, bottom strip, radius (`--fc-i`, `--fc-bottom`, `--fc-r`, registered `@property`) | `--duration-medium-8` (700ms) on `--ease-emphasized-decelerate`, entering and leaving main |
+| Title in | opacity on `--duration-medium-8` / `--ease-emphasized-decelerate`, same timeline as the clip |
+| Title out | opacity on `--duration-short-2` / `--ease-accelerate` |
+| Edge glow (ring, surface fill, `--shadow-card` hairline) | off on non-main cards (bleed); fades in on entering main on `--duration-medium-8` / `--ease-emphasized-decelerate`; hover ring and glow stay off on non-main |
+| Reduced motion | all of the above `transition: none`; the featured video does not play |
+
+Nothing animates on mount. Unverified: Safari (`@property` needs 17.5+), phones.

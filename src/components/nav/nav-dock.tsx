@@ -70,7 +70,12 @@ type Flight = ReturnType<typeof motionAnimate>;
  * compensate with a transform, then animate that transform to zero in sync with
  * the panel morph. Nothing here goes through React state per frame.
  */
-export function NavDock() {
+export function NavDock({
+  showOnDev = false,
+}: {
+  /** A /dev prototype that reviews the whole homepage asks for the dock. */
+  showOnDev?: boolean;
+} = {}) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
   const pathname = usePathname();
@@ -330,7 +335,8 @@ export function NavDock() {
   // The dock is the site's nav; the /dev prototype routes and the /live
   // full-screen pieces draw their own chrome, and the dock's reader rules
   // would cover their corners (T16 M3).
-  if (pathname.startsWith("/dev") || pathname.startsWith("/live")) return null;
+  const devRoute = pathname.startsWith("/dev") && !showOnDev;
+  if (devRoute || pathname.startsWith("/live")) return null;
 
   return (
     <>
