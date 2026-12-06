@@ -18,6 +18,8 @@
 export function snapshotElement<T extends HTMLElement>(element: T): T {
   const clone = element.cloneNode(true) as T;
 
+  freezeVideos(element, clone);
+
   for (const node of clone.querySelectorAll<HTMLElement>("[id]")) {
     node.removeAttribute("id");
   }
@@ -34,6 +36,37 @@ export function snapshotElement<T extends HTMLElement>(element: T): T {
   clone.setAttribute("inert", "");
 
   return clone;
+}
+
+/**
+ * `cloneNode` copies a `<video>`'s markup, not its decoded frame: the copy
+ * reloads and shows frame 0 (or the poster) until it buffers, so a clip the
+ * visitor was watching visibly snapped back to its start as the exit faded.
+ * Replace each copy with a `<canvas>` holding the frame the live video is on.
+ * A canvas is a replaced element, so the copy's classes, inline style and
+ * `object-fit` keep sizing it like the video. A video with nothing decoded
+ * yet is left as the plain copy.
+ */
+export function freezeVideos(source: HTMLElement, clone: HTMLElement): void {
+  const live = source.querySelectorAll("video");
+
+  clone.querySelectorAll("video").forEach((copy, index) => {
+    const video = live[index];
+
+    if (!video || video.readyState < 2 || !video.videoWidth) return;
+
+    try {
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d")?.drawImage(video, 0, 0);
+      canvas.className = copy.className;
+      canvas.setAttribute("style", copy.getAttribute("style") ?? "");
+      copy.replaceWith(canvas);
+    } catch {
+      // Keep the plain copy rather than break the exit.
+    }
+  });
 }
 
 const SCROLLERS = ".wd-reader-scroll, .wd-index-scroll";
