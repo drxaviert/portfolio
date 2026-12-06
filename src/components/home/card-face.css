@@ -1,0 +1,293 @@
+/*
+ * Feature cards (pf-3x9.44 prototype, ported in pf-3x9.45). Spec:
+ * specs/feature-cards.md; tokens and numbers in docs/design-system/
+ * components.md ("Feature cards") and motion.md ("main-slot settle").
+ *
+ * A face sits inside the card's `.car-content`, which is laid out at the wide
+ * slot's width and cropped to the slot. `100cqw` therefore reads the visible
+ * slot (`.car-clip` is a size container), so the clip and title follow the
+ * slot while the media keeps its own box and never reflows during a step.
+ *
+ * Bleed: a card is full media, clipped by the surface's own radius. Only the
+ * main card is inset (12px, 7px below md) with a caption strip under the media
+ * that holds the title. Entering or leaving main animates clip-path only.
+ */
+
+/*
+ * The carousel fades the last 28px of a slim card's content to keep drawn
+ * content from ending on a hard slice (home-carousel.css). Over full media it
+ * reads as a white bar, so the cards that hold a face turn it off.
+ */
+.car-host .car-clip .car-content {
+  mask-image: none;
+}
+
+.fc-face,
+.fc-stacked {
+  --fc-feature-inset: 7px;
+  --fc-feature-radius: 5px;
+}
+
+@media (min-width: 768px) {
+  .fc-face,
+  .fc-stacked {
+    --fc-feature-inset: 12px;
+    --fc-feature-radius: 6.25px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .fc-face,
+  .fc-stacked {
+    --fc-feature-radius: 8px;
+  }
+}
+
+.fc-face {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.fc-stacked {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  container-type: size;
+}
+
+.fc-frame {
+  position: absolute;
+  /* The visible slot (.car-clip is the size container), not the wide face the
+     slot crops: the inset and the centered crop are both measured against it. */
+  inset: 0 auto 0 0;
+  width: 100cqw;
+  display: block;
+  overflow: hidden;
+  background: var(--surface-container);
+}
+
+.fc-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+  pointer-events: none;
+}
+
+.dark .fc-frame::after {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.fc-media {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.fc-title {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: block;
+  width: var(--car-wide, 100%);
+  height: var(--fc-b);
+  padding: calc(2 * var(--fc-feature-inset)) calc(2 * var(--fc-feature-inset)) 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-align: start;
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
+  opacity: 0;
+}
+
+.fc-title > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  text-wrap: balance;
+}
+
+/*
+ * Stepping into or out of the main slot changes only the clip and the title's
+ * opacity, on the Continuity tokens (motion-tokens.md:15): --duration-medium-8
+ * (700ms) on --ease-emphasized-decelerate. The title leaves on
+ * --duration-short-2 / --ease-accelerate. No layout; the frame keeps its box.
+ * @property makes the custom property itself animatable.
+ */
+@property --fc-i {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --fc-bottom {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+@property --fc-r {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.fc-face {
+  --fc-i: var(--fc-feature-inset);
+  --fc-b: calc(30px + 4 * var(--fc-feature-inset));
+  --fc-r: var(--fc-feature-radius);
+  --fc-bottom: var(--fc-b);
+  transition:
+    --fc-i var(--duration-medium-8) var(--ease-emphasized-decelerate),
+    --fc-bottom var(--duration-medium-8) var(--ease-emphasized-decelerate),
+    --fc-r var(--duration-medium-8) var(--ease-emphasized-decelerate);
+}
+
+.fc-face:not([data-main]) {
+  --fc-i: 0px;
+  --fc-bottom: 0px;
+  --fc-r: var(--radius-lg);
+}
+
+/* The stacked card (below md) is always the main card. */
+.fc-stacked .fc-face {
+  --fc-i: var(--fc-feature-inset);
+  --fc-bottom: var(--fc-b);
+  --fc-r: var(--fc-feature-radius);
+}
+
+.fc-frame {
+  clip-path: inset(
+    var(--fc-i) var(--fc-i) var(--fc-bottom) var(--fc-i) round var(--fc-r)
+  );
+}
+
+/* The hairline follows the clip; the frame's own edge is cut away by it. */
+.fc-frame::after {
+  inset: var(--fc-i) var(--fc-i) var(--fc-bottom) var(--fc-i);
+  border-radius: var(--fc-r);
+}
+
+.fc-face[data-main] .fc-title {
+  opacity: 1;
+  transition: opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);
+}
+
+.fc-face:not([data-main]) .fc-title {
+  transition: opacity var(--duration-short-2) var(--ease-accelerate);
+}
+
+.fc-stacked .fc-title {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-face,
+  .fc-face .fc-title {
+    transition: none !important;
+  }
+}
+
+/*
+ * The ring's surface grows past the host box on hover or focus
+ * (ring-hover.css), so the media's clip has to grow with it, on the same
+ * inset, duration and ease, or the surface shows as a seam around the media.
+ * Layout inset, not scale, for the reason ring-hover.css gives.
+ */
+.car-clip,
+.fc-stacked {
+  transition:
+    inset var(--ring-grow) var(--ring-ease),
+    border-radius var(--ring-grow) var(--ring-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ring-host:hover :is(.car-clip, .fc-stacked) {
+    inset: calc((var(--ring-grow-y) - 1px) * -1)
+      calc((var(--ring-grow-x) - 1px) * -1);
+    border-radius: var(--ring-inner-radius);
+  }
+}
+
+.ring-host:focus-visible :is(.car-clip, .fc-stacked) {
+  inset: calc((var(--ring-grow-y) - 1px) * -1)
+    calc((var(--ring-grow-x) - 1px) * -1);
+  border-radius: var(--ring-inner-radius);
+}
+
+/* No growth with reduced motion: the ring is drawn inside the box instead. */
+@media (prefers-reduced-motion: reduce) {
+  .car-clip,
+  .fc-stacked {
+    transition: none;
+  }
+
+  .ring-host:is(:hover, :focus-visible) :is(.car-clip, .fc-stacked) {
+    inset: 1px;
+    border-radius: var(--ring-inner-radius);
+  }
+}
+
+/*
+ * Bleed cards carry no edge glow. The surface of a non-main card is full
+ * media, so everything the ring system draws around it reads as a halo: the
+ * host's --shadow-card hairline, the surface fill showing as a fringe where
+ * the media's clip meets the rounded surface, and the hover ring (frame +
+ * glow). All of it is faded out here, and back in on the DS tokens when the
+ * card becomes the main one, so the glow arrives with the inset frame instead
+ * of popping. The main host keeps every default.
+ */
+.car-host {
+  transition:
+    z-index var(--duration-short-1) steps(1),
+    box-shadow var(--duration-medium-8) var(--ease-emphasized-decelerate);
+}
+
+.car-host .ring-surface {
+  transition:
+    inset var(--ring-grow) var(--ring-ease),
+    border-radius var(--ring-grow) var(--ring-ease),
+    opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);
+}
+
+.car-host:has(.fc-face):not(:has(.car-content > .fc-face[data-main])) {
+  box-shadow: none;
+}
+
+.car-host:has(.fc-face):not(:has(.car-content > .fc-face[data-main]))
+  :is(.ring-frame, .ring-glow, .ring-surface) {
+  opacity: 0 !important;
+}
+
+.car-host [data-peek-surface] {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .car-host,
+  .car-host .ring-surface {
+    transition: none;
+  }
+}
+
+/* The carousel drops the surface's transitions while a step runs
+   (home-carousel.css, data-ring-quench). Keep only the fade, so the new main
+   card's surface does not pop in mid-step. */
+.car-row[data-ring-quench]
+  .car-host:not(:focus-visible):not(:has(:focus-visible))
+  .ring-surface {
+  transition: opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);
+}

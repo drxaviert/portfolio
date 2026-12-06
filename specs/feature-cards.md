@@ -1,10 +1,12 @@
-# Feature cards (prototype)
+# Feature cards
 
-Route: `/dev/proto/feature-cards` (dev only; `notFound()` in production, so 404 in prod). pf-3x9.44.
+Route: `/` (the homepage carousel and, below 768, the stacked card). Shipped in pf-3x9.45 from the pf-3x9.44 prototype, which still lives at `/dev/proto/feature-cards` (dev only).
+Code: `src/components/home/card-face.tsx` + `card-face.css`, covers from `src/lib/home-cover.ts`.
 
 ## Content
-- The full homepage (nav dock, art card, now-playing, carousel) with cover media in the carousel cards,
-  variant C (bleed), chosen by Dat. A (overlay), B (hover reveal) and the inset small-card mode were rejected.
+- Cover media in the carousel cards, variant C (bleed), chosen by Dat. A (overlay), B (hover reveal) and the inset small-card mode were rejected.
+- Rendered on the server as real children of each slide (no portals), so cards are filled before hydration and with JS off.
+- Covers: `media:<id>` frontmatter covers use their poster (the main card plays the canvas video, muted, inline); `tiles`/`window`/`phone` use the drawn scenes (`components/work/cover.tsx`, cover fit); none: neutral surface.
 - Main card: media inset 12px (7px below 768) on top and sides, plus a 78px caption strip with the title
   (24px, one line). Media radius 8px at 1440 (5px at 390).
 - Non-main slim and peek cards: full-bleed media, no title, no ring, glow or shadow.
@@ -22,4 +24,4 @@ Route: `/dev/proto/feature-cards` (dev only; `notFound()` in production, so 404 
 - 390: stacked card only (no carousel), 7px inset on all sides.
 
 ## Not verified
-- Safari, phones, the light phase, live-drag resize. Port: `pf-3x9` follow-up issue.
+- Safari, phones (below 768 the site shows the mobile gate over the stacked card), the light phase, live-drag resize, reduced motion.

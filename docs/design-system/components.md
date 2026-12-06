@@ -116,7 +116,7 @@ on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx:
 
 ### Feature cards (prototype, pf-3x9.44)
 
-Cover media in the home carousel, variant C (bleed). Prototype only, `/dev/proto/feature-cards`; the real cards are still empty. Spec: [specs/feature-cards.md](../../specs/feature-cards.md).
+Cover media in the home carousel, variant C (bleed). Shipped on `/` in pf-3x9.45 (`src/components/home/card-face.css`; the numbers below were measured in the prototype, `src/app/dev/proto/feature-cards/_variants/feature-cards.css`). Spec: [specs/feature-cards.md](../../specs/feature-cards.md).
 
 | Item | Value | Source |
 | --- | --- | --- |

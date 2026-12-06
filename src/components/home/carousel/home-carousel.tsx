@@ -14,7 +14,9 @@ import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { EntranceCell } from "../entrance-cell";
 import type { EntranceVariant } from "../entrance-cell";
+import { CardFace } from "../card-face";
 import { RingLayers } from "../ring-hover";
+import type { HomeCover } from "@/lib/home-cover";
 import { rectZoom } from "../layout-zoom";
 import { EDGE_KEYFRAMES } from "./edge-blur";
 import { restStyle, playEntity } from "./carousel-dom";
@@ -72,6 +74,8 @@ export type CarouselItem =
       kind: "work";
       slug: string;
       title: string;
+      /** What the card draws; absent, the card keeps its empty surface. */
+      cover?: HomeCover;
     }
   | { kind: "placeholder"; title: string };
 
@@ -289,8 +293,10 @@ function Slide({
   const edgeBlur = peek || edgeLeft ? "left" : rightEdge ? "right" : null;
 
   // The blurred face an edge-blur layer masks (the filter is on this copy, the
-  // mask on its wrapper: Chromium paints neither if one element has both). The
-  // cards are empty, so the card's own surface is all there is to melt.
+  // mask on its wrapper: Chromium paints neither if one element has both). It
+  // holds the card's own surface and a still of its face, so the peek melts the
+  // same picture the card shows.
+  const cover = item.kind === "work" ? item.cover : undefined;
   const blurCopy = (
     <span className="car-peek-blur-copy">
       <span className="car-content">
@@ -298,6 +304,7 @@ function Slide({
           data-peek-surface=""
           className="bg-surface-container-low absolute inset-0"
         />
+        {cover ? <CardFace cover={cover} title={item.title} copy /> : null}
       </span>
     </span>
   );
@@ -306,7 +313,11 @@ function Slide({
     <>
       <RingLayers fill="bg-surface-container-low" />
       <div className="car-clip rounded-lg">
-        <div className="car-content" />
+        <div className="car-content">
+          {cover ? (
+            <CardFace cover={cover} title={item.title} main={first} />
+          ) : null}
+        </div>
         {edgeBlur ? (
           <span
             aria-hidden="true"

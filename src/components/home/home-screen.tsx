@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
-import { EMPTY_WORK_LABEL } from "@/components/home/empty-work";
 import { HomeLayout } from "@/components/home/home-layout";
 import { WarmReader } from "@/components/work/warm-reader";
+import { homeCoverFor } from "@/lib/home-cover";
 import { FEATURED_SLUG, getWork, listWork } from "@/lib/work";
 import "@/components/home/home-entrance.css";
 
@@ -25,9 +25,9 @@ import "@/components/home/home-entrance.css";
 export function HomeScreen({ playCard }: { playCard: ReactNode }) {
   const featured = getWork(FEATURED_SLUG);
 
-  // The featured study leads; the rest keep reading order. A list with studies
-  // closes its row with the placeholder; an empty one leaves the band to the
-  // empty state (home-layout.tsx) instead of a stand-in card.
+  // The featured study leads; the rest keep reading order. The carousel wraps,
+  // so the first card's left peek is the last study; there is no closing card.
+  // An empty list leaves the band to the empty state (home-layout.tsx).
   const works = listWork().sort(
     (a, b) =>
       Number(b.slug === FEATURED_SLUG) - Number(a.slug === FEATURED_SLUG),
@@ -37,10 +37,8 @@ export function HomeScreen({ playCard }: { playCard: ReactNode }) {
       kind: "work" as const,
       slug: work.slug,
       title: work.title,
+      cover: homeCoverFor(work),
     })),
-    ...(works.length > 0
-      ? [{ kind: "placeholder" as const, title: EMPTY_WORK_LABEL }]
-      : []),
   ];
 
   return (

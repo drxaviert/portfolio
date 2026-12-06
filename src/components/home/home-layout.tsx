@@ -4,6 +4,7 @@ import { EntranceCell } from "./entrance-cell";
 import type { EntranceVariant } from "./entrance-cell";
 import { HomeEntrancePlayed } from "./home-entrance";
 import { EntranceGrain } from "./entrance-grain";
+import type { HomeCover } from "@/lib/home-cover";
 import { HomeCarousel } from "./carousel/home-carousel";
 import type { CarouselItem } from "./carousel/home-carousel";
 import { EMPTY_WORK_LABEL } from "./empty-work";
@@ -103,11 +104,13 @@ export function HomeLayout({
   horizon = true,
 }: HomeLayoutProps = {}) {
   const lead = items?.[0];
-  const stacked =
+  const stacked:
+    { slug: string; title: string; cover?: HomeCover } | undefined =
     lead?.kind === "work"
       ? {
           slug: lead.slug,
           title: lead.title,
+          cover: lead.cover,
         }
       : featured;
 
@@ -206,7 +209,11 @@ export function HomeLayout({
                   entrance as items 3-6, and CSS shows only one of them. */}
               <div className="grid gap-3 md:hidden">
                 <EntranceCell variant={entrance} item={3} row={2}>
-                  <ProjectCard title={stacked?.title} slug={stacked?.slug} />
+                  <ProjectCard
+                    title={stacked?.title}
+                    slug={stacked?.slug}
+                    cover={stacked?.cover}
+                  />
                 </EntranceCell>
                 <WorkSlivers entrance={entrance} />
               </div>
