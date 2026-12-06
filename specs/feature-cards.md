@@ -6,7 +6,7 @@ Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature
 ## Content
 - Cover media in the carousel cards, variant C (bleed), chosen by Dat. A (overlay), B (hover reveal) and the inset small-card mode were rejected.
 - Same architecture as the prototype: the faces are portaled into the carousel's empty `.car-content` boxes, so a step never re-renders them and the carousel's step-mode `transition: none` does not reach them. Before hydration each slide server-renders a static stand-in face (poster + title, no video, `face.tsx` FaceFallback); the portal faces replace it in the same commit.
-- Covers: `media:<id>` frontmatter covers use their poster (the main card plays the mp4, muted, inline); any other cover is a flat dark frame.
+- Covers: from `workCardMedia()` (src/lib/work.ts), the same rule the /work drawer uses: thumb clip, else thumb still, else cover still. The main card plays the small canvas clip (muted, inline); a drawn-scene cover is a flat dark frame.
 - Main card: media inset 12px (7px below 768) on top and sides, plus a 78px caption strip with the title
   (24px, one line). Media radius 8px at 1440 (5px at 390).
 - Non-main slim and peek cards: full-bleed media, no title, no ring, glow or shadow.
@@ -21,6 +21,7 @@ Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature
   `--ease-emphasized-decelerate`.
 - Title leaving main: `--duration-short-2` / `--ease-accelerate`.
 - Reduced motion: the transitions are off and the video does not play.
+- Drawer open (`/work`, `/about`, `/play`): carousel clips pause; they resume on `/` (pf-3x9.49).
 - 390: stacked card only (no carousel), 7px inset on all sides.
 
 ## Not verified
