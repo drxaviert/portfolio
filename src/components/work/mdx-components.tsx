@@ -1,4 +1,5 @@
 import type { MDXComponents } from "mdx/types";
+import { CopyRule } from "@/components/play/copy-rule";
 import { DailyPaintingEmbed } from "@/components/play/daily-painting-embed";
 import { Media } from "@/components/media/media";
 import { BriefQuote, DecisionTable, Note } from "./parts";
@@ -53,4 +54,5 @@ export const mdxComponents: MDXComponents = {
   Brief: BriefQuote,
   Steps: DecisionTable,
   DailyPaintingEmbed,
+  CopyRule,
 };

@@ -14,10 +14,6 @@ export async function DailyPaintingEmbed() {
       <div className="dp-embed-stage">
         <ArtCard art={art} />
       </div>
-      <figcaption className="wd-caption">
-        Live: today&apos;s painting. Click the painting to shred it, the rest
-        of the card for the full view.
-      </figcaption>
     </figure>
   );
 }

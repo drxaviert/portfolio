@@ -18,7 +18,7 @@ import { READER_SCROLL_ID } from "./parts";
 const PROXIMITY = 80;
 const REDUCED_STRENGTH = 0.4;
 const HOSTS =
-  ".wd-cells, .wd-prose > .wd-h2, .wd-notes, .wd-projnav, .read-more__rule";
+  ".wd-cells, .wd-prose > .wd-h2, .wd-notes, .wd-projnav, .read-more__rule, .wd-copy-rule";
 
 function smoothstep(value: number): number {
   const t = Math.min(1, Math.max(0, value));

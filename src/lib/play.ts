@@ -19,12 +19,11 @@ export const PLAY: readonly PlayMeta[] = [
   {
     slug: "daily-painting",
     title: "Daily painting",
-    subtitle:
-      "One public-domain painting a day, in a frame that follows the sky",
+    subtitle: "Personal",
     year: "2026",
-    role: "Interactive",
+    role: "Web Toy",
     summary:
-      "The card on the home page: today's painting from The Metropolitan Museum of Art, a frame that changes with the time of day, and a shredder.",
+      "A homepage web toy serving a fresh painting from The Metropolitan Museum of Art each day.",
   },
 ];
 
