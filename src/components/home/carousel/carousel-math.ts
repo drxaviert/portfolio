@@ -439,6 +439,58 @@ export function retarget(
     }
   }
 
+  // A backward step brings cards in from the left, so the chain runs the other
+  // way: a seam copy that enters lines up to the left of the card that lands in
+  // the slot after it, from where that card is drawn now. Interrupted by a
+  // second press, two copies used to start on the same spot left of the row and
+  // the one bound for the further slot ran through the other (pf-3x9.54).
+  const leftChainFrom = new Map<number, Pose>();
+  if (k < 0) {
+    const landing: (Pose | null)[] = Array.from(
+      { length: VISIBLE_SLOTS },
+      () => null,
+    );
+    const entrants = new Map<number, { item: number; w: number }>();
+
+    for (let item = 0; item < n; item++) {
+      const dest = mod(slotOf(item, prevOffset, n) - k, n);
+      if (dest >= VISIBLE_SLOTS) continue;
+
+      const ents = current.filter((e) => e.item === item);
+      if (ents.length >= 2) {
+        const [a, b] = ents;
+        landing[dest] = landingEntity(a, b, slotPose(g, dest), k, g.rowWidth).from;
+        continue;
+      }
+
+      const main = ents[0];
+      if (!main) continue;
+      const unwrapped = slotOf(item, prevOffset, n) - k;
+      const wraps = unwrapped < 0 || unwrapped >= n;
+      if (!wraps || main.from.x + main.from.w / 2 < g.rowWidth / 2) {
+        landing[dest] = main.from;
+      } else {
+        entrants.set(dest, { item, w: entry.w });
+      }
+    }
+
+    let ahead: Pose | null = null;
+    for (let dest = VISIBLE_SLOTS - 1; dest >= 0; dest--) {
+      const entrant = entrants.get(dest);
+      if (entrant) {
+        // Never inside the row: a brand-new copy starts past the left end.
+        const x: number = ahead
+          ? Math.min(ahead.x - g.gap - entrant.w, entry.x)
+          : entry.x;
+        const from: Pose = { x, w: entrant.w };
+        leftChainFrom.set(entrant.item, from);
+        ahead = from;
+      } else if (landing[dest]) {
+        ahead = landing[dest];
+      }
+    }
+  }
+
   // The cards a rightward step pushes out through the left end leave as one
   // group: each moves by the same distance, the one that takes the last of them
   // just past the edge. Sent each to just past the edge on its own, a wide card
@@ -614,9 +666,33 @@ export function retarget(
       out.push({
         item,
         ghost: true,
-        from: chainFrom.get(item) ?? entry,
+        from: (k < 0 ? leftChainFrom : chainFrom).get(item) ?? entry,
         to: destPose,
       });
+    }
+  }
+
+  if (k < 0) {
+    // Mirror of `pushOut`: cards a backward step sends out through the right
+    // end leave as one group, each moving the same distance, the last of them
+    // just past the edge. Every one aimed at the one waiting place collapsed to
+    // the same x, so two cards leaving together (an interrupted run) drew on top
+    // of each other for the length of the exit (pf-3x9.54). A single leaving
+    // card lands exactly on the waiting place, so one step is unchanged.
+    const wait = offRight(g);
+    const leaving = out.filter(
+      (e) => e.to.x === wait.x && e.to.w === wait.w && e.from.x < wait.x,
+    );
+    if (leaving.length > 1) {
+      const push = Math.max(
+        0,
+        wait.x - Math.min(...leaving.map((e) => e.from.x)),
+      );
+      return out.map((e) =>
+        leaving.includes(e)
+          ? { ...e, to: { x: e.from.x + push, w: e.to.w } }
+          : e,
+      );
     }
   }
 
@@ -682,6 +758,87 @@ export function stepDuration(base: number, k: number): number {
 
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
+}
+
+/**
+ * The most two drawn cards overlap, in px, counting only what is inside the row
+ * (a card parked past an end is clipped away, so it cannot stack on anything).
+ */
+export function worstOverlap(g: Geometry, entities: Entity[]): number {
+  let worst = 0;
+
+  for (let i = 0; i < entities.length; i++) {
+    const a = entities[i].from;
+    const a0 = Math.max(0, a.x);
+    const a1 = Math.min(g.rowWidth, a.x + a.w);
+    if (a1 <= a0) continue;
+
+    for (let j = i + 1; j < entities.length; j++) {
+      const b = entities[j].from;
+      const b0 = Math.max(0, b.x);
+      const b1 = Math.min(g.rowWidth, b.x + b.w);
+      if (b1 <= b0) continue;
+
+      worst = Math.max(worst, Math.min(a1, b1) - Math.max(a0, b0));
+    }
+  }
+
+  return worst;
+}
+
+/** Overlap (px) tolerated between two cards before a plan counts as stacked. */
+export const STACK_TOLERANCE = 1;
+
+/**
+ * Whether a plan keeps every visible card in its own place on every frame.
+ * Both ends of every card are a fixed pose and all cards share one progress, so
+ * a card's edge is a straight line in that progress; sampling it finely is
+ * enough to catch any crossing. A retarget from a card caught mid-flight can
+ * send two copies of the same card, or a card and a seam copy, through each
+ * other (the cards "stack"); the caller then finishes the run it is in and
+ * plans from rest instead (pf-3x9.54).
+ */
+export function planIsClean(g: Geometry, planned: Entity[]): boolean {
+  const frames = 48;
+
+  // No card sweeps the whole row: the furthest a card ever travels is from the
+  // waiting place at one end to the slot at the other.
+  const longest = g.rowWidth + g.gap + 0.5;
+  if (planned.some((e) => Math.abs(e.to.x - e.from.x) > longest)) return false;
+
+  for (let i = 0; i <= frames; i++) {
+    const p = i / frames;
+    const sample = planned.map((e) => ({
+      ...e,
+      from: { x: lerp(e.from.x, e.to.x, p), w: lerp(e.from.w, e.to.w, p) },
+    }));
+    if (worstOverlap(g, sample) > STACK_TOLERANCE) return false;
+  }
+
+  return true;
+}
+
+/**
+ * Plans a step of `k` from the cards as drawn (`current`). If that plan would
+ * stack cards, the run in flight is finished instead (`rest`: the cards where
+ * the run was taking them; null when `current` already is rest) and the step
+ * starts from there; `snapped` says so.
+ * A step from rest never stacks, so any sequence of presses stays clean.
+ */
+export function planStep(
+  g: Geometry,
+  n: number,
+  prevOffset: number,
+  k: number,
+  current: Entity[],
+  rest: Entity[] | null,
+): { planned: Entity[]; snapped: boolean } {
+  const planned = retarget(g, n, prevOffset, k, current);
+  if (!rest || planIsClean(g, planned)) {
+    return { planned, snapped: false };
+  }
+
+  return { planned: retarget(g, n, prevOffset, k, rest), snapped: true };
 }
 
 /** Every entity as it looks `elapsed` ms into a run of `duration`. */

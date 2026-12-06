@@ -59,6 +59,7 @@ describe("Face video resume", () => {
     vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(
       1,
     );
+    vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(20);
   }
 
   it("continues a clip from where it stopped after the card left the front and came back", () => {

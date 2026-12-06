@@ -32,7 +32,7 @@ import {
   entityKey,
   keyStep,
   restEntities,
-  retarget,
+  planStep,
   stepDuration,
   sampleEntities,
   slotCount,
@@ -997,6 +997,13 @@ export function HomeCarousel({
     const shift = peekAfter ? peekLayout(g).shift : 0;
 
     const land = () => {
+      // The seam copies go in the next commit, but their animations are already
+      // cancelled: until then each is drawn at the pose its run began from. After
+      // an interrupt that is somewhere inside the row, and for one frame it sat
+      // on top of the cards that had just landed (pf-3x9.54).
+      for (const [key, element] of elements.current) {
+        if (key.startsWith("g")) element.style.visibility = "hidden";
+      }
       applyRest(at);
       if (peekAfter) landPeeked();
       else if (peek.current.open || peek.current.els) closePeeks();
@@ -1225,6 +1232,7 @@ export function HomeCarousel({
 
     // An interrupt plans from the cards as they are drawn this instant, so
     // the new step continues the motion instead of snapping or queueing.
+    const restNow = restEntities(g, n, prev);
     const current = running
       ? sampleEntities(
           running.entities,
@@ -1232,27 +1240,41 @@ export function HomeCarousel({
           running.duration,
           running.ease,
         )
-      : restEntities(g, n, prev);
-    const withPush = drawn
-      ? current.map((e) => {
-          const pose = drawn.get(e.item);
-          if (pose === undefined || e.ghost) return e;
+      : restNow;
+    const withPeek = (entities: Entity[]) =>
+      drawn
+        ? entities.map((e) => {
+            const pose = drawn.get(e.item);
+            if (pose === undefined || e.ghost) return e;
 
-          const el = elements.current.get(entityKey(e));
-          // A card already blurred by the previous run (leaving past an end)
-          // keeps its blur and ramps from there.
-          const filterNow = el ? getComputedStyle(el).filter : "none";
+            const el = elements.current.get(entityKey(e));
+            // A card already blurred by the previous run (leaving past an end)
+            // keeps its blur and ramps from there.
+            const filterNow = el ? getComputedStyle(el).filter : "none";
 
-          return {
-            ...e,
-            from: pose,
-            to: pose,
-            edgeBlurFrom:
-              filterNow && filterNow !== "none" ? filterNow : undefined,
-          };
-        })
-      : current;
-    let planned = retarget(g, n, prev, k, withPush);
+            return {
+              ...e,
+              from: pose,
+              to: pose,
+              edgeBlurFrom:
+                filterNow && filterNow !== "none" ? filterNow : undefined,
+            };
+          })
+        : entities;
+    // A retarget that would draw two cards on top of each other (or sweep one
+    // across the row) is not played: the run in flight is finished where it was
+    // heading and the step starts from rest, so a burst of presses always keeps
+    // every card in its own place (pf-3x9.54).
+    const { planned: firstPlan, snapped } = planStep(
+      g,
+      n,
+      prev,
+      k,
+      withPeek(current),
+      running ? withPeek(restNow) : null,
+    );
+    let planned = firstPlan;
+    if (snapped) applyRest(prev);
 
     if (wasOpen && k < 0 && prevDrawn) {
       // Stepping back off the peek: the peeked card is already drawn at the
