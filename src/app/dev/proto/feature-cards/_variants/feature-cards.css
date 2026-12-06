@@ -162,13 +162,13 @@
 }
 
 /*
- * ?small=bleed: the smaller cards (slim slots, peeks, blur copies) carry no
+ * Bleed (chosen by Dat; inset rejected): the smaller cards (slim slots, peeks, blur copies) carry no
  * padding. The media fills the slot and is clipped by the surface's own radius,
  * so no white frame shows. The main card keeps its inset, caption strip and
  * inner radius; a card moving into or out of the main slot animates between
  * the two on the same tokens (clip-path only, no layout).
  */
-[data-small="bleed"] .fc-face:not([data-main]) {
+.fc-face:not([data-main]) {
   --fc-i: 0px;
   --fc-bottom: 0px;
   --fc-r: var(--radius-lg);
@@ -196,39 +196,6 @@
 
 .fc-stacked .fc-title {
   width: 100%;
-}
-
-/* Dev toggle: top centre, clear of the cards, the nav dock and the picker. */
-.fc-switch {
-  position: fixed;
-  top: calc(8px + env(safe-area-inset-top));
-  left: 50%;
-  z-index: 60;
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  transform: translateX(-50%);
-  border-radius: 10px;
-  white-space: nowrap;
-  background: var(--color-surface-container);
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.08),
-    0 2px 8px rgb(0 0 0 / 0.12);
-}
-
-.fc-switch button {
-  min-height: 28px;
-  padding: 0 10px;
-  border-radius: 7px;
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-on-surface-variant);
-  cursor: pointer;
-}
-
-.fc-switch button[aria-pressed="true"] {
-  background: var(--color-surface);
-  color: var(--color-on-surface);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -287,4 +254,59 @@
     left: 50%;
     transform: translateX(-50%);
   }
+}
+
+/*
+ * Bleed cards carry no edge glow (pf-3x9.44). The surface of a non-main card
+ * is full media, so everything the ring system draws around it reads as a
+ * halo: the host's --shadow-card hairline (a 1px 6-8% edge at rest), the
+ * surface fill showing as an anti-aliased fringe where the media's clip meets
+ * the rounded surface, and the hover ring (frame + glow). All of it is faded
+ * out here, and faded back in on the DS tokens (--duration-medium-8,
+ * --ease-emphasized-decelerate) when the card becomes the main one, so the
+ * glow arrives with the inset frame instead of popping. The main host keeps
+ * every default. Prototype-local: ring-hover.css is untouched.
+ */
+[data-fc] .ring-host {
+  transition:
+    z-index var(--duration-short-1) steps(1),
+    box-shadow var(--duration-medium-8) var(--ease-emphasized-decelerate);
+}
+
+[data-fc] .ring-host .ring-surface {
+  transition:
+    inset var(--ring-grow) var(--ring-ease),
+    border-radius var(--ring-grow) var(--ring-ease),
+    opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);
+}
+
+[data-fc] .ring-host:not(:has(.car-content > .fc-face[data-main])) {
+  box-shadow: none;
+}
+
+[data-fc]
+  .ring-host:not(:has(.car-content > .fc-face[data-main]))
+  :is(.ring-frame, .ring-glow, .ring-surface) {
+  opacity: 0 !important;
+}
+
+[data-fc] [data-peek-surface] {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-fc] .ring-host,
+  [data-fc] .ring-host .ring-surface {
+    transition: none;
+  }
+}
+
+/* The carousel drops the surface's transitions while a step runs
+   (home-carousel.css, data-ring-quench). Keep only the fade, so the new main
+   card's surface does not pop in mid-step. */
+[data-fc]
+  .car-row[data-ring-quench]
+  .ring-host:not(:focus-visible):not(:has(:focus-visible))
+  .ring-surface {
+  transition: opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);
 }

@@ -23,33 +23,6 @@ function subscribeWide(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-type Small = "inset" | "bleed";
-
-const SMALL_EVENT = "fc-small";
-
-function subscribeSmall(onChange: () => void) {
-  window.addEventListener("popstate", onChange);
-  window.addEventListener(SMALL_EVENT, onChange);
-  return () => {
-    window.removeEventListener("popstate", onChange);
-    window.removeEventListener(SMALL_EVENT, onChange);
-  };
-}
-
-/** ?small=bleed, read client-side so direct links work (cacheComponents). */
-function readSmall(): Small {
-  return new URLSearchParams(window.location.search).get("small") === "bleed"
-    ? "bleed"
-    : "inset";
-}
-
-function chooseSmall(next: Small) {
-  const url = new URL(window.location.href);
-  url.searchParams.set("small", next);
-  window.history.replaceState(window.history.state, "", url);
-  window.dispatchEvent(new Event(SMALL_EVENT));
-}
-
 type Target = {
   key: string;
   element: HTMLElement;
@@ -191,11 +164,6 @@ export function Proto({
     () => window.matchMedia("(min-width: 768px)").matches,
     () => true,
   );
-  const small = useSyncExternalStore<Small>(
-    subscribeSmall,
-    readSmall,
-    () => "inset",
-  );
   const reduced = useReducedMotion();
   const rootRef = useRef<HTMLDivElement>(null);
   const [targets, setTargets] = useState<Target[]>([]);
@@ -246,7 +214,7 @@ export function Proto({
   }, []);
 
   return (
-    <div ref={rootRef} data-fc="c" data-small={small}>
+    <div ref={rootRef} data-fc="c">
       {/* The same props home-screen.tsx passes; only the cards are filled. */}
       <WarmReader />
       <HomeLayout
@@ -259,18 +227,6 @@ export function Proto({
       <ViewportEdgeBlur />
       <NavDock showOnDev />
       <PhasePicker />
-      <div className="fc-switch" role="group" aria-label="Small cards">
-        {(["inset", "bleed"] as const).map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={small === mode}
-            onClick={() => chooseSmall(mode)}
-          >
-            {mode === "inset" ? "Inset" : "Bleed"}
-          </button>
-        ))}
-      </div>
 
       {targets.map((target) => {
         const cover = covers[target.title];
