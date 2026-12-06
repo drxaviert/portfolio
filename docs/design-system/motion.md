@@ -1713,7 +1713,7 @@ Why: the old curve carried about 340px/frame to within 20px of the top, so its l
 
 ## Feature cards: main-slot settle (2026-12-05, pf-3x9.44)
 
-Prototype only (`/dev/proto/feature-cards`), Continuity role per motion-tokens.md.
+Shipped on `/` (`src/components/home/feature-cards/feature-cards.css`, pf-3x9.45), Continuity role per motion-tokens.md.
 
 | Property | Value |
 | --- | --- |

@@ -15,6 +15,7 @@ import { flushSync } from "react-dom";
 import { EntranceCell } from "../entrance-cell";
 import type { EntranceVariant } from "../entrance-cell";
 import { RingLayers } from "../ring-hover";
+import { FaceFallback } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
 import { EDGE_KEYFRAMES } from "./edge-blur";
 import { restStyle, playEntity } from "./carousel-dom";
@@ -72,6 +73,8 @@ export type CarouselItem =
       kind: "work";
       slug: string;
       title: string;
+      /** Poster for the server-rendered face shown until the covers mount. */
+      poster?: string;
     }
   | { kind: "placeholder"; title: string };
 
@@ -306,7 +309,15 @@ function Slide({
     <>
       <RingLayers fill="bg-surface-container-low" />
       <div className="car-clip rounded-lg">
-        <div className="car-content" />
+        <div className="car-content">
+          {item.kind === "work" ? (
+            <FaceFallback
+              title={item.title}
+              poster={item.poster}
+              main={first}
+            />
+          ) : null}
+        </div>
         {edgeBlur ? (
           <span
             aria-hidden="true"
