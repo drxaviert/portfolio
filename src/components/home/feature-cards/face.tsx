@@ -224,8 +224,11 @@ function Video({
     // is drawn over it, so hiding the frame at the first painted frame left the
     // bare poster (the clip's first frame, often grey) on show for the length
     // of that fade. A running opacity transition is the signal, not a timer.
+    let frames: number[] = [];
     const settled = () => {
-      if (revealed) return;
+      // Only after reveal() has seen the saved-time frame: the opacity fade can
+      // end earlier (the clip is shown at once when a frame is ready).
+      if (revealed || !waiting) return;
       if (video.dataset.resume === "pending") return;
       const running = video
         .getAnimations?.()
@@ -239,7 +242,11 @@ function Video({
       waiting = true;
       setShown(true);
       // After React has committed the un-pending state, and after the fade ends.
-      requestAnimationFrame(() => requestAnimationFrame(settled));
+      frames = [
+        requestAnimationFrame(() => {
+          frames = [requestAnimationFrame(settled)];
+        }),
+      ];
     };
     video.addEventListener("transitionend", settled);
     video.addEventListener("transitioncancel", settled);
@@ -314,6 +321,7 @@ function Video({
       video.removeEventListener("error", unhide);
       video.removeEventListener("transitionend", settled);
       video.removeEventListener("transitioncancel", settled);
+      for (const frame of frames) cancelAnimationFrame(frame);
       window.clearTimeout(cap);
       if (landed) rememberTime(src, video.currentTime);
       shownRef.current(false);
