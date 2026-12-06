@@ -76,6 +76,27 @@ describe("Face video resume", () => {
     expect(times.get(second.container.querySelector("video")!)).toBe(7.5);
   });
 
+  it("holds a resumed clip back until its frame is drawn, then shows it over the poster", () => {
+    stubMedia();
+    const own = { poster: "/p.jpg", video: "/c.mp4" };
+    const fresh = render(<Face title="C" cover={own} playing main />);
+    // From the start the clip is the poster's own frame: nothing to hold.
+    expect(fresh.container.querySelector("video")).not.toHaveAttribute(
+      "data-resume",
+    );
+    times.set(fresh.container.querySelector("video")!, 5);
+    fresh.unmount();
+
+    const resumed = render(<Face title="C" cover={own} playing main />);
+    const video = resumed.container.querySelector("video")!;
+    expect(video).toHaveAttribute("data-resume", "pending");
+
+    act(() => {
+      video.dispatchEvent(new Event("loadeddata"));
+    });
+    expect(video).not.toHaveAttribute("data-resume");
+  });
+
   it("also resumes after a drawer closed (playing false then true)", () => {
     stubMedia();
     const { container, rerender } = render(

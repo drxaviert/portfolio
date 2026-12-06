@@ -1824,8 +1824,112 @@ describe("a study closing to the homepage, sequenced", () => {
   });
 });
 
+describe("the index closing to the homepage, sequenced", () => {
+  afterEach(() => {
+    delete (Element.prototype as { getAnimations?: unknown }).getAnimations;
+  });
+
+  it("fades its content first, then flies, like a study", async () => {
+    await renderOpen("/work", <Index />);
+    let end: () => void = () => undefined;
+    const finished = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    Object.defineProperty(Element.prototype, "getAnimations", {
+      configurable: true,
+      value: () => [
+        {
+          animationName: "wd-view-out",
+          finished,
+          cancel: () => undefined,
+          finish: () => undefined,
+        },
+      ],
+    });
+    mocks.animate.mockClear();
+
+    act(() => requestReaderClose());
+    expect(layerElement()).toHaveAttribute("data-view", "index");
+    expect(layerElement()).toHaveAttribute("data-exit", "content");
+    expect(mocks.animate.mock.calls.some(([el]) => el === panelElement())).toBe(
+      false,
+    );
+
+    await act(async () => end());
+    expect(layerElement()).toHaveAttribute("data-exit", "flight");
+    expect(mocks.animate.mock.calls.some(([el]) => el === panelElement())).toBe(
+      true,
+    );
+  });
+
+  it("keeps the plain opacity close in reduced motion", async () => {
+    mocks.reduce = true;
+    await renderOpen("/work", <Index />);
+
+    act(() => requestReaderClose());
+    expect(layerElement()).not.toHaveAttribute("data-exit");
+  });
+});
+
+describe("the card a close lands on", () => {
+  it("holds its face under the flight and brings it in as the panel goes", async () => {
+    const card = placeCard();
+    await renderOpen(STUDY, <Study />);
+    let land: () => void = () => undefined;
+    mocks.animate.mockReturnValue({
+      finished: new Promise<void>((resolve) => {
+        land = resolve;
+      }),
+      complete: vi.fn(),
+      stop: vi.fn(),
+    });
+
+    act(() => requestReaderClose());
+    await waitFor(() => expect(card).toHaveAttribute("data-wd-land", "hold"));
+    expect(panelElement().style.opacity).not.toBe("0");
+
+    await act(async () => land());
+    await waitFor(() => expect(panelElement().style.opacity).toBe("0"));
+    expect(card).toHaveAttribute("data-wd-land", "in");
+  });
+
+  it("leaves the face alone in reduced motion", async () => {
+    mocks.reduce = true;
+    const card = placeCard();
+    await renderOpen(STUDY, <Study />);
+
+    act(() => requestReaderClose());
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-phase", "closed"),
+    );
+    expect(card).not.toHaveAttribute("data-wd-land");
+  });
+
+  it("drops the hold when a reopen interrupts the flight", async () => {
+    const card = placeCard();
+    const view = await renderOpen(STUDY, <Study />);
+    mocks.animate.mockReturnValue({
+      finished: new Promise<void>(() => {}),
+      complete: vi.fn(),
+      stop: vi.fn(),
+    });
+
+    act(() => requestReaderClose());
+    await waitFor(() => expect(card).toHaveAttribute("data-wd-land", "hold"));
+
+    mocks.pathname = "/work";
+    window.history.replaceState({}, "", "/work");
+    view.rerender(
+      <DrawerShell>
+        <Index />
+      </DrawerShell>,
+    );
+    await waitFor(() => expect(card).not.toHaveAttribute("data-wd-land"));
+  });
+});
+
 describe("a study closing to the homepage", () => {
-  it("plays the study-to-index exit while the panel flies, and only for a study", () => {
+  it("plays the exit while the panel flies, for a study and the index", () => {
     const css = readFileSync(
       join(process.cwd(), "src", "components", "work", "drawer-shell.css"),
       "utf8",
@@ -1833,12 +1937,13 @@ describe("a study closing to the homepage", () => {
 
     // Same keyframes, duration and curve as the study -> index exit.
     expect(css).toMatch(
-      /\[data-exit\]\[data-view="study"\]\s*\.wd-drawer-view:not\(\[data-leave\]\) \{\s*animation: wd-view-out var\(--duration-short-4\) var\(--ease-accelerate\) both;/,
+      /\.wd-expand-layer\[data-exit\] \.wd-drawer-view:not\(\[data-leave\]\) \{\s*animation: wd-view-out var\(--duration-short-4\) var\(--ease-accelerate\) both;/,
     );
-    // The 260ms opacity transition is the index's (and reduced motion's)
-    // alone: as the underlying value it would hide the content at t=0.
+    // The 260ms opacity transition is only for a close with no exit stage
+    // (reduced motion): as the underlying value it would hide the content at
+    // t=0, so the index's rule steps aside once data-exit is set.
     expect(css).toMatch(
-      /\[data-phase="closing"\]\[data-view="index"\] \.wd-drawer-view \{\s*animation: none;/,
+      /\[data-phase="closing"\]\[data-view="index"\]:not\(\[data-exit\]\)\s*\.wd-drawer-view \{\s*animation: none;/,
     );
   });
 });

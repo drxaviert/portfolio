@@ -78,6 +78,10 @@ function Video({ src, poster }: { src: string; poster: string }) {
   // Frozen for this mount: a later re-render must not change the element's src.
   const [startAt] = useState(() => resumeTime(src));
   const source = startAt > 0 ? `${src}#t=${startAt.toFixed(2)}` : src;
+  // A clip that resumes shows a frame other than the poster's, so it fades in
+  // over the poster once that frame is drawn instead of cutting to it
+  // (feature-cards.css). A clip from the start is the poster's own frame.
+  const [shown, setShown] = useState(startAt <= 0);
 
   useEffect(() => {
     // React does not reflect `muted` to the attribute; set it before play().
@@ -133,6 +137,9 @@ function Video({ src, poster }: { src: string; poster: string }) {
       loop
       playsInline
       preload="metadata"
+      data-resume={shown ? undefined : "pending"}
+      onLoadedData={() => setShown(true)}
+      onPlaying={() => setShown(true)}
     />
   );
 }

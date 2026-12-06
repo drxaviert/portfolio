@@ -145,7 +145,8 @@
    Its entrance is the reveal state, not the phase, so it can start before the
    morph lands (entrance.css). A running swap animation is cancelled here: the
    close owns the opacity from its first frame. */
-.wd-expand-layer[data-phase="closing"][data-view="index"] .wd-drawer-view {
+.wd-expand-layer[data-phase="closing"][data-view="index"]:not([data-exit])
+  .wd-drawer-view {
   animation: none;
   opacity: 0;
   transition: opacity var(--wd-content-out);
@@ -214,18 +215,15 @@
 }
 
 /*
- * A study closing to the homepage is sequenced: the same exit as study -> index
+ * A study or the index closing to the homepage is sequenced: the same exit as study -> index
  * plays first, from t=0 of the close (160ms), with the panel, the scrim and the
  * nav holding still; the 300ms reverse flight starts when it has finished
  * (use-morph.ts sets the layer's data-exit to "content", then "flight", which
  * keeps the content at 0 for the flight). The Back ghost is a clone of the
- * layer, so it carries data-exit and data-view="study" and plays it too. The
- * index does not: its list is not a reading surface, and it closes as it
- * always did. Reduced motion never sets data-exit: the panel's own 120ms fade.
+ * layer, so it carries data-exit and plays it too. Reduced motion never sets data-exit: the panel's own 120ms fade.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .wd-expand-layer[data-exit][data-view="study"]
-    .wd-drawer-view:not([data-leave]) {
+  .wd-expand-layer[data-exit] .wd-drawer-view:not([data-leave]) {
     animation: wd-view-out var(--duration-short-4) var(--ease-accelerate) both;
   }
 }

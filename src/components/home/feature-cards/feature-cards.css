@@ -74,6 +74,22 @@
   object-position: center;
 }
 
+/* A resumed clip: the poster stays until the clip's own frame is drawn, then
+   the clip fades in over it (face.tsx). */
+video.fc-media {
+  transition: opacity var(--duration-short-4) var(--ease-default);
+}
+
+video.fc-media[data-resume="pending"] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  video.fc-media {
+    transition: none;
+  }
+}
+
 .fc-title {
   position: absolute;
   bottom: 0;
@@ -199,6 +215,35 @@
 
 .fc-stacked .fc-title {
   width: 100%;
+}
+
+/*
+ * A drawer closing onto this card (use-morph.ts sets `data-wd-land` on the
+ * card's host): the panel covers the card for the whole flight and is gone the
+ * frame it lands, so a face that was simply there would pop. It is held at 0
+ * under the panel (the card's own surface is the panel's colour, so the landing
+ * is continuous), then comes in as the exit run backwards - opacity, 7px up from
+ * below, 8px of blur - on the decelerate curve, 240ms. Reduced motion never
+ * holds the face: the panel's own 120ms opacity fade already crossfades onto
+ * it, so there is nothing to pop.
+ */
+[data-wd-land="hold"] .fc-face {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-wd-land="in"] .fc-face {
+    animation: wd-card-in var(--duration-medium-1)
+      var(--ease-emphasized-decelerate) both;
+  }
+}
+
+@keyframes wd-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+    filter: blur(8px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
