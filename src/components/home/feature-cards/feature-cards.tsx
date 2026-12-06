@@ -9,7 +9,7 @@ import { HomeLayout } from "@/components/home/home-layout";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { WarmReader } from "@/components/work/warm-reader";
 import "@/components/home/home-entrance.css";
-import { Face, FeatureCardsReady } from "./face";
+import { clearFrames, Face, FeatureCardsReady } from "./face";
 import type { Cover } from "./face";
 import "./feature-cards.css";
 
@@ -157,7 +157,8 @@ export function FeatureCards({
       const quiet = !burst || now - changedAt >= MOUNT_QUIET_MS;
       const next = new Set<string>();
       // A new front mounts at once unless the front keeps changing (a held key).
-      for (const title of front) if (quiet || playing.has(title)) next.add(title);
+      for (const title of front)
+        if (quiet || playing.has(title)) next.add(title);
       for (const f of former) if (playing.has(f.title)) next.add(f.title);
 
       let wake = Infinity;
@@ -216,6 +217,9 @@ export function FeatureCards({
     };
   }, []);
 
+  // The held frames (face.tsx `frames`) belong to this carousel.
+  useEffect(() => clearFrames, []);
+
   // C's cards all share the now-playing card's inset and art radius, so read
   // both from it rather than keep a second copy.
   useEffect(() => {
@@ -269,6 +273,7 @@ export function FeatureCards({
                   : target.eligible && active.has(target.title))
               }
               main={target.lead}
+              hold={target.eligible}
             />
           );
           return createPortal(
