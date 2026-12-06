@@ -1291,33 +1291,11 @@
 }
 
 /* The row is 22px of text; the target reaches the 44px floor into the
-   surrounding space, so the line box, the arrow and the rule above do not move. */
+   surrounding space, so the line box and the rule above do not move. */
 .wd-projlink-link::after {
   content: "";
   position: absolute;
   inset: -11px 0;
-}
-
-.wd-projlink-arrow {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-self: center;
-  color: var(--on-surface-variant);
-}
-
-.wd-projlink-arrow svg {
-  width: 1.25em;
-  height: 1.25em;
-  display: block;
-}
-
-/* Previous reads arrow first, then the title, both from the left edge. */
-.wd-projlink-prev .wd-projlink-link {
-  justify-content: flex-start;
-}
-
-.wd-projlink-prev .wd-projlink-arrow {
-  order: -1;
 }
 
 .wd-projlink-link:hover .wd-projlink-title {
