@@ -99,8 +99,8 @@ describe("home page", () => {
         .querySelector('[data-slot="0"] .car-host')
         ?.getAttribute("aria-label");
 
-    // Every visible study and the placeholder that closes the row.
-    expect(slides).toHaveLength(listWork().length + 1);
+    // Every visible study; the carousel wraps, so no placeholder closes the row.
+    expect(slides).toHaveLength(listWork().length);
     expect(front()).toBe("AI Agents | Google");
 
     fireEvent.keyDown(carousel, { key: "ArrowRight" });

@@ -1,12 +1,12 @@
 # Feature cards
 
 Route: `/` (the homepage carousel and, below 768, the stacked card). Shipped in pf-3x9.45 from the pf-3x9.44 prototype, which still lives at `/dev/proto/feature-cards` (dev only).
-Code: `src/components/home/card-face.tsx` + `card-face.css`, covers from `src/lib/home-cover.ts`.
+Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature-cards.css), a copy of the prototype's own code; covers resolved in `home-screen.tsx`.
 
 ## Content
 - Cover media in the carousel cards, variant C (bleed), chosen by Dat. A (overlay), B (hover reveal) and the inset small-card mode were rejected.
-- Rendered on the server as real children of each slide (no portals), so cards are filled before hydration and with JS off.
-- Covers: `media:<id>` frontmatter covers use their poster (the main card plays the canvas video, muted, inline); `tiles`/`window`/`phone` use the drawn scenes (`components/work/cover.tsx`, cover fit); none: neutral surface.
+- Same architecture as the prototype: the faces are portaled into the carousel's empty `.car-content` boxes, so a step never re-renders them and the carousel's step-mode `transition: none` does not reach them. Before hydration each slide server-renders a static stand-in face (poster + title, no video, `face.tsx` FaceFallback); the portal faces replace it in the same commit.
+- Covers: `media:<id>` frontmatter covers use their poster (the main card plays the mp4, muted, inline); any other cover is a flat dark frame.
 - Main card: media inset 12px (7px below 768) on top and sides, plus a 78px caption strip with the title
   (24px, one line). Media radius 8px at 1440 (5px at 390).
 - Non-main slim and peek cards: full-bleed media, no title, no ring, glow or shadow.

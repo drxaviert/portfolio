@@ -1,7 +1,5 @@
 import Link from "next/link";
 import type { KeyboardEvent, MouseEvent } from "react";
-import type { HomeCover } from "@/lib/home-cover";
-import { CardFace } from "./card-face";
 import { EMPTY_WORK_LABEL } from "./empty-work";
 import { EntranceCell } from "./entrance-cell";
 import type { EntranceVariant } from "./entrance-cell";
@@ -12,9 +10,8 @@ import { RingLayers } from "./ring-hover";
  *
  * The main band is 753 / 180 / 83 / 84 at 1440, 656 / 140 / 64 / 64 at 1024,
  * 444 / 120 / 52 / 52 at 768, with 12px gutters. The cards are intentionally
- * Work cards keep their Figma box, surface, radius, shadow and ring, with the
- * study's title as the link's accessible name; the carousel and the stacked
- * card fill with the cover and title (card-face.tsx). Work slivers have no
+ * empty: each keeps its Figma box, surface, radius, shadow and ring, with its
+ * study's title carried as the link's accessible name. Work slivers have no
  * content in Figma, so they are decorative stand-ins.
  */
 
@@ -57,8 +54,6 @@ type ProjectCardProps = {
   title?: string;
   /** With a slug the card links to the study and becomes the morph's source. */
   slug?: string;
-  /** The stacked card below md: its cover and title, inset like the main card. */
-  cover?: HomeCover;
   onOpen?: (element: HTMLElement) => void;
 };
 
@@ -70,19 +65,9 @@ const CARD_CLASS =
 export function ProjectCard({
   title = EMPTY_WORK_LABEL,
   slug,
-  cover,
   onOpen,
 }: ProjectCardProps = {}) {
-  const content = (
-    <>
-      <RingLayers fill="bg-surface-container-low" />
-      {cover ? (
-        <span className="fc-stacked">
-          <CardFace cover={cover} title={title} main />
-        </span>
-      ) : null}
-    </>
-  );
+  const content = <RingLayers fill="bg-surface-container-low" />;
 
   if (slug) {
     return (

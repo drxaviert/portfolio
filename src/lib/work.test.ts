@@ -104,8 +104,8 @@ describe("listWork", () => {
 });
 
 describe("getWork", () => {
-  it("reads the featured study and its window cover", () => {
-    expect(getWork(FEATURED_SLUG)?.cover).toBe("window");
+  it("reads the featured study and its media cover", () => {
+    expect(getWork(FEATURED_SLUG)?.cover).toMatch(/^media:.+/);
     expect(getWork(FEATURED_SLUG)?.layout).toBe("reader");
   });
 
