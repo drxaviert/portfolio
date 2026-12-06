@@ -1700,7 +1700,7 @@ Nothing animates on mount. Unverified: Safari (`@property` needs 17.5+), phones.
 
 ## About photo - hand-drawn face annotations (2026-12-06, pf-3x9.63)
 
-Shipped on `/about` (`src/components/about/family-photo-annotations.tsx`, `annotation-timeline.ts`). Hover, focus-visible or tap on a face draws a marker arrow, circles the face and writes a label ("me", "mah wife", "mini me"). Editorial job: posterised, no easing.
+Shipped on `/about` (`src/components/about/family-photo-annotations.tsx`, `annotation-timeline.ts`). Hover, focus-visible or tap on a face draws a marker arrow, circles the face and writes a label ("me", "mah wife", "mini-me"). Editorial job: posterised, no easing.
 
 | Property | Value |
 | --- | --- |

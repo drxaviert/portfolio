@@ -46,8 +46,8 @@ export const FAMILY_FACES: readonly FamilyFace[] = [
   {
     id: "baby",
     name: "Dat’s son",
-    label: "mini me",
-    face: { cx: 715, cy: 1590, rx: 95, ry: 100 },
+    label: "mini-me",
+    face: { cx: 715, cy: 1635, rx: 95, ry: 108 },
     arrow: { from: { x: 830, y: 1090 }, bend: 0.18 },
     labelRotate: -3,
   },

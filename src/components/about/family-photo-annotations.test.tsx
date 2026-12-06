@@ -47,7 +47,7 @@ describe("FamilyPhotoAnnotations", () => {
       screen.getByRole("button", { name: "Dat’s wife: mah wife" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Dat’s son: mini me" }),
+      screen.getByRole("button", { name: "Dat’s son: mini-me" }),
     ).toBeInTheDocument();
   });
 

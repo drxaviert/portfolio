@@ -29,6 +29,13 @@ function hash(text: string) {
   return h >>> 0;
 }
 
+/**
+ * Boil amplitude, the one place to tune it (rhythm is BOIL_EVERY_FRAMES at 12fps).
+ * 1 was the round-1 strength, which Dat found a bit strong; 0.5 halves it.
+ */
+export const BOIL_PATH_AMPLITUDE = 0.5;
+export const BOIL_LETTER_AMPLITUDE = 0.5;
+
 const f = (n: number) => Math.round(n * 10) / 10;
 const pt = (p: Point) => `${f(p.x)} ${f(p.y)}`;
 
@@ -42,7 +49,7 @@ function shaft(face: FamilyFace, variant: number) {
   const len = Math.hypot(dx, dy);
   const nx = -dy / len;
   const ny = dx / len;
-  const j = () => (r() - 0.5) * 26;
+  const j = () => (r() - 0.5) * 26 * BOIL_PATH_AMPLITUDE;
   const side = bend * len;
   const c1 = {
     x: from.x + dx * 0.3 + nx * side + j(),
@@ -63,9 +70,9 @@ function head(face: FamilyFace, variant: number) {
   const r = rng(hash(`${face.id}:head:${variant}`));
   const { end, c2 } = shaft(face, variant);
   const back = Math.atan2(c2.y - end.y, c2.x - end.x);
-  const spread = (0.5 + (r() - 0.5) * 0.14) * 1; // ~29deg
-  const lenA = 78 + (r() - 0.5) * 22;
-  const lenB = 70 + (r() - 0.5) * 22;
+  const spread = 0.5 + (r() - 0.5) * 0.14 * BOIL_PATH_AMPLITUDE; // ~29deg
+  const lenA = 78 + (r() - 0.5) * 22 * BOIL_PATH_AMPLITUDE;
+  const lenB = 70 + (r() - 0.5) * 22 * BOIL_PATH_AMPLITUDE;
   const a = {
     x: end.x + Math.cos(back + spread) * lenA,
     y: end.y + Math.sin(back + spread) * lenA,
@@ -86,15 +93,15 @@ function circle(face: FamilyFace, variant: number) {
   const r = rng(hash(`${face.id}:circle:${variant}`));
   const { cx, cy, rx, ry } = face.face;
   const grow = 1.3;
-  const a0 = -2.2 + (r() - 0.5) * 0.5;
-  const turns = 1.15 + r() * 0.06;
+  const a0 = -2.2 + (r() - 0.5) * 0.5 * BOIL_PATH_AMPLITUDE;
+  const turns = 1.15 + r() * 0.06 * BOIL_PATH_AMPLITUDE;
   const steps = 16;
   const pts: Point[] = [];
 
   for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const ang = a0 + t * turns * Math.PI * 2;
-    const drift = 1 + t * 0.07 + (r() - 0.5) * 0.06;
+    const drift = 1 + t * 0.07 + (r() - 0.5) * 0.06 * BOIL_PATH_AMPLITUDE;
 
     pts.push({
       x: cx + Math.cos(ang) * rx * grow * drift + t * 10,
@@ -118,8 +125,8 @@ function circle(face: FamilyFace, variant: number) {
 }
 
 /** Peak letter tilt and lift of the boil. */
-export const ROTATE_DEG = 4;
-export const LIFT_PX = 7;
+export const ROTATE_DEG = 4 * BOIL_LETTER_AMPLITUDE;
+export const LIFT_PX = 7 * BOIL_LETTER_AMPLITUDE;
 
 /**
  * Per-letter jitter for one variant. Each letter walks the -1, 0, +1 steps in a
@@ -136,7 +143,7 @@ export function letterJitter(face: FamilyFace, variant: number, amp: number) {
   return Array.from(face.label, (_, i) => {
     const step = ((variant + i) % BOIL_VARIANTS) - 1;
 
-    return step * amp * 0.8 + (r() - 0.5) * amp * 0.4;
+    return step * amp * 0.8 + (r() - 0.5) * amp * 0.2;
   });
 }
 
