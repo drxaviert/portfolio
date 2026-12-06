@@ -351,6 +351,8 @@ export function useDrawerMorph(
     revealTimer: 0,
     entry: { inApp: false, depth: 0, origin: null, kind: null },
   });
+  /** Clips the close froze: they were playing, and a re-entry plays them on. */
+  const heldVideos = useRef<HTMLVideoElement[]>([]);
   const [phase, setPhase] = useState<DrawerPhase>(initialPhase);
   const [reveal, setReveal] = useState<RevealState>(resting ? "on" : "pending");
   const [restoreToken, setRestoreToken] = useState(0);
@@ -394,6 +396,21 @@ export function useDrawerMorph(
         m.revealTimer = 0;
       }
 
+      // A close freezes the playing clips on the frame they show (no reset), so
+      // the content that is leaving reads as inert from the first frame. Any
+      // transition but the settling `closed` lets them run again.
+      if (next === "closing") {
+        heldVideos.current = [
+          ...(panelRef.current?.querySelectorAll("video") ?? []),
+        ].filter((video) => !video.paused);
+        for (const video of heldVideos.current) video.pause();
+      } else if (next !== "closed") {
+        for (const video of heldVideos.current) {
+          void video.play().catch(() => undefined);
+        }
+        heldVideos.current = [];
+      }
+
       m.phase = next;
       setPhase(next);
 
@@ -401,7 +418,7 @@ export function useDrawerMorph(
 
       return m.generation;
     },
-    [],
+    [panelRef],
   );
 
   /** This entry's history state and what it grew out of. */

@@ -1222,6 +1222,72 @@ describe("DrawerShell", () => {
     expect(mocks.go).not.toHaveBeenCalled();
   });
 
+  it("freezes playing clips on their frame for the close, and plays them on when a reopen interrupts it", async () => {
+    function Clips() {
+      return (
+        <div>
+          <h1 id="wd-study-title" tabIndex={-1}>
+            Systems in motion
+          </h1>
+          <video data-testid="playing" />
+          <video data-testid="stopped" />
+        </div>
+      );
+    }
+
+    const view = await renderOpen(STUDY, <Clips />);
+    const playing = view.getByTestId("playing") as HTMLVideoElement;
+    const stopped = view.getByTestId("stopped") as HTMLVideoElement;
+
+    // jsdom has no playback: a clip is whatever its `paused` and pause()/play()
+    // say it is.
+    for (const [clip, paused] of [
+      [playing, false],
+      [stopped, true],
+    ] as const) {
+      let isPaused = paused;
+      Object.defineProperty(clip, "paused", { get: () => isPaused });
+      clip.pause = vi.fn(() => {
+        isPaused = true;
+      });
+      clip.play = vi.fn(() => {
+        isPaused = false;
+
+        return Promise.resolve();
+      });
+    }
+
+    mocks.animate.mockReturnValue({
+      finished: new Promise(() => {}),
+      complete: vi.fn(),
+      stop: vi.fn(),
+    });
+
+    act(() => requestReaderClose());
+    expect(layerElement()).toHaveAttribute("data-phase", "closing");
+
+    // The playing clip holds its frame from the first closing frame; the one the
+    // visitor had stopped is left alone.
+    expect(playing.pause).toHaveBeenCalledTimes(1);
+    expect(stopped.pause).not.toHaveBeenCalled();
+
+    mocks.pathname = "/work";
+    window.history.replaceState({}, "", "/work");
+    view.rerender(
+      <DrawerShell>
+        <Index />
+      </DrawerShell>,
+    );
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-phase", "opening"),
+    );
+
+    // The interrupted close hands the clip back: it plays on, the other stays
+    // stopped.
+    expect(playing.play).toHaveBeenCalledTimes(1);
+    expect(stopped.play).not.toHaveBeenCalled();
+  });
+
   it("reopens when a new entry lands after the close had finished", async () => {
     const view = await renderOpen(STUDY, <Study />);
 
