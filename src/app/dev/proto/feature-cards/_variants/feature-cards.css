@@ -232,6 +232,156 @@
   }
 }
 
+/*
+ * A: the ring's surface grows past the host box on hover or focus
+ * (ring-hover.css), so the media's clip has to grow with it, on the same
+ * inset, duration and ease, or the surface shows as a seam around the media.
+ * Layout inset, not scale, for the reason ring-hover.css gives.
+ */
+[data-fc="a"] .car-clip,
+[data-fc="a"] .fc-stacked {
+  transition:
+    inset var(--ring-grow) var(--ring-ease),
+    border-radius var(--ring-grow) var(--ring-ease);
+}
+
+/* The grown clip is wider than the content laid out in it. */
+[data-fc="a"] .car-content .fc-face {
+  right: calc(var(--ring-grow-x) * -1);
+}
+
+[data-fc="a"] .fc-frame,
+[data-fc="a"] .fc-scrim {
+  border-radius: inherit;
+}
+
+[data-fc="a"] .fc-face {
+  border-radius: inherit;
+}
+
+[data-fc="a"] .car-content {
+  border-radius: inherit;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  [data-fc="a"] .ring-host:hover :is(.car-clip, .fc-stacked) {
+    inset: calc((var(--ring-grow-y) - 1px) * -1)
+      calc((var(--ring-grow-x) - 1px) * -1);
+    border-radius: var(--ring-inner-radius);
+  }
+}
+
+[data-fc="a"] .ring-host:focus-visible :is(.car-clip, .fc-stacked) {
+  inset: calc((var(--ring-grow-y) - 1px) * -1)
+    calc((var(--ring-grow-x) - 1px) * -1);
+  border-radius: var(--ring-inner-radius);
+}
+
+/* No growth with reduced motion: the ring is drawn inside the box instead. */
+@media (prefers-reduced-motion: reduce) {
+  [data-fc="a"] .car-clip,
+  [data-fc="a"] .fc-stacked {
+    transition: none;
+  }
+
+  [data-fc="a"] .ring-host:is(:hover, :focus-visible) :is(.car-clip, .fc-stacked) {
+    inset: 1px;
+    border-radius: var(--ring-inner-radius);
+  }
+}
+
+/*
+ * A: progressive frosted blur under the title. Three backdrop layers, each
+ * blurrier and shorter than the last, masked so they ramp to nothing at 48% of
+ * the card. Only what is behind them is filtered; the titles are later
+ * siblings and stay sharp.
+ */
+.fc-blur {
+  display: none;
+}
+
+[data-fc="a"] .fc-blur {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: block;
+  height: 48%;
+  overflow: hidden;
+  border-radius: 0 0 var(--ring-radius, var(--radius-lg))
+    var(--ring-radius, var(--radius-lg));
+}
+
+[data-fc="a"] .fc-blur > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  -webkit-backdrop-filter: blur(var(--fc-blur)) saturate(var(--fc-sat, 1));
+  backdrop-filter: blur(var(--fc-blur)) saturate(var(--fc-sat, 1));
+  mask-image: linear-gradient(
+    to top,
+    #000 var(--fc-solid),
+    rgb(0 0 0 / 0.5) calc((var(--fc-solid) + var(--fc-end)) / 2),
+    transparent var(--fc-end)
+  );
+}
+
+[data-fc="a"] .fc-blur > span:nth-child(1) {
+  --fc-blur: 3px;
+  --fc-solid: 50%;
+  --fc-end: 100%;
+}
+
+[data-fc="a"] .fc-blur > span:nth-child(2) {
+  --fc-blur: 8px;
+  --fc-solid: 35%;
+  --fc-end: 75%;
+}
+
+[data-fc="a"] .fc-blur > span:nth-child(3) {
+  --fc-blur: 18px;
+  --fc-sat: 1.6;
+  --fc-solid: 20%;
+  --fc-end: 55%;
+}
+
+/* Slim cards: two lighter layers. */
+@container (max-width: 399.98px) {
+  [data-fc="a"] .car-clip .fc-blur {
+    height: 40%;
+  }
+
+  [data-fc="a"] .car-clip .fc-blur > span:nth-child(2) {
+    --fc-blur: 6px;
+    --fc-sat: 1.4;
+  }
+
+  [data-fc="a"] .car-clip .fc-blur > span:nth-child(3) {
+    display: none;
+  }
+}
+
+/* No backdrop work for cards nobody can see, or inside the carousel's own
+   filtered edge copies. */
+[data-offscreen] .fc-blur,
+[data-peek-blur] .fc-blur,
+[data-cross-blur] .fc-blur {
+  display: none !important;
+}
+
+/* The blur diffuses detail, so A's scrim can be lighter than B's. */
+[data-fc="a"] .fc-scrim {
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / 0.72) 0%,
+    rgb(0 0 0 / 0.62) 20%,
+    rgb(0 0 0 / 0.48) 32%,
+    rgb(0 0 0 / 0.24) 46%,
+    rgb(0 0 0 / 0.08) 57%,
+    rgb(0 0 0 / 0) 68%
+  );
+}
+
 /* The switcher is a tool, used often: no motion beyond the colour change. */
 .fc-switch {
   position: fixed;

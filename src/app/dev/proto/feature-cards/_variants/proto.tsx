@@ -155,6 +155,11 @@ function Face({
           </>
         ) : null}
       </span>
+      <span className="fc-blur">
+        <span />
+        <span />
+        <span />
+      </span>
       <span className="fc-scrim" />
       <span className="fc-title fc-title-large">
         <span>{title}</span>
