@@ -1,6 +1,13 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import "./feature-cards.css";
 
 /**
@@ -54,10 +61,72 @@ export function rememberTime(src: string, time: number) {
   if (Number.isFinite(time) && time > 0) resumeAt.set(src, time);
 }
 
+/**
+ * The last frame each clip showed (pf-3x9.59). A clip that stops (its card left
+ * the front, or a drawer covers the cards) unmounts its <video>, and the poster
+ * underneath is the clip's first frame, which read as the card snapping back to
+ * the start. So the unmounting <video> draws its current frame onto a canvas
+ * here, and the card shows that until the clip plays again. One small canvas per
+ * clip (18), sized to the card at its pixel ratio and capped at FRAME_MAX_WIDTH.
+ *
+ * A clip from another origin taints the canvas. A tainted canvas still shows
+ * fine; only reading it back is blocked, and nothing here reads it
+ * (no getImageData or toDataURL), so the media host needs no CORS headers.
+ */
+const frames = new Map<string, HTMLCanvasElement>();
+const FRAME_MAX_WIDTH = 960;
+
+/** Whether a clip has a held frame to show. */
+export function hasFrame(src: string) {
+  return frames.has(src);
+}
+
+/** Drops every held frame (the carousel is going away). */
+export function clearFrames() {
+  for (const canvas of frames.values()) canvas.width = canvas.height = 0;
+  frames.clear();
+}
+
+/**
+ * Draws `video`'s current frame into the clip's held canvas. Skipped while the
+ * element has no frame to draw (not loaded, or still seeking to the saved time),
+ * which keeps the older frame, still the one `resumeAt` matches.
+ */
+export function holdFrame(src: string, video: HTMLVideoElement) {
+  const { videoWidth, videoHeight } = video;
+  if (video.readyState < 2 || !videoWidth || !videoHeight) return;
+  // The video covers its box, so the frame needs the larger of the two ratios.
+  const box = video.clientWidth > 0 && video.clientHeight > 0;
+  const cover = box
+    ? Math.max(video.clientWidth / videoWidth, video.clientHeight / videoHeight)
+    : 1;
+  const ratio = window.devicePixelRatio || 1;
+  const scale = Math.min(1, cover * ratio, FRAME_MAX_WIDTH / videoWidth);
+  const width = Math.max(1, Math.round(videoWidth * scale));
+  const height = Math.max(1, Math.round(videoHeight * scale));
+  let canvas = frames.get(src);
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    frames.set(src, canvas);
+  }
+  canvas.width = width;
+  canvas.height = height;
+  try {
+    canvas.getContext("2d")?.drawImage(video, 0, 0, width, height);
+  } catch {
+    // Nothing to hold: the poster stays.
+    frames.delete(src);
+  }
+}
+
 /** How far from the saved time still counts as having resumed there. */
 const RESUME_TOLERANCE = 0.75;
 /** A seek the browser ignored is retried this many times, then given up on. */
 const RESUME_TRIES = 4;
+/** A held frame stays over a resumed clip at most this long. */
+const REVEAL_GIVE_UP_MS = 2000;
+/** A clip playing this long has a frame on screen even without a frame callback. */
+const PLAYING_SETTLE_MS = 120;
 /** The events after which a browser may finally accept a seek. */
 const SEEK_READY = ["loadedmetadata", "loadeddata", "canplay", "playing"];
 
@@ -75,7 +144,16 @@ const SEEK_READY = ["loadedmetadata", "loadeddata", "canplay", "playing"];
  */
 const SHOW_CAP_MS = 1200;
 
-function Video({ src, poster }: { src: string; poster: string }) {
+function Video({
+  src,
+  poster,
+  onShown,
+}: {
+  src: string;
+  poster: string;
+  /** True once the clip has painted a frame at its resume time; false on unmount. */
+  onShown: (shown: boolean) => void;
+}) {
   const ref = useRef<HTMLVideoElement>(null);
   // Frozen for this mount: a later re-render must not change the element's src.
   const [startAt] = useState(() => resumeTime(src));
@@ -84,6 +162,20 @@ function Video({ src, poster }: { src: string; poster: string }) {
   // over the poster once that frame is drawn instead of cutting to it
   // (feature-cards.css). A clip from the start is the poster's own frame.
   const [shown, setShown] = useState(startAt <= 0);
+  const landedRef = useRef(startAt <= 0);
+  const shownRef = useRef(onShown);
+  useEffect(() => {
+    shownRef.current = onShown;
+  });
+
+  // Hold the frame the clip stops on (see `frames`). A layout cleanup runs while
+  // the element is still attached, so its size is still known.
+  useLayoutEffect(() => {
+    const video = ref.current;
+    return () => {
+      if (video && landedRef.current) holdFrame(src, video);
+    };
+  }, [src]);
 
   useEffect(() => {
     // React does not reflect `muted` to the attribute; set it before play().
@@ -94,6 +186,16 @@ function Video({ src, poster }: { src: string; poster: string }) {
     // Whether the clip is at the saved time (or there was none to go to).
     let landed = startAt <= 0;
     let tries = 0;
+    // The held frame hides only once a frame at the saved time has painted
+    // (or after a moment, so a clip that never paints cannot hold it forever).
+    let framed = false;
+    let forced = false;
+    let revealed = false;
+    const reveal = () => {
+      if (revealed || !framed || !(landed || forced)) return;
+      revealed = true;
+      shownRef.current(true);
+    };
 
     const seek = () => {
       if (landed) return;
@@ -102,20 +204,44 @@ function Video({ src, poster }: { src: string; poster: string }) {
       // A clip is a loop: a time at or past the end would wrap to the start.
       if (startAt >= video.duration) {
         landed = true;
-        return;
-      }
-      if (video.currentTime >= startAt - RESUME_TOLERANCE) {
+      } else if (video.currentTime >= startAt - RESUME_TOLERANCE) {
         landed = true;
-        return;
+      } else if (tries++ < RESUME_TRIES) {
+        video.currentTime = startAt;
       }
-      if (tries++ < RESUME_TRIES) video.currentTime = startAt;
+      landedRef.current = landed;
+      reveal();
     };
 
+    const onFrame = () => {
+      framed = true;
+      seek();
+      reveal();
+    };
     // `timeupdate` runs while the clip plays; before the seek holds it would
     // record the restart from 0 over the time that is still waiting to be used.
     const track = () => {
       if (landed) rememberTime(src, video.currentTime);
     };
+    // Prefer the exact signal: a frame was handed to the compositor. A browser
+    // can hold that callback back for a while when the page is busy (the
+    // slide-in), long after the clip is playing, so a clip that has been
+    // playing for PLAYING_SETTLE_MS counts as painted too.
+    let frameCallback: number | undefined;
+    let settle: number | undefined;
+    const onPlaying = () => {
+      window.clearTimeout(settle);
+      settle = window.setTimeout(onFrame, PLAYING_SETTLE_MS);
+    };
+    if ("requestVideoFrameCallback" in video) {
+      frameCallback = video.requestVideoFrameCallback(onFrame);
+    }
+    video.addEventListener("playing", onPlaying);
+    const giveUp = window.setTimeout(() => {
+      framed = true;
+      forced = true;
+      reveal();
+    }, REVEAL_GIVE_UP_MS);
 
     for (const type of SEEK_READY) video.addEventListener(type, seek);
     video.addEventListener("timeupdate", track);
@@ -125,17 +251,23 @@ function Video({ src, poster }: { src: string; poster: string }) {
     // Never leave the clip hidden: a frame ready before this effect (cached, or
     // loaded before hydration) already fired its events, an error has nothing
     // to wait for, and a cap covers a stalled load.
-    const reveal = () => setShown(true);
-    if (video.readyState >= 2) reveal();
-    video.addEventListener("error", reveal);
-    const cap = window.setTimeout(reveal, SHOW_CAP_MS);
+    const unhide = () => setShown(true);
+    if (video.readyState >= 2) unhide();
+    video.addEventListener("error", unhide);
+    const cap = window.setTimeout(unhide, SHOW_CAP_MS);
 
     return () => {
+      window.clearTimeout(giveUp);
+      if (frameCallback !== undefined)
+        video.cancelVideoFrameCallback(frameCallback);
+      window.clearTimeout(settle);
+      video.removeEventListener("playing", onPlaying);
       for (const type of SEEK_READY) video.removeEventListener(type, seek);
       video.removeEventListener("timeupdate", track);
-      video.removeEventListener("error", reveal);
+      video.removeEventListener("error", unhide);
       window.clearTimeout(cap);
       if (landed) rememberTime(src, video.currentTime);
+      shownRef.current(false);
     };
   }, [src, startAt]);
 
@@ -156,17 +288,59 @@ function Video({ src, poster }: { src: string; poster: string }) {
   );
 }
 
+/**
+ * The clip's held frame, drawn over the poster and the video. It shows while the
+ * clip is away, and keeps covering a resumed clip until that has painted a frame
+ * at the saved time (`covered` false), so neither leaving nor returning shows
+ * the poster. Empty (hidden) until the clip has played once.
+ */
+function HeldFrame({
+  src,
+  covered,
+  playing,
+}: {
+  src: string;
+  covered: boolean;
+  playing: boolean;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useLayoutEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const held = frames.get(src);
+    if (!held || !covered) {
+      // Uncovered: the playing clip is the picture; drop the copy's pixels.
+      canvas.hidden = true;
+      if (!covered) canvas.width = canvas.height = 0;
+      return;
+    }
+    canvas.width = held.width;
+    canvas.height = held.height;
+    canvas.getContext("2d")?.drawImage(held, 0, 0);
+    canvas.hidden = false;
+    // `playing` re-runs it when a clip stops, after its frame was just held.
+  }, [src, covered, playing]);
+
+  return <canvas ref={ref} className="fc-media fc-held" hidden />;
+}
+
 export function Face({
   title,
   cover,
   playing,
   main,
+  hold = false,
 }: {
   title: string;
   cover: Cover;
   playing: boolean;
   main: boolean;
+  /** Keep the clip's last frame on show while it is not playing. */
+  hold?: boolean;
 }) {
+  // The clip has painted its first frame since it mounted.
+  const [shown, setShown] = useState(false);
   // A line never starts with the pipe: it stays with the word before it.
   const label = title.replaceAll(" |", " |");
 
@@ -178,7 +352,18 @@ export function Face({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="fc-media" src={cover.poster} alt="" />
             {playing && cover.video ? (
-              <Video src={cover.video} poster={cover.poster} />
+              <Video
+                src={cover.video}
+                poster={cover.poster}
+                onShown={setShown}
+              />
+            ) : null}
+            {hold && cover.video ? (
+              <HeldFrame
+                src={cover.video}
+                covered={!(playing && shown)}
+                playing={playing}
+              />
             ) : null}
           </>
         ) : null}
