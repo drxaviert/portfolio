@@ -129,25 +129,35 @@
  */
 @property --fc-i {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
 }
 
 @property --fc-bottom {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
 }
 
 @property --fc-r {
   syntax: "<length>";
-  inherits: true;
+  inherits: false;
   initial-value: 0px;
 }
 
 .fc-face {
-  --fc-i: var(--fc-feature-inset);
   --fc-b: calc(30px + 4 * var(--fc-feature-inset));
+}
+
+/*
+ * The properties are registered non-inheriting and set on the frame and its
+ * hairline (not on the face): an inherited property that animates restyles
+ * every descendant each frame, and a drawn scene under the frame is hundreds
+ * of nodes (home p50 frame 17ms vs 14ms with the scene hidden).
+ */
+.fc-frame,
+.fc-frame::after {
+  --fc-i: var(--fc-feature-inset);
   --fc-r: var(--fc-feature-radius);
   --fc-bottom: var(--fc-b);
   transition:
@@ -156,14 +166,16 @@
     --fc-r var(--duration-medium-8) var(--ease-emphasized-decelerate);
 }
 
-.fc-face:not([data-main]) {
+.fc-face:not([data-main]) .fc-frame,
+.fc-face:not([data-main]) .fc-frame::after {
   --fc-i: 0px;
   --fc-bottom: 0px;
   --fc-r: var(--radius-lg);
 }
 
 /* The stacked card (below md) is always the main card. */
-.fc-stacked .fc-face {
+.fc-stacked .fc-face .fc-frame,
+.fc-stacked .fc-face .fc-frame::after {
   --fc-i: var(--fc-feature-inset);
   --fc-bottom: var(--fc-b);
   --fc-r: var(--fc-feature-radius);
@@ -195,7 +207,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fc-face,
+  .fc-face .fc-frame,
+  .fc-face .fc-frame::after,
   .fc-face .fc-title {
     transition: none !important;
   }
@@ -287,7 +300,19 @@
    (home-carousel.css, data-ring-quench). Keep only the fade, so the new main
    card's surface does not pop in mid-step. */
 .car-row[data-ring-quench]
-  .car-host:not(:focus-visible):not(:has(:focus-visible))
+  .car-host.ring-host:not(:focus-visible):not(:has(:focus-visible))
   .ring-surface {
   transition: opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);
+}
+
+/*
+ * A drawn scene loops with CSS animations. The slides parked past the fourth
+ * slot (and the wrap's ghost) sit clipped inside the row, so the viewport
+ * observer in use-scene-pause.ts still counts them as visible and ~100 loops
+ * run for nothing, restyling the carousel on every frame of a step. Hold them
+ * until the slide comes into the first four slots; nothing there is seen. The
+ * attribute is doubled to outrank the scene's own animation shorthands.
+ */
+.car-slide[data-offscreen][data-offscreen] .fc-face :is(*, *::before, *::after) {
+  animation-play-state: paused;
 }

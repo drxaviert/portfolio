@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { HomeCover } from "@/lib/home-cover";
 import { Cover } from "@/components/work/cover";
 import { CardVideo } from "./card-video";
@@ -14,7 +15,7 @@ import "./card-face.css";
  *
  * `copy` marks the plain stand-ins (edge-blur layers): a still, never a video.
  */
-export function CardFace({
+export const CardFace = memo(function CardFace({
   cover,
   title,
   main = false,
@@ -49,4 +50,4 @@ export function CardFace({
       </span>
     </span>
   );
-}
+});
