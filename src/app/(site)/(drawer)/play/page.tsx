@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SectionPanel } from "@/components/work/section-panel";
@@ -11,10 +12,15 @@ export const metadata: Metadata = {
 
 export default function PlayPage() {
   return (
-    <SectionPanel section="Play" title="Interactive art and small toys." wide>
+    <SectionPanel section="Play">
       <ul className="wd-work-list" aria-label="Play studies">
-        {listPlay().map((entry) => (
-          <li key={entry.slug} className="wd-work-row-item">
+        {listPlay().map((entry, index) => (
+          <li
+            key={entry.slug}
+            className="wd-work-row-item"
+            data-work-enter=""
+            style={{ "--work-enter-i": index } as CSSProperties}
+          >
             <Link
               href={`/play/${entry.slug}`}
               className="wd-work-row"

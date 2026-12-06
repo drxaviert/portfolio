@@ -7,7 +7,7 @@ Routes: `src/app/(site)/(drawer)/{work,play,about,design-system}/page.tsx`, all 
 ## On the page
 
 - The homepage stays mounted behind; the section opens as a drawer over it, exactly like /work.
-- /play, /about, /design-system render `SectionPanel` (`src/components/work/section-panel.tsx`):
+- /play renders `SectionPanel` without a title (list only, as /work); /about, /design-system render `SectionPanel` (`src/components/work/section-panel.tsx`):
   the WorkList shell (blur stack, index scroller, breadcrumb) with placeholder copy.
 - Breadcrumb is `Home / <Section>`; the section label is a prop, default "Work".
 - The nav dock stays visible; the nav morph runs for every section.
