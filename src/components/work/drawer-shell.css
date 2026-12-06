@@ -70,9 +70,7 @@
 @media (min-width: 768px) {
   .wd-reader-panel {
     border-radius: 12px;
-    box-shadow:
-      var(--shadow-card),
-      var(--shadow-ambient-panel);
+    box-shadow: var(--shadow-card), var(--shadow-ambient-panel);
   }
 
   /*
@@ -140,7 +138,7 @@
    Its entrance is the reveal state, not the phase, so it can start before the
    morph lands (entrance.css). A running swap animation is cancelled here: the
    close owns the opacity from its first frame. */
-.wd-expand-layer[data-phase="closing"] .wd-drawer-view {
+.wd-expand-layer[data-phase="closing"][data-view="index"] .wd-drawer-view {
   animation: none;
   opacity: 0;
   transition: opacity var(--wd-content-out);
@@ -194,6 +192,32 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   .wd-drawer-view[data-leave="index"] {
+    animation: wd-view-out var(--duration-short-4) var(--ease-accelerate) both;
+  }
+}
+
+/* Reduced motion: a study keeps the plain opacity fade above, so it closes
+   as it always did. */
+@media (prefers-reduced-motion: reduce) {
+  .wd-expand-layer[data-phase="closing"][data-view="study"] .wd-drawer-view {
+    animation: none;
+    opacity: 0;
+    transition: opacity var(--wd-content-out);
+  }
+}
+
+/*
+ * A study closing to the homepage: the same exit, started at t=0 of the close
+ * and finished (160ms) while the panel's 300ms reverse flight carries on, so
+ * the content is gone by the time the panel is half-way home and the close is
+ * no longer than before. The Back ghost is a clone of the layer, so it carries
+ * data-phase="closing" and data-view="study" and plays it too. The index does
+ * not: its list is not a reading surface, and it sits in a panel that is
+ * already shrinking. Reduced motion keeps the panel's own 120ms fade.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .wd-expand-layer[data-phase="closing"][data-view="study"]
+    .wd-drawer-view:not([data-leave]) {
     animation: wd-view-out var(--duration-short-4) var(--ease-accelerate) both;
   }
 }

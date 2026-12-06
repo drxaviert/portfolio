@@ -1679,3 +1679,22 @@ describe("DrawerShell", () => {
     expect(document.body.style.overflow).toBe("");
   });
 });
+
+describe("a study closing to the homepage", () => {
+  it("plays the study-to-index exit while the panel flies, and only for a study", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "components", "work", "drawer-shell.css"),
+      "utf8",
+    );
+
+    // Same keyframes, duration and curve as the study -> index exit.
+    expect(css).toMatch(
+      /\[data-phase="closing"\]\[data-view="study"\]\s*\.wd-drawer-view:not\(\[data-leave\]\) \{\s*animation: wd-view-out var\(--duration-short-4\) var\(--ease-accelerate\) both;/,
+    );
+    // The 260ms opacity transition is the index's (and reduced motion's)
+    // alone: as the underlying value it would hide the content at t=0.
+    expect(css).toMatch(
+      /\[data-phase="closing"\]\[data-view="index"\] \.wd-drawer-view \{\s*animation: none;/,
+    );
+  });
+});
