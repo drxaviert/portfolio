@@ -151,6 +151,19 @@ Sizes are tokens; leading is the literal listed unless it is a token.
 | Message-screen CTA | `text-base` / `font-medium` | `src/components/system/message-screen.tsx:11` |
 | Message-screen body | `text-base` / `leading-prose` | `src/components/system/message-screen.tsx:45` |
 
+### Reserved nav label widths
+
+The fallback font is wider than Work Sans, so nav items sized by their text
+moved 1-3px when the font swapped in. Each desktop nav item now has a fixed
+width of `calc(<label em> + 1rem)` (label plus the `px-2` padding), read from
+the `NAV_LABEL_EM` map in `src/components/home/nav-items.tsx`. Em units follow
+the `--fit` zoom. The ellipsis clip check waits for Work Sans (`document.fonts`),
+and opens once `fonts.ready` settles so a failed font cannot disable it.
+
+- Measure a new or renamed label: render it at `font: 500 1000px "Work Sans"`
+  in the browser and divide its width by 1000; add that number to the map.
+- `nav-items.test.tsx` fails when a label has no entry or an entry is stale.
+
 ## Faux-UI canvas type
 
 The work-card scene is drawn on a fixed 753 × 416 canvas and scaled as one image

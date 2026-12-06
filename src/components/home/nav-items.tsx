@@ -78,12 +78,19 @@ function useClippedLabels(
 
   useLayoutEffect(() => {
     let alive = true;
+    // Once every font request has settled (loaded or failed) the gate opens, so
+    // a font that errors cannot leave the clip check off for good.
+    let settled = false;
 
     const check = () => {
       if (!alive) return;
       // Items are sized for Work Sans, so the fallback's wider glyphs would
       // read as overflow and flash an ellipsis. Judge only the real font.
-      if (document.fonts && !document.fonts.check('500 16px "Work Sans"')) {
+      if (
+        !settled &&
+        document.fonts &&
+        !document.fonts.check('500 16px "Work Sans"')
+      ) {
         return;
       }
 
@@ -125,7 +132,10 @@ function useClippedLabels(
       if (node) observer.observe(node);
     }
     // A font swap changes every label's width, and the observer cannot see it.
-    document.fonts?.ready.then(check);
+    document.fonts?.ready.then(() => {
+      settled = true;
+      check();
+    });
     document.fonts?.addEventListener?.("loadingdone", check);
     check();
 
