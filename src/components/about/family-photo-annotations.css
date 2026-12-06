@@ -1,0 +1,63 @@
+/*
+ * Family-photo annotations (pf-3x9.63). The wrapper takes the photo's own box;
+ * the SVG shares the photo's 1706x2559 viewBox, so strokes stay on the faces at
+ * every width, including while the window is dragged. Motion is posterised at
+ * --fps-editorial and boils every --boil-interval-frames (see the JS clock in
+ * annotation-timeline.ts); there is no CSS animation here on purpose.
+ */
+.family-annotations {
+  position: relative;
+}
+
+.family-annotations__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  /* Normal blending on purpose: multiply over the photo darkened the ink well below the
+     phase accent in the light phases. */
+}
+
+.family-annotations__stroke {
+  fill: none;
+  stroke: var(--annotation, var(--primary));
+  stroke-width: 12;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.family-annotations__label {
+  fill: var(--annotation, var(--primary));
+  font-size: 150px;
+  letter-spacing: 2px;
+}
+
+.family-annotations__face {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+/* Keyboard focus shows the annotation itself; the ring is just a locator. */
+.family-annotations__face:focus-visible {
+  outline: 2px dashed var(--annotation, var(--primary));
+  outline-offset: 2px;
+}
+
+.family-annotations[data-debug] .family-annotations__face {
+  outline: 1px dashed rgb(255 0 80 / 0.8);
+  background: rgb(255 0 80 / 0.08);
+}
+
+.family-annotations__debug {
+  fill: none;
+  stroke: rgb(0 200 255);
+  stroke-width: 4;
+}
