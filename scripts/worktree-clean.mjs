@@ -49,7 +49,7 @@ const oneLine = (text) =>
     .map((l) => l.trim())
     .filter(Boolean)
     .join(' ');
-const toPosix =(p) => p.replace(/\\/g, '/');
+const toPosix = (p) => p.replace(/\\/g, '/');
 const norm = (p) => toPosix(path.resolve(p)).toLowerCase().replace(/\/+$/, '');
 
 function main() {
@@ -72,6 +72,7 @@ function main() {
   );
 
   const removed = [];
+  const unregistered = [];
   const skipped = [];
   const quarantined = [];
 
@@ -167,7 +168,7 @@ function main() {
       removed.push(wt.path);
       console.log(`  removed ${wt.path} [${branch}]`);
     } else if (!stillRegistered) {
-      removed.push(wt.path);
+      unregistered.push(wt.path);
       console.log(`  unregistered ${wt.path} [${branch}] but the folder is still on disk; run with --stale to quarantine it`);
       if (refusal) console.log(`    git: ${oneLine(refusal)}`);
     } else {
@@ -262,6 +263,7 @@ function main() {
   console.log('');
   console.log(
     `${dryRun ? 'Would remove' : 'Removed'} ${removed.length} worktree(s), ` +
+      (unregistered.length ? `${unregistered.length} unregistered with folder left (run --stale), ` : '') +
       `${branchesDeleted} branch(es), quarantined ${quarantined.length} item(s).`,
   );
   if (skipped.length) {
