@@ -895,7 +895,8 @@ export function retargetSpec(
 ): EaseSpec {
   const [x1, , x2, y2] = RETARGET_BEZIER;
   const slope = travel === 0 ? 0 : (v0 * duration) / travel;
-  const y1 = Math.min(Math.max(slope * x1, 0), 1);
+  // A zero duration or non-finite speed makes the slope NaN: open flat.
+  const y1 = Number.isFinite(slope) ? Math.min(Math.max(slope * x1, 0), 1) : 0;
 
   return bezierSpec([x1, Number(y1.toFixed(4)), x2, y2]);
 }

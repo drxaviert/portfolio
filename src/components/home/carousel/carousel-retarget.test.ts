@@ -117,3 +117,19 @@ describe("the left-edge mask", () => {
     expect(rm(frames, 0)).toBe(0);
   });
 });
+
+describe("retargetSpec edge cases", () => {
+  it("never yields a NaN curve (zero speed, zero duration, reversal, no travel)", () => {
+    for (const [v, t, d] of [
+      [0, 300, 400],
+      [0.5, 300, 0],
+      [0, 0, 0],
+      [-0.5, 300, 400],
+      [Number.NaN, 300, 400],
+    ] as const) {
+      const spec = retargetSpec(v, t, d);
+      expect(spec.css).not.toMatch(/NaN/);
+      expect(Number.isFinite(spec.fn(0.5))).toBe(true);
+    }
+  });
+});
