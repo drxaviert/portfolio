@@ -500,6 +500,8 @@
   --ease-canvas-chrome: cubic-bezier(0.45, 0, 0.55, 1);
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-reveal: cubic-bezier(0.2, 0, 0, 1);
+  /* Back-to-top scroll tween (scroll-tween.ts reads this at runtime): short ease-in, expo-like tail. */
+  --ease-scroll-settle: cubic-bezier(0.55, 0, 0.1, 1);
 
   --duration-short-1: 100ms;
   --duration-short-2: 120ms;

@@ -68,6 +68,7 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | `--ease-canvas-chrome` | `cubic-bezier(0.45, 0, 0.55, 1)` | `:612` | canvas bottom-bar chrome rise (`src/components/work/canvas-reader.css:84`). Not `ease-in-out`: `ease-in-out` is `0.42, 0, 0.58, 1`, so this stayed a token of its own rather than being snapped |
 | `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view panel rise (`src/components/home/art-card/art-card.css`, Stripe dialog) |
 | `--ease-reveal` | `cubic-bezier(0.2, 0, 0, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view content reveal (`art-card.css`, `art-dialog-reveal`) |
+| `--ease-scroll-settle` | `cubic-bezier(0.55, 0, 0.1, 1)` | `src/app/globals.css` (motion-scale block) | back-to-top scroll tween (`scroll-tween.ts` reads it at runtime) |
 | `--ease-calm` | `cubic-bezier(0.4, 0, 0.2, 1)` | `:647` | shipped home entrance (`home-entrance.css:164`, `:364`), listening swell (`cosmic-sky.css:16`, `horizon-motion.css:203`), edge blur ramp (`viewport-edge-blur.css:45-46`), work-list entrance (`work-list.css:271`, `:284`, `:446`) |
 
 ## Duration tokens

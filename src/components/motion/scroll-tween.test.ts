@@ -3,6 +3,7 @@ import {
   SCROLL_EASE,
   cubicBezier,
   parseCubicBezier,
+  resolveScrollEase,
   scrollDuration,
   tweenScrollTop,
 } from "./scroll-tween";
@@ -99,5 +100,37 @@ describe("tweenScrollTop", () => {
     tweenScrollTop(el, 0);
     expect(el.scrollTop).toBe(0);
     expect(queue).toHaveLength(0);
+  });
+});
+
+describe("resolveScrollEase", () => {
+  afterEach(() =>
+    document.documentElement.style.removeProperty("--ease-scroll-settle"),
+  );
+
+  it("falls back to SCROLL_EASE when the token is missing", () => {
+    const fallback = cubicBezier(...SCROLL_EASE);
+    const ease = resolveScrollEase();
+    for (const x of [0.1, 0.4, 0.8])
+      expect(ease(x)).toBeCloseTo(fallback(x), 6);
+  });
+
+  it("reads the curve from the --ease-scroll-settle token", () => {
+    document.documentElement.style.setProperty(
+      "--ease-scroll-settle",
+      "cubic-bezier(0.77, 0, 0.175, 1)",
+    );
+    const want = cubicBezier(0.77, 0, 0.175, 1);
+    const ease = resolveScrollEase();
+    expect(ease(0.3)).toBeCloseTo(want(0.3), 6);
+    expect(ease(0.3)).not.toBeCloseTo(cubicBezier(...SCROLL_EASE)(0.3), 3);
+  });
+
+  it("falls back on an unparseable token", () => {
+    document.documentElement.style.setProperty("--ease-scroll-settle", "ease");
+    expect(resolveScrollEase()(0.5)).toBeCloseTo(
+      cubicBezier(...SCROLL_EASE)(0.5),
+      6,
+    );
   });
 });

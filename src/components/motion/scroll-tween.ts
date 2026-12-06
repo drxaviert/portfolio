@@ -13,7 +13,30 @@
  */
 export const SCROLL_EASE = [0.55, 0, 0.1, 1] as const;
 
-/** Duration for a short jump, and the cap, ms. */
+/**
+ * The curve's one source is the `--ease-scroll-settle` token in globals.css;
+ * SCROLL_EASE is only the fallback (SSR, tests, a missing token). Keep the two
+ * in step.
+ */
+export const SCROLL_EASE_TOKEN = "--ease-scroll-settle";
+
+/** The tween curve: the CSS token when it resolves, else SCROLL_EASE. */
+export function resolveScrollEase(): (x: number) => number {
+  if (typeof document !== "undefined") {
+    const raw = getComputedStyle(document.documentElement)
+      .getPropertyValue(SCROLL_EASE_TOKEN)
+      .trim();
+    const parsed = parseCubicBezier(raw);
+    if (parsed) return parsed;
+  }
+  return cubicBezier(...SCROLL_EASE);
+}
+
+/**
+ * Duration for a short jump, and the cap, ms. Deliberately not tokens: they sit
+ * past --duration-long-4 (1000ms), the top of the duration scale, and are
+ * distance-scaled in JS. See docs/design-system/motion.md (pf-5lp.28).
+ */
 export const SCROLL_DURATION_MIN = 1100;
 export const SCROLL_DURATION_MAX = 1500;
 /** Extra ms per px travelled, so a long page is not a blur. */
@@ -76,7 +99,7 @@ export type ScrollTween = {
   onEnd?: () => void;
   /** Ms; read lazily on the first frame. Default: scrollDuration(distance). */
   duration?: () => number;
-  /** Read lazily on the first frame. Default: SCROLL_EASE. */
+  /** Read lazily on the first frame. Default: the --ease-scroll-settle token. */
   ease?: () => ((x: number) => number) | null;
   /** After the time is up, keep the tween until this is true (max 400ms more). */
   settle?: () => boolean;
@@ -124,7 +147,7 @@ export function tweenScrollTop(
 
   let t0 = -1;
   let duration = scrollDuration(to - start);
-  let ease = cubicBezier(...SCROLL_EASE);
+  let ease = resolveScrollEase();
   const tick = (now: number) => {
     if (t0 < 0) {
       t0 = now;

@@ -193,6 +193,11 @@
   translate: 0 -50%;
 }
 
+/* Colour only: opacity stays scroll-linked (see below). */
+.wd-rail-top {
+  transition: color var(--duration-short-3) var(--ease-standard);
+}
+
 .wd-rail-top:hover {
   color: var(--on-surface);
 }
@@ -245,7 +250,7 @@
    the scroll column instead of floating over the open and close morphs. Until
    the fade has played they are present but invisible, so they take no clicks.
    Pinned values (F5), the scroll column's own law: the entrance curve in at
-   240ms, ease-in out at 140ms, 120ms ease-out under reduced motion.
+   240ms, ease-in out at 150ms, 120ms ease-out under reduced motion.
 
    The scroll ruler is chrome over the morph for the same reason, but it
    defocuses as well as fades (its own rules below). It is a sibling of the
@@ -258,14 +263,14 @@
 .wd-reader-actions,
 .wd-ruler {
   --wd-actions-in: var(--duration-medium-1) var(--ease-emphasized-decelerate);
-  --wd-actions-out: 140ms var(--ease-accelerate);
+  --wd-actions-out: var(--duration-short-3) var(--ease-accelerate);
   --wd-actions-reduced: var(--duration-short-2) var(--ease-decelerate);
 }
 
 /*
  * The ruler's own exit beat: 160ms ease-out, which starts on the close's first
  * frame and still lands well inside the 300ms close. It is its own value rather
- * than the thumbs' 140ms ease-in because it is a column of ticks leaving with
+ * than the thumbs' 150ms ease-in because it is a column of ticks leaving with
  * the content, and the hard start of `ease-in` reads as a delayed cut at this
  * length.
  *

@@ -38,6 +38,7 @@ Every curve and duration here is either a shipped token in `src/app/globals.css`
 | `--ease-canvas-chrome` | `cubic-bezier(0.45, 0, 0.55, 1)` | canvas bottom-bar chrome rise (not `ease-in-out`, which is `0.42, 0, 0.58, 1`) |
 | `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | painting full-view panel rise (Stripe dialog) |
 | `--ease-reveal` | `cubic-bezier(0.2, 0, 0, 1)` | painting full-view content reveal (Stripe dialog) |
+| `--ease-scroll-settle` | `cubic-bezier(0.55, 0, 0.1, 1)` | back-to-top scroll tween |
 
 | Duration token | Value | Duration token | Value |
 | --- | --- | --- | --- |
@@ -1469,6 +1470,8 @@ and its fade is ours to time. Approved 2026-11-30.
 
 ## Shared scroll tween (2026-12-04, pf-90n)
 
+> **Superseded by [Back-to-top scroll settle (pf-5lp.28)](#back-to-top-scroll-settle-2026-12-05-pf-5lp28).** The curve and durations in the table below (`0.77, 0, 0.175, 1`; 900-1200ms) are the old values, kept as history. The tween mechanics (one per scroller, input cancels, reduced motion, focus) still hold.
+
 Every programmatic back-to-top scroll, and the About "Show less" scroll, runs one rAF tween of the panel's
 `scrollTop` instead of native `scrollTo({ behavior: "smooth" })`, whose fixed near-linear curve read as robotic.
 Dat approved the "long" variant after A/B-ing four.
@@ -1676,8 +1679,8 @@ The reader and index "Top" controls run the site's one programmatic scroll, `twe
 
 | Property | Value |
 | --- | --- |
-| Curve | `cubic-bezier(0.55, 0, 0.1, 1)` (`SCROLL_EASE`): short ease-in, expo-like tail. Was `(0.77, 0, 0.175, 1)` |
-| Duration | `clamp(1100 + 0.1 * distance, 1100, 1500)` ms: 1200ms at 1000px, 1500ms from 4000px. Was 900-1200ms |
+| Curve | `cubic-bezier(0.55, 0, 0.1, 1)`, token `--ease-scroll-settle` in `globals.css` (`scroll-tween.ts` reads it at runtime; `SCROLL_EASE` is the SSR/missing-token fallback): short ease-in, expo-like tail. Was `(0.77, 0, 0.175, 1)` |
+| Duration | `clamp(1100 + 0.1 * distance, 1100, 1500)` ms: 1200ms at 1000px, 1500ms from 4000px. Was 900-1200ms. Intentional exception: these (`SCROLL_DURATION_MIN`/`MAX`, TS constants) run past `--duration-long-4` (1000ms), the top of the duration scale, and scale with distance, so they are not tokens |
 | Reduced motion | `prefers-reduced-motion: reduce` jumps to the target at once, no tween |
 | Cancel | wheel, touchstart, keydown or pointerdown cancels the tween and leaves the scroll where it is; a new tween replaces the running one |
 | Landing | the last frame writes the target exactly (scrollTop 0) |
