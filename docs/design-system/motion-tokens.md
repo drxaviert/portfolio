@@ -177,8 +177,6 @@ the shipped number, not as a proposal to tokenise.
 | `DEFAULT_SETTINGS.duration` | `900` ms | `src/components/home/carousel/carousel-settings.ts:20` |
 | `DEFAULT_SETTINGS.ease` | `"quick"` → `cubic-bezier(0.25, 0.8, 0.25, 1)` | `:21-22`; `src/components/home/carousel/carousel-math.ts:101` |
 | `smooth` | `cubic-bezier(0.5, 0, 0.1, 1)` | `carousel-math.ts:102` |
-| Left-edge mask (`--car-rm`) | envelope × how far the most-overhanging card is past the edge (`leftMaskKeyframes`), not a fixed 35–65% hold | `src/components/home/carousel/edge-blur.ts` |
-| Mid-glide click retarget | opens at the card's current velocity (`retargetSpec`), then eases out; held key stays linear | `carousel-math.ts` (`retargetSpec`) |
 | `glide` | `cubic-bezier(0.65, 0, 0.35, 1)` | `:103` |
 | `quint-out` | `cubic-bezier(0.22, 1, 0.36, 1)` | `:104` |
 | `sheet` | `cubic-bezier(0.32, 0.72, 0, 1)` | `:105` |
