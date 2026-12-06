@@ -5,7 +5,7 @@
 > **Figma record, sampled 2026-11-14. `src/app/globals.css` is the source of truth.** This file is not
 > updated when the code changes; where a value here disagrees with the code, the code wins. Tokens added
 > since (`--text-2xs`, `--text-xs-plus`, `--tracking-label`, `--ease-*` / `--duration-*` additions,
-> `--art-*`, `--hc-*`, `--scrim*`, `--shadow-ambient-*`, `--card-w` / `--card-h`, `--home-fit`, `--frame-line-*`)
+> `--art-*`, `--scrim*`, `--shadow-ambient-*`, `--card-w` / `--card-h`, `--home-fit`, `--frame-line-*`)
 > are not in Figma and are documented in `color.md`, `typography.md`, `motion-tokens.md` and
 > `spacing-layout.md`. Known value differences are listed in `color.md`, section 4.
 

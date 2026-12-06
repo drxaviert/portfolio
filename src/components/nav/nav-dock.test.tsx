@@ -82,7 +82,7 @@ function dock() {
 
 describe("NavDock", () => {
   it("stays out of the full-screen live route", () => {
-    mocks.pathname = "/live/human-contact";
+    mocks.pathname = "/live/example";
     renderDock();
 
     expect(document.querySelector("[data-nav-dock]")).toBeNull();

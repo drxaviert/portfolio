@@ -110,20 +110,11 @@ describe("work page", () => {
     ).toHaveAttribute("href", "/work/klaris");
   });
 
-  it("calls notFound for the hidden study", async () => {
-    await expect(renderStudy("human-contact")).rejects.toThrow(
-      "NEXT_NOT_FOUND",
-    );
-
-    expect(notFound).toHaveBeenCalled();
-  });
-
-  it("does not statically generate the hidden study", () => {
+  it("statically generates every visible study", () => {
     const slugs = generateStaticParams().map(({ slug }) => slug);
 
     expect(slugs).toEqual(listWork().map((work) => work.slug));
     expect(slugs).toContain("work-playground");
-    expect(slugs).not.toContain("human-contact");
   });
 
   it("calls notFound for an unknown slug", async () => {

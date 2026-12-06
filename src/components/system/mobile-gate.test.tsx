@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileGate } from "./mobile-gate";
 
 const { route } = vi.hoisted(() => ({
-  route: { current: "/live/human-contact" },
+  route: { current: "/live/example" },
 }));
 
 vi.mock("next/navigation", () => ({
@@ -11,7 +11,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 beforeEach(() => {
-  route.current = "/live/human-contact";
+  route.current = "/live/example";
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({

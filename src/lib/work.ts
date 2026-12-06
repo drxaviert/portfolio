@@ -38,7 +38,6 @@ const WORK_ORDER = [
   "london-public-library",
   // Studies built for this site.
   "work-playground",
-  "human-contact",
   // The personal page.
   "personal",
 ] as const;

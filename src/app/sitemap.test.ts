@@ -17,13 +17,4 @@ describe("sitemap", () => {
       new URL("/work/work-playground", SITE_URL).toString(),
     );
   });
-
-  it("leaves the hidden study and its live route out", () => {
-    expect(urls).not.toContain(
-      new URL("/work/human-contact", SITE_URL).toString(),
-    );
-    expect(urls).not.toContain(
-      new URL("/live/human-contact", SITE_URL).toString(),
-    );
-  });
 });
