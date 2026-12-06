@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
@@ -101,6 +102,10 @@ export function FeatureCards({
     () => true,
   );
   const reduced = useReducedMotion();
+  // Any drawer route (`/work`, `/work/<slug>`, `/about`, `/play`) covers the
+  // cards, so their clips stop decoding: an unseen 1080p-class decode must not
+  // compete with the open flight for frames.
+  const covered = usePathname() !== "/";
   const rootRef = useRef<HTMLDivElement>(null);
   const [targets, setTargets] = useState<Target[]>([]);
   const [ready, setReady] = useState(false);
@@ -173,7 +178,7 @@ export function FeatureCards({
             <Face
               title={target.title}
               cover={cover}
-              playing={target.lead && shown && !reduced}
+              playing={target.lead && shown && !reduced && !covered}
               main={target.lead}
             />
           );

@@ -2,24 +2,16 @@ import type { ReactNode } from "react";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
 import { FeatureCards } from "@/components/home/feature-cards/feature-cards";
 import type { Cover } from "@/components/home/feature-cards/face";
-import { coverImageFor, getMedia } from "@/lib/media";
-import { FEATURED_SLUG, listWork } from "@/lib/work";
+import { FEATURED_SLUG, listWork, workCardMedia } from "@/lib/work";
+import type { WorkMeta } from "@/lib/work";
 import "@/components/home/home-entrance.css";
 
 /**
- * A study's card cover from its frontmatter: a `media:<id>` cover is its
- * poster plus, for a video, the mp4; anything else is a flat dark frame.
+ * A study's card cover, from the same rule the /work drawer uses
+ * (`workCardMedia`); a drawn-scene cover is a flat dark frame.
  */
-function coverFor(cover: string): Cover {
-  if (!cover.startsWith("media:")) return { placeholder: "dark" };
-
-  const id = cover.slice("media:".length);
-  const media = getMedia(id);
-
-  return {
-    poster: coverImageFor(id).fallback,
-    video: media.kind === "video" ? media.mp4.url : undefined,
-  };
+function coverFor(work: WorkMeta): Cover {
+  return workCardMedia(work) ?? { placeholder: "dark" };
 }
 
 /**
@@ -46,7 +38,7 @@ export function HomeScreen({ playCard }: { playCard: ReactNode }) {
       Number(b.slug === FEATURED_SLUG) - Number(a.slug === FEATURED_SLUG),
   );
   const covers: Record<string, Cover> = Object.fromEntries(
-    works.map((work) => [work.title, coverFor(work.cover)]),
+    works.map((work) => [work.title, coverFor(work)]),
   );
   const items: CarouselItem[] = works.map((work) => {
     const cover = covers[work.title];
