@@ -23,10 +23,7 @@ export function blur(px: number): string {
 
 /**
  * The edge mask's strength over a run's time: eases in, holds, eases out, so
- * the mask never switches on or off. It is gone by 58% of the run: the arriving
- * card is inside the column's 12-40px mask ramp from about 55% on, and a mask
- * still fading then dims its left edge (the band, pf-3x9.66). The leaving card
- * keeps its own fade and blur (`--car-le`, the blur copy) to the end.
+ * the mask never switches on or off. Used by steps and by the hover peek.
  */
 export const EDGE_KEYFRAMES: {
   offset: number;
@@ -34,8 +31,7 @@ export const EDGE_KEYFRAMES: {
   easing?: string;
 }[] = [
   { offset: 0, fade: 0, easing: "ease-in-out" },
-  { offset: 0.2, fade: 1, easing: "linear" },
-  { offset: 0.38, fade: 1, easing: "ease-in-out" },
-  { offset: 0.58, fade: 0 },
+  { offset: 0.35, fade: 1, easing: "linear" },
+  { offset: 0.65, fade: 1, easing: "ease-in-out" },
   { offset: 1, fade: 0 },
 ];
