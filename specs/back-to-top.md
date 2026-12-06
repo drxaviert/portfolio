@@ -10,7 +10,7 @@ Routes: every drawer page — `/work`, `/work/<slug>`, `/play`, `/play/<slug>`, 
   only when the scroller is at least 1280px wide (always true at >=768 under the drawer's `--fit` zoom).
 
 ## Actions
-- Click: smooth scroll to the top (instant under reduced motion), then focus the page title.
+- Click: smooth scroll to the top on the `--ease-scroll-settle` curve (instant under reduced motion), then focus the page title.
 
 ## States
 - Hidden until scrolled; opacity follows the scroll (`--top-fade`, see motion.md
@@ -18,3 +18,4 @@ Routes: every drawer page — `/work`, `/work/<slug>`, `/play`, `/play/<slug>`, 
   0.25–0.5 screen. Short pages that cannot scroll that far (Play, About collapsed) never show it.
 - At 0 opacity: hidden, not focusable, not clickable.
 - Below 768: not shown (no margin).
+- Rail "↑ Top" hover: colour eases in 150ms (`--duration-short-3`); opacity stays scroll-linked, no transition.
