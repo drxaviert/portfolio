@@ -244,12 +244,24 @@ export function getWork(slug: string): WorkMeta | null {
  * rows and the homepage carousel both resolve it here, so they cannot drift:
  * the `thumb` (video, else still) wins over `cover`, as the drawer always drew.
  * A drawn-scene cover has no picture and returns null.
+ *
+ * `size` picks the clip: "row" is the small canvas encode (480px tall, sized
+ * for a drawer row); "card" is the full encode, for the homepage carousel,
+ * whose main card is several times larger than a row and would show the
+ * 480p clip soft over its sharp poster.
  */
 export function workCardMedia(
   work: Pick<WorkMeta, "thumbVideo" | "thumbImage" | "coverImage">,
+  size: "row" | "card" = "row",
 ): { poster: string; video?: string } | null {
   if (work.thumbVideo) {
-    return { poster: work.thumbVideo.poster, video: work.thumbVideo.src };
+    return {
+      poster: work.thumbVideo.poster,
+      video:
+        size === "card"
+          ? (work.thumbVideo.full ?? work.thumbVideo.src)
+          : work.thumbVideo.src,
+    };
   }
 
   const still = work.thumbImage ?? work.coverImage;
