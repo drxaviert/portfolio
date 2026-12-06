@@ -21,6 +21,14 @@ describe("workCardMedia", () => {
     }
   });
 
+  it("plays the full encode at card size, the canvas clip at row size", () => {
+    const work = getWork("shapes-in-motion")!;
+
+    expect(workCardMedia(work, "card")?.video).toBe(work.thumbVideo?.full);
+    expect(work.thumbVideo?.full).not.toBe(work.thumbVideo?.src);
+    expect(workCardMedia(work)?.video).toBe(work.thumbVideo?.src);
+  });
+
   it("falls back to the cover still, and null for a drawn scene", () => {
     const still = { fallback: "still.webp" } as never;
 

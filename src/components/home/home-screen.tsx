@@ -6,12 +6,19 @@ import { FEATURED_SLUG, listWork, workCardMedia } from "@/lib/work";
 import type { WorkMeta } from "@/lib/work";
 import "@/components/home/home-entrance.css";
 
+/** Studies that stay in the /work drawer but are not homepage cards. */
+const CAROUSEL_HIDDEN: ReadonlySet<string> = new Set([
+  "work-playground",
+  "personal",
+]);
+
 /**
  * A study's card cover, from the same rule the /work drawer uses
- * (`workCardMedia`); a drawn-scene cover is a flat dark frame.
+ * (`workCardMedia`) at card size: the full encode, not the drawer row's 480p
+ * clip. A drawn-scene cover is a flat dark frame.
  */
 function coverFor(work: WorkMeta): Cover {
-  return workCardMedia(work) ?? { placeholder: "dark" };
+  return workCardMedia(work, "card") ?? { placeholder: "dark" };
 }
 
 /**
@@ -33,10 +40,12 @@ function coverFor(work: WorkMeta): Cover {
 export function HomeScreen({ playCard }: { playCard: ReactNode }) {
   // The featured study leads; the rest keep reading order. The carousel wraps,
   // so the first card's left peek is the last study; there is no closing card.
-  const works = listWork().sort(
-    (a, b) =>
-      Number(b.slug === FEATURED_SLUG) - Number(a.slug === FEATURED_SLUG),
-  );
+  const works = listWork()
+    .filter((work) => !CAROUSEL_HIDDEN.has(work.slug))
+    .sort(
+      (a, b) =>
+        Number(b.slug === FEATURED_SLUG) - Number(a.slug === FEATURED_SLUG),
+    );
   const covers: Record<string, Cover> = Object.fromEntries(
     works.map((work) => [work.title, coverFor(work)]),
   );

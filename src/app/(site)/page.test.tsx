@@ -99,8 +99,14 @@ describe("home page", () => {
         .querySelector('[data-slot="0"] .car-host')
         ?.getAttribute("aria-label");
 
-    // Every visible study; the carousel wraps, so no placeholder closes the row.
-    expect(slides).toHaveLength(listWork().length);
+    // Every visible study but the two drawer-only ones; the carousel wraps, so
+    // no placeholder closes the row.
+    const titles = Array.from(slides, (s) =>
+      s.querySelector(".car-host")?.getAttribute("aria-label"),
+    );
+    expect(titles).not.toContain("Work Playground");
+    expect(titles).not.toContain("Personal");
+    expect(slides).toHaveLength(listWork().length - 2);
     expect(front()).toBe("AI Agents | Google");
 
     fireEvent.keyDown(carousel, { key: "ArrowRight" });

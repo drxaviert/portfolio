@@ -393,6 +393,8 @@ export type ThumbVideo = {
   poster: string;
   width: number;
   height: number;
+  /** The full-size encode (`mp4`), for a surface much larger than a row. */
+  full?: string;
   /** The same frames at half the rate, for data-saver and weak devices. */
   fallback?: ThumbVideo;
 };
@@ -410,5 +412,6 @@ export function thumbVideoFor(id: string): ThumbVideo {
     poster: media.poster.jpg,
     width: media.width,
     height: media.height,
+    full: media.mp4.url,
   };
 }
