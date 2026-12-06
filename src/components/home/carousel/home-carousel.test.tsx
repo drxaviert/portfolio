@@ -109,9 +109,6 @@ function finishStep() {
   act(() => clock.at(-1)?.onfinish?.());
 }
 
-/** An interrupted run opens at the speed it was going (pf-3x9.65): quint-out's shape, its opening slope set per click. */
-const RETARGET_CURVE = /^cubic-bezier[(]0[.]22, [0-9.]+, 0[.]36, 1[)]$/;
-
 describe("HomeCarousel markup", () => {
   it("is a carousel of four slides", () => {
     render(<HomeCarousel items={ITEMS} />);
@@ -467,7 +464,7 @@ describe("easing and one timeline", () => {
     const retargeted = recorded
       .slice(before)
       .find((r) => hasProp(r, "--car-x"))!;
-    expect(retargeted.options.easing).toMatch(RETARGET_CURVE);
+    expect(retargeted.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
     expect(retargeted.options.duration).toBe(800);
   });
 
@@ -558,7 +555,7 @@ describe("easing and one timeline", () => {
     const retargeted = recorded
       .slice(before)
       .find((r) => hasProp(r, "--car-x"))!;
-    expect(retargeted.options.easing).toMatch(RETARGET_CURVE);
+    expect(retargeted.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
   });
 });
 
