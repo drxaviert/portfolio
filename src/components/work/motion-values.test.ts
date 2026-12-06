@@ -73,8 +73,8 @@ describe("drawer motion values", () => {
     expect(shell).toContain("transition: opacity var(--wd-content-out);");
   });
 
-  it("gives the thumb pair the same 140ms ease-in exit", () => {
-    expect(reader).toMatch(/--wd-actions-out: 140ms var\(--ease-accelerate\);/);
+  it("gives the thumb pair the same 150ms ease-in exit", () => {
+    expect(reader).toMatch(/--wd-actions-out: var\(--duration-short-3\) var\(--ease-accelerate\);/);
     expect(reader).toContain("transition: opacity var(--wd-actions-out);");
   });
 
@@ -84,7 +84,7 @@ describe("drawer motion values", () => {
     // the whole close. It now joins the content cascade, blurred and on its
     // clock, and leaves on the reader chrome's phase law.
     expect(reader).toMatch(
-      /\.wd-reader-actions,\s*\.wd-ruler \{\s*--wd-actions-in: var\(--duration-medium-1\) var\(--ease-emphasized-decelerate\);\s*--wd-actions-out: 140ms var\(--ease-accelerate\);\s*--wd-actions-reduced: var\(--duration-short-2\) var\(--ease-decelerate\);/,
+      /\.wd-reader-actions,\s*\.wd-ruler \{\s*--wd-actions-in: var\(--duration-medium-1\) var\(--ease-emphasized-decelerate\);\s*--wd-actions-out: var\(--duration-short-3\) var\(--ease-accelerate\);\s*--wd-actions-reduced: var\(--duration-short-2\) var\(--ease-decelerate\);/,
     );
     // 8px of its own: the article's 10px is for paragraphs, and Dat chose a
     // strength that visibly smears the ticks at the start.
@@ -99,7 +99,7 @@ describe("drawer motion values", () => {
     expect(reader).toMatch(
       /\[data-reveal="on"\]:not\(\[data-phase="closing"\]\) \.wd-ruler \{\s*opacity: 1;\s*filter: none;\s*transition:\s*opacity var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\),\s*filter var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\);\s*transition-delay: var\(--wd-ruler-enter-delay\);/,
     );
-    // Out: its own 160ms ease-out, not the thumbs' 140ms ease-in.
+    // Out: its own 160ms ease-out, not the thumbs' 150ms ease-in.
     expect(reader).toMatch(/--wd-ruler-out: var\(--duration-short-4\) var\(--ease-decelerate\);/);
     expect(reader).toMatch(
       /\[data-phase="closing"\] \.wd-ruler \{\s*transition:\s*opacity var\(--wd-ruler-out\),\s*filter var\(--wd-ruler-out\);/,
