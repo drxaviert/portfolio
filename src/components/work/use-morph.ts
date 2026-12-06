@@ -31,6 +31,7 @@ import {
 } from "./carousel-step";
 import {
   announceOverlayClosing,
+  announceOverlayFlight,
   announceOverlayOpened,
 } from "./overlay-exit";
 import { DOCK_SELECTOR, SLOT_SELECTOR, moveNav, registerDockAnimate } from "@/components/nav/nav-flight";
@@ -127,6 +128,9 @@ const CLOSE_TIMING: NavFlightTiming = {
  */
 const CLOSE_CAP_MS = DRAWER_CLOSE_S * 1000 + 260;
 
+/** The content phase's own cap on a copy: its 160ms exit plus slack. */
+const CONTENT_CAP_MS = 160 + 300;
+
 export function cardSelector(slug: string): string {
   return `[data-work-card="${slug}"]`;
 }
@@ -217,6 +221,55 @@ export function findCard(slug: string): Box | null {
   const card = cardElement(slug);
 
   return card ? drawerBox(toBox(card.getBoundingClientRect())) : null;
+}
+
+/**
+ * A study closing to the homepage is sequenced: the content leaves first
+ * (`wd-view-out`, drawer-shell.css, keyed on the layer's `data-exit`), the
+ * panel and the nav hold still, and the reverse flight starts when it has
+ * finished. The wait is the keyframes' own end, with a timer on the same token
+ * (`--duration-short-4`) as the cap for a stopped frame loop. It resolves at
+ * once when nothing plays.
+ */
+function playContentExit(layer: HTMLElement): Promise<void> {
+  layer.dataset.exit = "content";
+
+  const raw = getComputedStyle(document.documentElement)
+    .getPropertyValue("--duration-short-4")
+    .trim();
+  const token = parseFloat(raw) * (raw.endsWith("ms") ? 1 : 1000);
+  const ms = Number.isFinite(token) ? token : 160;
+
+  return new Promise<void>((resolve) => {
+    const timer = window.setTimeout(resolve, ms + 200);
+    const done = () => {
+      window.clearTimeout(timer);
+      resolve();
+    };
+
+    // Reading the animations flushes style, so the exit exists to be waited on.
+    const running = (layer
+      .getAnimations?.({ subtree: true }) ?? [])
+      .filter(
+        (animation) =>
+          (animation as CSSAnimation).animationName === "wd-view-out",
+      );
+
+    if (running.length === 0) {
+      done();
+      return;
+    }
+
+    void Promise.all(running.map((animation) => animation.finished)).then(
+      done,
+      done,
+    );
+  });
+}
+
+/** Whether a layer is a study (not the index) closing with motion. */
+function sequencesClose(layer: HTMLElement | null, reduce: boolean): boolean {
+  return !reduce && layer?.dataset.view === "study";
 }
 
 /**
@@ -405,6 +458,9 @@ export function useDrawerMorph(
         ].filter((video) => !video.paused);
         for (const video of heldVideos.current) video.pause();
       } else if (next !== "closed") {
+        // The content exit belongs to the close that started it.
+        delete panelRef.current?.closest<HTMLElement>(".wd-expand-layer")
+          ?.dataset.exit;
         for (const video of heldVideos.current) {
           void video.play().catch(() => undefined);
         }
@@ -593,7 +649,13 @@ export function useDrawerMorph(
   const reenter = useCallback(() => {
     const m = machine.current;
     const panel = panelRef.current;
-    const flying = m.phase === "closing" && m.flight !== null;
+    // The content phase of a sequenced close holds the panel at rest: it
+    // resumes from its (full) box like a flight, not from the card.
+    const flying =
+      m.phase === "closing" &&
+      (m.flight !== null ||
+        panel?.closest<HTMLElement>(".wd-expand-layer")?.dataset.exit ===
+          "content");
 
     enter(
       flying ? "resume" : "entry",
@@ -855,42 +917,60 @@ export function useDrawerMorph(
       copy.remove();
       finish();
     };
-    const cap = window.setTimeout(remove, CLOSE_CAP_MS);
-
-    if (reduce) {
-      void animate(
-        copyPanel,
-        { opacity: 0 },
-        { duration: FADE_S, ease: "easeOut" },
-      )
-        .finished.then(remove, remove)
-        .catch(() => undefined);
-
-      return gone;
-    }
-
-    const box = originBox();
-
-    if (box) {
-      copyPanel.style.transformOrigin = "left top";
-      void animate(
-        copyPanel,
-        flipFrom(box, layoutBox(copyPanel)),
-        CLOSE_TIMING,
-      )
-        .finished.then(remove, remove)
-        .catch(() => undefined);
-
-      return gone;
-    }
-
-    copyPanel.style.transformOrigin = visibleCentre(
-      copyPanel.getBoundingClientRect(),
-      { width: window.innerWidth, height: window.innerHeight },
+    // A study's content leaves first on the copy too, the panel still, then
+    // the flight; the cap covers both.
+    const sequenced = sequencesClose(copy, reduce);
+    const cap = window.setTimeout(
+      remove,
+      CLOSE_CAP_MS + (sequenced ? CONTENT_CAP_MS : 0),
     );
-    void animate(copyPanel, { opacity: 0, scale: CLOSE_SCALE }, CLOSE_TIMING)
-      .finished.then(remove, remove)
-      .catch(() => undefined);
+
+    const fly = () => {
+      if (reduce) {
+        void animate(
+          copyPanel,
+          { opacity: 0 },
+          { duration: FADE_S, ease: "easeOut" },
+        )
+          .finished.then(remove, remove)
+          .catch(() => undefined);
+
+        return;
+      }
+
+      const box = originBox();
+
+      if (box) {
+        copyPanel.style.transformOrigin = "left top";
+        void animate(
+          copyPanel,
+          flipFrom(box, layoutBox(copyPanel)),
+          CLOSE_TIMING,
+        )
+          .finished.then(remove, remove)
+          .catch(() => undefined);
+
+        return;
+      }
+
+      copyPanel.style.transformOrigin = visibleCentre(
+        copyPanel.getBoundingClientRect(),
+        { width: window.innerWidth, height: window.innerHeight },
+      );
+      void animate(copyPanel, { opacity: 0, scale: CLOSE_SCALE }, CLOSE_TIMING)
+        .finished.then(remove, remove)
+        .catch(() => undefined);
+    };
+
+    if (sequenced) {
+      void playContentExit(copy).then(() => {
+        copy.dataset.exit = "flight";
+        announceOverlayFlight();
+        fly();
+      });
+    } else {
+      fly();
+    }
 
     return gone;
   }, [originBox, panelRef, reduce]);
@@ -994,27 +1074,43 @@ export function useDrawerMorph(
     if (m.phase !== "opening" && m.phase !== "open") return Promise.resolve();
 
     const generation = commit("closing");
-    announceOverlayClosing();
 
     const panel = panelRef.current;
-    const box = originBox();
-
-    // The nav returns on the same timing as whatever the panel does: the close
-    // flight, or the 120ms fade. Both waits are capped at that timing (morph.ts)
-    // so a stopped frame loop cannot strand the drawer over a blank page: the
-    // route change is the promise that matters.
-    const exitSeconds = reduce ? FADE_S : CLOSE_TIMING.duration;
-    const navHome = landWithin(
-      reduce ? moveNav("home", "fade") : moveNav("home", "flip", CLOSE_TIMING),
-      exitSeconds,
-    );
+    const layer = panel?.closest<HTMLElement>(".wd-expand-layer") ?? null;
 
     const closing = (async () => {
       if (!panel) {
         // Nothing to fly: the shell is still closed, never left mid-flight.
+        announceOverlayClosing();
         commit("closed");
         return;
       }
+
+      // A study's content leaves first, with the panel, the scrim and the nav
+      // holding still; the flight starts when it has finished. A re-entry
+      // meanwhile bumps the generation and this close ends here.
+      if (layer && sequencesClose(layer, reduce)) {
+        await playContentExit(layer);
+        if (m.generation !== generation) return;
+
+        layer.dataset.exit = "flight";
+      }
+
+      // The carousel settles, and the origin is measured, as the flight starts.
+      announceOverlayClosing();
+      const box = originBox();
+
+      // The nav returns on the same timing as whatever the panel does: the
+      // close flight, or the 120ms fade. Both waits are capped at that timing
+      // (morph.ts) so a stopped frame loop cannot strand the drawer over a
+      // blank page: the route change is the promise that matters.
+      const exitSeconds = reduce ? FADE_S : CLOSE_TIMING.duration;
+      const navHome = landWithin(
+        reduce
+          ? moveNav("home", "fade")
+          : moveNav("home", "flip", CLOSE_TIMING),
+        exitSeconds,
+      );
 
       if (reduce) {
         m.flight = animate(panel, { opacity: 0 }, {

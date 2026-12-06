@@ -1746,6 +1746,84 @@ describe("DrawerShell", () => {
   });
 });
 
+describe("a study closing to the homepage, sequenced", () => {
+  function holdContentExit() {
+    let end: () => void = () => undefined;
+    const finished = new Promise<void>((resolve) => {
+      end = resolve;
+    });
+    Object.defineProperty(Element.prototype, "getAnimations", {
+      configurable: true,
+      value: () => [
+        {
+          animationName: "wd-view-out",
+          finished,
+          cancel: () => undefined,
+          finish: () => undefined,
+        },
+      ],
+    });
+
+    return end;
+  }
+
+  afterEach(() => {
+    delete (Element.prototype as { getAnimations?: unknown }).getAnimations;
+  });
+
+  it("holds the panel and the route while the content leaves, then flies", async () => {
+    await renderOpen(STUDY, <Study />);
+    const end = holdContentExit();
+    mocks.animate.mockClear();
+
+    act(() => requestReaderClose());
+    expect(layerElement()).toHaveAttribute("data-phase", "closing");
+    expect(layerElement()).toHaveAttribute("data-exit", "content");
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(mocks.animate.mock.calls.some(([el]) => el === panelElement())).toBe(
+      false,
+    );
+    expect(mocks.back).not.toHaveBeenCalled();
+
+    await act(async () => end());
+    expect(layerElement()).toHaveAttribute("data-exit", "flight");
+    expect(mocks.animate.mock.calls.some(([el]) => el === panelElement())).toBe(
+      true,
+    );
+  });
+
+  it("cancels cleanly when a reopen lands during the content phase", async () => {
+    const view = await renderOpen(STUDY, <Study />);
+    holdContentExit();
+    mocks.animate.mockClear();
+
+    act(() => requestReaderClose());
+    act(() => requestReaderClose());
+    expect(layerElement()).toHaveAttribute("data-exit", "content");
+
+    mocks.pathname = "/work";
+    window.history.replaceState({}, "", "/work");
+    view.rerender(
+      <DrawerShell>
+        <Index />
+      </DrawerShell>,
+    );
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-phase", "opening"),
+    );
+
+    expect(layerElement()).not.toHaveAttribute("data-exit");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    });
+    expect(mocks.back).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+});
+
 describe("a study closing to the homepage", () => {
   it("plays the study-to-index exit while the panel flies, and only for a study", () => {
     const css = readFileSync(
@@ -1755,7 +1833,7 @@ describe("a study closing to the homepage", () => {
 
     // Same keyframes, duration and curve as the study -> index exit.
     expect(css).toMatch(
-      /\[data-phase="closing"\]\[data-view="study"\]\s*\.wd-drawer-view:not\(\[data-leave\]\) \{\s*animation: wd-view-out var\(--duration-short-4\) var\(--ease-accelerate\) both;/,
+      /\[data-exit\]\[data-view="study"\]\s*\.wd-drawer-view:not\(\[data-leave\]\) \{\s*animation: wd-view-out var\(--duration-short-4\) var\(--ease-accelerate\) both;/,
     );
     // The 260ms opacity transition is the index's (and reduced motion's)
     // alone: as the underlying value it would hide the content at t=0.
