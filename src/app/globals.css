@@ -620,6 +620,8 @@
   --outline-variant: var(--palette-black-a8);
 
   --primary: var(--palette-blue-750);
+  /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
+  --annotation: var(--palette-blue-700);
   --on-primary: var(--palette-neutral-50);
   --secondary: var(--palette-blue-700);
 
@@ -712,6 +714,8 @@
   --outline-variant: var(--palette-black-a8);
 
   --primary: var(--palette-violet-450);
+  /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
+  --annotation: var(--palette-violet-550);
   --on-primary: var(--palette-neutral-50);
   --secondary: var(--palette-violet-300);
 
@@ -792,6 +796,8 @@
   --outline-variant: var(--palette-black-a8);
 
   --primary: var(--palette-amber-700);
+  /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
+  --annotation: var(--palette-amber-650);
   --on-primary: var(--palette-neutral-50);
   --secondary: var(--palette-amber-500);
 
@@ -875,6 +881,8 @@
   --outline-variant: var(--palette-white-a8);
 
   --primary: var(--palette-red-50);
+  /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
+  --annotation: var(--palette-red-50);
   --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-red-150);
 

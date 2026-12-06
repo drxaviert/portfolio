@@ -16,25 +16,20 @@
   height: 100%;
   overflow: visible;
   pointer-events: none;
-  /* Ink soaks into the photo in the light phases. Multiply would vanish on the
-     dark night wall, so night paints normally. */
-  mix-blend-mode: multiply;
-}
-
-[data-phase="night"] .family-annotations__svg {
-  mix-blend-mode: normal;
+  /* Normal blending on purpose: multiply over the photo darkened the ink well below the
+     phase accent in the light phases. */
 }
 
 .family-annotations__stroke {
   fill: none;
-  stroke: var(--primary);
+  stroke: var(--annotation, var(--primary));
   stroke-width: 12;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .family-annotations__label {
-  fill: var(--primary);
+  fill: var(--annotation, var(--primary));
   font-size: 150px;
   letter-spacing: 2px;
 }
@@ -52,7 +47,7 @@
 
 /* Keyboard focus shows the annotation itself; the ring is just a locator. */
 .family-annotations__face:focus-visible {
-  outline: 2px dashed var(--primary);
+  outline: 2px dashed var(--annotation, var(--primary));
   outline-offset: 2px;
 }
 

@@ -1,4 +1,4 @@
-import type { FamilyFace, Point } from "./family-faces";
+import { arrowTip, type FamilyFace, type Point } from "./family-faces";
 import { BOIL_VARIANTS } from "./annotation-timeline";
 
 /**
@@ -35,7 +35,8 @@ const pt = (p: Point) => `${f(p.x)} ${f(p.y)}`;
 /** A curved shaft: one cubic whose control points bow sideways by `bend`. */
 function shaft(face: FamilyFace, variant: number) {
   const r = rng(hash(`${face.id}:shaft:${variant}`));
-  const { from, to, bend } = face.arrow;
+  const { from, bend } = face.arrow;
+  const to = arrowTip(face);
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const len = Math.hypot(dx, dy);
@@ -116,12 +117,37 @@ function circle(face: FamilyFace, variant: number) {
   return `${d} L${pt(pts[pts.length - 1])}`;
 }
 
+/** Peak letter tilt and lift of the boil. */
+export const ROTATE_DEG = 4;
+export const LIFT_PX = 7;
+
+/**
+ * Per-letter jitter for one variant. Each letter walks the -1, 0, +1 steps in a
+ * different phase, so every letter changes on every variant swap (a bare seeded
+ * draw gave letter 0 near-identical values across variants: 0.6, 0.4, 0.2 deg),
+ * plus a little noise so it does not look like a metronome.
+ */
+export function letterJitter(face: FamilyFace, variant: number, amp: number) {
+  const r = rng(hash(`${face.id}:jit:${amp}:${variant}`));
+
+  r();
+  r();
+
+  return Array.from(face.label, (_, i) => {
+    const step = ((variant + i) % BOIL_VARIANTS) - 1;
+
+    return step * amp * 0.8 + (r() - 0.5) * amp * 0.4;
+  });
+}
+
 export type StrokeSet = {
   shaft: string[];
   head: string[];
   circle: string[];
   /** Per-variant letter rotations in degrees, one per character. */
   rotate: number[][];
+  /** Per-variant absolute letter lifts in image px (applied as cumulative dy). */
+  lift: number[][];
 };
 
 export function strokesFor(face: FamilyFace): StrokeSet {
@@ -131,10 +157,7 @@ export function strokesFor(face: FamilyFace): StrokeSet {
     shaft: variants.map((v) => shaft(face, v).d),
     head: variants.map((v) => head(face, v)),
     circle: variants.map((v) => circle(face, v)),
-    rotate: variants.map((v) => {
-      const r = rng(hash(`${face.id}:rot:${v}`));
-
-      return Array.from(face.label, () => f((r() - 0.5) * 5));
-    }),
+    rotate: variants.map((v) => letterJitter(face, v, ROTATE_DEG).map(f)),
+    lift: variants.map((v) => letterJitter(face, v, LIFT_PX).map(f)),
   };
 }

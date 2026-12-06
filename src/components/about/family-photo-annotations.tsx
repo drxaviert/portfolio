@@ -25,6 +25,7 @@ import {
 import {
   FAMILY_FACES,
   hitBox,
+  labelAnchor,
   PHOTO_HEIGHT,
   PHOTO_WIDTH,
   type FamilyFace,
@@ -46,6 +47,11 @@ type Binder = {
   text: (el: SVGTextElement | null) => void;
   letter: (index: number, el: SVGTSpanElement | null) => void;
 };
+
+/** SVG `dy` lists are cumulative, so turn absolute lifts into steps. */
+function liftToDy(lift: number[]) {
+  return lift.map((v, i) => Math.round((v - (lift[i - 1] ?? 0)) * 10) / 10);
+}
 
 const wanted = (w: Wants) => w.hover || w.focus || w.pinned;
 
@@ -108,6 +114,7 @@ export function FamilyPhotoAnnotations({ children }: { children: ReactNode }) {
 
     if (shownVariant.current[index] !== variant) {
       node.text?.setAttribute("rotate", set.rotate[variant].join(" "));
+      node.text?.setAttribute("dy", liftToDy(set.lift[variant]).join(" "));
       shownVariant.current[index] = variant;
     }
 
@@ -366,7 +373,7 @@ function AnnotationGroup({
   fontFamily: string;
 }) {
   const letters = Array.from(face.label);
-  const { x, y } = face.labelAt;
+  const { x, y } = labelAnchor(face);
 
   return (
     <g
@@ -397,6 +404,7 @@ function AnnotationGroup({
           className="family-annotations__label"
           x={x}
           y={y}
+          textAnchor="middle"
           transform={`rotate(${face.labelRotate} ${x} ${y})`}
           style={{ fontFamily }}
         >
