@@ -100,3 +100,43 @@ describe("worktree-clean safety", () => {
     }
   }, 60_000);
 });
+
+describe("worktree-clean refusal reasons", () => {
+  it("keeps a locked worktree, prints the lock reason and never unlocks it", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "worktree-clean-lock-"));
+    const origin = path.join(root, "origin.git");
+    const seed = path.join(root, "seed");
+    const repo = path.join(root, "repo");
+    const locked = path.join(root, "locked");
+
+    try {
+      git(root, "init", "--bare", "--initial-branch=main", origin);
+      git(root, "init", "-b", "main", seed);
+      commitFile(seed, "README.md", "seed");
+      git(seed, "remote", "add", "origin", origin);
+      git(seed, "push", "-u", "origin", "main");
+      git(root, "clone", "-b", "main", origin, repo);
+
+      git(repo, "worktree", "add", "-b", "locked", locked, "origin/main");
+      commitFile(locked, "locked.txt", "locked work");
+      git(repo, "merge", "--no-ff", "-m", "merge locked", "locked");
+      git(repo, "push", "origin", "main");
+      git(repo, "worktree", "lock", "--reason", "claude agent (pid 42)", locked);
+
+      for (const flags of [["--dry-run"], []]) {
+        const stdout = execFileSync(process.execPath, [scriptPath, ...flags], {
+          cwd: repo,
+          encoding: "utf8",
+        });
+        expect(stdout).toMatch(/locked \(claude agent \(pid 42\)\)/);
+        expect(stdout).not.toMatch(/would remove .*locked/i);
+        expect(stdout).not.toMatch(/^\s+removed .*locked/im);
+        expect(fs.existsSync(locked)).toBe(true);
+        expect(git(repo, "worktree", "list", "--porcelain")).toMatch(/^locked /m);
+      }
+    } finally {
+      git(repo, "worktree", "unlock", locked);
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
