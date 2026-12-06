@@ -11,10 +11,10 @@ runs at that size.
 | Question | Answer | Token or rule |
 | --- | --- | --- |
 | Which family? | Work Sans, everywhere | `--font-sans` stack, `--font-work-sans` |
-| Which size? | A named step | `--text-2xs` to `--text-4xl`, plus `--text-title` and `--text-title-sm` |
+| Which size? | A named step | `--text-xs` to `--text-4xl`, plus `--text-title` and `--text-title-sm` |
 | Which weight? | 400, 500 or 600 | `font-normal`, `font-medium`, `font-semibold` |
 | Which leading? | Unitless, from the shared tokens | `--leading-display` 1.25 for titles, `--leading-display-sm` 1.3 for 18-24px titles, `--leading-prose` 1.7 for reading copy, `--leading-caption` 1.42 for captions and notes; UI chrome sets its own |
-| Smaller than 12px? | Only the documented exceptions | `--text-2xs` |
+| Smaller than 12px? | No; 12px is the floor | `--text-xs` |
 
 ## How the scale works
 
@@ -40,7 +40,7 @@ token with `rg -n "<token>:" src/app/globals.css`.
 
 Defined in `@theme` (`src/app/globals.css:1184-1206`); Tailwind's `text-*` utilities read these names.
 
-**Units: rem, on purpose.** Every size token is in `rem` (`--text-2xs: 0.6875rem` ... `--text-4xl: 2.25rem`).
+**Units: rem, on purpose.** Every size token is in `rem` (`--text-xs: 0.75rem` ... `--text-4xl: 2.25rem`).
 The px figures in the table are the values at the default 16px root only. Dat chose to keep rem on
 2026-11-28 (pf-5lp.15.4), accepting that a user who raises the browser's default font size scales the
 type: an intentional accessibility deviation from "pixel-identical to the Figma frames". Do not
@@ -49,7 +49,6 @@ card's container-query text) is the one exception, listed below.
 
 | Token | Value | Line-height | Letter-spacing | Source | Consumers |
 | --- | --- | --- | --- | --- | --- |
-| `--text-2xs` | `0.6875rem` (11px) | per use | — | `src/app/globals.css:1187` | currently unused (its only consumers, the human-contact surfaces, were removed). Below the 12px floor; see Notes |
 | `--text-xs` | `0.75rem` (12px) | inherited / set per use | — | `:1188` | reader rail, captions, margin notes, table head, tooltips (`text-xs`), ruler card, step chips |
 | `--text-xs-plus` | `0.8125rem` (13px) | per use | — | `:1189` | canvas hover tag (`src/components/canvas/infinite-canvas.css:52`), canvas empty state (`:96`), focus-viewer caption (`src/components/canvas/focus-viewer.css:138`). Live chrome is 13px, not 12 or 14, so it has its own step rather than being snapped |
 | `--text-sm` | `0.875rem` (14px) | inherited | — | `:1190` | reader code, pre, table |
@@ -187,8 +186,7 @@ Dat approved lifting both from their 9-10px minimums on 2026-11-28. The title st
 ## Notes
 
 - 12px is the reader's floor: every readable and interactive element in the reader resolves to `--text-xs`
-  or above (`tokens.md`, "Type"). Documented exceptions below the floor: `--text-2xs` (11px), which is
-  currently unused. The art
+  or above (`tokens.md`, "Type"). The art
   card's container-query text is at the floor.
 - `text-wrap: pretty` is used on body, subtitle and margin notes; `text-wrap: balance` on `h2` and card
   titles.
@@ -205,8 +203,7 @@ Dat approved lifting both from their 9-10px minimums on 2026-11-28. The title st
 - We chose no 700 weight. Three weights are enough: regular, medium for labels, semibold for titles.
 - We chose unitless line-heights so a size change carries its leading with it. `leading-5` on nav and
   menu rows is the one fixed value, because those rows need a fixed 20px line.
-- We chose a 12px floor for anything readable or interactive in the reader. Below it, only
-  `--text-2xs` (11px), currently unused.
+- We chose a 12px floor for anything readable or interactive in the reader.
 
 ## Usage
 
