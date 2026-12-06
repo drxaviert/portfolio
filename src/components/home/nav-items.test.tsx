@@ -40,7 +40,11 @@ describe("nav label reserved widths", () => {
         em,
         `Nav label "${label}" has no reserved width, so it would shift when Work Sans loads. ${HOW}`,
       ).toBeDefined();
-      expect(item.style.width).toBe(`calc(${em}em + 1rem)`);
+      // jsdom rounds the serialised number, so compare it, not the string.
+      const written = /^calc\(([\d.]+)em \+ 1rem\)$/.exec(item.style.width);
+
+      expect(written, `Unexpected width "${item.style.width}"`).not.toBeNull();
+      expect(Number(written?.[1])).toBeCloseTo(em ?? 0, 4);
     }
   });
 
