@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
-import { EMPTY_WORK_LABEL } from "@/components/home/empty-work";
 import { coverImageFor, getMedia } from "@/lib/media";
 import { ArtCard } from "@/components/home/art-card/art-card";
 import { ListeningSync } from "@/components/horizon/listening-sync";
@@ -60,7 +59,8 @@ export default async function FeatureCardsPage() {
     notFound();
   }
 
-  // The same order and closing placeholder as home-screen.tsx.
+  // The same order as home-screen.tsx, without the closing placeholder: the
+  // carousel wraps, so the first slot's left peek is the last project.
   const works = listWork().sort(
     (a, b) =>
       Number(b.slug === FEATURED_SLUG) - Number(a.slug === FEATURED_SLUG),
@@ -71,15 +71,11 @@ export default async function FeatureCardsPage() {
       slug: work.slug,
       title: work.title,
     })),
-    { kind: "placeholder" as const, title: EMPTY_WORK_LABEL },
   ];
   const covers: Record<string, Cover> = {
     ...Object.fromEntries(
       works.map((work) => [work.title, coverFor(work.slug, work.cover)]),
     ),
-    // The closing card is the left peek of the first slot; it shows a flat
-    // frame and its label rather than a bare surface.
-    [EMPTY_WORK_LABEL]: { placeholder: "dark" },
   };
 
   const art = await getTodaysArt(ART_DATA_VERSION);

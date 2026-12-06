@@ -17,29 +17,6 @@ export type Cover =
   | { placeholder: "bright" | "dark" }
   | { poster: string; video?: string; placeholder?: undefined };
 
-const VARIANTS = [
-  { id: "a", label: "A · Overlay" },
-  { id: "b", label: "B · Reveal" },
-  { id: "c", label: "C · Inset" },
-] as const;
-type Variant = (typeof VARIANTS)[number]["id"];
-
-const CHANGE = "fc-variant";
-
-function subscribeVariant(onChange: () => void) {
-  window.addEventListener("popstate", onChange);
-  window.addEventListener(CHANGE, onChange);
-  return () => {
-    window.removeEventListener("popstate", onChange);
-    window.removeEventListener(CHANGE, onChange);
-  };
-}
-
-function readVariant(): Variant {
-  const v = new URLSearchParams(window.location.search).get("v");
-  return VARIANTS.some((it) => it.id === v) ? (v as Variant) : "a";
-}
-
 function subscribeWide(onChange: () => void) {
   const query = window.matchMedia("(min-width: 768px)");
   query.addEventListener("change", onChange);
@@ -143,16 +120,18 @@ function Face({
   title,
   cover,
   playing,
+  main,
 }: {
   title: string;
   cover: Cover;
   playing: boolean;
+  main: boolean;
 }) {
   // A line never starts with the pipe: it stays with the word before it.
   const label = title.replaceAll(" |", " |");
 
   return (
-    <span className="fc-face" aria-hidden="true">
+    <span className="fc-face" aria-hidden="true" data-main={main || undefined}>
       <span className="fc-frame" data-placeholder={cover.placeholder}>
         {cover.placeholder === undefined ? (
           <>
@@ -164,16 +143,7 @@ function Face({
           </>
         ) : null}
       </span>
-      <span className="fc-blur">
-        <span />
-        <span />
-        <span />
-      </span>
-      <span className="fc-scrim" />
-      <span className="fc-title fc-title-large">
-        <span>{label}</span>
-      </span>
-      <span className="fc-title fc-title-small">
+      <span className="fc-title">
         <span>{label}</span>
       </span>
     </span>
@@ -189,11 +159,6 @@ export function Proto({
   covers: Record<string, Cover>;
   playCard: ReactNode;
 }) {
-  const variant = useSyncExternalStore(
-    subscribeVariant,
-    readVariant,
-    () => "a" as Variant,
-  );
   const wide = useSyncExternalStore(
     subscribeWide,
     () => window.matchMedia("(min-width: 768px)").matches,
@@ -248,15 +213,8 @@ export function Proto({
     return () => observer.disconnect();
   }, []);
 
-  const pick = (id: Variant) => {
-    const url = new URL(window.location.href);
-    url.searchParams.set("v", id);
-    window.history.replaceState(window.history.state, "", url);
-    window.dispatchEvent(new Event(CHANGE));
-  };
-
   return (
-    <div ref={rootRef} data-fc={variant}>
+    <div ref={rootRef} data-fc="c">
       {/* The same props home-screen.tsx passes; only the cards are filled. */}
       <WarmReader />
       <HomeLayout
@@ -279,6 +237,7 @@ export function Proto({
             title={target.title}
             cover={cover}
             playing={target.lead && shown && !reduced}
+            main={target.lead}
           />
         );
         return createPortal(
@@ -291,19 +250,6 @@ export function Proto({
           target.key,
         );
       })}
-
-      <div className="fc-switch" role="group" aria-label="Card direction">
-        {VARIANTS.map((it) => (
-          <button
-            key={it.id}
-            type="button"
-            aria-pressed={variant === it.id}
-            onClick={() => pick(it.id)}
-          >
-            {it.label}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }

@@ -17,7 +17,6 @@
 }
 
 .fc-face {
-  --fc-ease: cubic-bezier(0.32, 0.72, 0, 1);
   position: absolute;
   inset: 0;
   display: block;
@@ -70,236 +69,129 @@
   object-fit: cover;
 }
 
-/* Eased stops, dense enough under the title to hold white text on white. */
-.fc-scrim {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(
-    to top,
-    rgb(0 0 0 / 0.82) 0%,
-    rgb(0 0 0 / 0.72) 22%,
-    rgb(0 0 0 / 0.6) 38%,
-    rgb(0 0 0 / 0.38) 50%,
-    rgb(0 0 0 / 0.18) 62%,
-    rgb(0 0 0 / 0.05) 74%,
-    rgb(0 0 0 / 0) 85%
-  );
-}
-
 .fc-title {
   position: absolute;
   bottom: 0;
   left: 0;
   box-sizing: border-box;
   display: block;
+  width: var(--car-wide, 100%);
+  height: var(--fc-b);
+  padding: calc(2 * var(--fc-feature-inset)) calc(2 * var(--fc-feature-inset)) 0;
+  font-size: 1.5rem;
   font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
   text-align: start;
-  overflow-wrap: break-word;
-  color: #fff;
+  color: var(--color-on-surface);
+  overflow-wrap: anywhere;
   opacity: 0;
 }
 
 .fc-title > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
   overflow: hidden;
   text-wrap: balance;
 }
 
-/* docs/design-system/components.md: 32/40 then 40/50, 600, -0.01em, 3 lines. */
-.fc-title-large {
-  width: min(100cqw, 36rem);
-  padding: 20px;
-  font-size: 2rem;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-}
-
-.fc-title-large > span {
-  -webkit-line-clamp: 3;
-}
-
-/* The right padding clears the carousel's 28px slice fade on slim cards. */
-.fc-title-small {
-  width: clamp(112px, 100cqw, 15rem);
-  padding: 12px 24px 12px 12px;
-  font-size: 0.875rem;
-  line-height: 1.3;
-  hyphens: auto;
-}
-
-.fc-title-small > span {
-  -webkit-line-clamp: 4;
-}
-
-@media (min-width: 768px) {
-  .fc-title-large {
-    padding: 32px;
-    font-size: 2.5rem;
-  }
-}
-
-/* Under 112px a slot cannot hold a legible word, so it shows media only. */
-@container (min-width: 400px) {
-  .fc-title-large {
-    opacity: 1;
-  }
-}
-
-@container (min-width: 112px) and (max-width: 399.98px) {
-  .fc-title-small {
-    opacity: 1;
-  }
-}
-
-[data-fc]:not([data-fc="c"]) .fc-face > .fc-title,
-[data-fc]:not([data-fc="c"]) .fc-face > .fc-scrim {
-  transition:
-    opacity 180ms var(--fc-ease),
-    transform 180ms var(--fc-ease);
-}
-
-/* The stacked card below md is the featured card at any width, 358px included. */
-.fc-stacked .fc-face .fc-title-large {
-  opacity: 1;
-}
-
-.fc-stacked .fc-face .fc-title-small {
-  opacity: 0;
-}
-
-/* B: media only at rest. Touch has no hover, so it keeps the title. */
-@media (hover: hover) and (pointer: fine) {
-  [data-fc="b"] .ring-host:not(:hover):not(:focus-visible) .fc-scrim {
-    opacity: 0;
-  }
-
-  [data-fc="b"] .ring-host:not(:hover):not(:focus-visible) .fc-title {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
 /*
- * C: every card is the same card, cropped by its slot.
- *
- * The media sits inset by the now-playing card's own inset and art radius (read
- * from it in proto.tsx) over a caption strip, on the featured card and on every
- * peek, slim slot and blur copy alike. The slot only crops: the face is laid
- * out at the wide card's width (--car-wide), so a peek shows the left part of
- * the featured card's composition with the same inset, radius and strip, and
- * nothing resizes while the carousel steps.
- *
- * The media is clipped, not resized: the frame stays the size of the card and
- * only the clip-path insets it.
+ * Variant C (inset + caption), chosen by Dat. Every card is the same card,
+ * cropped by its slot, and the media is inset by the now-playing card's own
+ * inset and art radius (read from it in proto.tsx) on all four sides. Only the
+ * main slot (data-main) adds the caption strip below the media and shows the
+ * title. The face is laid out at the wide card's width (--car-wide), so a peek
+ * shows the left part of the same composition and nothing reflows on a step.
  */
-[data-fc="c"] {
+[data-fc] {
   --fc-feature-inset: 7px;
   --fc-feature-radius: 5px;
 }
 
 @media (min-width: 768px) {
-  [data-fc="c"] {
+  [data-fc] {
     --fc-feature-inset: 12px;
     --fc-feature-radius: 8px;
   }
 }
 
-[data-fc="c"] .fc-face {
+/*
+ * Stepping into or out of the main slot changes only the clip's bottom edge
+ * and the title's opacity: 180ms ease-out, no layout, the frame keeps its box.
+ * @property makes the custom property itself animatable.
+ */
+@property --fc-bottom {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+.fc-face {
   --fc-i: var(--fc-feature-inset);
   --fc-b: calc(30px + 4 * var(--fc-feature-inset));
   --fc-r: var(--fc-feature-radius);
+  --fc-bottom: var(--fc-i);
+  transition: --fc-bottom 180ms ease-out;
 }
 
-[data-fc="c"] .fc-frame {
-  clip-path: inset(var(--fc-i) var(--fc-i) var(--fc-b) var(--fc-i) round var(--fc-r));
+.fc-face[data-main] {
+  --fc-bottom: var(--fc-b);
+}
+
+.fc-frame {
+  clip-path: inset(var(--fc-i) var(--fc-i) var(--fc-bottom) var(--fc-i) round var(--fc-r));
   border-radius: 0;
 }
 
 /* The hairline follows the clip; the frame's own edge is cut away by it. */
-[data-fc="c"] .fc-frame::after {
-  inset: var(--fc-i) var(--fc-i) var(--fc-b) var(--fc-i);
+.fc-frame::after {
+  inset: var(--fc-i) var(--fc-i) var(--fc-bottom) var(--fc-i);
   border-radius: var(--fc-r);
 }
 
-[data-fc="c"] .fc-scrim,
-[data-fc="c"] .fc-title-small {
-  display: none;
-}
-
-/*
- * Laid out at the wide card's width whatever the slot is doing, so it never
- * reflows or ellipsises while the card grows or shrinks around it.
- */
-[data-fc="c"] .fc-title-large {
-  width: var(--car-wide, 100%);
-  height: var(--fc-b);
-  padding: calc(2 * var(--fc-feature-inset)) calc(2 * var(--fc-feature-inset)) 0;
-  color: var(--color-on-surface);
-  font-size: 1.5rem;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+.fc-face[data-main] .fc-title {
   opacity: 1;
+  transition: opacity 180ms ease-out;
 }
 
-[data-fc="c"] .fc-stacked .fc-title-large {
+.fc-face:not([data-main]) .fc-title {
+  transition: opacity 90ms ease-out;
+}
+
+.fc-stacked .fc-title {
   width: 100%;
 }
 
-[data-fc="c"] .fc-title-large > span {
-  -webkit-line-clamp: 1;
-  overflow-wrap: anywhere;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  [data-fc]:not([data-fc="c"]) .fc-face > .fc-title,
-  [data-fc]:not([data-fc="c"]) .fc-face > .fc-scrim {
-    transform: none !important;
-    transition-property: opacity;
+  .fc-face,
+  .fc-face .fc-title {
+    transition: none !important;
   }
 }
 
 /*
- * A and C: the ring's surface grows past the host box on hover or focus
+ * The ring's surface grows past the host box on hover or focus
  * (ring-hover.css), so the media's clip has to grow with it, on the same
  * inset, duration and ease, or the surface shows as a seam around the media.
  * Layout inset, not scale, for the reason ring-hover.css gives.
  */
-:is([data-fc="a"], [data-fc="c"]) .car-clip,
-:is([data-fc="a"], [data-fc="c"]) .fc-stacked {
+.car-clip,
+.fc-stacked {
   transition:
     inset var(--ring-grow) var(--ring-ease),
     border-radius var(--ring-grow) var(--ring-ease);
 }
 
-/* The grown clip is wider than the content laid out in it. */
-[data-fc="a"] .car-content .fc-face {
-  right: calc(var(--ring-grow-x) * -1);
-}
-
-[data-fc="a"] .fc-frame,
-[data-fc="a"] .fc-scrim {
-  border-radius: inherit;
-}
-
-[data-fc="a"] .fc-face {
-  border-radius: inherit;
-}
-
-[data-fc="a"] .car-content {
-  border-radius: inherit;
-}
-
 @media (hover: hover) and (pointer: fine) {
-  :is([data-fc="a"], [data-fc="c"]) .ring-host:hover :is(.car-clip, .fc-stacked) {
+  .ring-host:hover :is(.car-clip, .fc-stacked) {
     inset: calc((var(--ring-grow-y) - 1px) * -1)
       calc((var(--ring-grow-x) - 1px) * -1);
     border-radius: var(--ring-inner-radius);
   }
 }
 
-:is([data-fc="a"], [data-fc="c"]) .ring-host:focus-visible :is(.car-clip, .fc-stacked) {
+.ring-host:focus-visible :is(.car-clip, .fc-stacked) {
   inset: calc((var(--ring-grow-y) - 1px) * -1)
     calc((var(--ring-grow-x) - 1px) * -1);
   border-radius: var(--ring-inner-radius);
@@ -307,143 +199,18 @@
 
 /* No growth with reduced motion: the ring is drawn inside the box instead. */
 @media (prefers-reduced-motion: reduce) {
-  :is([data-fc="a"], [data-fc="c"]) .car-clip,
-  :is([data-fc="a"], [data-fc="c"]) .fc-stacked {
+  .car-clip,
+  .fc-stacked {
     transition: none;
   }
 
-  :is([data-fc="a"], [data-fc="c"]) .ring-host:is(:hover, :focus-visible) :is(.car-clip, .fc-stacked) {
+  .ring-host:is(:hover, :focus-visible) :is(.car-clip, .fc-stacked) {
     inset: 1px;
     border-radius: var(--ring-inner-radius);
   }
 }
 
-/*
- * A: progressive frosted blur under the title. Three backdrop layers, each
- * blurrier and shorter than the last, masked so they ramp to nothing at 48% of
- * the card. Only what is behind them is filtered; the titles are later
- * siblings and stay sharp.
- */
-.fc-blur {
-  display: none;
-}
-
-[data-fc="a"] .fc-blur {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: block;
-  height: 48%;
-  overflow: hidden;
-  border-radius: 0 0 var(--ring-radius, var(--radius-lg))
-    var(--ring-radius, var(--radius-lg));
-}
-
-[data-fc="a"] .fc-blur > span {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  -webkit-backdrop-filter: blur(var(--fc-blur)) saturate(var(--fc-sat, 1));
-  backdrop-filter: blur(var(--fc-blur)) saturate(var(--fc-sat, 1));
-  mask-image: linear-gradient(
-    to top,
-    #000 var(--fc-solid),
-    rgb(0 0 0 / 0.5) calc((var(--fc-solid) + var(--fc-end)) / 2),
-    transparent var(--fc-end)
-  );
-}
-
-[data-fc="a"] .fc-blur > span:nth-child(1) {
-  --fc-blur: 3px;
-  --fc-solid: 50%;
-  --fc-end: 100%;
-}
-
-[data-fc="a"] .fc-blur > span:nth-child(2) {
-  --fc-blur: 8px;
-  --fc-solid: 35%;
-  --fc-end: 75%;
-}
-
-[data-fc="a"] .fc-blur > span:nth-child(3) {
-  --fc-blur: 18px;
-  --fc-sat: 1.6;
-  --fc-solid: 20%;
-  --fc-end: 55%;
-}
-
-/* Slim cards: two lighter layers. */
-@container (max-width: 399.98px) {
-  [data-fc="a"] .car-clip .fc-blur {
-    height: 40%;
-  }
-
-  [data-fc="a"] .car-clip .fc-blur > span:nth-child(2) {
-    --fc-blur: 6px;
-    --fc-sat: 1.4;
-  }
-
-  [data-fc="a"] .car-clip .fc-blur > span:nth-child(3) {
-    display: none;
-  }
-}
-
-/* No backdrop work for cards nobody can see, or inside the carousel's own
-   filtered edge copies. */
-[data-offscreen] .fc-blur,
-[data-peek-blur] .fc-blur,
-[data-cross-blur] .fc-blur {
-  display: none !important;
-}
-
-/* The blur diffuses detail, so A's scrim can be lighter than B's. */
-[data-fc="a"] .fc-scrim {
-  background: linear-gradient(
-    to top,
-    rgb(0 0 0 / 0.72) 0%,
-    rgb(0 0 0 / 0.62) 20%,
-    rgb(0 0 0 / 0.48) 32%,
-    rgb(0 0 0 / 0.24) 46%,
-    rgb(0 0 0 / 0.08) 57%,
-    rgb(0 0 0 / 0) 68%
-  );
-}
-
-/* The switcher is a tool, used often: no motion beyond the colour change. */
-.fc-switch {
-  position: fixed;
-  top: calc(8px + env(safe-area-inset-top));
-  left: 50%;
-  z-index: 60;
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  transform: translateX(-50%);
-  border-radius: 12px;
-  white-space: nowrap;
-  background: var(--color-surface-container);
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.08),
-    0 2px 8px rgb(0 0 0 / 0.12);
-}
-
-.fc-switch button {
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--color-on-surface-variant);
-  cursor: pointer;
-}
-
-.fc-switch button[aria-pressed="true"] {
-  background: var(--color-surface);
-  color: var(--color-on-surface);
-}
-
-/* Below md the phase picker would sit on the nav, so it joins the switcher. */
+/* Below md the phase picker would sit on the nav. */
 @media (max-width: 767.98px) {
   [data-fc] div:has(> [aria-label="Preview phase"]) {
     top: calc(52px + env(safe-area-inset-top));
