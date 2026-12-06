@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import "./feature-cards.css";
 
 /**
@@ -54,8 +54,30 @@ export function rememberTime(src: string, time: number) {
   if (Number.isFinite(time) && time > 0) resumeAt.set(src, time);
 }
 
+/** How far from the saved time still counts as having resumed there. */
+const RESUME_TOLERANCE = 0.75;
+/** A seek the browser ignored is retried this many times, then given up on. */
+const RESUME_TRIES = 4;
+/** The events after which a browser may finally accept a seek. */
+const SEEK_READY = ["loadedmetadata", "loadeddata", "canplay", "playing"];
+
+/**
+ * Resuming has to survive a browser that is not ready to seek when the element
+ * mounts (pf-3x9.54). A clip from a remote host mounts with nothing loaded, and
+ * a seek set in `loadedmetadata` can be dropped or reset to 0 by the engine
+ * (WebKit and a clip whose index is at the end of the file do this), which read
+ * as the clip restarting. So the start position travels with the URL as a media
+ * fragment, which every engine applies as part of loading (and which also shows
+ * the right frame first, not the poster's), and the seek is then checked on each
+ * event that can make the clip seekable and repeated until it holds. The time is
+ * also kept while the clip plays, so it is not read back from an element that is
+ * already being torn down.
+ */
 function Video({ src, poster }: { src: string; poster: string }) {
   const ref = useRef<HTMLVideoElement>(null);
+  // Frozen for this mount: a later re-render must not change the element's src.
+  const [startAt] = useState(() => resumeTime(src));
+  const source = startAt > 0 ? `${src}#t=${startAt.toFixed(2)}` : src;
 
   useEffect(() => {
     // React does not reflect `muted` to the attribute; set it before play().
@@ -63,28 +85,49 @@ function Video({ src, poster }: { src: string; poster: string }) {
     if (!video) return;
     video.muted = true;
 
-    const start = () => {
-      const at = resumeTime(src);
+    // Whether the clip is at the saved time (or there was none to go to).
+    let landed = startAt <= 0;
+    let tries = 0;
+
+    const seek = () => {
+      if (landed) return;
+      // Nothing is known about the clip until its length is; try again later.
+      if (!Number.isFinite(video.duration) || video.duration <= 0) return;
       // A clip is a loop: a time at or past the end would wrap to the start.
-      if (at > 0 && (!video.duration || at < video.duration)) {
-        video.currentTime = at;
+      if (startAt >= video.duration) {
+        landed = true;
+        return;
       }
-      video.play()?.catch(() => {});
+      if (video.currentTime >= startAt - RESUME_TOLERANCE) {
+        landed = true;
+        return;
+      }
+      if (tries++ < RESUME_TRIES) video.currentTime = startAt;
     };
-    if (video.readyState >= 1) start();
-    else video.addEventListener("loadedmetadata", start, { once: true });
+
+    // `timeupdate` runs while the clip plays; before the seek holds it would
+    // record the restart from 0 over the time that is still waiting to be used.
+    const track = () => {
+      if (landed) rememberTime(src, video.currentTime);
+    };
+
+    for (const type of SEEK_READY) video.addEventListener(type, seek);
+    video.addEventListener("timeupdate", track);
+    seek();
+    video.play()?.catch(() => {});
 
     return () => {
-      video.removeEventListener("loadedmetadata", start);
-      rememberTime(src, video.currentTime);
+      for (const type of SEEK_READY) video.removeEventListener(type, seek);
+      video.removeEventListener("timeupdate", track);
+      if (landed) rememberTime(src, video.currentTime);
     };
-  }, [src]);
+  }, [src, startAt]);
 
   return (
     <video
       ref={ref}
       className="fc-media"
-      src={src}
+      src={source}
       poster={poster}
       muted
       loop

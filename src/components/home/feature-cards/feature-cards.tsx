@@ -27,7 +27,25 @@ type Target = {
   kind: "slide" | "stacked";
   /** The card whose video may play: the first slot, never a blur copy. */
   lead: boolean;
+  /**
+   * A card that may decode a clip: any real copy (a slide or its seam copy), not
+   * a blur layer or the hover peek's copy. Whether it does is `active` below.
+   */
+  eligible: boolean;
+  /** Occupies the first slot, seam copy included: the clip that must be playing. */
+  front: boolean;
 };
+
+/**
+ * Clips keep playing through a slide (pf-3x9.54): the card that was in front
+ * keeps its clip until it has been gone this long (a run is 900 ms), at most
+ * KEEP_FORMER of them, and a card that becomes the front mounts at once unless
+ * the front has been changing faster than MOUNT_QUIET_MS (a held key), when
+ * mounting waits for it to settle. That keeps two or three decoders live.
+ */
+const HOLD_MS = 1100;
+const KEEP_FORMER = 1;
+const MOUNT_QUIET_MS = 260;
 
 const keys = new WeakMap<HTMLElement, string>();
 let nextKey = 0;
@@ -55,15 +73,17 @@ function findTargets(root: HTMLElement): Target[] {
     const label = slide.getAttribute("aria-label") ?? "";
     const title = label.slice(label.indexOf(": ") + 2);
     for (const element of slide.querySelectorAll<HTMLElement>(".car-content")) {
+      const copy = element.closest("[data-peek-blur], [data-cross-blur]");
+      const eligible = !copy && !slide.hasAttribute("data-side");
       targets.push({
         key: keyFor(element),
         element,
         title,
         kind: "slide",
         lead:
-          slide.dataset.slot === "0" &&
-          !("ghost" in slide.dataset) &&
-          !element.closest("[data-peek-blur], [data-cross-blur]"),
+          slide.dataset.slot === "0" && !("ghost" in slide.dataset) && !copy,
+        eligible,
+        front: eligible && slide.dataset.slot === "0",
       });
     }
   }
@@ -77,6 +97,8 @@ function findTargets(root: HTMLElement): Target[] {
       title: element.getAttribute("aria-label") ?? "",
       kind: "stacked",
       lead: true,
+      eligible: true,
+      front: false,
     });
   }
 
@@ -84,7 +106,9 @@ function findTargets(root: HTMLElement): Target[] {
 }
 
 function signature(targets: Target[]) {
-  return targets.map((t) => `${t.key}:${t.title}:${t.lead}`).join("|");
+  return targets
+    .map((t) => `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}`)
+    .join("|");
 }
 
 export function FeatureCards({
@@ -109,11 +133,49 @@ export function FeatureCards({
   const rootRef = useRef<HTMLDivElement>(null);
   const [targets, setTargets] = useState<Target[]>([]);
   const [ready, setReady] = useState(false);
+  // Titles whose clips may decode now (see HOLD_MS).
+  const [active, setActive] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     let current = "";
+    let front = new Set<string>();
+    let former: { title: string; at: number }[] = [];
+    let playing = new Set<string>();
+    let changedAt = -Infinity;
+    // The front changed again within MOUNT_QUIET_MS of its last change.
+    let burst = false;
+    let timer: number | undefined;
+
+    const evaluate = () => {
+      window.clearTimeout(timer);
+      const now = performance.now();
+      former = former
+        .filter((f) => !front.has(f.title) && now - f.at < HOLD_MS)
+        .slice(0, KEEP_FORMER);
+      const quiet = !burst || now - changedAt >= MOUNT_QUIET_MS;
+      const next = new Set<string>();
+      // A new front mounts at once unless the front keeps changing (a held key).
+      for (const title of front) if (quiet || playing.has(title)) next.add(title);
+      for (const f of former) if (playing.has(f.title)) next.add(f.title);
+
+      let wake = Infinity;
+      if (!quiet) wake = changedAt + MOUNT_QUIET_MS;
+      for (const f of former) wake = Math.min(wake, f.at + HOLD_MS);
+      if (Number.isFinite(wake)) {
+        timer = window.setTimeout(evaluate, Math.max(wake - now, 0) + 5);
+      }
+
+      if (
+        next.size !== playing.size ||
+        [...next].some((title) => !playing.has(title))
+      ) {
+        playing = next;
+        setActive(next);
+      }
+    };
+
     const sync = () => {
       const next = findTargets(root);
       const key = signature(next);
@@ -122,6 +184,23 @@ export function FeatureCards({
       // One commit: the faces mount and the server stand-ins unmount.
       setTargets(next);
       setReady(true);
+
+      const now = next.filter((t) => t.kind === "slide" && t.front);
+      const titles = new Set(now.map((t) => t.title));
+      const changed =
+        titles.size !== front.size || [...titles].some((t) => !front.has(t));
+      if (changed) {
+        const at = performance.now();
+        // Most recent first; a card already waiting to expire keeps its place.
+        const left = [...front]
+          .filter((t) => !titles.has(t))
+          .map((title) => ({ title, at }));
+        former = [...left, ...former.filter((f) => !titles.has(f.title))];
+        front = titles;
+        burst = at - changedAt < MOUNT_QUIET_MS;
+        changedAt = at;
+      }
+      evaluate();
     };
     sync();
     const observer = new MutationObserver(sync);
@@ -131,7 +210,10 @@ export function FeatureCards({
       attributes: true,
       attributeFilter: ["data-slot", "data-ghost", "aria-label"],
     });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+    };
   }, []);
 
   // C's cards all share the now-playing card's inset and art radius, so read
@@ -178,7 +260,14 @@ export function FeatureCards({
             <Face
               title={target.title}
               cover={cover}
-              playing={target.lead && shown && !reduced && !covered}
+              playing={
+                shown &&
+                !reduced &&
+                !covered &&
+                (target.kind === "stacked"
+                  ? target.lead
+                  : target.eligible && active.has(target.title))
+              }
               main={target.lead}
             />
           );

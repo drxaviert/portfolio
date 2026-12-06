@@ -32,6 +32,8 @@ import {
   entityKey,
   keyStep,
   restEntities,
+  planIsClean,
+  planStep,
   retarget,
   stepDuration,
   sampleEntities,
@@ -41,7 +43,7 @@ import {
   slotPose,
   stepMode,
 } from "./carousel-math";
-import type { Ease, Entity, Geometry } from "./carousel-math";
+import type { Bezier, Ease, Entity, Geometry } from "./carousel-math";
 import { DEFAULT_SETTINGS } from "./carousel-settings";
 import {
   cardPoses,
@@ -121,6 +123,16 @@ const HELD_GRACE_MS = 1500;
 /** How long a step that is released mid-flight takes to glide to rest. */
 const SETTLE_MS = 350;
 const NO_ITEMS: readonly number[] = [];
+/**
+ * A held arrow key glides: each repeat step runs this long, at a steady rate,
+ * and the next one starts only once the run in flight is this far through, so a
+ * 30 Hz key repeat never re-plans a step 30 times a second (pf-3x9.54).
+ */
+const HELD_MS = 360;
+const HELD_PROGRESS = 0.6;
+/** The shortest gap between held steps when the cards cross-fade instead. */
+const HELD_FADE_GAP_MS = 160;
+const LINEAR_BEZIER: Bezier = [0, 0, 1, 1];
 
 /**
  * The dev tuner, kept out of the shipped bundle: the `NODE_ENV` test folds to
@@ -997,6 +1009,13 @@ export function HomeCarousel({
     const shift = peekAfter ? peekLayout(g).shift : 0;
 
     const land = () => {
+      // The seam copies go in the next commit, but their animations are already
+      // cancelled: until then each is drawn at the pose its run began from. After
+      // an interrupt that is somewhere inside the row, and for one frame it sat
+      // on top of the cards that had just landed (pf-3x9.54).
+      for (const [key, element] of elements.current) {
+        if (key.startsWith("g")) element.style.visibility = "hidden";
+      }
       applyRest(at);
       if (peekAfter) landPeeked();
       else if (peek.current.open || peek.current.els) closePeeks();
@@ -1110,7 +1129,44 @@ export function HomeCarousel({
     );
   }
 
-  function step(k: number, viaKeyboard = false) {
+  const lastHeld = useRef(0);
+
+  /**
+   * A repeating arrow keydown: a continuous glide, not a stream of interrupts.
+   * It is taken only when the run in flight is far enough along and the plan from
+   * where the cards are drawn is clean; otherwise this repeat is skipped and the
+   * next one (33 ms later) asks again. A held key never snaps cards to rest.
+   */
+  function holdStep(k: number) {
+    if (n < 2) return;
+    const now = performance.now();
+    const { reduce: reduced } = latest.current;
+
+    if (stepMode(reduced) === "crossfade") {
+      if (now - lastHeld.current < HELD_FADE_GAP_MS) return;
+      lastHeld.current = now;
+      step(k, true);
+      return;
+    }
+
+    const running = tween.current;
+    if (running) {
+      if ((now - running.t0) / running.duration < HELD_PROGRESS) return;
+      const drawn = sampleEntities(
+        running.entities,
+        now - running.t0,
+        running.duration,
+        running.ease,
+      );
+      const plan = retarget(geometry.current, n, offsetRef.current, k, drawn);
+      if (!planIsClean(geometry.current, plan)) return;
+    }
+
+    lastHeld.current = now;
+    step(k, true, true);
+  }
+
+  function step(k: number, viaKeyboard = false, held = false) {
     if (n < 2) return;
 
     const prev = offsetRef.current;
@@ -1120,7 +1176,7 @@ export function HomeCarousel({
     const { settings: s, reduce: reduced } = latest.current;
     const g = geometry.current;
     // A far step covers more ground, so it runs longer on the same curve.
-    const duration = stepDuration(s.duration, k);
+    const duration = held ? HELD_MS : stepDuration(s.duration, k);
 
     focusFirst.current = viaKeyboard;
     offsetRef.current = next;
@@ -1213,9 +1269,11 @@ export function HomeCarousel({
     const peekAfter = hoverWant();
     // An interrupt starts on a card that is already moving, so it takes an
     // ease-out that carries speed instead of the gentle-start default.
-    const spec = running
-      ? bezierSpec(RETARGET_BEZIER)
-      : easeSpec(s.ease, s.custom);
+    const spec = held
+      ? bezierSpec(LINEAR_BEZIER)
+      : running
+        ? bezierSpec(RETARGET_BEZIER)
+        : easeSpec(s.ease, s.custom);
     const ease = spec.fn;
     const easing =
       spec.css.startsWith("linear(") && !supportsLinearEasing()
@@ -1225,6 +1283,7 @@ export function HomeCarousel({
 
     // An interrupt plans from the cards as they are drawn this instant, so
     // the new step continues the motion instead of snapping or queueing.
+    const restNow = restEntities(g, n, prev);
     const current = running
       ? sampleEntities(
           running.entities,
@@ -1232,27 +1291,41 @@ export function HomeCarousel({
           running.duration,
           running.ease,
         )
-      : restEntities(g, n, prev);
-    const withPush = drawn
-      ? current.map((e) => {
-          const pose = drawn.get(e.item);
-          if (pose === undefined || e.ghost) return e;
+      : restNow;
+    const withPeek = (entities: Entity[]) =>
+      drawn
+        ? entities.map((e) => {
+            const pose = drawn.get(e.item);
+            if (pose === undefined || e.ghost) return e;
 
-          const el = elements.current.get(entityKey(e));
-          // A card already blurred by the previous run (leaving past an end)
-          // keeps its blur and ramps from there.
-          const filterNow = el ? getComputedStyle(el).filter : "none";
+            const el = elements.current.get(entityKey(e));
+            // A card already blurred by the previous run (leaving past an end)
+            // keeps its blur and ramps from there.
+            const filterNow = el ? getComputedStyle(el).filter : "none";
 
-          return {
-            ...e,
-            from: pose,
-            to: pose,
-            edgeBlurFrom:
-              filterNow && filterNow !== "none" ? filterNow : undefined,
-          };
-        })
-      : current;
-    let planned = retarget(g, n, prev, k, withPush);
+            return {
+              ...e,
+              from: pose,
+              to: pose,
+              edgeBlurFrom:
+                filterNow && filterNow !== "none" ? filterNow : undefined,
+            };
+          })
+        : entities;
+    // A retarget that would draw two cards on top of each other (or sweep one
+    // across the row) is not played: the run in flight is finished where it was
+    // heading and the step starts from rest, so a burst of presses always keeps
+    // every card in its own place (pf-3x9.54).
+    const { planned: firstPlan, snapped } = planStep(
+      g,
+      n,
+      prev,
+      k,
+      withPeek(current),
+      running && !held ? withPeek(restNow) : null,
+    );
+    let planned = firstPlan;
+    if (snapped) applyRest(prev);
 
     if (wasOpen && k < 0 && prevDrawn) {
       // Stepping back off the peek: the peeked card is already drawn at the
@@ -1733,7 +1806,8 @@ export function HomeCarousel({
     if (by === 0) return;
 
     event.preventDefault();
-    step(by, true);
+    if (event.repeat) holdStep(by);
+    else step(by, true);
   }
 
   const domOrder = slotOrder(n, domOffset);
