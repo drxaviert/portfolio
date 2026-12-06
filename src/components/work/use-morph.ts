@@ -278,7 +278,14 @@ function playContentExit(layer: HTMLElement): Promise<void> {
 let landing: HTMLElement | null = null;
 const LAND_CAP_MS = 600;
 
+// A hold never outlives the longest close by much: whatever ends the close
+// without reaching its landing (an unmount, a stopped frame loop) brings the
+// card back rather than leaving it invisible.
+const HOLD_CAP_MS = 1500;
+let holdTimer = 0;
+
 function dropLanding() {
+  window.clearTimeout(holdTimer);
   if (!landing) return;
 
   delete landing.dataset.wdLand;
@@ -291,12 +298,14 @@ function holdLanding(card: HTMLElement | null) {
 
   card.dataset.wdLand = "hold";
   landing = card;
+  holdTimer = window.setTimeout(dropLanding, HOLD_CAP_MS);
 }
 
 function revealLanding() {
   const card = landing;
   if (!card) return;
 
+  window.clearTimeout(holdTimer);
   landing = null;
   card.dataset.wdLand = "in";
 
@@ -473,6 +482,7 @@ export function useDrawerMorph(
 
     return () => {
       mountedRef.current = false;
+      dropLanding();
     };
   }, []);
 
@@ -766,6 +776,7 @@ export function useDrawerMorph(
         m.flight?.stop();
         m.flight = null;
         m.closing = null;
+        dropLanding();
         m.hidden = false;
         m.phase = "open";
         m.entry = readEntry();
