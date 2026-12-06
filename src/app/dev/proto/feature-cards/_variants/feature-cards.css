@@ -35,7 +35,10 @@
 
 .fc-frame {
   position: absolute;
-  inset: 0;
+  /* The visible slot (.car-clip is the size container), not the wide face the
+     slot crops: the inset and the centered crop are both measured against it. */
+  inset: 0 auto 0 0;
+  width: 100cqw;
   display: block;
   overflow: hidden;
   border-radius: var(--radius-lg);
@@ -67,6 +70,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
 }
 
 .fc-title {
@@ -118,7 +122,10 @@
 
 /*
  * Stepping into or out of the main slot changes only the clip's bottom edge
- * and the title's opacity: 180ms ease-out, no layout, the frame keeps its box.
+ * and the title's opacity, on the Continuity tokens (motion-tokens.md:15):
+ * --duration-medium-8 (700ms, globals.css:630) on --ease-emphasized-decelerate
+ * (:603). The title leaves on --duration-short-2 / --ease-accelerate. No
+ * layout; the frame keeps its box.
  * @property makes the custom property itself animatable.
  */
 @property --fc-bottom {
@@ -132,7 +139,7 @@
   --fc-b: calc(30px + 4 * var(--fc-feature-inset));
   --fc-r: var(--fc-feature-radius);
   --fc-bottom: var(--fc-i);
-  transition: --fc-bottom 180ms ease-out;
+  transition: --fc-bottom var(--duration-medium-8) var(--ease-emphasized-decelerate);
 }
 
 .fc-face[data-main] {
@@ -152,11 +159,11 @@
 
 .fc-face[data-main] .fc-title {
   opacity: 1;
-  transition: opacity 180ms ease-out;
+  transition: opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);
 }
 
 .fc-face:not([data-main]) .fc-title {
-  transition: opacity 90ms ease-out;
+  transition: opacity var(--duration-short-2) var(--ease-accelerate);
 }
 
 .fc-stacked .fc-title {
