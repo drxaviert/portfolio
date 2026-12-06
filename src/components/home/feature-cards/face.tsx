@@ -218,11 +218,31 @@ function Video({
     let framed = false;
     let forced = false;
     let revealed = false;
-    const reveal = () => {
-      if (revealed || !framed || !(landed || forced)) return;
+    let waiting = false;
+    // The held frame hides only once the clip is fully opaque (pf-3x9.62). The
+    // clip fades in from 0 once it is shown (feature-cards.css), and the frame
+    // is drawn over it, so hiding the frame at the first painted frame left the
+    // bare poster (the clip's first frame, often grey) on show for the length
+    // of that fade. A running opacity transition is the signal, not a timer.
+    const settled = () => {
+      if (revealed) return;
+      if (video.dataset.resume === "pending") return;
+      const running = video
+        .getAnimations?.()
+        .some((animation) => animation.playState === "running");
+      if (running) return;
       revealed = true;
       shownRef.current(true);
     };
+    const reveal = () => {
+      if (revealed || waiting || !framed || !(landed || forced)) return;
+      waiting = true;
+      setShown(true);
+      // After React has committed the un-pending state, and after the fade ends.
+      requestAnimationFrame(() => requestAnimationFrame(settled));
+    };
+    video.addEventListener("transitionend", settled);
+    video.addEventListener("transitioncancel", settled);
 
     const seek = () => {
       if (landed) return;
@@ -292,6 +312,8 @@ function Video({
       for (const type of SEEK_READY) video.removeEventListener(type, seek);
       video.removeEventListener("timeupdate", track);
       video.removeEventListener("error", unhide);
+      video.removeEventListener("transitionend", settled);
+      video.removeEventListener("transitioncancel", settled);
       window.clearTimeout(cap);
       if (landed) rememberTime(src, video.currentTime);
       shownRef.current(false);
