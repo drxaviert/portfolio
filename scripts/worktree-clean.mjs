@@ -43,7 +43,13 @@ const runQuiet = (cmd, argv, opts = {}) => {
 
 const git = (root, ...argv) => run('git', ['-C', root, ...argv]);
 const gitQuiet = (root, ...argv) => runQuiet('git', ['-C', root, ...argv]);
-const toPosix = (p) => p.replace(/\\/g, '/');
+const oneLine = (text) =>
+  text
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join(' ');
+const toPosix =(p) => p.replace(/\\/g, '/');
 const norm = (p) => toPosix(path.resolve(p)).toLowerCase().replace(/\/+$/, '');
 
 function main() {
@@ -108,6 +114,12 @@ function main() {
       skipped.push(`${wt.path} [${branch}] ${protectedReason}`);
       continue;
     }
+    // A locked worktree belongs to a live session (e.g. a Claude agent). Never
+    // unlock it; say why it stays.
+    if (wt.locked !== null) {
+      skipped.push(`${wt.path} [${branch}] locked${wt.locked ? ` (${wt.locked})` : ''}`);
+      continue;
+    }
     if (!isMerged(mainRoot, wt.head)) {
       skipped.push(`${wt.path} [${branch}] unmerged`);
       continue;
@@ -141,13 +153,26 @@ function main() {
       continue;
     }
 
-    const ok = runQuiet('git', ['-C', mainRoot, 'worktree', 'remove', wt.path]);
-    if (ok === null) {
-      skipped.push(`${wt.path} [${branch}] worktree remove refused`);
-      continue;
+    let refusal = null;
+    try {
+      run('git', ['-C', mainRoot, 'worktree', 'remove', wt.path]);
+    } catch (err) {
+      refusal = String(err.stderr || err.message || 'unknown error').trim();
     }
-    removed.push(wt.path);
-    console.log(`  removed ${wt.path} [${branch}]`);
+    // The exit code alone is not enough: git can unregister a worktree and still
+    // fail to delete the folder. Re-check registration and the folder.
+    const stillRegistered = parseWorktrees(mainRoot).some((w) => norm(w.path) === norm(wt.path));
+    const folderLeft = fs.existsSync(wt.path);
+    if (!stillRegistered && !folderLeft) {
+      removed.push(wt.path);
+      console.log(`  removed ${wt.path} [${branch}]`);
+    } else if (!stillRegistered) {
+      removed.push(wt.path);
+      console.log(`  unregistered ${wt.path} [${branch}] but the folder is still on disk; run with --stale to quarantine it`);
+      if (refusal) console.log(`    git: ${oneLine(refusal)}`);
+    } else {
+      skipped.push(`${wt.path} [${branch}] refused: ${oneLine(refusal || 'still registered')}`);
+    }
   }
 
   if (!dryRun) runQuiet('git', ['-C', mainRoot, 'worktree', 'prune']);
@@ -255,6 +280,11 @@ function parseWorktrees(mainRoot) {
       path: toPosix(lines[0].slice('worktree '.length)),
       head: (lines.find((l) => l.startsWith('HEAD ')) || '').slice(5).trim(),
       branch: (lines.find((l) => l.startsWith('branch ')) || '').slice(7).trim(),
+      // null when unlocked; otherwise the (possibly empty) lock reason.
+      locked: (() => {
+        const l = lines.find((x) => x === 'locked' || x.startsWith('locked '));
+        return l === undefined ? null : l.slice(6).trim();
+      })(),
     }));
 }
 
