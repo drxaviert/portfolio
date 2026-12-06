@@ -211,6 +211,24 @@ video.fc-media[data-resume="pending"] {
   border-radius: var(--fc-r);
 }
 
+/*
+ * The title sits beneath the media layer. The frame's clip (--fc-i / --fc-bottom)
+ * is what leaves the caption strip open, so while the inset closes on a card
+ * leaving main the media grows over the title and covers it; opening reveals it.
+ * Without this the title, a later sibling, painted over the media's bottom edge.
+ */
+.fc-face {
+  isolation: isolate;
+}
+
+.fc-frame {
+  z-index: 1;
+}
+
+.fc-title {
+  z-index: 0;
+}
+
 .fc-face[data-main] .fc-title {
   opacity: 1;
   transition: opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);

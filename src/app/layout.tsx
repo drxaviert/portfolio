@@ -70,6 +70,21 @@ const MOBILE_GATE_INIT_SCRIPT = `(function(){try{if(window.sessionStorage.getIte
  */
 const JS_FLAG_SCRIPT = `(function(){var r=document.documentElement;r.setAttribute("data-js","");window.setTimeout(function(){r.setAttribute("data-js-late","");},3000);})();`;
 
+/**
+ * Motion debugging (docs/motion-debugging.md): the time-warp boot script and
+ * the overlay mount only in development. The NODE_ENV test folds away in a
+ * production build, taking the require with it.
+ */
+const DEV = process.env.NODE_ENV === "development";
+/* eslint-disable @typescript-eslint/no-require-imports */
+const TIME_WARP_SCRIPT: string = DEV
+  ? require("@/components/dev/motion-debug/time-warp").TIME_WARP_SCRIPT
+  : "";
+const MotionDebugLoader: (() => ReactNode) | null = DEV
+  ? require("@/components/dev/motion-debug/loader").MotionDebugLoader
+  : null;
+/* eslint-enable @typescript-eslint/no-require-imports */
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={workSans.variable} suppressHydrationWarning>
@@ -77,6 +92,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: MOBILE_GATE_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: JS_FLAG_SCRIPT }} />
+        {DEV && (
+          <script dangerouslySetInnerHTML={{ __html: TIME_WARP_SCRIPT }} />
+        )}
       </head>
       <body>
         <ThemeProvider>
@@ -87,6 +105,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 mounted by `/` itself (app/(site)/page.tsx), not here. */}
             <NavDock />
             <MobileGate />
+            {MotionDebugLoader && <MotionDebugLoader />}
           </PersistentPlayerProvider>
         </ThemeProvider>
       </body>

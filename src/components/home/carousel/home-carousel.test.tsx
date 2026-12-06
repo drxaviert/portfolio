@@ -364,10 +364,11 @@ describe("carousel CSS", () => {
 
   it("clips the row close to the column edges while stepping, outset at rest", () => {
     expect(css).toMatch(/\.car-row\s*\{[^}]*clip-path:\s*inset\(-12px -6px\)/);
-    // 4px is the ring's band and the shadow: enough that an edge card keeps its
+    // 4px on the right is the ring band and the shadow; the left outset is 0 so
+    // the unmasked band past the row mask is clipped (pf-3x9.66). Enough that an edge card keeps its
     // border through a step, still inside the 12px gutter.
     expect(css).toMatch(
-      /\.car-row\[data-stepping\]\s*\{\s*clip-path:\s*inset\(-12px -4px\)/,
+      /\.car-row\[data-stepping\]\s*\{\s*clip-path:\s*inset\(-12px -4px -12px 0\)/,
     );
   });
 

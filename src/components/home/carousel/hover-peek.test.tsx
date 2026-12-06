@@ -1758,7 +1758,7 @@ describe("peek css", () => {
       /\.car-row\[data-stepping\],\s*\.car-row\[data-mask\]\s*\{[^}]*mask-image:\s*linear-gradient\(\s*to right,\s*rgb\(0 0 0 \/ calc\(1 - var\(--car-rm\)\)\) 12px/,
     );
     expect(css).toMatch(
-      /\.car-row\[data-stepping\]\s*\{\s*clip-path:\s*inset\(-12px -4px\)/,
+      /\.car-row\[data-stepping\]\s*\{\s*clip-path:\s*inset\(-12px -4px -12px 0\)/,
     );
     // While peeking only the left outset stays, so the previous card's ring is
     // not cut and the card pushed out never shows past the right edge.

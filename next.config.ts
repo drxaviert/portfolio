@@ -42,6 +42,9 @@ function mediaRemotePatterns(): NonNullable<
 }
 
 const nextConfig: NextConfig = {
+  // Opt-in separate build folder, so a production build never touches a live
+  // dev server's .next. Unset, this is the default.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
   pageExtensions: ["ts", "tsx", "js", "jsx", "md", "mdx"],
   cacheComponents: true,
   partialPrefetching: true,
@@ -73,7 +76,11 @@ const nextConfig: NextConfig = {
   // Motion & Stills -> Work Playground.
   async redirects() {
     return [
-      { source: "/work/celixir", destination: "/work/cellixir", permanent: true },
+      {
+        source: "/work/celixir",
+        destination: "/work/cellixir",
+        permanent: true,
+      },
       {
         source: "/work/motion-and-stills",
         destination: "/work/work-playground",

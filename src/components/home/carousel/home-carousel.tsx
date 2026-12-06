@@ -124,6 +124,17 @@ const HELD_GRACE_MS = 1500;
 const SETTLE_MS = 350;
 const NO_ITEMS: readonly number[] = [];
 /**
+ * Dev only (motion-debug overlay, docs/motion-debugging.md): move a keyboard
+ * step's focus to the arriving card at settle instead of at step start. The
+ * NODE_ENV test folds to false in a production build.
+ */
+function deferKeyFocus(): boolean {
+  return (
+    process.env.NODE_ENV === "development" &&
+    document.documentElement.hasAttribute("data-md-defer-focus")
+  );
+}
+/**
  * A held arrow key glides: each repeat step runs this long, at a steady rate,
  * and the next one starts only once the run in flight is this far through, so a
  * 30 Hz key repeat never re-plans a step 30 times a second (pf-3x9.54).
@@ -490,6 +501,7 @@ export function HomeCarousel({
   const offsetRef = useRef(0);
   const tween = useRef<Tween | null>(null);
   const focusFirst = useRef(false);
+  const deferredFocus = useRef(false);
   const latest = useRef({ settings, reduce });
   const peek = useRef<PeekState>(idlePeek());
   const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -1544,7 +1556,10 @@ export function HomeCarousel({
       if (tween.current === started) settle(true);
     };
 
-    if (viaKeyboard) firstCard(next)?.focus({ preventScroll: true });
+    if (viaKeyboard) {
+      if (deferKeyFocus()) deferredFocus.current = true;
+      else firstCard(next)?.focus({ preventScroll: true });
+    }
   }
 
   const sync = useEffectEvent(() => {
@@ -1603,6 +1618,10 @@ export function HomeCarousel({
   useLayoutEffect(() => {
     if (settled === 0) return;
 
+    if (deferredFocus.current) {
+      deferredFocus.current = false;
+      firstCard(offsetRef.current)?.focus({ preventScroll: true });
+    }
     hoverApi.current.evaluate();
   }, [settled]);
 
