@@ -528,6 +528,11 @@
   --duration-extra-long-4: 8200ms;
   --duration-ambient-1: 16s;
   --duration-ambient-2: 110s;
+  /* Editorial (Vox-style) posterised motion: strokes move on a 12fps clock and boil
+     between seeded variants every N frames. Mirrored in annotation-timeline.ts. */
+  --fps-editorial: 12;
+  --boil-interval-frames: 3;
+  --boil-interval: calc(var(--boil-interval-frames) / var(--fps-editorial) * 1s);
 
   /*
    * Calm / ambient entrance: leaves at zero velocity, long tail. One-off

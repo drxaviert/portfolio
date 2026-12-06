@@ -1,0 +1,140 @@
+import type { FamilyFace, Point } from "./family-faces";
+import { BOIL_VARIANTS } from "./annotation-timeline";
+
+/**
+ * Seeded hand-drawn geometry. Each stroke has BOIL_VARIANTS slightly
+ * different paths; the same seed always gives the same marks, so server and
+ * client agree and the boil is repeatable.
+ */
+
+function rng(seed: number) {
+  let a = seed >>> 0;
+
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hash(text: string) {
+  let h = 2166136261;
+
+  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+
+  return h >>> 0;
+}
+
+const f = (n: number) => Math.round(n * 10) / 10;
+const pt = (p: Point) => `${f(p.x)} ${f(p.y)}`;
+
+/** A curved shaft: one cubic whose control points bow sideways by `bend`. */
+function shaft(face: FamilyFace, variant: number) {
+  const r = rng(hash(`${face.id}:shaft:${variant}`));
+  const { from, to, bend } = face.arrow;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy);
+  const nx = -dy / len;
+  const ny = dx / len;
+  const j = () => (r() - 0.5) * 26;
+  const side = bend * len;
+  const c1 = {
+    x: from.x + dx * 0.3 + nx * side + j(),
+    y: from.y + dy * 0.3 + ny * side + j(),
+  };
+  const c2 = {
+    x: from.x + dx * 0.72 + nx * side * 0.6 + j(),
+    y: from.y + dy * 0.72 + ny * side * 0.6 + j(),
+  };
+  const start = { x: from.x + j() * 0.5, y: from.y + j() * 0.5 };
+  const end = { x: to.x + j() * 0.4, y: to.y + j() * 0.4 };
+
+  return { d: `M${pt(start)} C${pt(c1)} ${pt(c2)} ${pt(end)}`, end, c2 };
+}
+
+/** Two-tick arrowhead at the shaft's tip, drawn as one open path. */
+function head(face: FamilyFace, variant: number) {
+  const r = rng(hash(`${face.id}:head:${variant}`));
+  const { end, c2 } = shaft(face, variant);
+  const back = Math.atan2(c2.y - end.y, c2.x - end.x);
+  const spread = (0.5 + (r() - 0.5) * 0.14) * 1; // ~29deg
+  const lenA = 78 + (r() - 0.5) * 22;
+  const lenB = 70 + (r() - 0.5) * 22;
+  const a = {
+    x: end.x + Math.cos(back + spread) * lenA,
+    y: end.y + Math.sin(back + spread) * lenA,
+  };
+  const b = {
+    x: end.x + Math.cos(back - spread) * lenB,
+    y: end.y + Math.sin(back - spread) * lenB,
+  };
+
+  return `M${pt(a)} L${pt(end)} L${pt(b)}`;
+}
+
+/**
+ * A loose loop round the face that overshoots its start, like a quick marker
+ * circle: about 1.15 turns, radius drifting, centre sliding a little.
+ */
+function circle(face: FamilyFace, variant: number) {
+  const r = rng(hash(`${face.id}:circle:${variant}`));
+  const { cx, cy, rx, ry } = face.face;
+  const grow = 1.3;
+  const a0 = -2.2 + (r() - 0.5) * 0.5;
+  const turns = 1.15 + r() * 0.06;
+  const steps = 16;
+  const pts: Point[] = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const ang = a0 + t * turns * Math.PI * 2;
+    const drift = 1 + t * 0.07 + (r() - 0.5) * 0.06;
+
+    pts.push({
+      x: cx + Math.cos(ang) * rx * grow * drift + t * 10,
+      y: cy + Math.sin(ang) * ry * grow * drift - t * 8,
+    });
+  }
+
+  // Midpoint-quadratic smoothing through the sampled points.
+  let d = `M${pt(pts[0])}`;
+
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mid = {
+      x: (pts[i].x + pts[i + 1].x) / 2,
+      y: (pts[i].y + pts[i + 1].y) / 2,
+    };
+
+    d += ` Q${pt(pts[i])} ${pt(mid)}`;
+  }
+
+  return `${d} L${pt(pts[pts.length - 1])}`;
+}
+
+export type StrokeSet = {
+  shaft: string[];
+  head: string[];
+  circle: string[];
+  /** Per-variant letter rotations in degrees, one per character. */
+  rotate: number[][];
+};
+
+export function strokesFor(face: FamilyFace): StrokeSet {
+  const variants = Array.from({ length: BOIL_VARIANTS }, (_, v) => v);
+
+  return {
+    shaft: variants.map((v) => shaft(face, v).d),
+    head: variants.map((v) => head(face, v)),
+    circle: variants.map((v) => circle(face, v)),
+    rotate: variants.map((v) => {
+      const r = rng(hash(`${face.id}:rot:${v}`));
+
+      return Array.from(face.label, () => f((r() - 0.5) * 5));
+    }),
+  };
+}

@@ -3,6 +3,7 @@ import { ReadMore } from "@/components/about/read-more";
 import { ABOUT_SKETCH } from "@/components/sketch/about-sketch";
 import { P5Sketch } from "@/components/sketch/p5-sketch";
 import { AboutReader } from "@/components/about/about-reader";
+import { FamilyPhotoAnnotations } from "@/components/about/family-photo-annotations";
 import { Media } from "@/components/media/media";
 import { Figure } from "@/components/work/media-parts";
 
@@ -22,12 +23,14 @@ export default function AboutPage() {
       title={ABOUT_TITLE}
       photo={
         <Figure className="about-photo-fig">
-          <Media
-            id={ABOUT_PHOTO}
-            className="wd-media"
-            priority
-            sizes="(min-width: 768px) 50vw, 100vw"
-          />
+          <FamilyPhotoAnnotations>
+            <Media
+              id={ABOUT_PHOTO}
+              className="wd-media"
+              priority
+              sizes="(min-width: 768px) 50vw, 100vw"
+            />
+          </FamilyPhotoAnnotations>
         </Figure>
       }
     >
