@@ -319,6 +319,11 @@ export function restEntities(g: Geometry, n: number, offset: number): Entity[] {
   });
 }
 
+/** True while any part of the card is drawn inside the row. */
+function drawnInRow(g: Geometry, e: Entity): boolean {
+  return e.from.x < g.rowWidth && e.from.x + e.from.w > 0;
+}
+
 function retargetTo(e: Entity, to: Pose): Entity {
   return { ...e, to };
 }
@@ -459,7 +464,13 @@ export function retarget(
       const ents = current.filter((e) => e.item === item);
       if (ents.length >= 2) {
         const [a, b] = ents;
-        landing[dest] = landingEntity(a, b, slotPose(g, dest), k, g.rowWidth).from;
+        landing[dest] = landingEntity(
+          a,
+          b,
+          slotPose(g, dest),
+          k,
+          g.rowWidth,
+        ).from;
         continue;
       }
 
@@ -507,9 +518,13 @@ export function retarget(
           ...current
             .filter((e) => {
               if (e.edgeLeft) return true;
-              if (current.filter((o) => o.item === e.item).length !== 1)
-                return false;
               const unwrapped = slotOf(e.item, prevOffset, n) - k;
+              if (current.filter((o) => o.item === e.item).length !== 1)
+                return (
+                  e.ghost &&
+                  drawnInRow(g, e) &&
+                  mod(unwrapped, n) >= VISIBLE_SLOTS
+                );
               return unwrapped < 0 || unwrapped >= n;
             })
             .map((e) => e.from.x + e.from.w + g.gap),
@@ -539,7 +554,15 @@ export function retarget(
               edgeLeft: true,
             });
           } else if (k > 0 && e.ghost) {
-            continue;
+            // A seam copy still waiting past the row has nothing to stand in for
+            // and retires. One already drawn in the row is a card on screen: it
+            // leaves through the left end with the group, it does not vanish (a
+            // held key hands the lead slot to a copy on every step, pf-3x9.64).
+            if (!drawnInRow(g, e)) continue;
+            out.push({
+              ...retargetTo(e, { x: e.from.x - pushOut, w: e.from.w }),
+              edgeLeft: true,
+            });
           } else {
             const exitPose = nearestExit(g, e.from);
             out.push(
