@@ -72,6 +72,13 @@
   height: 100%;
   object-fit: cover;
   object-position: center;
+  /* The frame is clipped by --fc-i / --fc-bottom, and the main card's caption
+     strip makes the bottom cut far deeper than the top one. The media covers
+     the whole frame, so its center sat below the visible window's center and
+     the window showed the top part. Shift it by half the difference so the
+     window shows the media's center. It still covers the window, since
+     |shift| <= --fc-bottom. Transform only, so it animates with the clip. */
+  transform: translateY(calc((var(--fc-i) - var(--fc-bottom)) / 2));
 }
 
 /* A resumed clip: the poster stays until the clip's own frame is drawn, then
