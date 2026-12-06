@@ -837,6 +837,45 @@
   min-width: 0;
 }
 
+/* A phone shows one column, but the server always renders three and React only
+   re-deals them once it hydrates (seconds later on a slow link). Dissolve the
+   columns and stack the cells by their reading-order `order` so the server's
+   markup already looks like the final one-column layout. */
+/* The deal sets are transparent; before hydration the page carries the two- and
+   three-column deals and the viewport picks one (see MasonryColumns). */
+.wd-masonry-set {
+  display: contents;
+}
+
+.wd-masonry-set[data-pending][data-columns="2"] {
+  display: none;
+}
+
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .wd-masonry-set[data-pending][data-columns="3"] {
+    display: none;
+  }
+
+  .wd-masonry-set[data-pending][data-columns="2"] {
+    display: contents;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .wd-fig-row[data-masonry] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .wd-masonry-col {
+    display: contents;
+  }
+
+  .wd-masonry-cell {
+    min-width: 0;
+  }
+}
+
 .wd-caption {
   margin: var(--reader-gap-2xs) 0 0;
   color: var(--on-surface-variant);
