@@ -5,11 +5,11 @@ import { ListeningSync } from "@/components/horizon/listening-sync";
 import { SharedHorizon } from "@/components/horizon/shared-horizon";
 import { ViewportEdgeBlur } from "@/components/edge-blur/viewport-edge-blur";
 import { ART_DATA_VERSION, getTodaysArt } from "@/lib/daily-art";
-import { SpeedPanel } from "./speed-panel";
+import { EnableSpeed } from "./enable-speed";
 
 /**
  * Debug prototype (pf-3x9.68): the shipped home carousel, mounted as `/` mounts
- * it, with a time-scale panel so the motion can be slowed down and inspected.
+ * it, with the motion-debug overlay switched on (it is on every dev route now).
  * Dev-only; deep links 404 in a production build. Not in the nav or sitemap.
  */
 export const metadata = {
@@ -26,7 +26,7 @@ export default async function CarouselSpeedPage() {
 
   return (
     <>
-      <SpeedPanel />
+      <EnableSpeed />
       <SharedHorizon />
       <ListeningSync />
       <HomeScreen playCard={<ArtCard art={art} />} />

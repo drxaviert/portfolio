@@ -1,14 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  getScale,
-  installTimeWarp,
-  setScale,
-  setScaleVideo,
-} from "./time-warp";
+import type { TimeWarpApi } from "./time-warp";
 
-const KEY = "carousel-speed:scale";
+const KEY = "motion-debug:scale";
+const ON_KEY = "motion-debug:on";
+const warp = () =>
+  (window as unknown as { __timeWarp?: TimeWarpApi }).__timeWarp;
 const MIN = 0.05;
 const MAX = 2;
 const STEPS = [0.05, 0.1, 0.15, 0.2, 0.25, 0.35, 0.5, 0.7, 1, 1.5, 2];
@@ -32,13 +30,6 @@ function save(v: number) {
   }
 }
 
-// Install before any effect in the tree runs, so every timer and animation the
-// carousel makes is already on the virtual clock.
-if (typeof window !== "undefined") {
-  installTimeWarp();
-  setScale(readSaved());
-}
-
 const toPos = (s: number) => (Math.log(s / MIN) / Math.log(MAX / MIN)) * 1000;
 const fromPos = (p: number) => {
   const raw = MIN * Math.pow(MAX / MIN, p / 1000);
@@ -46,7 +37,7 @@ const fromPos = (p: number) => {
 };
 const fmt = (s: number) => `${s < 0.1 ? s.toFixed(3) : s.toFixed(2)}×`;
 
-export function SpeedPanel() {
+export function MotionDebugPanel() {
   const [scale, setScaleState] = useState(1);
   const [paused, setPaused] = useState(false);
   const [video, setVideo] = useState(true);
@@ -58,11 +49,11 @@ export function SpeedPanel() {
   }, []);
 
   useEffect(() => {
-    setScale(paused ? 0 : scale);
+    warp()?.setScale(paused ? 0 : scale);
   }, [scale, paused]);
 
   useEffect(() => {
-    setScaleVideo(video);
+    warp()?.setScaleVideo(video);
   }, [video]);
 
   const choose = useCallback((v: number) => {
@@ -81,7 +72,7 @@ export function SpeedPanel() {
       ) {
         if (!(t instanceof HTMLInputElement) || t.type !== "range") return;
       }
-      const cur = paused ? scale : getScale() || scale;
+      const cur = scale;
       if (e.key === "[") {
         const lower = [...STEPS].reverse().find((s) => s < cur - 1e-6);
         choose(lower ?? MIN);
@@ -129,7 +120,7 @@ export function SpeedPanel() {
       }}
     >
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <strong>carousel speed</strong>
+        <strong>motion speed</strong>
         <span data-speed-value>{paused ? "paused" : fmt(scale)}</span>
       </div>
       <input
@@ -173,6 +164,23 @@ export function SpeedPanel() {
         />
         scale video
       </label>
+      <button
+        type="button"
+        style={btn}
+        onClick={() => {
+          try {
+            window.localStorage.setItem(ON_KEY, "0");
+          } catch {
+            /* ignore */
+          }
+          window.location.href = window.location.href.replace(
+            /([?&])speed(=[^&#]*)?(&|(?=#)|$)/,
+            "$1",
+          );
+        }}
+      >
+        turn off (Alt+Shift+S)
+      </button>
       <div style={{ opacity: 0.55 }}>
         [ slower · ] faster · \ reset · p pause
       </div>

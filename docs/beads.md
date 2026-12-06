@@ -45,6 +45,8 @@ bd where                      # which workspace/database this shell resolves
 Add `--json` to reads for machine parsing. `bd prime` prints the full agent
 workflow after a context compaction.
 
+Debugging motion: see `docs/motion-debugging.md` (the `?speed` overlay).
+
 ## Sync rule between worktrees
 
 Nothing to commit or pull: every worktree shares the workspace and Dolt

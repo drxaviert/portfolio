@@ -74,3 +74,4 @@ media/local/
 # local agent state and quarantine
 .claude/
 .quarantine/
+.next-prod-check/
