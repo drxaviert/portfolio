@@ -5,11 +5,6 @@ import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { PhasePicker } from "@/app/dev/prototype/phase-picker";
 import { ViewportEdgeBlur } from "@/components/edge-blur/viewport-edge-blur";
-import {
-  easeSpec,
-  stepDuration,
-} from "@/components/home/carousel/carousel-math";
-import { DEFAULT_SETTINGS } from "@/components/home/carousel/carousel-settings";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
 import { HomeLayout } from "@/components/home/home-layout";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
@@ -230,9 +225,8 @@ export function Proto({
     return () => observer.disconnect();
   }, []);
 
-  // C's featured card shares the now-playing card's inset and art radius, so
-  // read both from it rather than keep a second copy. Transitions are switched
-  // on only afterwards: the first paint is already settled.
+  // C's cards all share the now-playing card's inset and art radius, so read
+  // both from it rather than keep a second copy.
   useEffect(() => {
     const root = rootRef.current;
     const card = root?.querySelector<HTMLElement>(".now-playing-card");
@@ -251,43 +245,7 @@ export function Proto({
     read();
     const observer = new ResizeObserver(read);
     observer.observe(card);
-    let frame = requestAnimationFrame(() => {
-      frame = requestAnimationFrame(() =>
-        root.setAttribute("data-fc-ready", ""),
-      );
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, []);
-
-  // The settle runs on the carousel step's own timing. A click further along is
-  // a longer step, so its length is set before the carousel handles the click.
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
-    const { duration, ease, custom } = DEFAULT_SETTINGS;
-    const set = (slots: number) =>
-      root.style.setProperty(
-        "--fc-step-duration",
-        `${stepDuration(duration, slots)}ms`,
-      );
-    root.style.setProperty("--fc-step-ease", easeSpec(ease, custom).css);
-    set(1);
-    const onClick = (event: MouseEvent) => {
-      const slide = (event.target as Element).closest<HTMLElement>(
-        '[aria-roledescription="slide"]',
-      );
-      if (slide) set(Number(slide.dataset.slot) || 1);
-    };
-    const onKey = () => set(1);
-    root.addEventListener("click", onClick, true);
-    root.addEventListener("keydown", onKey, true);
-    return () => {
-      root.removeEventListener("click", onClick, true);
-      root.removeEventListener("keydown", onKey, true);
-    };
+    return () => observer.disconnect();
   }, []);
 
   const pick = (id: Variant) => {

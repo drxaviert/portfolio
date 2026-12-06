@@ -182,35 +182,18 @@
 }
 
 /*
- * C: two states, driven by the carousel's own slot attributes so they change on
- * the frame a step starts.
+ * C: every card is the same card, cropped by its slot.
  *
- * Small (every other slot): media fills the card behind a 6px inset, radius
- * 12 − 6, no title. Featured (slot 0): the now-playing card's own inset and art
- * radius (read from it in proto.tsx), over a caption padded by two of those
- * insets above and below one 30px line.
+ * The media sits inset by the now-playing card's own inset and art radius (read
+ * from it in proto.tsx) over a caption strip, on the featured card and on every
+ * peek, slim slot and blur copy alike. The slot only crops: the face is laid
+ * out at the wide card's width (--car-wide), so a peek shows the left part of
+ * the featured card's composition with the same inset, radius and strip, and
+ * nothing resizes while the carousel steps.
  *
  * The media is clipped, not resized: the frame stays the size of the card and
- * only registered lengths change, so a step adds no layout of its own.
+ * only the clip-path insets it.
  */
-@property --fc-i {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 6px;
-}
-
-@property --fc-b {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 6px;
-}
-
-@property --fc-r {
-  syntax: "<length>";
-  inherits: true;
-  initial-value: 6px;
-}
-
 [data-fc="c"] {
   --fc-feature-inset: 7px;
   --fc-feature-radius: 5px;
@@ -224,51 +207,20 @@
 }
 
 [data-fc="c"] .fc-face {
-  --fc-i: 6px;
-  --fc-b: 6px;
-  --fc-r: calc(var(--radius-lg) - 6px);
-}
-
-/*
- * One timeline for the inset and the title, in both directions: the carousel
- * step's own duration and curve (set from carousel-settings.ts in proto.tsx).
- */
-[data-fc="c"][data-fc-ready] .fc-face {
-  transition:
-    --fc-i var(--fc-step-duration) var(--fc-step-ease),
-    --fc-b var(--fc-step-duration) var(--fc-step-ease),
-    --fc-r var(--fc-step-duration) var(--fc-step-ease);
-}
-
-[data-fc="c"] :is(.car-slide[data-slot="0"]:not(.car-peek), .fc-stacked) .fc-face {
   --fc-i: var(--fc-feature-inset);
   --fc-b: calc(30px + 4 * var(--fc-feature-inset));
   --fc-r: var(--fc-feature-radius);
 }
 
 [data-fc="c"] .fc-frame {
-  clip-path: inset(
-    var(--fc-i) calc(100% - 100cqw + var(--fc-i)) var(--fc-b) var(--fc-i) round
-      var(--fc-r)
-  );
+  clip-path: inset(var(--fc-i) var(--fc-i) var(--fc-b) var(--fc-i) round var(--fc-r));
   border-radius: 0;
 }
 
 /* The hairline follows the clip; the frame's own edge is cut away by it. */
 [data-fc="c"] .fc-frame::after {
-  inset: var(--fc-i) calc(100% - 100cqw + var(--fc-i)) var(--fc-b) var(--fc-i);
+  inset: var(--fc-i) var(--fc-i) var(--fc-b) var(--fc-i);
   border-radius: var(--fc-r);
-}
-
-/* A small card's radius stays concentric when the ring grows (11 − 6). */
-@media (hover: hover) and (pointer: fine) {
-  [data-fc="c"] .car-slide:not([data-slot="0"]) .ring-host:hover .fc-face {
-    --fc-r: calc(var(--ring-inner-radius) - 6px);
-  }
-}
-
-[data-fc="c"] .car-slide:not([data-slot="0"]) .ring-host:focus-visible .fc-face {
-  --fc-r: calc(var(--ring-inner-radius) - 6px);
 }
 
 [data-fc="c"] .fc-scrim,
@@ -282,14 +234,13 @@
  */
 [data-fc="c"] .fc-title-large {
   width: var(--car-wide, 100%);
-  height: calc(30px + 4 * var(--fc-feature-inset));
+  height: var(--fc-b);
   padding: calc(2 * var(--fc-feature-inset)) calc(2 * var(--fc-feature-inset)) 0;
   color: var(--color-on-surface);
   font-size: 1.5rem;
   line-height: 1.25;
   letter-spacing: -0.01em;
-  opacity: 0;
-  transform: translateY(8px);
+  opacity: 1;
 }
 
 [data-fc="c"] .fc-stacked .fc-title-large {
@@ -301,48 +252,7 @@
   overflow-wrap: anywhere;
 }
 
-/*
- * The title is clipped to the strip as it opens, so it rises with the inset and
- * is never drawn over the media.
- */
-[data-fc="c"] .fc-face > .fc-title-large {
-  clip-path: inset(max(0px, 100% - var(--fc-b)) 0 0 0);
-}
-
-[data-fc="c"][data-fc-ready] .fc-face > .fc-title-large {
-  transition:
-    opacity var(--fc-step-duration) var(--fc-step-ease),
-    transform var(--fc-step-duration) var(--fc-step-ease);
-}
-
-[data-fc="c"] :is(.car-slide[data-slot="0"]:not(.car-peek), .fc-stacked) .fc-face > .fc-title-large {
-  opacity: 1;
-  transform: none;
-}
-
-/*
- * Stepping back, the card seen entering the main slot is a ghost mounted for
- * that run, so it has no earlier style to move from. Give it the small one.
- */
-@starting-style {
-  [data-fc="c"] .car-slide[data-ghost][data-slot="0"]:not(.car-peek) .fc-face {
-    --fc-i: 6px;
-    --fc-b: 6px;
-    --fc-r: 6px;
-  }
-
-  [data-fc="c"] .car-slide[data-ghost][data-slot="0"]:not(.car-peek) .fc-face > .fc-title-large {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  [data-fc="c"] .fc-face,
-  [data-fc="c"] .fc-face > .fc-title-large {
-    transition: none !important;
-  }
-
   [data-fc]:not([data-fc="c"]) .fc-face > .fc-title,
   [data-fc]:not([data-fc="c"]) .fc-face > .fc-scrim {
     transform: none !important;

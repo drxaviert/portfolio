@@ -73,9 +73,14 @@ export default async function FeatureCardsPage() {
     })),
     { kind: "placeholder" as const, title: EMPTY_WORK_LABEL },
   ];
-  const covers = Object.fromEntries(
-    works.map((work) => [work.title, coverFor(work.slug, work.cover)]),
-  );
+  const covers: Record<string, Cover> = {
+    ...Object.fromEntries(
+      works.map((work) => [work.title, coverFor(work.slug, work.cover)]),
+    ),
+    // The closing card is the left peek of the first slot; it shows a flat
+    // frame and its label rather than a bare surface.
+    [EMPTY_WORK_LABEL]: { placeholder: "dark" },
+  };
 
   const art = await getTodaysArt(ART_DATA_VERSION);
 
