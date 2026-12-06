@@ -1721,7 +1721,6 @@ Shipped on `/` (`src/components/home/feature-cards/feature-cards.css`, pf-3x9.45
 | Title in | opacity on `--duration-medium-8` / `--ease-emphasized-decelerate`, same timeline as the clip |
 | Title out | opacity on `--duration-short-2` / `--ease-accelerate` |
 | Edge glow (ring, surface fill, `--shadow-card` hairline) | off on non-main cards (bleed); fades in on entering main on `--duration-medium-8` / `--ease-emphasized-decelerate`; hover ring and glow stay off on non-main |
-| Focus blur (non-main cover `filter` + `transform: scale(1.08)`, on the media layer) | stepping in or out of main: `--duration-medium-8` / `--ease-emphasized-decelerate`, in sync with the clip (the leaving card blurs under `.car-row[data-stepping]`); hover and focus-visible unblur and re-blur on `--duration-medium-2` (250ms) / `--ease-emphasized-decelerate`; `hover: none` keeps the blur; `will-change: filter, transform` on the non-main media (removed the 115ms first-hover frame; p50/p95 unchanged vs no blur at 1440 and 1024) |
-| Reduced motion | all of the above `transition: none` (the blur state still applies); the featured video does not play |
+| Reduced motion | all of the above `transition: none`; the featured video does not play |
 
 Nothing animates on mount. Unverified: Safari (`@property` needs 17.5+), phones.

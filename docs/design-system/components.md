@@ -125,7 +125,6 @@ Cover media in the home carousel, variant C (bleed). Shipped on `/` in pf-3x9.45
 | Main media radius | `8px` at `md`+, `5px` below 768 (matches the now-playing art, not concentric) | `feature-cards.css` (`--fc-feature-radius`) |
 | Non-main (slim, peek) cards | full bleed: inset `0` on all sides, radius `--radius-lg` (12px), no title | `feature-cards.css:172-174` |
 | Non-main edge treatment | no ring, glow, surface fill or `--shadow-card` hairline; the same properties fade back in on entering main | `feature-cards.css:260-311` |
-| Non-main focus blur | cover `filter: blur(var(--fc-blur))` (`clamp(6px, 0.7vw, 12px)`: 10px at 1440, 7px at 1024) with `scale(1.08)` so the blur edge stays outside the clip; main is `none`. Unblurs on `:hover` (fine pointer) and `:focus-visible`; kept on `hover: none`. Peek / cross blur copies are not blurred again | `feature-cards.css` (end) |
 | Face layout | laid out at the wide card width (`100cqw` frame), `object-position: center`, so a peek crops the same composition | `feature-cards.css` |
 
 ### Today's painting art card (home)

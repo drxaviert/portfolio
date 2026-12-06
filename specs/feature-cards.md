@@ -10,7 +10,6 @@ Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature
 - Main card: media inset 12px (7px below 768) on top and sides, plus a 78px caption strip with the title
   (24px, one line). Media radius 8px at 1440 (5px at 390).
 - Non-main slim and peek cards: full-bleed media, no title, no ring, glow or shadow.
-- Non-main slim and peek covers are blurred (10px at 1440, 7px at 1024, scaled 1.08) and unblur while the card is hovered or keyboard-focused; the main card is never blurred; touch (`hover: none`) keeps the blur.
 - The carousel loops natively; there is no "More work soon" card.
 
 ## Actions
@@ -20,7 +19,6 @@ Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature
 ## States
 - Entering main: clip inset, title and edge glow fade in on `--duration-medium-8` /
   `--ease-emphasized-decelerate`.
-- Blur: entering main unblurs on `--duration-medium-8`, leaving main blurs in sync; hover/focus unblur on `--duration-medium-2`, both `--ease-emphasized-decelerate`.
 - Title leaving main: `--duration-short-2` / `--ease-accelerate`.
 - Reduced motion: the transitions are off and the video does not play.
 - 390: stacked card only (no carousel), 7px inset on all sides.
