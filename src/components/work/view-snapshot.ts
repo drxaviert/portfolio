@@ -69,7 +69,7 @@ export function freezeVideos(source: HTMLElement, clone: HTMLElement): void {
   });
 }
 
-const SCROLLERS =".wd-reader-scroll, .wd-index-scroll";
+const SCROLLERS = ".wd-reader-scroll, .wd-index-scroll";
 
 /**
  * Where the reader's and the index's scrollers are, read from the live element.

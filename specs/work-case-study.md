@@ -26,6 +26,7 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   names the current figure for assistive tech. Close returns focus to the opener. After a step, close fades in place (the
   opener's thumbnail may be out of view); from the opener it still flies back to that thumbnail.
 - Close to the homepage: the study content exits (opacity 0, 7px down, 8px blur, 160ms accelerate) while the 300ms panel flight runs; reduced motion keeps the plain fade. Index close unchanged; Firefox Back has no exit (pf-3x9.53).
+- Exit snapshots (study → index, Back ghost) freeze each `<video>` on its current frame instead of snapping to frame 0 (pf-3x9.55).
 - Hover (>=768, fine pointer): the header, section, notes and Prev/Next hairlines light under the cursor like the
   homepage frame lines — one primary pool within 80px, 160ms fade; reduced motion fades the whole rule.
 - Open morph targets the panel (`use-morph.ts`); the entrance cascade: breadcrumb 0ms, title 80, header rule and labels 160,
