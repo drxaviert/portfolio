@@ -17,7 +17,10 @@
   --c2: 83;
   --c3: 84;
   --cols: 753fr 180fr 83fr 84fr;
-  --u: calc((100% - var(--spacing) * 9) / (var(--c0) + var(--c1) + var(--c2) + var(--c3)));
+  --u: calc(
+    (100% - var(--spacing) * 9) /
+      (var(--c0) + var(--c1) + var(--c2) + var(--c3))
+  );
   /* The short run's centring offset: 0 for the full four-column band. */
   --c-off: 0px;
   /* How far a card's shadow reaches past its box: the mask and clip boxes open
@@ -72,14 +75,20 @@
 
 .car-row[data-slots="2"] {
   --cols: calc(var(--u) * var(--c0)) calc(var(--u) * var(--c1));
-  --c-off: calc((100% - (var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 3)) / 2);
+  --c-off: calc(
+    (100% - (var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 3)) / 2
+  );
 }
 
 .car-row[data-slots="3"] {
   --cols: calc(var(--u) * var(--c0)) calc(var(--u) * var(--c1))
     calc(var(--u) * var(--c2));
   --c-off: calc(
-    (100% - (var(--u) * (var(--c0) + var(--c1) + var(--c2)) + var(--spacing) * 6)) / 2
+    (
+        100% -
+          (var(--u) * (var(--c0) + var(--c1) + var(--c2)) + var(--spacing) * 6)
+      ) /
+      2
   );
 }
 
@@ -208,13 +217,16 @@
 }
 
 .car-row:not([data-ready]) .car-slide[data-slot="2"] {
-  left: calc(var(--c-off) + var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 6);
+  left: calc(
+    var(--c-off) + var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 6
+  );
   width: calc(var(--u) * var(--c2));
 }
 
 .car-row:not([data-ready]) .car-slide[data-slot="3"] {
   left: calc(
-    var(--c-off) + var(--u) * (var(--c0) + var(--c1) + var(--c2)) + var(--spacing) * 9
+    var(--c-off) + var(--u) * (var(--c0) + var(--c1) + var(--c2)) +
+      var(--spacing) * 9
   );
   width: calc(var(--u) * var(--c3));
 }
@@ -676,8 +688,14 @@
    step and get it back when the step lands. It is still well inside the 12px
    gutter, so a card moving out stays hidden. */
 .car-row[data-stepping] {
-  clip-path: inset(-12px -4px);
+  clip-path: inset(-12px -4px -12px 0);
 }
+
+/* The left outset is 0, not 4px: the row mask above fades the left end and its
+   image does not reach the 4px band past the edge, so a card there painted at
+   full strength - a 2-4px strip of unfaded media, lighter than the faded ramp
+   right next to it (pf-3x9.66). The leaving card is faded to nothing at the
+   edge anyway, so the band's ring has nothing to keep. */
 
 /* The blurred leaving and entering cards get their own layer for the step only,
    never at rest (a promoted ~750x416 layer costs memory). A step that lands in
