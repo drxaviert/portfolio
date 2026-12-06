@@ -252,9 +252,27 @@ function nearestExit(g: Geometry, pose: Pose): Pose {
  * its place in the ring (a seam copy is standing in for it), so it cannot lead
  * even when its old pose happens to be nearer the destination: pulling it back
  * in would drag it across the cards still in the row. The copy that is not
- * leaving leads; otherwise the nearest one does.
+ * leaving leads; otherwise the nearest one does. On a backward step the copy
+ * drawn inside the row leads over one parked past it (pf-3x9.51).
  */
-function landingEntity(a: Entity, b: Entity, destPose: Pose, k: number): Entity {
+function landingEntity(
+  a: Entity,
+  b: Entity,
+  destPose: Pose,
+  k: number,
+  rowWidth: number,
+): Entity {
+  if (k < 0) {
+    // A backward step brings the card in from the left. If one copy is parked
+    // past the row (the main waiting at the right end) and the other is drawn
+    // inside it (the seam copy entering), the drawn one leads: the parked one
+    // is nearer in raw x for the slots at the far end, but sending it would fly
+    // it back across the whole row over the cards between.
+    const aParked = a.from.x >= rowWidth;
+    const bParked = b.from.x >= rowWidth;
+    if (aParked && !bParked) return b;
+    if (bParked && !aParked) return a;
+  }
   if (k > 0) {
     if (a.edgeLeft && !b.edgeLeft) return b;
     if (b.edgeLeft && !a.edgeLeft) return a;
@@ -349,7 +367,7 @@ export function retarget(
       const destPose = slotPose(g, dest);
       if (ents.length >= 2) {
         const [a, b] = ents;
-        const lead = landingEntity(a, b, destPose, k);
+        const lead = landingEntity(a, b, destPose, k, g.rowWidth);
         // A seam copy taking the slot joins the entry chain from where it is
         // drawn; the card it came from leaves through an end. The lead of the
         // whole chain keeps its drawn pose even when it is already inside the
@@ -481,7 +499,7 @@ export function retarget(
           }
         }
       } else {
-        const lead = landingEntity(a, b, destPose, k);
+        const lead = landingEntity(a, b, destPose, k, g.rowWidth);
         const other = lead === a ? b : a;
         const chained = chainFrom.get(item);
         // Only move a copy that is drawn left of its place in the chain; one
@@ -544,6 +562,21 @@ export function retarget(
         continue;
       }
 
+      // Backing out of a run while a card is still leaving through the left end:
+      // its slot is parked past the row, and the plain retarget would carry it
+      // from the left end to the right end, a sweep across every card. It keeps
+      // leaving left instead; the settle puts it at its parked place unseen.
+      if (k < 0 && !visible && main.from.x + main.from.w / 2 < g.rowWidth / 2) {
+        out.push({
+          ...retargetTo(main, {
+            x: Math.min(main.from.x, -(main.from.w + g.gap)),
+            w: main.from.w,
+          }),
+          edgeLeft: true,
+        });
+        continue;
+      }
+
       // A main card waiting past the last slot enters from its place in the
       // right-hand chain (see `chainFrom`), not from the raw offRight point.
       const chained = chainFrom.get(item);
@@ -566,6 +599,13 @@ export function retarget(
         ...retargetTo(main, { x: main.from.x - pushOut, w: main.from.w }),
         edgeLeft: true,
       });
+    } else if (visible && main.from.x + main.from.w / 2 < g.rowWidth / 2) {
+      // Backing out of a step that was pushing this card out the left end: it
+      // is drawn left of the row, so it just returns to its slot. Sending it
+      // to the far right instead (the wrap) flew it across the whole row while
+      // a seam copy did the real arrival (pf-3x9.51).
+      out.push(retargetTo({ ...main, edgeLeft: undefined }, destPose));
+      continue;
     } else {
       out.push(retargetTo({ ...main, edgeLeft: undefined }, exit));
     }

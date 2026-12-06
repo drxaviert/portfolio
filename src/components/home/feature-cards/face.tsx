@@ -38,6 +38,22 @@ export function FaceFallback({
   return <Face title={title} cover={{ poster }} playing={false} main={main} />;
 }
 
+/**
+ * Where each clip stopped, by src. A card that leaves the front slot (or is
+ * covered by a drawer) unmounts its <video>, so the next mount of the same clip
+ * seeks back here instead of starting at 0:00 (pf-3x9.51). Only the front card
+ * ever has a decoder; the rest is one number per clip.
+ */
+const resumeAt = new Map<string, number>();
+
+export function resumeTime(src: string) {
+  return resumeAt.get(src) ?? 0;
+}
+
+export function rememberTime(src: string, time: number) {
+  if (Number.isFinite(time) && time > 0) resumeAt.set(src, time);
+}
+
 function Video({ src, poster }: { src: string; poster: string }) {
   const ref = useRef<HTMLVideoElement>(null);
 
@@ -46,7 +62,22 @@ function Video({ src, poster }: { src: string; poster: string }) {
     const video = ref.current;
     if (!video) return;
     video.muted = true;
-    video.play()?.catch(() => {});
+
+    const start = () => {
+      const at = resumeTime(src);
+      // A clip is a loop: a time at or past the end would wrap to the start.
+      if (at > 0 && (!video.duration || at < video.duration)) {
+        video.currentTime = at;
+      }
+      video.play()?.catch(() => {});
+    };
+    if (video.readyState >= 1) start();
+    else video.addEventListener("loadedmetadata", start, { once: true });
+
+    return () => {
+      video.removeEventListener("loadedmetadata", start);
+      rememberTime(src, video.currentTime);
+    };
   }, [src]);
 
   return (

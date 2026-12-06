@@ -492,6 +492,56 @@ describe("interrupt", () => {
     );
   });
 
+  it("carries the entering seam copy one more slot on a second backward step, never the parked main across the row", () => {
+    const first = retarget(G, 8, 0, -1, restEntities(G, 8, 0));
+    const midway = sampleEntities(first, 100, 1000, SMOOTH.fn);
+    const second = retarget(G, 8, advance(0, -1, 8), -1, midway);
+    const landing = second.filter(
+      (e) => e.item === 7 && e.to.x === G.slots[1].x,
+    );
+    const parked = second.find((e) => e.item === 7 && !e.ghost)!;
+
+    expect(landing).toHaveLength(1);
+    expect(landing[0].ghost).toBe(true);
+    // The copy drawn inside the row leads; the main waiting past it stays put.
+    expect(landing[0].from.x).toBeLessThan(G.rowWidth);
+    expect(parked.to).toEqual(offRight(G));
+    // No card travels more than a slot or two from where it is drawn.
+    for (const e of second) {
+      expect(Math.abs(e.to.x - e.from.x)).toBeLessThan(G.rowWidth * 0.9);
+    }
+  });
+
+  it("brings a card that was leaving left straight back when the step reverses, not across the row", () => {
+    const first = retarget(G, 8, 0, 1, restEntities(G, 8, 0));
+    const midway = sampleEntities(first, 150, 1000, SMOOTH.fn);
+    const back = retarget(G, 8, 1, -1, midway);
+    const drawn = midway.find((e) => e.item === 0 && !e.ghost)!;
+    const mine = back.filter((e) => e.item === 0);
+
+    expect(mine).toHaveLength(1);
+    expect(mine[0].ghost).toBe(false);
+    expect(mine[0].from).toEqual(drawn.from);
+    expect(mine[0].to).toEqual(G.slots[0]);
+    for (const e of back) {
+      expect(Math.abs(e.to.x - e.from.x)).toBeLessThan(G.rowWidth * 0.9);
+    }
+  });
+
+  it("keeps a card that already left the row leaving when the step reverses, instead of sweeping it to the far right", () => {
+    const first = retarget(G, 8, 0, 1, restEntities(G, 8, 0));
+    const mid1 = sampleEntities(first, 600, 1000, SMOOTH.fn);
+    const second = retarget(G, 8, 1, 1, mid1);
+    const mid2 = sampleEntities(second, 400, 1000, SMOOTH.fn);
+    const back = retarget(G, 8, 2, -1, mid2);
+
+    for (const e of back) {
+      expect(Math.abs(e.to.x - e.from.x)).toBeLessThan(G.rowWidth * 0.9);
+    }
+    const gone = back.find((e) => e.item === 0 && !e.ghost)!;
+    expect(gone.to.x).toBeLessThanOrEqual(0);
+  });
+
   it("lands every item on its slot after two quick steps", () => {
     const first = retarget(G, 4, 0, 1, restEntities(G, 4, 0));
     const midway = sampleEntities(first, 100, 1000, SMOOTH.fn);

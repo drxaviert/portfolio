@@ -21,6 +21,8 @@ Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature
 - Entering main: clip inset, title and edge glow fade in on `--duration-medium-8` /
   `--ease-emphasized-decelerate`.
 - Title leaving main: `--duration-short-2` / `--ease-accelerate`.
+- Resume (pf-3x9.51): a clip remembers where it stopped (per src, face.tsx `resumeAt`). When its card leaves the front slot, or a drawer covers the cards, the video unmounts (poster shows, only the front card decodes) and the clip seeks back to that time when it plays again. Not a frozen frame: the poster shows while away.
+- Backward steps (ArrowLeft) move every card one slot, also when interrupted mid-glide: the entering seam copy leads over a main parked at the right end, a card still leaving left returns straight to its slot, and one already past the left edge keeps leaving instead of sweeping across the row (carousel-math.ts `landingEntity`, `retarget`).
 - Reduced motion: the transitions are off and the video does not play.
 - Drawer open (`/work`, `/about`, `/play`): carousel clips unmount (stop decoding the full encode) so they never compete with the open flight; they resume on `/` (pf-3x9.49, pf-3x9.50).
 - 390: stacked card only (no carousel), 7px inset on all sides.
