@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Isolate } from "./isolate";
 import type { TimeWarpApi } from "./time-warp";
 
 const KEY = "motion-debug:scale";
@@ -181,6 +182,7 @@ export function MotionDebugPanel() {
       >
         turn off (Alt+Shift+S)
       </button>
+      <Isolate />
       <div style={{ opacity: 0.55 }}>
         [ slower · ] faster · \ reset · p pause
       </div>
