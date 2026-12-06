@@ -103,4 +103,8 @@ describe("topFade", () => {
     expect(topFade(150, 800, 1000, 1)).toBeCloseTo(0.5);
     expect(topFade(200, 800, 1000, 1)).toBe(1);
   });
+
+  it("is 0, not NaN, when the container has no height", () => {
+    expect(topFade(10, 0, 500, 1)).toBe(0);
+  });
 });

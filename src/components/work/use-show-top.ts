@@ -24,6 +24,7 @@ export function topFade(
   if (max <= 0) return 0;
 
   const ramp = Math.min(clientHeight * RAMP_SCREENS, max / 2);
+  if (ramp <= 0) return 0;
   const start = Math.min(clientHeight * screens, max - ramp);
 
   return Math.min(1, Math.max(0, (scrollTop - start) / ramp));
