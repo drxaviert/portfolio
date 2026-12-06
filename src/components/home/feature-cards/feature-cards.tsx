@@ -8,6 +8,10 @@ import type { ReactNode } from "react";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
 import { HomeLayout } from "@/components/home/home-layout";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
+import {
+  OVERLAY_CLOSING_EVENT,
+  OVERLAY_OPENED_EVENT,
+} from "@/components/work/overlay-exit";
 import { WarmReader } from "@/components/work/warm-reader";
 import "@/components/home/home-entrance.css";
 import { clearFrames, Face, FeatureCardsReady } from "./face";
@@ -141,6 +145,35 @@ export function FeatureCards({
   // cards, so their clips stop decoding: an unseen 1080p-class decode must not
   // compete with the open flight for frames.
   const covered = usePathname() !== "/";
+  // The drawer's close flight has started (pf-3x9.71). The route only flips
+  // home when that flight has landed, so waiting for it left the clips to
+  // remount, reload and fade in after the card was already back on screen.
+  const [closing, setClosing] = useState(false);
+  useEffect(() => {
+    const onClosing = () => setClosing(true);
+    const onOpened = () => setClosing(false);
+    window.addEventListener(OVERLAY_CLOSING_EVENT, onClosing);
+    window.addEventListener(OVERLAY_OPENED_EVENT, onOpened);
+    return () => {
+      window.removeEventListener(OVERLAY_CLOSING_EVENT, onClosing);
+      window.removeEventListener(OVERLAY_OPENED_EVENT, onOpened);
+    };
+  }, []);
+  // A drawer opening over the cards ends any earlier close.
+  const [wasCovered, setWasCovered] = useState(covered);
+  if (wasCovered !== covered) {
+    setWasCovered(covered);
+    if (covered) setClosing(false);
+  }
+  // The cards have been on screen at least once, so a covered clip is a mounted
+  // one that can simply be paused. A page loaded straight into a drawer has none
+  // to keep: nothing mounts under it, and the close flight starts them.
+  const [seenHome, setSeenHome] = useState(!covered);
+  if (!covered && !seenHome) setSeenHome(true);
+  // Covered clips stay mounted and paused on their frame (no decode, no remount),
+  // and play again from the first frame of the close flight.
+  const suspended = covered && !closing;
+  const live = !covered || closing || seenHome;
   const rootRef = useRef<HTMLDivElement>(null);
   const [targets, setTargets] = useState<Target[]>([]);
   const [ready, setReady] = useState(false);
@@ -296,16 +329,17 @@ export function FeatureCards({
               playing={
                 shown &&
                 !reduced &&
-                !covered &&
+                live &&
                 (target.kind === "stacked"
                   ? target.lead
                   : target.eligible &&
                     (active.has(target.title) || kept.has(target.title)))
               }
               paused={
-                target.kind === "slide" &&
-                !active.has(target.title) &&
-                kept.has(target.title)
+                suspended ||
+                (target.kind === "slide" &&
+                  !active.has(target.title) &&
+                  kept.has(target.title))
               }
               main={target.lead}
               enter={target.ghost}
