@@ -1,6 +1,6 @@
 # Feature cards
 
-Route: `/` (the homepage carousel and, below 768, the stacked card). Shipped in pf-3x9.45 from the pf-3x9.44 prototype, which still lives at `/dev/proto/feature-cards` (dev only).
+Route: `/` (the homepage carousel and, below 768, the stacked card). Shipped in pf-3x9.45 from the pf-3x9.44 prototype (route removed in pf-3x9.48); the homepage is the reference.
 Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature-cards.css), a copy of the prototype's own code; covers resolved in `home-screen.tsx`.
 
 ## Content
