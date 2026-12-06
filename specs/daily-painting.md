@@ -14,7 +14,7 @@ Route: `/` (and the same HomeScreen under the `/work*` drawer).
   opens the dialog (rise/fade; Close, Esc or backdrop closes). Shreds survive
   navigation; a hard load starts idle and reduced motion skips the descent.
 - `ArtDialog` portals to `document.body` and holds its chunk in state, so the first
-  click opens without Suspense. Motion specs: `docs/design-system/motion.md`.
+  click opens without Suspense. Full image fades in (220ms) over the cached card image; hover prefetches it (`motion.md`).
 
 ## Source
 - Met Open Access API (CC0, no key). Pool: v1.1 `/search?q=*&hasImages=true&
