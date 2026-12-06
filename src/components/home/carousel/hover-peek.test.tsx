@@ -213,7 +213,7 @@ function clickPeek(c: HTMLElement) {
 }
 
 /** An interrupted run opens at the speed it was going (pf-3x9.65): quint-out's shape, its opening slope set per click. */
-const RETARGET_CURVE = /^cubic-bezier(0.22, [d.]+, 0.36, 1)$/;
+const RETARGET_CURVE = /^cubic-bezier[(]0[.]22, [0-9.]+, 0[.]36, 1[)]$/;
 
 describe("left hover peek", () => {
   it("does not open for a pointer that passes through before the hover intent", () => {
