@@ -24,6 +24,12 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 - Canvas and code sit side by side when the column fits two 20rem panes, stacked below that
   (CSS grid `auto-fit`, so it reflows on live resize).
 
+## Family photo annotations (pf-3x9.63)
+
+- `FamilyPhotoAnnotations` wraps the photo: an SVG overlay (viewBox 1706x2559, so it stays on the faces at any width) plus one labelled button per face (`family-faces.ts`).
+- Hover, keyboard focus or a tap draws a marker arrow, circles the face and writes "me" / "mah wife" / "mini me" in `var(--primary)`. Tap toggles; a tap elsewhere clears. Leave draws it off.
+- 12fps clock, 3-variant boil while held, draw-off erases start to tip. Reduced motion: drawn instantly, no boil. `?faces` outlines the hit areas. Detail: `motion.md`, ADR 0005.
+
 ## Reusable component
 
 - `src/components/sketch/p5-sketch.tsx`: `<P5Sketch source caption? />`.

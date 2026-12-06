@@ -1697,3 +1697,21 @@ Shipped on `/` (`src/components/home/feature-cards/feature-cards.css`, pf-3x9.45
 | Reduced motion | all of the above `transition: none`; the featured video does not play |
 
 Nothing animates on mount. Unverified: Safari (`@property` needs 17.5+), phones.
+
+## About photo - hand-drawn face annotations (2026-12-06, pf-3x9.63)
+
+Shipped on `/about` (`src/components/about/family-photo-annotations.tsx`, `annotation-timeline.ts`). Hover, focus-visible or tap on a face draws a marker arrow, circles the face and writes a label ("me", "mah wife", "mini me"). Editorial job: posterised, no easing.
+
+| Property | Value |
+| --- | --- |
+| Clock | one rAF loop quantised to `--fps-editorial` (12fps); stops when every face is idle; no React state per frame |
+| Draw-on | stroke `stroke-dashoffset` 1 to 0 on `pathLength=1`: shaft frames 0-2, head frame 3, circle frames 4-6; letters one per frame from frame 4 |
+| Draw-off | dashoffset 0 to -1 (erases from the stroke's start toward its tip), shaft frames 0-1, head 2, circle 3-4; letters drop out front to back, one per frame. Not a reverse of the draw-on |
+| Boil | 3 seeded path variants per stroke, swapped every `--boil-interval-frames` (3) frames; letters re-tilt with them; continues while held (ADR 0005) |
+| Re-entry | entering a face mid-erase resumes drawing from the matching ink; faces run independently |
+| Touch | tap toggles a face (one at a time); a tap elsewhere clears. Mouse leave is ignored while `isPhaseSwitching()` |
+| Colour | `var(--primary)`; multiply blend in light phases, normal at night |
+| Lettering | Permanent Marker via `next/font/google`, imported only by this component |
+| Reduced motion | fully drawn, variant 0, no boil; removed instantly |
+
+Tune: `family-faces.ts` (coordinates, check with `/about?faces`), frame spans in `annotation-timeline.ts`, stroke width and font size in the CSS. Unverified: Safari, real touch devices.
