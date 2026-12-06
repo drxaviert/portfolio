@@ -259,36 +259,37 @@
  * glow arrives with the inset frame instead of popping. The main host keeps
  * every default. Prototype-local: ring-hover.css is untouched.
  */
-[data-fc] .ring-host {
+[data-fc] .car-row .ring-host {
   transition:
     z-index var(--duration-short-1) steps(1),
     box-shadow var(--duration-medium-8) var(--ease-emphasized-decelerate);
 }
 
-[data-fc] .ring-host .ring-surface {
+[data-fc] .car-row .ring-host .ring-surface {
   transition:
     inset var(--ring-grow) var(--ring-ease),
     border-radius var(--ring-grow) var(--ring-ease),
     opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);
 }
 
-[data-fc] .ring-host:not(:has(.car-content > .fc-face[data-main])) {
+[data-fc] .car-row .ring-host:not(:has(.car-content > .fc-face[data-main])) {
   box-shadow: none;
 }
 
 [data-fc]
+  .car-row
   .ring-host:not(:has(.car-content > .fc-face[data-main]))
   :is(.ring-frame, .ring-glow, .ring-surface) {
   opacity: 0 !important;
 }
 
-[data-fc] [data-peek-surface] {
+[data-fc] .car-row [data-peek-surface] {
   background: transparent;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  [data-fc] .ring-host,
-  [data-fc] .ring-host .ring-surface {
+  [data-fc] .car-row .ring-host,
+  [data-fc] .car-row .ring-host .ring-surface {
     transition: none;
   }
 }
