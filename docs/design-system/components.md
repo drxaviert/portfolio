@@ -114,6 +114,19 @@ on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx:
 | Top band | tracker card + `12px` gap + play shell at `275 + 12 + 849` in the 1440 frame | `home-layout.tsx:147-164` | — |
 | Empty-work band | `420 / 560 / 360 / 416px` | `home-layout.tsx:167-173` | — |
 
+### Feature cards (prototype, pf-3x9.44)
+
+Cover media in the home carousel, variant C (bleed). Prototype only, `/dev/proto/feature-cards`; the real cards are still empty. Spec: [specs/feature-cards.md](../../specs/feature-cards.md).
+
+| Item | Value | Source |
+| --- | --- | --- |
+| Main card inset (top, left, right) | `12px` at `md`+, `7px` below 768 (stacked card at 390: `7px` on all sides) | `src/app/dev/proto/feature-cards/_variants/feature-cards.css:111-120` |
+| Main card caption strip | `78px` at the bottom, holds the title (`24px`, one line) | `feature-cards.css` (`--fc-b`) |
+| Main media radius | `8px` at `md`+, `5px` below 768 (matches the now-playing art, not concentric) | `feature-cards.css` (`--fc-feature-radius`) |
+| Non-main (slim, peek) cards | full bleed: inset `0` on all sides, radius `--radius-lg` (12px), no title | `feature-cards.css:172-174` |
+| Non-main edge treatment | no ring, glow, surface fill or `--shadow-card` hairline; the same properties fade back in on entering main | `feature-cards.css:260-311` |
+| Face layout | laid out at the wide card width (`100cqw` frame), `object-position: center`, so a peek crops the same composition | `feature-cards.css` |
+
 ### Today's painting art card (home)
 
 Layout rules for the art card (`src/components/home/art-card/art-card.css`). Approved 2026-12-05 (pf-ot7).
