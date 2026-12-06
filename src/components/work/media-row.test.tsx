@@ -1,4 +1,5 @@
 import { render } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -46,6 +47,20 @@ describe("media row", () => {
     expect(css).toMatch(
       /@media \(max-width: 767\.98px\)[\s\S]*?\.wd-fig-row\[data-cols="3"\][\s\S]*?grid-template-columns: minmax\(0, 1fr\)/,
     );
+  });
+
+  it("server-renders both the three- and two-column deals so no figure jumps on hydration", () => {
+    const html = renderToString(
+      <Row cols={3} masonry>
+        <Figure aspect="1 / 1" caption="a" />
+        <Figure aspect="1 / 2" caption="b" />
+        <Figure aspect="1 / 1" caption="c" />
+      </Row>,
+    );
+
+    expect(html).toContain('data-columns="3"');
+    expect(html).toContain('data-columns="2"');
+    expect(html).toContain("data-pending");
   });
 
   it("deals a masonry row into three columns, in reading order", () => {
