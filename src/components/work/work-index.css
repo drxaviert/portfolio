@@ -179,7 +179,7 @@
 /*
  * "↑ Top" on the index-style panels (/work, About, Play, Design system): the
  * reader's margin rail (reader.css, .wd-rail / .wd-rail-top) in the column's
- * right margin, one note gap (20px) past the content edge. The column is the
+ * right margin, one note gap (40px) past the content edge. The column is the
  * rail's containing block, so the sticky label rides the panel's foot for the
  * column's whole height.
  *
@@ -201,6 +201,6 @@
   .wd-rail.wd-index-rail {
     display: flex;
     right: auto;
-    left: calc(100% - 32px + 20px);
+    left: calc(100% - 32px + var(--reader-note-gap, 40px));
   }
 }
