@@ -82,6 +82,11 @@ export interface VideoMedia extends MediaBase {
   /** Seconds. */
   duration: number;
   hasAudio: boolean;
+  /**
+   * Opt in to the case-study transport bar and sound-on playback. Edit the
+   * manifest by hand; the ingest never writes it.
+   */
+  controls?: boolean;
 }
 
 export type MediaManifest = ImageMedia | VideoMedia;

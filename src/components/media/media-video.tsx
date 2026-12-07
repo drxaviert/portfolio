@@ -5,6 +5,16 @@ import type { CSSProperties } from "react";
 import type { VideoMedia } from "@/lib/media-types";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { beginPerf, perfEnabled } from "@/components/canvas/perf";
+import {
+  claimSound,
+  joinAudio,
+  lightboxOpen,
+  onLightboxClosed,
+  openLightbox,
+  readAudio,
+} from "./audio-state";
+import { VideoControls } from "./video-controls";
+import type { PlaybackHold } from "./video-controls";
 
 /**
  * A looping clip that costs nothing while it is off screen, or an adaptive
@@ -31,6 +41,7 @@ export function MediaVideo({
   loopMuted = false,
   deferPlayback = false,
   corsMedia = true,
+  controls = false,
 }: {
   media: VideoMedia;
   alt: string;
@@ -61,13 +72,28 @@ export function MediaVideo({
    * drawer's swap snapshot) re-fetches it and paints grey until it lands.
    */
   corsMedia?: boolean;
+  /**
+   * Draw the case-study transport (play, scrubber with time, mute when the
+   * clip has sound) over the frame. An HLS clip outside `loopMuted` keeps its
+   * native controls. With `loopMuted` the clip still loops and starts muted,
+   * but the reader may unmute it.
+   */
+  controls?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reduce = useReducedMotion();
   const [playing, setPlaying] = useState(false);
+  const hold = useRef<PlaybackHold>({ userPaused: false, scrubbing: false });
 
   const hlsUrl = media.hls?.url;
   const streaming = Boolean(hlsUrl) && !loopMuted;
+  /**
+   * A clip opted in with `controls` that has an audio track plays with sound.
+   * Autoplay with sound needs a user gesture: a refused play() leaves the clip
+   * paused on its poster with the play button up, never a silent muted start.
+   */
+  const sound = controls && media.hasAudio && !streaming;
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
     if (streaming || viewerOwned || loopMuted) return;
@@ -76,13 +102,38 @@ export function MediaVideo({
 
     let onScreen = false;
     let visible = !document.hidden;
+    const leave: (() => void)[] = [];
+
+    if (sound) {
+      leave.push(
+        joinAudio(video),
+        claimSound(video),
+        onLightboxClosed(() => sync()),
+      );
+    }
 
     const sync = () => {
-      if (onScreen && visible && !reduce) {
-        void video.play().catch(() => {
-          // A browser that refuses autoplay keeps the poster, which is the
-          // same still the reduced-motion path shows.
-        });
+      // The lightbox copy owns the sound; the thumbnail stays where the
+      // zoom hand-off left it until the lightbox closes.
+      if (sound && lightboxOpen()) return;
+      if (
+        onScreen &&
+        visible &&
+        !reduce &&
+        !hold.current.userPaused &&
+        !hold.current.scrubbing
+      ) {
+        void video.play().then(
+          () => setBlocked(false),
+          (error: unknown) => {
+            // A browser that refuses autoplay keeps the poster, which is the
+            // same still the reduced-motion path shows. A sound clip also
+            // raises the bar so the reader can start it.
+            if (sound && (error as DOMException)?.name === "NotAllowedError") {
+              setBlocked(true);
+            }
+          },
+        );
         return;
       }
 
@@ -104,14 +155,31 @@ export function MediaVideo({
       sync();
     };
 
+    // The first gesture on the page lifts the browser's sound-autoplay block.
+    // A gesture on the clip itself is the reader operating its own controls
+    // (play, pause, enlarge): leave it to them.
+    const onGesture = (event: Event) => {
+      const frame = video.closest(".wd-zoom, .media");
+      if (event.target instanceof Node && frame?.contains(event.target)) return;
+      if (lightboxOpen()) return;
+      if (video.paused) sync();
+    };
+
     document.addEventListener("visibilitychange", onVisibilityChange);
+    if (sound) {
+      document.addEventListener("pointerdown", onGesture);
+      document.addEventListener("keydown", onGesture);
+    }
     sync();
 
     return () => {
+      for (const fn of leave) fn();
+      document.removeEventListener("pointerdown", onGesture);
+      document.removeEventListener("keydown", onGesture);
       observer.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [reduce, streaming, viewerOwned, loopMuted]);
+  }, [reduce, streaming, viewerOwned, loopMuted, sound]);
 
   // The canvas viewer wants a silent loop, not the reader's adaptive player.
   // Start on the first available frame and retry until the element actually
@@ -127,9 +195,16 @@ export function MediaVideo({
       return;
     }
 
+    let started = false;
+    const leaveAudio = sound ? joinAudio(video) : undefined;
+    const leaveBox = sound ? openLightbox() : undefined;
     const start = () => {
-      video.muted = true;
+      // The lightbox of a sound clip opens as the inline clip sounds; any other
+      // lightbox clip is a silent loop.
+      if (!sound && (!controls || !started)) video.muted = true;
+      started = true;
       video.loop = true;
+      if (hold.current.userPaused || hold.current.scrubbing) return;
       if (perfEnabled) {
         const endPlay = beginPerf("video-play", {
           id: media.id,
@@ -153,9 +228,11 @@ export function MediaVideo({
     return () => {
       video.removeEventListener("canplay", start);
       video.removeEventListener("loadeddata", start);
+      leaveAudio?.();
+      leaveBox?.();
       video.pause();
     };
-  }, [deferPlayback, loopMuted, media.id]);
+  }, [controls, deferPlayback, loopMuted, media.id, sound]);
 
   useEffect(() => {
     if (!hlsUrl || loopMuted) return;
@@ -244,10 +321,13 @@ export function MediaVideo({
     }
   }
 
+  const showBar = controls && (!streaming || loopMuted);
+
   return (
     <div
       className={["media", className].filter(Boolean).join(" ")}
       data-media-kind="video"
+      data-needs-gesture={blocked ? "true" : undefined}
       style={
         {
           "--media-aspect": `${media.width} / ${media.height}`,
@@ -261,14 +341,25 @@ export function MediaVideo({
         height={media.height}
         poster={media.poster.jpg}
         crossOrigin={loopMuted && corsMedia ? "anonymous" : undefined}
-        muted={loopMuted ? true : streaming ? !media.hasAudio : true}
+        muted={
+          sound
+            ? readAudio().muted
+            : loopMuted
+              ? true
+              : streaming
+                ? !media.hasAudio
+                : true
+        }
         loop={loopMuted || !streaming}
         playsInline
         preload={loopMuted ? "auto" : "none"}
         controls={streaming && !loopMuted}
         autoPlay={loopMuted && !deferPlayback}
         aria-label={alt || undefined}
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          setPlaying(true);
+          setBlocked(false);
+        }}
         onPause={() => setPlaying(false)}
       >
         {loopMuted ? (
@@ -283,7 +374,19 @@ export function MediaVideo({
         ) : null}
       </video>
 
-      {reduce && !streaming && !loopMuted ? (
+      {showBar ? (
+        <VideoControls
+          videoRef={videoRef}
+          onHold={(patch) => {
+            Object.assign(hold.current, patch);
+          }}
+          duration={media.duration}
+          hasAudio={media.hasAudio}
+          label={alt}
+        />
+      ) : null}
+
+      {!showBar && reduce && !streaming && !loopMuted ? (
         <button
           type="button"
           className="media-play"

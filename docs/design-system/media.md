@@ -81,12 +81,31 @@ The clip is `muted`, `loop`, `playsInline`, `preload="none"`, with the poster se
 | Off screen | pauses; the observer's callback covers entry and exit |
 | Hidden tab | pauses via `visibilitychange` (`media-video.tsx:74-80`) |
 | Autoplay refused | the poster stays; the rejection is caught (`media-video.tsx:51-54`) |
-| `prefers-reduced-motion: reduce` | never starts itself; the poster stays and a 44px button is the only way in (`media-video.tsx:180-202`) |
+| `prefers-reduced-motion: reduce` | never starts itself; the poster stays and a 44px button (or the controls bar, where `controls` is on) is the only way in (`media-video.tsx:180-202`) |
 
 The reduced-motion button is 44px with a `2px var(--primary)` focus ring at `3px` offset
 (`media.css:35-56`). Its label switches between `Play video` and `Pause video`
 (`media-video.tsx:184`). The intent is that motion never starts on its own for a reader who asked
 for less of it.
+
+### Video controls bar (pf-2qb.9)
+
+**Opt-in:** add `"controls": true` to the clip's manifest `content/media/<id>.json` (optional boolean, validated in `src/lib/media.ts`; the ingest never writes it). `MediaSlot` and the lightbox read it and pass `controls` to `MediaVideo`. Opted in today: `11242024-ordinary-growthfactors-16x9-a41566383b`, `niod-deciem-good-form-2d173cbf49`, `attitude-oceanly-2-66x-1920x1080-ahq-11-d208aa1314`, `metaview-keynote-video-f3caa0e422`. Opted-in clips with `hasAudio` play with sound: unmuted `play()`; on `NotAllowedError` the clip stays paused and unmuted, the bar is forced visible (`data-needs-gesture`), and the next page gesture or play click starts it. Volume and mute are shared with the lightbox copy (`audio-state.ts`); starting one inline clip pauses the others.
+
+`src/components/media/video-controls.tsx` + `.css`, mounted by `MediaVideo controls` (case-study slots and the lightbox).
+
+| Spec | Value |
+| --- | --- |
+| Bar | absolute, `z-index: 2` (the `.media-play` layer, above the enlarge button), inset `clamp(6px, 1.5vw, 12px)` from left, right and bottom; min-height 48px; padding 2px 4px; gap 4px; `--radius-lg` |
+| Surface | `--surface-container-low` + `--shadow-card` (same as the now-playing card), `--on-surface` text, `--text-xs` tabular-nums |
+| Hit areas | buttons 44 x 44, `--radius-md`, transparent at rest, `--surface-container-high` on hover (fine pointer only), press scale 0.94; slider rows 44px tall, 4px `--radius-xs` track (`--on-surface` 14%), `--orb-gradient` fill and 12px thumb (as the now-playing scrubber), thumb scale 1.25 while dragging |
+| Focus | `2px solid var(--primary)`, offset 2px on every button and slider |
+| Volume | mute button plus a 72px slider that opens on hover or focus-within of the pair (`--duration-short-5`, `--ease-decelerate`; no transition under reduced motion). 0-100%, arrows 5%, Page 10%, Home/End. Dragging to 0 mutes, raising unmutes, unmute restores the last audible level. Icon: muted, low (<50%), high. Hidden under `(hover: none)` (iOS ignores `volume`; mute stays) and below 360px viewport |
+| Fade | opacity only, `--duration-short-5` (170ms) `--ease-decelerate`; hover and button feedback `--duration-short-3`; reduced motion: no transition and bar always shown |
+| Reveal | `.media:hover`, `.wd-zoom:hover`, `:focus-within`, `[data-scrubbing]`; `(hover: none)` always shown |
+| Narrow | below 480px the total time is dropped |
+
+Progress is a `--vc-progress` CSS variable and two text nodes written from rAF while playing: no React re-render per frame. The autoplay observer reads a `PlaybackHold` ref (`userPaused`, `scrubbing`) so it never resumes a clip the reader paused.
 
 Poster: `<video poster>` always uses `poster.jpg`. `poster.avif` exists for the cover path. There is
 no fade from poster to first frame.

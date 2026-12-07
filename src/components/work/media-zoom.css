@@ -16,7 +16,7 @@
   border-radius: inherit;
 }
 
-/* The trigger covers the thumbnail; a video's own play/pause (reduced motion) stays above it. */
+/* The trigger covers the thumbnail; a video's transport bar stays above it. */
 .wd-zoom-hit {
   position: absolute;
   inset: 0;
@@ -29,7 +29,8 @@
   cursor: zoom-in;
 }
 
-.wd-zoom .media-play {
+.wd-zoom .media-play,
+.wd-zoom .video-controls {
   z-index: 2;
 }
 

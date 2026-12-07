@@ -212,6 +212,9 @@ export function validateManifest(id: string, raw: unknown): MediaManifest {
   if (typeof raw.hasAudio !== "boolean") {
     invalid(id, "hasAudio must be a boolean");
   }
+  if (raw.controls !== undefined && typeof raw.controls !== "boolean") {
+    invalid(id, "controls must be a boolean");
+  }
 
   return {
     ...base,
@@ -223,6 +226,7 @@ export function validateManifest(id: string, raw: unknown): MediaManifest {
     poster: { avif: raw.poster.avif, jpg: raw.poster.jpg },
     duration: raw.duration,
     hasAudio: raw.hasAudio,
+    ...(raw.controls ? { controls: true } : {}),
   };
 }
 
