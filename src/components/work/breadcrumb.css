@@ -17,19 +17,6 @@
   /* The list column's 8px overhang, shared by the index and the reader. */
   width: fit-content;
   margin: 0 0 12px 8px;
-
-  /*
-   * Its own stacking context. The items borrow the nav's `.nav-item`, which is
-   * `position: relative; z-index: 1` so it sits over the Glide capsule. Here
-   * the breadcrumb lives in a scroll box with no stacking context of its own,
-   * so that z-index 1 competed with the reader's top blur stack (also 1, and
-   * earlier in the DOM) and won: the links painted crisp over the blur. With
-   * the context here the z-index stays inside the breadcrumb and the whole row
-   * paints with the page content, under the blur. The entrance animation made
-   * this context only while it ran, so the row also popped out of the blur
-   * once the fade finished.
-   */
-  isolation: isolate;
 }
 
 .breadcrumb-nav {
