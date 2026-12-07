@@ -86,6 +86,23 @@ describe("MediaVideo", () => {
     expect(video?.loop).toBe(false);
   });
 
+  it("draws the transport only when asked, with mute gated on audio", () => {
+    const mp4Only = { ...media, hls: undefined };
+    const plain = render(<MediaVideo media={mp4Only} alt="" />);
+    expect(plain.container.querySelector(".video-controls")).toBeNull();
+    plain.unmount();
+
+    const withBar = render(<MediaVideo media={mp4Only} alt="" controls />);
+    expect(withBar.getByRole("slider", { name: "Seek" })).toBeTruthy();
+    expect(withBar.getByRole("button", { name: "Unmute" })).toBeTruthy();
+    withBar.unmount();
+
+    const silent = render(
+      <MediaVideo media={{ ...mp4Only, hasAudio: false }} alt="" controls />,
+    );
+    expect(silent.queryByRole("button", { name: "Unmute" })).toBeNull();
+  });
+
   it("holds the viewer clip paused until the open flight lands", () => {
     const { container, rerender } = render(
       <MediaVideo

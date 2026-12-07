@@ -81,12 +81,27 @@ The clip is `muted`, `loop`, `playsInline`, `preload="none"`, with the poster se
 | Off screen | pauses; the observer's callback covers entry and exit |
 | Hidden tab | pauses via `visibilitychange` (`media-video.tsx:74-80`) |
 | Autoplay refused | the poster stays; the rejection is caught (`media-video.tsx:51-54`) |
-| `prefers-reduced-motion: reduce` | never starts itself; the poster stays and a 44px button is the only way in (`media-video.tsx:180-202`) |
+| `prefers-reduced-motion: reduce` | never starts itself; the poster stays and a 44px button (or the controls bar, where `controls` is on) is the only way in (`media-video.tsx:180-202`) |
 
 The reduced-motion button is 44px with a `2px var(--primary)` focus ring at `3px` offset
 (`media.css:35-56`). Its label switches between `Play video` and `Pause video`
 (`media-video.tsx:184`). The intent is that motion never starts on its own for a reader who asked
 for less of it.
+
+### Video controls bar (pf-2qb.9)
+
+`src/components/media/video-controls.tsx` + `.css`, mounted by `MediaVideo controls` (case-study slots and the lightbox).
+
+| Spec | Value |
+| --- | --- |
+| Bar | absolute, inset `clamp(6px, 1.5vw, 12px)` from left, right and bottom; min-height 48px; padding 2px 4px; gap 4px; radius 12px |
+| Surface | `--surface-container-low` + `--shadow-card` (same as the now-playing card), `--on-surface` text, 12px tabular-nums |
+| Hit areas | buttons 44 x 44 (radius 10px); slider row 44px tall, 4px track, 12px thumb (scale 1.25 while scrubbing) |
+| Fade | opacity only, `--duration-short-5` (170ms) `--ease-decelerate`; hover and button feedback `--duration-short-3`; reduced motion: no transition and bar always shown |
+| Reveal | `.media:hover`, `.wd-zoom:hover`, `:focus-within`, `[data-scrubbing]`; `(hover: none)` always shown |
+| Narrow | below 480px the total time is dropped |
+
+Progress is a `--vc-progress` CSS variable and two text nodes written from rAF while playing: no React re-render per frame. The autoplay observer reads a `PlaybackHold` ref (`userPaused`, `scrubbing`) so it never resumes a clip the reader paused.
 
 Poster: `<video poster>` always uses `poster.jpg`. `poster.avif` exists for the cover path. There is
 no fade from poster to first frame.

@@ -33,3 +33,9 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   values 240, body 320 / 400 / 480 (the first two paragraphs fade from 0.01 for LCP), Prev/Next 560. Every item fades and
   defocuses; the header rule also draws scaleX 0 to 1 in the same animation, h2 rules draw with their block.
 - Reduced motion: opacity-only, no cascade, no per-item animation, no line draw.
+
+## Video controls (pf-2qb.9)
+- Case-study video slots (`Figure`, `MediaSlot`) draw a transport bar over the clip: play/pause, current time, scrubber, total, and mute when `hasAudio`. HLS clips keep native controls.
+- Hidden at rest; fades in on hover (`.wd-zoom:hover`, the enlarge button covers the clip) or focus inside; always visible under `(hover: none)` and reduced motion; held visible while scrubbing.
+- Scrubber: pointer-capture drag or click, pauses during drag and resumes if it was playing; arrows seek 5s, Page keys 10%, Home/End. A user pause stays paused through scroll in/out until the reader plays.
+- Clicks on the bar do not open the lightbox. Clips start muted.
