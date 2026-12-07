@@ -141,6 +141,11 @@ to the homepage and raised the band from `64px` to `172px`.
 On the homepage the edge blur sits between the content and the reader, so the nav stays sharp where it passes over
 the top band, and an open study's panel covers both bands rather than stacking under them.
 
+Inside a drawer view the order is page content < reader blur stack (`z-index: 1`) < nav. The scroll boxes
+`.wd-reader-scroll` and `.wd-index-scroll` are `isolation: isolate`, so nothing inside them, whatever its
+`z-index`, can paint over the blur; the overlay scrollbar and nav are siblings outside the box
+(`src/components/work/blur-stack.css`, `blur-stack.test.tsx`, pf-3x9.87).
+
 ## Home bands and cards
 
 | Element | 375 | `md` (768) | `lg` (1024) | `xl` (1280) | Source |
