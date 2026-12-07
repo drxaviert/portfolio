@@ -18,7 +18,7 @@ export type PlayMeta = {
 export const PLAY: readonly PlayMeta[] = [
   {
     slug: "daily-painting",
-    title: "Daily painting",
+    title: "Daily Art",
     subtitle: "Personal",
     year: "2026",
     role: "Web Toy",
