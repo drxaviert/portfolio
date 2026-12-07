@@ -64,7 +64,7 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | `--ease-step` | `steps(1)` | `:608` | z-index raise (`ring-hover.css`) |
 | `--ease-default` | `ease` (= `cubic-bezier(0.25, 0.1, 0.25, 1)`) | `:609` | the drawer close: backdrop out and content out (`drawer-shell.css:25-26`), desktop shadow crossfade (`:94`) |
 | `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | `:610` | work-list row geometry (`work-list.css:210-212`, `:220`) |
-| `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | `:611` | work-list filter exit (`work-list.css:439`) |
+| `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | `:611` | work-list filter exit (`work-list.css:503`) |
 | `--ease-canvas-chrome` | `cubic-bezier(0.45, 0, 0.55, 1)` | `:612` | canvas bottom-bar chrome rise (`src/components/work/canvas-reader.css:84`). Not `ease-in-out`: `ease-in-out` is `0.42, 0, 0.58, 1`, so this stayed a token of its own rather than being snapped |
 | `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view panel rise (`src/components/home/art-card/art-card.css`, Stripe dialog) |
 | `--ease-reveal` | `cubic-bezier(0.2, 0, 0, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view content reveal (`art-card.css`, `art-dialog-reveal`) |
@@ -271,7 +271,7 @@ step to the global scale:
 | `320ms`, `260ms`, `140ms` | `drawer-shell.css:24`, `:26`; `reader.css:196`; `home-entrance.css:112` (`--grain-item-duration`) | single-use, component-owned (`--wd-*`) variables; no other consumer |
 | home-entrance choreography vars | `--sky-stagger: 36ms`, `--grain-stagger: 32ms`, `--grain-duration: 460ms`, `--dawn-content-delay: 650ms`, `--soft-*` (`home-entrance.css:84`, `:109`, `:111`, `:137`, `:145-149`) | one-off choreography stays in the component (comment at `globals.css:642-646`) |
 | `calc(480ms + 80ms)` | `reader.css:222` (ruler enter delay) | compound of the last content beat plus a fixed gap |
-| `24ms` stagger | `work-list.css:440` (`--work-filter-i * 24ms`) | the filter-out stagger is tighter than `--duration-stagger-1` (40ms) on purpose |
+| `24ms` stagger | `work-list.css:505` (`--work-filter-i * 24ms`) | the filter-out stagger is tighter than `--duration-stagger-1` (40ms) on purpose |
 | `1ms` transform, `0s` visibility | `art-card.css:723`, `:731`; `smooth-scroll.css:37`; `theme-toggle.css:71`, `:404` | not durations: a 1ms transform is a transition-end trigger hack, and `0s` is a visibility step that flips after an exit |
 | `--phase-row-exit-ms` as a number | `theme-toggle.css:25-32`, `:69-71` | registered as a unitless number so JS and CSS share it |
 

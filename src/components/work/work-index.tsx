@@ -14,7 +14,6 @@ import {
   type Filter,
   type RowMotion,
   filterDuration,
-  filterLead,
   filterWork,
 } from "./work-filter";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
@@ -60,31 +59,6 @@ function visibleSlugs(rows: WorkMeta[]): Set<string> | null {
   });
 
   return seen;
-}
-
-/** Each mounted row's look right now, read before its motion is replaced. */
-function rowLooks(rows: WorkMeta[]): Map<string, RowMotion["from"]> {
-  const looks = new Map<string, RowMotion["from"]>();
-  const scroll = document.getElementById(INDEX_SCROLL_ID);
-  if (!scroll) return looks;
-
-  scroll.querySelectorAll<HTMLElement>("[data-work-index]").forEach((row) => {
-    const work = rows[Number(row.dataset.workIndex)];
-    if (!work) return;
-
-    const style = getComputedStyle(row);
-    const blur = /blur(([d.]+)px)/.exec(style.filter);
-    looks.set(work.slug, {
-      opacity: Number(style.opacity),
-      y:
-        style.transform === "none"
-          ? 0
-          : new DOMMatrixReadOnly(style.transform).m42,
-      blur: blur ? Number(blur[1]) : 0,
-    });
-  });
-
-  return looks;
 }
 
 /**
@@ -157,124 +131,80 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
     setFilter(value);
     remember(value);
     if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = null;
 
     // Rows still mid-exit are on screen: they count as shown.
-    const shownSlugs = new Set(shown.map((work) => work.slug));
     const leaving = new Set(
-      [...shownSlugs].filter((slug) => !nextSlugs.has(slug)),
+      shown.map((work) => work.slug).filter((slug) => !nextSlugs.has(slug)),
+    );
+
+    // Rows that are not settled on screen (new, or still mid-exit and wanted
+    // again) play the entrance once the exit is done.
+    const settled = new Set(
+      shown
+        .filter((work) => motion[work.slug]?.kind !== "out")
+        .map((work) => work.slug),
     );
     const arriving = new Set(
-      [...nextSlugs].filter((slug) => !shownSlugs.has(slug)),
+      next.map((work) => work.slug).filter((slug) => !settled.has(slug)),
     );
-    const looks = rowLooks(shown);
-    const kept: Record<string, RowMotion> = {};
-    const back: Record<string, RowMotion> = {};
-    let backCount = 0;
-
-    // Rows already in motion: one still leaving carries on untouched, one
-    // wanted again fades back from where it is (never from 0), and one still
-    // arriving carries on. A row that now has to leave starts from its look.
-    for (const work of shown) {
-      const current = motion[work.slug];
-      if (!current) continue;
-      if (current.kind === "out" && nextSlugs.has(work.slug)) {
-        back[work.slug] = {
-          kind: "back",
-          i: 0,
-          from: looks.get(work.slug),
-        };
-        backCount += 1;
-      } else if (current.kind === "in" && leaving.has(work.slug)) {
-        // Handled below as a new exit, from its current look.
-      } else {
-        kept[work.slug] = current;
-      }
-    }
-
-    const newlyLeaving = new Set(
-      [...leaving].filter((slug) => kept[slug]?.kind !== "out"),
-    );
-    const out = stagger(shown, newlyLeaving, "out");
-    for (const slug of newlyLeaving) {
-      if (out[slug] && motion[slug]) out[slug].from = looks.get(slug);
-    }
-
-    const outMs = reduce
-      ? FILTER_REDUCED_MS
-      : filterDuration(
-          Math.max(leaving.size, 1),
-          FILTER_OUT_MS,
-          FILTER_OUT_STEP_MS,
-        );
-    // Arrivals overlap the exit: they mount now and wait out the lead.
-    const lead = leaving.size > 0 && !reduce ? filterLead(outMs) : 0;
-    const arrive = stagger(next, arriving, "in");
-    for (const slug of arriving) arrive[slug].lead = lead;
-
-    const settledMotion = { ...kept, ...back, ...out, ...arrive };
-    const inCount =
-      arriving.size +
-      backCount +
-      Object.values(kept).filter((item) => item.kind !== "out").length;
-    const inMs = reduce
-      ? FILTER_REDUCED_MS
-      : filterDuration(inCount, FILTER_IN_MS, FILTER_IN_STEP_MS);
-
-    // The scrollbar fades out ahead of an exit with nothing arriving, by the
-    // height the leaving rows will take with them. Otherwise it re-measures
-    // after the rows mount.
-    const scroll = document.getElementById(INDEX_SCROLL_ID);
-    if (leaving.size > 0 && arriving.size === 0 && scroll) {
-      let removed = 0;
-      scroll
-        .querySelectorAll<HTMLElement>("[data-work-index]")
-        .forEach((row) => {
-          const work = shown[Number(row.dataset.workIndex)];
-          if (work && leaving.has(work.slug)) removed += row.offsetHeight;
-        });
-      announceScrollIntent(INDEX_SCROLL_ID, {
-        contentHeight: scroll.scrollHeight - removed,
-        holdMs: outMs + 120,
-      });
-    } else {
+    const enter = () => {
       measureAfterCommit.current = true;
-    }
-
-    // Leaving rows stay mounted (and inert) until the exit ends; arrivals are
-    // mounted at once, beside them, and start 40% into it.
-    setShown(
-      leaving.size > 0
-        ? works.filter(
-            (work) => shownSlugs.has(work.slug) || nextSlugs.has(work.slug),
-          )
-        : next,
-    );
-    setMotion(settledMotion);
-
-    const finish = () => {
-      timerRef.current = null;
-      setMotion({});
+      setShown(next);
+      setMotion(stagger(next, arriving, "in"));
+      timerRef.current = window.setTimeout(
+        () => {
+          timerRef.current = null;
+          setMotion({});
+        },
+        reduce
+          ? FILTER_REDUCED_MS
+          : filterDuration(arriving.size, FILTER_IN_MS, FILTER_IN_STEP_MS),
+      );
     };
 
     if (leaving.size > 0) {
-      timerRef.current = window.setTimeout(() => {
-        // Drop the leaving rows; arrivals and returning rows play on.
-        setShown(next);
-        setMotion((current) => {
-          const rest: Record<string, RowMotion> = {};
-          for (const [slug, item] of Object.entries(current)) {
-            if (item.kind !== "out") rest[slug] = item;
-          }
-          return rest;
+      const outMs = reduce
+        ? FILTER_REDUCED_MS
+        : filterDuration(leaving.size, FILTER_OUT_MS, FILTER_OUT_STEP_MS);
+
+      // Rows leave over `outMs` but only drop out of layout at its end. Predict
+      // the height they will leave behind so the scrollbar can fade out now.
+      const scroll = document.getElementById(INDEX_SCROLL_ID);
+      if (scroll) {
+        let removed = 0;
+        scroll
+          .querySelectorAll<HTMLElement>("[data-work-index]")
+          .forEach((row) => {
+            const work = shown[Number(row.dataset.workIndex)];
+            if (work && leaving.has(work.slug)) removed += row.offsetHeight;
+          });
+        announceScrollIntent(INDEX_SCROLL_ID, {
+          contentHeight: scroll.scrollHeight - removed,
+          holdMs: outMs + 120,
         });
-        const left = Math.max(lead + inMs - outMs, 0);
-        timerRef.current = inCount > 0 ? window.setTimeout(finish, left) : null;
+      }
+
+      const out = stagger(shown, leaving, "out");
+      // A row wanted again mid-exit finishes its exit, then enters with the rest.
+      for (const work of shown) {
+        if (nextSlugs.has(work.slug) && motion[work.slug]?.kind === "out") {
+          out[work.slug] = motion[work.slug];
+        }
+      }
+      setMotion(out);
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        // Out, then in: a swap mounts its arrivals only after the exit.
+        if (arriving.size > 0) enter();
+        else {
+          setShown(next);
+          setMotion({});
+        }
       }, outMs);
       return;
     }
 
-    timerRef.current = window.setTimeout(finish, inMs);
+    enter();
   };
 
   return (

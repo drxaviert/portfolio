@@ -204,105 +204,32 @@ describe("work index filter pills", () => {
     expect(expected("Web")).toEqual(["/work/work-playground"]);
 
     await user.click(screen.getByRole("button", { name: "All" }));
+  });
+
+  it("plays the entrance for arrivals on a mixed swap, after the exit", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const state = (name: string) =>
+      container.querySelectorAll(`[data-work-filter="${name}"]`).length;
+
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    await waitFor(() => expect(rowsOf(container)).toEqual(expected("Curated")));
+    await waitFor(() => expect(state("out") + state("in")).toBe(0));
+
+    // Curated -> Motion/3D: one row leaves, the rest arrive.
+    await user.click(screen.getByRole("button", { name: "Motion/3D" }));
+    expect(state("out")).toBe(1);
+    expect(state("in")).toBe(0);
+
+    await waitFor(() => expect(state("in")).toBe(expected("Motion/3D").length));
+    expect(state("out")).toBe(0);
+    expect(rowsOf(container)).toEqual(expected("Motion/3D"));
+
+    await waitFor(() => expect(state("in")).toBe(0), { timeout: 3000 });
+    expect(rowsOf(container)).toEqual(expected("Motion/3D"));
+
+    await user.click(screen.getByRole("button", { name: "All" }));
     await waitFor(() => expect(rowsOf(container)).toHaveLength(works.length));
-  });
-});
-
-describe("work index filter motion", () => {
-  const mount = () =>
-    render(
-      <ThemeProvider>
-        <DrawerActionsProvider
-          close={vi.fn()}
-          stepBack={vi.fn()}
-          exit={vi.fn()}
-        >
-          <WorkIndex works={works} />
-        </DrawerActionsProvider>
-      </ThemeProvider>,
-    );
-  const items = (container: HTMLElement) => [
-    ...container.querySelectorAll<HTMLElement>(".wd-work-row-item"),
-  ];
-  const kindOf = (container: HTMLElement, kind: string) =>
-    items(container).filter((item) => item.dataset.workFilter === kind);
-  const click = (name: string) =>
-    fireEvent.click(screen.getByRole("button", { name }));
-
-  it("animates arrivals on a mixed swap, overlapping the exit", async () => {
-    const { container } = mount();
-
-    click("Curated");
-    await waitFor(() => expect(items(container)).toHaveLength(1));
-    await waitFor(() => expect(kindOf(container, "out")).toHaveLength(0));
-
-    click("Motion/3D");
-
-    // Work Playground leaves while every Motion/3D study arrives beside it.
-    const leaving = kindOf(container, "out");
-    const arriving = kindOf(container, "in");
-    expect(leaving).toHaveLength(1);
-    expect(leaving[0]).toHaveAttribute("inert");
-    expect(arriving).toHaveLength(works.length - 1);
-    // They start 40% into the exit, not after it.
-    const lead = parseFloat(
-      arriving[0].style.getPropertyValue("--work-filter-lead"),
-    );
-    expect(lead).toBeGreaterThan(100);
-    expect(lead).toBeLessThan(260);
-
-    // Once the exit ends the leaver is gone and the arrivals are still playing.
-    await waitFor(() => expect(kindOf(container, "out")).toHaveLength(0));
-    expect(items(container)).toHaveLength(works.length - 1);
-    expect(kindOf(container, "in").length).toBeGreaterThan(0);
-    await waitFor(() => expect(kindOf(container, "in")).toHaveLength(0), {
-      timeout: 3000,
-    });
-  });
-
-  it("fades back, never restarts from 0, when a leaving row is wanted again", async () => {
-    const { container } = mount();
-
-    // The pill's memory carries over from the test above: settle on All first.
-    click("All");
-    await waitFor(() => expect(kindOf(container, "in")).toHaveLength(0), {
-      timeout: 3000,
-    });
-    click("Curated");
-    expect(kindOf(container, "out")).toHaveLength(works.length - 1);
-
-    click("All");
-    // The rows that were leaving return on the short fade-back, not "in".
-    expect(kindOf(container, "out")).toHaveLength(0);
-    expect(kindOf(container, "in")).toHaveLength(0);
-    expect(kindOf(container, "back")).toHaveLength(works.length - 1);
-    expect(items(container)).toHaveLength(works.length);
-
-    await waitFor(() => expect(kindOf(container, "back")).toHaveLength(0), {
-      timeout: 3000,
-    });
-    expect(items(container)).toHaveLength(works.length);
-  });
-
-  it("clears every row's motion after a return then another change", async () => {
-    const { container } = mount();
-
-    click("All");
-    await waitFor(() => expect(kindOf(container, "in")).toHaveLength(0), {
-      timeout: 3000,
-    });
-    click("Curated");
-    click("All");
-    click("Motion/3D");
-
-    await waitFor(
-      () =>
-        expect(items(container).filter((i) => i.dataset.workFilter)).toEqual(
-          [],
-        ),
-      { timeout: 3000 },
-    );
-    expect(items(container)).toHaveLength(works.length - 1);
   });
 });
 
