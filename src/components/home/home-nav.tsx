@@ -15,8 +15,8 @@ import "./ring-hover.css";
  * it recolours with the theme like the rest. Reduced motion and coarse
  * pointers leave the eyes still (see gaze-orb.tsx).
  *
- * The three labels and the design-system glyph are one run with a single
- * capsule: hovering slides it to the pointer with the theme toggle's stretch &
+ * The three labels are one run with a single capsule, then a divider and the
+ * theme toggle: hovering slides it to the pointer with the theme toggle's stretch &
  * snap, so the nav and the toggle share one motion (see nav-items.tsx).
  *
  * The logo is a link home, and "Work" is the link home inside that run (see
@@ -46,6 +46,11 @@ export function HomeNav() {
 
       <div className="flex min-w-0 items-center gap-3">
         <NavItems />
+        {/* The flex gap on each side adds to mx-3: 24px of air either way. */}
+        <span
+          aria-hidden="true"
+          className="mx-3 hidden h-5 w-px shrink-0 bg-outline-variant md:block"
+        />
         <ThemeToggle />
       </div>
     </nav>
