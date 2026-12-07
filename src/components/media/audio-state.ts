@@ -1,0 +1,49 @@
+/**
+ * One volume and mute state for every case-study clip that plays sound, so the
+ * lightbox copy opens exactly as the inline clip sounds and a change in either
+ * carries to the other. Plain module state: it only matters on the client.
+ */
+const shared = { muted: false, volume: 1 };
+const players = new Set<HTMLVideoElement>();
+
+export function readAudio(): { muted: boolean; volume: number } {
+  return { ...shared };
+}
+
+/** Apply the shared state to a clip and keep it in step until released. */
+export function joinAudio(video: HTMLVideoElement): () => void {
+  video.volume = shared.volume;
+  video.muted = shared.muted;
+  players.add(video);
+
+  const onVolumeChange = () => {
+    shared.muted = video.muted;
+    shared.volume = video.volume;
+    for (const other of players) {
+      if (other === video) continue;
+      if (other.muted !== shared.muted) other.muted = shared.muted;
+      if (other.volume !== shared.volume) other.volume = shared.volume;
+    }
+  };
+
+  video.addEventListener("volumechange", onVolumeChange);
+  return () => {
+    video.removeEventListener("volumechange", onVolumeChange);
+    players.delete(video);
+  };
+}
+
+const inline = new Set<HTMLVideoElement>();
+
+/** Only one inline clip may play sound: starting one pauses the rest. */
+export function claimSound(video: HTMLVideoElement): () => void {
+  inline.add(video);
+  const onPlay = () => {
+    for (const other of inline) if (other !== video) other.pause();
+  };
+  video.addEventListener("play", onPlay);
+  return () => {
+    video.removeEventListener("play", onPlay);
+    inline.delete(video);
+  };
+}

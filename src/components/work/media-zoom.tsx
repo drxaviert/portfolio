@@ -593,7 +593,7 @@ export function MediaZoom({
                     className="wd-lightbox-media"
                     loopMuted
                     corsMedia={false}
-                    controls
+                    controls={shownMedia.controls === true}
                   />
                 )}
               </div>

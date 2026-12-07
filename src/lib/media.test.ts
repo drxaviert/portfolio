@@ -223,6 +223,23 @@ describe("validateManifest", () => {
     hasAudio: true,
   });
 
+  it("reads the controls opt-in flag and rejects a non-boolean", () => {
+    expect(
+      (
+        validateManifest("test-0000000000", { ...video(), controls: true }) as {
+          controls?: boolean;
+        }
+      ).controls,
+    ).toBe(true);
+    expect(
+      (validateManifest("test-0000000000", video()) as { controls?: boolean })
+        .controls,
+    ).toBeUndefined();
+    expect(() =>
+      validateManifest("test-0000000000", { ...video(), controls: "yes" }),
+    ).toThrow(/controls/);
+  });
+
   it("accepts an hls ladder on a video", () => {
     const manifest = {
       ...video(),

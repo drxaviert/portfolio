@@ -35,6 +35,7 @@
 .media:focus-within .video-controls,
 .wd-zoom:hover .video-controls,
 .wd-zoom:focus-within .video-controls,
+.media[data-needs-gesture="true"] .video-controls,
 .video-controls[data-scrubbing="true"] {
   opacity: 1;
   pointer-events: auto;

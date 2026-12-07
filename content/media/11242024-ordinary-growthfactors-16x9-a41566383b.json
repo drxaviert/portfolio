@@ -24,5 +24,6 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/11242024-ordinary-growthfactors-16x9-a41566383b/poster.jpg"
   },
   "duration": 37.5,
-  "hasAudio": true
+  "hasAudio": true,
+  "controls": true
 }

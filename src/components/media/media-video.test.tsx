@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { VideoMedia } from "@/lib/media-types";
 import { MediaVideo } from "./media-video";
@@ -94,13 +94,56 @@ describe("MediaVideo", () => {
 
     const withBar = render(<MediaVideo media={mp4Only} alt="" controls />);
     expect(withBar.getByRole("slider", { name: "Seek" })).toBeTruthy();
-    expect(withBar.getByRole("button", { name: "Unmute" })).toBeTruthy();
+    expect(withBar.getByRole("button", { name: "Mute" })).toBeTruthy();
     withBar.unmount();
 
     const silent = render(
       <MediaVideo media={{ ...mp4Only, hasAudio: false }} alt="" controls />,
     );
     expect(silent.queryByRole("button", { name: "Unmute" })).toBeNull();
+  });
+
+  it("opted-in clip tries sound; a refused play() stays paused, unmuted and raises the bar", async () => {
+    const mp4Only = { ...media, hls: undefined };
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          queueMicrotask(() => cb([{ isIntersecting: true }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    play.mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
+
+    const { container } = render(
+      <MediaVideo media={mp4Only} alt="" controls />,
+    );
+    const video = container.querySelector("video");
+    await waitFor(() =>
+      expect(container.querySelector("[data-needs-gesture]")).not.toBeNull(),
+    );
+
+    expect(play).toHaveBeenCalled();
+    expect(video?.muted).toBe(false);
+    expect(
+      container
+        .querySelector(".video-controls-button")
+        ?.getAttribute("aria-label"),
+    ).toBe("Play video");
+    vi.unstubAllGlobals();
+  });
+
+  it("a clip without the opt-in keeps its muted loop", () => {
+    const mp4Only = { ...media, hls: undefined };
+    const { container } = render(<MediaVideo media={mp4Only} alt="" />);
+    const video = container.querySelector("video");
+
+    expect(video?.muted).toBe(true);
+    expect(video?.loop).toBe(true);
+    expect(container.querySelector(".video-controls")).toBeNull();
   });
 
   it("holds the viewer clip paused until the open flight lands", () => {
