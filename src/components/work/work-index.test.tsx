@@ -208,6 +208,104 @@ describe("work index filter pills", () => {
   });
 });
 
+describe("work index filter motion", () => {
+  const mount = () =>
+    render(
+      <ThemeProvider>
+        <DrawerActionsProvider
+          close={vi.fn()}
+          stepBack={vi.fn()}
+          exit={vi.fn()}
+        >
+          <WorkIndex works={works} />
+        </DrawerActionsProvider>
+      </ThemeProvider>,
+    );
+  const items = (container: HTMLElement) => [
+    ...container.querySelectorAll<HTMLElement>(".wd-work-row-item"),
+  ];
+  const kindOf = (container: HTMLElement, kind: string) =>
+    items(container).filter((item) => item.dataset.workFilter === kind);
+  const click = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+
+  it("animates arrivals on a mixed swap, overlapping the exit", async () => {
+    const { container } = mount();
+
+    click("Curated");
+    await waitFor(() => expect(items(container)).toHaveLength(1));
+    await waitFor(() => expect(kindOf(container, "out")).toHaveLength(0));
+
+    click("Motion/3D");
+
+    // Work Playground leaves while every Motion/3D study arrives beside it.
+    const leaving = kindOf(container, "out");
+    const arriving = kindOf(container, "in");
+    expect(leaving).toHaveLength(1);
+    expect(leaving[0]).toHaveAttribute("inert");
+    expect(arriving).toHaveLength(works.length - 1);
+    // They start 40% into the exit, not after it.
+    const lead = parseFloat(
+      arriving[0].style.getPropertyValue("--work-filter-lead"),
+    );
+    expect(lead).toBeGreaterThan(100);
+    expect(lead).toBeLessThan(260);
+
+    // Once the exit ends the leaver is gone and the arrivals are still playing.
+    await waitFor(() => expect(kindOf(container, "out")).toHaveLength(0));
+    expect(items(container)).toHaveLength(works.length - 1);
+    expect(kindOf(container, "in").length).toBeGreaterThan(0);
+    await waitFor(() => expect(kindOf(container, "in")).toHaveLength(0), {
+      timeout: 3000,
+    });
+  });
+
+  it("fades back, never restarts from 0, when a leaving row is wanted again", async () => {
+    const { container } = mount();
+
+    // The pill's memory carries over from the test above: settle on All first.
+    click("All");
+    await waitFor(() => expect(kindOf(container, "in")).toHaveLength(0), {
+      timeout: 3000,
+    });
+    click("Curated");
+    expect(kindOf(container, "out")).toHaveLength(works.length - 1);
+
+    click("All");
+    // The rows that were leaving return on the short fade-back, not "in".
+    expect(kindOf(container, "out")).toHaveLength(0);
+    expect(kindOf(container, "in")).toHaveLength(0);
+    expect(kindOf(container, "back")).toHaveLength(works.length - 1);
+    expect(items(container)).toHaveLength(works.length);
+
+    await waitFor(() => expect(kindOf(container, "back")).toHaveLength(0), {
+      timeout: 3000,
+    });
+    expect(items(container)).toHaveLength(works.length);
+  });
+
+  it("clears every row's motion after a return then another change", async () => {
+    const { container } = mount();
+
+    click("All");
+    await waitFor(() => expect(kindOf(container, "in")).toHaveLength(0), {
+      timeout: 3000,
+    });
+    click("Curated");
+    click("All");
+    click("Motion/3D");
+
+    await waitFor(
+      () =>
+        expect(items(container).filter((i) => i.dataset.workFilter)).toEqual(
+          [],
+        ),
+      { timeout: 3000 },
+    );
+    expect(items(container)).toHaveLength(works.length - 1);
+  });
+});
+
 describe("work index filter memory", () => {
   it("keeps the selected pill when the index is mounted again", async () => {
     const user = userEvent.setup();

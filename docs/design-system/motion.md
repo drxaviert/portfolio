@@ -1370,7 +1370,8 @@ backwards, and return on the list's own entrance. Leaving is quicker than arrivi
 | --- | --- | --- | --- | --- | --- |
 | Pill off (rows leave) | transform | 360ms | i × 24ms, bottom-up over visible rows, cap 10 | `cubic-bezier(0.4, 0, 1, 1)` | `translateY(0)` → `translateY(-10px)` |
 | Pill off (rows leave) | opacity, filter | 360ms, held to 30% | same | same | 1, none → 0, `blur(8px)` |
-| Pill on (rows return) | opacity, transform, filter (`wd-work-soft`) | 700ms | i × 40ms, top-down, cap 10 | `--ease-calm` | 0, `translateY(7px)`, `blur(8px)` → rest |
+| Pill on (rows return) | opacity, transform, filter (`wd-work-soft`) | 700ms (`--duration-medium-8`) | 40% of the exit (`--work-filter-lead`, ~145-245ms) + i × 40ms, top-down, cap 10 | `--ease-calm` | 0, `translateY(7px)`, `blur(8px)` → rest |
+| Row wanted again mid-exit (`back`) | opacity, transform, filter (`wd-work-filter-back`) | 150ms (`--duration-short-3`) | 0 | `--ease-decelerate` | the look at the click (`--work-filter-o/-y/-b`) → rest; never restarts from 0 |
 | Drawer opens on /work | pill, with the breadcrumb (`wd-work-soft`) | 700ms | 0 | `--ease-calm` | as above |
 | Pill on/off, the cue | X slot `width` 0 ↔ 24px, `padding-right` 14 ↔ 10px | 160ms (`--duration-short-4`) | 0 | in `--ease-emphasized-decelerate`, out `--ease-accelerate` | — |
 | Pill on/off, the X | `opacity` 0 → 0.7; `transform` `scale(0.7) rotate(90deg)` → `scale(1) rotate(0)` | 160ms (`--duration-short-4`) | 0 | `--ease-decelerate` | turns clockwise out, back in |
@@ -1378,6 +1379,8 @@ backwards, and return on the list's own entrance. Leaving is quicker than arrivi
 | Pill hover, off | `border-color`, `color` | 160ms | 0 | `--ease-decelerate` | `--outline-variant`, `--on-surface-variant` → `--outline`, `--on-surface` |
 | Reduced motion | opacity | 150ms | 0 | ease-out | fade only |
 | Reduced motion, pill | fill `background-color`, `border-color`, `color` crossfade; slot `width` and X `transform` snap | 120ms | 0 | `linear` | — |
+
+Mixed swaps (Curated → Motion/3D) mount the arrivals beside the leaving rows and start them 40% into the exit, a crossfade; leaving rows stay `inert`. Added pf-3x9.75 (pending approval). The height snap when the leavers unmount is a follow-up (FLIP, pf-3x9 child).
 
 - `src/components/work/work-filter.ts` — the timings the JS waits on
 - `src/components/work/work-index.tsx` — the stagger order, the mount/unmount handoff and the always-mounted X

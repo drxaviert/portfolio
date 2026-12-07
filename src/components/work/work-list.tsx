@@ -32,7 +32,7 @@ import type { ThumbVideo } from "@/lib/media";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
-import type { RowMotion } from "./work-filter";
+import { type RowMotion, rowMotionVars } from "./work-filter";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
 import { useDrawerEntrance } from "./use-drawer-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
@@ -924,11 +924,8 @@ export function WorkList({
                       rowMotion?.[work.slug]?.kind === "out" ? true : undefined
                     }
                     style={
-                      rowMotion?.[work.slug]
-                        ? ({
-                            "--work-filter-i": rowMotion[work.slug].i,
-                          } as CSSProperties)
-                        : undefined
+                      rowMotionVars(rowMotion?.[work.slug]) as
+                        CSSProperties | undefined
                     }
                   >
                     <Link

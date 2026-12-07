@@ -509,8 +509,22 @@
     .wd-work-list-column
     .wd-work-row-item[data-work-filter="in"] {
     animation: wd-work-soft var(--duration-medium-8) var(--ease-calm) backwards;
-    animation-delay: calc(var(--work-filter-i, 0) * var(--duration-stagger-1));
+    animation-delay: calc(
+      var(--work-filter-lead, 0ms) + var(--work-filter-i, 0) *
+        var(--duration-stagger-1)
+    );
   }
+}
+
+/*
+ * A row that was leaving and is wanted again (a click mid-exit) fades back
+ * from the look it had at the click, so it never restarts from 0.
+ */
+.wd-work-column
+  .wd-work-list-column
+  .wd-work-row-item[data-work-filter="back"] {
+  animation: wd-work-filter-back var(--duration-short-3) var(--ease-decelerate)
+    backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -531,18 +545,26 @@
 
 @keyframes wd-work-filter-out {
   0% {
-    opacity: 1;
-    transform: translateY(0);
-    filter: none;
+    opacity: var(--work-filter-o, 1);
+    transform: translateY(var(--work-filter-y, 0px));
+    filter: blur(var(--work-filter-b, 0px));
   }
   30% {
-    opacity: 1;
-    filter: none;
+    opacity: var(--work-filter-o, 1);
+    filter: blur(var(--work-filter-b, 0px));
   }
   100% {
     opacity: 0;
     transform: translateY(-10px);
     filter: blur(8px);
+  }
+}
+
+@keyframes wd-work-filter-back {
+  from {
+    opacity: var(--work-filter-o, 0);
+    transform: translateY(var(--work-filter-y, 0px));
+    filter: blur(var(--work-filter-b, 0px));
   }
 }
 
