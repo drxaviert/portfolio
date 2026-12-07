@@ -31,11 +31,3 @@ export const FILTER_IN_STEP_MS = 40;
 export const FILTER_STAGGER_CAP = 10;
 export const FILTER_REDUCED_MS = 150;
 
-/** When the last staggered row finishes. */
-export function filterDuration(
-  count: number,
-  ms: number,
-  step: number,
-): number {
-  return ms + Math.min(Math.max(count - 1, 0), FILTER_STAGGER_CAP) * step;
-}

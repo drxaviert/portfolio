@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import type {
-  CSSProperties,
   FocusEvent as ReactFocusEvent,
   PointerEvent as ReactPointerEvent,
   ReactNode,
@@ -657,20 +656,6 @@ export function WorkList({
     }
   }, []);
 
-  // The filter owns a row's animation while it moves. The drawer entrance's
-  // selector (0,5,0: its :is() takes its most specific argument) outranks the
-  // filter's (0,4,0), and its data-work-enter stays on the first-viewport rows
-  // after the entrance plays, so those rows would swap with no animation on the
-  // first filter. Hand them over before paint.
-  useLayoutEffect(() => {
-    if (!rowMotion) return;
-    for (const row of rowRefs.current) {
-      if (!row?.hasAttribute("data-work-filter")) continue;
-      row.removeAttribute("data-work-enter");
-      row.style.removeProperty("--work-enter-i");
-    }
-  }, [rowMotion]);
-
   // Scroll with a stationary pointer: find the row under the last pointer
   // position and move the thumbnail's image onto it. The position stays at the
   // cursor. A fling holds the image until the scroll settles, then crossfades.
@@ -932,17 +917,11 @@ export function WorkList({
                     }}
                     className="wd-work-row-item"
                     data-work-index={index}
+                    data-work-slug={work.slug}
                     data-work-current={currentRow === index ? "" : undefined}
                     data-work-filter={rowMotion?.[work.slug]?.kind}
                     inert={
                       rowMotion?.[work.slug]?.kind === "out" ? true : undefined
-                    }
-                    style={
-                      rowMotion?.[work.slug]
-                        ? ({
-                            "--work-filter-i": rowMotion[work.slug].i,
-                          } as CSSProperties)
-                        : undefined
                     }
                   >
                     <Link

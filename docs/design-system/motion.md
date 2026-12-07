@@ -1379,12 +1379,53 @@ backwards, and return on the list's own entrance. Leaving is quicker than arrivi
 | Reduced motion | opacity | 150ms | 0 | ease-out | fade only |
 | Reduced motion, pill | fill `background-color`, `border-color`, `color` crossfade; slot `width` and X `transform` snap | 120ms | 0 | `linear` | — |
 
-A swap that both removes and adds rows (Curated → Motion/3D) plays out, then in, with no overlap: the leaving rows exit, and once the exit ends the arrivals mount and run the in stagger above (they never pop in). A click mid-exit clears the single timer; a leaving row wanted again finishes its exit and then enters with the arrivals. Added pf-3x9.75.
+### How the rows move (pf-3x9.75, pf-3x9.76)
 
-- `src/components/work/work-filter.ts` — the timings the JS waits on
-- `src/components/work/work-index.tsx` — the stagger order, the mount/unmount handoff and the always-mounted X
+The values above are unchanged for an uninterrupted pass. They are played by the Web Animations
+API (`work-filter-motion.ts`), not by CSS keyframes, because a running keyframe cannot be
+retargeted and every interrupt must continue from what is on screen.
+
+**One model.** Each row is `in` (moving to rest), `present` or `out` (moving to gone)
+(`work-filter-model.ts`). A click only changes the target set. Staying rows keep their phase; a
+leaving row turns `out` (even one still entering); a wanted row that was `out` turns back `in`;
+a target row with no mounted row mounts `in`, but only while no row is `out` (a swap plays exit,
+then entrance). Rows change phase when their motion reports it, not on a timer.
+
+**Handoff rule (every pair of states).** The row's opacity, translateY and blur are read as
+painted now, the running animation is cancelled in the same task, and a new one runs from there to
+the new target. Entering to leaving, leaving to wanted again, mid-glide to a new glide, rapid
+chains: the same rule. Nothing restarts from a keyframe's start.
+
+| Rule | Value |
+| --- | --- |
+| Remaining duration | full duration x share of the range still to cover: max of opacity (of 1), translateY (of 17px, 7px down to 10px up) and blur (of 8px); a nearly finished fade that reverses is short; under 1% there is nothing to play |
+| Stagger | only for a row that starts from rest; a row already moving continues at once |
+| Leaving from rest | `wd-work-filter-out` as above, hold to 30% and all; from a painted state, one segment from there to the exit |
+| Reduced motion | opacity only, 150ms ease-out, the same handoff and scaling; no transform, blur or glide |
+| Drawer entrance rows | `data-work-enter` is removed as the filter takes a row over, after its painted state is read |
+
+**Glide (pf-3x9.76).** Rows that stay when the mounted set changes (leavers unmount, arrivals
+mount) FLIP on the row's `translate` (composes with the `transform` above): the viewport tops
+are read before the commit, so a running glide, a scroll clamp and scroll anchoring are all in the
+measure, and the row plays from where it was to rest.
+
+| Trigger | Property | Duration | Delay | Easing | From → to |
+| --- | --- | --- | --- | --- | --- |
+| Survivors after leavers unmount or arrivals mount | `translate` | 1000ms (`--duration-long-4`) for a move of 96px or more, else the same share, 200ms floor | 0 | `--ease-expo-out`, the row geometry curve | `0 <old - new>px` → `0 0` |
+| Row off screen before and after | none | | | | |
+| Row off screen before, on screen after | as above, from just past the view edge | | | | |
+| Reduced motion | none (instant) | | | | |
+
+Arrivals mount at the moment the glide starts and run their entrance on its clock: the space opens
+as the entrance begins, and the entrance is staggered after it.
+
+- `src/components/work/work-filter-model.ts` — the phases and transitions (pure)
+- `src/components/work/work-filter-motion.ts` — keyframes, handoff, remaining-duration scaling
+- `src/components/work/work-index.tsx` — routes every change through the model; snapshot before commit
+- `src/components/work/row-glide.ts`, `use-row-glide.ts` — the glide
+- `src/components/work/work-filter.ts` — the timings
 - `src/components/work/work-index.css` — the pill's hover fill, the X slot and its state curves
-- `src/components/work/work-list.css` — `wd-work-filter-out`, the in rule, the pill entrance
+- `src/components/work/work-list.css` — `wd-work-soft`, the pill entrance
 
 ## Work drawer — breadcrumb title ticker (2026-11-30, pf-3x9.19)
 

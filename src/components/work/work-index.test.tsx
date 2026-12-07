@@ -29,7 +29,40 @@ function renderIndex(exit = vi.fn(), close = vi.fn()) {
   return { exit, close };
 }
 
+/**
+ * The setup's stub finishes nothing. The filter's rows leave and settle when
+ * their animation does, so the filter tests run on one that finishes after its
+ * delay and duration, as the browser's does, and records what it was asked.
+ */
+type Played = { el: Element; keyframes: Keyframe[]; delay: number; duration: number; cancelled: boolean };
+let played: Played[] = [];
+const realAnimate = Element.prototype.animate;
+function clockedAnimate(this: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+  const entry: Played = {
+    el: this,
+    keyframes,
+    delay: Number(options.delay ?? 0),
+    duration: Number(options.duration ?? 0),
+    cancelled: false,
+  };
+  played.push(entry);
+  const anim = {
+    onfinish: null as null | (() => void),
+    cancel() {
+      entry.cancelled = true;
+      window.clearTimeout(id);
+    },
+    finished: Promise.resolve(),
+  };
+  const id = window.setTimeout(() => {
+    if (!entry.cancelled) anim.onfinish?.();
+  }, entry.delay + entry.duration);
+  return anim as unknown as Animation;
+}
+
 beforeEach(() => {
+  played = [];
+  Element.prototype.animate = clockedAnimate as unknown as Element["animate"];
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
@@ -46,6 +79,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  Element.prototype.animate = realAnimate;
   vi.unstubAllGlobals();
 });
 
@@ -295,7 +329,7 @@ describe("work index filter interrupts", () => {
     await waitFor(() => expect(state("in")).toBe(0), { timeout: 3000 });
   });
 
-  it("drops rows that are still entering at once instead of playing an exit from full opacity", async () => {
+  it("turns rows that are still entering into an exit from where they are, not a cut", async () => {
     const user = userEvent.setup();
     const { container } = mount();
     const state = (name: string) =>
@@ -306,14 +340,58 @@ describe("work index filter interrupts", () => {
       timeout: 3000,
     });
 
+    played = [];
     await user.click(screen.getByRole("button", { name: "All" }));
     expect(state("in")).toBe(works.length - 1);
+    const entering = played.filter((p) => !p.cancelled);
+    expect(entering).toHaveLength(works.length - 1);
 
-    // Back to Curated before the entrance has played: the 19 never had an
-    // exit to play, so none is left mounted in the out state.
+    // Back to Curated before the entrance has played: each row's entrance is
+    // cancelled and an exit starts at once (no stagger wait) in the same task.
+    played = [];
     await user.click(screen.getByRole("button", { name: "Curated" }));
+    expect(state("in")).toBe(0);
+    expect(state("out")).toBe(works.length - 1);
+    entering.forEach((p) => expect(p.cancelled).toBe(true));
+    expect(played).toHaveLength(works.length - 1);
+    played.forEach((p) => expect(p.delay).toBe(0));
+
+    await waitFor(
+      () =>
+        expect(container.querySelectorAll(".wd-work-row-item")).toHaveLength(1),
+      { timeout: 3000 },
+    );
+  });
+
+  it("brings a leaving row back from where it is when it is wanted again", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const state = (name: string) =>
+      container.querySelectorAll(`[data-work-filter="${name}"]`).length;
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    expect(state("out")).toBe(works.length - 1);
+    const leaving = played.filter((p) => !p.cancelled);
+    // jsdom paints nothing: say the rows are a fifth of the way back to rest.
+    container
+      .querySelectorAll<HTMLElement>('[data-work-filter="out"]')
+      .forEach((row) => (row.style.opacity = "0.8"));
+
+    played = [];
+    await user.click(screen.getByRole("button", { name: "All" }));
     expect(state("out")).toBe(0);
-    expect(container.querySelectorAll(".wd-work-row-item")).toHaveLength(1);
+    expect(state("in")).toBe(works.length - 1);
+    leaving.forEach((p) => expect(p.cancelled).toBe(true));
+    played.forEach((p) => {
+      expect(p.delay).toBe(0);
+      // A fifth of the range left: a fifth of the entrance, not all of it.
+      expect(p.duration).toBeLessThanOrEqual(150);
+      expect(p.keyframes[0].opacity).toBe(0.8);
+    });
+    expect(container.querySelectorAll(".wd-work-row-item")).toHaveLength(
+      works.length,
+    );
   });
 
   it("does not restart a row that is already leaving when another click keeps it leaving", async () => {
@@ -323,7 +401,6 @@ describe("work index filter interrupts", () => {
 
     // The pill is remembered across mounts: start from All.
     await user.click(screen.getByRole("button", { name: "All" }));
-    await waitFor(() => expect(out()).toBeNull(), { timeout: 3000 });
     await waitFor(
       () =>
         expect(container.querySelectorAll("[data-work-filter]")).toHaveLength(
@@ -333,14 +410,15 @@ describe("work index filter interrupts", () => {
     );
 
     await user.click(screen.getByRole("button", { name: "Curated" }));
-    const before = out()?.getAttribute("style");
-    expect(before).toContain("--work-filter-i");
     const row = out();
+    const first = played.filter((p) => p.el === row);
+    expect(first).toHaveLength(1);
 
     // Web keeps only Playground too: the leaving rows carry on, unrestarted.
     await user.click(screen.getByRole("button", { name: "Web" }));
     expect(out()).toBe(row);
-    expect(out()?.getAttribute("style")).toBe(before);
+    expect(played.filter((p) => p.el === row)).toEqual(first);
+    expect(first[0].cancelled).toBe(false);
   });
 });
 
