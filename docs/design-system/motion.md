@@ -746,6 +746,8 @@ Per-card delays are `250ms + index × 60ms` (`--soft-card-delay` + index × `--s
 | Veil | `display: none` |
 | Glow | no softness animation, no filter; the light is simply there |
 
+The shared horizon (`[data-horizon-shared]`, CSS floor, shader and sky together) also fades `opacity` 0 to 1 over the same 1400ms (`--soft-duration`) on `--ease-calm`, from first paint with no delay, so the glow arrives with the veil instead of popping in; reduced motion fades it over `--entrance-reduced-duration` (120ms) on `--ease-decelerate`, and `data-entrance-played` cancels it so a client-side return does not replay. See `src/components/home/home-entrance.css`.
+
 The cost stays on the compositor: `opacity`, `translate` and `filter` per card, plus two 1400ms (`--soft-duration`) tracks for the veil and the glow, and nothing left behind — `filter: none` and `--soft-softness: 0px` once it ends (verified in computed styles). The shader reads `--soft-softness` once when the animation starts and then runs the value on its own clock, so no computed style is read per frame after the entrance.
 
 - `src/components/home/home-entrance.css:37` — veil layer, rest state hidden
