@@ -8,7 +8,6 @@ import { isPhaseSwitching } from "@/lib/theme";
 import { layoutZoom } from "./layout-zoom";
 import { GlideCapsule } from "./glide-capsule";
 import { NAV_ITEM_CLASS } from "./nav-item-class";
-import { NavGlyphIcon } from "./nav-glyph-icon";
 import "./nav-items.css";
 
 /**
@@ -55,13 +54,6 @@ function isCurrent(pathname: string, href?: string): boolean {
 const CLIPPED_CLASS = "min-w-0 truncate";
 
 const NO_CLIPS: readonly number[] = [];
-
-const GLYPH_CLASS = [
-  "nav-glyph relative hidden size-8 shrink-0 cursor-pointer items-center justify-center",
-  "rounded-md no-underline md:flex",
-  "outline-hidden focus-visible:outline-solid focus-visible:outline-2",
-  "focus-visible:outline-offset-0 focus-visible:outline-primary",
-].join(" ");
 
 /**
  * The labels that no longer fit in their item, so only those get the clip that
@@ -160,7 +152,6 @@ export function NavItems() {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const clipped = useClippedLabels(itemRefs, LINKS.length);
   const pathname = usePathname();
-  const designSystemCurrent = isCurrent(pathname, "/design-system");
 
   function enter(index: number, event: ReactPointerEvent<HTMLElement>) {
     if (event.pointerType === "touch") return;
@@ -240,37 +231,6 @@ export function NavItems() {
           </button>
         );
       })}
-
-      <span
-        aria-hidden="true"
-        className="mx-6 hidden h-5 w-px shrink-0 bg-outline-variant md:block"
-      />
-
-      {/*
-       * The glyph is a capsule target like any label; it is only hidden below
-       * md, where the runner never measures or selects it. Its
-       * `data-glide-break` cuts the run here so the capsule never stretches
-       * across the divider.
-       */}
-      <Link
-        href="/design-system"
-        aria-label="Design system"
-        aria-current={designSystemCurrent ? "page" : undefined}
-        data-glide-break=""
-        ref={(node) => {
-          itemRefs.current[LINKS.length] = node;
-        }}
-        onPointerEnter={(event) => enter(LINKS.length, event)}
-        className={`${GLYPH_CLASS} ${designSystemCurrent ? "bg-surface-container text-on-surface" : "text-on-surface-variant"}`}
-      >
-        <NavGlyphIcon />
-        <span
-          aria-hidden="true"
-          className="nav-tooltip pointer-events-none absolute -top-9 left-1/2 -translate-x-1/2 rounded-md bg-on-surface px-2 py-1 text-xs whitespace-nowrap text-surface"
-        >
-          Design system
-        </span>
-      </Link>
     </div>
   );
 }

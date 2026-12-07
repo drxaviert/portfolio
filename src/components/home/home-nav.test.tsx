@@ -126,16 +126,23 @@ describe("HomeNav", () => {
     );
   });
 
-  it("links Play, About and the glyph to their sections", () => {
+  it("links Play and About to their sections", () => {
     renderNav();
 
     for (const [name, href] of [
       ["Play", "/play"],
       ["About", "/about"],
-      ["Design system", "/design-system"],
     ] as const) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
     }
+  });
+
+  it("does not link the unfinished design system from the nav", () => {
+    renderNav();
+
+    expect(
+      screen.queryByRole("link", { name: "Design system" }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps a label on one line and exposes its full text", () => {
@@ -156,15 +163,6 @@ describe("HomeNav", () => {
       expect(control).toHaveAttribute("aria-label", name);
       expect(control).not.toHaveClass("overflow-hidden");
     }
-  });
-
-  it("shows a pointer cursor on the design-system glyph", () => {
-    renderNav();
-
-    // The glyph keeps an explicit pointer cursor.
-    expect(screen.getByRole("link", { name: "Design system" })).toHaveClass(
-      "cursor-pointer",
-    );
   });
 
   it("gives the labels, the glyph and the orb a 44px hit area", () => {
