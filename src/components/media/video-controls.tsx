@@ -412,6 +412,7 @@ export function VideoControls({
         onPointerMove={onPointerMove}
         onPointerUp={endScrub}
         onPointerCancel={endScrub}
+        onLostPointerCapture={endScrub}
         onKeyDown={onKeyDown}
       >
         <div ref={trackRef} className="video-controls-track">
@@ -481,6 +482,7 @@ export function VideoControls({
             onPointerMove={onVolMove}
             onPointerUp={onVolEnd}
             onPointerCancel={onVolEnd}
+            onLostPointerCapture={onVolEnd}
             onKeyDown={onVolKey}
           >
             <div ref={volTrackRef} className="video-controls-track">

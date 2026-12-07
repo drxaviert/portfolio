@@ -1,8 +1,11 @@
 /*
  * The case-study clip's transport. A floating bar inset from the frame's
  * bottom edge: surface-container-low with the card shadow, the same surface as
- * the now-playing card. Hidden at rest; hover, focus inside, a scrub drag, or
- * a device with no hover bring it in. Opacity only, on the shared tokens.
+ * the now-playing card. Hidden at rest; hover, keyboard focus inside, a scrub drag, or
+ * a device with no hover bring it in. Focus counts only when it is keyboard
+ * focus (:focus-visible): a mouse click leaves the button focused, and
+ * :focus-within would pin the bar open after the pointer leaves. Opacity only,
+ * on the shared tokens.
  */
 
 .video-controls {
@@ -32,9 +35,9 @@
 
 /* The enlarge button covers the thumbnail, so hover lands on the zoom host. */
 .media:hover .video-controls,
-.media:focus-within .video-controls,
+.media:has(:focus-visible) .video-controls,
 .wd-zoom:hover .video-controls,
-.wd-zoom:focus-within .video-controls,
+.wd-zoom:has(:focus-visible) .video-controls,
 .media[data-needs-gesture="true"] .video-controls,
 .video-controls[data-scrubbing="true"] {
   opacity: 1;
@@ -182,7 +185,7 @@
 }
 
 .video-controls-volume:hover .video-controls-volume-slider,
-.video-controls-volume:focus-within .video-controls-volume-slider,
+.video-controls-volume:has(:focus-visible) .video-controls-volume-slider,
 .video-controls-volume[data-dragging="true"] .video-controls-volume-slider {
   width: 72px;
   padding: 0 8px;
