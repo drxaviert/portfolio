@@ -103,6 +103,10 @@ describe("home page", () => {
     expect(titles).not.toContain("Work Playground");
     expect(titles).not.toContain("Personal");
     expect(slides).toHaveLength(listWork().length - 2);
+    const at = (t: string) => titles.indexOf(t);
+    expect(at("NIOD | Deciem")).toBeGreaterThan(-1);
+    expect(at("NIOD | Deciem")).toBeLessThan(at("Cash Flow | Cash App"));
+    expect(at("Cash Flow | Cash App")).toBeLessThan(at("Urban Decay"));
     expect(front()).toBe("AI Agents | Google");
 
     fireEvent.keyDown(carousel, { key: "ArrowRight" });
