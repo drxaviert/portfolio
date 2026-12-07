@@ -180,6 +180,18 @@ describe("Breadcrumb", () => {
     expect(home).not.toHaveClass("font-semibold");
   });
 
+  it("keeps the nav items' z-index inside its own stacking context", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "components", "work", "breadcrumb.css"),
+      "utf8",
+    );
+
+    // .nav-item is z-index 1; without a context here it outranks the reader's
+    // top blur stack and the breadcrumb paints crisp over the blur.
+    const rule = css.match(/\.wd-breadcrumb \{[^}]*?\n\}/s)?.[0] ?? "";
+    expect(rule).toContain("isolation: isolate;");
+  });
+
   it("underlines only the current segment, at 1px and 4px offset", () => {
     const css = readFileSync(
       join(process.cwd(), "src", "components", "work", "breadcrumb.css"),
