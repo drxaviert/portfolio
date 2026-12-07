@@ -142,7 +142,11 @@ export function MediaVideo({
     };
 
     // The first gesture on the page lifts the browser's sound-autoplay block.
-    const onGesture = () => {
+    // A gesture on the clip itself is the reader operating its own controls
+    // (play, pause, enlarge): leave it to them.
+    const onGesture = (event: Event) => {
+      const frame = video.closest(".wd-zoom, .media");
+      if (event.target instanceof Node && frame?.contains(event.target)) return;
       if (video.paused) sync();
     };
 
@@ -335,7 +339,10 @@ export function MediaVideo({
         controls={streaming && !loopMuted}
         autoPlay={loopMuted && !deferPlayback}
         aria-label={alt || undefined}
-        onPlay={() => setPlaying(true)}
+        onPlay={() => {
+          setPlaying(true);
+          setBlocked(false);
+        }}
         onPause={() => setPlaying(false)}
       >
         {loopMuted ? (

@@ -2,7 +2,7 @@
 
 **Where:** every `Figure`, `ContactSheet` and `StepFigure` slot that takes a `media="<id>"` on a `/work/<slug>` study (`media-parts.tsx`, `MediaSlot`). Not the bare `<Media>` tag in MDX.
 
-**What:** a button covers the thumbnail (`aria-label` "Enlarge image|video: <alt>"). Click opens a modal `<dialog>` with the picture fitted to 92vw × 90dvh; a video plays as a muted loop with the same transport bar as the page (play/pause, scrubber with time, mute plus a volume slider when the clip has audio; `controls` on `MediaVideo`). The bar stops click, pointer and key events, so it never closes the lightbox or steps the gallery; Escape still closes it.
+**What:** a button covers the thumbnail (`aria-label` "Enlarge image|video: <alt>"). Click opens a modal `<dialog>` with the picture fitted to 92vw × 90dvh; a video plays as a muted loop (silent, no bar) unless its manifest has `controls: true`; then it opens with the inline clip's mute/volume and the same transport bar as the page (play/pause, scrubber with time, mute plus a volume slider when the clip has audio; `controls` on `MediaVideo`). The bar stops click, pointer and key events, so it never closes the lightbox or steps the gallery; Escape still closes it.
 
 **Actions:** click the thumbnail to open; click anywhere on the lightbox, the × button or Esc to close. A double-click is one open, not an open and a dismiss. Esc closes only the lightbox; the next Esc steps the drawer. Focus goes to × on open and back to the thumbnail on close.
 

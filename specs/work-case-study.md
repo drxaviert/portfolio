@@ -35,7 +35,8 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 - Reduced motion: opacity-only, no cascade, no per-item animation, no line draw.
 
 ## Video controls (pf-2qb.9)
-- Case-study video slots (`Figure`, `MediaSlot`) draw a transport bar over the clip: play/pause, current time, scrubber, total, and mute when `hasAudio`. HLS clips keep native controls.
+- Opt-in per clip: `"controls": true` in `content/media/<id>.json` (Growth Factors, NIOD main film, Oceanly | Attitude, Metaview). Every other clip stays a muted loop with no bar. An opted-in clip with audio starts unmuted; if the browser refuses sound autoplay it stays paused on the poster with the bar forced visible, and the first gesture or play click starts it with sound. Only one inline clip plays sound at a time.
+- Case-study video slots (`Figure`, `MediaSlot`) draw a transport bar over opted-in clips: play/pause, current time, scrubber, total, and mute when `hasAudio`. HLS clips keep native controls.
 - Hidden at rest; fades in on hover (`.wd-zoom:hover`, the enlarge button covers the clip) or focus inside; always visible under `(hover: none)` and reduced motion; held visible while scrubbing.
 - Scrubber: pointer-capture drag or click, pauses during drag and resumes if it was playing; arrows seek 5s, Page keys 10%, Home/End. A user pause stays paused through scroll in/out until the reader plays.
 - Volume: the mute button opens a 0-100% slider on hover/focus (arrows 5%, Home/End); 0 mutes, raising unmutes, unmute restores the last level; hidden on touch (OS owns volume) and under 360px. Clicks on the bar do not open the lightbox. Clips start muted.
