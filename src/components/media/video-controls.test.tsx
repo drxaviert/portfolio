@@ -13,8 +13,20 @@ const css = readFileSync(join(__dirname, "video-controls.css"), "utf8").replace(
 describe("video controls visibility rules (pf-3x9.81)", () => {
   // jsdom has no cascade or :has(), so the reveal model is checked on the
   // stylesheet itself: it must be keyboard focus, never plain focus.
-  it("never reveals the bar or volume slider on :focus-within", () => {
-    expect(css).not.toMatch(/:focus-within/);
+  it("uses :focus-within only inside the no-:has() fallback", () => {
+    const idx = css.indexOf("@supports not selector(:has(*))");
+    expect(idx).toBeGreaterThan(-1);
+    const outside = css.slice(0, idx);
+    expect(outside).not.toMatch(/:focus-within/);
+  });
+
+  it("never shares a rule between :has() and other selectors (old Firefox drops the whole list)", () => {
+    for (const m of css.matchAll(/([^{}]+){/g)) {
+      const parts = m[1].split(",");
+      if (parts.length > 1 && m[1].includes(":has(")) {
+        expect(parts.every((p) => p.includes(":has("))).toBe(true);
+      }
+    }
   });
 
   it("reveals on keyboard focus inside the frame, the zoom host and the volume pair", () => {

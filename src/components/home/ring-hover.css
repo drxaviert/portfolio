@@ -183,23 +183,37 @@
   :root[data-phase-switching="click"] .ring-surface,
   :root[data-phase-switching="click"] .ring-frame,
   :root[data-phase-switching="click"] .ring-glow {
-    transition-delay: calc(var(--horizon-transition-duration) + var(--duration-medium-2));
+    transition-delay: calc(
+      var(--horizon-transition-duration) + var(--duration-medium-2)
+    );
   }
 
   :root[data-phase-switching="auto"] .ring-surface,
   :root[data-phase-switching="auto"] .ring-frame,
   :root[data-phase-switching="auto"] .ring-glow {
-    transition-delay: calc(var(--phase-auto-transition-duration) + var(--duration-medium-2));
+    transition-delay: calc(
+      var(--phase-auto-transition-duration) + var(--duration-medium-2)
+    );
   }
 }
 
 /* Keyboard: a focusable host, or keyboard focus inside a host (the nav bar). */
-.ring-host:focus-visible,
+.ring-host:focus-visible {
+  z-index: 1;
+}
+
 .ring-host:has(:focus-visible) {
   z-index: 1;
 }
 
-.ring-host:focus-visible .ring-frame,
+.ring-host:focus-visible .ring-frame {
+  inset: calc(var(--ring-grow-y) * -1) calc(var(--ring-grow-x) * -1);
+  opacity: 1;
+  transition:
+    inset var(--ring-grow) var(--ring-ease),
+    opacity var(--duration-short-1) var(--ease-linear);
+}
+
 .ring-host:has(:focus-visible) .ring-frame {
   inset: calc(var(--ring-grow-y) * -1) calc(var(--ring-grow-x) * -1);
   opacity: 1;
@@ -208,7 +222,12 @@
     opacity var(--duration-short-1) var(--ease-linear);
 }
 
-.ring-host:focus-visible .ring-surface,
+.ring-host:focus-visible .ring-surface {
+  inset: calc((var(--ring-grow-y) - 1px) * -1)
+    calc((var(--ring-grow-x) - 1px) * -1);
+  border-radius: var(--ring-inner-radius);
+}
+
 .ring-host:has(:focus-visible) .ring-surface {
   inset: calc((var(--ring-grow-y) - 1px) * -1)
     calc((var(--ring-grow-x) - 1px) * -1);
@@ -216,7 +235,10 @@
 }
 
 /* Keyboard: the glow only fades in, so it needs no promoted layer. */
-.ring-host:focus-visible .ring-glow,
+.ring-host:focus-visible .ring-glow {
+  opacity: 1;
+}
+
 .ring-host:has(:focus-visible) .ring-glow {
   opacity: 1;
 }
@@ -235,7 +257,11 @@
      inside it instead of pushing it outward. */
   .ring-frame,
   .ring-host:hover .ring-frame,
-  .ring-host:focus-visible .ring-frame,
+  .ring-host:focus-visible .ring-frame {
+    inset: 0;
+    transition: opacity var(--duration-short-1) var(--ease-linear);
+  }
+
   .ring-host:has(:focus-visible) .ring-frame {
     inset: 0;
     transition: opacity var(--duration-short-1) var(--ease-linear);
@@ -247,7 +273,12 @@
   }
 
   .ring-host:hover .ring-surface,
-  .ring-host:focus-visible .ring-surface,
+  .ring-host:focus-visible .ring-surface {
+    inset: 1px;
+    border-radius: var(--ring-inner-radius);
+    transition: none;
+  }
+
   .ring-host:has(:focus-visible) .ring-surface {
     inset: 1px;
     border-radius: var(--ring-inner-radius);
@@ -266,7 +297,10 @@
   }
 
   .ring-host:hover,
-  .ring-host:focus-visible,
+  .ring-host:focus-visible {
+    z-index: auto;
+  }
+
   .ring-host:has(:focus-visible) {
     z-index: auto;
   }
