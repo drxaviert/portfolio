@@ -47,7 +47,7 @@ export default function AboutPage() {
           hardware, or queuing up another ambient song.
         </p>
         <p className="wd-p">
-          Always down to collaborate on thoughtful work. Say ‘chao’ at{" "}
+          Always down to collaborate. Say ‘chao’ at{" "}
           <a href="mailto:chao@dattran.design" className="wd-link">
             chao@dattran.design
           </a>
