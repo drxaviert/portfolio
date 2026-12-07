@@ -90,10 +90,22 @@ describe("listWork", () => {
     expect(listWork()).toHaveLength(20);
   });
 
-  it("tags every study Motion/3D for the index filter", () => {
+  it("tags every study Motion/3D for the index filter, except Work Playground", () => {
     for (const work of listWork()) {
+      if (work.slug === "work-playground") continue;
       expect(work.role, work.slug).toBe("Motion/3D");
+      expect(work.tags, work.slug).toEqual(["Motion/3D"]);
     }
+  });
+
+  it("tags Work Playground Web and Curated, and nothing else Curated", () => {
+    const playground = listWork().find((w) => w.slug === "work-playground");
+
+    expect(playground?.role).toBe("Web");
+    expect(playground?.tags).toEqual(["Curated", "Web"]);
+    expect(listWork().filter((w) => w.tags.includes("Curated"))).toHaveLength(
+      1,
+    );
   });
 
   it("gives every study a known cover", () => {
@@ -186,7 +198,6 @@ describe("getWork", () => {
   it("returns null for an unknown slug", () => {
     expect(getWork("nope")).toBeNull();
   });
-
 });
 
 describe("year", () => {
@@ -208,7 +219,6 @@ describe("nextWork", () => {
   it("steps from the last 2D study to the canvas study", () => {
     expect(nextWork("london-public-library").slug).toBe("work-playground");
   });
-
 
   it("wraps from the last study back to the first", () => {
     expect(nextWork("personal").slug).toBe("ai-agents-google");

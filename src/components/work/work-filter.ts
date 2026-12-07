@@ -6,16 +6,15 @@ export const PINNED_SLUG = "work-playground";
 /** The one role the index can toggle. */
 export const MOTION_3D = "Motion/3D";
 
-/**
- * The rows the index shows. With Motion/3D off, every Motion/3D study drops
- * out except the pinned one.
- */
-export function filterWork(works: WorkMeta[], motion3d: boolean): WorkMeta[] {
-  if (motion3d) return works;
+/** The index's pills, in order; "All" is the default. */
+export const FILTERS = ["All", "Curated", "Web", MOTION_3D] as const;
+export type Filter = (typeof FILTERS)[number];
 
-  return works.filter(
-    (work) => work.slug === PINNED_SLUG || work.role !== MOTION_3D,
-  );
+/** The rows the index shows: all of them, or those carrying the tag. */
+export function filterWork(works: WorkMeta[], filter: Filter): WorkMeta[] {
+  if (filter === "All") return works;
+
+  return works.filter((work) => work.tags.includes(filter));
 }
 
 /** A row's part in a filter change: leaving, or arriving, at stagger step i. */

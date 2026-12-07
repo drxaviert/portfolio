@@ -141,6 +141,7 @@ vi.mock("@/components/canvas/focus-viewer", () => ({
 }));
 
 const meta = {
+  tags: ["Motion/3D"],
   slug: "work-playground",
   title: "Work Playground",
   subtitle: "",

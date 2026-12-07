@@ -41,7 +41,18 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 0 16px;
+  flex-wrap: wrap;
+}
+
+/* The pills: one selected at a time, dropping under the breadcrumb (as one row) on a narrow
+   panel. The group carries the 8px right / 12px foot the lone pill had. */
+.wd-work-pills {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0 8px 12px 0;
+  margin-inline-start: auto;
 }
 
 /*
@@ -67,7 +78,7 @@
   display: inline-flex;
   align-items: center;
   height: 32px;
-  margin: 0 8px 12px 0;
+  margin: 0;
   padding: 0 14px;
   border: 1px solid var(--outline-variant);
   border-radius: 9999px;
@@ -86,32 +97,6 @@
     transform var(--duration-short-2) var(--ease-standard);
 }
 
-/* Zero-width until the pill is on, so the outlined pill keeps its even 14px
-   padding and the label never jumps on mount. Overflow clips the reveal. */
-.wd-work-pill-x-slot {
-  display: flex;
-  flex: none;
-  width: 0;
-  overflow: hidden;
-  transition: width var(--duration-short-4) var(--pill-state-ease);
-}
-
-/* A cue, not a second control: quieter than the label, scaled back and turned
-   a quarter turn until the pill is on. The turn is the icon's own feedback
-   motion (--ease-decelerate), not the slot's continuity pair, so it reads
-   clockwise out and back in while the slot is still wide. */
-.wd-work-pill-x {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-inline-start: 8px;
-  opacity: 0;
-  transform: scale(0.7) rotate(90deg);
-  transition:
-    opacity var(--duration-short-4) var(--ease-decelerate),
-    transform var(--duration-short-4) var(--ease-decelerate);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .wd-work-pill:hover {
     border-color: var(--outline);
@@ -124,10 +109,6 @@
     border-color: color-mix(in oklab, var(--on-surface) 92%, var(--surface));
     background: color-mix(in oklab, var(--on-surface) 92%, var(--surface));
   }
-
-  .wd-work-pill[aria-pressed="true"]:hover .wd-work-pill-x {
-    opacity: 1;
-  }
 }
 
 .wd-work-pill[aria-pressed="true"] {
@@ -136,16 +117,6 @@
   border-color: var(--on-surface);
   background: var(--on-surface);
   color: var(--surface);
-  padding-right: 10px;
-}
-
-.wd-work-pill[aria-pressed="true"] .wd-work-pill-x-slot {
-  width: 24px;
-}
-
-.wd-work-pill[aria-pressed="true"] .wd-work-pill-x {
-  opacity: 0.7;
-  transform: scale(1) rotate(0deg);
 }
 
 .wd-work-pill:active {
@@ -165,14 +136,6 @@
       background-color var(--duration-short-2) linear,
       border-color var(--duration-short-2) linear,
       color var(--duration-short-2) linear;
-  }
-
-  .wd-work-pill-x-slot {
-    transition: none;
-  }
-
-  .wd-work-pill-x {
-    transition: opacity var(--duration-short-2) linear;
   }
 }
 

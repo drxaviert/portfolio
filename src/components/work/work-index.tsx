@@ -10,7 +10,8 @@ import {
   FILTER_OUT_STEP_MS,
   FILTER_REDUCED_MS,
   FILTER_STAGGER_CAP,
-  MOTION_3D,
+  FILTERS,
+  type Filter,
   type RowMotion,
   filterDuration,
   filterWork,
@@ -27,7 +28,11 @@ export { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
  * drawer to Home and opening Work again remounts the index with it. A reload
  * starts on again, which is also what the server renders.
  */
-let rememberedMotion3d = true;
+let rememberedFilter: Filter = "All";
+
+function remember(value: Filter) {
+  rememberedFilter = value;
+}
 
 function prefersReducedMotion(): boolean {
   return (
@@ -85,46 +90,19 @@ function stagger(
 }
 
 /**
- * The pill's trailing X: the on state is a filter that can be cleared, so the
- * pill carries the same cue as a dismissible chip. It is decorative — the
- * whole pill is the button and `aria-pressed` carries the state, so the icon
- * adds no name and no tab stop. It is always mounted; the slot collapses it
- * when the pill is off so the label slides instead of jumping.
- */
-function ClearIcon() {
-  return (
-    <svg
-      className="wd-work-pill-x"
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.4"
-      strokeLinecap="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
-    </svg>
-  );
-}
-
-/**
  * The /work index: one list of case studies inside the drawer panel, under the
  * nav. The list owns its own scroll container and the hover thumbnail; this
  * wrapper keeps the drawer's stable `INDEX_TITLE_ID` import and puts the shared
- * Breadcrumb ("Home / Work") and the Motion/3D pill at the top of the list.
+ * Breadcrumb ("Home / Work") and the filter pills at the top of the list.
  *
- * The pill starts on and reads as a selected filter: filled, with an X on the
- * right. Turning it off hides every Motion/3D study except Work Playground.
- * Leaving rows stay mounted while they rise and fade out, and are dropped once
+ * One pill is selected at a time (All, Curated, Web, Motion/3D) and reads as
+ * filled; each study shows under the pills it is tagged with. Leaving rows stay mounted while they rise and fade out, and are dropped once
  * the last one is gone; arriving rows mount at once and play the list's own
  * entrance (rise out of a blur), both staggered top-down.
  */
 export function WorkIndex({ works }: { works: WorkMeta[] }) {
-  const [motion3d, setMotion3d] = useState(rememberedMotion3d);
-  const [shown, setShown] = useState(() =>
-    filterWork(works, rememberedMotion3d),
-  );
+  const [filter, setFilter] = useState<Filter>(rememberedFilter);
+  const [shown, setShown] = useState(() => filterWork(works, rememberedFilter));
   const [motion, setMotion] = useState<Record<string, RowMotion>>({});
   const timerRef = useRef<number | null>(null);
   const measureAfterCommit = useRef(false);
@@ -144,14 +122,14 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
     };
   }, []);
 
-  const toggle = () => {
-    const on = !motion3d;
-    const next = filterWork(works, on);
+  const select = (value: Filter) => {
+    if (value === filter) return;
+    const next = filterWork(works, value);
     const nextSlugs = new Set(next.map((work) => work.slug));
     const reduce = prefersReducedMotion();
 
-    setMotion3d(on);
-    rememberedMotion3d = on;
+    setFilter(value);
+    remember(value);
     if (timerRef.current) window.clearTimeout(timerRef.current);
 
     // Rows still mid-exit are on screen: they count as shown.
@@ -222,17 +200,19 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
       topControl={
         <div className="wd-work-controls">
           <Breadcrumb />
-          <button
-            type="button"
-            className="wd-work-pill"
-            aria-pressed={motion3d}
-            onClick={toggle}
-          >
-            {MOTION_3D}
-            <span className="wd-work-pill-x-slot">
-              <ClearIcon />
-            </span>
-          </button>
+          <div className="wd-work-pills" role="group" aria-label="Filter work">
+            {FILTERS.map((name) => (
+              <button
+                key={name}
+                type="button"
+                className="wd-work-pill"
+                aria-pressed={filter === name}
+                onClick={() => select(name)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
         </div>
       }
     />

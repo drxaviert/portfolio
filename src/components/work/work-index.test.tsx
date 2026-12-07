@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
@@ -116,7 +117,10 @@ describe("work index breadcrumb", () => {
     const list = readFileSync(
       join(process.cwd(), "src", "components", "work", "work-list.css"),
       "utf8",
-    ).replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
+    )
+      .replace(/\s+/g, " ")
+      .replace(/\( /g, "(")
+      .replace(/ \)/g, ")");
 
     // The exact nav item geometry and type; the shared class is the contract.
     for (const token of [
@@ -138,10 +142,9 @@ describe("work index breadcrumb", () => {
   });
 });
 
-describe("work index Motion/3D pill", () => {
-  it("starts on and, turned off, keeps only Work Playground of the Motion/3D work", async () => {
-    const user = userEvent.setup();
-    const { container } = render(
+describe("work index filter pills", () => {
+  const mount = () =>
+    render(
       <ThemeProvider>
         <DrawerActionsProvider
           close={vi.fn()}
@@ -152,46 +155,61 @@ describe("work index Motion/3D pill", () => {
         </DrawerActionsProvider>
       </ThemeProvider>,
     );
-    const rows = () =>
-      [...container.querySelectorAll<HTMLAnchorElement>(".wd-work-row")].map(
-        (row) => row.getAttribute("href"),
-      );
-    const pill = screen.getByRole("button", { name: "Motion/3D" });
+  const rowsOf = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLAnchorElement>(".wd-work-row")].map(
+      (row) => row.getAttribute("href"),
+    );
+  const expected = (tag: string) =>
+    works.filter((w) => w.tags.includes(tag)).map((w) => `/work/${w.slug}`);
 
-    expect(pill).toHaveAttribute("aria-pressed", "true");
-    // The cue is always mounted in its slot; it adds no name and no tab stop.
-    expect(pill.querySelector(".wd-work-pill-x")).toHaveAttribute(
-      "aria-hidden",
+  it("lists All, Curated, Web, Motion/3D in order, with All selected", () => {
+    mount();
+    const pills = within(
+      screen.getByRole("group", { name: "Filter work" }),
+    ).getAllByRole("button");
+
+    expect(pills.map((p) => p.textContent)).toEqual([
+      "All",
+      "Curated",
+      "Web",
+      "Motion/3D",
+    ]);
+    expect(pills.map((p) => p.getAttribute("aria-pressed"))).toEqual([
       "true",
-    );
-    expect(rows()).toHaveLength(works.length);
+      "false",
+      "false",
+      "false",
+    ]);
+  });
 
-    await user.click(pill);
+  it("shows each study under the pills it is tagged with", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
 
-    expect(pill).toHaveAttribute("aria-pressed", "false");
-    // Leaving rows stay mounted and inert while they rise and fade.
-    expect(
-      container.querySelectorAll('[data-work-filter="out"]').length,
-    ).toBeGreaterThan(0);
-    await waitFor(() =>
-      expect(rows()).toEqual(
-        works
-          .filter(
-            (w) => w.slug === "work-playground" || w.role !== "Motion/3D",
-          )
-          .map((w) => `/work/${w.slug}`),
-      ),
-    );
-    expect(rows()).toContain("/work/work-playground");
+    expect(rowsOf(container)).toHaveLength(works.length);
 
-    await user.click(pill);
+    for (const name of ["Curated", "Web", "Motion/3D"]) {
+      await user.click(screen.getByRole("button", { name }));
+      expect(screen.getByRole("button", { name })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      // Leaving rows stay mounted and inert while they rise and fade.
+      await waitFor(() => expect(rowsOf(container)).toEqual(expected(name)));
+    }
 
-    expect(rows()).toHaveLength(works.length);
+    // Work Playground is Curated and Web, and no longer Motion/3D.
+    expect(rowsOf(container)).not.toContain("/work/work-playground");
+    expect(expected("Curated")).toEqual(["/work/work-playground"]);
+    expect(expected("Web")).toEqual(["/work/work-playground"]);
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+    await waitFor(() => expect(rowsOf(container)).toHaveLength(works.length));
   });
 });
 
 describe("work index filter memory", () => {
-  it("keeps the pill's state when the index is mounted again", async () => {
+  it("keeps the selected pill when the index is mounted again", async () => {
     const user = userEvent.setup();
     const mount = () =>
       render(
@@ -207,20 +225,20 @@ describe("work index filter memory", () => {
       );
 
     const first = mount();
-    await user.click(screen.getByRole("button", { name: "Motion/3D" }));
+    await user.click(screen.getByRole("button", { name: "Web" }));
     first.unmount();
 
     const second = mount();
-    const pill = screen.getByRole("button", { name: "Motion/3D" });
 
-    expect(pill).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Web" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(second.container.querySelectorAll(".wd-work-row")).toHaveLength(
-      works.filter(
-        (w) => w.slug === "work-playground" || w.role !== "Motion/3D",
-      ).length,
+      works.filter((w) => w.tags.includes("Web")).length,
     );
 
-    // Leave the module's memory as the other tests expect it.
-    await user.click(pill);
+    // Leave the module memory as the other tests expect it.
+    await user.click(screen.getByRole("button", { name: "All" }));
   });
 });
