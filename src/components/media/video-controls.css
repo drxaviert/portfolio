@@ -10,6 +10,10 @@
 
 .video-controls {
   --vc-inset: clamp(6px, 1.5vw, 12px);
+  /* One inset on all four sides; the controls' radius is the bar's minus it. */
+  --vc-pad: 4px;
+  --vc-radius: var(--radius-lg);
+  --vc-control-radius: calc(var(--vc-radius) - var(--vc-pad));
   position: absolute;
   right: var(--vc-inset);
   bottom: var(--vc-inset);
@@ -18,9 +22,9 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  min-height: 48px;
-  padding: 2px 4px;
-  border-radius: var(--radius-lg);
+  min-height: calc(44px + var(--vc-pad) * 2);
+  padding: var(--vc-pad);
+  border-radius: var(--vc-radius);
   background: var(--surface-container-low);
   color: var(--on-surface);
   box-shadow: var(--shadow-card);
@@ -68,7 +72,7 @@
   padding: 0;
   place-items: center;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--vc-control-radius);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -109,7 +113,7 @@
   min-width: 48px;
   height: 44px;
   padding: 0 8px;
-  border-radius: var(--radius-md);
+  border-radius: var(--vc-control-radius);
   cursor: pointer;
   touch-action: none;
 }
@@ -174,7 +178,7 @@
   height: 44px;
   padding: 0;
   overflow: hidden;
-  border-radius: var(--radius-md);
+  border-radius: var(--vc-control-radius);
   cursor: pointer;
   opacity: 0;
   touch-action: none;
