@@ -106,6 +106,8 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
   const [motion, setMotion] = useState<Record<string, RowMotion>>({});
   const timerRef = useRef<number | null>(null);
   const measureAfterCommit = useRef(false);
+  // When the running entrance's last row finishes (performance.now clock).
+  const inEndRef = useRef(0);
 
   // Arriving rows are in the DOM by this commit: re-measure before paint so the
   // scrollbar's fade-in starts on the click's own frame, not a ResizeObserver
@@ -147,25 +149,57 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
     const arriving = new Set(
       next.map((work) => work.slug).filter((slug) => !settled.has(slug)),
     );
+
+    // Rows still mid-entrance that this filter keeps: their animation must run
+    // out. Dropping their motion would snap them to full opacity (a pop).
+    const carried: Record<string, RowMotion> = {};
+    for (const work of shown) {
+      const row = motion[work.slug];
+      if (row?.kind === "in" && nextSlugs.has(work.slug)) {
+        carried[work.slug] = row;
+      }
+    }
+    const hasCarried = Object.keys(carried).length > 0;
+    const carriedLeft = () =>
+      hasCarried ? Math.max(0, inEndRef.current - performance.now()) : 0;
+    const settle = (ms: number) => {
+      inEndRef.current = Math.max(inEndRef.current, performance.now() + ms);
+      timerRef.current = window.setTimeout(() => {
+        timerRef.current = null;
+        setMotion({});
+      }, ms);
+    };
     const enter = () => {
       measureAfterCommit.current = true;
       setShown(next);
-      setMotion(stagger(next, arriving, "in"));
-      timerRef.current = window.setTimeout(
-        () => {
-          timerRef.current = null;
-          setMotion({});
-        },
-        reduce
-          ? FILTER_REDUCED_MS
-          : filterDuration(arriving.size, FILTER_IN_MS, FILTER_IN_STEP_MS),
+      setMotion({ ...carried, ...stagger(next, arriving, "in") });
+      settle(
+        Math.max(
+          carriedLeft(),
+          reduce
+            ? FILTER_REDUCED_MS
+            : filterDuration(arriving.size, FILTER_IN_MS, FILTER_IN_STEP_MS),
+        ),
       );
     };
 
-    if (leaving.size > 0) {
+    // A row still entering that this filter drops gets no exit: it would start
+    // from full opacity (a flash, or for a row not yet painted, a pop). It goes
+    // at once; only the rows that were settled play the exit.
+    const entering = new Set(
+      shown
+        .filter(
+          (work) =>
+            motion[work.slug]?.kind === "in" && !nextSlugs.has(work.slug),
+        )
+        .map((work) => work.slug),
+    );
+    const exiting = new Set([...leaving].filter((slug) => !entering.has(slug)));
+
+    if (exiting.size > 0) {
       const outMs = reduce
         ? FILTER_REDUCED_MS
-        : filterDuration(leaving.size, FILTER_OUT_MS, FILTER_OUT_STEP_MS);
+        : filterDuration(exiting.size, FILTER_OUT_MS, FILTER_OUT_STEP_MS);
 
       // Rows leave over `outMs` but only drop out of layout at its end. Predict
       // the height they will leave behind so the scrollbar can fade out now.
@@ -184,12 +218,17 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
         });
       }
 
-      const out = stagger(shown, leaving, "out");
-      // A row wanted again mid-exit finishes its exit, then enters with the rest.
+      const out = { ...carried, ...stagger(shown, exiting, "out") };
       for (const work of shown) {
-        if (nextSlugs.has(work.slug) && motion[work.slug]?.kind === "out") {
+        // A row already leaving keeps its running exit (a new delay would
+        // restart it from full opacity); one wanted again mid-exit finishes
+        // its exit, then enters with the rest.
+        if (motion[work.slug]?.kind === "out") {
           out[work.slug] = motion[work.slug];
         }
+      }
+      if (entering.size > 0) {
+        setShown(shown.filter((work) => !entering.has(work.slug)));
       }
       setMotion(out);
       timerRef.current = window.setTimeout(() => {
@@ -198,7 +237,8 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
         if (arriving.size > 0) enter();
         else {
           setShown(next);
-          setMotion({});
+          setMotion(carried);
+          if (hasCarried) settle(carriedLeft());
         }
       }, outMs);
       return;

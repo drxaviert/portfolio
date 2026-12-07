@@ -220,7 +220,9 @@ describe("work index filter pills", () => {
 
     const leaving = container.querySelectorAll('[data-work-filter="out"]');
     expect(leaving.length).toBeGreaterThan(0);
-    leaving.forEach((row) => expect(row).not.toHaveAttribute("data-work-enter"));
+    leaving.forEach((row) =>
+      expect(row).not.toHaveAttribute("data-work-enter"),
+    );
 
     await user.click(screen.getByRole("button", { name: "All" }));
   });
@@ -249,6 +251,96 @@ describe("work index filter pills", () => {
 
     await user.click(screen.getByRole("button", { name: "All" }));
     await waitFor(() => expect(rowsOf(container)).toHaveLength(works.length));
+  });
+});
+
+describe("work index filter interrupts", () => {
+  const mount = () =>
+    render(
+      <ThemeProvider>
+        <DrawerActionsProvider
+          close={vi.fn()}
+          stepBack={vi.fn()}
+          exit={vi.fn()}
+        >
+          <WorkIndex works={works} />
+        </DrawerActionsProvider>
+      </ThemeProvider>,
+    );
+
+  it("keeps arriving rows animating when a click lands mid-entrance and they stay", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const state = (name: string) =>
+      container.querySelectorAll(`[data-work-filter="${name}"]`).length;
+
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    await waitFor(() => expect(state("out") + state("in")).toBe(0), {
+      timeout: 3000,
+    });
+
+    // Curated -> All: the 19 other rows arrive. Motion/3D mid-entrance keeps
+    // them: only Playground leaves, and the 19 must not lose their entrance
+    // (a row without it paints at full opacity: a pop).
+    await user.click(screen.getByRole("button", { name: "All" }));
+    expect(state("in")).toBe(works.length - 1);
+    await user.click(screen.getByRole("button", { name: "Motion/3D" }));
+    expect(state("out")).toBe(1);
+    expect(state("in")).toBe(works.length - 1);
+
+    // Through the exit, and once it is gone, until the entrance has finished.
+    await waitFor(() => expect(state("out")).toBe(0));
+    expect(state("in")).toBeGreaterThan(0);
+
+    await waitFor(() => expect(state("in")).toBe(0), { timeout: 3000 });
+  });
+
+  it("drops rows that are still entering at once instead of playing an exit from full opacity", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const state = (name: string) =>
+      container.querySelectorAll(`[data-work-filter="${name}"]`).length;
+
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    await waitFor(() => expect(state("out") + state("in")).toBe(0), {
+      timeout: 3000,
+    });
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+    expect(state("in")).toBe(works.length - 1);
+
+    // Back to Curated before the entrance has played: the 19 never had an
+    // exit to play, so none is left mounted in the out state.
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    expect(state("out")).toBe(0);
+    expect(container.querySelectorAll(".wd-work-row-item")).toHaveLength(1);
+  });
+
+  it("does not restart a row that is already leaving when another click keeps it leaving", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const out = () => container.querySelector('[data-work-filter="out"]');
+
+    // The pill is remembered across mounts: start from All.
+    await user.click(screen.getByRole("button", { name: "All" }));
+    await waitFor(() => expect(out()).toBeNull(), { timeout: 3000 });
+    await waitFor(
+      () =>
+        expect(container.querySelectorAll("[data-work-filter]")).toHaveLength(
+          0,
+        ),
+      { timeout: 3000 },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    const before = out()?.getAttribute("style");
+    expect(before).toContain("--work-filter-i");
+    const row = out();
+
+    // Web keeps only Playground too: the leaving rows carry on, unrestarted.
+    await user.click(screen.getByRole("button", { name: "Web" }));
+    expect(out()).toBe(row);
+    expect(out()?.getAttribute("style")).toBe(before);
   });
 });
 
