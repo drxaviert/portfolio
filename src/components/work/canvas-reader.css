@@ -311,7 +311,10 @@
   background: transparent;
 }
 
-.cv-reader .cv-reader__bottom-bar.ring-host:hover,
+.cv-reader .cv-reader__bottom-bar.ring-host:hover {
+  z-index: 30;
+}
+
 .cv-reader .cv-reader__bottom-bar.ring-host:has(:focus-visible) {
   z-index: 30;
 }

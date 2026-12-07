@@ -39,11 +39,15 @@
 
 /* The enlarge button covers the thumbnail, so hover lands on the zoom host. */
 .media:hover .video-controls,
-.media:has(:focus-visible) .video-controls,
 .wd-zoom:hover .video-controls,
-.wd-zoom:has(:focus-visible) .video-controls,
 .media[data-needs-gesture="true"] .video-controls,
 .video-controls[data-scrubbing="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.media:has(:focus-visible) .video-controls,
+.wd-zoom:has(:focus-visible) .video-controls {
   opacity: 1;
   pointer-events: auto;
 }
@@ -189,8 +193,13 @@
 }
 
 .video-controls-volume:hover .video-controls-volume-slider,
-.video-controls-volume:has(:focus-visible) .video-controls-volume-slider,
 .video-controls-volume[data-dragging="true"] .video-controls-volume-slider {
+  width: 72px;
+  padding: 0 8px;
+  opacity: 1;
+}
+
+.video-controls-volume:has(:focus-visible) .video-controls-volume-slider {
   width: 72px;
   padding: 0 8px;
   opacity: 1;
@@ -205,5 +214,21 @@
 @media (prefers-reduced-motion: reduce) {
   .video-controls-volume-slider {
     transition: none;
+  }
+}
+
+/* No :has() (Firefox 111-120): :focus-within stands in so keyboard users still
+   get the bar. Only used where the :has() rules above are dropped. */
+@supports not selector(:has(*)) {
+  .media:focus-within .video-controls,
+  .wd-zoom:focus-within .video-controls {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .video-controls-volume:focus-within .video-controls-volume-slider {
+    width: 72px;
+    padding: 0 8px;
+    opacity: 1;
   }
 }
