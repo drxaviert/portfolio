@@ -34,10 +34,20 @@ function renderIndex(exit = vi.fn(), close = vi.fn()) {
  * their animation does, so the filter tests run on one that finishes after its
  * delay and duration, as the browser's does, and records what it was asked.
  */
-type Played = { el: Element; keyframes: Keyframe[]; delay: number; duration: number; cancelled: boolean };
+type Played = {
+  el: Element;
+  keyframes: Keyframe[];
+  delay: number;
+  duration: number;
+  cancelled: boolean;
+};
 let played: Played[] = [];
 const realAnimate = Element.prototype.animate;
-function clockedAnimate(this: Element, keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+function clockedAnimate(
+  this: Element,
+  keyframes: Keyframe[],
+  options: KeyframeAnimationOptions,
+) {
   const entry: Played = {
     el: this,
     keyframes,

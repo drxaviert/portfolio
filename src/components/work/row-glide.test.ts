@@ -3,18 +3,35 @@ import { GLIDE_EASE, GLIDE_MS, glideDeltas, playGlide } from "./row-glide";
 
 describe("glideDeltas", () => {
   it("starts a surviving row where it was on screen", () => {
-    const before = new Map([["a", 300], ["b", 400]]);
-    const after = new Map([["a", 100], ["b", 200]]);
-    expect([...glideDeltas(before, after)]).toEqual([["a", 200], ["b", 200]]);
+    const before = new Map([
+      ["a", 300],
+      ["b", 400],
+    ]);
+    const after = new Map([
+      ["a", 100],
+      ["b", 200],
+    ]);
+    expect([...glideDeltas(before, after)]).toEqual([
+      ["a", 200],
+      ["b", 200],
+    ]);
   });
 
   it("glides down when a row mounts above", () => {
-    expect(glideDeltas(new Map([["a", 100]]), new Map([["a", 300]])).get("a")).toBe(-200);
+    expect(
+      glideDeltas(new Map([["a", 100]]), new Map([["a", 300]])).get("a"),
+    ).toBe(-200);
   });
 
   it("skips arrivals, leavers and sub-pixel moves", () => {
-    const before = new Map([["gone", 10], ["same", 50]]);
-    const after = new Map([["new", 10], ["same", 50.2]]);
+    const before = new Map([
+      ["gone", 10],
+      ["same", 50],
+    ]);
+    const after = new Map([
+      ["new", 10],
+      ["same", 50.2],
+    ]);
     expect(glideDeltas(before, after).size).toBe(0);
   });
 });

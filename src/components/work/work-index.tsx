@@ -163,7 +163,9 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
     // Rows leave over the exit but only drop out of layout at its end. Predict
     // the height they will leave behind so the scrollbar can fade out now.
     const scroll = document.getElementById(INDEX_SCROLL_ID);
-    const leaving = Object.entries(next).filter(([, row]) => row.phase === "out");
+    const leaving = Object.entries(next).filter(
+      ([, row]) => row.phase === "out",
+    );
     if (scroll && leaving.length > 0) {
       const gone = new Set(leaving.map(([slug]) => slug));
       let removed = 0;

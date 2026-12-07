@@ -1400,7 +1400,7 @@ chains: the same rule. Nothing restarts from a keyframe's start.
 | --- | --- |
 | Remaining duration | full duration x share of the range still to cover: max of opacity (of 1), translateY (of 17px, 7px down to 10px up) and blur (of 8px); a nearly finished fade that reverses is short; under 1% there is nothing to play |
 | Stagger | only for a row that starts from rest; a row already moving continues at once |
-| Leaving from rest | `wd-work-filter-out` as above, hold to 30% and all; from a painted state, one segment from there to the exit |
+| Leaving from rest | the filter-out look above (rise 10px, then fade and blur; the CSS keyframe is gone, the same values live in `work-filter-motion.ts`), hold to 30% and all; from a painted state, one segment from there to the exit |
 | Reduced motion | opacity only, 150ms ease-out, the same handoff and scaling; no transform, blur or glide |
 | Drawer entrance rows | `data-work-enter` is removed as the filter takes a row over, after its painted state is read |
 

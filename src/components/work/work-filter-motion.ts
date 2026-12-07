@@ -187,7 +187,8 @@ export class RowMotionEngine {
     reduce: boolean,
   ) {
     const old = this.entries.get(slug);
-    const moving = !fresh && (old !== undefined || el.hasAttribute("data-work-enter"));
+    const moving =
+      !fresh && (old !== undefined || el.hasAttribute("data-work-enter"));
     const from = fresh ? { ...ENTER_FROM } : readVis(el);
     if (reduce && fresh) from.opacity = 0;
     old?.stop();

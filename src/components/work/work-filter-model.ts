@@ -64,7 +64,10 @@ export function select(
   let i = 0;
   for (const slug of [...leaving].reverse()) {
     const seen = !visible || visible.has(slug);
-    next[slug] = { phase: "out", i: seen ? Math.min(i, FILTER_STAGGER_CAP) : 0 };
+    next[slug] = {
+      phase: "out",
+      i: seen ? Math.min(i, FILTER_STAGGER_CAP) : 0,
+    };
     if (seen) i += 1;
     changed = true;
   }

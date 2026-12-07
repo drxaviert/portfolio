@@ -55,8 +55,8 @@ type Glide = Pick<Animation, "cancel">;
  */
 export function playGlide(row: HTMLElement, delta: number): Glide | null {
   if (typeof row.animate !== "function") return null;
-  return row.animate(
-    [{ translate: `0 ${delta}px` }, { translate: "0 0" }],
-    { duration: glideMs(delta), easing: GLIDE_EASE },
-  );
+  return row.animate([{ translate: `0 ${delta}px` }, { translate: "0 0" }], {
+    duration: glideMs(delta),
+    easing: GLIDE_EASE,
+  });
 }

@@ -72,7 +72,9 @@ describe("plan", () => {
       transform: "translateY(3.5px)",
       filter: "blur(4px)",
     });
-    expect(p.duration).toBe(scaledMs(360, remaining(mid, EXIT_TO, FULL_RANGE, false)));
+    expect(p.duration).toBe(
+      scaledMs(360, remaining(mid, EXIT_TO, FULL_RANGE, false)),
+    );
     expect(p.duration).toBeLessThan(360);
   });
 

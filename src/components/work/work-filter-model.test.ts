@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { mounted, restingRows, rowMotion, select, settle } from "./work-filter-model";
+import {
+  mounted,
+  restingRows,
+  rowMotion,
+  select,
+  settle,
+} from "./work-filter-model";
 
 const order = ["p", "a", "b", "c"];
 const phases = (rows: ReturnType<typeof restingRows>) =>
@@ -8,7 +14,12 @@ const phases = (rows: ReturnType<typeof restingRows>) =>
 describe("filter row model", () => {
   it("sends leavers out bottom-up, drops them on arrival, then rests", () => {
     let rows = select(restingRows(order), ["a", "b", "c"], order);
-    expect(phases(rows)).toEqual({ p: "out", a: "present", b: "present", c: "present" });
+    expect(phases(rows)).toEqual({
+      p: "out",
+      a: "present",
+      b: "present",
+      c: "present",
+    });
     rows = settle(rows, "p", "gone", ["a", "b", "c"], order);
     expect(Object.keys(rows)).toEqual(["a", "b", "c"]);
   });
@@ -80,6 +91,11 @@ describe("filter row model", () => {
 
   it("renders rows in list order", () => {
     const rows = select(restingRows(["a", "c"]), order, order);
-    expect(mounted(order.map((slug) => ({ slug })), rows).map((w) => w.slug)).toEqual(order);
+    expect(
+      mounted(
+        order.map((slug) => ({ slug })),
+        rows,
+      ).map((w) => w.slug),
+    ).toEqual(order);
   });
 });

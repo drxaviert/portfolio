@@ -10,16 +10,14 @@ type Measured = { row: HTMLElement; top: number; height: number };
 function measure(): { view: DOMRect | null; rows: Map<string, Measured> } {
   const rows = new Map<string, Measured>();
   const scroll = document.getElementById(INDEX_SCROLL_ID);
-  scroll
-    ?.querySelectorAll<HTMLElement>("li[data-work-slug]")
-    .forEach((row) => {
-      const rect = row.getBoundingClientRect();
-      rows.set(row.dataset.workSlug as string, {
-        row,
-        top: rect.top,
-        height: rect.height,
-      });
+  scroll?.querySelectorAll<HTMLElement>("li[data-work-slug]").forEach((row) => {
+    const rect = row.getBoundingClientRect();
+    rows.set(row.dataset.workSlug as string, {
+      row,
+      top: rect.top,
+      height: rect.height,
     });
+  });
   return { view: scroll?.getBoundingClientRect() ?? null, rows };
 }
 

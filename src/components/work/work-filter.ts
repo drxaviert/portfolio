@@ -30,4 +30,3 @@ export const FILTER_IN_MS = 700;
 export const FILTER_IN_STEP_MS = 40;
 export const FILTER_STAGGER_CAP = 10;
 export const FILTER_REDUCED_MS = 150;
-
