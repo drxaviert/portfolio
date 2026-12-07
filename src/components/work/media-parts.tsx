@@ -29,7 +29,7 @@ function MediaSlot({
   sizes?: string;
 }) {
   const media = getMedia(id);
-  const frame = <Media id={id} className={className} sizes={sizes} />;
+  const frame = <Media id={id} className={className} sizes={sizes} controls />;
 
   return (
     <MediaZoom media={media} alt={media.alt}>

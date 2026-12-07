@@ -5,6 +5,8 @@ import type { CSSProperties } from "react";
 import type { VideoMedia } from "@/lib/media-types";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { beginPerf, perfEnabled } from "@/components/canvas/perf";
+import { VideoControls } from "./video-controls";
+import type { PlaybackHold } from "./video-controls";
 
 /**
  * A looping clip that costs nothing while it is off screen, or an adaptive
@@ -31,6 +33,7 @@ export function MediaVideo({
   loopMuted = false,
   deferPlayback = false,
   corsMedia = true,
+  controls = false,
 }: {
   media: VideoMedia;
   alt: string;
@@ -61,10 +64,18 @@ export function MediaVideo({
    * drawer's swap snapshot) re-fetches it and paints grey until it lands.
    */
   corsMedia?: boolean;
+  /**
+   * Draw the case-study transport (play, scrubber with time, mute when the
+   * clip has sound) over the frame. An HLS clip outside `loopMuted` keeps its
+   * native controls. With `loopMuted` the clip still loops and starts muted,
+   * but the reader may unmute it.
+   */
+  controls?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reduce = useReducedMotion();
   const [playing, setPlaying] = useState(false);
+  const hold = useRef<PlaybackHold>({ userPaused: false, scrubbing: false });
 
   const hlsUrl = media.hls?.url;
   const streaming = Boolean(hlsUrl) && !loopMuted;
@@ -78,7 +89,13 @@ export function MediaVideo({
     let visible = !document.hidden;
 
     const sync = () => {
-      if (onScreen && visible && !reduce) {
+      if (
+        onScreen &&
+        visible &&
+        !reduce &&
+        !hold.current.userPaused &&
+        !hold.current.scrubbing
+      ) {
         void video.play().catch(() => {
           // A browser that refuses autoplay keeps the poster, which is the
           // same still the reduced-motion path shows.
@@ -127,9 +144,13 @@ export function MediaVideo({
       return;
     }
 
+    let started = false;
     const start = () => {
-      video.muted = true;
+      // A reader who unmuted the lightbox clip keeps their choice.
+      if (!controls || !started) video.muted = true;
+      started = true;
       video.loop = true;
+      if (hold.current.userPaused || hold.current.scrubbing) return;
       if (perfEnabled) {
         const endPlay = beginPerf("video-play", {
           id: media.id,
@@ -155,7 +176,7 @@ export function MediaVideo({
       video.removeEventListener("loadeddata", start);
       video.pause();
     };
-  }, [deferPlayback, loopMuted, media.id]);
+  }, [controls, deferPlayback, loopMuted, media.id]);
 
   useEffect(() => {
     if (!hlsUrl || loopMuted) return;
@@ -244,6 +265,8 @@ export function MediaVideo({
     }
   }
 
+  const showBar = controls && (!streaming || loopMuted);
+
   return (
     <div
       className={["media", className].filter(Boolean).join(" ")}
@@ -283,7 +306,19 @@ export function MediaVideo({
         ) : null}
       </video>
 
-      {reduce && !streaming && !loopMuted ? (
+      {showBar ? (
+        <VideoControls
+          videoRef={videoRef}
+          onHold={(patch) => {
+            Object.assign(hold.current, patch);
+          }}
+          duration={media.duration}
+          hasAudio={media.hasAudio}
+          label={alt}
+        />
+      ) : null}
+
+      {!showBar && reduce && !streaming && !loopMuted ? (
         <button
           type="button"
           className="media-play"
