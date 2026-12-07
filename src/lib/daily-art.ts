@@ -78,7 +78,7 @@ function coprimeStride(poolSize: number): number {
  * mapping changes so a mapped record cached before the change cannot outlive
  * it.
  */
-export const ART_DATA_VERSION = 8;
+export const ART_DATA_VERSION = 9;
 
 type ArtLabelEntry = {
   label: string | null;
@@ -116,7 +116,10 @@ export type DailyArt = {
   synopsis: string;
   /** Proxy key `<dir>~<file>` for the Met image, see `metImageId`. */
   imageId: string | null;
-  /** Physical aspect (cm) scaled to integers, for the frame's aspect ratio. */
+  /**
+   * The served image's pixel size, for the frame's aspect ratio. Falls back to
+   * the physical size (cm scaled to integers) if the image cannot be read.
+   */
   width: number;
   height: number;
   /** The Met API has no blur placeholder; always null. */
@@ -359,6 +362,39 @@ async function getJson<T>(
 }
 
 /**
+ * The Met's physical "Overall" size can include a mat or frame, so its ratio
+ * can differ from the photographed painting; the frame crops with
+ * `object-fit: cover`. Reading the served rendition's pixel size gives the
+ * exact aspect. Any failure keeps the measurement-based size.
+ */
+async function withImageAspect(
+  art: DailyArt,
+  fetchImpl: FetchLike,
+): Promise<DailyArt> {
+  if (!art.imageId) return art;
+
+  try {
+    const [dir, file] = art.imageId.split("~");
+    const response = await fetchImpl(
+      `https://images.metmuseum.org/CRDImages/${dir}/web-large/${file}`,
+      { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) },
+    );
+
+    if (!response.ok) return art;
+
+    const { default: sharp } = await import("sharp");
+    const meta = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+    const { width, height } = meta;
+
+    if (!width || !height || !isAcceptableAspect(width, height)) return art;
+
+    return { ...art, width, height };
+  } catch {
+    return art;
+  }
+}
+
+/**
  * The uncached loader: one search for the candidate pool, then up to
  * MAX_PICK_ATTEMPTS object fetches starting at the date's hashed index.
  * Exported for the unit tests, which inject a fetch; `getTodaysArt` is the
@@ -401,7 +437,7 @@ export async function fetchDailyArt(
         );
         const daily = toDailyArt(object, dateKey);
 
-        if (daily) return daily;
+        if (daily) return await withImageAspect(daily, fetchImpl);
       } catch (error) {
         // One missing object (404) must not sink the day; try the next one.
         console.warn(
