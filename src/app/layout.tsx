@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Work_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { NavDock } from "@/components/nav/nav-dock";
@@ -108,6 +109,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             {MotionDebugLoader && <MotionDebugLoader />}
           </PersistentPlayerProvider>
         </ThemeProvider>
+        <Analytics />
       </body>
     </html>
   );
