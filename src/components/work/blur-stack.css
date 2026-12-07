@@ -140,3 +140,20 @@
     display: none;
   }
 }
+
+/*
+ * The layer contract: page content < blur stack < nav. Every drawer view puts
+ * a BlurStack beside one scroll box, `.wd-reader-scroll` (studies, About, Play)
+ * or `.wd-index-scroll` (Work and its sections). Those boxes are stacking
+ * contexts of their own, so nothing inside them can out-rank the stack
+ * (z-index 1, above): a card, video, sticky header or hover state with
+ * `position` and any z-index, even 9999, stays inside the content layer and is
+ * blurred like the text around it. Without this, a descendant's z-index joined
+ * the drawer view's context and, being later in the DOM, painted over the
+ * stack (the breadcrumb's `.nav-item` did exactly that). Anything that must sit
+ * above the blur (the overlay scrollbar, the nav) is a sibling outside the box.
+ */
+.wd-reader-scroll,
+.wd-index-scroll {
+  isolation: isolate;
+}
