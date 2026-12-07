@@ -102,7 +102,7 @@ for less of it.
 | Focus | `2px solid var(--primary)`, offset 2px on every button and slider |
 | Volume | mute button plus a 72px slider that opens on hover or focus-within of the pair (`--duration-short-5`, `--ease-decelerate`; no transition under reduced motion). 0-100%, arrows 5%, Page 10%, Home/End. Dragging to 0 mutes, raising unmutes, unmute restores the last audible level. Icon: muted, low (<50%), high. Hidden under `(hover: none)` (iOS ignores `volume`; mute stays) and below 360px viewport |
 | Fade | opacity only, `--duration-short-5` (170ms) `--ease-decelerate`; hover and button feedback `--duration-short-3`; reduced motion: no transition and bar always shown |
-| Reveal | `.media:hover`, `.wd-zoom:hover`, `:focus-within`, `[data-scrubbing]`; `(hover: none)` always shown |
+| Reveal | `.media:hover`, `.wd-zoom:hover`, `:has(:focus-visible)` (keyboard focus only; a mouse-click focus must not hold it), `[data-scrubbing]`; `(hover: none)` always shown |
 | Narrow | below 480px the total time is dropped |
 
 Progress is a `--vc-progress` CSS variable and two text nodes written from rAF while playing: no React re-render per frame. The autoplay observer reads a `PlaybackHold` ref (`userPaused`, `scrubbing`) so it never resumes a clip the reader paused.
