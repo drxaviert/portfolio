@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ComponentType, MouseEvent } from "react";
+import { trackArtOpen, trackArtShred } from "@/lib/analytics";
 import type { DailyArt } from "@/lib/daily-art";
 import { RingLayers } from "../ring-hover";
 import { useReducedMotion } from "../use-reduced-motion";
@@ -252,6 +253,7 @@ export function ArtCard({ art }: ArtCardProps) {
   const openDialog = useCallback(() => {
     warmDialog();
     setDialogOpen(true);
+    trackArtOpen();
   }, [warmDialog]);
 
   useEffect(() => {
@@ -340,6 +342,11 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
 
       event.stopPropagation();
 
+      // Only the two transitions the click actually starts; a click during a
+      // descent is ignored below, so it is not an interaction.
+      if (phase === "idle") trackArtShred("shred");
+      else if (phase === "shredded") trackArtShred("restore");
+
       setPhase((current) => {
         if (current === "idle") return reduce ? "shredded" : "shredding";
         if (current === "shredded") return "exiting";
@@ -347,7 +354,7 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
         return current;
       });
     },
-    [canShred, reduce],
+    [canShred, phase, reduce],
   );
 
   useRibbonSway(stripsRef, phase === "shredded" && !reduce);
