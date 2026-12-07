@@ -10,25 +10,25 @@ import {
   useState,
 } from "react";
 import type { RefObject } from "react";
+import { flipFrom, landWithin, toBox } from "./morph";
 import {
-  CLOSE_SCALE,
-  flipFrom,
-  landWithin,
-  toBox,
-  visibleCentre,
-} from "./morph";
+  CLOSE,
+  clearScrim,
+  closeCapMs,
+  dropLanding,
+  planClose,
+  revealLanding,
+  seedScrim,
+  stageContent,
+  startFlight,
+} from "./close-choreography";
 import {
   DRAWER_SECTIONS,
   isDrawerPath,
   isSectionRoot,
 } from "@/lib/drawer-routes";
 import type { Box } from "./morph";
-import {
-  CAROUSEL_EASE,
-  CAROUSEL_OPEN_S,
-  DRAWER_CLOSE_EASE,
-  DRAWER_CLOSE_S,
-} from "./carousel-step";
+import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
 import {
   announceOverlayClosing,
   announceOverlayFlight,
@@ -94,7 +94,7 @@ export type RevealState = "pending" | "on" | "settled";
 
 type Morph = ReturnType<typeof animate>;
 
-export const FADE_S = 0.12;
+export const FADE_S = CLOSE.fadeS;
 /**
  * The content entrance starts this long before the panel lands, so reading does
  * not wait for the flight: 300ms into the 900ms open.
@@ -117,19 +117,6 @@ const OPEN_TIMING: NavFlightTiming = {
   duration: CAROUSEL_OPEN_S,
   ease: CAROUSEL_EASE,
 };
-const CLOSE_TIMING: NavFlightTiming = {
-  duration: DRAWER_CLOSE_S,
-  ease: DRAWER_CLOSE_EASE,
-};
-
-/**
- * How long a copy may stay on screen when the frame loop stalls: the close
- * flight plus a frame of slack.
- */
-const CLOSE_CAP_MS = DRAWER_CLOSE_S * 1000 + 260;
-
-/** The content phase's own cap on a copy: its 160ms exit plus slack. */
-const CONTENT_CAP_MS = 160 + 300;
 
 export function cardSelector(slug: string): string {
   return `[data-work-card="${slug}"]`;
@@ -221,110 +208,6 @@ export function findCard(slug: string): Box | null {
   const card = cardElement(slug);
 
   return card ? drawerBox(toBox(card.getBoundingClientRect())) : null;
-}
-
-/**
- * A drawer (study or index) closing to the homepage is sequenced: the content leaves first
- * (`wd-view-out`, drawer-shell.css, keyed on the layer's `data-exit`), the
- * panel and the nav hold still, and the reverse flight starts when it has
- * finished. The wait is the keyframes' own end, with a timer on the same token
- * (`--duration-short-4`) as the cap for a stopped frame loop. It resolves at
- * once when nothing plays.
- */
-function playContentExit(layer: HTMLElement): Promise<void> {
-  layer.dataset.exit = "content";
-
-  const raw = getComputedStyle(document.documentElement)
-    .getPropertyValue("--duration-short-4")
-    .trim();
-  const token = parseFloat(raw) * (raw.endsWith("ms") ? 1 : 1000);
-  const ms = Number.isFinite(token) ? token : 160;
-
-  return new Promise<void>((resolve) => {
-    const timer = window.setTimeout(resolve, ms + 200);
-    const done = () => {
-      window.clearTimeout(timer);
-      resolve();
-    };
-
-    // Reading the animations flushes style, so the exit exists to be waited on.
-    const running = (layer
-      .getAnimations?.({ subtree: true }) ?? [])
-      .filter(
-        (animation) =>
-          (animation as CSSAnimation).animationName === "wd-view-out",
-      );
-
-    if (running.length === 0) {
-      done();
-      return;
-    }
-
-    void Promise.all(running.map((animation) => animation.finished)).then(
-      done,
-      done,
-    );
-  });
-}
-
-/**
- * The homepage card a close flies to keeps its face (poster, title) held at 0
- * while the panel covers it - it is covered from the first flight frame, so
- * nothing is seen to go - and brings it in (`wd-card-in`, feature-cards.css)
- * the moment the panel is gone, instead of the face popping into view as the
- * panel's opacity drops. `data-wd-land` is `hold`, then `in` for the length
- * of the animation. Only one card is ever held.
- */
-let landing: HTMLElement | null = null;
-const LAND_CAP_MS = 600;
-
-// A hold never outlives the longest close by much: whatever ends the close
-// without reaching its landing (an unmount, a stopped frame loop) brings the
-// card back rather than leaving it invisible.
-const HOLD_CAP_MS = 1500;
-let holdTimer = 0;
-
-function dropLanding() {
-  window.clearTimeout(holdTimer);
-  if (!landing) return;
-
-  delete landing.dataset.wdLand;
-  landing = null;
-}
-
-function holdLanding(card: HTMLElement | null) {
-  dropLanding();
-  if (!card || !card.isConnected) return;
-
-  card.dataset.wdLand = "hold";
-  landing = card;
-  holdTimer = window.setTimeout(dropLanding, HOLD_CAP_MS);
-}
-
-function revealLanding() {
-  const card = landing;
-  if (!card) return;
-
-  window.clearTimeout(holdTimer);
-  landing = null;
-  card.dataset.wdLand = "in";
-
-  const clear = () => {
-    window.clearTimeout(timer);
-    card.removeEventListener("animationend", onEnd);
-    if (card.dataset.wdLand === "in") delete card.dataset.wdLand;
-  };
-  const onEnd = (event: AnimationEvent) => {
-    if (event.animationName === "wd-card-in") clear();
-  };
-  const timer = window.setTimeout(clear, LAND_CAP_MS);
-
-  card.addEventListener("animationend", onEnd);
-}
-
-/** Whether a layer (study or index) closes to the homepage with motion. */
-function sequencesClose(layer: HTMLElement | null, reduce: boolean): boolean {
-  return !reduce && layer !== null;
 }
 
 /**
@@ -443,6 +326,8 @@ export function useDrawerMorph(
     hidden: boolean;
     generation: number;
     flight: Morph | null;
+    /** The landing dissolve of a close: the panel's opacity, on the flight's clock. */
+    dissolve: Morph | null;
     closing: Promise<void> | null;
     revealTimer: number;
     entry: Entry;
@@ -455,6 +340,7 @@ export function useDrawerMorph(
     hidden: false,
     generation: 0,
     flight: null,
+    dissolve: null,
     closing: null,
     revealTimer: 0,
     entry: { inApp: false, depth: 0, origin: null, kind: null },
@@ -498,6 +384,8 @@ export function useDrawerMorph(
       m.generation += 1;
       m.flight?.stop();
       m.flight = null;
+      m.dissolve?.cancel();
+      m.dissolve = null;
       m.closing = null;
 
       if (m.revealTimer) {
@@ -516,8 +404,13 @@ export function useDrawerMorph(
       } else if (next !== "closed") {
         dropLanding();
         // The content exit belongs to the close that started it.
-        delete panelRef.current?.closest<HTMLElement>(".wd-expand-layer")
-          ?.dataset.exit;
+        const layer =
+          panelRef.current?.closest<HTMLElement>(".wd-expand-layer");
+        if (layer) {
+          delete layer.dataset.exit;
+          // The scrim's start value belongs to the close that seeded it.
+          clearScrim(layer);
+        }
         // Resume only clips of the panel that is still on screen. A clip held
         // by a close that went on to settle belongs to a view that has left:
         // replaying it would sound a detached case-study video under the next
@@ -684,6 +577,11 @@ export function useDrawerMorph(
       // The close's inline pose (and its transparent end state) belongs to the
       // abandoned transition; this one starts from a measured box instead.
       const panel = panelRef.current;
+      // A close interrupted inside its landing dissolve leaves the panel
+      // part-transparent: carry that into the reopen and fade it back, instead
+      // of snapping it opaque.
+      const carried =
+        mode === "resume" && panel ? parseFloat(getComputedStyle(panel).opacity) : 1;
       panel?.style.removeProperty("opacity");
       panel?.style.removeProperty("transform");
 
@@ -702,6 +600,14 @@ export function useDrawerMorph(
           : null);
 
       flyOpen(generation, box ? drawerBox(box) : null, mode);
+
+      if (panel && carried < 0.99) {
+        void animate(
+          panel,
+          { opacity: [carried, 1] },
+          { duration: FADE_S, ease: "easeOut" },
+        );
+      }
     },
     [commit, flyOpen, panelRef, readEntry, route],
   );
@@ -1003,61 +909,35 @@ export function useDrawerMorph(
       revealLanding();
       finish();
     };
-    // The content leaves first on the copy too, the panel still, then
-    // the flight; the cap covers both.
-    const sequenced = sequencesClose(copy, reduce);
-    const cap = window.setTimeout(
-      remove,
-      CLOSE_CAP_MS + (sequenced ? CONTENT_CAP_MS : 0),
-    );
+    // The same choreography as the real close (close-choreography.ts): the copy
+    // is only a picture of the drawer, so the plan, the content stage, the
+    // flight, the nav and the landing are the one procedure. The scrim starts
+    // where the live one is, so a Back during the open does not jump it.
+    const plan = planClose({
+      reduce,
+      hasLayer: true,
+      opening: m.phase === "opening",
+    });
+    seedScrim(layer, copy);
+    const cap = window.setTimeout(remove, closeCapMs(plan));
 
     const fly = () => {
-      if (reduce) {
-        void animate(
-          copyPanel,
-          { opacity: 0 },
-          { duration: FADE_S, ease: "easeOut" },
-        )
-          .finished.then(remove, remove)
-          .catch(() => undefined);
+      const box = reduce ? null : originBox();
+      const { flight } = startFlight({
+        panel: copyPanel,
+        plan,
+        box,
+        layout: layoutBox(copyPanel),
+        landingCard: box ? landingCard() : null,
+      });
 
-        return;
-      }
-
-      const box = originBox();
-
-      if (box) {
-        holdLanding(landingCard());
-        copyPanel.style.transformOrigin = "left top";
-        void animate(
-          copyPanel,
-          flipFrom(box, layoutBox(copyPanel)),
-          CLOSE_TIMING,
-        )
-          .finished.then(remove, remove)
-          .catch(() => undefined);
-
-        return;
-      }
-
-      copyPanel.style.transformOrigin = visibleCentre(
-        copyPanel.getBoundingClientRect(),
-        { width: window.innerWidth, height: window.innerHeight },
-      );
-      void animate(copyPanel, { opacity: 0, scale: CLOSE_SCALE }, CLOSE_TIMING)
-        .finished.then(remove, remove)
-        .catch(() => undefined);
+      void flight.finished.then(remove, remove).catch(() => undefined);
     };
 
-    if (sequenced) {
-      void playContentExit(copy).then(() => {
-        copy.dataset.exit = "flight";
-        announceOverlayFlight();
-        fly();
-      });
-    } else {
+    void stageContent(copy, plan).then(() => {
+      if (plan.sequenced) announceOverlayFlight();
       fly();
-    }
+    });
 
     return gone;
   }, [landingCard, originBox, panelRef, reduce]);
@@ -1160,10 +1040,20 @@ export function useDrawerMorph(
     if (m.hidden) return Promise.resolve();
     if (m.phase !== "opening" && m.phase !== "open") return Promise.resolve();
 
-    const generation = commit("closing");
-
     const panel = panelRef.current;
     const layer = panel?.closest<HTMLElement>(".wd-expand-layer") ?? null;
+
+    // Decided once, from the state the close starts in (close-choreography.ts):
+    // a close that interrupts the open has no rest pose to hold. The scrim is
+    // read before the phase flips, while the open's own fade is still running.
+    const plan = planClose({
+      reduce,
+      hasLayer: layer !== null,
+      opening: m.phase === "opening",
+    });
+    if (layer) seedScrim(layer, layer);
+
+    const generation = commit("closing");
 
     const closing = (async () => {
       if (!panel) {
@@ -1173,60 +1063,37 @@ export function useDrawerMorph(
         return;
       }
 
-      // The content leaves first, with the panel, the scrim and the nav
-      // holding still; the flight starts when it has finished. A re-entry
-      // meanwhile bumps the generation and this close ends here.
-      if (layer && sequencesClose(layer, reduce)) {
-        await playContentExit(layer);
-        if (m.generation !== generation) return;
-
-        layer.dataset.exit = "flight";
+      // Stage 1: the content leaves with the panel, the scrim and the nav
+      // holding still. A re-entry meanwhile bumps the generation and this close
+      // ends here.
+      if (layer) {
+        const live = await stageContent(
+          layer,
+          plan,
+          () => m.generation === generation,
+        );
+        if (!live) return;
       }
 
-      // The carousel settles, and the origin is measured, as the flight starts.
+      // Stage 2: the flight. The carousel settles, and the origin is measured,
+      // as it starts; the panel, the nav and the landing card start together.
       announceOverlayClosing();
-      const box = originBox();
-      // The card under the flight holds its face until the panel is gone.
-      if (!reduce && box) holdLanding(landingCard());
+      const box = plan.reduce ? null : originBox();
+      const started = startFlight({
+        panel,
+        plan,
+        box,
+        layout: layoutBox(panel),
+        landingCard: box ? landingCard() : null,
+      });
+      m.flight = started.flight;
+      m.dissolve = started.dissolve;
 
-      // The nav returns on the same timing as whatever the panel does: the
-      // close flight, or the 120ms fade. Both waits are capped at that timing
-      // (morph.ts) so a stopped frame loop cannot strand the drawer over a
-      // blank page: the route change is the promise that matters.
-      const exitSeconds = reduce ? FADE_S : CLOSE_TIMING.duration;
-      const navHome = landWithin(
-        reduce
-          ? moveNav("home", "fade")
-          : moveNav("home", "flip", CLOSE_TIMING),
-        exitSeconds,
-      );
-
-      if (reduce) {
-        m.flight = animate(panel, { opacity: 0 }, {
-          duration: FADE_S,
-          ease: "easeOut",
-        });
-      } else if (box) {
-        // The pose maps the panel's top-left corner onto the origin's: the
-        // origin must be that corner whatever state the panel was opened in.
-        panel.style.transformOrigin = "left top";
-        m.flight = animate(panel, flipFrom(box, layoutBox(panel)), CLOSE_TIMING);
-      } else {
-        // Nothing to land on: the close flight still runs, shrinking in place
-        // about the centre of what is actually on screen.
-        panel.style.transformOrigin = visibleCentre(
-          panel.getBoundingClientRect(),
-          { width: window.innerWidth, height: window.innerHeight },
-        );
-        m.flight = animate(
-          panel,
-          { opacity: 0, scale: CLOSE_SCALE },
-          CLOSE_TIMING,
-        );
-      }
-
-      const flight = m.flight;
-      await Promise.all([landWithin(flight.finished, exitSeconds), navHome]);
+      const flight = started.flight;
+      await Promise.all([
+        landWithin(flight.finished, started.seconds),
+        started.nav,
+      ]);
 
       // A transition started while this flight ran (a reopen, a new entry):
       // it owns the shell now, so this close must not touch the pose or the

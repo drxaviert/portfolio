@@ -269,9 +269,12 @@
   }
 }
 
+/* From wherever the scrim is: a close during the open seeds --wd-scrim-from
+   (close-choreography.ts seedScrim) with the running fade-in's live value, so
+   the scrim reverses instead of jumping to full. A settled drawer is 1. */
 @keyframes wd-backdrop-out {
   from {
-    opacity: 1;
+    opacity: var(--wd-scrim-from, 1);
   }
   to {
     opacity: 0;

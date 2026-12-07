@@ -13,7 +13,7 @@ import type { animate as motionAnimate } from "motion/react";
 import { HomeNav } from "@/components/home/home-nav";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { isDrawerPath } from "@/lib/drawer-routes";
-import { OVERLAY_FLIGHT_EVENT } from "@/components/work/overlay-exit";
+import "@/components/work/close-variant";
 import {
   SLOT_SELECTOR,
   getDockAnimate,
@@ -281,14 +281,18 @@ export function NavDock() {
   useEffect(() => {
     if (readerRoute || stateRef.current === "home") return;
 
-    // A study's Back exit plays its content out first; the nav holds its place
-    // until the flight starts.
-    if (document.querySelector('[data-exit-ghost][data-exit="content"]')) {
-      const go = () => void fly("home", "fade");
+    // A Back exit's ghost owns the nav: the close choreography flies it home
+    // with the ghost panel (use-morph.ts playBackExit -> startFlight), on the
+    // same timing, and holds it still through the content stage. This is only
+    // the fallback for a ghost that never got to fly (a stalled frame loop).
+    if (document.querySelector("[data-exit-ghost]")) {
+      const fallback = window.setTimeout(() => {
+        if (stateRef.current !== "home" && !flyingRef.current) {
+          void fly("home", "fade");
+        }
+      }, 1500);
 
-      window.addEventListener(OVERLAY_FLIGHT_EVENT, go, { once: true });
-
-      return () => window.removeEventListener(OVERLAY_FLIGHT_EVENT, go);
+      return () => window.clearTimeout(fallback);
     }
 
     void fly("home", "fade");

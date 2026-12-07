@@ -22,11 +22,10 @@ import "./viewport-edge-blur.css";
  * horizon, and a CSS transition reverses from the current value mid-ramp.
  * Reduced motion uses the 400ms standard transition.
  *
- * Mounted by `/` itself (app/(site)/page.tsx), not by the root layout or this
- * component's own pathname check: `/work*` builds its homepage from its own
- * layout, so a study's direct load renders the page without these bands. A
- * study opened from `/` has the drawer panel over them, which covers the bands
- * exactly as before.
+ * Mounted by the site layout (app/(site)/layout.tsx), beside the homepage it
+ * softens, so it stays through every open and close of the drawer: mounted per
+ * route it popped in after a close landed and out at the route flip of an
+ * open. Over `/work*` the panel and the scrim cover it exactly as before.
  *
  * Layer 40 (viewport-edge-blur.css): above the content and the entrance veil
  * (10), below the reader layer (50) and the nav dock (60).

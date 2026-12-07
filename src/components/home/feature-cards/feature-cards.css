@@ -263,6 +263,26 @@ video.fc-media[data-resume="pending"] {
   }
 }
 
+/*
+ * The `?close=new` landing (close-choreography.ts): the face waits at 0 under
+ * the panel, then dissolves in over the last --wd-dissolve-dur of the flight
+ * while the panel dissolves out on the same clock. Opacity only: the face is
+ * under a still-visible panel, so no translate or blur, and nothing is blurred
+ * in a second time after the landing. Reduced motion never holds a face.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  [data-wd-land="dissolve"] .fc-face {
+    animation: wd-card-dissolve var(--wd-dissolve-dur, 110ms) ease-out
+      var(--wd-dissolve-delay, 190ms) both;
+  }
+}
+
+@keyframes wd-card-dissolve {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes wd-card-in {
   from {
     opacity: 0;

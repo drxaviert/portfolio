@@ -1776,3 +1776,26 @@ The Previous / Next footer links lost their arrows; the title alone is the link.
 | Gating | hover only under `(hover: hover) and (pointer: fine)`; `:focus-visible` also shows it (no pointer needed) |
 | Wrapped titles | one underline spans the title block, at the last line bottom |
 | Reduced motion | transition removed; the line appears and disappears instantly |
+
+## Work drawer — one close choreography (pf-3x9.88–.92, pending Dat's A/B)
+
+Every way out of the drawer runs one procedure, `src/components/work/close-choreography.ts`, so a retune lands on all of them and a new close path gets the behaviour by calling it. The real close (`use-morph.ts` `close()`) and the Browser Back ghost (`playBackExit`) both call `planClose` -> `stageContent` -> `startFlight`; nothing is timed per path. Paths covered: button, Esc, backdrop, home link / breadcrumb, Work capsule, close during the open, Browser Back/Forward (ghost), rapid repeats, reopen during close.
+
+The model: the panel is the card it flies to. Overlap what can overlap; never cut.
+
+| Stage | Starts | What | Timing |
+| --- | --- | --- | --- |
+| Content out | t=0 | `wd-view-out` (opacity, 7px down, 8px blur) with the panel, scrim and nav still | 160ms, `--ease-accelerate`; skipped when the drawer is still opening (the content leaves with the flight) |
+| Flight | `old` t=160ms, `new` t=100ms | panel FLIPs to the origin, nav flies home on the same timing, scrim fades, the card under it holds its face | 300ms, `cubic-bezier(0.25, 0.1, 0.25, 1)` (`CLOSE.flight`) |
+| Landing | `old` after the flight, `new` flight t=190ms | `old`: panel opacity cut in one frame, face blurs in (`wd-card-in`, 240ms). `new`: panel opacity 1 -> 0 and the card face 0 -> 1 on one clock, no translate or blur, nothing blurred in a second time | `new`: 110ms, ease-out (`CLOSE.variants.new.dissolveMs`) |
+| Settled | flight end | route leaves, phase `closed` | |
+
+Rules the procedure guarantees:
+
+- The two variants differ only in `CLOSE.variants` (`leadMs`, `dissolveMs`). `?close=new` / `?close=old` picks one for the session (`close-variant.ts`, latched in sessionStorage); with neither, `old` ships.
+- The scrim reverses from its live opacity: `seedScrim` writes `--wd-scrim-from` before the phase flips, and `wd-backdrop-out` starts there (a close at 65% scrim no longer jumps to 100%).
+- A close during the open reverses from the current pose at once; the nav flight is replaced in the same tick, so it does not overshoot toward the drawer row first.
+- The Back ghost flies the nav home with the ghost panel (`startFlight` calls `moveNav`); the dock only falls back to a fade if a ghost never flies.
+- A close interrupted inside the landing dissolve resumes with the panel's current opacity and fades it back to 1 (120ms) instead of snapping.
+- Reduced motion is unchanged: no content stage, no flight, 120ms panel and nav fades.
+- The viewport edge blur is mounted by the site layout (not `/` alone), so its bands stay constant through every open and close. Never fade it with opacity (a `backdrop-filter` inside an opacity group paints empty in Chrome).
