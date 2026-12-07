@@ -14,7 +14,7 @@ Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as 
   `PlayReader`: breadcrumb ("Home / Play / Title"), rail, intro, prose; no cover, no next link.
 - MDX uses the work `mdxComponents`, so `<DailyPaintingEmbed />` is available in any body.
 
-## Daily Art (`/play/daily-painting`)
+## Daily Art (`/play/daily-art`)
 
 - Live `ArtCard` on today's painting (`getTodaysArt`), 220px stage (276px from 1024).
   A separate instance from the home card: shredding here leaves the home card alone.

@@ -86,6 +86,12 @@ const nextConfig: NextConfig = {
         destination: "/work/work-playground",
         permanent: true,
       },
+      // Daily painting -> Daily Art.
+      {
+        source: "/play/daily-painting",
+        destination: "/play/daily-art",
+        permanent: true,
+      },
     ];
   },
 };

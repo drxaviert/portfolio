@@ -17,7 +17,7 @@ export type PlayMeta = {
 
 export const PLAY: readonly PlayMeta[] = [
   {
-    slug: "daily-painting",
+    slug: "daily-art",
     title: "Daily Art",
     subtitle: "Personal",
     year: "2026",
@@ -31,7 +31,7 @@ export const PLAY_BODIES: Record<
   string,
   () => Promise<{ default: ComponentType<MDXProps> }>
 > = {
-  "daily-painting": () => import("../../content/play/daily-painting.mdx"),
+  "daily-art": () => import("../../content/play/daily-art.mdx"),
 };
 
 export function listPlay(): readonly PlayMeta[] {
