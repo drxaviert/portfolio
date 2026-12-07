@@ -1222,7 +1222,7 @@ describe("DrawerShell", () => {
     expect(mocks.go).not.toHaveBeenCalled();
   });
 
-  it("freezes playing clips on their frame for the close, and plays them on when a reopen interrupts it", async () => {
+  it("freezes playing clips on their frame for the close, and never replays one that left the drawer when the next view opens (pf-3x9.79)", async () => {
     function Clips() {
       return (
         <div>
@@ -1284,7 +1284,9 @@ describe("DrawerShell", () => {
 
     // The interrupted close hands the clip back: it plays on, the other stays
     // stopped.
-    expect(playing.play).toHaveBeenCalledTimes(1);
+    // The study it belonged to is gone; replaying a detached clip would sound
+    // its audio under whatever drawer opens next.
+    expect(playing.play).not.toHaveBeenCalled();
     expect(stopped.play).not.toHaveBeenCalled();
   });
 

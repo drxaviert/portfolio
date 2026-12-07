@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { VideoMedia } from "@/lib/media-types";
 import { MediaVideo } from "./media-video";
@@ -84,6 +84,103 @@ describe("MediaVideo", () => {
 
     expect(video?.controls).toBe(true);
     expect(video?.loop).toBe(false);
+  });
+
+  it("draws the transport only when asked, with mute gated on audio", () => {
+    const mp4Only = { ...media, hls: undefined };
+    const plain = render(<MediaVideo media={mp4Only} alt="" />);
+    expect(plain.container.querySelector(".video-controls")).toBeNull();
+    plain.unmount();
+
+    const withBar = render(<MediaVideo media={mp4Only} alt="" controls />);
+    expect(withBar.getByRole("slider", { name: "Seek" })).toBeTruthy();
+    expect(withBar.getByRole("button", { name: "Mute" })).toBeTruthy();
+    withBar.unmount();
+
+    const silent = render(
+      <MediaVideo media={{ ...mp4Only, hasAudio: false }} alt="" controls />,
+    );
+    expect(silent.queryByRole("button", { name: "Unmute" })).toBeNull();
+  });
+
+  it("opted-in clip tries sound; a refused play() stays paused, unmuted and raises the bar", async () => {
+    const mp4Only = { ...media, hls: undefined };
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          queueMicrotask(() => cb([{ isIntersecting: true }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    play.mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
+
+    const { container } = render(
+      <MediaVideo media={mp4Only} alt="" controls />,
+    );
+    const video = container.querySelector("video");
+    await waitFor(() =>
+      expect(container.querySelector("[data-needs-gesture]")).not.toBeNull(),
+    );
+
+    expect(play).toHaveBeenCalled();
+    expect(video?.muted).toBe(false);
+    expect(
+      container
+        .querySelector(".video-controls-button")
+        ?.getAttribute("aria-label"),
+    ).toBe("Play video");
+    vi.unstubAllGlobals();
+  });
+
+  it("a gesture while the lightbox copy is mounted does not restart the inline clip", async () => {
+    const mp4Only = { ...media, hls: undefined };
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          queueMicrotask(() => cb([{ isIntersecting: true }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    play.mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
+    const inline = render(<MediaVideo media={mp4Only} alt="" controls />);
+    await waitFor(() => expect(play).toHaveBeenCalled());
+
+    play.mockClear();
+    play.mockResolvedValue(undefined);
+    const box = render(
+      <MediaVideo media={mp4Only} alt="" controls loopMuted />,
+    );
+    const callsBefore = play.mock.calls.length;
+
+    document.dispatchEvent(new Event("pointerdown"));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    expect(play.mock.calls.length).toBe(callsBefore);
+
+    box.unmount();
+    // Closing hands the decision back: the inline clip re-checks and plays.
+    await waitFor(() =>
+      expect(play.mock.calls.length).toBeGreaterThan(callsBefore),
+    );
+    inline.unmount();
+    vi.unstubAllGlobals();
+  });
+
+  it("a clip without the opt-in keeps its muted loop", () => {
+    const mp4Only = { ...media, hls: undefined };
+    const { container } = render(<MediaVideo media={mp4Only} alt="" />);
+    const video = container.querySelector("video");
+
+    expect(video?.muted).toBe(true);
+    expect(video?.loop).toBe(true);
+    expect(container.querySelector(".video-controls")).toBeNull();
   });
 
   it("holds the viewer clip paused until the open flight lands", () => {

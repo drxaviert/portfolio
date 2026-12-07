@@ -353,7 +353,8 @@ describe("fetchDailyArt", () => {
     expect(urls[0]).toContain("isHighlight=true");
     expect(urls[0]).toContain("medium=Paintings");
     expect(urls[0]).toContain("hasImages=true");
-    expect(urls).toHaveLength(2);
+    expect(urls).toHaveLength(3);
+    expect(urls[2]).toContain("images.metmuseum.org/CRDImages/");
     expect(urls[1]).toMatch(/\/public\/collection\/v1\/objects\/(10|20|30)$/);
     expect(daily.fallback).toBe(false);
     // Sorted pool, so the hash index selects the same id whatever the order.
@@ -393,7 +394,7 @@ describe("fetchDailyArt", () => {
 
     expect(daily.id).toBe(usable);
     expect(daily.fallback).toBe(false);
-    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenCalledTimes(5);
   });
 
   it("escapes a long run of non-public-domain ids next to the start", async () => {

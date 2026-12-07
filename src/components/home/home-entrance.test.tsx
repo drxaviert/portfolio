@@ -136,6 +136,20 @@ describe("shipped home entrance", () => {
     expect(document.documentElement.dataset.entrancePlayed).toBe("true");
   });
 
+  it("holds the featured card's media frame at 0 for the card's delay (pf-3x9.77)", () => {
+    // The card's LCP fade starts at 0.01, which would paint the preview's
+    // placeholder ahead of the card. The frame waits out the same delay.
+    const hold = css.match(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*:root:not\(\[data-entrance-played\]\)\s*\[data-entrance="soft"\]\s*\[data-entrance-item="3"\][\s\S]*?\r?\n\}\r?\n/,
+    )?.[0];
+
+    expect(hold).toBeTruthy();
+    expect(hold).toContain(".fc-frame");
+    expect(hold).toContain("entrance-soft-hold");
+    expect(hold).toContain("var(--soft-card-delay)");
+    expect(hold).toContain("var(--entrance-h) * var(--soft-stagger)");
+  });
+
   it("hints will-change for the blur only while the entrance is unplayed", () => {
     // The hint is worth it only for the layerise at the start of the blur.
     const hint = css.match(

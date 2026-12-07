@@ -24,5 +24,6 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/attitude-oceanly-2-66x-1920x1080-ahq-11-d208aa1314/poster.jpg"
   },
   "duration": 14.99,
-  "hasAudio": true
+  "hasAudio": true,
+  "controls": true
 }

@@ -24,5 +24,6 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/pub-eroxon-15s-hero-e5274dfd9c/poster.jpg"
   },
   "duration": 15.04,
-  "hasAudio": true
+  "hasAudio": true,
+  "controls": true
 }

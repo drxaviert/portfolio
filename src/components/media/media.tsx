@@ -14,6 +14,7 @@ export function Media({
   className = "",
   priority = false,
   sizes,
+  controls = false,
 }: {
   id: string;
   /** Overrides the manifest's alt text. An empty string marks it decorative. */
@@ -21,6 +22,8 @@ export function Media({
   className?: string;
   priority?: boolean;
   sizes?: string;
+  /** A video draws the hover transport (scrubber, time, mute). */
+  controls?: boolean;
 }) {
   const media = getMedia(id);
   const label = alt ?? media.alt;
@@ -37,5 +40,12 @@ export function Media({
     );
   }
 
-  return <MediaVideo media={media} alt={label} className={className} />;
+  return (
+    <MediaVideo
+      media={media}
+      alt={label}
+      className={className}
+      controls={controls}
+    />
+  );
 }

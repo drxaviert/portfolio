@@ -291,6 +291,36 @@
   }
 }
 
+/*
+ * The 0.01 above exists so the card's title counts for LCP, but it applies to
+ * everything inside the card: the media frame (its bright or dark placeholder
+ * gradient, then the poster and the video) painted at 1% through the card's
+ * whole start delay and the first part of its fade, a faint ghost of the
+ * preview ahead of the card. The frame holds at 0 for that same delay, then
+ * joins the card's own fade at the moment it starts, so only the text carries
+ * the 1% and the preview arrives with the card. The hold ends with the
+ * entrance (`data-entrance-played`) so a frame mounted later never replays it,
+ * and reduced motion needs none: its fade starts at 0 with no delay.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-entrance-played])
+    [data-entrance="soft"]
+    [data-entrance-item="3"]
+    .entrance-body
+    .fc-frame {
+    animation: entrance-soft-hold 1ms linear backwards;
+    animation-delay: calc(
+      var(--soft-card-delay) + var(--entrance-h) * var(--soft-stagger)
+    );
+  }
+}
+
+@keyframes entrance-soft-hold {
+  from {
+    opacity: 0;
+  }
+}
+
 @keyframes entrance-soft-clear {
   from {
     opacity: 1;
