@@ -94,9 +94,11 @@ for less of it.
 
 | Spec | Value |
 | --- | --- |
-| Bar | absolute, inset `clamp(6px, 1.5vw, 12px)` from left, right and bottom; min-height 48px; padding 2px 4px; gap 4px; radius 12px |
-| Surface | `--surface-container-low` + `--shadow-card` (same as the now-playing card), `--on-surface` text, 12px tabular-nums |
-| Hit areas | buttons 44 x 44 (radius 10px); slider row 44px tall, 4px track, 12px thumb (scale 1.25 while scrubbing) |
+| Bar | absolute, `z-index: 2` (the `.media-play` layer, above the enlarge button), inset `clamp(6px, 1.5vw, 12px)` from left, right and bottom; min-height 48px; padding 2px 4px; gap 4px; `--radius-lg` |
+| Surface | `--surface-container-low` + `--shadow-card` (same as the now-playing card), `--on-surface` text, `--text-xs` tabular-nums |
+| Hit areas | buttons 44 x 44, `--radius-md`, transparent at rest, `--surface-container-high` on hover (fine pointer only), press scale 0.94; slider rows 44px tall, 4px `--radius-xs` track (`--on-surface` 14%), `--orb-gradient` fill and 12px thumb (as the now-playing scrubber), thumb scale 1.25 while dragging |
+| Focus | `2px solid var(--primary)`, offset 2px on every button and slider |
+| Volume | mute button plus a 72px slider that opens on hover or focus-within of the pair (`--duration-short-5`, `--ease-decelerate`; no transition under reduced motion). 0-100%, arrows 5%, Page 10%, Home/End. Dragging to 0 mutes, raising unmutes, unmute restores the last audible level. Icon: muted, low (<50%), high. Hidden under `(hover: none)` (iOS ignores `volume`; mute stays) and below 360px viewport |
 | Fade | opacity only, `--duration-short-5` (170ms) `--ease-decelerate`; hover and button feedback `--duration-short-3`; reduced motion: no transition and bar always shown |
 | Reveal | `.media:hover`, `.wd-zoom:hover`, `:focus-within`, `[data-scrubbing]`; `(hover: none)` always shown |
 | Narrow | below 480px the total time is dropped |

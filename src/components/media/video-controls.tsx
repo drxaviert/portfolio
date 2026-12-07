@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { KeyboardEvent, PointerEvent, RefObject } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  PointerEvent,
+  RefObject,
+} from "react";
 import "./video-controls.css";
 
 /**
@@ -63,6 +68,11 @@ export function VideoControls({
   const userPausedRef = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [volume, setVolume] = useState(1);
+  const volumeRef = useRef<HTMLDivElement | null>(null);
+  const volTrackRef = useRef<HTMLDivElement | null>(null);
+  const lastVolume = useRef(1);
+  const volDrag = useRef(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -118,7 +128,11 @@ export function VideoControls({
       );
       paint();
     };
-    const onVolume = () => setMuted(video.muted);
+    const onVolume = () => {
+      setMuted(video.muted);
+      setVolume(video.volume);
+      if (video.volume > 0) lastVolume.current = video.volume;
+    };
 
     video.addEventListener("play", onPlay);
     video.addEventListener("playing", onPlay);
@@ -130,7 +144,7 @@ export function VideoControls({
     video.addEventListener("volumechange", onVolume);
 
     setPlaying(!video.paused);
-    setMuted(video.muted);
+    onVolume();
     onMeta();
     if (!video.paused) raf = requestAnimationFrame(frame);
 
@@ -170,7 +184,86 @@ export function VideoControls({
   function toggleMute() {
     const video = videoRef.current;
     if (!video) return;
-    video.muted = !video.muted;
+    if (video.muted || video.volume === 0) {
+      // Unmuting from zero restores the last audible level.
+      if (video.volume === 0) video.volume = lastVolume.current || 1;
+      video.muted = false;
+    } else {
+      video.muted = true;
+    }
+  }
+
+  /** Dragging to 0 mutes; raising from 0 unmutes. */
+  function setLevel(next: number) {
+    const video = videoRef.current;
+    if (!video) return;
+    const level = Math.min(1, Math.max(0, next));
+    if (level > 0) lastVolume.current = level;
+    video.volume = level;
+    video.muted = level === 0;
+  }
+
+  function volFraction(event: PointerEvent<HTMLDivElement>) {
+    const rect = volTrackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return 0;
+    return (event.clientX - rect.left) / rect.width;
+  }
+
+  function onVolDown(event: PointerEvent<HTMLDivElement>) {
+    stop(event);
+    if (event.button !== 0 && event.pointerType === "mouse") return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.focus({ preventScroll: true });
+    volDrag.current = true;
+    volumeRef.current?.setAttribute("data-dragging", "true");
+    setLevel(volFraction(event));
+  }
+
+  function onVolMove(event: PointerEvent<HTMLDivElement>) {
+    if (volDrag.current) setLevel(volFraction(event));
+  }
+
+  function onVolEnd(event: PointerEvent<HTMLDivElement>) {
+    if (!volDrag.current) return;
+    volDrag.current = false;
+    volumeRef.current?.removeAttribute("data-dragging");
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }
+
+  function onVolKey(event: KeyboardEvent<HTMLDivElement>) {
+    const video = videoRef.current;
+    if (!video) return;
+    const now = video.muted ? 0 : video.volume;
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowUp":
+        next = now + 0.05;
+        break;
+      case "ArrowLeft":
+      case "ArrowDown":
+        next = now - 0.05;
+        break;
+      case "PageUp":
+        next = now + 0.1;
+        break;
+      case "PageDown":
+        next = now - 0.1;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    setLevel(next);
   }
 
   function seekTo(fraction: number) {
@@ -259,6 +352,9 @@ export function VideoControls({
     seekTo(next / length);
   }
 
+  const silent = muted || volume === 0;
+  const shown = silent ? 0 : volume;
+  const percent = Math.round(shown * 100);
   const noun = label ? ` ${label}` : "";
 
   return (
@@ -332,41 +428,68 @@ export function VideoControls({
       </span>
 
       {hasAudio ? (
-        <button
-          type="button"
-          className="video-controls-button"
-          aria-label={muted ? "Unmute" : "Mute"}
-          aria-pressed={!muted}
-          onClick={toggleMute}
-        >
-          <svg
-            viewBox="0 0 20 20"
-            width="16"
-            height="16"
-            fill="currentColor"
-            aria-hidden="true"
-            focusable="false"
+        <div ref={volumeRef} className="video-controls-volume">
+          <button
+            type="button"
+            className="video-controls-button"
+            aria-label={silent ? "Unmute" : "Mute"}
+            aria-pressed={!silent}
+            onClick={toggleMute}
           >
-            <path d="M3 7.5h3L10 4v12l-4-3.5H3z" />
-            {muted ? (
-              <path
-                d="M13 7.5l4 5M17 7.5l-4 5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                fill="none"
-              />
-            ) : (
-              <path
-                d="M13 7a4 4 0 010 6M15 5a7 7 0 010 10"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                fill="none"
-              />
-            )}
-          </svg>
-        </button>
+            <svg
+              viewBox="0 0 20 20"
+              width="16"
+              height="16"
+              fill="currentColor"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="M3 7.5h3L10 4v12l-4-3.5H3z" />
+              {silent ? (
+                <path
+                  d="M13 7.5l4 5M17 7.5l-4 5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              ) : (
+                <path
+                  d={
+                    shown < 0.5
+                      ? "M13 7.5a3.5 3.5 0 010 5"
+                      : "M13 7a4 4 0 010 6M15 5a7 7 0 010 10"
+                  }
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              )}
+            </svg>
+          </button>
+          <div
+            className="video-controls-volume-slider"
+            role="slider"
+            tabIndex={0}
+            aria-label="Volume"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            aria-valuetext={`${percent}%`}
+            style={{ "--vc-volume": shown } as CSSProperties}
+            onPointerDown={onVolDown}
+            onPointerMove={onVolMove}
+            onPointerUp={onVolEnd}
+            onPointerCancel={onVolEnd}
+            onKeyDown={onVolKey}
+          >
+            <div ref={volTrackRef} className="video-controls-track">
+              <div className="video-controls-fill" />
+              <div className="video-controls-thumb" />
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );
