@@ -433,7 +433,6 @@ export function VideoControls({
             type="button"
             className="video-controls-button"
             aria-label={silent ? "Unmute" : "Mute"}
-            aria-pressed={!silent}
             onClick={toggleMute}
           >
             <svg

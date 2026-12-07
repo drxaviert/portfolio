@@ -5,7 +5,14 @@ import type { CSSProperties } from "react";
 import type { VideoMedia } from "@/lib/media-types";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { beginPerf, perfEnabled } from "@/components/canvas/perf";
-import { claimSound, joinAudio, readAudio } from "./audio-state";
+import {
+  claimSound,
+  joinAudio,
+  lightboxOpen,
+  onLightboxClosed,
+  openLightbox,
+  readAudio,
+} from "./audio-state";
 import { VideoControls } from "./video-controls";
 import type { PlaybackHold } from "./video-controls";
 
@@ -98,10 +105,17 @@ export function MediaVideo({
     const leave: (() => void)[] = [];
 
     if (sound) {
-      leave.push(joinAudio(video), claimSound(video));
+      leave.push(
+        joinAudio(video),
+        claimSound(video),
+        onLightboxClosed(() => sync()),
+      );
     }
 
     const sync = () => {
+      // The lightbox copy owns the sound; the thumbnail stays where the
+      // zoom hand-off left it until the lightbox closes.
+      if (sound && lightboxOpen()) return;
       if (
         onScreen &&
         visible &&
@@ -147,6 +161,7 @@ export function MediaVideo({
     const onGesture = (event: Event) => {
       const frame = video.closest(".wd-zoom, .media");
       if (event.target instanceof Node && frame?.contains(event.target)) return;
+      if (lightboxOpen()) return;
       if (video.paused) sync();
     };
 
@@ -181,7 +196,8 @@ export function MediaVideo({
     }
 
     let started = false;
-    const leave = sound ? joinAudio(video) : undefined;
+    const leaveAudio = sound ? joinAudio(video) : undefined;
+    const leaveBox = sound ? openLightbox() : undefined;
     const start = () => {
       // The lightbox of a sound clip opens as the inline clip sounds; any other
       // lightbox clip is a silent loop.
@@ -212,7 +228,8 @@ export function MediaVideo({
     return () => {
       video.removeEventListener("canplay", start);
       video.removeEventListener("loadeddata", start);
-      leave?.();
+      leaveAudio?.();
+      leaveBox?.();
       video.pause();
     };
   }, [controls, deferPlayback, loopMuted, media.id, sound]);

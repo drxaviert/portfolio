@@ -136,6 +136,43 @@ describe("MediaVideo", () => {
     vi.unstubAllGlobals();
   });
 
+  it("a gesture while the lightbox copy is mounted does not restart the inline clip", async () => {
+    const mp4Only = { ...media, hls: undefined };
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: (e: { isIntersecting: boolean }[]) => void) {
+          queueMicrotask(() => cb([{ isIntersecting: true }]));
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const play = vi.mocked(HTMLMediaElement.prototype.play);
+    play.mockRejectedValue(new DOMException("blocked", "NotAllowedError"));
+    const inline = render(<MediaVideo media={mp4Only} alt="" controls />);
+    await waitFor(() => expect(play).toHaveBeenCalled());
+
+    play.mockClear();
+    play.mockResolvedValue(undefined);
+    const box = render(
+      <MediaVideo media={mp4Only} alt="" controls loopMuted />,
+    );
+    const callsBefore = play.mock.calls.length;
+
+    document.dispatchEvent(new Event("pointerdown"));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    expect(play.mock.calls.length).toBe(callsBefore);
+
+    box.unmount();
+    // Closing hands the decision back: the inline clip re-checks and plays.
+    await waitFor(() =>
+      expect(play.mock.calls.length).toBeGreaterThan(callsBefore),
+    );
+    inline.unmount();
+    vi.unstubAllGlobals();
+  });
+
   it("a clip without the opt-in keeps its muted loop", () => {
     const mp4Only = { ...media, hls: undefined };
     const { container } = render(<MediaVideo media={mp4Only} alt="" />);

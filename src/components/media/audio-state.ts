@@ -47,3 +47,31 @@ export function claimSound(video: HTMLVideoElement): () => void {
     inline.delete(video);
   };
 }
+
+let lightboxes = 0;
+const resumers = new Set<() => void>();
+
+/** True while a sound clip's lightbox copy is mounted: the inline clip stays down. */
+export function lightboxOpen(): boolean {
+  return lightboxes > 0;
+}
+
+/**
+ * A lightbox sound clip is mounted. Releasing it lets every inline clip
+ * re-check whether it should play, since the zoom hand-off paused the thumbnail.
+ */
+export function openLightbox(): () => void {
+  lightboxes += 1;
+  return () => {
+    lightboxes -= 1;
+    if (lightboxes === 0) for (const resume of resumers) resume();
+  };
+}
+
+/** An inline clip's "re-check play" callback, run when the lightbox closes. */
+export function onLightboxClosed(resume: () => void): () => void {
+  resumers.add(resume);
+  return () => {
+    resumers.delete(resume);
+  };
+}
