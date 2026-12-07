@@ -491,10 +491,10 @@
  * because it is leaving. In is the list's own entrance (wd-work-soft). Both
  * stagger by --work-filter-i: out bottom-up from the last visible row, so the
  * wave climbs; in top-down (work-index.tsx assigns it; work-filter.ts caps it
- * at 10 and owns the timings the JS waits on). The selectors (0,5,0) outrank
- * the drawer's entrance rule (.wd-work-column[data-work-anim="on"]
- * .wd-work-row-item[data-work-enter], 0,4,0), whose attributes stay on the
- * first-viewport rows until the drawer closes.
+ * at 10 and owns the timings the JS waits on). The drawer's entrance rule
+ * (0,5,0: its :is() counts its most specific argument) outranks these
+ * selectors (0,4,0) and its data-work-enter stays on the first-viewport rows,
+ * so work-list.tsx removes that attribute once the filter takes a row over.
  */
 @media (prefers-reduced-motion: no-preference) {
   .wd-work-column

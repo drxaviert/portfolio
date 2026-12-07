@@ -206,6 +206,25 @@ describe("work index filter pills", () => {
     await user.click(screen.getByRole("button", { name: "All" }));
   });
 
+  it("takes the entrance off a row the filter moves, so the first click animates", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+
+    // The drawer entrance leaves data-work-enter on the first-viewport rows; its
+    // selector outranks the filter's, so a row keeping it would swap unanimated.
+    container
+      .querySelectorAll<HTMLElement>(".wd-work-row-item")
+      .forEach((row) => row.setAttribute("data-work-enter", ""));
+
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+
+    const leaving = container.querySelectorAll('[data-work-filter="out"]');
+    expect(leaving.length).toBeGreaterThan(0);
+    leaving.forEach((row) => expect(row).not.toHaveAttribute("data-work-enter"));
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+  });
+
   it("plays the entrance for arrivals on a mixed swap, after the exit", async () => {
     const user = userEvent.setup();
     const { container } = mount();
