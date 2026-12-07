@@ -90,7 +90,7 @@ for less of it.
 
 ### Video controls bar (pf-2qb.9)
 
-**Opt-in:** add `"controls": true` to the clip's manifest `content/media/<id>.json` (optional boolean, validated in `src/lib/media.ts`; the ingest never writes it). `MediaSlot` and the lightbox read it and pass `controls` to `MediaVideo`. Opted in today: `11242024-ordinary-growthfactors-16x9-a41566383b`, `niod-deciem-good-form-2d173cbf49`, `attitude-oceanly-2-66x-1920x1080-ahq-11-d208aa1314`, `metaview-keynote-video-f3caa0e422`. Opted-in clips with `hasAudio` play with sound: unmuted `play()`; on `NotAllowedError` the clip stays paused and unmuted, the bar is forced visible (`data-needs-gesture`), and the next page gesture or play click starts it. Volume and mute are shared with the lightbox copy (`audio-state.ts`); starting one inline clip pauses the others.
+**Opt-in:** add `"controls": true` to the clip's manifest `content/media/<id>.json` (optional boolean, validated in `src/lib/media.ts`; the ingest never writes it). `MediaSlot` and the lightbox read it and pass `controls` to `MediaVideo`. Opted in today: `11242024-ordinary-growthfactors-16x9-a41566383b`, `niod-deciem-good-form-2d173cbf49`, `attitude-oceanly-2-66x-1920x1080-ahq-11-d208aa1314`, `metaview-keynote-video-f3caa0e422`, `pub-eroxon-15s-hero-e5274dfd9c`. Opted-in clips with `hasAudio` play with sound: unmuted `play()`; on `NotAllowedError` the clip stays paused and unmuted, the bar is forced visible (`data-needs-gesture`), and the next page gesture or play click starts it. Volume and mute are shared with the lightbox copy (`audio-state.ts`); starting one inline clip pauses the others.
 
 `src/components/media/video-controls.tsx` + `.css`, mounted by `MediaVideo controls` (case-study slots and the lightbox).
 
