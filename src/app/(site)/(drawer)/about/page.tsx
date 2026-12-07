@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { ReadMore } from "@/components/about/read-more";
-import { ABOUT_SKETCH } from "@/components/sketch/about-sketch";
-import { P5Sketch } from "@/components/sketch/p5-sketch";
 import { AboutReader } from "@/components/about/about-reader";
 import { FamilyPhotoAnnotations } from "@/components/about/family-photo-annotations";
 import { Media } from "@/components/media/media";
@@ -70,22 +68,12 @@ export default function AboutPage() {
             Even early on, I didn’t really want to just push pixels all day. I’d
             rather build a small system that could spit out variations for me.
           </p>
-          <div className="wd-fig wd-fig-wide">
-            <P5Sketch
-              source={ABOUT_SKETCH}
-              caption="A live p5.js sketch and the code running it. Move the pointer over the dots."
-            />
-          </div>
           <p className="wd-p">
             That mindset really paid off when I moved into complex 3D motion
             work. Underneath a lot of heavy visuals is just a solid system.
             Setting things up that way meant I could iterate way faster and spin
             up variations without starting from scratch every time.
           </p>
-          <Figure
-            wide
-            caption="Stills coming soon: the 3D visuals and the system variations behind them."
-          />
           <p className="wd-p">
             Even so, spending years in motion design got me thinking about how
             short-lived the work actually is. Many talented people spend weeks

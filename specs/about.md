@@ -17,7 +17,8 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 - Short bio (default): title line, three paragraphs, mailto link.
 - "Read the long version" arrow toggle (`src/components/about/read-more.tsx`) expands the long
   bio: grid-rows height transition, chevron rotates, `inert` while closed, body mounts on first
-  open. Inside: the live p5.js sketch beside its code and a neutral `Figure` placeholder for 3D stills.
+  open. The p5.js sketch and the 3D stills placeholder are removed from the page for now (to return
+  later); `P5Sketch` and `about-sketch.ts` stay in the repo.
 - Collapse: copy fades together over 1000ms; the divider (line and glow, own `.read-more__rulebox`)
   fades and blurs 4px one 60ms beat later, its box closing 860-1060ms. Reduced motion: plain fades.
   Photo top aligns with the heading cap-top. Motion detail: `docs/design-system/motion.md`.
