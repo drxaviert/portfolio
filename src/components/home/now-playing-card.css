@@ -107,6 +107,15 @@
 }
 
 .now-playing-art {
+  /* Own, stable compositing layer. The masked, rounded, overflow-clipped box
+     hosts six backdrop-filter children and its mask alpha stops animate with
+     --art-fade. Left implicit, Chrome (Skia/Metal on macOS) can build the
+     backdrop-filter and mask layers at a stale size/tiling when the home page
+     is re-shown after the drawer (inert + router-hidden subtree), leaving the
+     blur and mask covering only part of the box. An explicit isolated layer
+     makes the whole group one render surface that is re-created as a unit. */
+  isolation: isolate;
+  transform: translateZ(0);
   transition: --art-fade var(--horizon-listen-out, 1.2s) var(--ease-calm);
   --now-playing-art-bottom-radius: calc(
     var(--now-playing-art-radius) * (1 - var(--art-fade))
@@ -157,6 +166,9 @@
   height: 42%;
   opacity: var(--art-fade);
   pointer-events: none;
+  /* Keep the blur stack on its own layer so its backdrop is re-read with the
+     art, not cached from before the page was hidden. */
+  will-change: opacity;
 }
 
 .now-playing-art-fade span {
