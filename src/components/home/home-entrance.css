@@ -394,6 +394,15 @@
   --entrance-ease: var(--ease-calm);
   --soft-duration: 1400ms;
   --soft-blur: 8px;
+  --entrance-reduced-duration: var(--duration-short-2);
+}
+
+:root:has([data-entrance="soft"][data-entrance-shipped]) [data-horizon-shared] {
+  /* The glow arrives, it does not pop: the whole shared horizon (CSS floor,
+     shader, sky) fades 0 -> 1 on the veil's clock and curve, from first paint.
+     Opacity only, so it stays on the compositor. */
+  animation: entrance-fade-in var(--soft-duration) var(--entrance-ease)
+    backwards;
 }
 
 :root:has([data-entrance="soft"][data-entrance-shipped])
@@ -444,6 +453,12 @@
     display: none;
   }
 
+  :root:has([data-entrance="soft"][data-entrance-shipped])
+    [data-horizon-shared] {
+    animation: entrance-fade-in var(--entrance-reduced-duration)
+      var(--ease-decelerate) backwards;
+  }
+
   [data-entrance="soft"] .horizon-motion-layer,
   [data-entrance="soft"] .horizon-canvas-layer,
   :root:has([data-entrance="soft"][data-entrance-shipped])
@@ -470,6 +485,7 @@
 :root[data-entrance-played]
   [data-entrance-shipped]:not(:has(.horizon-canvas-layer))
   .horizon-motion-layer,
+:root[data-entrance-played] [data-horizon-shared],
 :root[data-entrance-played] [data-horizon-shared] .horizon-canvas-layer,
 :root[data-entrance-played]
   [data-horizon-shared]:not(:has(.horizon-canvas-layer))
