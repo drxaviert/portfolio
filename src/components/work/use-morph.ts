@@ -518,9 +518,18 @@ export function useDrawerMorph(
         // The content exit belongs to the close that started it.
         delete panelRef.current?.closest<HTMLElement>(".wd-expand-layer")
           ?.dataset.exit;
+        // Resume only clips of the panel that is still on screen. A clip held
+        // by a close that went on to settle belongs to a view that has left:
+        // replaying it would sound a detached case-study video under the next
+        // drawer to open.
+        const panel = panelRef.current;
         for (const video of heldVideos.current) {
+          if (!video.isConnected || !panel?.contains(video)) continue;
           void video.play().catch(() => undefined);
         }
+        heldVideos.current = [];
+      } else {
+        // `closed`: the close landed, so nothing it froze may come back.
         heldVideos.current = [];
       }
 
