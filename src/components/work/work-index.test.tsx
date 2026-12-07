@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
@@ -28,7 +29,50 @@ function renderIndex(exit = vi.fn(), close = vi.fn()) {
   return { exit, close };
 }
 
+/**
+ * The setup's stub finishes nothing. The filter's rows leave and settle when
+ * their animation does, so the filter tests run on one that finishes after its
+ * delay and duration, as the browser's does, and records what it was asked.
+ */
+type Played = {
+  el: Element;
+  keyframes: Keyframe[];
+  delay: number;
+  duration: number;
+  cancelled: boolean;
+};
+let played: Played[] = [];
+const realAnimate = Element.prototype.animate;
+function clockedAnimate(
+  this: Element,
+  keyframes: Keyframe[],
+  options: KeyframeAnimationOptions,
+) {
+  const entry: Played = {
+    el: this,
+    keyframes,
+    delay: Number(options.delay ?? 0),
+    duration: Number(options.duration ?? 0),
+    cancelled: false,
+  };
+  played.push(entry);
+  const anim = {
+    onfinish: null as null | (() => void),
+    cancel() {
+      entry.cancelled = true;
+      window.clearTimeout(id);
+    },
+    finished: Promise.resolve(),
+  };
+  const id = window.setTimeout(() => {
+    if (!entry.cancelled) anim.onfinish?.();
+  }, entry.delay + entry.duration);
+  return anim as unknown as Animation;
+}
+
 beforeEach(() => {
+  played = [];
+  Element.prototype.animate = clockedAnimate as unknown as Element["animate"];
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
@@ -45,6 +89,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  Element.prototype.animate = realAnimate;
   vi.unstubAllGlobals();
 });
 
@@ -116,7 +161,10 @@ describe("work index breadcrumb", () => {
     const list = readFileSync(
       join(process.cwd(), "src", "components", "work", "work-list.css"),
       "utf8",
-    ).replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
+    )
+      .replace(/\s+/g, " ")
+      .replace(/\( /g, "(")
+      .replace(/ \)/g, ")");
 
     // The exact nav item geometry and type; the shared class is the contract.
     for (const token of [
@@ -138,10 +186,9 @@ describe("work index breadcrumb", () => {
   });
 });
 
-describe("work index Motion/3D pill", () => {
-  it("starts on and, turned off, keeps only Work Playground of the Motion/3D work", async () => {
-    const user = userEvent.setup();
-    const { container } = render(
+describe("work index filter pills", () => {
+  const mount = () =>
+    render(
       <ThemeProvider>
         <DrawerActionsProvider
           close={vi.fn()}
@@ -152,46 +199,241 @@ describe("work index Motion/3D pill", () => {
         </DrawerActionsProvider>
       </ThemeProvider>,
     );
-    const rows = () =>
-      [...container.querySelectorAll<HTMLAnchorElement>(".wd-work-row")].map(
-        (row) => row.getAttribute("href"),
-      );
-    const pill = screen.getByRole("button", { name: "Motion/3D" });
+  const rowsOf = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLAnchorElement>(".wd-work-row")].map(
+      (row) => row.getAttribute("href"),
+    );
+  const expected = (tag: string) =>
+    works.filter((w) => w.tags.includes(tag)).map((w) => `/work/${w.slug}`);
 
-    expect(pill).toHaveAttribute("aria-pressed", "true");
-    // The cue is always mounted in its slot; it adds no name and no tab stop.
-    expect(pill.querySelector(".wd-work-pill-x")).toHaveAttribute(
-      "aria-hidden",
+  it("lists All, Curated, Web, Motion/3D in order, with All selected", () => {
+    mount();
+    const pills = within(
+      screen.getByRole("group", { name: "Filter work" }),
+    ).getAllByRole("button");
+
+    expect(pills.map((p) => p.textContent)).toEqual([
+      "All",
+      "Curated",
+      "Web",
+      "Motion/3D",
+    ]);
+    expect(pills.map((p) => p.getAttribute("aria-pressed"))).toEqual([
       "true",
+      "false",
+      "false",
+      "false",
+    ]);
+  });
+
+  it("shows each study under the pills it is tagged with", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+
+    expect(rowsOf(container)).toHaveLength(works.length);
+
+    for (const name of ["Curated", "Web", "Motion/3D"]) {
+      await user.click(screen.getByRole("button", { name }));
+      expect(screen.getByRole("button", { name })).toHaveAttribute(
+        "aria-pressed",
+        "true",
+      );
+      // Leaving rows stay mounted and inert while they rise and fade.
+      await waitFor(() => expect(rowsOf(container)).toEqual(expected(name)));
+    }
+
+    // Work Playground is Curated and Web, and no longer Motion/3D.
+    expect(rowsOf(container)).not.toContain("/work/work-playground");
+    expect(expected("Curated")).toEqual(["/work/work-playground"]);
+    expect(expected("Web")).toEqual(["/work/work-playground"]);
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+  });
+
+  it("takes the entrance off a row the filter moves, so the first click animates", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+
+    // The drawer entrance leaves data-work-enter on the first-viewport rows; its
+    // selector outranks the filter's, so a row keeping it would swap unanimated.
+    container
+      .querySelectorAll<HTMLElement>(".wd-work-row-item")
+      .forEach((row) => row.setAttribute("data-work-enter", ""));
+
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+
+    const leaving = container.querySelectorAll('[data-work-filter="out"]');
+    expect(leaving.length).toBeGreaterThan(0);
+    leaving.forEach((row) =>
+      expect(row).not.toHaveAttribute("data-work-enter"),
     );
-    expect(rows()).toHaveLength(works.length);
 
-    await user.click(pill);
+    await user.click(screen.getByRole("button", { name: "All" }));
+  });
 
-    expect(pill).toHaveAttribute("aria-pressed", "false");
-    // Leaving rows stay mounted and inert while they rise and fade.
-    expect(
-      container.querySelectorAll('[data-work-filter="out"]').length,
-    ).toBeGreaterThan(0);
-    await waitFor(() =>
-      expect(rows()).toEqual(
-        works
-          .filter(
-            (w) => w.slug === "work-playground" || w.role !== "Motion/3D",
-          )
-          .map((w) => `/work/${w.slug}`),
-      ),
+  it("plays the entrance for arrivals on a mixed swap, after the exit", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const state = (name: string) =>
+      container.querySelectorAll(`[data-work-filter="${name}"]`).length;
+
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    await waitFor(() => expect(rowsOf(container)).toEqual(expected("Curated")));
+    await waitFor(() => expect(state("out") + state("in")).toBe(0));
+
+    // Curated -> Motion/3D: one row leaves, the rest arrive.
+    await user.click(screen.getByRole("button", { name: "Motion/3D" }));
+    expect(state("out")).toBe(1);
+    expect(state("in")).toBe(0);
+
+    await waitFor(() => expect(state("in")).toBe(expected("Motion/3D").length));
+    expect(state("out")).toBe(0);
+    expect(rowsOf(container)).toEqual(expected("Motion/3D"));
+
+    await waitFor(() => expect(state("in")).toBe(0), { timeout: 3000 });
+    expect(rowsOf(container)).toEqual(expected("Motion/3D"));
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+    await waitFor(() => expect(rowsOf(container)).toHaveLength(works.length));
+  });
+});
+
+describe("work index filter interrupts", () => {
+  const mount = () =>
+    render(
+      <ThemeProvider>
+        <DrawerActionsProvider
+          close={vi.fn()}
+          stepBack={vi.fn()}
+          exit={vi.fn()}
+        >
+          <WorkIndex works={works} />
+        </DrawerActionsProvider>
+      </ThemeProvider>,
     );
-    expect(rows()).toContain("/work/work-playground");
 
-    await user.click(pill);
+  it("keeps arriving rows animating when a click lands mid-entrance and they stay", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const state = (name: string) =>
+      container.querySelectorAll(`[data-work-filter="${name}"]`).length;
 
-    expect(rows()).toHaveLength(works.length);
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    await waitFor(() => expect(state("out") + state("in")).toBe(0), {
+      timeout: 3000,
+    });
+
+    // Curated -> All: the 19 other rows arrive. Motion/3D mid-entrance keeps
+    // them: only Playground leaves, and the 19 must not lose their entrance
+    // (a row without it paints at full opacity: a pop).
+    await user.click(screen.getByRole("button", { name: "All" }));
+    expect(state("in")).toBe(works.length - 1);
+    await user.click(screen.getByRole("button", { name: "Motion/3D" }));
+    expect(state("out")).toBe(1);
+    expect(state("in")).toBe(works.length - 1);
+
+    // Through the exit, and once it is gone, until the entrance has finished.
+    await waitFor(() => expect(state("out")).toBe(0));
+    expect(state("in")).toBeGreaterThan(0);
+
+    await waitFor(() => expect(state("in")).toBe(0), { timeout: 3000 });
+  });
+
+  it("turns rows that are still entering into an exit from where they are, not a cut", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const state = (name: string) =>
+      container.querySelectorAll(`[data-work-filter="${name}"]`).length;
+
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    await waitFor(() => expect(state("out") + state("in")).toBe(0), {
+      timeout: 3000,
+    });
+
+    played = [];
+    await user.click(screen.getByRole("button", { name: "All" }));
+    expect(state("in")).toBe(works.length - 1);
+    const entering = played.filter((p) => !p.cancelled);
+    expect(entering).toHaveLength(works.length - 1);
+
+    // Back to Curated before the entrance has played: each row's entrance is
+    // cancelled and an exit starts at once (no stagger wait) in the same task.
+    played = [];
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    expect(state("in")).toBe(0);
+    expect(state("out")).toBe(works.length - 1);
+    entering.forEach((p) => expect(p.cancelled).toBe(true));
+    expect(played).toHaveLength(works.length - 1);
+    played.forEach((p) => expect(p.delay).toBe(0));
+
+    await waitFor(
+      () =>
+        expect(container.querySelectorAll(".wd-work-row-item")).toHaveLength(1),
+      { timeout: 3000 },
+    );
+  });
+
+  it("brings a leaving row back from where it is when it is wanted again", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const state = (name: string) =>
+      container.querySelectorAll(`[data-work-filter="${name}"]`).length;
+
+    await user.click(screen.getByRole("button", { name: "All" }));
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    expect(state("out")).toBe(works.length - 1);
+    const leaving = played.filter((p) => !p.cancelled);
+    // jsdom paints nothing: say the rows are a fifth of the way back to rest.
+    container
+      .querySelectorAll<HTMLElement>('[data-work-filter="out"]')
+      .forEach((row) => (row.style.opacity = "0.8"));
+
+    played = [];
+    await user.click(screen.getByRole("button", { name: "All" }));
+    expect(state("out")).toBe(0);
+    expect(state("in")).toBe(works.length - 1);
+    leaving.forEach((p) => expect(p.cancelled).toBe(true));
+    played.forEach((p) => {
+      expect(p.delay).toBe(0);
+      // A fifth of the range left: a fifth of the entrance, not all of it.
+      expect(p.duration).toBeLessThanOrEqual(150);
+      expect(p.keyframes[0].opacity).toBe(0.8);
+    });
+    expect(container.querySelectorAll(".wd-work-row-item")).toHaveLength(
+      works.length,
+    );
+  });
+
+  it("does not restart a row that is already leaving when another click keeps it leaving", async () => {
+    const user = userEvent.setup();
+    const { container } = mount();
+    const out = () => container.querySelector('[data-work-filter="out"]');
+
+    // The pill is remembered across mounts: start from All.
+    await user.click(screen.getByRole("button", { name: "All" }));
+    await waitFor(
+      () =>
+        expect(container.querySelectorAll("[data-work-filter]")).toHaveLength(
+          0,
+        ),
+      { timeout: 3000 },
+    );
+
+    await user.click(screen.getByRole("button", { name: "Curated" }));
+    const row = out();
+    const first = played.filter((p) => p.el === row);
+    expect(first).toHaveLength(1);
+
+    // Web keeps only Playground too: the leaving rows carry on, unrestarted.
+    await user.click(screen.getByRole("button", { name: "Web" }));
+    expect(out()).toBe(row);
+    expect(played.filter((p) => p.el === row)).toEqual(first);
+    expect(first[0].cancelled).toBe(false);
   });
 });
 
 describe("work index filter memory", () => {
-  it("keeps the pill's state when the index is mounted again", async () => {
+  it("keeps the selected pill when the index is mounted again", async () => {
     const user = userEvent.setup();
     const mount = () =>
       render(
@@ -207,20 +449,20 @@ describe("work index filter memory", () => {
       );
 
     const first = mount();
-    await user.click(screen.getByRole("button", { name: "Motion/3D" }));
+    await user.click(screen.getByRole("button", { name: "Web" }));
     first.unmount();
 
     const second = mount();
-    const pill = screen.getByRole("button", { name: "Motion/3D" });
 
-    expect(pill).toHaveAttribute("aria-pressed", "false");
+    expect(screen.getByRole("button", { name: "Web" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     expect(second.container.querySelectorAll(".wd-work-row")).toHaveLength(
-      works.filter(
-        (w) => w.slug === "work-playground" || w.role !== "Motion/3D",
-      ).length,
+      works.filter((w) => w.tags.includes("Web")).length,
     );
 
-    // Leave the module's memory as the other tests expect it.
-    await user.click(pill);
+    // Leave the module memory as the other tests expect it.
+    await user.click(screen.getByRole("button", { name: "All" }));
   });
 });

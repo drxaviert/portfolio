@@ -50,7 +50,10 @@ export type WorkMeta = {
   subtitle: string;
   /** Optional: the personal study has no year on the live site. */
   year?: string;
+  /** The label a row and the reader show. */
   role: string;
+  /** Filter memberships (`tags: A, B` in frontmatter); defaults to [role]. */
+  tags: string[];
   summary: string;
   cover: Cover;
   /** How the study renders; omitted means the Margin reader. */
@@ -206,6 +209,12 @@ function readWork(slug: WorkSlug): WorkMeta {
     subtitle,
     ...(year ? { year } : {}),
     role,
+    tags: fields.tags
+      ? fields.tags
+          .split(",")
+          .map((tag) => tag.trim())
+          .filter(Boolean)
+      : [role],
     summary,
     cover,
     layout: layout === "canvas" ? "canvas" : "reader",

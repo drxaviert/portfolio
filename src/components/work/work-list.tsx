@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import type {
-  CSSProperties,
   FocusEvent as ReactFocusEvent,
   PointerEvent as ReactPointerEvent,
   ReactNode,
@@ -918,17 +917,11 @@ export function WorkList({
                     }}
                     className="wd-work-row-item"
                     data-work-index={index}
+                    data-work-slug={work.slug}
                     data-work-current={currentRow === index ? "" : undefined}
                     data-work-filter={rowMotion?.[work.slug]?.kind}
                     inert={
                       rowMotion?.[work.slug]?.kind === "out" ? true : undefined
-                    }
-                    style={
-                      rowMotion?.[work.slug]
-                        ? ({
-                            "--work-filter-i": rowMotion[work.slug].i,
-                          } as CSSProperties)
-                        : undefined
                     }
                   >
                     <Link
