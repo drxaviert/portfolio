@@ -32,9 +32,9 @@ describe("BlurStack", () => {
       "utf8",
     );
 
-    expect(css).toMatch(/\.wd-blur-stack \{[^}]*z-index: 1;/s);
+    expect(css).toMatch(/\.wd-blur-stack \{[^}]*z-index: 1;/);
     const rule = css.match(
-      /\.wd-reader-scroll,\s*\.wd-index-scroll \{[^}]*\}/s,
+      /\.wd-reader-scroll,\s*\.wd-index-scroll \{[^}]*\}/,
     )?.[0];
     expect(rule).toContain("isolation: isolate;");
   });
