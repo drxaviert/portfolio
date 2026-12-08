@@ -636,30 +636,6 @@ describe("edge blur", () => {
     );
   });
 
-  it("?edge=plain is the hard cut: no right edge on any card", () => {
-    window.history.replaceState(null, "", "/?edge=plain");
-    try {
-      const { container } = render(<HomeCarousel items={ITEMS} />);
-      expect(container.querySelector(".car-row")).toHaveAttribute(
-        "data-edge",
-        "plain",
-      );
-      fireEvent.keyDown(host("Systems"), { key: "ArrowRight" });
-      expect(container.querySelector("[data-edge-right]")).toBeNull();
-      expect(
-        recorded.some(
-          (r) =>
-            Array.isArray(r.keyframes) &&
-            (r.keyframes as Record<string, unknown>[]).some(
-              (k) => "--car-re" in k,
-            ),
-        ),
-      ).toBe(false);
-    } finally {
-      window.history.replaceState(null, "", "/");
-    }
-  });
-
   it("fades a slim card's content at its right edge, the blur copies included", () => {
     const { container } = render(<HomeCarousel items={ITEMS} />);
     const css = readFileSync(

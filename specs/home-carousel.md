@@ -13,6 +13,7 @@ Route `/` (desktop, `md` and up). The Selected work row: one wide featured card 
 - Step from rest: 900ms (`stepDuration`, +15% per extra slot) on `quick` (0.25 0.8 0.25 1). All cards share one progress, so they never cross.
 - A step while one runs retargets from the drawn poses on the retarget spring, opening at the lead card's drawn speed (no velocity jump). See `docs/design-system/motion.md`, "Home carousel - one retarget model".
 - Left edge: the row mask follows how far a card is past the column's edge, so the arriving card is never dimmed once it is home.
+- Right edge: a card crossing the column's right end reuses the peek's right-edge fade and blur copy, strength by how far its end is past the edge (0 at rest), ramp anchored to the column edge. Nothing is switched at the settle (`docs/design-system/motion.md`, "the right edge is one primitive").
 
 ## States
 

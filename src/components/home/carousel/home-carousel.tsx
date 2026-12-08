@@ -26,9 +26,9 @@ import {
   clickAction,
   bezierSpec,
   easeSpec,
+  crossesRight,
   edgeLeftKeys,
   edgeRightKeys,
-  crossesRight,
   entityKey,
   keyStep,
   leadRate,
@@ -280,6 +280,10 @@ type SlideProps = {
    * at its own width with the peek's left edge (fade + blur copy) on the run.
    */
   edgeLeft?: boolean;
+  /**
+   * A card whose drawn end crosses the column's right edge on this run: it
+   * carries the peek's right edge (fade + blur copy), strength `--car-re`.
+   */
   edgeRight?: boolean;
   /**
    * The homepage entrance (entrance-cell.tsx), for the four cards visible at
@@ -1468,19 +1472,16 @@ export function HomeCarousel({
     // Every card whose drawn right end crosses the column's right edge takes
     // the peek's right edge for the run (the same fade and blur copy the peek
     // gives its right-most card), unless this run lands in the peek, whose own
-    // cards carry it. `?edge=plain` is the hard cut.
-    const plainEdge = rowRef.current?.dataset.edge === "plain";
-    const crossing = plainEdge
-      ? []
-      : planned.filter(
-          (e) =>
-            !e.ghost &&
-            !e.edgeLeft &&
-            !peekAfter &&
-            // A card that stays wholly past the edge is cut by the row's clip.
-            Math.min(e.from.x, e.to.x) < g.rowWidth &&
-            crossesRight(e, g.rowWidth),
-        );
+    // cards carry it.
+    const crossing = planned.filter(
+      (e) =>
+        !e.ghost &&
+        !e.edgeLeft &&
+        !peekAfter &&
+        // A card that stays wholly past the edge is cut by the row's clip.
+        Math.min(e.from.x, e.to.x) < g.rowWidth &&
+        crossesRight(e, g.rowWidth),
+    );
 
     closePeeks();
 
@@ -1720,6 +1721,8 @@ export function HomeCarousel({
     geometry.current = measured;
     zone.current.dirty = true;
     row.style.setProperty("--car-wide", `${measured.slots[0].w}px`);
+    // The column's width, so a card can find the column's right edge in its own
+    // box (`--car-row-w - --car-x`) for the right edge's fade.
     row.style.setProperty("--car-row-w", `${measured.rowWidth}px`);
     row.dataset.ready = "true";
     applyRest(offsetRef.current);
@@ -1734,15 +1737,10 @@ export function HomeCarousel({
   });
 
   useLayoutEffect(() => {
+    sync();
+
     const row = rowRef.current;
     if (!row) return;
-
-    // `?edge=plain`: the right end is a hard cut (no fade, no blur copy).
-    const edge = new URLSearchParams(window.location.search).get("edge");
-    if (edge === "plain") row.dataset.edge = "plain";
-    else delete row.dataset.edge;
-
-    sync();
 
     const observer = new ResizeObserver(() => sync());
     observer.observe(row);
