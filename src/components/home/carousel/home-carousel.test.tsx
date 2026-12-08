@@ -623,17 +623,14 @@ describe("edge blur", () => {
       ".car-slide[data-ghost]",
     )!;
     expect(ghost).toHaveAttribute("data-cross-right");
-    expect(ghost.querySelector("[data-cross-blur]")).not.toBeNull();
+    // The right end carries no blur copy: the melt mask alone fades it.
+    expect(ghost.querySelector("[data-cross-blur]")).toBeNull();
     // The right-most slot carries the layer too; the inner slots do not.
     const slide = (slot: number) =>
       container.querySelector<HTMLElement>(
         `.car-slide[data-slot="${slot}"]:not([data-ghost])`,
       )!;
     expect(slide(1)).not.toHaveAttribute("data-cross-right");
-    // The copy of the peek's right edge is not driven by the peek.
-    expect(ghost.querySelector("[data-cross-blur]")).not.toHaveAttribute(
-      "data-peek-blur",
-    );
     // The mask is anchored to the column's edge in the card's own box, never
     // to the card's drawn edge.
     expect(css).toMatch(
@@ -667,7 +664,7 @@ describe("edge blur", () => {
     const host = rule(String.raw`\s*\.car-host`);
     expect(host).toMatch(/box-shadow:\s*none/);
     expect(host).toMatch(/mask-image:\s*linear-gradient/);
-    expect(css).not.toMatch(/\.car-cross-blur\s*\{\s*display:\s*none/);
+    expect(css).not.toContain("car-cross-blur");
   });
 
   it("fades a slim card's content at its right edge, the blur copies included", () => {

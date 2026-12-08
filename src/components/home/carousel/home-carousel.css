@@ -558,40 +558,6 @@
 }
 
 /*
- * The progressive blur copy rides the same line: dense at the column's edge,
- * thinning inward over the crossed distance (`peekBlurRamp`% of it). It is
- * inside the host, whose right end is the drawn edge (100%), so the crossed
- * distance is 100% - the edge. Nothing shows until the card crosses.
- */
-.car-cross-blur {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent
-      calc(
-        var(--car-cross-r) -
-          clamp(0px, 100% - var(--car-cross-r), var(--peek-fade-right, 33px)) *
-          var(--car-peek-ramp, 100) / 100
-      ),
-    #000 var(--car-cross-r)
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent
-      calc(
-        var(--car-cross-r) -
-          clamp(0px, 100% - var(--car-cross-r), var(--peek-fade-right, 33px)) *
-          var(--car-peek-ramp, 100) / 100
-      ),
-    #000 var(--car-cross-r)
-  );
-}
-
-.car-row:is([data-stepping], [data-peeking], [data-mask]) .car-cross-blur,
-.car-slide[data-clipped] .car-cross-blur {
-  opacity: 1;
-}
-
-/*
  * A step (not the peek) keeps the right end's melt on the card's face only.
  * On the slide the mask faded the card's shadow with it, so under and around
  * the card's bottom the shadow thinned out over the fade and read as a pale
@@ -606,7 +572,7 @@
  *   unmasked), so it is cropped with the card and never faded.
  * - the host carries the melt: the same column-anchored ramp, in the host's
  *   own box (its right end is the drawn edge, so there is no crop to take
- *   out). The fill, ring, content and the progressive blur copy fade on it.
+ *   out). The fill, ring and content fade on it.
  *
  * A card leaving through the left end keeps its own frame mask and shadow.
  */
@@ -848,17 +814,6 @@
     0 0 0
       calc(
         100% - var(--peek-fade-right, 33px) * var(--car-peek-ramp, 100) / 100
-      )
-  );
-}
-
-.car-cross-blur > .car-peek-blur-copy {
-  clip-path: inset(
-    0 0 0
-      max(
-        0px,
-        var(--car-cross-r) - var(--peek-fade-right, 33px) *
-          var(--car-peek-ramp, 100) / 100
       )
   );
 }

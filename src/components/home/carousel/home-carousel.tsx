@@ -281,7 +281,7 @@ type SlideProps = {
   /**
    * A card a run can take across the column's right edge (the right-most slot,
    * a card coming in from or going out past it, a seam copy): it carries the
-   * right edge's column-anchored fade and blur copy (home-carousel.css).
+   * right edge's column-anchored fade (home-carousel.css).
    */
   crossRight?: boolean;
   /**
@@ -361,18 +361,6 @@ function Slide({
             data-peek-blur=""
             data-edge={edgeBlur}
             className="car-peek-blur"
-          >
-            {blurCopy}
-          </span>
-        ) : null}
-        {crossRight ? (
-          // The right end's progressive blur, anchored to the column's edge
-          // (home-carousel.css): dense where the card crosses it, thinning
-          // inward. Its strength is in its own mask, so the peek never drives it.
-          <span
-            aria-hidden="true"
-            data-cross-blur=""
-            className="car-peek-blur car-cross-blur"
           >
             {blurCopy}
           </span>
