@@ -1744,10 +1744,6 @@ describe("peek css", () => {
       "--car-lf",
       "--car-cut",
       "--car-cross",
-      "--car-cross-r",
-      "--car-xk",
-      "--car-xe",
-      "--car-xd",
     ]) {
       expect(content).toMatch(new RegExp(`${name}:`));
     }
