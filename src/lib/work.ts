@@ -26,16 +26,16 @@ const WORK_ORDER = [
   "niod-deciem",
   "cash-app-cash-flow",
   "urban-decay",
+  "linksys",
+  "london-public-library",
   "infiniti",
+  "attitude",
   "eroxon",
   "good-form-rebrand",
-  "attitude",
   "xylo-audio",
   "lullavibes",
   // 2D work.
   "metaview",
-  "linksys",
-  "london-public-library",
   // Studies built for this site.
   "work-playground",
   // The personal page.

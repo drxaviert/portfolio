@@ -127,15 +127,15 @@ describe("listWork", () => {
       "niod-deciem",
       "cash-app-cash-flow",
       "urban-decay",
+      "linksys",
+      "london-public-library",
       "infiniti",
+      "attitude",
       "eroxon",
       "good-form-rebrand",
-      "attitude",
       "xylo-audio",
       "lullavibes",
       "metaview",
-      "linksys",
-      "london-public-library",
       "work-playground",
       "personal",
     ]);
@@ -217,7 +217,7 @@ describe("nextWork", () => {
   });
 
   it("steps from the last 2D study to the canvas study", () => {
-    expect(nextWork("london-public-library").slug).toBe("work-playground");
+    expect(nextWork("metaview").slug).toBe("work-playground");
   });
 
   it("wraps from the last study back to the first", () => {
