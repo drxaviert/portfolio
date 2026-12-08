@@ -140,3 +140,161 @@ describe("worktree-clean refusal reasons", () => {
     }
   }, 60_000);
 });
+
+describe("worktree-clean squash-merge detection", () => {
+  const sha = (cwd: string, ref: string) => git(cwd, "rev-parse", ref).trim();
+
+  function setup() {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "worktree-clean-sq-"));
+    const origin = path.join(root, "origin.git");
+    const seed = path.join(root, "seed");
+    const repo = path.join(root, "repo");
+    git(root, "init", "--bare", "--initial-branch=main", origin);
+    git(root, "init", "-b", "main", seed);
+    commitFile(seed, "README.md", "seed");
+    git(seed, "remote", "add", "origin", origin);
+    git(seed, "push", "-u", "origin", "main");
+    git(root, "clone", "-b", "main", origin, repo);
+    return { root, repo };
+  }
+
+  // Two commits on the branch, squashed into one commit on main, so neither
+  // ancestry nor `git cherry` can see the merge.
+  function squashBranch(repo: string, root: string, name: string) {
+    const wt = path.join(root, name);
+    git(repo, "worktree", "add", "-b", name, wt, "origin/main");
+    commitFile(wt, `${name}-a.txt`, `${name} a`);
+    commitFile(wt, `${name}-b.txt`, `${name} b`);
+    const tip = sha(wt, "HEAD");
+    git(repo, "merge", "--squash", name);
+    git(repo, "commit", "-m", `squash ${name}`);
+    git(repo, "push", "origin", "main");
+    return { wt, tip };
+  }
+
+  function runClean(repo: string, root: string, fixture: unknown, flags: string[]) {
+    const file = path.join(root, "gh.json");
+    fs.writeFileSync(file, JSON.stringify(fixture));
+    const cwd = path.join(root, "runner");
+    if (!fs.existsSync(cwd)) git(repo, "worktree", "add", "--detach", cwd, "origin/main");
+    return execFileSync(process.execPath, [scriptPath, ...flags], {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, WORKTREE_CLEAN_GH_FIXTURE: file },
+    });
+  }
+
+  const branches = (repo: string) =>
+    git(repo, "for-each-ref", "--format=%(refname:short)", "refs/heads")
+      .split(/\r?\n/)
+      .filter(Boolean);
+
+  it("matrix: removes only squash-merged worktrees whose tip equals the PR head", () => {
+    const { root, repo } = setup();
+    try {
+      const good = squashBranch(repo, root, "sq-good");
+      const extra = squashBranch(repo, root, "sq-extra");
+      commitFile(extra.wt, "after-merge.txt", "after merge");
+      const open = squashBranch(repo, root, "sq-open");
+      const none = squashBranch(repo, root, "sq-none");
+      const dirty = squashBranch(repo, root, "sq-dirty");
+      fs.appendFileSync(path.join(dirty.wt, "sq-dirty-a.txt"), "edit\n");
+      const stale = squashBranch(repo, root, "sq-stale-tip");
+
+      const fixture = {
+        "sq-good": [{ number: 11, headRefOid: good.tip }],
+        "sq-extra": [{ number: 12, headRefOid: extra.tip }],
+        // open and closed-unmerged PRs are absent from --state merged.
+        "sq-open": [],
+        "sq-dirty": [{ number: 14, headRefOid: dirty.tip }],
+        "sq-stale-tip": [{ number: 15, headRefOid: "0".repeat(40) }],
+      };
+
+      const dry = runClean(repo, root, fixture, ["--dry-run"]);
+      expect(dry).toMatch(/would remove .*sq-good.*squash-merged via #11/);
+      for (const keep of ["sq-extra", "sq-open", "sq-none", "sq-dirty", "sq-stale-tip"]) {
+        expect(dry).not.toMatch(new RegExp(`would remove .*${keep}`));
+        expect(dry).not.toMatch(new RegExp(`would delete branch ${keep}`));
+      }
+      expect(dry).toMatch(/sq-dirty\].*modified file/);
+      expect(fs.existsSync(good.wt)).toBe(true);
+      expect(branches(repo)).toContain("sq-good");
+
+      const real = runClean(repo, root, fixture, []);
+      expect(real).toMatch(/removed .*sq-good.*squash-merged via #11/);
+      expect(fs.existsSync(good.wt)).toBe(false);
+      expect(branches(repo)).not.toContain("sq-good");
+      for (const keep of [extra, open, none, dirty, stale]) {
+        expect(fs.existsSync(keep.wt)).toBe(true);
+      }
+      expect(branches(repo)).toEqual(
+        expect.arrayContaining(["sq-extra", "sq-open", "sq-none", "sq-dirty", "sq-stale-tip"]),
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("deletes a squash-merged branch with no worktree, keeps one with extra commits", () => {
+    const { root, repo } = setup();
+    try {
+      const a = squashBranch(repo, root, "sq-orphan");
+      const b = squashBranch(repo, root, "sq-orphan-extra");
+      commitFile(b.wt, "later.txt", "later");
+      git(repo, "worktree", "remove", "--force", a.wt);
+      git(repo, "worktree", "remove", "--force", b.wt);
+      const fixture = {
+        "sq-orphan": [{ number: 21, headRefOid: a.tip }],
+        "sq-orphan-extra": [{ number: 22, headRefOid: b.tip }],
+      };
+      const out = runClean(repo, root, fixture, []);
+      expect(out).toMatch(/deleted branch sq-orphan \(force; squash-merged via #21\)/);
+      expect(branches(repo)).not.toContain("sq-orphan");
+      expect(branches(repo)).toContain("sq-orphan-extra");
+      expect(out).toMatch(/branch sq-orphan-extra not merged/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("falls back to git history when gh is unavailable and warns once", () => {
+    const { root, repo } = setup();
+    try {
+      const sq = squashBranch(repo, root, "sq-nogh");
+      const sq2 = squashBranch(repo, root, "sq-nogh2");
+      const merged = path.join(root, "anc");
+      git(repo, "worktree", "add", "-b", "anc", merged, "origin/main");
+      commitFile(merged, "anc.txt", "anc");
+      git(repo, "merge", "--no-ff", "-m", "merge anc", "anc");
+      git(repo, "push", "origin", "main");
+      const out = runClean(repo, root, { __error: true }, ["--dry-run"]);
+      // ancestor-merged is still removed; squash-merged stays (unknown, not merged).
+      expect(out).toMatch(/would remove .*anc /);
+      expect(out).not.toMatch(/would remove .*sq-nogh/);
+      expect(fs.existsSync(sq.wt) && fs.existsSync(sq2.wt)).toBe(true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 120_000);
+
+  it("never calls a detached HEAD or the current worktree squash-merged", () => {
+    const { root, repo } = setup();
+    try {
+      const sq = squashBranch(repo, root, "sq-current");
+      const detached = path.join(root, "det");
+      git(repo, "worktree", "add", "--detach", detached, sq.tip);
+      const file = path.join(root, "gh.json");
+      fs.writeFileSync(file, JSON.stringify({ "sq-current": [{ number: 31, headRefOid: sq.tip }] }));
+      const out = execFileSync(process.execPath, [scriptPath, "--dry-run"], {
+        cwd: sq.wt,
+        encoding: "utf8",
+        env: { ...process.env, WORKTREE_CLEAN_GH_FIXTURE: file },
+      });
+      expect(out).toMatch(/current worktree/);
+      expect(out).toMatch(/detached HEAD/);
+      expect(out).not.toMatch(/would remove/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 120_000);
+});
