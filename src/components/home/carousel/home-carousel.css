@@ -394,7 +394,7 @@
      is derived here because `--car-x` does not inherit, as `--car-cut` is. */
   --car-ov: max(
     0px,
-    calc(var(--car-x) + var(--car-wide, 0px) - var(--car-r) - var(--car-row-w, 100vw))
+    calc(var(--car-x) + var(--car-box, 0px) - var(--car-r) - var(--car-row-w, 100vw))
   );
 }
 

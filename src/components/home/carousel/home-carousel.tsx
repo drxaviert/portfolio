@@ -1635,6 +1635,12 @@ export function HomeCarousel({
     for (const entity of crossing) {
       const el = elements.current.get(`m${entity.item}`);
       if (!el) continue;
+      // The box the card is laid out in for the run (its wider end), which the
+      // column anchor measures the drawn end from.
+      el.style.setProperty(
+        "--car-box",
+        `${Math.max(entity.from.w, entity.to.w)}px`,
+      );
       const keys = edgeRightKeys(
         entity.from.x + entity.from.w,
         entity.to.x + entity.to.w,
