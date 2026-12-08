@@ -371,61 +371,37 @@ export function FeatureCards({
     return () => observer.disconnect();
   }, []);
 
-  // Fetch the clips of the cards the user is likely to hover or click next, so a
-  // hover starts on a warm cache instead of waiting on the network. Detached,
-  // paused <video>s with preload="auto": the bytes are buffered and the HTTP
-  // cache is warmed, nothing plays. Only the near cards, only on a hover pointer
-  // and an unmetered connection, and only once the page has settled.
-  const nearSrcs = [
-    ...new Set(
-      targets.flatMap((t) => {
-        const cover = covers[t.title];
-        return (t.near || t.peek) && cover && "video" in cover && cover.video
-          ? [cover.video]
-          : [];
-      }),
-    ),
-  ].join("|");
+  // The cards the user is likely to hover or click next (the visible side cards
+  // and the peek) keep a mounted <video> paused on its first frame, so a hover
+  // only calls play(): no new element to load, revalidate and decode, which was
+  // a visible pause before the clip started. Only on a hover pointer and an
+  // unmetered connection, and only once the page has settled (so the main clip
+  // loads first).
+  const [warm, setWarm] = useState(false);
   useEffect(() => {
     const conn = (
-      navigator as Navigator & {
-        connection?: { saveData?: boolean };
-      }
+      navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection;
     if (
-      !nearSrcs ||
-      reduced ||
-      covered ||
       !wide ||
       conn?.saveData ||
       !window.matchMedia("(hover: hover) and (pointer: fine)").matches
     )
       return;
-    const videos: HTMLVideoElement[] = [];
-    const start = () => {
-      for (const src of nearSrcs.split("|")) {
-        const video = document.createElement("video");
-        video.muted = true;
-        video.preload = "auto";
-        video.src = src;
-        videos.push(video);
-      }
-    };
+    let idle: number | undefined;
     const timer = window.setTimeout(() => {
       if ("requestIdleCallback" in window) {
-        idle = window.requestIdleCallback(start, { timeout: 3000 });
-      } else start();
+        idle = window.requestIdleCallback(() => setWarm(true), {
+          timeout: 3000,
+        });
+      } else setWarm(true);
     }, 1000);
-    let idle: number | undefined;
     return () => {
       window.clearTimeout(timer);
       if (idle !== undefined) window.cancelIdleCallback(idle);
-      for (const video of videos) {
-        video.removeAttribute("src");
-        video.load();
-      }
     };
-  }, [nearSrcs, reduced, covered, wide]);
+  }, [wide]);
+  const warmOn = warm && wide && !reduced && !covered;
 
   // A hovered card that has a peek copy plays there, not in its offscreen twin.
   const peekTitles = new Set(targets.filter((t) => t.peek).map((t) => t.title));
@@ -460,6 +436,7 @@ export function FeatureCards({
                   : (target.eligible || target.peek) &&
                     ((target.eligible &&
                       (active.has(target.title) || kept.has(target.title))) ||
+                      (warmOn && (target.near || target.peek)) ||
                       (!covered &&
                         (target.peek || !peekTitles.has(target.title)) &&
                         (hover.now === target.title ||
@@ -470,7 +447,9 @@ export function FeatureCards({
                 (target.kind === "slide" &&
                   !active.has(target.title) &&
                   hover.now !== target.title &&
-                  (kept.has(target.title) || hover.held === target.title))
+                  (kept.has(target.title) ||
+                    hover.held === target.title ||
+                    (warmOn && (target.near || target.peek))))
               }
               main={target.lead}
               enter={target.ghost}
