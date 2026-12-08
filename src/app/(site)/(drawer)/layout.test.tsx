@@ -45,16 +45,16 @@ afterEach(() => {
 });
 
 describe("work layout", () => {
-  it("does not mount the homepage's edge blur over the drawer", async () => {
+  it("keeps the homepage's edge blur mounted under the drawer", async () => {
     const layout = await SiteLayout({
       children: <DrawerLayout><p>study</p></DrawerLayout>,
     });
     const { container } = render(<ThemeProvider>{layout}</ThemeProvider>);
 
-    // The bands live on `/` alone: a direct load of a study shares the
-    // homepage underneath but not its edge blur.
+    // The bands live in the site layout so a close never pops them in: a
+    // direct load of a study has them under the drawer, as `/` does.
     expect(screen.getByText("study")).toBeInTheDocument();
-    expect(container.querySelector(".wd-edge-blur")).toBeNull();
+    expect(container.querySelectorAll(".wd-edge-blur")).toHaveLength(2);
   });
 });
 
@@ -81,7 +81,7 @@ describe("shared HomeScreen", () => {
     expect(screen.getByText("study")).toBeInTheDocument();
     expect(container.querySelectorAll("main[data-entrance-shipped]")).toHaveLength(1);
     expect(container.querySelector("main[data-entrance-shipped]")).toBe(main);
-    expect(container.querySelector(".wd-edge-blur")).toBeNull();
+    expect(container.querySelectorAll(".wd-edge-blur")).toHaveLength(2);
 
     rerender(<ThemeProvider>{home}</ThemeProvider>);
 

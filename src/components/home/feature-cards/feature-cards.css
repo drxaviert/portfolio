@@ -243,31 +243,25 @@ video.fc-media[data-resume="pending"] {
 }
 
 /*
- * A drawer closing onto this card (use-morph.ts sets `data-wd-land` on the
- * card's host): the panel covers the card for the whole flight and is gone the
- * frame it lands, so a face that was simply there would pop. It is held at 0
- * under the panel (the card's own surface is the panel's colour, so the landing
- * is continuous), then comes in as the exit run backwards - opacity, 7px up from
- * below, 8px of blur - on the decelerate curve, 240ms. Reduced motion never
- * holds the face: the panel's own 120ms opacity fade already crossfades onto
- * it, so there is nothing to pop.
+ * A drawer closing onto this card (close-choreography.ts sets `data-wd-land` on
+ * the card's host): the panel covers the card for the whole flight, so the face
+ * waits at 0 under it, then dissolves in over the last --wd-dissolve-dur of the
+ * flight while the panel dissolves out on the same clock (the card's own surface
+ * is the panel's colour, so the landing is continuous). Opacity only: the face
+ * is under a still-visible panel, so no translate or blur, and nothing is
+ * blurred in a second time after the landing. Reduced motion never holds the
+ * face: the panel's own 120ms opacity fade already crossfades onto it.
  */
-[data-wd-land="hold"] .fc-face {
-  opacity: 0;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  [data-wd-land="in"] .fc-face {
-    animation: wd-card-in var(--duration-medium-1)
-      var(--ease-emphasized-decelerate) both;
+  [data-wd-land="dissolve"] .fc-face {
+    animation: wd-card-dissolve var(--wd-dissolve-dur, 110ms) ease-out
+      var(--wd-dissolve-delay, 190ms) both;
   }
 }
 
-@keyframes wd-card-in {
+@keyframes wd-card-dissolve {
   from {
     opacity: 0;
-    transform: translateY(7px);
-    filter: blur(8px);
   }
 }
 

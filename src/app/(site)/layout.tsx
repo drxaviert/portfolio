@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ArtCard } from "@/components/home/art-card/art-card";
+import { ViewportEdgeBlur } from "@/components/edge-blur/viewport-edge-blur";
 import { HomeScreen } from "@/components/home/home-screen";
 import { ListeningSync } from "@/components/horizon/listening-sync";
 import { ListeningTunerDev } from "@/components/horizon/listening-tuner-dev";
@@ -27,6 +28,12 @@ import { ART_DATA_VERSION, getTodaysArt } from "@/lib/daily-art";
  * with a route's own copy. This server entry owns the daily painting fetch and
  * passes the filled card to the sync HomeScreen, so the client-reachable
  * HomeLayout never fetches or calls a Server Action during initial render.
+ *
+ * The viewport edge blur is mounted here too, beside the homepage it softens,
+ * so it lives through every open and close of the drawer. Mounted by `/` alone
+ * it snapped on after a close landed (the route flips after the flight) and
+ * vanished at the route flip of an open, a pop either way. Under the drawer it
+ * is covered by the panel and the scrim (z-index 40 against 50).
  */
 export default async function SiteLayout({
   children,
@@ -41,6 +48,7 @@ export default async function SiteLayout({
       <ListeningSync />
       <ListeningTunerDev />
       <HomeScreen playCard={<ArtCard art={art} />} />
+      <ViewportEdgeBlur />
       {children}
     </>
   );

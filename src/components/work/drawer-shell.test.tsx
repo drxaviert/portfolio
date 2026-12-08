@@ -241,6 +241,7 @@ beforeEach(() => {
     finished: Promise.resolve(),
     complete: vi.fn(),
     stop: vi.fn(),
+    cancel: vi.fn(),
   });
   mocks.releaseElement.mockReset();
   mocks.reduce = false;
@@ -565,6 +566,7 @@ describe("DrawerShell", () => {
       finished: new Promise(() => {}),
       complete: vi.fn(),
       stop: vi.fn(),
+      cancel: vi.fn(),
     });
 
     renderDrawer(STUDY, <Study />);
@@ -588,6 +590,7 @@ describe("DrawerShell", () => {
       finished: new Promise(() => {}),
       complete: vi.fn(),
       stop: vi.fn(),
+      cancel: vi.fn(),
     });
 
     renderDrawer("/work", <Index />);
@@ -934,6 +937,7 @@ describe("DrawerShell", () => {
       finished: new Promise(() => {}),
       complete,
       stop: vi.fn(),
+      cancel: vi.fn(),
     });
 
     renderDrawer(STUDY, <Study />);
@@ -1066,6 +1070,7 @@ describe("DrawerShell", () => {
       finished: new Promise(() => {}),
       complete: vi.fn(),
       stop: vi.fn(),
+      cancel: vi.fn(),
     });
   }
 
@@ -1174,6 +1179,7 @@ describe("DrawerShell", () => {
       finished: new Promise(() => {}),
       complete: vi.fn(),
       stop: vi.fn(),
+      cancel: vi.fn(),
     });
 
     act(() => requestReaderClose());
@@ -1261,6 +1267,7 @@ describe("DrawerShell", () => {
       finished: new Promise(() => {}),
       complete: vi.fn(),
       stop: vi.fn(),
+      cancel: vi.fn(),
     });
 
     act(() => requestReaderClose());
@@ -1439,6 +1446,7 @@ describe("DrawerShell", () => {
 
       return {
         finished,
+        cancel: () => undefined,
         complete: () => {
           window.clearTimeout(timer);
           land();
@@ -1775,7 +1783,7 @@ describe("a study closing to the homepage, sequenced", () => {
 
   it("holds the panel and the route while the content leaves, then flies", async () => {
     await renderOpen(STUDY, <Study />);
-    const end = holdContentExit();
+    holdContentExit();
     mocks.animate.mockClear();
 
     act(() => requestReaderClose());
@@ -1790,7 +1798,9 @@ describe("a study closing to the homepage, sequenced", () => {
     );
     expect(mocks.back).not.toHaveBeenCalled();
 
-    await act(async () => end());
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-exit", "flight"),
+    );
     expect(layerElement()).toHaveAttribute("data-exit", "flight");
     expect(mocks.animate.mock.calls.some(([el]) => el === panelElement())).toBe(
       true,
@@ -1833,10 +1843,7 @@ describe("the index closing to the homepage, sequenced", () => {
 
   it("fades its content first, then flies, like a study", async () => {
     await renderOpen("/work", <Index />);
-    let end: () => void = () => undefined;
-    const finished = new Promise<void>((resolve) => {
-      end = resolve;
-    });
+    const finished = new Promise<void>(() => undefined);
     Object.defineProperty(Element.prototype, "getAnimations", {
       configurable: true,
       value: () => [
@@ -1857,7 +1864,9 @@ describe("the index closing to the homepage, sequenced", () => {
       false,
     );
 
-    await act(async () => end());
+    await waitFor(() =>
+      expect(layerElement()).toHaveAttribute("data-exit", "flight"),
+    );
     expect(layerElement()).toHaveAttribute("data-exit", "flight");
     expect(mocks.animate.mock.calls.some(([el]) => el === panelElement())).toBe(
       true,
@@ -1874,7 +1883,7 @@ describe("the index closing to the homepage, sequenced", () => {
 });
 
 describe("the card a close lands on", () => {
-  it("holds its face under the flight and brings it in as the panel goes", async () => {
+  it("holds its face under the flight and dissolves it in as the panel goes", async () => {
     const card = placeCard();
     await renderOpen(STUDY, <Study />);
     let land: () => void = () => undefined;
@@ -1884,15 +1893,16 @@ describe("the card a close lands on", () => {
       }),
       complete: vi.fn(),
       stop: vi.fn(),
+      cancel: vi.fn(),
     });
 
     act(() => requestReaderClose());
-    await waitFor(() => expect(card).toHaveAttribute("data-wd-land", "hold"));
+    await waitFor(() => expect(card).toHaveAttribute("data-wd-land", "dissolve"));
     expect(panelElement().style.opacity).not.toBe("0");
 
     await act(async () => land());
     await waitFor(() => expect(panelElement().style.opacity).toBe("0"));
-    expect(card).toHaveAttribute("data-wd-land", "in");
+    expect(card).toHaveAttribute("data-wd-land", "dissolve");
   });
 
   it("leaves the face alone in reduced motion", async () => {
@@ -1914,10 +1924,11 @@ describe("the card a close lands on", () => {
       finished: new Promise<void>(() => {}),
       complete: vi.fn(),
       stop: vi.fn(),
+      cancel: vi.fn(),
     });
 
     act(() => requestReaderClose());
-    await waitFor(() => expect(card).toHaveAttribute("data-wd-land", "hold"));
+    await waitFor(() => expect(card).toHaveAttribute("data-wd-land", "dissolve"));
 
     mocks.pathname = "/work";
     window.history.replaceState({}, "", "/work");

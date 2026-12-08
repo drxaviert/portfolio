@@ -16,15 +16,3 @@ export function announceOverlayOpened() {
 export function announceOverlayClosing() {
   window.dispatchEvent(new Event(OVERLAY_CLOSING_EVENT));
 }
-
-/**
- * A study's close is sequenced: its content leaves first, with the panel and
- * the nav still, and the flight follows. On the browser-Back exit the route is
- * already home, so the nav waits for this signal instead of flying with the
- * route change.
- */
-export const OVERLAY_FLIGHT_EVENT = "wd:overlay-flight";
-
-export function announceOverlayFlight() {
-  window.dispatchEvent(new Event(OVERLAY_FLIGHT_EVENT));
-}

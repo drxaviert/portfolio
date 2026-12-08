@@ -73,12 +73,11 @@ describe("home page", () => {
     ).toBeGreaterThan(0);
   });
 
-  it("mounts the edge blur bands, which belong to the homepage alone", async () => {
+  it("mounts the edge blur bands from the site layout", async () => {
     const { container } = await renderPage();
 
-    // The bands are homepage-scoped by where they mount
-    // (app/(site)/page.tsx); a study's direct load comes from
-    // app/(site)/(drawer)/layout.tsx and has none. One stack per edge: the
+    // The bands mount in the site layout (app/(site)/layout.tsx), so they
+    // outlive the route flip of a drawer open or close. One stack per edge: the
     // listening ramp interpolates its radius and height directly.
     expect(container.querySelectorAll(".wd-edge-blur")).toHaveLength(2);
     expect(container.querySelector(".wd-edge-blur--top")).not.toBeNull();
