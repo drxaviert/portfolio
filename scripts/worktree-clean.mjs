@@ -2,11 +2,21 @@
 /**
  * Remove finished worktrees, merged branches and stale agent folders.
  *
- * "Finished" is strict and checked at run time:
- *   - every commit is already in origin/main, either as an ancestor or as a
- *     patch-equivalent commit (this repo squash-merges PRs, so ancestry alone
- *     reports everything as unmerged), and
- *   - no tracked files are modified (untracked files are quarantined first).
+ * "Finished" is strict and checked at run time. A branch counts as merged by
+ * either test:
+ *   1. Git history: every commit is already in origin/main, as an ancestor or
+ *      as a patch-equivalent commit (`git cherry`).
+ *   2. Squash merge: GitHub reports a merged PR for the branch
+ *      (`gh pr list --state merged --head <branch>`) and the local branch tip
+ *      equals that PR's headRefOid. A squash merge rewrites the commits, so
+ *      test 1 cannot see it; the matching tip proves nothing was committed
+ *      after the merge. Branches that pass are deleted with -D, logged as
+ *      "squash-merged via #N". An open, closed-unmerged or missing PR, extra
+ *      local commits, or a different tip all keep the branch.
+ *   If `gh` is missing, unauthenticated or offline, one warning is printed and
+ *   only test 1 applies. An unknown answer is never treated as merged.
+ * On top of that, no tracked files may be modified (untracked files are
+ * quarantined first).
  *
  * Stale folders (checkout-like directories that git no longer tracks as
  * worktrees) are quarantined, never deleted, and only when every source file
@@ -14,6 +24,9 @@
  *
  * It never force-removes a worktree and never touches the current worktree or
  * the main checkout. Anything that fails a check is reported and left alone.
+ *
+ * Test hook: WORKTREE_CLEAN_GH_FIXTURE=<file.json> replaces gh with a map of
+ * branch -> [{number, headRefOid}] (or {"__error": true} to simulate no gh).
  *
  * Usage:
  *   node scripts/worktree-clean.mjs             # clean
@@ -121,7 +134,8 @@ function main() {
       skipped.push(`${wt.path} [${branch}] locked${wt.locked ? ` (${wt.locked})` : ''}`);
       continue;
     }
-    if (!isMerged(mainRoot, wt.head)) {
+    const mergedBy = mergedReason(mainRoot, wt.head, branch);
+    if (!mergedBy) {
       skipped.push(`${wt.path} [${branch}] unmerged`);
       continue;
     }
@@ -149,7 +163,7 @@ function main() {
     }
 
     if (dryRun) {
-      console.log(`  would remove ${wt.path} [${branch}]`);
+      console.log(`  would remove ${wt.path} [${branch}] (${mergedBy})`);
       removed.push(wt.path);
       continue;
     }
@@ -166,7 +180,7 @@ function main() {
     const folderLeft = fs.existsSync(wt.path);
     if (!stillRegistered && !folderLeft) {
       removed.push(wt.path);
-      console.log(`  removed ${wt.path} [${branch}]`);
+      console.log(`  removed ${wt.path} [${branch}] (${mergedBy})`);
     } else if (!stillRegistered) {
       unregistered.push(wt.path);
       console.log(`  unregistered ${wt.path} [${branch}] but the folder is still on disk; run with --stale to quarantine it`);
@@ -239,25 +253,29 @@ function main() {
   let branchesDeleted = 0;
   for (const branch of branches) {
     if (branch === 'main' || checkedOut.has(`refs/heads/${branch}`)) continue;
-    if (!isMerged(mainRoot, branch)) {
+    const tip = (gitQuiet(mainRoot, 'rev-parse', `refs/heads/${branch}`) || '').trim();
+    const mergedBy = mergedReason(mainRoot, tip || branch, branch);
+    if (!mergedBy) {
       skipped.push(`branch ${branch} not merged`);
       continue;
     }
     if (dryRun) {
-      console.log(`  would delete branch ${branch}`);
+      console.log(`  would delete branch ${branch} (${mergedBy})`);
       branchesDeleted++;
       continue;
     }
     const soft = runQuiet('git', ['-C', mainRoot, 'branch', '-d', branch]);
     if (soft !== null) {
       branchesDeleted++;
+      console.log(`  deleted branch ${branch} (${mergedBy})`);
       continue;
     }
     // Squash-merged branches are not ancestors of origin/main, so -d refuses.
-    // -D is only reached after every commit matched a patch upstream.
+    // -D is only reached after a merge proof: every patch upstream, or a merged
+    // PR whose headRefOid equals the branch tip.
     runQuiet('git', ['-C', mainRoot, 'branch', '-D', branch]);
     branchesDeleted++;
-    console.log(`  deleted branch ${branch} (force; every patch is upstream)`);
+    console.log(`  deleted branch ${branch} (force; ${mergedBy})`);
   }
 
   console.log('');
@@ -301,17 +319,64 @@ function isAncestor(root, ref, ancestor) {
   }
 }
 
-/**
- * True when every commit in `ref` is already in origin/main, either verbatim
- * or as a patch-equivalent commit (`git cherry` prints `+` for those it could
- * not find). Squash merges leave the original commit out of main's history, so
- * the ancestry test alone would call every merged PR unmerged.
- */
+/** True when `ref` is an ancestor of, or patch-equivalent to, origin/main. */
 function isMerged(root, ref) {
   if (isAncestor(root, ref, 'origin/main')) return true;
   const cherry = gitQuiet(root, 'cherry', 'origin/main', ref);
   if (cherry === null) return false;
   return !cherry.split(/\r?\n/).some((line) => line.startsWith('+'));
+}
+
+let ghWarned = false;
+
+/**
+ * Merged PRs for `branch` as [{number, headRefOid}], or null when GitHub could
+ * not be asked (gh missing, unauthenticated, offline). Warns once.
+ */
+function mergedPrs(root, branch) {
+  const warn = (why) => {
+    if (!ghWarned) console.warn(`worktree-clean: gh unavailable (${why}); squash-merge check skipped, using git history only`);
+    ghWarned = true;
+    return null;
+  };
+  if (ghWarned) return null;
+  let raw;
+  const fixture = process.env.WORKTREE_CLEAN_GH_FIXTURE;
+  if (fixture) {
+    const map = JSON.parse(fs.readFileSync(fixture, 'utf8'));
+    if (map.__error) return warn('fixture error');
+    raw = JSON.stringify(map[branch] || []);
+  } else {
+    try {
+      raw = run('gh', ['pr', 'list', '--state', 'merged', '--head', branch, '--json', 'number,headRefOid,mergedAt'], {
+        cwd: root,
+        timeout: 30000,
+      });
+    } catch (err) {
+      return warn(err.code === 'ENOENT' ? 'not installed' : oneLine(String(err.stderr || err.message || 'failed')).slice(0, 80));
+    }
+  }
+  try {
+    const list = JSON.parse(raw);
+    return Array.isArray(list) ? list : warn('unexpected output');
+  } catch {
+    return warn('unparseable output');
+  }
+}
+
+/**
+ * Why `ref` (a commit; `branch` is its branch name, if any) counts as merged,
+ * or null when it does not. Squash merges leave the original commits out of
+ * main's history, so history alone misses them; the second test asks GitHub for
+ * a merged PR whose headRefOid is exactly `ref`, which also proves there are no
+ * commits after the merge.
+ */
+function mergedReason(root, ref, branch) {
+  if (isMerged(root, ref)) return 'merged into origin/main';
+  if (!branch || branch === '(detached)') return null;
+  const prs = mergedPrs(root, branch);
+  const hit = prs && prs.find((pr) => pr && pr.headRefOid === ref);
+  return hit ? `squash-merged via #${hit.number}` : null;
 }
 
 /**
