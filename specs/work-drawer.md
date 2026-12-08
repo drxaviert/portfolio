@@ -1,0 +1,20 @@
+# Work drawer: open and close
+
+Route: the one drawer over every `/work*` URL (`src/components/work/drawer-shell.tsx`, `use-morph.ts`). Opens from a home card, the nav Work capsule, or a direct load (rests open, no flight).
+
+## Close paths (all one procedure)
+- Button/x, Esc, backdrop click, logo and breadcrumb Home, Work capsule: `close()`. On a study, Esc and backdrop step back to the index first; a second press closes.
+- Browser Back/Forward out of the drawer: the Navigation API intercept plays `playBackExit()` on a ghost copy of the layer.
+- Close during the open, rapid repeated presses (one close, shared promise), reopen during close (resumes from the current pose).
+- Both entry points call `close-choreography.ts`: `planClose` -> `stageContent` -> `startFlight`. Values live in `CLOSE`; docs/design-system/motion.md records them.
+
+## Choreography
+Content leaves 160ms (skipped when the drawer is still opening); the flight starts at t=100ms (300ms, `ease`): panel FLIP, nav home, scrim fade from its live opacity, landing card holds its face; over the last 110ms panel opacity 1 -> 0 while the card face 0 -> 1 (`data-wd-land="dissolve"`). Then route leaves, phase `closed`. Reduced motion: no stage, no flight, 120ms panel and nav fades.
+
+## States
+`closed` -> `opening` -> `open` -> `closing` -> `closed`; every transition goes through `commit` (bumps the generation, stops the flight and dissolve). Viewport edge blur is mounted by the site layout, constant through all of it.
+
+## Known gaps
+- Reopen via the Work link during the flight stage does not resume (content stage does); predates this work.
+- No Navigation API (Firefox): Back has no exit flight (pf-3x9.53).
+- `?speed` warp breaks WAAPI flights (pf-3x9.73). Safari and real-device jank untested. Landing-frame workload: pf-3x9.93.

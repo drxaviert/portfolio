@@ -13,7 +13,6 @@ import type { animate as motionAnimate } from "motion/react";
 import { HomeNav } from "@/components/home/home-nav";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { isDrawerPath } from "@/lib/drawer-routes";
-import "@/components/work/close-variant";
 import {
   SLOT_SELECTOR,
   getDockAnimate,
