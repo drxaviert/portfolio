@@ -1662,6 +1662,8 @@ export function HomeCarousel({
     const measured = measureGeometry(row, guide);
     if (!measured) return;
 
+    // A step waiting on a glide home dies with the run it waited for.
+    pendingStep.current = null;
     cancelTween();
     closePeeks();
     setGhosts([]);
