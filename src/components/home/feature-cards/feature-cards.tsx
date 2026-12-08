@@ -374,32 +374,30 @@ export function FeatureCards({
   // The cards the user is likely to hover or click next (the visible side cards
   // and the peek) keep a mounted <video> paused on its first frame, so a hover
   // only calls play(): no new element to load, revalidate and decode, which was
-  // a visible pause before the clip started. Only on a hover pointer and an
-  // unmetered connection, and only once the page has settled (so the main clip
-  // loads first).
+  // a visible pause before the clip started. The clips are large, so nothing is
+  // fetched until the pointer first moves over the carousel: a visitor who never
+  // reaches for it costs no transfer. Only on a hover pointer and an unmetered
+  // connection.
   const [warm, setWarm] = useState(false);
   useEffect(() => {
+    const root = rootRef.current;
     const conn = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection;
     if (
+      !root ||
       !wide ||
       conn?.saveData ||
       !window.matchMedia("(hover: hover) and (pointer: fine)").matches
     )
       return;
-    let idle: number | undefined;
-    const timer = window.setTimeout(() => {
-      if ("requestIdleCallback" in window) {
-        idle = window.requestIdleCallback(() => setWarm(true), {
-          timeout: 3000,
-        });
-      } else setWarm(true);
-    }, 1000);
-    return () => {
-      window.clearTimeout(timer);
-      if (idle !== undefined) window.cancelIdleCallback(idle);
+    const over = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+      if (!(event.target as Element | null)?.closest(".car-row")) return;
+      setWarm(true);
     };
+    root.addEventListener("pointerover", over);
+    return () => root.removeEventListener("pointerover", over);
   }, [wide]);
   const warmOn = warm && wide && !reduced && !covered;
 
