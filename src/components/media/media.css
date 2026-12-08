@@ -10,6 +10,7 @@
   border-radius: 12px;
   background-color: var(--surface-container-highest);
   background-position: center;
+  background-repeat: no-repeat;
   background-size: cover;
   aspect-ratio: var(--media-aspect, 16 / 9);
 }
