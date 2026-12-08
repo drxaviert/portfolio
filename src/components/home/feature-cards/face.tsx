@@ -170,6 +170,10 @@ function Video({
   // (feature-cards.css). A clip from the start is the poster's own frame.
   const [shown, setShown] = useState(startAt <= 0);
   const landedRef = useRef(startAt <= 0);
+  const pausedRef = useRef(paused);
+  useEffect(() => {
+    pausedRef.current = paused;
+  });
   const shownRef = useRef(onShown);
   useEffect(() => {
     shownRef.current = onShown;
@@ -300,7 +304,8 @@ function Video({
     for (const type of SEEK_READY) video.addEventListener(type, seek);
     video.addEventListener("timeupdate", track);
     seek();
-    video.play()?.catch(() => {});
+    // A clip mounted paused (a warmed card) waits on its first frame.
+    if (!pausedRef.current) video.play()?.catch(() => {});
 
     // Never leave the clip hidden: a frame ready before this effect (cached, or
     // loaded before hydration) already fired its events, an error has nothing
@@ -337,7 +342,7 @@ function Video({
       muted
       loop
       playsInline
-      preload="metadata"
+      preload="auto"
       data-resume={shown ? undefined : "pending"}
       onLoadedData={() => setShown(true)}
       onPlaying={() => setShown(true)}
