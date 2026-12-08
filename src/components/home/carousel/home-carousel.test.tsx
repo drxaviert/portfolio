@@ -465,7 +465,7 @@ describe("easing and one timeline", () => {
     const retargeted = recorded
       .slice(before)
       .find((r) => hasProp(r, "--car-x"))!;
-    expect(retargeted.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+    expect(retargeted.options.easing).toMatch(/^linear[(]/);
     expect(retargeted.options.duration).toBe(800);
   });
 
@@ -556,7 +556,7 @@ describe("easing and one timeline", () => {
     const retargeted = recorded
       .slice(before)
       .find((r) => hasProp(r, "--car-x"))!;
-    expect(retargeted.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+    expect(retargeted.options.easing).toMatch(/^linear[(]/);
   });
 });
 

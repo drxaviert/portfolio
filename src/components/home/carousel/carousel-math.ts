@@ -107,11 +107,56 @@ const BEZIERS: Record<
 };
 
 /**
- * An interrupted run starts on a card that is already moving. A curve that
- * starts slow would stop it dead and restart, so retargeted runs use an
- * ease-out that carries speed from the first frame.
+ * quint-out. No longer the retarget curve (see `retargetEase`); the drawer's
+ * close compares itself against it (`work/carousel-step.ts`).
  */
 export const RETARGET_BEZIER: Bezier = BEZIERS["quint-out"];
+
+/**
+ * The one retarget model (pf-3x9.65). Every path that re-aims a run in flight
+ * (an arrow, a click, a held key, the peek turning round) plays a critically
+ * damped spring from the cards' drawn poses at the speed they are drawn at:
+ *
+ *   progress(x) = 1 - (1 + (w - v) x) e^(-w x),  x = elapsed / duration
+ *
+ * `v` is the lead card's drawn speed toward its new target, in travel per
+ * run-duration; `w` is the spring's stiffness. At x = 0 the speed is exactly
+ * `v` (no velocity jump at the click), and from a standstill it builds up as a
+ * smooth bell instead of a fixed ease-out that opens at ~4.5x the average speed
+ * (the old quint-out). The cards share this one curve, so they still never
+ * cross (planIsClean).
+ */
+export const RETARGET_STIFFNESS = 8;
+
+/**
+ * Speed beyond this multiple of the average (travel / duration) is not carried
+ * into the next run: a card caught almost at its target would otherwise set
+ * the whole row off at that speed.
+ */
+export const RETARGET_MAX_RATE = 6;
+
+export function retargetEase(rate: number): Ease {
+  const v = Math.min(
+    Math.max(Number.isFinite(rate) ? rate : 0, 0),
+    RETARGET_MAX_RATE,
+  );
+  // Past the stiffness the spring would overshoot; hold the speed and decay.
+  const w = Math.max(RETARGET_STIFFNESS, v);
+  const raw = (x: number) => 1 - (1 + (w - v) * x) * Math.exp(-w * x);
+  const end = raw(1);
+
+  return (x) => {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    return raw(x) / end;
+  };
+}
+
+/** The retarget curve for a lead card moving at `rate`, as function and CSS. */
+export function retargetSpec(rate: number): EaseSpec {
+  const fn = retargetEase(rate);
+  return { fn, css: linearEasing(fn, 96) };
+}
 
 /** "0.5, 0, 0.1, 1" -> the four numbers, or null if not a valid curve. */
 export function parseBezier(text: string): Bezier | null {
@@ -877,4 +922,122 @@ export function sampleEntities(
     ...e,
     from: { x: lerp(e.from.x, e.to.x, p), w: lerp(e.from.w, e.to.w, p) },
   }));
+}
+
+/**
+ * How fast the lead card of a retarget is drawn moving toward where the new
+ * plan sends it, as a multiple of travel per run-duration (`retargetEase`'s
+ * `rate`). The lead card is the visible one with the furthest to go: it carries
+ * the eye, and the one shared curve can match only one speed. (A fit
+ * across every card was tried: it settles between them and leaves the lead card
+ * 25-65% off its drawn speed at the click.) `running` is the run in flight (null
+ * at rest: nothing moves, so 0). A card moving away from its new target gives
+ * 0: it cannot be continued without overshooting.
+ */
+export function leadRate(
+  running: {
+    entities: Entity[];
+    elapsed: number;
+    duration: number;
+    ease: Ease;
+  } | null,
+  planned: Entity[],
+  nextDuration: number,
+  rowWidth: number,
+): number {
+  if (!running || running.elapsed >= running.duration) return 0;
+
+  const at = (elapsed: number) =>
+    sampleEntities(running.entities, elapsed, running.duration, running.ease);
+  const now = at(running.elapsed);
+  const soon = at(Math.min(running.elapsed + 1, running.duration));
+  const inside = (p: Pose) => p.x < rowWidth && p.x + p.w > 0;
+
+  let lead = 0;
+  let rate = 0;
+
+  for (const e of planned) {
+    // A card out of sight at both ends has nothing to continue.
+    if (!inside(e.from) && !inside(e.to)) continue;
+
+    const was = now.find((o) => entityKey(o) === entityKey(e));
+    const next = soon.find((o) => entityKey(o) === entityKey(e));
+    if (!was || !next) continue;
+
+    // The card's two edges are what the eye follows, and a card that grows
+    // moves them at different speeds: take whichever edge has furthest to go.
+    const vx = next.from.x - was.from.x;
+    const vr = vx + (next.from.w - was.from.w);
+    const edges = [
+      { travel: e.to.x - e.from.x, speed: vx },
+      { travel: e.to.x + e.to.w - (e.from.x + e.from.w), speed: vr },
+    ];
+
+    for (const { travel, speed } of edges) {
+      if (Math.abs(travel) <= lead) continue;
+      lead = Math.abs(travel);
+      // Drawn speed toward the new target, per new run-duration.
+      rate = (speed * Math.sign(travel) * nextDuration) / lead;
+    }
+  }
+
+  return rate > 0 ? rate : 0;
+}
+
+/**
+ * The row mask's strength over a run, from where the cards are: how far the
+ * card most past the column's left edge is, over the fade width, so it is 0
+ * while every card sits inside the column and full once one is a fade width
+ * past it. The strength follows the position, not the clock, so it is never
+ * held on over a card that has already arrived (pf-3x9.65: the mask used to
+ * hold full for 30% of the run and melted the arriving card's first letters).
+ * Keyframes are in progress units: put them on an animation with the run's own
+ * easing. Only a card with something still drawn inside the column counts.
+ */
+export const MASK_SLIVER = 16;
+
+export function leftMaskKeys(
+  entities: Entity[],
+  fadeWidth: number,
+  samples = 32,
+): { offset: number; value: number }[] {
+  const keys: { offset: number; value: number }[] = [];
+
+  // Where a card's edges cross the fade's own marks are where the strength
+  // changes slope: key them exactly, so a run that spends its last few percent
+  // easing in (most of its time) is not left to the sample spacing.
+  const marks = new Set<number>();
+  for (let i = 0; i <= samples; i++) marks.add(i / samples);
+  const cross = (a: number, b: number, at: number) => {
+    const p = (at - a) / (b - a);
+    if (b !== a && p > 0 && p < 1) marks.add(p);
+  };
+  for (const e of entities) {
+    const r0 = e.from.x + e.from.w;
+    const r1 = e.to.x + e.to.w;
+    cross(e.from.x, e.to.x, 0);
+    cross(e.from.x, e.to.x, -fadeWidth);
+    cross(r0, r1, 0);
+    cross(r0, r1, MASK_SLIVER);
+  }
+
+  for (const p of [...marks].sort((a, b) => a - b)) {
+    let strength = 0;
+
+    for (const e of entities) {
+      const x = lerp(e.from.x, e.to.x, p);
+      const w = lerp(e.from.w, e.to.w, p);
+      if (x >= 0 || x + w <= 0) continue;
+      // How far past the edge it is, times how much of it is still drawn: the
+      // last sliver of a card that has all but left must not keep the mask on,
+      // or the card arriving right behind it is dimmed for nothing.
+      const past = fadeWidth > 0 ? Math.min(1, -x / fadeWidth) : 1;
+      const drawn = Math.min(1, (x + w) / MASK_SLIVER);
+      strength = Math.max(strength, past * drawn);
+    }
+
+    keys.push({ offset: p, value: Math.round(strength * 1000) / 1000 });
+  }
+
+  return keys;
 }

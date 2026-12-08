@@ -17,7 +17,6 @@ import type { EntranceVariant } from "../entrance-cell";
 import { RingLayers } from "../ring-hover";
 import { FaceFallback } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
-import { EDGE_KEYFRAMES } from "./edge-blur";
 import { restStyle, playEntity } from "./carousel-dom";
 import {
   EMPTY_GEOMETRY,
@@ -25,13 +24,15 @@ import {
   VISIBLE_SLOTS,
   advance,
   clickAction,
-  RETARGET_BEZIER,
   bezierSpec,
   easeSpec,
   edgeLeftKeys,
   entityKey,
   keyStep,
+  leadRate,
+  leftMaskKeys,
   restEntities,
+  retargetSpec,
   planIsClean,
   planStep,
   retarget,
@@ -91,6 +92,19 @@ type Tween = {
   /** True when this run lands in the hover peek's arrangement, not at rest. */
   peek?: boolean;
 };
+
+/**
+ * How far into its run a tween is drawn. The run's own clock animation is what
+ * the cards are painted from; under main-thread load its timeline lags
+ * `performance.now()` by a frame or more, so planning from the wall clock would
+ * start the next run from poses ahead of the ones on screen (a visible jump).
+ */
+function elapsedOf(run: Tween, now: number): number {
+  const time = run.animations[run.animations.length - 1]?.currentTime;
+  return typeof time === "number" && Number.isFinite(time)
+    ? time
+    : now - run.t0;
+}
 
 type PeekState = {
   open: boolean;
@@ -795,11 +809,6 @@ export function HomeCarousel({
 
     const layout = peekLayout(g);
     const shift = peekAfter ? layout.shift : 0;
-    const spec = bezierSpec(RETARGET_BEZIER);
-    const easing =
-      spec.css.startsWith("linear(") && !supportsLinearEasing()
-        ? FALLBACK_EASING
-        : spec.css;
     const fadeNow = read(row, "--car-fade");
     const maskNow = read(row, "--car-rm");
     // The right edge's own strength as it is drawn now: a run that turns back
@@ -849,6 +858,27 @@ export function HomeCarousel({
         to,
       };
     });
+
+    // The same retarget curve every other re-aim plays (see retargetEase).
+    const nowMs = performance.now();
+    const spec = retargetSpec(
+      leadRate(
+        {
+          entities: running.entities,
+          elapsed: elapsedOf(running, nowMs),
+          duration: running.duration,
+          ease: running.ease,
+        },
+        // The plan's starts are the drawn poses, so its travel is what is left.
+        planned,
+        SETTLE_MS,
+        g.rowWidth,
+      ),
+    );
+    const easing =
+      spec.css.startsWith("linear(") && !supportsLinearEasing()
+        ? FALLBACK_EASING
+        : spec.css;
 
     const keepPeek = peekAfter || peek.current.open;
     cancelTween();
@@ -1078,7 +1108,9 @@ export function HomeCarousel({
       if (key.startsWith("g")) element.style.visibility = "hidden";
     }
 
-    const spec = bezierSpec(RETARGET_BEZIER);
+    // The cards are held still (a frozen or cut-short step), so the retarget
+    // curve starts from a standstill.
+    const spec = retargetSpec(0);
     const easing =
       spec.css.startsWith("linear(") && !supportsLinearEasing()
         ? FALLBACK_EASING
@@ -1163,10 +1195,10 @@ export function HomeCarousel({
 
     const running = tween.current;
     if (running) {
-      if ((now - running.t0) / running.duration < HELD_PROGRESS) return;
+      if (elapsedOf(running, now) / running.duration < HELD_PROGRESS) return;
       const drawn = sampleEntities(
         running.entities,
-        now - running.t0,
+        elapsedOf(running, now),
         running.duration,
         running.ease,
       );
@@ -1279,18 +1311,6 @@ export function HomeCarousel({
     // run goes straight to the new arrangement's peek poses, so the peek is
     // part of the glide instead of a second animation after it.
     const peekAfter = hoverWant();
-    // An interrupt starts on a card that is already moving, so it takes an
-    // ease-out that carries speed instead of the gentle-start default.
-    const spec = held
-      ? bezierSpec(LINEAR_BEZIER)
-      : running
-        ? bezierSpec(RETARGET_BEZIER)
-        : easeSpec(s.ease, s.custom);
-    const ease = spec.fn;
-    const easing =
-      spec.css.startsWith("linear(") && !supportsLinearEasing()
-        ? FALLBACK_EASING
-        : spec.css;
     const now = performance.now();
 
     // An interrupt plans from the cards as they are drawn this instant, so
@@ -1299,7 +1319,7 @@ export function HomeCarousel({
     const current = running
       ? sampleEntities(
           running.entities,
-          now - running.t0,
+          elapsedOf(running, now),
           running.duration,
           running.ease,
         )
@@ -1381,6 +1401,35 @@ export function HomeCarousel({
           : e,
       );
     }
+
+    // An interrupt starts on cards that are already moving, so it plays the
+    // retarget curve at the lead card's drawn speed: no velocity jump at the
+    // click (a plan that snapped to rest has nothing moving). A step from rest
+    // takes the configured ease, a held key a straight line.
+    const spec = held
+      ? bezierSpec(LINEAR_BEZIER)
+      : running
+        ? retargetSpec(
+            snapped
+              ? 0
+              : leadRate(
+                  {
+                    entities: running.entities,
+                    elapsed: elapsedOf(running, now),
+                    duration: running.duration,
+                    ease: running.ease,
+                  },
+                  planned,
+                  duration,
+                  g.rowWidth,
+                ),
+          )
+        : easeSpec(s.ease, s.custom);
+    const ease = spec.fn;
+    const easing =
+      spec.css.startsWith("linear(") && !supportsLinearEasing()
+        ? FALLBACK_EASING
+        : spec.css;
 
     // Every card the step pushes out through the left end takes the peek's
     // left edge for the run (a step of two or three pushes out more than one).
@@ -1477,18 +1526,19 @@ export function HomeCarousel({
     } else {
       row.dataset.stepping = "";
 
-      // Same duration and start as the cards: eases in, holds, eases out. From
-      // a peek it carries on from the peek's own strength then (the row's ends
-      // were faded by the cards' masks), so it never pops.
+      // Same duration, start and curve as the cards, and its strength is how
+      // far past the column's left edge the furthest card is (leftMaskKeys): on
+      // while a card is cut by the edge, off the moment the arriving card is
+      // home. From a peek it carries on from the peek's own strength (the
+      // row's ends were faded by the cards' masks), so it never pops.
       animations.push(
         row.animate(
-          EDGE_KEYFRAMES.map((k, index) => ({
+          leftMaskKeys(planned, s.edgeWidth).map((k, index) => ({
             offset: k.offset,
-            easing: k.easing,
             "--car-rm":
-              index === 0 ? Math.max(maskNow, fadeNow, k.fade) : k.fade,
+              index === 0 ? Math.max(maskNow, fadeNow, k.value) : k.value,
           })),
-          { duration: duration, easing: "linear", fill: "both" },
+          { duration: duration, easing, fill: "both" },
         ),
       );
     }
