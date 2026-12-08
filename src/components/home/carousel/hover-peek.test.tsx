@@ -1744,10 +1744,6 @@ describe("peek css", () => {
       "--car-lf",
       "--car-cut",
       "--car-cross",
-      "--car-cross-r",
-      "--car-xk",
-      "--car-xe",
-      "--car-xd",
     ]) {
       expect(content).toMatch(new RegExp(`${name}:`));
     }
@@ -1804,7 +1800,7 @@ describe("peek css", () => {
     // own `--car-rf` too, so the edge can change hands during a step without
     // waiting for the landing.
     const lastFrame =
-      /\.car-row\[data-peeking\] \.car-slide\[data-slot="2"\] \.car-frame,\s*\.car-row\[data-peeking\] \.car-slide\[data-peek-out\] \.car-frame\s*\{[^}]*right:\s*var\(--car-r\)[^}]*mask-image:\s*linear-gradient\(\s*to left,\s*rgb\(0 0 0 \/ calc\(1 - var\(--car-fade\) \* var\(--car-rf\)\)\)\s*var\(--car-shadow-pad\),\s*#000 calc\(var\(--car-shadow-pad\) \+ var\(--peek-fade-right, 33px\)\)/;
+      /\.car-row\[data-peeking\] \.car-slide\[data-slot="2"\] \.car-frame,\s*\.car-row\[data-peeking\] \.car-slide\[data-peek-out\] \.car-frame,\s*\.car-slide\[data-edge-right\] \.car-frame\s*\{[^}]*right:\s*var\(--car-r\)[^}]*mask-image:\s*linear-gradient\(\s*to left,\s*rgb\(0 0 0 \/ calc\(1 - var\(--car-fade\) \* var\(--car-rf\)\)\)\s*calc\(var\(--car-shadow-pad\) \+ var\(--car-ov, 0px\)\),\s*#000\s*calc\(var\(--car-shadow-pad\) \+ var\(--car-ov, 0px\) \+ var\(--peek-fade-right, 33px\)\)/;
     expect(css).toMatch(lastFrame);
 
     // The box that grows carries the pad and its negative margin, and the host
@@ -1812,10 +1808,10 @@ describe("peek css", () => {
     // pad itself is the row's (the same reach the moving cards rely on).
     expect(css).toMatch(/\.car-row\s*\{[^}]*--car-shadow-pad:\s*8px/);
     expect(css).toMatch(
-      /\.car-row\[data-peeking\] \.car-peek-edge \.car-frame,\s*\.car-row\[data-peeking\] \.car-slide\[data-slot="2"\] \.car-frame,\s*\.car-row\[data-peeking\] \.car-slide\[data-peek-out\] \.car-frame\s*\{\s*margin:\s*calc\(-1 \* var\(--car-shadow-pad\)\);\s*padding:\s*var\(--car-shadow-pad\)/,
+      /\.car-row\[data-peeking\] \.car-peek-edge \.car-frame,\s*\.car-row\[data-peeking\] \.car-slide\[data-slot="2"\] \.car-frame,\s*\.car-row\[data-peeking\] \.car-slide\[data-peek-out\] \.car-frame,\s*\.car-slide\[data-edge-right\] \.car-frame\s*\{\s*margin:\s*calc\(-1 \* var\(--car-shadow-pad\)\);\s*padding:\s*var\(--car-shadow-pad\)/,
     );
     expect(css).toMatch(
-      /\.car-row\[data-peeking\] \.car-peek-edge \.car-host,\s*\.car-row\[data-peeking\] \.car-slide\[data-slot="2"\] \.car-host,\s*\.car-row\[data-peeking\] \.car-slide\[data-peek-out\] \.car-host\s*\{[^}]*position:\s*absolute;\s*inset:\s*var\(--car-shadow-pad\)/,
+      /\.car-row\[data-peeking\] \.car-peek-edge \.car-host,\s*\.car-row\[data-peeking\] \.car-slide\[data-slot="2"\] \.car-host,\s*\.car-row\[data-peeking\] \.car-slide\[data-peek-out\] \.car-host,\s*\.car-slide\[data-edge-right\] \.car-host\s*\{[^}]*position:\s*absolute;\s*inset:\s*var\(--car-shadow-pad\)/,
     );
     // The shadow stays: the token is untouched and nothing drops it. (A step
     // moves a right-end card's shadow onto its frame, outside the peek.)

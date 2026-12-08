@@ -797,6 +797,40 @@ export function edgeLeftKeys(
 }
 
 /**
+ * The right edge's strength over a run, for a card whose drawn right end
+ * (`x + w`) crosses the column's right edge (x = rowWidth) at either end: how
+ * far that end is past the edge, over the fade width, clamped to 0..1. The
+ * mirror of `edgeLeftKeys`: nothing while the card rests on the edge, full once
+ * it is a fade width past, on the run's own easing so it follows the card.
+ */
+export function edgeRightKeys(
+  fromRight: number,
+  toRight: number,
+  rowWidth: number,
+  fadeWidth: number,
+): { offset: number; value: number }[] {
+  const at = (r: number) =>
+    fadeWidth > 0
+      ? Math.min(1, Math.max(0, (r - rowWidth) / fadeWidth))
+      : r > rowWidth
+        ? 1
+        : 0;
+  const keys = [{ offset: 0, value: at(fromRight) }];
+  if (toRight !== fromRight) {
+    const crossings = [rowWidth, rowWidth + fadeWidth]
+      .map((r) => ({
+        offset: (r - fromRight) / (toRight - fromRight),
+        value: at(r),
+      }))
+      .filter((k) => k.offset > 0 && k.offset < 1)
+      .sort((a, b) => a.offset - b.offset);
+    keys.push(...crossings);
+  }
+  keys.push({ offset: 1, value: at(toRight) });
+  return keys;
+}
+
+/**
  * Whether a run takes the card's drawn right edge past the column's right edge
  * (x = rowWidth) at either end: it crosses that edge, so it carries the right
  * edge's column-anchored fade and progressive blur (home-carousel.css) instead

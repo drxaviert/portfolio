@@ -605,69 +605,35 @@ describe("edge blur", () => {
     }
   });
 
-  it("melts a card crossing the right end at the column's edge, not with a whole-card blur", () => {
+  it("gives a card crossing the right end the peek's right edge, nothing switched at the settle", () => {
     const { container } = render(<HomeCarousel items={ITEMS} />);
     const css = readFileSync(
       resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
       "utf8",
     );
 
-    // A step on brings the seam copy in past the right end. It used to blur as
-    // a whole and be cut hard by the row's clip at the column's edge; it now
-    // carries the column-anchored mask and blur copy, so it takes no filter (a
-    // filter on the slide would stop its mask painting in Chromium).
     fireEvent.keyDown(host("Systems"), { key: "ArrowRight" });
 
-    expect(recorded.some((r) => hasProp(r, "filter"))).toBe(false);
-    const ghost = container.querySelector<HTMLElement>(
-      ".car-slide[data-ghost]",
-    )!;
-    expect(ghost).toHaveAttribute("data-cross-right");
-    expect(ghost.querySelector("[data-cross-blur]")).not.toBeNull();
-    // The right-most slot carries the layer too; the inner slots do not.
-    const slide = (slot: number) =>
-      container.querySelector<HTMLElement>(
-        `.car-slide[data-slot="${slot}"]:not([data-ghost])`,
-      )!;
-    expect(slide(1)).not.toHaveAttribute("data-cross-right");
-    // The copy of the peek's right edge is not driven by the peek.
-    expect(ghost.querySelector("[data-cross-blur]")).not.toHaveAttribute(
-      "data-peek-blur",
+    // Its strength is animated on the card for the run, and the mask is the
+    // peek's own right-edge rule (no whole-card blur, no per-card melt).
+    const edgeCards = container.querySelectorAll(
+      ".car-slide[data-edge-right]:not([data-ghost])",
     );
-    // The mask is anchored to the column's edge in the card's own box, never
-    // to the card's drawn edge.
-    expect(css).toMatch(
-      /\.car-slide\[data-cross-right\]\s*\{\s*--car-cross-r:\s*calc\(var\(--car-row-w, 100vw\) - var\(--car-x\)\)/,
-    );
-  });
-
-  it("melts only the face of a card crossing the right end during a step, never its shadow", () => {
-    const css = readFileSync(
-      resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
-      "utf8",
-    );
-    const rule = (target: string) =>
-      css.match(
-        new RegExp(
-          String.raw`\.car-row\[data-stepping\]:not\(\[data-peeking\]\)\s*\.car-slide\[data-cross-right\]:not\([^)]*\)` +
-            target +
-            String.raw`\s*\{([^}]*)\}`,
+    const animated = recorded.filter(
+      (r) =>
+        Array.isArray(r.keyframes) &&
+        (r.keyframes as Record<string, unknown>[]).some(
+          (k) => "--car-re" in k,
         ),
-      )?.[1];
-
-    // The melt on the slide faded the card's shadow too, a pale haze under the
-    // card's bottom. The slide is cropped at the column's edge instead, the
-    // shadow sits unmasked on the frame, and the host carries the melt (its
-    // progressive blur copy rides inside it). The peek keeps its own melt.
-    expect(rule("")).toMatch(/mask-image:\s*none/);
-    expect(rule("")).toMatch(/clip-path:\s*inset\(/);
-    expect(rule(String.raw`\s*\.car-frame::before`)).toMatch(
-      /box-shadow:\s*var\(--shadow-card\)/,
     );
-    const host = rule(String.raw`\s*\.car-host`);
-    expect(host).toMatch(/box-shadow:\s*none/);
-    expect(host).toMatch(/mask-image:\s*linear-gradient/);
-    expect(css).not.toMatch(/\.car-cross-blur\s*\{\s*display:\s*none/);
+    expect(animated.length).toBe(edgeCards.length);
+    expect(recorded.some((r) => hasProp(r, "filter"))).toBe(false);
+    expect(css).toMatch(
+      /\.car-slide\[data-edge-right\]\s*\{\s*--car-fade:\s*var\(--car-re\)/,
+    );
+    expect(css).not.toMatch(
+      /car-cross-r|car-cross-blur|data-cross-right|--car-xk|--car-xe/,
+    );
   });
 
   it("fades a slim card's content at its right edge, the blur copies included", () => {

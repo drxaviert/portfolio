@@ -195,14 +195,12 @@
   --car-r: 0px;
   --car-fade: 0;
   --car-rf: 1;
+  --car-re: 0;
   --car-le: 0;
   --car-lf: 0;
   --car-cut: initial;
   --car-cross: initial;
-  --car-cross-r: initial;
-  --car-xk: initial;
-  --car-xe: initial;
-  --car-xd: initial;
+  --car-ov: initial;
 }
 
 /* Before the client has measured: slot boxes from the Figma ratios. */
@@ -342,7 +340,8 @@
 
 .car-row[data-peeking] .car-peek-edge .car-frame,
 .car-row[data-peeking] .car-slide[data-slot="2"] .car-frame,
-.car-row[data-peeking] .car-slide[data-peek-out] .car-frame {
+.car-row[data-peeking] .car-slide[data-peek-out] .car-frame,
+.car-slide[data-edge-right] .car-frame {
   margin: calc(-1 * var(--car-shadow-pad));
   padding: var(--car-shadow-pad);
   -webkit-mask-repeat: no-repeat;
@@ -375,6 +374,31 @@
 }
 
 /*
+ * A card crossing the right end on a run that does not land in the peek takes
+ * the same right edge (the block below): its strength `--car-re` is animated on
+ * the run by how far the card's drawn end is past the column's edge, and it
+ * stands in for the peek's `--car-fade`. It is 0 at rest, and a mask at 0 is
+ * all solid, so the node leaving at the settle changes nothing.
+ */
+@property --car-re {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.car-slide[data-edge-right] {
+  --car-fade: var(--car-re);
+  /* How far the card's drawn end is past the column's right edge (0 once it is
+     inside): the ramp is anchored to the column's edge, not to the card's own
+     end, which is off in the row's clip while the card is still arriving. It
+     is derived here because `--car-x` does not inherit, as `--car-cut` is. */
+  --car-ov: max(
+    0px,
+    calc(var(--car-x) + var(--car-box, 0px) - var(--car-r) - var(--car-row-w, 100vw))
+  );
+}
+
+/*
  * The right edge. A moving card is as wide as the wider end of its step and is
  * cropped from the right by `--car-r` (see carousel-dom.ts), so the masked box
  * has to end where the card is *drawn*, not where its box ends: `right` takes
@@ -386,24 +410,30 @@
  * right edge changing hands during a step).
  */
 .car-row[data-peeking] .car-slide[data-slot="2"] .car-frame,
-.car-row[data-peeking] .car-slide[data-peek-out] .car-frame {
+.car-row[data-peeking] .car-slide[data-peek-out] .car-frame,
+.car-slide[data-edge-right] .car-frame {
   right: var(--car-r);
 
   -webkit-mask-image: linear-gradient(
     to left,
-    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf))) var(--car-shadow-pad),
-    #000 calc(var(--car-shadow-pad) + var(--peek-fade-right, 33px))
+    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
+    #000
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px) + var(--peek-fade-right, 33px))
   );
   mask-image: linear-gradient(
     to left,
-    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf))) var(--car-shadow-pad),
-    #000 calc(var(--car-shadow-pad) + var(--peek-fade-right, 33px))
+    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
+    #000
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px) + var(--peek-fade-right, 33px))
   );
 }
 
 .car-row[data-peeking] .car-peek-edge .car-host,
 .car-row[data-peeking] .car-slide[data-slot="2"] .car-host,
-.car-row[data-peeking] .car-slide[data-peek-out] .car-host {
+.car-row[data-peeking] .car-slide[data-peek-out] .car-host,
+.car-slide[data-edge-right] .car-host {
   /* The padded frame's padding box is the card plus the pad; the host sits back
      inside it, so the card is exactly where it was. */
   position: absolute;
@@ -487,227 +517,6 @@
   inset: var(--car-shadow-pad);
   width: auto;
   height: auto;
-}
-
-/*
- * The column's right edge. A card a run takes across it (the 4th card the peek
- * pushes out, the peek's right edge leaving on a peek click, a seam copy coming
- * in, a card stepping back out) melts at that line instead of being cut by the
- * row's clip: the row's own mask (`--car-rm`) rides the run's clock and its
- * onset sits a couple of px outside the row, so on the first frames - when a
- * quick-start run has moved furthest - the card was cut hard at the clip with a
- * bright 1-2px band of unmasked card in the clip's outset, and the peek's right
- * fade sits on the card's DRAWN edge, which by then is past the column.
- *
- * So the fade is anchored to the column's edge and its strength is how far the
- * card's drawn right edge has crossed it, both worked out here from the card's
- * own pose every frame (`--car-x`, `--car-r`, the box width), so every path -
- * steps, the hover peek, glides, interrupts - gets it without a ramp of its own.
- *
- * In the card's own box the column's edge is at `--car-row-w - --car-x`
- * (`--car-cross-r`, derived on the slide because `--car-x` does not inherit).
- * The mask image is the box grown 12px on every side (unclipped, so the ring
- * and shadow keep painting), so there the edge is at 12px + that, and the
- * drawn right edge at 100% - 12px - `--car-r`. `--car-xk` is the distance
- * crossed, clamped to 0..Peek fade width.
- *
- * Crossed by k, the card is solid up to (edge - k) and clear from the edge out;
- * at k = 0 the step sits one shadow pad past the edge (beyond any clip), so a
- * card resting on the edge keeps its ring and shadow, and it slides in to the
- * edge as k grows past the pad. The mask is on the slide, so the slide carries
- * no filter (playEntity skips the whole-card blur for a card that crosses).
- */
-.car-row:is([data-stepping], [data-peeking], [data-mask])
-  .car-slide[data-cross-right]:not(
-    .car-peek-edge,
-    [data-peek-fade],
-    [data-edge-blur]
-  ),
-.car-slide[data-cross-right][data-clipped]:not(
-    .car-peek-edge,
-    [data-peek-fade],
-    [data-edge-blur]
-  ) {
-  --car-xk: clamp(
-    0px,
-    100% - 24px - var(--car-r) - var(--car-cross-r),
-    var(--peek-fade-right, 33px)
-  );
-  --car-xe: calc(
-    12px + var(--car-cross-r) + max(0px, var(--car-shadow-pad) - var(--car-xk))
-  );
-
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 calc(var(--car-xe) - var(--car-xk)),
-    transparent var(--car-xe)
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 calc(var(--car-xe) - var(--car-xk)),
-    transparent var(--car-xe)
-  );
-  mask-repeat: no-repeat;
-  mask-size: calc(100% + 24px) calc(100% + 24px);
-  mask-position: -12px -12px;
-  mask-clip: no-clip;
-}
-
-.car-slide[data-cross-right] {
-  --car-cross-r: calc(var(--car-row-w, 100vw) - var(--car-x));
-}
-
-/*
- * The progressive blur copy rides the same line: dense at the column's edge,
- * thinning inward over the crossed distance (`peekBlurRamp`% of it). It is
- * inside the host, whose right end is the drawn edge (100%), so the crossed
- * distance is 100% - the edge. Nothing shows until the card crosses.
- */
-.car-cross-blur {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent
-      calc(
-        var(--car-cross-r) -
-          clamp(0px, 100% - var(--car-cross-r), var(--peek-fade-right, 33px)) *
-          var(--car-peek-ramp, 100) / 100
-      ),
-    #000 var(--car-cross-r)
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent
-      calc(
-        var(--car-cross-r) -
-          clamp(0px, 100% - var(--car-cross-r), var(--peek-fade-right, 33px)) *
-          var(--car-peek-ramp, 100) / 100
-      ),
-    #000 var(--car-cross-r)
-  );
-}
-
-.car-row:is([data-stepping], [data-peeking], [data-mask]) .car-cross-blur,
-.car-slide[data-clipped] .car-cross-blur {
-  opacity: 1;
-}
-
-/*
- * A step (not the peek) keeps the right end's melt on the card's face only.
- * On the slide the mask faded the card's shadow with it, so under and around
- * the card's bottom the shadow thinned out over the fade and read as a pale
- * haze for the length of the step. So during a step:
- *
- * - the slide carries no mask; it is cropped at the column's edge, the way the
- *   last slot is cropped at rest. The crop keeps a shadow pad past the card's
- *   drawn edge until it starts to cross and closes onto the column's edge over
- *   the same onset the melt uses, so nothing pops; top, bottom and left stay
- *   open by the ring's reach.
- * - the shadow moves off the host onto the frame's ::before (the drawn box,
- *   unmasked), so it is cropped with the card and never faded.
- * - the host carries the melt: the same column-anchored ramp, in the host's
- *   own box (its right end is the drawn edge, so there is no crop to take
- *   out). The fill, ring, content and the progressive blur copy fade on it.
- *
- * A card leaving through the left end keeps its own frame mask and shadow.
- */
-.car-row[data-stepping]:not([data-peeking])
-  .car-slide[data-cross-right]:not(
-    .car-peek-edge,
-    [data-peek-fade],
-    [data-edge-blur]
-  ) {
-  --car-xd: clamp(
-    0px,
-    100% - var(--car-r) - var(--car-cross-r),
-    var(--car-shadow-pad)
-  );
-
-  -webkit-mask-image: none;
-  mask-image: none;
-  clip-path: inset(
-    -12px
-      calc(
-        100% - var(--car-cross-r) - var(--car-shadow-pad) + var(--car-xd)
-      ) -12px -12px
-  );
-}
-
-.car-row[data-stepping]:not([data-peeking])
-  .car-slide[data-cross-right]:not(
-    .car-peek-edge,
-    [data-peek-fade],
-    [data-edge-blur],
-    [data-edge-left]
-  )
-  .car-frame::before {
-  content: "";
-  position: absolute;
-  inset: 0 var(--car-r) 0 0;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  pointer-events: none;
-
-  /* The face melts on the host (below) but this shadow stayed at full strength,
-     so at the drawn right edge it read as a thin pale line over the melted face.
-     It rides the same melt ramp, so it fades out with the face. The ramp is the
-     host's (--car-xk/--car-xe), repeated because the custom properties are set
-     on the host, not on the slide. */
-  --car-xk: clamp(
-    0px,
-    100% - 24px - var(--car-cross-r),
-    var(--peek-fade-right, 33px)
-  );
-  --car-xe: calc(
-    12px + var(--car-cross-r) + max(0px, var(--car-shadow-pad) - var(--car-xk))
-  );
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 calc(var(--car-xe) - var(--car-xk)),
-    transparent var(--car-xe)
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 calc(var(--car-xe) - var(--car-xk)),
-    transparent var(--car-xe)
-  );
-  mask-repeat: no-repeat;
-  mask-size: calc(100% + 24px) calc(100% + 24px);
-  mask-position: -12px -12px;
-  mask-clip: no-clip;
-}
-
-.car-row[data-stepping]:not([data-peeking])
-  .car-slide[data-cross-right]:not(
-    .car-peek-edge,
-    [data-peek-fade],
-    [data-edge-blur],
-    [data-edge-left]
-  )
-  .car-host {
-  --car-xk: clamp(
-    0px,
-    100% - 24px - var(--car-cross-r),
-    var(--peek-fade-right, 33px)
-  );
-  --car-xe: calc(
-    12px + var(--car-cross-r) + max(0px, var(--car-shadow-pad) - var(--car-xk))
-  );
-
-  box-shadow: none;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    #000 calc(var(--car-xe) - var(--car-xk)),
-    transparent var(--car-xe)
-  );
-  mask-image: linear-gradient(
-    to right,
-    #000 calc(var(--car-xe) - var(--car-xk)),
-    transparent var(--car-xe)
-  );
-  mask-repeat: no-repeat;
-  mask-size: calc(100% + 24px) calc(100% + 24px);
-  mask-position: -12px -12px;
-  mask-clip: no-clip;
 }
 
 /* During a step the row is clipped close to the column's edges, so a leaving
@@ -852,12 +661,34 @@
   );
 }
 
-.car-cross-blur > .car-peek-blur-copy {
+/* On a card crossing the right end the blur strip rides the same column-anchored
+   edge as the fade: dense at the column's line, thinning over the same width. */
+.car-slide[data-edge-right] .car-peek-blur[data-edge="right"] {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    #000 var(--car-ov, 0px),
+    transparent
+      calc(
+        var(--car-ov, 0px) + var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+  );
+  mask-image: linear-gradient(
+    to left,
+    #000 var(--car-ov, 0px),
+    transparent
+      calc(
+        var(--car-ov, 0px) + var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+  );
+}
+
+.car-slide[data-edge-right] .car-peek-blur[data-edge="right"] > .car-peek-blur-copy {
   clip-path: inset(
     0 0 0
-      max(
-        0px,
-        var(--car-cross-r) - var(--peek-fade-right, 33px) *
+      calc(
+        100% - var(--car-ov, 0px) - var(--peek-fade-right, 33px) *
           var(--car-peek-ramp, 100) / 100
       )
   );

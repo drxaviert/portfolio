@@ -87,7 +87,7 @@ function findTargets(root: HTMLElement): Target[] {
     const label = slide.getAttribute("aria-label") ?? "";
     const title = label.slice(label.indexOf(": ") + 2);
     for (const element of slide.querySelectorAll<HTMLElement>(".car-content")) {
-      const copy = element.closest("[data-peek-blur], [data-cross-blur]");
+      const copy = element.closest("[data-peek-blur]");
       const eligible = !copy && !slide.hasAttribute("data-side");
       targets.push({
         key: keyFor(element),

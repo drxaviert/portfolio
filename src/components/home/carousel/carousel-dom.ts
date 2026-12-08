@@ -26,6 +26,7 @@ export function restStyle(el: HTMLElement, pose: Pose, visible: boolean) {
   el.style.width = `${pose.w}px`;
   el.style.setProperty("--car-x", `${pose.x}px`);
   el.style.setProperty("--car-r", "0px");
+  el.style.removeProperty("--car-box");
   delete el.dataset.clipped;
   delete el.dataset.edgeBlur;
   // A card that stepped out of the peek's left fade has no fade at rest; the

@@ -26,7 +26,9 @@ import {
   clickAction,
   bezierSpec,
   easeSpec,
+  crossesRight,
   edgeLeftKeys,
+  edgeRightKeys,
   entityKey,
   keyStep,
   leadRate,
@@ -279,11 +281,10 @@ type SlideProps = {
    */
   edgeLeft?: boolean;
   /**
-   * A card a run can take across the column's right edge (the right-most slot,
-   * a card coming in from or going out past it, a seam copy): it carries the
-   * right edge's column-anchored fade and blur copy (home-carousel.css).
+   * A card whose drawn end crosses the column's right edge on this run: it
+   * carries the peek's right edge (fade + blur copy), strength `--car-re`.
    */
-  crossRight?: boolean;
+  edgeRight?: boolean;
   /**
    * The homepage entrance (entrance-cell.tsx), for the four cards visible at
    * first paint only: the item number they rise as, 3-6 in reading order.
@@ -306,7 +307,7 @@ function Slide({
   peek = false,
   peekOut = false,
   edgeLeft = false,
-  crossRight = false,
+  edgeRight = false,
   entrance,
   register,
   onActivate,
@@ -323,7 +324,8 @@ function Slide({
   // card, its ring and its shadow. The card that held the right edge before a
   // step keeps it while it leaves, so the two hand it over on one run, and a
   // card leaving through the left end takes the peek's left edge for its run.
-  const rightEdge = !ghost && (slot === VISIBLE_SLOTS - 2 || peekOut);
+  const rightEdge =
+    !ghost && (slot === VISIBLE_SLOTS - 2 || peekOut || edgeRight);
   // A card leaving through the left end is not the right edge this run, even
   // when its slot after the wrap is the right-most one (a short ring).
   const edgeBlur = peek || edgeLeft ? "left" : rightEdge ? "right" : null;
@@ -361,18 +363,6 @@ function Slide({
             data-peek-blur=""
             data-edge={edgeBlur}
             className="car-peek-blur"
-          >
-            {blurCopy}
-          </span>
-        ) : null}
-        {crossRight ? (
-          // The right end's progressive blur, anchored to the column's edge
-          // (home-carousel.css): dense where the card crosses it, thinning
-          // inward. Its strength is in its own mask, so the peek never drives it.
-          <span
-            aria-hidden="true"
-            data-cross-blur=""
-            className="car-peek-blur car-cross-blur"
           >
             {blurCopy}
           </span>
@@ -427,7 +417,7 @@ function Slide({
       data-side={peek ? "left" : undefined}
       data-peek-out={peekOut ? "" : undefined}
       data-edge-left={edgeLeft ? "" : undefined}
-      data-cross-right={crossRight ? "" : undefined}
+      data-edge-right={edgeRight ? "" : undefined}
       className={peek ? "car-slide car-peek car-peek-edge" : "car-slide"}
     >
       {/* The masked box for the peek's edge fade: at rest it is the card's box,
@@ -503,6 +493,7 @@ export function HomeCarousel({
    * left edge (fade + blur copy) while it leaves.
    */
   const [edgeLeft, setEdgeLeft] = useState<readonly number[]>(NO_ITEMS);
+  const [edgeRight, setEdgeRight] = useState<readonly number[]>(NO_ITEMS);
   const [announcement, setAnnouncement] = useState("");
   const [settled, setSettled] = useState(0);
   /** Measured slot widths, so the edge-blur layers can size their ramps. */
@@ -691,6 +682,7 @@ export function HomeCarousel({
     }
     setPeekOut(null);
     setEdgeLeft(NO_ITEMS);
+    setEdgeRight(NO_ITEMS);
   }
 
   /** Whether the pointer, where it is now, asks for the peek. */
@@ -1066,6 +1058,7 @@ export function HomeCarousel({
       setGhosts([]);
       setPeekOut(null);
       setEdgeLeft(NO_ITEMS);
+      setEdgeRight(NO_ITEMS);
       setDomOffset(at);
       setSettled((count) => count + 1);
 
@@ -1476,10 +1469,25 @@ export function HomeCarousel({
     // left edge for the run (a step of two or three pushes out more than one).
     const leaving = planned.filter((e) => e.edgeLeft && !e.ghost);
 
+    // Every card whose drawn right end crosses the column's right edge takes
+    // the peek's right edge for the run (the same fade and blur copy the peek
+    // gives its right-most card), unless this run lands in the peek, whose own
+    // cards carry it.
+    const crossing = planned.filter(
+      (e) =>
+        !e.ghost &&
+        !e.edgeLeft &&
+        !peekAfter &&
+        // A card that stays wholly past the edge is cut by the row's clip.
+        Math.min(e.from.x, e.to.x) < g.rowWidth &&
+        crossesRight(e, g.rowWidth),
+    );
+
     closePeeks();
 
     cancelTween();
     flushSync(() => {
+      setEdgeRight(crossing.map((e) => e.item));
       setOffset(next);
       setGhosts(planned.filter((e) => e.ghost).map((e) => e.item));
       // The right edge of the arrangement the run is leaving keeps the treatment
@@ -1602,6 +1610,47 @@ export function HomeCarousel({
       animations.push(
         el.animate(
           keys.map((k) => ({ offset: k.offset, "--car-le": k.value })),
+          { duration: duration, easing, fill: "both" },
+        ),
+      );
+      const layer = el.querySelector<HTMLElement>("[data-peek-blur]");
+      if (layer) {
+        animations.push(
+          layer.animate(
+            keys.map((k) => ({ offset: k.offset, opacity: k.value })),
+            { duration: duration, easing, fill: "both" },
+          ),
+        );
+      }
+    }
+
+    // The right edge: the peek's own fade (`--car-fade` times `--car-rf`) and
+    // blur copy on every card crossing it, their strength how far the card's
+    // drawn right end is past the column's edge (edgeRightKeys), on the run's
+    // easing. The mask stays on the card for the whole run and its strength
+    // reaches 0 as the card lands, so nothing is switched at the settle.
+    const rightFade = Math.max(
+      8,
+      Math.round((Math.round(g.slots[VISIBLE_SLOTS - 2].w) * s.peekFade) / 100),
+    );
+    for (const entity of crossing) {
+      const el = elements.current.get(`m${entity.item}`);
+      if (!el) continue;
+      // The box the card is laid out in for the run (its wider end), which the
+      // column anchor measures the drawn end from.
+      el.style.setProperty(
+        "--car-box",
+        `${Math.max(entity.from.w, entity.to.w)}px`,
+      );
+      const keys = edgeRightKeys(
+        entity.from.x + entity.from.w,
+        entity.to.x + entity.to.w,
+        g.rowWidth,
+        rightFade,
+      );
+      animations.push(
+        el.animate(
+          keys.map((k) => ({ offset: k.offset, "--car-re": k.value })),
           { duration: duration, easing, fill: "both" },
         ),
       );
@@ -1977,13 +2026,7 @@ export function HomeCarousel({
                 ghost={false}
                 peekOut={index === peekOutItem && slot !== VISIBLE_SLOTS - 2}
                 edgeLeft={edgeLeft.includes(index)}
-                // Only the right-most slot and beyond can cross the right edge:
-                // where the card is going (`offset`) or where the last run left
-                // it (`domOffset`), so a run in flight keeps its layer.
-                crossRight={
-                  slot >= VISIBLE_SLOTS - 1 ||
-                  slotOf(index, domOffset, n) >= VISIBLE_SLOTS - 1
-                }
+                edgeRight={edgeRight.includes(index)}
                 entrance={
                   entrance && index < VISIBLE_SLOTS
                     ? { variant: entrance, item: 3 + index }
@@ -2016,7 +2059,6 @@ export function HomeCarousel({
               slot={slotOf(index, offset, n)}
               total={n}
               ghost
-              crossRight
               register={register}
               onActivate={onActivate}
             />
