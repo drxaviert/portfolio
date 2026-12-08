@@ -655,7 +655,7 @@ describe("left hover peek", () => {
       const run = glide.find((r) => r.target === cards[index])!;
       expect(run.keyframes["--car-x"][1]).toBe(`${restFor[index]}px`);
       expect(run.options.duration).toBe(350);
-      expect(run.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+      expect(run.options.easing).toMatch(/^linear[(]/);
     }
     // The copy goes back out to the gutter on the same glide instead of
     // vanishing where it stood.
@@ -724,7 +724,7 @@ describe("left hover peek", () => {
       const run = slides(cards[index]).at(-1)!;
       expect(run.keyframes["--car-x"][1]).toBe(`${glideFor[index]}px`);
       expect(run.options.duration).toBe(350);
-      expect(run.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+      expect(run.options.easing).toMatch(/^linear[(]/);
     }
     // The peek's own arrangement at the end of the run (the leaving card is
     // pushed out of the column, so it is not one of the four).
@@ -789,7 +789,7 @@ describe("left hover peek", () => {
       .filter((r) => "--car-x" in r.keyframes)
       .slice(-4);
     for (const run of cardRuns)
-      expect(run.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+      expect(run.options.easing).toMatch(/^linear[(]/);
 
     finishStep();
 
@@ -1437,7 +1437,7 @@ describe("held motion without a reader", () => {
     expect(titlesRun.keyframes["--car-x"]).toEqual(["310px", "0px"]);
     for (const r of runs) {
       expect(r.options.duration).toBe(350);
-      expect(r.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+      expect(r.options.easing).toMatch(/^linear[(]/);
     }
 
     finishStep();

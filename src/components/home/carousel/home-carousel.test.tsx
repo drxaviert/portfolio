@@ -465,7 +465,8 @@ describe("easing and one timeline", () => {
     const retargeted = recorded
       .slice(before)
       .find((r) => hasProp(r, "--car-x"))!;
-    expect(retargeted.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+    // jsdom has no layout, so the interrupt cannot be planned from drawn poses: it lands the run and plays from rest on the configured ease (the spring is covered in carousel-retarget.test.ts).
+    expect(retargeted.options.easing).toBe("cubic-bezier(0.25, 0.8, 0.25, 1)");
     expect(retargeted.options.duration).toBe(800);
   });
 
@@ -556,7 +557,8 @@ describe("easing and one timeline", () => {
     const retargeted = recorded
       .slice(before)
       .find((r) => hasProp(r, "--car-x"))!;
-    expect(retargeted.options.easing).toBe("cubic-bezier(0.22, 1, 0.36, 1)");
+    // jsdom has no layout, so the interrupt cannot be planned from drawn poses: it lands the run and plays from rest on the configured ease (the spring is covered in carousel-retarget.test.ts).
+    expect(retargeted.options.easing).toBe("cubic-bezier(0.25, 0.8, 0.25, 1)");
   });
 });
 
