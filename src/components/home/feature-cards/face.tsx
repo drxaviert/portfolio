@@ -148,7 +148,6 @@ function Video({
   src,
   poster,
   paused,
-  fadeIn,
   onShown,
 }: {
   src: string;
@@ -159,12 +158,6 @@ function Video({
    * on with no remount. It stops on the frame it is showing.
    */
   paused: boolean;
-  /**
-   * The clip starts on hover, over a poster that may differ from its first
-   * decoded frame: it stays hidden until a frame is painted, then fades in,
-   * like a resumed clip, instead of cutting from the poster to the clip.
-   */
-  fadeIn: boolean;
   /** True once the clip has painted a frame at its resume time; false on unmount. */
   onShown: (shown: boolean) => void;
 }) {
@@ -175,7 +168,7 @@ function Video({
   // A clip that resumes shows a frame other than the poster's, so it fades in
   // over the poster once that frame is drawn instead of cutting to it
   // (feature-cards.css). A clip from the start is the poster's own frame.
-  const [shown, setShown] = useState(startAt <= 0 && !fadeIn);
+  const [shown, setShown] = useState(startAt <= 0);
   const landedRef = useRef(startAt <= 0);
   const shownRef = useRef(onShown);
   useEffect(() => {
@@ -346,8 +339,8 @@ function Video({
       playsInline
       preload="metadata"
       data-resume={shown ? undefined : "pending"}
-      onLoadedData={() => !fadeIn && setShown(true)}
-      onPlaying={() => !fadeIn && setShown(true)}
+      onLoadedData={() => setShown(true)}
+      onPlaying={() => setShown(true)}
     />
   );
 }
@@ -397,7 +390,6 @@ export function Face({
   main,
   enter = false,
   hold = false,
-  fadeIn = false,
 }: {
   title: string;
   cover: Cover;
@@ -415,8 +407,6 @@ export function Face({
   enter?: boolean;
   /** Keep the clip's last frame on show while it is not playing. */
   hold?: boolean;
-  /** The clip mounts for a hover: fade it in over the poster. */
-  fadeIn?: boolean;
 }) {
   // The clip has painted its first frame since it mounted.
   const [shown, setShown] = useState(false);
@@ -452,7 +442,6 @@ export function Face({
                 src={cover.video}
                 poster={cover.poster}
                 paused={paused}
-                fadeIn={fadeIn}
                 onShown={setShown}
               />
             ) : null}

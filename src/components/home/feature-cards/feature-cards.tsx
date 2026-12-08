@@ -408,11 +408,6 @@ export function FeatureCards({
               main={target.lead}
               enter={target.ghost}
               hold={target.eligible || target.peek}
-              fadeIn={
-                target.kind === "slide" &&
-                !active.has(target.title) &&
-                !kept.has(target.title)
-              }
             />
           );
           return createPortal(
