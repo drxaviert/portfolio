@@ -31,7 +31,6 @@ import type { Box } from "./morph";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
 import {
   announceOverlayClosing,
-  announceOverlayFlight,
   announceOverlayOpened,
 } from "./overlay-exit";
 import { DOCK_SELECTOR, SLOT_SELECTOR, moveNav, registerDockAnimate } from "@/components/nav/nav-flight";
@@ -935,7 +934,6 @@ export function useDrawerMorph(
     };
 
     void stageContent(copy, plan).then(() => {
-      if (plan.sequenced) announceOverlayFlight();
       fly();
     });
 
