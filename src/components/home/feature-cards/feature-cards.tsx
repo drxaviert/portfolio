@@ -45,6 +45,8 @@ type Target = {
   eligible: boolean;
   /** Occupies the first slot, seam copy included: the clip that must be playing. */
   front: boolean;
+  /** The hover peek's copy of the previous card: it plays only while hovered. */
+  peek: boolean;
 };
 
 /**
@@ -98,6 +100,7 @@ function findTargets(root: HTMLElement): Target[] {
         ghost: "ghost" in slide.dataset,
         eligible,
         front: eligible && slide.dataset.slot === "0",
+        peek: !copy && slide.hasAttribute("data-side"),
       });
     }
   }
@@ -114,6 +117,7 @@ function findTargets(root: HTMLElement): Target[] {
       ghost: false,
       eligible: true,
       front: false,
+      peek: false,
     });
   }
 
@@ -122,7 +126,7 @@ function findTargets(root: HTMLElement): Target[] {
 
 function signature(targets: Target[]) {
   return targets
-    .map((t) => `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}`)
+    .map((t) => `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}:${t.peek}`)
     .join("|");
 }
 
@@ -211,11 +215,10 @@ export function FeatureCards({
       const slide = (event.target as Element | null)?.closest<HTMLElement>(
         '[aria-roledescription="slide"]',
       );
-      // The main card already plays; a peek copy and a seam ghost are not cards
-      // to hover.
+      // The main card already plays; a seam ghost is not a card to hover. The
+      // peek's copy is: it plays like any other side card.
       const ok =
         slide &&
-        !slide.hasAttribute("data-side") &&
         !slide.hasAttribute("data-ghost") &&
         slide.dataset.slot !== "0";
       const label = slide?.getAttribute("aria-label") ?? "";
@@ -355,6 +358,9 @@ export function FeatureCards({
     return () => observer.disconnect();
   }, []);
 
+  // A hovered card that has a peek copy plays there, not in its offscreen twin.
+  const peekTitles = new Set(targets.filter((t) => t.peek).map((t) => t.title));
+
   return (
     <FeatureCardsReady.Provider value={ready}>
       <div ref={rootRef} data-fc="c">
@@ -382,10 +388,11 @@ export function FeatureCards({
                 live &&
                 (target.kind === "stacked"
                   ? target.lead
-                  : target.eligible &&
-                    (active.has(target.title) ||
-                      kept.has(target.title) ||
+                  : (target.eligible || target.peek) &&
+                    ((target.eligible &&
+                      (active.has(target.title) || kept.has(target.title))) ||
                       (!covered &&
+                        (target.peek || !peekTitles.has(target.title)) &&
                         (hover.now === target.title ||
                           hover.held === target.title))))
               }
@@ -398,7 +405,7 @@ export function FeatureCards({
               }
               main={target.lead}
               enter={target.ghost}
-              hold={target.eligible}
+              hold={target.eligible || target.peek}
             />
           );
           return createPortal(
