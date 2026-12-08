@@ -927,3 +927,20 @@
   border-radius: var(--ring-radius);
   transition: none;
 }
+
+/*
+ * prototype - clean removal pending Dat's choice (pf-3x9.97): hard-cut edges.
+ * Every mask-image in the carousel subtree is off and the peek blur copies are
+ * hidden, so cards are cut by the row clip at both edges.
+ */
+.car-row,
+.car-row *,
+.car-row *::before,
+.car-row *::after {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+}
+
+.car-peek-blur {
+  display: none !important;
+}
