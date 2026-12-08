@@ -784,7 +784,9 @@
 /* ---------------------------------------------------------------- media ---- */
 
 .wd-media {
-  background: var(--surface-container-highest);
+  /* background-color only: the `background` shorthand resets the LQIP's size and
+     repeat (set by .media) and tiled it whenever this sheet loaded later. */
+  background-color: var(--surface-container-highest);
   border-radius: 12px;
 }
 
