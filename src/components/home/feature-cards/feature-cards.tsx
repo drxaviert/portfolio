@@ -182,6 +182,56 @@ export function FeatureCards({
   const [active, setActive] = useState<ReadonlySet<string>>(() => new Set());
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
 
+  // A non-main card plays while the pointer is on it and stops on its frame when
+  // the pointer leaves. `now` is the card under the pointer; `held` is the last
+  // one hovered, kept mounted and paused so hovering it again resumes with no
+  // remount (one extra decoder at most).
+  const [hover, setHover] = useState<{
+    now: string | null;
+    held: string | null;
+  }>({ now: null, held: null });
+  const pointHover = (title: string | null) =>
+    setHover((s) =>
+      s.now === title
+        ? s
+        : { now: title, held: title ?? s.now ?? s.held },
+    );
+  const pointHoverRef = useRef(pointHover);
+  useEffect(() => {
+    pointHoverRef.current = pointHover;
+  });
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    // Hover needs a real hover pointer; touch has none.
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const over = (event: PointerEvent) => {
+      if (!canHover.matches || event.pointerType === "touch") return;
+      const slide = (event.target as Element | null)?.closest<HTMLElement>(
+        '[aria-roledescription="slide"]',
+      );
+      // The main card already plays; a peek copy and a seam ghost are not cards
+      // to hover.
+      const ok =
+        slide &&
+        !slide.hasAttribute("data-side") &&
+        !slide.hasAttribute("data-ghost") &&
+        slide.dataset.slot !== "0";
+      const label = slide?.getAttribute("aria-label") ?? "";
+      pointHoverRef.current(
+        ok ? label.slice(label.indexOf(": ") + 2) : null,
+      );
+    };
+    const out = () => pointHoverRef.current(null);
+    root.addEventListener("pointerover", over);
+    root.addEventListener("pointerleave", out);
+    return () => {
+      root.removeEventListener("pointerover", over);
+      root.removeEventListener("pointerleave", out);
+    };
+  }, []);
+
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -333,13 +383,18 @@ export function FeatureCards({
                 (target.kind === "stacked"
                   ? target.lead
                   : target.eligible &&
-                    (active.has(target.title) || kept.has(target.title)))
+                    (active.has(target.title) ||
+                      kept.has(target.title) ||
+                      (!covered &&
+                        (hover.now === target.title ||
+                          hover.held === target.title))))
               }
               paused={
                 suspended ||
                 (target.kind === "slide" &&
                   !active.has(target.title) &&
-                  kept.has(target.title))
+                  hover.now !== target.title &&
+                  (kept.has(target.title) || hover.held === target.title))
               }
               main={target.lead}
               enter={target.ghost}
