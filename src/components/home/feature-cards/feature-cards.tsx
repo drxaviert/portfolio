@@ -219,7 +219,9 @@ export function FeatureCards({
       // peek's copy is: it plays like any other side card.
       const ok =
         slide &&
-        !slide.hasAttribute("data-ghost") &&
+        // The peek's slide is a ghost too (no link, no focus) but takes pointer.
+        (!slide.hasAttribute("data-ghost") ||
+          slide.hasAttribute("data-side")) &&
         slide.dataset.slot !== "0";
       const label = slide?.getAttribute("aria-label") ?? "";
       pointHoverRef.current(
