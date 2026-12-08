@@ -5,6 +5,7 @@ import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
+import { VISIBLE_SLOTS } from "@/components/home/carousel/carousel-math";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
 import { HomeLayout } from "@/components/home/home-layout";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
@@ -45,6 +46,11 @@ type Target = {
   eligible: boolean;
   /** Occupies the first slot, seam copy included: the clip that must be playing. */
   front: boolean;
+  /**
+   * A card the user is likely to hover or click next: a visible side card or the
+   * peek copy. Its clip is fetched ahead (see the preload effect).
+   */
+  near: boolean;
   /** The hover peek's copy of the previous card: it plays only while hovered. */
   peek: boolean;
 };
@@ -101,6 +107,11 @@ function findTargets(root: HTMLElement): Target[] {
         eligible,
         front: eligible && slide.dataset.slot === "0",
         peek: !copy && slide.hasAttribute("data-side"),
+        near:
+          !copy &&
+          !slide.hasAttribute("data-ghost") &&
+          Number(slide.dataset.slot) >= 1 &&
+          Number(slide.dataset.slot) < VISIBLE_SLOTS,
       });
     }
   }
@@ -118,6 +129,7 @@ function findTargets(root: HTMLElement): Target[] {
       eligible: true,
       front: false,
       peek: false,
+      near: false,
     });
   }
 
@@ -126,7 +138,10 @@ function findTargets(root: HTMLElement): Target[] {
 
 function signature(targets: Target[]) {
   return targets
-    .map((t) => `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}:${t.peek}`)
+    .map(
+      (t) =>
+        `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}:${t.peek}:${t.near}`,
+    )
     .join("|");
 }
 
@@ -196,9 +211,7 @@ export function FeatureCards({
   }>({ now: null, held: null });
   const pointHover = (title: string | null) =>
     setHover((s) =>
-      s.now === title
-        ? s
-        : { now: title, held: title ?? s.now ?? s.held },
+      s.now === title ? s : { now: title, held: title ?? s.now ?? s.held },
     );
   const pointHoverRef = useRef(pointHover);
   useEffect(() => {
@@ -224,9 +237,7 @@ export function FeatureCards({
           slide.hasAttribute("data-side")) &&
         slide.dataset.slot !== "0";
       const label = slide?.getAttribute("aria-label") ?? "";
-      pointHoverRef.current(
-        ok ? label.slice(label.indexOf(": ") + 2) : null,
-      );
+      pointHoverRef.current(ok ? label.slice(label.indexOf(": ") + 2) : null);
     };
     const out = () => pointHoverRef.current(null);
     root.addEventListener("pointerover", over);
@@ -359,6 +370,62 @@ export function FeatureCards({
     observer.observe(card);
     return () => observer.disconnect();
   }, []);
+
+  // Fetch the clips of the cards the user is likely to hover or click next, so a
+  // hover starts on a warm cache instead of waiting on the network. Detached,
+  // paused <video>s with preload="auto": the bytes are buffered and the HTTP
+  // cache is warmed, nothing plays. Only the near cards, only on a hover pointer
+  // and an unmetered connection, and only once the page has settled.
+  const nearSrcs = [
+    ...new Set(
+      targets.flatMap((t) => {
+        const cover = covers[t.title];
+        return (t.near || t.peek) && cover && "video" in cover && cover.video
+          ? [cover.video]
+          : [];
+      }),
+    ),
+  ].join("|");
+  useEffect(() => {
+    const conn = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean };
+      }
+    ).connection;
+    if (
+      !nearSrcs ||
+      reduced ||
+      covered ||
+      !wide ||
+      conn?.saveData ||
+      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
+    )
+      return;
+    const videos: HTMLVideoElement[] = [];
+    const start = () => {
+      for (const src of nearSrcs.split("|")) {
+        const video = document.createElement("video");
+        video.muted = true;
+        video.preload = "auto";
+        video.src = src;
+        videos.push(video);
+      }
+    };
+    const timer = window.setTimeout(() => {
+      if ("requestIdleCallback" in window) {
+        idle = window.requestIdleCallback(start, { timeout: 3000 });
+      } else start();
+    }, 1000);
+    let idle: number | undefined;
+    return () => {
+      window.clearTimeout(timer);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      for (const video of videos) {
+        video.removeAttribute("src");
+        video.load();
+      }
+    };
+  }, [nearSrcs, reduced, covered, wide]);
 
   // A hovered card that has a peek copy plays there, not in its offscreen twin.
   const peekTitles = new Set(targets.filter((t) => t.peek).map((t) => t.title));
