@@ -33,7 +33,7 @@ Next.js portfolio; design work runs in Orca worktrees.
 ## Worktree cleanup
 
 - `node scripts/worktree-clean.mjs --dry-run`, then `node scripts/worktree-clean.mjs` (add `--stale` to also quarantine unregistered `.claude/worktrees/agent-*` folders and leftover folders under the Orca workspaces root that have no `.git`).
-- It removes only worktrees whose HEAD is already in `origin/main` and whose tracked files are clean, quarantines untracked files under `C:/Users/Dat/orca/quarantine/`, and deletes merged branches. It never force-removes and never touches the current worktree.
+- It removes only worktrees whose HEAD is already in `origin/main` (ancestor or patch-equivalent) or is a squash-merged PR tip, and whose tracked files are clean; it quarantines untracked files under `C:/Users/Dat/orca/quarantine/` and deletes merged branches. Squash test: `gh pr list --state merged --head <branch>` returns a PR whose `headRefOid` equals the local tip (so nothing was committed after the merge); the log says "squash-merged via #N". Open, closed-unmerged, no PR, extra commits, or `gh` unavailable (one warning, git history only) keep the branch. It never force-removes a worktree and never touches the current worktree.
 - Do not hand-roll `rm -rf`, `Remove-Item`, or `git branch -D` for this; those prompt by design. The script is the approved path.
 
 ## Specs
