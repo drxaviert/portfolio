@@ -516,6 +516,8 @@ export function HomeCarousel({
   const tween = useRef<Tween | null>(null);
   const focusFirst = useRef(false);
   const deferredFocus = useRef(false);
+  /** A step that could not be planned from the drawn poses: it waits for the run in flight to glide home, then plays from rest. */
+  const pendingStep = useRef<{ k: number; viaKeyboard: boolean } | null>(null);
   const latest = useRef({ settings, reduce });
   const peek = useRef<PeekState>(idlePeek());
   const pointer = useRef<{ x: number; y: number } | null>(null);
@@ -1036,10 +1038,10 @@ export function HomeCarousel({
    * jumping, and further soft releases while it glides are ignored. Reduced
    * motion lands at once, since it never moves anything.
    */
-  function settle(instant = false, peekTo?: boolean) {
+  function settle(instant = false, peekTo?: boolean, carry = false) {
     const running = tween.current;
     if (!running) return;
-    if (running.settling && !instant) return;
+    if (running.settling && !instant && !carry) return;
 
     const row = rowRef.current;
     const at = offsetRef.current;
@@ -1066,6 +1068,10 @@ export function HomeCarousel({
       setEdgeLeft(NO_ITEMS);
       setDomOffset(at);
       setSettled((count) => count + 1);
+
+      const queued = pendingStep.current;
+      pendingStep.current = null;
+      if (queued) step(queued.k, queued.viaKeyboard);
     };
 
     if (
@@ -1110,7 +1116,21 @@ export function HomeCarousel({
 
     // The cards are held still (a frozen or cut-short step), so the retarget
     // curve starts from a standstill.
-    const spec = retargetSpec(0);
+    const spec = retargetSpec(
+      carry
+        ? leadRate(
+            {
+              entities: running.entities,
+              elapsed: elapsedOf(running, performance.now()),
+              duration: running.duration,
+              ease: running.ease,
+            },
+            planned,
+            SETTLE_MS,
+            g.rowWidth,
+          )
+        : 0,
+    );
     const easing =
       spec.css.startsWith("linear(") && !supportsLinearEasing()
         ? FALLBACK_EASING
@@ -1212,6 +1232,15 @@ export function HomeCarousel({
 
   function step(k: number, viaKeyboard = false, held = false) {
     if (n < 2) return;
+
+    // A press while a queued step waits for the run to glide home joins it, so
+    // no press is dropped: two forwards are one step of two.
+    const queued = pendingStep.current;
+    pendingStep.current = null;
+    if (queued && tween.current?.settling) {
+      k = Math.max(-3, Math.min(3, queued.k + k));
+      viaKeyboard = viaKeyboard || queued.viaKeyboard;
+    }
 
     const prev = offsetRef.current;
     const next = advance(prev, k, n);
@@ -1357,7 +1386,19 @@ export function HomeCarousel({
       running && !held ? withPeek(restNow) : null,
     );
     let planned = firstPlan;
-    if (snapped) applyRest(prev);
+    if (snapped) {
+      // The drawn cards cannot be re-aimed without stacking: let the run in
+      // flight glide home from where it is drawn, at the speed it is drawn at,
+      // then play this step from rest. Cards never jump.
+      offsetRef.current = prev;
+      pendingStep.current = { k, viaKeyboard };
+      const before = tween.current;
+      settle(false, undefined, true);
+      if (tween.current !== before) return;
+      pendingStep.current = null;
+      offsetRef.current = next;
+      applyRest(prev);
+    }
 
     if (wasOpen && k < 0 && prevDrawn) {
       // Stepping back off the peek: the peeked card is already drawn at the

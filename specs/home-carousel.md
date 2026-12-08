@@ -19,4 +19,4 @@ Route `/` (desktop, `md` and up). The Selected work row: one wide featured card 
 - Reduced motion: nothing moves; the changed slots crossfade (`CROSSFADE_MS`).
 - Live resize: `sync()` re-measures and lands every card at rest. Returning from the drawer restores the offset (`carousel-memory.ts`).
 - Wrap at both ends uses seam copies (ghosts) that fly in from the far end.
-- Known gap: a reversal after 3+ same-direction in-flight steps at 100ms or faster snaps cards to rest (follow-up bug under pf-3x9).
+- A reversal that cannot be re-aimed without stacking cards glides the run home (350ms), then plays the step from rest; further presses join it. Cards never jump.
