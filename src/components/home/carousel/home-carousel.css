@@ -195,10 +195,12 @@
   --car-r: 0px;
   --car-fade: 0;
   --car-rf: 1;
+  --car-re: 0;
   --car-le: 0;
   --car-lf: 0;
   --car-cut: initial;
   --car-cross: initial;
+  --car-ov: initial;
 }
 
 /* Before the client has measured: slot boxes from the Figma ratios. */
@@ -338,7 +340,8 @@
 
 .car-row[data-peeking] .car-peek-edge .car-frame,
 .car-row[data-peeking] .car-slide[data-slot="2"] .car-frame,
-.car-row[data-peeking] .car-slide[data-peek-out] .car-frame {
+.car-row[data-peeking] .car-slide[data-peek-out] .car-frame,
+.car-slide[data-edge-right] .car-frame {
   margin: calc(-1 * var(--car-shadow-pad));
   padding: var(--car-shadow-pad);
   -webkit-mask-repeat: no-repeat;
@@ -371,6 +374,31 @@
 }
 
 /*
+ * A card crossing the right end on a run that does not land in the peek takes
+ * the same right edge (the block below): its strength `--car-re` is animated on
+ * the run by how far the card's drawn end is past the column's edge, and it
+ * stands in for the peek's `--car-fade`. It is 0 at rest, and a mask at 0 is
+ * all solid, so the node leaving at the settle changes nothing.
+ */
+@property --car-re {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.car-slide[data-edge-right] {
+  --car-fade: var(--car-re);
+  /* How far the card's drawn end is past the column's right edge (0 once it is
+     inside): the ramp is anchored to the column's edge, not to the card's own
+     end, which is off in the row's clip while the card is still arriving. It
+     is derived here because `--car-x` does not inherit, as `--car-cut` is. */
+  --car-ov: max(
+    0px,
+    calc(var(--car-x) + var(--car-wide, 0px) - var(--car-r) - var(--car-row-w, 100vw))
+  );
+}
+
+/*
  * The right edge. A moving card is as wide as the wider end of its step and is
  * cropped from the right by `--car-r` (see carousel-dom.ts), so the masked box
  * has to end where the card is *drawn*, not where its box ends: `right` takes
@@ -382,24 +410,30 @@
  * right edge changing hands during a step).
  */
 .car-row[data-peeking] .car-slide[data-slot="2"] .car-frame,
-.car-row[data-peeking] .car-slide[data-peek-out] .car-frame {
+.car-row[data-peeking] .car-slide[data-peek-out] .car-frame,
+.car-slide[data-edge-right] .car-frame {
   right: var(--car-r);
 
   -webkit-mask-image: linear-gradient(
     to left,
-    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf))) var(--car-shadow-pad),
-    #000 calc(var(--car-shadow-pad) + var(--peek-fade-right, 33px))
+    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
+    #000
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px) + var(--peek-fade-right, 33px))
   );
   mask-image: linear-gradient(
     to left,
-    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf))) var(--car-shadow-pad),
-    #000 calc(var(--car-shadow-pad) + var(--peek-fade-right, 33px))
+    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
+    #000
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px) + var(--peek-fade-right, 33px))
   );
 }
 
 .car-row[data-peeking] .car-peek-edge .car-host,
 .car-row[data-peeking] .car-slide[data-slot="2"] .car-host,
-.car-row[data-peeking] .car-slide[data-peek-out] .car-host {
+.car-row[data-peeking] .car-slide[data-peek-out] .car-host,
+.car-slide[data-edge-right] .car-host {
   /* The padded frame's padding box is the card plus the pad; the host sits back
      inside it, so the card is exactly where it was. */
   position: absolute;
@@ -623,6 +657,39 @@
     0 0 0
       calc(
         100% - var(--peek-fade-right, 33px) * var(--car-peek-ramp, 100) / 100
+      )
+  );
+}
+
+/* On a card crossing the right end the blur strip rides the same column-anchored
+   edge as the fade: dense at the column's line, thinning over the same width. */
+.car-slide[data-edge-right] .car-peek-blur[data-edge="right"] {
+  -webkit-mask-image: linear-gradient(
+    to left,
+    #000 var(--car-ov, 0px),
+    transparent
+      calc(
+        var(--car-ov, 0px) + var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+  );
+  mask-image: linear-gradient(
+    to left,
+    #000 var(--car-ov, 0px),
+    transparent
+      calc(
+        var(--car-ov, 0px) + var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+  );
+}
+
+.car-slide[data-edge-right] .car-peek-blur[data-edge="right"] > .car-peek-blur-copy {
+  clip-path: inset(
+    0 0 0
+      calc(
+        100% - var(--car-ov, 0px) - var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
       )
   );
 }

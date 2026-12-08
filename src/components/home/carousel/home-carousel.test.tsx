@@ -605,25 +605,59 @@ describe("edge blur", () => {
     }
   });
 
-  it("hard-cuts a card crossing the right end: no melt, no blur copy, no whole-card blur", () => {
+  it("gives a card crossing the right end the peek's right edge, nothing switched at the settle", () => {
     const { container } = render(<HomeCarousel items={ITEMS} />);
     const css = readFileSync(
       resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
       "utf8",
     );
 
-    // A step on brings the seam copy in past the right end. The row's clip cuts
-    // it at the column's edge: no melt, no blur copy, and no whole-card blur
-    // (pf-3x9.97).
     fireEvent.keyDown(host("Systems"), { key: "ArrowRight" });
 
+    // Its strength is animated on the card for the run, and the mask is the
+    // peek's own right-edge rule (no whole-card blur, no per-card melt).
+    const edgeCards = container.querySelectorAll(
+      ".car-slide[data-edge-right]:not([data-ghost])",
+    );
+    const animated = recorded.filter(
+      (r) =>
+        Array.isArray(r.keyframes) &&
+        (r.keyframes as Record<string, unknown>[]).some(
+          (k) => "--car-re" in k,
+        ),
+    );
+    expect(animated.length).toBe(edgeCards.length);
     expect(recorded.some((r) => hasProp(r, "filter"))).toBe(false);
-    const ghost = container.querySelector<HTMLElement>(
-      ".car-slide[data-ghost]",
-    )!;
-    expect(ghost).not.toHaveAttribute("data-cross-right");
-    expect(ghost.querySelector("[data-cross-blur]")).toBeNull();
-    expect(css).not.toMatch(/car-cross-r|car-cross-blur|data-cross-right|--car-xk|--car-xe/);
+    expect(css).toMatch(
+      /\.car-slide\[data-edge-right\]\s*\{\s*--car-fade:\s*var\(--car-re\)/,
+    );
+    expect(css).not.toMatch(
+      /car-cross-r|car-cross-blur|data-cross-right|--car-xk|--car-xe/,
+    );
+  });
+
+  it("?edge=plain is the hard cut: no right edge on any card", () => {
+    window.history.replaceState(null, "", "/?edge=plain");
+    try {
+      const { container } = render(<HomeCarousel items={ITEMS} />);
+      expect(container.querySelector(".car-row")).toHaveAttribute(
+        "data-edge",
+        "plain",
+      );
+      fireEvent.keyDown(host("Systems"), { key: "ArrowRight" });
+      expect(container.querySelector("[data-edge-right]")).toBeNull();
+      expect(
+        recorded.some(
+          (r) =>
+            Array.isArray(r.keyframes) &&
+            (r.keyframes as Record<string, unknown>[]).some(
+              (k) => "--car-re" in k,
+            ),
+        ),
+      ).toBe(false);
+    } finally {
+      window.history.replaceState(null, "", "/");
+    }
   });
 
   it("fades a slim card's content at its right edge, the blur copies included", () => {

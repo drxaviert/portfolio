@@ -27,6 +27,8 @@ import {
   bezierSpec,
   easeSpec,
   edgeLeftKeys,
+  edgeRightKeys,
+  crossesRight,
   entityKey,
   keyStep,
   leadRate,
@@ -278,6 +280,7 @@ type SlideProps = {
    * at its own width with the peek's left edge (fade + blur copy) on the run.
    */
   edgeLeft?: boolean;
+  edgeRight?: boolean;
   /**
    * The homepage entrance (entrance-cell.tsx), for the four cards visible at
    * first paint only: the item number they rise as, 3-6 in reading order.
@@ -300,6 +303,7 @@ function Slide({
   peek = false,
   peekOut = false,
   edgeLeft = false,
+  edgeRight = false,
   entrance,
   register,
   onActivate,
@@ -316,7 +320,8 @@ function Slide({
   // card, its ring and its shadow. The card that held the right edge before a
   // step keeps it while it leaves, so the two hand it over on one run, and a
   // card leaving through the left end takes the peek's left edge for its run.
-  const rightEdge = !ghost && (slot === VISIBLE_SLOTS - 2 || peekOut);
+  const rightEdge =
+    !ghost && (slot === VISIBLE_SLOTS - 2 || peekOut || edgeRight);
   // A card leaving through the left end is not the right edge this run, even
   // when its slot after the wrap is the right-most one (a short ring).
   const edgeBlur = peek || edgeLeft ? "left" : rightEdge ? "right" : null;
@@ -408,6 +413,7 @@ function Slide({
       data-side={peek ? "left" : undefined}
       data-peek-out={peekOut ? "" : undefined}
       data-edge-left={edgeLeft ? "" : undefined}
+      data-edge-right={edgeRight ? "" : undefined}
       className={peek ? "car-slide car-peek car-peek-edge" : "car-slide"}
     >
       {/* The masked box for the peek's edge fade: at rest it is the card's box,
@@ -483,6 +489,7 @@ export function HomeCarousel({
    * left edge (fade + blur copy) while it leaves.
    */
   const [edgeLeft, setEdgeLeft] = useState<readonly number[]>(NO_ITEMS);
+  const [edgeRight, setEdgeRight] = useState<readonly number[]>(NO_ITEMS);
   const [announcement, setAnnouncement] = useState("");
   const [settled, setSettled] = useState(0);
   /** Measured slot widths, so the edge-blur layers can size their ramps. */
@@ -671,6 +678,7 @@ export function HomeCarousel({
     }
     setPeekOut(null);
     setEdgeLeft(NO_ITEMS);
+    setEdgeRight(NO_ITEMS);
   }
 
   /** Whether the pointer, where it is now, asks for the peek. */
@@ -1046,6 +1054,7 @@ export function HomeCarousel({
       setGhosts([]);
       setPeekOut(null);
       setEdgeLeft(NO_ITEMS);
+      setEdgeRight(NO_ITEMS);
       setDomOffset(at);
       setSettled((count) => count + 1);
 
@@ -1456,10 +1465,28 @@ export function HomeCarousel({
     // left edge for the run (a step of two or three pushes out more than one).
     const leaving = planned.filter((e) => e.edgeLeft && !e.ghost);
 
+    // Every card whose drawn right end crosses the column's right edge takes
+    // the peek's right edge for the run (the same fade and blur copy the peek
+    // gives its right-most card), unless this run lands in the peek, whose own
+    // cards carry it. `?edge=plain` is the hard cut.
+    const plainEdge = rowRef.current?.dataset.edge === "plain";
+    const crossing = plainEdge
+      ? []
+      : planned.filter(
+          (e) =>
+            !e.ghost &&
+            !e.edgeLeft &&
+            !peekAfter &&
+            // A card that stays wholly past the edge is cut by the row's clip.
+            Math.min(e.from.x, e.to.x) < g.rowWidth &&
+            crossesRight(e, g.rowWidth),
+        );
+
     closePeeks();
 
     cancelTween();
     flushSync(() => {
+      setEdgeRight(crossing.map((e) => e.item));
       setOffset(next);
       setGhosts(planned.filter((e) => e.ghost).map((e) => e.item));
       // The right edge of the arrangement the run is leaving keeps the treatment
@@ -1596,6 +1623,41 @@ export function HomeCarousel({
       }
     }
 
+    // The right edge: the peek's own fade (`--car-fade` times `--car-rf`) and
+    // blur copy on every card crossing it, their strength how far the card's
+    // drawn right end is past the column's edge (edgeRightKeys), on the run's
+    // easing. The mask stays on the card for the whole run and its strength
+    // reaches 0 as the card lands, so nothing is switched at the settle.
+    const rightFade = Math.max(
+      8,
+      Math.round((Math.round(g.slots[VISIBLE_SLOTS - 2].w) * s.peekFade) / 100),
+    );
+    for (const entity of crossing) {
+      const el = elements.current.get(`m${entity.item}`);
+      if (!el) continue;
+      const keys = edgeRightKeys(
+        entity.from.x + entity.from.w,
+        entity.to.x + entity.to.w,
+        g.rowWidth,
+        rightFade,
+      );
+      animations.push(
+        el.animate(
+          keys.map((k) => ({ offset: k.offset, "--car-re": k.value })),
+          { duration: duration, easing, fill: "both" },
+        ),
+      );
+      const layer = el.querySelector<HTMLElement>("[data-peek-blur]");
+      if (layer) {
+        animations.push(
+          layer.animate(
+            keys.map((k) => ({ offset: k.offset, opacity: k.value })),
+            { duration: duration, easing, fill: "both" },
+          ),
+        );
+      }
+    }
+
     // Stepping forward with the peek open: the previous card slides back out to
     // the left with the row instead of vanishing. (A step that lands peeking
     // gives the copy to drivePeek, which brings in the new previous card.)
@@ -1652,6 +1714,7 @@ export function HomeCarousel({
     geometry.current = measured;
     zone.current.dirty = true;
     row.style.setProperty("--car-wide", `${measured.slots[0].w}px`);
+    row.style.setProperty("--car-row-w", `${measured.rowWidth}px`);
     row.dataset.ready = "true";
     applyRest(offsetRef.current);
     setSlotWidths((previous) => {
@@ -1665,10 +1728,15 @@ export function HomeCarousel({
   });
 
   useLayoutEffect(() => {
-    sync();
-
     const row = rowRef.current;
     if (!row) return;
+
+    // `?edge=plain`: the right end is a hard cut (no fade, no blur copy).
+    const edge = new URLSearchParams(window.location.search).get("edge");
+    if (edge === "plain") row.dataset.edge = "plain";
+    else delete row.dataset.edge;
+
+    sync();
 
     const observer = new ResizeObserver(() => sync());
     observer.observe(row);
@@ -1954,6 +2022,7 @@ export function HomeCarousel({
                 ghost={false}
                 peekOut={index === peekOutItem && slot !== VISIBLE_SLOTS - 2}
                 edgeLeft={edgeLeft.includes(index)}
+                edgeRight={edgeRight.includes(index)}
                 entrance={
                   entrance && index < VISIBLE_SLOTS
                     ? { variant: entrance, item: 3 + index }
