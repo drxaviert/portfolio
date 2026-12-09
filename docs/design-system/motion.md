@@ -929,6 +929,24 @@ The persistent player has two surfaces: the top-left card on `/`, and the satell
 - `src/components/player/player.css` — shared orb-gradient button press 0.95
 - `src/components/player/orb-player.css` — satellite dot/glyph/grow, pulse, 40px target, fine-pointer gate, reduced motion
 
+## Music fade on pause and play (2026-12-08, pf-3x9.103)
+
+Pausing the music fades it to silence; playing fades it back in. One primitive, `createFader` in `src/components/player/audio-fade.ts`, owned by the self-hosted backend handle (`audio-backend.ts`), so the nav orb, the now-playing card, drawers and keyboard all get it through `store.play()` / `store.pause()` with no per-button logic.
+
+| Token (`AUDIO_FADE`) | Value | Why |
+| --- | --- | --- |
+| `outMs` | 400 | Long enough that the stop is not heard as a cut, short enough to feel like the press. Audio leads the 1200ms `--horizon-listen-out` background dissolve, so the sound stops first and the picture follows |
+| `inMs` | 220 | Quick, so pressing play never feels laggy; the gain is already above 0.75 at 150ms |
+| `tauFraction` | 0.2 | `setTargetAtTime` time constant = length x 0.2, reaching 99.3% (about -43 dB) at the end. Exponential gain is linear in dB, which is how loudness is heard: ease-out both ways, no linear-to-0 click |
+
+- **Web Audio, not `element.volume`.** The element feeds `source -> gain -> analyser -> destination` (`audio-bands.ts`); the gain param is ramped. iOS Safari ignores `volume`. The ramp lives on the audio clock, so a hidden tab (throttled timers) still fades; the JS timer only calls `element.pause()` afterwards.
+- **UI flips first.** The store sets `paused` / `playing` (and so `html[data-listening]` and the dot) on the click; the real `element.pause()` runs after the fade. Measured: `data-listening` and the first gain change land in the same 25ms sample.
+- **Interrupts.** Every ramp starts with `cancelScheduledValues` + `setValueAtTime(current)`, so reversing mid-fade continues from the current gain with no jump. A fade-in from a fully paused element starts at 0; a reversed fade-out never paused, so it resumes from where it is.
+- **No fade possible** (no Web Audio, suspended or blocked context, external pause from a media key or unplugged headphones, track end): pause cuts at once, the pending fade is dropped, and the next play starts from gain 0 and fades in, so it is never silent. A `pause` event that lost a race with a newer `play()` is ignored.
+- **Reduced motion:** fades are kept. They are sound, not movement.
+- **Gap:** not tested on real iOS Safari hardware. The graph is standard Web Audio and avoids `volume`; `setTargetAtTime` and `AudioParam.value` reads are supported in current Safari.
+- **Sampled (Chromium, test tone):** fade-out gain 1 -> 0.37 -> 0.12 -> 0.05 -> 0.006 over about 400ms; fade-in 0 -> 0.79 at about 150ms; reverse mid-fade 0.035 -> 0.90 -> 1 with no step; rapid x5 ends on the UI state.
+
 ## Daily painting card (2026-11-26)
 
 The top-right card is a standard ring host. No pointer spotlight and no tilt remain; the motion is the image placeholder fade, the full-view dialog, the shared card hover ring, and the dialog close control. Tokens are from `src/app/globals.css`.

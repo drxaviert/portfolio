@@ -12,6 +12,8 @@
  * level, so the picture breathes with the track instead of pulsing with it.
  */
 
+import type { FadeTarget, GainParamLike } from "./audio-fade";
+
 export type AudioBands = {
   bass: number;
   mid: number;
@@ -33,8 +35,16 @@ export type SourceLike = {
   disconnect: () => void;
 };
 
+export type GainNodeLike = {
+  readonly gain: GainParamLike;
+  connect: (destination: unknown) => unknown;
+  disconnect: () => void;
+};
+
 export type AudioContextLike = {
   readonly state: string;
+  readonly currentTime?: number;
+  createGain?: () => GainNodeLike;
   readonly sampleRate: number;
   readonly destination: unknown;
   resume: () => Promise<void>;
@@ -55,6 +65,8 @@ export type AudioBandsStore = {
   /** Routes the element through the analyser. Safe to call again. */
   attach: (element: HTMLMediaElement) => void;
   detach: (element: HTMLMediaElement) => void;
+  /** The element's fade gain, or null when the graph cannot fade it. */
+  fadeTarget: (element: HTMLMediaElement) => FadeTarget | null;
   /** Whether the track is audibly playing; false decays the values to 0. */
   setPlaying: (playing: boolean) => void;
   /** Current smoothed values. Same object every call; read, do not keep. */
@@ -145,6 +157,7 @@ export function createAudioBands(
   let analyser: AnalyserLike | null = null;
   let data: Uint8Array<ArrayBuffer> | null = null;
   const sources = new Map<HTMLMediaElement, SourceLike>();
+  const gains = new Map<HTMLMediaElement, GainNodeLike>();
   let playing = false;
   let reduced = false;
   let lastSample = now();
@@ -188,7 +201,18 @@ export function createAudioBands(
     // through the graph: it must reach the destination via the analyser.
     const source = ctx.createMediaElementSource(element);
 
-    source.connect(analyser);
+    // source -> gain -> analyser: the gain is what the player fades, and the
+    // analyser (so the horizon) sees the fade too.
+    const gain = ctx.createGain?.();
+
+    if (gain) {
+      source.connect(gain);
+      gain.connect(analyser);
+      gains.set(element, gain);
+    } else {
+      source.connect(analyser);
+    }
+
     sources.set(element, source);
   }
 
@@ -199,6 +223,21 @@ export function createAudioBands(
 
     source.disconnect();
     sources.delete(element);
+    gains.get(element)?.disconnect();
+    gains.delete(element);
+  }
+
+  function fadeTarget(element: HTMLMediaElement): FadeTarget | null {
+    const gain = gains.get(element);
+    const ctx = context;
+
+    if (!gain || !ctx || typeof ctx.currentTime !== "number") return null;
+
+    return {
+      param: gain.gain,
+      currentTime: () => ctx.currentTime ?? 0,
+      running: () => ctx.state === "running",
+    };
   }
 
   function setPlaying(next: boolean) {
@@ -271,6 +310,7 @@ export function createAudioBands(
     prepare,
     attach,
     detach,
+    fadeTarget,
     setPlaying,
     getBands() {
       sample();

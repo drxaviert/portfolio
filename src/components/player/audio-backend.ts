@@ -3,6 +3,7 @@ import type {
   YouTubeHandle,
 } from "@/components/home/now-playing-youtube";
 import type { AudioBandsStore } from "./audio-bands";
+import { createFader } from "./audio-fade";
 
 /**
  * The self-hosted backend: a hidden HTMLAudioElement behind the same handle
@@ -32,14 +33,18 @@ export function createAudioPlayer(
   let destroyed = false;
   let ready = false;
 
+  // Every pause and play, from any control, runs through this one fader.
+  const fader = createFader(element, () => bands?.fadeTarget(element) ?? null);
+
   const handle: YouTubeHandle = {
     play: () => {
+      fader.fadeIn();
       void element.play().catch(() => {
         // A blocked or interrupted play() surfaces as a pause event; a real
         // load failure arrives on the error event.
       });
     },
-    pause: () => element.pause(),
+    pause: () => fader.fadeOut(() => element.pause()),
     seek: (seconds) => {
       element.currentTime = seconds;
     },
@@ -54,6 +59,7 @@ export function createAudioPlayer(
       if (destroyed) return;
       destroyed = true;
 
+      fader.settle();
       bands?.detach(element);
       element.pause();
       element.removeAttribute("src");
@@ -76,9 +82,16 @@ export function createAudioPlayer(
     if (!destroyed && !element.paused) callbacks.onStateChange(3, handle);
   });
   element.addEventListener("pause", () => {
-    if (!destroyed && !element.ended) callbacks.onStateChange(2, handle);
+    // Ours (after the fade) or external (media key, unplug): either way no
+    // fade is pending any more. A pause event that lost a race with a newer
+    // play() is stale; the element is playing, so ignore it.
+    fader.settle();
+    if (!destroyed && !element.ended && element.paused) {
+      callbacks.onStateChange(2, handle);
+    }
   });
   element.addEventListener("ended", () => {
+    fader.settle();
     if (!destroyed) callbacks.onStateChange(0, handle);
   });
   element.addEventListener("error", () => {
