@@ -453,7 +453,14 @@ export function Face({
             {hold && cover.video ? (
               <HeldFrame
                 src={cover.video}
-                covered={!(playing && shown) && !paused}
+                // One rule: the held copy shows whenever no mounted clip is
+                // showing its own frame. A clip that is not mounted (`playing`
+                // false) always needs it, even when `paused` is set: a drawer
+                // covering the cards sets `paused` on every face, and the
+                // unmounted hover-paused ones read that as "my element holds
+                // the frame", hid the copy and fell back to the poster
+                // (pf-3x9.100).
+                covered={!playing || (!shown && !paused)}
                 playing={playing}
               />
             ) : null}

@@ -276,7 +276,13 @@ export function DrawerShell({
     // backdrop hold keys and clicks meanwhile.
     lockScroll: phase !== "closed",
     lockHome: phase === "open" || phase === "closing" || reduce,
-    covered: phase === "open",
+    // Held from the first frame of the open flight to the close landing, not
+    // only while the panel sits open: the ambient sky and shader drew every
+    // frame of the morph under the scrim, on the same main thread and GPU that
+    // run the flight (music mode adds the Retina sky canvases, whose aurora
+    // blur levels cost ~50ms of script per second). One flag, read by every
+    // ambient layer (data-overlay-open).
+    covered: phase !== "closed",
     // Focus goes back to what the drawer grew out of: the card it opened from,
     // or the nav's Work item when it opened on the index. The page the drawer
     // grew out of can be replaced (or kept hidden) by the route change itself,
