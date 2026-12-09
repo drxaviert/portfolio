@@ -236,7 +236,8 @@ component decision, not just a manifest flag.
 
 ## Audio tracks (self-hosted)
 
-The now-playing track can play from a file instead of the YouTube embed.
+The now-playing track plays from a file in R2. The YouTube embed remains in code as the backend for
+a build with no media base.
 
 - Ingest: drop an `.mp3`, `.m4a` or `.ogg` in `media/inbox/` and run
   `pnpm post --only <file>` (add `--local` for `media/local/`). The file is stored as supplied at
@@ -246,15 +247,18 @@ The now-playing track can play from a file instead of the YouTube embed.
 - Wiring: `NOW_PLAYING_TRACK.audioKey` in `src/components/home/now-playing-track.ts`. The player
   uses the audio backend when `audioUrlFor(track)` returns a URL, otherwise YouTube.
   `NEXT_PUBLIC_MEDIA_BASE` (set in `next.config.ts`) is `/media/local` under `MEDIA_ORIGIN=local` and
-  empty otherwise, so production stays on YouTube until the object is in R2 and the base is pointed at
-  the R2 host.
+  the R2 public base otherwise (an https `R2_PUBLIC_BASE_URL`, else the constant host). A dev server
+  without `MEDIA_ORIGIN=local` therefore streams from R2, so tests must set it.
+- Live object: `media/door-to-the-cosmos-601b1958e1/audio.mp3`. The id is the filename
+  `door to the cosmos.mp3` plus the content hash, so ingest under that name to reproduce the key.
+  `pnpm media:delete-r2` protects it (`PROTECTED_MEDIA_IDS`).
+- A failed load (404, CORS, network) puts the player in its error state, with a retry button and an
+  "Open on YouTube" link. It does not switch backends by itself.
 - **R2 CORS requirement.** The element is created with `crossOrigin="anonymous"` and feeds a Web
   Audio `AnalyserNode` (`src/components/player/audio-bands.ts`). A cross-origin file served without
-  CORS headers is muted by `createMediaElementSource` and reads as zeros. Before switching
-  production to the R2 URL, add a CORS rule on the bucket: allowed methods `GET` and `HEAD`, allowed
-  origins the production site origin(s) (and `http://localhost:3000` for dev if wanted), allowed
-  header `Range`, expose `Content-Length`, `Content-Range` and `Accept-Ranges`. The bucket has not
-  been changed.
+  CORS headers is muted by `createMediaElementSource` and reads as zeros. The bucket answers
+  `Access-Control-Allow-Origin: *` (checked 2026-12-09); if that is ever narrowed, keep the site
+  origins allowed for `GET` and `HEAD`.
 - Bands: `audioBands.getBands()` returns smoothed 0..1 `bass` (20-250 Hz), `mid` (250 Hz-2 kHz),
   `high` (2-12 kHz) and `energy`, all 0 when nothing plays. Under `prefers-reduced-motion` the four
   collapse to one slow energy value capped at 0.5. In dev builds `?tune=1` shows the four as read-only bars (the tuner is not in the production bundle).
