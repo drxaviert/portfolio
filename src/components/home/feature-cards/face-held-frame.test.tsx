@@ -1,6 +1,13 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { clearFrames, Face, hasFrame, rememberTime } from "./face";
+import {
+  clearFrames,
+  Face,
+  hasFrame,
+  rememberTime,
+  resetClip,
+  resumeTime,
+} from "./face";
 
 /**
  * pf-3x9.59: a clip that stops holds its last frame on a canvas instead of
@@ -113,6 +120,20 @@ describe("Face held frame", () => {
     view.rerender(face(false));
 
     expect(hasFrame(clip)).toBe(false);
+    expect(held(view.container).hidden).toBe(true);
+    view.unmount();
+  });
+
+  it("resetClip puts a stopped clip back at its start (pf-3x9.101)", () => {
+    const view = render(face(true));
+    view.rerender(face(false));
+    expect(hasFrame(clip)).toBe(true);
+    expect(held(view.container).hidden).toBe(false);
+
+    act(() => resetClip(clip));
+
+    expect(hasFrame(clip)).toBe(false);
+    expect(resumeTime(clip)).toBe(0);
     expect(held(view.container).hidden).toBe(true);
     view.unmount();
   });

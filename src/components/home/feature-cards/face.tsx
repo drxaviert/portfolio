@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  useReducer,
   useRef,
   useState,
 } from "react";
@@ -59,6 +60,22 @@ export function resumeTime(src: string) {
 
 export function rememberTime(src: string, time: number) {
   if (Number.isFinite(time) && time > 0) resumeAt.set(src, time);
+}
+
+/**
+ * Puts a clip back at its start (pf-3x9.101): the saved time and the held frame
+ * go, so the next mount shows the poster, which is the clip's own first frame.
+ * Run while a drawer fully covers the card, so the change is never seen. Mounted
+ * held copies of that clip redraw (the canvas empties) through the listeners.
+ */
+const resetListeners = new Set<() => void>();
+
+export function resetClip(src: string) {
+  resumeAt.delete(src);
+  const canvas = frames.get(src);
+  if (canvas) canvas.width = canvas.height = 0;
+  frames.delete(src);
+  for (const listener of resetListeners) listener();
 }
 
 /**
@@ -366,6 +383,12 @@ function HeldFrame({
   playing: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // Bumped when a clip was put back at its start, so the drawn copy is dropped.
+  const [resets, bumpResets] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    resetListeners.add(bumpResets);
+    return () => void resetListeners.delete(bumpResets);
+  }, []);
 
   useLayoutEffect(() => {
     const canvas = ref.current;
@@ -382,7 +405,7 @@ function HeldFrame({
     canvas.getContext("2d")?.drawImage(held, 0, 0);
     canvas.hidden = false;
     // `playing` re-runs it when a clip stops, after its frame was just held.
-  }, [src, covered, playing]);
+  }, [src, covered, playing, resets]);
 
   return <canvas ref={ref} className="fc-media fc-held" hidden />;
 }

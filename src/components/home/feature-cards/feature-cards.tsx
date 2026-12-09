@@ -15,7 +15,7 @@ import {
 } from "@/components/work/overlay-exit";
 import { WarmReader } from "@/components/work/warm-reader";
 import "@/components/home/home-entrance.css";
-import { clearFrames, Face, FeatureCardsReady } from "./face";
+import { clearFrames, Face, FeatureCardsReady, resetClip } from "./face";
 import type { Cover } from "./face";
 import "./feature-cards.css";
 
@@ -217,6 +217,28 @@ export function FeatureCards({
   useEffect(() => {
     pointHoverRef.current = pointHover;
   });
+
+  // Once a drawer has landed over the cards, every side card goes back to its
+  // start (pf-3x9.101): the clip's saved time and held frame are dropped and the
+  // hover memory cleared, so however the drawer closes, the card returns on its
+  // poster (the clip's first frame) with nothing left to change. Cards in the
+  // main slot (`active`) keep their place. Until the drawer has landed the
+  // paused frame stays on show, so nothing pops while it grows (pf-3x9.100).
+  const resetRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    resetRef.current = () => {
+      for (const [title, cover] of Object.entries(covers)) {
+        if (!active.has(title) && "video" in cover && cover.video)
+          resetClip(cover.video);
+      }
+      setHover({ now: null, held: null });
+    };
+  });
+  useEffect(() => {
+    const landed = () => resetRef.current();
+    window.addEventListener(OVERLAY_OPENED_EVENT, landed);
+    return () => window.removeEventListener(OVERLAY_OPENED_EVENT, landed);
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
