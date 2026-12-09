@@ -20,6 +20,7 @@ function makeBands(): AudioBandsStore {
     prepare: vi.fn(),
     attach: vi.fn(),
     detach: vi.fn(),
+    fadeTarget: vi.fn(() => null),
     setPlaying: vi.fn(),
     getBands: vi.fn(() => ({ bass: 0, mid: 0, high: 0, energy: 0 })),
   };
