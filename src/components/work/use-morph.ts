@@ -177,6 +177,11 @@ export function capsuleBox(): Box | null {
   const capsule = capsuleElement();
   if (!capsule) return null;
 
+  if (drawerVariant() === "capsule") {
+    const home = homeCapsuleBox();
+    if (home) return home;
+  }
+
   const box = toBox(capsule.getBoundingClientRect());
   const dock = document.querySelector<HTMLElement>(DOCK_SELECTOR);
   const slot = document.querySelector<HTMLElement>(SLOT_SELECTOR);
@@ -189,14 +194,56 @@ export function capsuleBox(): Box | null {
 }
 
 /**
+ * The capsule's home box, measured on a hidden copy of the dock in its home
+ * state. Between 768 and 1279 the home nav differs from the drawer's row in x,
+ * width and zoom, not only in height, so shifting the live rect lands beside the
+ * capsule. A copy leaves the real dock, and any flight on it, alone.
+ *
+ * Capsule variant only for now: the shipped index close has the same miss.
+ */
+function homeCapsuleBox(): Box | null {
+  const dock = document.querySelector<HTMLElement>(DOCK_SELECTOR);
+  const slot = document.querySelector<HTMLElement>(SLOT_SELECTOR);
+  if (!dock || !slot) return null;
+
+  const probe = dock.cloneNode(true) as HTMLElement;
+  probe.removeAttribute("data-nav-dock");
+  probe.removeAttribute("style");
+  probe.dataset.navState = "home";
+  probe.style.visibility = "hidden";
+  probe.inert = true;
+  dock.after(probe);
+
+  const base = probe.getBoundingClientRect();
+  const box = probe
+    .querySelector('a[aria-label="Work"]')
+    ?.getBoundingClientRect();
+  probe.remove();
+
+  if (!box || box.width === 0) return null;
+
+  // Vertically the slot is the truth: the dock is aligned to it at runtime.
+  return {
+    left: box.left,
+    top: slot.getBoundingClientRect().top + box.top - base.top,
+    width: box.width,
+    height: box.height,
+  };
+}
+
+/**
  * Where this drawer opened from: the study's card, or the nav's "Work" capsule
  * when the drawer opened on the index. Only an element with a box counts — a
  * hidden copy of the card is not somewhere a morph can land — and a study with
  * no card on screen still leaves from the capsule: the drawer came from
  * somewhere on screen, and the nav is what the visitor touched.
+ *
+ * The capsule variant (pf-3x9.106, dev only) has one origin: always the
+ * capsule, whatever was clicked. This is its only switch - the open, the close,
+ * Back and the landing card (none, for a capsule) all resolve through here.
  */
 export function findOrigin(slug: string | null): HTMLElement | null {
-  if (slug) {
+  if (slug && drawerVariant() !== "capsule") {
     const card = visibleCard(slug);
     if (card) return card;
   }
@@ -217,7 +264,16 @@ export function findCard(slug: string): Box | null {
  * offsets and transforms are written in that pre-zoom space.
  */
 function drawerBox(box: Box): Box {
-  const layer = document.querySelector<HTMLElement>(".wd-expand-layer");
+  const layers = [
+    ...document.querySelectorAll<HTMLElement>(".wd-expand-layer"),
+  ];
+  // During a Back exit the router has already hidden the live layer, which then
+  // measures 0 wide and reads as unzoomed: take the one on screen (the copy).
+  // Capsule variant only for now: the shipped Back exit has the same miss.
+  const layer =
+    drawerVariant() === "capsule"
+      ? (layers.find((candidate) => candidate.offsetWidth > 0) ?? layers[0])
+      : layers[0];
   if (!layer) return box;
 
   const rect = layer.getBoundingClientRect();

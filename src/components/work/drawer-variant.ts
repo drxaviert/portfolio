@@ -1,21 +1,25 @@
 /**
- * Dev-only A/B switch for the drawer's motion (pf-3x9.106).
+ * Dev-only switch for the drawer's motion (pf-3x9.106).
  *
- *   scale  the shipped drawer: the panel FLIPs out of the card and back.
- *   slide  the prototype: the panel slides up from below the viewport and
- *          carries the nav with it (slide-flight.ts).
+ *   scale    the shipped drawer: the panel FLIPs out of the card and back.
+ *   slide    prototype: the panel slides up from below the viewport and
+ *            carries the nav with it (slide-flight.ts).
+ *   capsule  prototype: the shipped FLIP, but the nav's Work capsule is the
+ *            only origin, whatever was clicked (use-morph.ts findOrigin).
  *
- * `?drawer=slide` or `?drawer=scale` on any URL picks one and it sticks for the
- * tab (sessionStorage), because opening a study replaces the query string.
+ * `?drawer=<name>` on any URL picks one and it sticks for the tab
+ * (sessionStorage), because opening a study replaces the query string.
  * Production always gets `scale`. Read imperatively at the start of a flight,
  * never during render, so server and client markup cannot differ.
  */
-export type DrawerVariant = "scale" | "slide";
+export const DRAWER_VARIANTS = ["scale", "slide", "capsule"] as const;
+
+export type DrawerVariant = (typeof DRAWER_VARIANTS)[number];
 
 const KEY = "drawer:variant";
 
 const parse = (value: string | null): DrawerVariant | null =>
-  value === "slide" || value === "scale" ? value : null;
+  DRAWER_VARIANTS.find((variant) => variant === value) ?? null;
 
 export function drawerVariant(): DrawerVariant {
   if (process.env.NODE_ENV === "production") return "scale";

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Isolate } from "./isolate";
 import {
+  DRAWER_VARIANTS,
   drawerVariant,
   setDrawerVariant,
 } from "@/components/work/drawer-variant";
@@ -164,7 +165,7 @@ export function MotionDebugPanel() {
       </div>
       <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
         drawer
-        {(["scale", "slide"] as const).map((v) => (
+        {DRAWER_VARIANTS.map((v) => (
           <button
             key={v}
             type="button"
