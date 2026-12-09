@@ -103,6 +103,18 @@ export function ListeningSync() {
      * no change and plays nothing. The first apply is never deferred: there is
      * no earlier look to hold.
      */
+    let rampEnd = 0;
+    let rampLeft: number | null = null;
+
+    const startRampWindow = (ms: number) => {
+      if (rampTimer.current !== null) window.clearTimeout(rampTimer.current);
+      rampEnd = performance.now() + ms;
+      rampTimer.current = window.setTimeout(() => {
+        rampTimer.current = null;
+        delete root.dataset.listeningRamp;
+      }, ms);
+    };
+
     apply.current = () => {
       const listening = desired.current;
 
@@ -118,10 +130,7 @@ export function ListeningSync() {
         // A flip mid-ramp restarts the window for the new direction.
         if (rampTimer.current !== null) window.clearTimeout(rampTimer.current);
         root.dataset.listeningRamp = listening ? "in" : "out";
-        rampTimer.current = window.setTimeout(() => {
-          rampTimer.current = null;
-          delete root.dataset.listeningRamp;
-        }, listeningRampMs(listening, reduced));
+        startRampWindow(listeningRampMs(listening, reduced));
       }
 
       applied.current = listening;
@@ -145,9 +154,23 @@ export function ListeningSync() {
       wasCovered = nowCovered;
 
       if (nowCovered) {
-        frozen = listenFades();        for (const fade of frozen) fade.pause();
+        frozen = listenFades();
+        for (const fade of frozen) fade.pause();
+
+        // The edge-blur ramp window is part of the same ramp: it stops with
+        // the cover and runs out its remainder after.
+        if (rampTimer.current !== null) {
+          window.clearTimeout(rampTimer.current);
+          rampTimer.current = null;
+          rampLeft = Math.max(0, rampEnd - performance.now());
+        }
 
         return;
+      }
+
+      if (rampLeft !== null) {
+        startRampWindow(rampLeft);
+        rampLeft = null;
       }
 
       for (const fade of frozen) {

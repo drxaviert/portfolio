@@ -104,6 +104,30 @@ describe("ListeningSync ramp window", () => {
     unmount();
   });
 
+  it("holds the ramp window under a cover and runs out the remainder after", async () => {
+    const { unmount } = render(<ListeningSync />);
+    const total = listeningRampMs(true, false);
+
+    act(() => setListeningForced(true));
+    act(() => vi.advanceTimersByTime(1000));
+
+    root.dataset.overlayOpen = "true";
+    await act(async () => {});
+
+    // Longer than the whole window: still ramping, the cover stopped its clock.
+    act(() => vi.advanceTimersByTime(total * 2));
+    expect(root.dataset.listeningRamp).toBe("in");
+
+    delete root.dataset.overlayOpen;
+    await act(async () => {});
+    act(() => vi.advanceTimersByTime(total - 1000 - 50));
+    expect(root.dataset.listeningRamp).toBe("in");
+    act(() => vi.advanceTimersByTime(100));
+    expect(root.dataset.listeningRamp).toBeUndefined();
+
+    unmount();
+  });
+
   it("does not defer the first state", async () => {
     root.dataset.overlayOpen = "true";
     act(() => setListeningForced(true));
