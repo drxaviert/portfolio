@@ -109,6 +109,23 @@
   animation: wd-backdrop-out var(--wd-backdrop-out) both;
 }
 
+/*
+ * The slide variant (pf-3x9.106, dev only): the same fade, placed at the end of
+ * the slide down. close-choreography.ts timeScrim sets both values.
+ */
+.wd-expand-layer[data-motion="slide"][data-phase="closing"] .wd-expand-backdrop {
+  animation-duration: var(--wd-scrim-dur);
+  animation-delay: var(--wd-scrim-delay);
+}
+
+/* The panel never becomes the card here, so it keeps its own elevation. */
+@media (min-width: 768px) {
+  .wd-expand-layer[data-motion="slide"][data-phase="closing"] .wd-reader-panel {
+    box-shadow: var(--shadow-card), var(--shadow-ambient-panel);
+    transition: none;
+  }
+}
+
 /* A study's close is sequenced (use-morph.ts): the scrim holds at full while
    the content leaves, and fades with the flight that follows. */
 .wd-expand-layer[data-phase="closing"][data-exit="content"]
@@ -260,9 +277,10 @@
   }
 }
 
+/* --wd-scrim-in-from is only set by a slide reopen, mid-close. */
 @keyframes wd-backdrop-in {
   from {
-    opacity: 0;
+    opacity: var(--wd-scrim-in-from, 0);
   }
   to {
     opacity: 1;

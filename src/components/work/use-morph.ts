@@ -22,6 +22,10 @@ import {
   stageContent,
   startFlight,
 } from "./close-choreography";
+import type { Morph } from "./close-choreography";
+import { drawerVariant } from "./drawer-variant";
+import { slideDrawer, slideTime } from "./slide-flight";
+import { SLIDE_MS } from "./slide-model";
 import {
   DRAWER_SECTIONS,
   isDrawerPath,
@@ -90,8 +94,6 @@ type NavigationEvent = {
  * `settled`: already visible, and the entrance must not replay.
  */
 export type RevealState = "pending" | "on" | "settled";
-
-type Morph = ReturnType<typeof animate>;
 
 export const FADE_S = CLOSE.fadeS;
 /**
@@ -255,6 +257,16 @@ function setPose(
   panel.style.transform = `translate(${pose.x}px, ${pose.y}px) scale(${pose.scaleX}, ${pose.scaleY})`;
 }
 
+/**
+ * Where a slide close starts on its timeline: the live point when it interrupts
+ * the open, the end (at rest) otherwise. null when the scale variant is on.
+ */
+function slideStart(panel: HTMLElement, phase: DrawerPhase): number | null {
+  if (drawerVariant() !== "slide") return null;
+
+  return phase === "opening" ? slideTime(panel) : SLIDE_MS;
+}
+
 /** The history depth of the drawer's current entry, when it carries one. */
 function readDepth(): number {
   const depth = window.history.state?.workDepth;
@@ -326,7 +338,7 @@ export function useDrawerMorph(
     generation: number;
     flight: Morph | null;
     /** The landing dissolve of a close: the panel's opacity, on the flight's clock. */
-    dissolve: Morph | null;
+    dissolve: ReturnType<typeof animate> | null;
     closing: Promise<void> | null;
     revealTimer: number;
     entry: Entry;
@@ -522,7 +534,12 @@ export function useDrawerMorph(
         return;
       }
 
-      if (!box) {
+      const slide = drawerVariant() === "slide";
+      const layer = panel.closest<HTMLElement>(".wd-expand-layer");
+      if (layer && !slide) delete layer.dataset.motion;
+
+      // The slide starts from below the viewport, not from a box.
+      if (!box && !slide) {
         commitOpen(generation);
         return;
       }
@@ -542,7 +559,21 @@ export function useDrawerMorph(
         setReveal("on");
       }
 
-      setPose(panel, flipFrom(box, layoutBox(panel)));
+      if (slide) {
+        if (layer) layer.dataset.motion = "slide";
+        // A resume turns the interrupted close round where it is.
+        const flight = slideDrawer(
+          panel,
+          "open",
+          mode === "resume" ? slideTime(panel) : 0,
+        );
+        m.flight = flight;
+        void flight.finished.then(() => commitOpen(generation));
+        return;
+      }
+
+      // The scale variant needs the box it grows out of (checked above).
+      setPose(panel, flipFrom(box as Box, layoutBox(panel)));
 
       const flight = animate(
         panel,
@@ -587,6 +618,19 @@ export function useDrawerMorph(
       historyRef.current.route = route;
       historyRef.current.popped = false;
       historyRef.current.prev = null;
+
+      // A reopen brings the scrim back from where the close had it, not from
+      // clear (the slide holds it at full for most of the close).
+      const layer = panel?.closest<HTMLElement>(".wd-expand-layer");
+      const backdrop = layer?.querySelector<HTMLElement>(".wd-expand-backdrop");
+      if (layer && backdrop && mode === "resume" && drawerVariant() === "slide") {
+        layer.style.setProperty(
+          "--wd-scrim-in-from",
+          getComputedStyle(backdrop).opacity,
+        );
+      } else {
+        layer?.style.removeProperty("--wd-scrim-in-from");
+      }
 
       const generation = commit(
         "opening",
@@ -916,12 +960,14 @@ export function useDrawerMorph(
       reduce,
       hasLayer: true,
       opening: m.phase === "opening",
+      slideFrom: slideStart(panel, m.phase),
     });
+    if (plan.slideFrom !== null) copy.dataset.motion = "slide";
     seedScrim(layer, copy);
     const cap = window.setTimeout(remove, closeCapMs(plan));
 
     const fly = () => {
-      const box = reduce ? null : originBox();
+      const box = reduce || plan.slideFrom !== null ? null : originBox();
       const { flight } = startFlight({
         panel: copyPanel,
         plan,
@@ -1048,6 +1094,7 @@ export function useDrawerMorph(
       reduce,
       hasLayer: layer !== null,
       opening: m.phase === "opening",
+      slideFrom: panel ? slideStart(panel, m.phase) : null,
     });
     if (layer) seedScrim(layer, layer);
 
@@ -1076,7 +1123,8 @@ export function useDrawerMorph(
       // Stage 2: the flight. The carousel settles, and the origin is measured,
       // as it starts; the panel, the nav and the landing card start together.
       announceOverlayClosing();
-      const box = plan.reduce ? null : originBox();
+      const box =
+        plan.reduce || plan.slideFrom !== null ? null : originBox();
       const started = startFlight({
         panel,
         plan,

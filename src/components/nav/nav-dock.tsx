@@ -24,6 +24,7 @@ import type {
   NavDockState,
   NavFlightMode,
   NavFlightTiming,
+  NavRide,
 } from "./nav-flight";
 import {
   MORPH_CLOSE_S,
@@ -56,7 +57,28 @@ function layoutTop(node: HTMLElement): number {
   return top;
 }
 
-type Flight = ReturnType<typeof motionAnimate>;
+type Flight = Pick<
+  ReturnType<typeof motionAnimate>,
+  "stop" | "complete" | "finished"
+>;
+
+/**
+ * The transform that paints the dock over `box` when its CSS box is `base`.
+ * The dock is zoomed by --fit, so the measured positions are painted pixels
+ * while the transform is written inside the zoomed element: the travel is
+ * divided back into its coordinate space. Origin is the top centre.
+ */
+function transformOnto(
+  box: { left: number; top: number; width: number },
+  base: DOMRect,
+  zoom: number,
+): string {
+  const x = box.left + box.width / 2 - (base.left + base.width / 2);
+  const y = box.top - base.top;
+  const scale = base.width > 0 ? box.width / base.width : 1;
+
+  return `translate(${x / zoom}px, ${y / zoom}px) scale(${scale})`;
+}
 
 /**
  * The homepage's nav, and the drawer's, as one element. It lives in the root
@@ -84,7 +106,7 @@ export function NavDock() {
     readerRoute ? "reader" : "home",
   );
   const stateRef = useRef<NavDockState>(initial);
-  const flyingRef = useRef<Flight | null>(null);
+  const flyingRef = useRef<Pick<Flight, "stop"> | null>(null);
   const alignHomeRef = useRef<(() => void) | null>(null);
 
   const fly = useCallback(
@@ -164,18 +186,8 @@ export function NavDock() {
       el.dataset.navState = to;
       stateRef.current = to;
       const targetRect = el.getBoundingClientRect();
-      const delta = fromRect.top - targetRect.top;
-      const centerDelta =
-        fromRect.left +
-        fromRect.width / 2 -
-        (targetRect.left + targetRect.width / 2);
-      const scale =
-        targetRect.width > 0 ? fromRect.width / targetRect.width : 1;
-      // The dock is zoomed by --fit in both states now, so the measured
-      // positions are painted pixels while the transform is written inside the
-      // zoomed element. Divide the travel back into its coordinate space.
       const zoom = el.offsetWidth > 0 ? targetRect.width / el.offsetWidth : 1;
-      const startTransform = `translate(${centerDelta / zoom}px, ${delta / zoom}px) scale(${scale})`;
+      const startTransform = transformOnto(fromRect, targetRect, zoom);
 
       // Pin the first painted frame to the old box before starting; Motion's
       // first keyframe then continues from exactly where the switch left it.
@@ -231,6 +243,56 @@ export function NavDock() {
     [],
   );
 
+  const ride = useCallback((to: NavDockState): NavRide | null => {
+    const el = ref.current;
+    if (!el) return null;
+
+    flyingRef.current?.stop();
+    flyingRef.current = null;
+    endNavBlur();
+
+    const clear = () => {
+      el.style.removeProperty("top");
+      el.style.removeProperty("transform");
+      el.style.removeProperty("transform-origin");
+      el.style.removeProperty("opacity");
+    };
+
+    // Both resting boxes, measured in one task so nothing paints in between.
+    clear();
+    el.dataset.navState = "home";
+    stateRef.current = "home";
+    alignHomeRef.current?.();
+    const home = el.getBoundingClientRect();
+    clear();
+    el.dataset.navState = "reader";
+    stateRef.current = "reader";
+    const reader = el.getBoundingClientRect();
+    const zoom = el.offsetWidth > 0 ? reader.width / el.offsetWidth : 1;
+    el.style.transformOrigin = "50% 0";
+
+    if (to === "reader") delete el.dataset.navLeaving;
+    else el.dataset.navLeaving = "true";
+
+    return {
+      element: el,
+      home,
+      reader,
+      transformFor: (box) => transformOnto(box, reader, zoom),
+      hold: (stop) => {
+        flyingRef.current = { stop };
+      },
+      finish: () => {
+        flyingRef.current = null;
+        clear();
+        el.dataset.navState = to;
+        stateRef.current = to;
+        delete el.dataset.navLeaving;
+        if (to === "home") alignHomeRef.current?.();
+      },
+    };
+  }, []);
+
   const toReader = useCallback(
     (mode: NavFlightMode, timing?: NavFlightTiming) =>
       fly("reader", reduce ? "fade" : mode, timing),
@@ -243,8 +305,8 @@ export function NavDock() {
   );
 
   useLayoutEffect(
-    () => registerNavDock({ toReader, toHome }),
-    [toReader, toHome],
+    () => registerNavDock({ ride, toReader, toHome }),
+    [ride, toReader, toHome],
   );
 
   // The CSS formula mirrors the home layout; this keeps the placement exact by
