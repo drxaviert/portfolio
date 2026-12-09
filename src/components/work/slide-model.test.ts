@@ -1,11 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { planClose, closeCapMs, closeSeconds } from "./close-choreography";
 import {
-  SLIDE_MS,
-  catchTime,
+  CLOSE,
+  closeCapMs,
+  closeSeconds,
+  planClose,
+} from "./close-choreography";
+import { CAROUSEL_OPEN_S, DRAWER_CLOSE_S } from "./carousel-step";
+import {
+  catchPoint,
+  closeRun,
   drawerTop,
   navBox,
-  sampleTimes,
+  openRun,
+  sampleRun,
   slideGeometry,
 } from "./slide-model";
 
@@ -21,22 +28,22 @@ const gap = reader.top - g.restTop;
 describe("slide geometry", () => {
   it("starts fully below the viewport and ends at rest", () => {
     expect(drawerTop(g, 0)).toBe(900);
-    expect(drawerTop(g, SLIDE_MS)).toBe(16);
+    expect(drawerTop(g, 1)).toBe(16);
   });
 
   it("holds the nav home until the edge is the settled gap above it", () => {
-    const caught = catchTime(g)!;
+    const caught = catchPoint(g)!;
 
-    expect(drawerTop(g, caught)).toBeCloseTo(home.top - gap, 0);
+    expect(drawerTop(g, caught)).toBeCloseTo(home.top - gap, 6);
     expect(navBox(g, caught * 0.5)!.top).toBe(home.top);
-    expect(navBox(g, caught - 1)!.top).toBe(home.top);
+    expect(navBox(g, caught)!.top).toBeCloseTo(home.top, 6);
   });
 
   it("then keeps exactly that gap to the landing", () => {
-    for (let t = catchTime(g)! + 1; t <= SLIDE_MS; t += 25) {
-      expect(navBox(g, t)!.top - drawerTop(g, t)).toBeCloseTo(gap, 6);
+    for (let p = catchPoint(g)! + 0.001; p <= 1; p += 0.03) {
+      expect(navBox(g, p)!.top - drawerTop(g, p)).toBeCloseTo(gap, 6);
     }
-    expect(navBox(g, SLIDE_MS)).toEqual(reader);
+    expect(navBox(g, 1)).toEqual(reader);
   });
 
   it("crosses a different x and width on the carried distance only", () => {
@@ -47,8 +54,8 @@ describe("slide geometry", () => {
     });
 
     expect(navBox(tablet, 0)!.width).toBe(704);
-    expect(navBox(tablet, catchTime(tablet)!)!.width).toBeCloseTo(704, 0);
-    expect(navBox(tablet, SLIDE_MS)!.width).toBe(reader.width);
+    expect(navBox(tablet, catchPoint(tablet)!)!.width).toBeCloseTo(704, 6);
+    expect(navBox(tablet, 1)!.width).toBe(reader.width);
   });
 
   it("starts lower when the nav sits below the fold, so it never jumps", () => {
@@ -70,52 +77,74 @@ describe("slide geometry", () => {
     });
 
     expect(navBox(above, 0)!.top).toBe(-200);
-    expect(navBox(above, SLIDE_MS)!.top).toBe(reader.top);
+    expect(navBox(above, 1)!.top).toBe(reader.top);
   });
 });
 
-describe("sampleTimes", () => {
-  it("plays a close as the open's instants in reverse", () => {
-    const open = sampleTimes(g, 0, SLIDE_MS).map((s) => s.t);
-    const close = sampleTimes(g, SLIDE_MS, 0).map((s) => s.t);
+describe("runs", () => {
+  it("opens on the shipped open's duration", () => {
+    const run = openRun(0);
 
-    expect(close).toEqual([...open].reverse());
+    expect(run.durationMs).toBe(CAROUSEL_OPEN_S * 1000);
+    expect(run.at(0)).toBe(0);
+    expect(run.at(run.durationMs)).toBe(1);
   });
 
-  it("runs offsets from 0 to 1 from a mid-flight start", () => {
-    const samples = sampleTimes(g, 200, 0);
+  it("reopens from where the drawer is, for the time that is left", () => {
+    const run = openRun(0.6);
 
-    expect(samples[0]).toEqual({ t: 200, offset: 0 });
-    expect(samples.at(-1)).toEqual({ t: 0, offset: 1 });
-    samples.reduce((last, s) => {
-      expect(s.offset).toBeGreaterThanOrEqual(last);
-      return s.offset;
-    }, 0);
+    expect(run.at(0)).toBeCloseTo(0.6, 4);
+    expect(run.durationMs).toBeLessThan(CAROUSEL_OPEN_S * 1000);
+  });
+
+  it("closes on the shipped close's duration from any position", () => {
+    for (const from of [1, 0.4]) {
+      const run = closeRun(from);
+
+      expect(run.durationMs).toBe(DRAWER_CLOSE_S * 1000);
+      expect(run.at(0)).toBe(from);
+      expect(run.at(run.durationMs)).toBe(0);
+    }
+  });
+
+  it("puts a keyframe on the catch, going up and coming down", () => {
+    for (const run of [openRun(0), closeRun(1)]) {
+      const samples = sampleRun(g, run);
+
+      expect(
+        Math.min(...samples.map((s) => Math.abs(s.p - catchPoint(g)!))),
+      ).toBeLessThan(1e-4);
+      expect(samples[0].offset).toBe(0);
+      expect(samples.at(-1)!.offset).toBe(1);
+    }
   });
 });
 
 describe("planClose, slide variant", () => {
-  it("takes as long as the drawer has travelled, with no lead or dissolve", () => {
-    const plan = planClose({
-      reduce: false,
-      hasLayer: true,
-      opening: true,
-      slideFrom: 240,
-    });
+  const scale = planClose({ reduce: false, hasLayer: true, opening: false });
 
-    expect(plan).toMatchObject({ leadMs: 0, dissolveMs: 0, slideFrom: 240 });
-    expect(closeSeconds(plan)).toBe(0.24);
-  });
-
-  it("caps a Back copy past the whole slide", () => {
+  it("keeps the shipped close's timing, without the landing dissolve", () => {
     const plan = planClose({
       reduce: false,
       hasLayer: true,
       opening: false,
-      slideFrom: SLIDE_MS,
+      slideFrom: 1,
     });
 
-    expect(closeCapMs(plan)).toBeGreaterThan(SLIDE_MS);
+    expect(plan).toMatchObject({ leadMs: CLOSE.leadMs, dissolveMs: 0 });
+    expect(closeSeconds(plan)).toBe(closeSeconds(scale));
+    expect(closeCapMs(plan)).toBe(closeCapMs(scale));
+  });
+
+  it("skips the content stage when it interrupts the open", () => {
+    const plan = planClose({
+      reduce: false,
+      hasLayer: true,
+      opening: true,
+      slideFrom: 0.5,
+    });
+
+    expect(plan).toMatchObject({ leadMs: 0, slideFrom: 0.5 });
   });
 
   it("reduced motion ignores the variant", () => {
@@ -123,7 +152,7 @@ describe("planClose, slide variant", () => {
       reduce: true,
       hasLayer: true,
       opening: false,
-      slideFrom: SLIDE_MS,
+      slideFrom: 1,
     });
 
     expect(plan.slideFrom).toBeNull();

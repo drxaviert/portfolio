@@ -24,8 +24,7 @@ import {
 } from "./close-choreography";
 import type { Morph } from "./close-choreography";
 import { drawerVariant } from "./drawer-variant";
-import { slideDrawer, slideTime } from "./slide-flight";
-import { SLIDE_MS } from "./slide-model";
+import { slideDrawer, slidePosition } from "./slide-flight";
 import {
   DRAWER_SECTIONS,
   isDrawerPath,
@@ -314,13 +313,13 @@ function setPose(
 }
 
 /**
- * Where a slide close starts on its timeline: the live point when it interrupts
- * the open, the end (at rest) otherwise. null when the scale variant is on.
+ * Where a slide close starts: the live position when it interrupts the open, at
+ * rest (1) otherwise. null when the slide variant is off.
  */
 function slideStart(panel: HTMLElement, phase: DrawerPhase): number | null {
   if (drawerVariant() !== "slide") return null;
 
-  return phase === "opening" ? slideTime(panel) : SLIDE_MS;
+  return phase === "opening" ? slidePosition(panel) : 1;
 }
 
 /** The history depth of the drawer's current entry, when it carries one. */
@@ -618,10 +617,11 @@ export function useDrawerMorph(
       if (slide) {
         if (layer) layer.dataset.motion = "slide";
         // A resume turns the interrupted close round where it is.
+        // (0 is below the screen: a fresh entry.)
         const flight = slideDrawer(
           panel,
           "open",
-          mode === "resume" ? slideTime(panel) : 0,
+          mode === "resume" ? slidePosition(panel) : 0,
         );
         m.flight = flight;
         void flight.finished.then(() => commitOpen(generation));
@@ -675,8 +675,8 @@ export function useDrawerMorph(
       historyRef.current.popped = false;
       historyRef.current.prev = null;
 
-      // A reopen brings the scrim back from where the close had it, not from
-      // clear (the slide holds it at full for most of the close).
+      // A slide reopen brings the scrim back from where the close had it, not
+      // from clear.
       const layer = panel?.closest<HTMLElement>(".wd-expand-layer");
       const backdrop = layer?.querySelector<HTMLElement>(".wd-expand-backdrop");
       if (layer && backdrop && mode === "resume" && drawerVariant() === "slide") {

@@ -39,9 +39,9 @@ import { DRAWER_CLOSE_EASE, DRAWER_CLOSE_S } from "./carousel-step";
  * Reduced motion: no sequencing, no flight - the panel's own 120ms fade and the
  * nav's 120ms fade, as before.
  *
- * The slide variant (pf-3x9.106, dev only) keeps this procedure and swaps the
- * flight: the open's timeline played backwards from where the drawer is
- * (slide-flight.ts), the content leaving as it starts, no landing card.
+ * The slide variant (pf-3x9.106, dev only) keeps this procedure and its timing
+ * and swaps the flight: the panel slides down off the screen from where it is
+ * (slide-flight.ts), with no landing card.
  */
 export const CLOSE = {
   /** `wd-view-out`, `--duration-short-4`. */
@@ -72,8 +72,9 @@ export type ClosePlan = {
   /** Length of the landing dissolve; 0 in reduced motion. */
   dissolveMs: number;
   /**
-   * The slide variant: where on its timeline the drawer is when the close
-   * starts. null is the shipped scale close (and reduced motion).
+   * The slide variant: where the drawer is when the close starts, 0 (below the
+   * screen) to 1 (at rest). null is the shipped scale close (and reduced
+   * motion).
    */
   slideFrom: number | null;
 };
@@ -95,9 +96,7 @@ export function planClose(input: {
   return {
     reduce: input.reduce,
     sequenced,
-    // The slide starts slowly (the open's curve backwards), so a lead before
-    // it is dead time: the content leaves over the first frames of the slide.
-    leadMs: input.opening || slideFrom !== null ? 0 : CLOSE.leadMs,
+    leadMs: input.opening ? 0 : CLOSE.leadMs,
     dissolveMs: input.reduce || slideFrom !== null ? 0 : CLOSE.dissolveMs,
     slideFrom,
   };
@@ -106,7 +105,7 @@ export function planClose(input: {
 /** How long a copy may stay on screen when the frame loop stalls. */
 export function closeCapMs(plan: ClosePlan): number {
   return (
-    (plan.slideFrom ?? CLOSE.flight.duration * 1000) +
+    CLOSE.flight.duration * 1000 +
     CLOSE.slackMs +
     (plan.sequenced && plan.leadMs > 0 ? CLOSE.contentCapMs : 0)
   );
@@ -114,11 +113,7 @@ export function closeCapMs(plan: ClosePlan): number {
 
 /** The flight's duration, or the reduced-motion fade's: how long to wait on it. */
 export function closeSeconds(plan: ClosePlan): number {
-  if (plan.reduce) return CLOSE.fadeS;
-
-  return plan.slideFrom === null
-    ? CLOSE.flight.duration
-    : plan.slideFrom / 1000;
+  return plan.reduce ? CLOSE.fadeS : CLOSE.flight.duration;
 }
 
 /**
@@ -263,21 +258,6 @@ export type Morph = Pick<
   "stop" | "complete" | "finished"
 >;
 
-/**
- * The slide's scrim keeps the close's own fade and plays it at the end, the
- * mirror of the open, where it comes in first. A close shorter than the fade
- * (it interrupted the open early) fades over what time it has.
- */
-function timeScrim(layer: HTMLElement | null, totalMs: number): void {
-  if (!layer) return;
-
-  const fadeMs = Math.min(CLOSE.flight.duration * 1000, totalMs);
-
-  layer.dataset.motion = "slide";
-  layer.style.setProperty("--wd-scrim-dur", `${fadeMs}ms`);
-  layer.style.setProperty("--wd-scrim-delay", `${totalMs - fadeMs}ms`);
-}
-
 export type CloseFlight = {
   /** The panel's own motion; the caller owns stopping it. */
   flight: Morph;
@@ -308,10 +288,10 @@ export function startFlight(args: {
   const seconds = closeSeconds(plan);
 
   if (plan.slideFrom !== null) {
-    timeScrim(
-      panel.closest<HTMLElement>(".wd-expand-layer"),
-      plan.slideFrom,
-    );
+    // Keeps the panel's own elevation (drawer-shell.css), also for a drawer
+    // that loaded at rest and never flew in.
+    const layer = panel.closest<HTMLElement>(".wd-expand-layer");
+    if (layer) layer.dataset.motion = "slide";
     const flight = slideDrawer(panel, "closed", plan.slideFrom);
 
     // The nav is part of the slide itself, and the card underneath never left,

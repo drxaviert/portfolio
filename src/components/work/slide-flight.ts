@@ -4,52 +4,50 @@
  * `slideDrawer` with a direction. Geometry and timing are in slide-model.ts.
  *
  * Plain WAAPI on `transform`, panel and nav on identical keyframe offsets, so
- * the compositor keeps their gap exact. A backward run is built as its own
- * forward-playing animation with the keyframes reversed rather than with a
- * negative `playbackRate`, which the motion-debug time warp overwrites.
+ * the compositor keeps their gap exact. The easing is baked into the keyframes:
+ * the nav's path has a corner (the catch) that no single curve can describe.
  */
 import { rideNav } from "@/components/nav/nav-flight";
 import type { NavRide } from "@/components/nav/nav-flight";
 import {
-  SLIDE_MS,
+  closeRun,
   drawerTop,
   navBox,
-  sampleTimes,
+  openRun,
+  sampleRun,
   slideGeometry,
 } from "./slide-model";
 import type { SlideGeometry } from "./slide-model";
 
 export type SlideFlight = {
-  /** Freeze where it is; the next flight turns round from here. */
+  /** Freeze where it is; the next flight starts from here. */
   stop: () => void;
   /** Jump to this flight's end. */
   complete: () => void;
   /** Resolves when the flight reaches its end; never after `stop`. */
   finished: Promise<void>;
-  /** How long this flight takes from where it started. */
-  seconds: number;
 };
 
-type Run = { panel: HTMLElement; now: () => number; stop: () => void };
+type Active = { panel: HTMLElement; now: () => number; stop: () => void };
 
 /** Only one flight at a time: there is one nav. */
-let active: Run | null = null;
-/** Where a frozen panel stopped on the timeline. */
+let active: Active | null = null;
+/** Where a frozen panel stopped. */
 const frozen = new WeakMap<HTMLElement, number>();
 
-/** Where `panel` is on the timeline right now. A panel at rest is at the end. */
-export function slideTime(panel: HTMLElement): number {
+/** Where `panel` is right now, 0 (below) to 1. A panel at rest is at 1. */
+export function slidePosition(panel: HTMLElement): number {
   if (active?.panel === panel) return active.now();
 
-  return frozen.get(panel) ?? SLIDE_MS;
+  return frozen.get(panel) ?? 1;
 }
 
-function panelTransform(g: SlideGeometry, t: number, zoom: number): string {
-  return `translate3d(0px, ${(drawerTop(g, t) - g.restTop) / zoom}px, 0px)`;
+function panelTransform(g: SlideGeometry, p: number, zoom: number): string {
+  return `translate3d(0px, ${(drawerTop(g, p) - g.restTop) / zoom}px, 0px)`;
 }
 
-function navTransform(g: SlideGeometry, ride: NavRide, t: number): string {
-  const box = navBox(g, t);
+function navTransform(g: SlideGeometry, ride: NavRide, p: number): string {
+  const box = navBox(g, p);
 
   return box ? ride.transformFor(box) : "none";
 }
@@ -61,8 +59,8 @@ export function slideDrawer(
 ): SlideFlight {
   active?.stop();
 
-  const end = to === "open" ? SLIDE_MS : 0;
-  const span = Math.abs(end - from);
+  const motion = to === "open" ? openRun(from) : closeRun(from);
+  const end = to === "open" ? 1 : 0;
 
   // Measure the panel's resting box: no transform, no leftover animation.
   panel.style.removeProperty("transform");
@@ -82,9 +80,9 @@ export function slideDrawer(
         : null,
   });
 
-  const pose = (t: number) => {
-    panel.style.transform = panelTransform(geometry, t, zoom);
-    if (ride) ride.element.style.transform = navTransform(geometry, ride, t);
+  const pose = (p: number) => {
+    panel.style.transform = panelTransform(geometry, p, zoom);
+    if (ride) ride.element.style.transform = navTransform(geometry, ride, p);
   };
 
   // The first frame is written inline, so nothing paints at rest before the
@@ -101,9 +99,8 @@ export function slideDrawer(
 
   const now = () => {
     const elapsed = Number(animations[0]?.currentTime ?? 0);
-    const travelled = Math.min(span, Math.max(0, elapsed));
 
-    return to === "open" ? from + travelled : from - travelled;
+    return motion.at(Math.min(motion.durationMs, Math.max(0, elapsed)));
   };
 
   const release = () => {
@@ -111,7 +108,7 @@ export function slideDrawer(
     window.clearTimeout(fallback);
     window.removeEventListener("resize", complete);
     for (const animation of animations) animation.cancel();
-    if (active === run) active = null;
+    if (active === self) active = null;
   };
 
   function complete() {
@@ -130,31 +127,31 @@ export function slideDrawer(
   function stop() {
     if (done) return;
 
-    const t = now();
-    frozen.set(panel, t);
-    pose(t);
+    const p = now();
+    frozen.set(panel, p);
+    pose(p);
     release();
   }
 
-  const run: Run = { panel, now, stop };
-  active = run;
+  const self: Active = { panel, now, stop };
+  active = self;
   ride?.hold(stop);
 
-  if (span === 0 || typeof panel.animate !== "function") {
+  if (motion.durationMs <= 0 || typeof panel.animate !== "function") {
     queueMicrotask(complete);
   } else {
-    const samples = sampleTimes(geometry, from, end);
+    const samples = sampleRun(geometry, motion);
     const options: KeyframeAnimationOptions = {
-      duration: span,
+      duration: motion.durationMs,
       easing: "linear",
       fill: "both",
     };
 
     animations.push(
       panel.animate(
-        samples.map(({ t, offset }) => ({
+        samples.map(({ p, offset }) => ({
           offset,
-          transform: panelTransform(geometry, t, zoom),
+          transform: panelTransform(geometry, p, zoom),
         })),
         options,
       ),
@@ -162,9 +159,9 @@ export function slideDrawer(
     if (ride) {
       animations.push(
         ride.element.animate(
-          samples.map(({ t, offset }) => ({
+          samples.map(({ p, offset }) => ({
             offset,
-            transform: navTransform(geometry, ride, t),
+            transform: navTransform(geometry, ride, p),
           })),
           options,
         ),
@@ -173,10 +170,10 @@ export function slideDrawer(
 
     animations[0].onfinish = complete;
     // A stopped frame loop (a background tab) must not strand the nav mid-way.
-    fallback = window.setTimeout(complete, span + 1000);
+    fallback = window.setTimeout(complete, motion.durationMs + 1000);
     // A resize moves every measured box: land, and let CSS reflow it.
     window.addEventListener("resize", complete);
   }
 
-  return { stop, complete, finished, seconds: span / 1000 };
+  return { stop, complete, finished };
 }
