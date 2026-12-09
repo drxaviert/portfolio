@@ -2,8 +2,11 @@
  * One volume and mute state for every case-study clip that plays sound, so the
  * lightbox copy opens exactly as the inline clip sounds and a change in either
  * carries to the other. Plain module state: it only matters on the client.
+ *
+ * Every clip with controls starts muted. An unmute lasts while any sound clip
+ * is mounted; when the last one leaves, the next one starts muted again.
  */
-const shared = { muted: false, volume: 1 };
+const shared = { muted: true, volume: 1 };
 const players = new Set<HTMLVideoElement>();
 
 export function readAudio(): { muted: boolean; volume: number } {
@@ -30,6 +33,7 @@ export function joinAudio(video: HTMLVideoElement): () => void {
   return () => {
     video.removeEventListener("volumechange", onVolumeChange);
     players.delete(video);
+    if (players.size === 0) shared.muted = true;
   };
 }
 

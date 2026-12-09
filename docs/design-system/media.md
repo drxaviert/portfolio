@@ -90,7 +90,7 @@ for less of it.
 
 ### Video controls bar (pf-2qb.9)
 
-**Opt-in:** add `"controls": true` to the clip's manifest `content/media/<id>.json` (optional boolean, validated in `src/lib/media.ts`; the ingest never writes it). `MediaSlot` and the lightbox read it and pass `controls` to `MediaVideo`. Opted in today: `11242024-ordinary-growthfactors-16x9-a41566383b`, `niod-deciem-good-form-2d173cbf49`, `attitude-oceanly-2-66x-1920x1080-ahq-11-d208aa1314`, `metaview-keynote-video-f3caa0e422`, `pub-eroxon-15s-hero-e5274dfd9c`. Opted-in clips with `hasAudio` play with sound: unmuted `play()`; on `NotAllowedError` the clip stays paused and unmuted, the bar is forced visible (`data-needs-gesture`), and the next page gesture or play click starts it. Volume and mute are shared with the lightbox copy (`audio-state.ts`); starting one inline clip pauses the others.
+**Opt-in:** add `"controls": true` to the clip's manifest `content/media/<id>.json` (optional boolean, validated in `src/lib/media.ts`; the ingest never writes it). `MediaSlot` and the lightbox read it and pass `controls` to `MediaVideo`. Opted in today: `11242024-ordinary-growthfactors-16x9-a41566383b`, `niod-deciem-good-form-2d173cbf49`, `attitude-oceanly-2-66x-1920x1080-ahq-11-d208aa1314`, `metaview-keynote-video-f3caa0e422`, `pub-eroxon-15s-hero-e5274dfd9c`. **Starts muted (pf-3x9.105):** every video with controls, this bar or native, starts muted; the reader unmutes with the control. Opted-in clips with `hasAudio` share mute and volume through `audio-state.ts`, the one source of the default: an unmute carries to the lightbox copy and the other mounted clips, and the state returns to muted when the last of them unmounts (so leaving the study and coming back starts muted). A new controlled clip gets this from `MediaVideo`; do not set `muted` per call site. On `NotAllowedError` from `play()` the clip stays paused, the bar is forced visible (`data-needs-gesture`), and the next page gesture or play click starts it. Starting one inline clip pauses the others.
 
 `src/components/media/video-controls.tsx` + `.css`, mounted by `MediaVideo controls` (case-study slots and the lightbox).
 
@@ -135,7 +135,7 @@ The 10 MB MP4 cap applies to non-HLS clips only; the ladder has its own budget.
 Playback (`src/components/media/media-video.tsx`):
 
 - A clip with `hls` never autoplays and never loops. It shows the poster and native `controls`
-  (keyboard reachable), keeps `playsInline`, and is muted only when `hasAudio` is false.
+  (keyboard reachable), keeps `playsInline`, and starts muted (pf-3x9.105).
 - The library is fetched only after the IntersectionObserver first reports the frame at 25%:
   `hls.js/dist/hls.light.mjs`, pinned to `1.7.4`. A page of short loops never requests it.
 - Path order follows the hls.js README: `Hls.isSupported()` first (MSE or ManagedMediaSource, so
@@ -231,7 +231,7 @@ records the production R2 URL.
 Audio is stripped at ingest unless `pnpm post` ran with `--audio`; the manifest records the result in
 `hasAudio` (`scripts/post.ts:781`, `:951`). A short loop is always muted and has no controls, so its
 audio is never heard through `<Media>` today. An HLS clip is the exception: it plays through native
-controls and is unmuted when it has audio (see Adaptive streaming above). Everything else needs a
+controls, starts muted, and the reader can unmute it (see Adaptive streaming above). Everything else needs a
 component decision, not just a manifest flag.
 
 ## Audio tracks (self-hosted)

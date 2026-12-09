@@ -1,4 +1,4 @@
-import { render, waitFor } from "@testing-library/react";
+import { fireEvent, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { VideoMedia } from "@/lib/media-types";
 import { MediaVideo } from "./media-video";
@@ -84,6 +84,7 @@ describe("MediaVideo", () => {
 
     expect(video?.controls).toBe(true);
     expect(video?.loop).toBe(false);
+    expect(video?.muted).toBe(true);
   });
 
   it("draws the transport only when asked, with mute gated on audio", () => {
@@ -94,7 +95,7 @@ describe("MediaVideo", () => {
 
     const withBar = render(<MediaVideo media={mp4Only} alt="" controls />);
     expect(withBar.getByRole("slider", { name: "Seek" })).toBeTruthy();
-    expect(withBar.getByRole("button", { name: "Mute" })).toBeTruthy();
+    expect(withBar.getByRole("button", { name: "Unmute" })).toBeTruthy();
     withBar.unmount();
 
     const silent = render(
@@ -103,7 +104,47 @@ describe("MediaVideo", () => {
     expect(silent.queryByRole("button", { name: "Unmute" })).toBeNull();
   });
 
-  it("opted-in clip tries sound; a refused play() stays paused, unmuted and raises the bar", async () => {
+  it("starts a controlled clip muted, shares an unmute, and forgets it once all copies leave", async () => {
+    const mp4Only = { ...media, hls: undefined };
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const inline = render(<MediaVideo media={mp4Only} alt="" controls />);
+    const video = inline.container.querySelector("video")!;
+    expect(video.muted).toBe(true);
+
+    fireEvent.click(
+      inline.container.querySelector('button[aria-label="Unmute"]')!,
+    );
+    expect(video.muted).toBe(false);
+    fireEvent(video, new Event("volumechange"));
+    expect(
+      inline.container.querySelector('button[aria-label="Mute"]'),
+    ).not.toBeNull();
+
+    // The lightbox copy opens as the inline clip sounds.
+    const box = render(
+      <MediaVideo media={mp4Only} alt="" controls loopMuted />,
+    );
+    expect(box.container.querySelector("video")?.muted).toBe(false);
+    box.unmount();
+    expect(video.muted).toBe(false);
+
+    inline.unmount();
+    const again = render(<MediaVideo media={mp4Only} alt="" controls />);
+    expect(again.container.querySelector("video")?.muted).toBe(true);
+    expect(
+      again.container.querySelector('button[aria-label="Unmute"]'),
+    ).not.toBeNull();
+    again.unmount();
+    vi.unstubAllGlobals();
+  });
+
+  it("a refused play() on a controlled clip stays paused, muted and raises the bar", async () => {
     const mp4Only = { ...media, hls: undefined };
     vi.stubGlobal(
       "IntersectionObserver",
@@ -127,7 +168,7 @@ describe("MediaVideo", () => {
     );
 
     expect(play).toHaveBeenCalled();
-    expect(video?.muted).toBe(false);
+    expect(video?.muted).toBe(true);
     expect(
       container
         .querySelector(".video-controls-button")
