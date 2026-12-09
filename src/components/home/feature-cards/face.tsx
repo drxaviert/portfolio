@@ -483,7 +483,10 @@ export function Face({
                 // unmounted hover-paused ones read that as "my element holds
                 // the frame", hid the copy and fell back to the poster
                 // (pf-3x9.100).
-                covered={!playing || (!shown && !paused)}
+                // A clip remounted paused at a saved time (a drawer closed
+                // before it had landed, so nothing reset it) is covered the
+                // same way until it has painted that frame (pf-3x9.101).
+                covered={!playing || !shown}
                 playing={playing}
               />
             ) : null}
