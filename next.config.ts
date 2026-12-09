@@ -9,6 +9,24 @@ import { readR2PublicBaseUrl } from "./scripts/lib/r2-env.ts";
  */
 const R2_PUBLIC_HOST = "pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev";
 
+/**
+ * Public origin of the media bucket, no trailing slash: an https
+ * `R2_PUBLIC_BASE_URL` when one is set, otherwise the constant host.
+ */
+function r2PublicBase(): string {
+  const base = readR2PublicBaseUrl(process.cwd());
+  if (base) {
+    try {
+      if (new URL(base).protocol === "https:") return base.replace(/\/+$/, "");
+    } catch {
+      // Same rule as the allow-list below: a half-filled env never breaks
+      // the build.
+    }
+  }
+
+  return `https://${R2_PUBLIC_HOST}`;
+}
+
 function mediaRemotePatterns(): NonNullable<
   NonNullable<NextConfig["images"]>["remotePatterns"]
 > {
@@ -62,12 +80,11 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // Where the self-hosted track is fetched from. Only the local dev route is
-  // wired for now, so production keeps the YouTube backend until the audio
-  // object is in R2 (see docs/design-system/media.md, Audio tracks).
+  // Where the self-hosted track is fetched from: R2, or the dev route under
+  // MEDIA_ORIGIN=local (see docs/design-system/media.md, Audio tracks).
   env: {
     NEXT_PUBLIC_MEDIA_BASE:
-      process.env.MEDIA_ORIGIN === "local" ? "/media/local" : "",
+      process.env.MEDIA_ORIGIN === "local" ? "/media/local" : r2PublicBase(),
   },
   // Lets Dat test dev servers from a laptop on the LAN (Next 16 blocks
   // cross-origin dev requests, so the page never hydrates without this).
