@@ -60,6 +60,63 @@ describe("ListeningSync ramp window", () => {
     expect(root.dataset.listeningRamp).toBeUndefined();
   });
 
+  it("holds a flip made under a drawer and lands it when the cover lifts", async () => {
+    const { unmount } = render(<ListeningSync />);
+
+    act(() => setListeningForced(true));
+    act(() => vi.advanceTimersByTime(listeningRampMs(true, false)));
+    expect(root.dataset.listening).toBe("true");
+
+    root.dataset.overlayOpen = "true";
+    await act(async () => {});
+
+    // Pause under the drawer: no state change, no ramp, nothing drawn.
+    act(() => setListeningForced(false));
+    expect(root.dataset.listening).toBe("true");
+    expect(root.dataset.listeningRamp).toBeUndefined();
+
+    delete root.dataset.overlayOpen;
+    await act(async () => {});
+
+    // The flip lands on the visible page and ramps as a normal one.
+    expect(root.dataset.listening).toBeUndefined();
+    expect(root.dataset.listeningRamp).toBe("out");
+
+    unmount();
+  });
+
+  it("plays nothing when a toggle pair under a drawer nets to no change", async () => {
+    const { unmount } = render(<ListeningSync />);
+
+    act(() => setListeningForced(true));
+    act(() => vi.advanceTimersByTime(listeningRampMs(true, false)));
+
+    root.dataset.overlayOpen = "true";
+    await act(async () => {});
+    act(() => setListeningForced(false));
+    act(() => setListeningForced(true));
+    delete root.dataset.overlayOpen;
+    await act(async () => {});
+
+    expect(root.dataset.listening).toBe("true");
+    expect(root.dataset.listeningRamp).toBeUndefined();
+
+    unmount();
+  });
+
+  it("does not defer the first state", async () => {
+    root.dataset.overlayOpen = "true";
+    act(() => setListeningForced(true));
+
+    const { unmount } = render(<ListeningSync />);
+
+    // Mounted under a cover with music already on: no earlier look to hold.
+    expect(root.dataset.listening).toBe("true");
+
+    unmount();
+    delete root.dataset.overlayOpen;
+  });
+
   it("uses the reduced-motion duration in both directions", () => {
     expect(listeningRampMs(true, true)).toBe(listeningRampMs(false, true));
     expect(listeningRampMs(true, true)).toBeLessThan(
