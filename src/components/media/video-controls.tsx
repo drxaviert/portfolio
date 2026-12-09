@@ -7,6 +7,7 @@ import type {
   PointerEvent,
   RefObject,
 } from "react";
+import { useControlsIntro } from "./controls-intro";
 import "./video-controls.css";
 
 /**
@@ -36,7 +37,8 @@ const stop = (event: { stopPropagation: () => void }) =>
 
 /**
  * The transport for a case-study clip: play and pause, a scrubber with the
- * time, and mute when the clip has sound. Hidden until the frame is hovered or
+ * time, and mute when the clip has sound. Shown once for a few seconds when
+ * the clip is first seen playing, then hidden until the frame is hovered or
  * focused (always shown where there is no hover, and under reduced motion
  * where nothing autoplays).
  *
@@ -73,6 +75,8 @@ export function VideoControls({
   const volTrackRef = useRef<HTMLDivElement | null>(null);
   const lastVolume = useRef(1);
   const volDrag = useRef(false);
+
+  useControlsIntro(videoRef, barRef);
 
   useEffect(() => {
     const video = videoRef.current;
