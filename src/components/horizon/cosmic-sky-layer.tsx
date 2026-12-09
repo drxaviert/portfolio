@@ -748,10 +748,20 @@ export function CosmicSky() {
       frame = requestAnimationFrame(tick);
     }
 
+    // What the picture depends on, apart from the drawer's cover. A flip of
+    // only data-overlay-open changes nothing on screen, so it must not pay for
+    // a synchronous aurora composite on the first frame of the drawer's flight.
+    let drawnKey = "";
+    const pictureKey = () =>
+      `${html.dataset.listening ?? ""}|${html.dataset.phase ?? ""}|${reducedQuery.matches}`;
+
     const onChange = () => {
+      const key = pictureKey();
+
       // Repaint synchronously so a phase change lands inside the theme
       // view-transition's snapshot instead of a frame after it.
-      draw(0);
+      if (!covered() || key !== drawnKey) draw(0);
+      drawnKey = key;
       wake();
     };
 
