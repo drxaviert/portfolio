@@ -88,9 +88,9 @@ export function MediaVideo({
   const hlsUrl = media.hls?.url;
   const streaming = Boolean(hlsUrl) && !loopMuted;
   /**
-   * A clip opted in with `controls` that has an audio track plays with sound.
-   * Autoplay with sound needs a user gesture: a refused play() leaves the clip
-   * paused on its poster with the play button up, never a silent muted start.
+   * A clip opted in with `controls` that has an audio track can be heard: it
+   * shares mute and volume through `audio-state.ts`, which starts it muted.
+   * A refused play() leaves it paused on its poster with the play button up.
    */
   const sound = controls && media.hasAudio && !streaming;
   const [blocked, setBlocked] = useState(false);
@@ -155,7 +155,7 @@ export function MediaVideo({
       sync();
     };
 
-    // The first gesture on the page lifts the browser's sound-autoplay block.
+    // The first gesture on the page lifts a browser's autoplay block.
     // A gesture on the clip itself is the reader operating its own controls
     // (play, pause, enlarge): leave it to them.
     const onGesture = (event: Event) => {
@@ -341,15 +341,9 @@ export function MediaVideo({
         height={media.height}
         poster={media.poster.jpg}
         crossOrigin={loopMuted && corsMedia ? "anonymous" : undefined}
-        muted={
-          sound
-            ? readAudio().muted
-            : loopMuted
-              ? true
-              : streaming
-                ? !media.hasAudio
-                : true
-        }
+        // Every clip starts muted, native controls included. Only a sound
+        // clip can carry the reader's unmute over from its other copy.
+        muted={sound ? readAudio().muted : true}
         loop={loopMuted || !streaming}
         playsInline
         preload={loopMuted ? "auto" : "none"}
