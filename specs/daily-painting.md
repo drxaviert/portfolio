@@ -23,17 +23,17 @@ Route: `/` (and the same HomeScreen under the `/work*` drawer).
 - Met Open Access API (CC0, no key). Pool: v1.1 `/search?q=*&hasImages=true&
 isHighlight=true&medium=Paintings` (~420 ids, sorted). FNV-1a of the UTC date picks
   an index; unusable objects step by a prime stride (max 12 fetches), else the stand-in.
-- `synopsis` (`synopsisFor`), first non-blank wins: the hand-pasted Met-based text in
-  `src/data/art-met-text.json` (dialog credit: "adapted from" the Met), our text in
-  `art-written-text.json` (no credit), the label in `art-labels.json`, the facts-only
-  `describeObject` line.
-- Add Met text: open the page yourself (never fetch or scrape it), paste into the
+- `synopsis` (`synopsisFor`), first non-blank wins: a pasted override in
+  `src/data/art-met-text.json` (dialog credit: "adapted from" the Met; empty today), our
+  text in `art-written-text.json` (no credit), the facts-only `describeObject` line.
+- Paste an override: open the page yourself (never fetch or scrape it), paste into the
   fill-in file (`docs/daily-art-text.md`, uncommitted; a new one comes from
   `pnpm art:fill-file <path>`, which never overwrites), run `pnpm art:import <path>`.
   Blank spots are skipped. The cache key hashes the text, so no version bump.
-  `pnpm art:upcoming` lists the next 30 days without text.
-- Labels are authored offline (null when sources are thin) and edited in the JSON;
-  `art-labels-gather.mjs` then `-merge.mjs` refresh them, never the Met text file.
+  `pnpm art:upcoming` lists the next 30 days without a paste.
+- The first 10 pastes were replaced by our text. `art:import` skips them (matched by hash,
+  `scripts/lib/art-retired-pastes.json`) and says so; an edited paste imports normally,
+  `--restore-retired` brings the old ones back.
 - Images go through `/api/art/image/<dir>~<file>.jpg` (web-large only); the dialog
   links to the object's `objectURL`.
 
@@ -48,4 +48,4 @@ isHighlight=true&medium=Paintings` (~420 ids, sorted). FNV-1a of the UTC date pi
 - Accuracy: every claim comes from a source you read; no unconfirmed visual details.
   Thin sources mean a shorter text (25 words at least).
 - Store as `"<objectID>": { "title", "text" }` in `src/data/art-written-text.json`. Leave
-  the Met text and label files alone. Run `pnpm test`. No runtime AI, no scheduled job.
+  the pasted Met text file alone. Run `pnpm test`. No runtime AI, no scheduled job.
