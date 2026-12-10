@@ -383,6 +383,25 @@ describe("NavDock", () => {
     expect(css).toMatch(/calc\(50% - 568px\)/);
   });
 
+  it("pins the home dock above the window's bottom edge (pf-5lp.33)", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "components", "nav", "nav-dock.css"),
+      "utf8",
+    );
+
+    // Fixed, so a floored home page that scrolls never scrolls the nav away,
+    // and clamped by min() so it never sits below the window.
+    expect(css).toMatch(
+      /\[data-nav-state="home"\]\s*\{[^}]*position:\s*fixed;[^}]*top:\s*min\(/,
+    );
+    expect(css).toMatch(
+      /\(100dvh - var\(--wd-dock-gap\)\) \/ var\(--fit\) - var\(--wd-nav-height\)/,
+    );
+    expect(css).toMatch(
+      /\(100dvh - var\(--wd-dock-gap\)\) \/ var\(--home-fit\) - var\(--wd-nav-height\)/,
+    );
+  });
+
   it("hangs the phase row on one shared gap in both docks", () => {
     const read = (...parts: string[]) =>
       readFileSync(join(process.cwd(), ...parts), "utf8");

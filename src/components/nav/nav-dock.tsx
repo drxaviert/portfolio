@@ -11,6 +11,7 @@ import {
 import type { MouseEvent } from "react";
 import type { animate as motionAnimate } from "motion/react";
 import { HomeNav } from "@/components/home/home-nav";
+import { layoutZoom } from "@/components/home/layout-zoom";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { isDrawerPath } from "@/lib/drawer-routes";
 import {
@@ -38,6 +39,8 @@ import "./nav-dock.css";
 /** Half of the 120ms reduced-motion crossfade. */
 const FADE_S = 0.06;
 const SNAP_PX = 0.5;
+/** Mirrors --wd-dock-gap (nav-dock.css): the home dock's least bottom gap. */
+const DOCK_GAP_PX = 16;
 
 /**
  * A node's top in document space from layout alone. `offsetTop` ignores
@@ -260,8 +263,17 @@ export function NavDock() {
       const slotTop = layoutTop(slot);
       const navTop = layoutTop(el);
 
-      if (Math.abs(slotTop - navTop) > SNAP_PX) {
-        el.style.top = `${slotTop}px`;
+      // The home dock is fixed: it sits on the slot, but never lower than the
+      // window's bottom edge (the same pin as the CSS min()), so a floored
+      // home page that scrolls keeps the nav reachable. Both in the dock's own
+      // (pre-zoom) units.
+      const zoom = layoutZoom(el);
+      const maxTop =
+        (window.innerHeight - DOCK_GAP_PX) / zoom - el.offsetHeight;
+      const wantTop = Math.min(slotTop, maxTop);
+
+      if (Math.abs(wantTop - navTop) > SNAP_PX) {
+        el.style.top = `${wantTop}px`;
       }
     };
 

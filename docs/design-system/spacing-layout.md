@@ -10,7 +10,7 @@ the values the code actually runs, including the ones that do not sit on a tidy 
 
 | Kind of page | Strategy | Mechanism |
 | --- | --- | --- |
-| Composition | Fixed geometry scaled to fit | `--fit` / `--home-fit` zoom: `min(1, 100vw / 1440, 100dvh / 910)` |
+| Composition | Fixed geometry scaled to fit | `--fit` / `--home-fit` zoom: `max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`, see "Scale floor" |
 | Reading page | Fluid | `clamp()` widths and Tailwind breakpoints |
 | Fixed overlay | Anchored to a named layer | the z-index order under "Layer order" |
 
@@ -28,6 +28,37 @@ goes in the source value, not the result. Line numbers below date from 2026-11-1
 Geometry is CSS first: nothing on the home page or in the reader is positioned by measurement except
 the two cases named in "Derived in JS". Values below are the ones in the source, including ones that
 do not sit on a single scale.
+
+## Scale floor (`--fit-min`)
+
+One procedure sizes every composition (home frame, drawers, play lab, message screens):
+
+```
+fit = max(--fit-min, min(1, 100vw / W, 100dvh / H))      W, H = the composition's design frame
+```
+
+`--fit-min: 0.8` (`globals.css`, `:root`, declared once). A 16px paragraph never paints under 12.8px
+and a 14px label never under 11.2px. Width drives the scale; height only shrinks it down to the
+floor. Below the floor the page does the cheap thing instead of shrinking:
+
+| Axis | What happens at the floor | Why |
+| --- | --- | --- |
+| Vertical | The page grows taller than the window and scrolls (home: `main` is `min-h-dvh`, the frame stops stretching). The nav dock is `position: fixed` and pinned `--wd-dock-gap` (16px) above the window's bottom, so it never scrolls away. The edge-blur band clamps at 0 and the frame's vertical hairlines span the whole frame (`max(100%, 100dvh / fit)`). | Scrolling is free and everyone knows it; a smaller scale is not recoverable. |
+| Horizontal | Never overflows. A fixed composition cannot reach the floor on width (tablet frame: width ratio >= 1 from 768; xl frame: >= 0.889 from 1280), and the xl home frame is also capped by `tan(atan2(100vw, 1440px))`, so a floor above 0.889 still cannot overflow. The drawers (fixed layer, fluid 12-column grid) are the one case where width < floor (768-1151): they reflow into the available design width (1280 at 1024, 960 at 768) instead of scrolling sideways. The reader's margin "Top" rail steps out below a 1280 container (same step as the index rail). | Reflow keeps every line inside the window; sideways scroll breaks the composition and keyboard reading. |
+
+Why not drop height entirely: 1440x900 and every laptop (1366x768) would then scroll the home page
+for a 10-142px sliver. Height-with-a-floor keeps those windows one-screen and only scrolls below
+~0.8 (about 728px at xl, 771px at the tablet frame). Known edge: 1024x768 (the tablet frame needs
+771px at 0.8) scrolls 3px; `?fitMin=0.79` removes it.
+
+Constraint: keep `--fit-min <= 1280 / 1440 = 0.889`. New compositions get the floor free by using
+`max(var(--fit-min), min(1, tan(atan2(100vw, Wpx)), tan(atan2(100dvh, Hpx))))`.
+
+Dev only: `?fitMin=0.7` (any route) overrides the token on `<html>` before first paint and keeps it
+in sessionStorage for the tab; `?fitMin=reset` clears it. Range 0.3-1.5. It exists only when
+`NODE_ENV === "development"` (`src/components/dev/fit-min-script.ts`, mounted in `layout.tsx`
+beside the motion-debug time warp), so it never ships. `?fitMin=0.3` approximates the old
+behaviour for before/after comparison.
 
 ## Breakpoints
 
@@ -90,12 +121,12 @@ scope; 1024 is a half-used step (see pf-5lp.35).
 | --- | --- | --- | --- |
 | `--frame-line-top` | `calc((100% - 910px) / 2)` | `0px` | `src/app/globals.css:325`, `:371` |
 | `--frame-line-height` | `909px` | `964px` | `:438`, `:484` |
-| `--frame-line-v-top` | `calc((100% - 100dvh / var(--home-fit)) / 2)` | same | `:439` |
-| `--frame-line-v-height` | `calc(100dvh / var(--home-fit))` | same | `:440` |
+| `--frame-line-v-top` | `calc((100% - var(--frame-line-v-height)) / 2)` | same | `globals.css` |
+| `--frame-line-v-height` | `max(100%, calc(100dvh / var(--home-fit)))` | same | `globals.css` |
 
 The xl box is the 910px ink frame (780px content + 64px bottom gap + 65px top gap including the 1px
 top line, plus 1px of centring slack; comment at `globals.css:320-324`). The tablet box is the
-768 × 964 artboard. The verticals run the full viewport height in both.
+768 × 964 artboard. The verticals run the full viewport height in both, or the whole frame when the floor makes it taller.
 
 ### Home fit (`--home-fit`)
 
@@ -105,8 +136,8 @@ top line, plus 1px of centring slack; comment at `globals.css:320-324`). The tab
 | Viewport | Value | Source |
 | --- | --- | --- |
 | below 768 | `1` | `globals.css:226` |
-| `768-1279` | `min(1, tan(atan2(100vw, 768px)), tan(atan2(100dvh, 964px)))` | `globals.css:345-349` |
-| `>=1280` | `var(--fit)` = `min(1, tan(atan2(100vw, 1440px)), tan(atan2(100dvh, 910px)))` | `globals.css:301`, `:294-299` |
+| `768-1279` | `max(var(--fit-min), min(1, tan(atan2(100vw, 768px)), tan(atan2(100dvh, 964px))))` | `globals.css` `--home-fit` in the 768-1279 block |
+| `>=1280` | `min(var(--fit), tan(atan2(100vw, 1440px)))`, with `--fit` = `max(var(--fit-min), min(1, tan(atan2(100vw, 1440px)), tan(atan2(100dvh, 910px))))` | `globals.css` `--fit`, `--home-fit` |
 
 The other fixed compositions (drawer, play lab, message screens) keep `--fit`: they are still the xl
 composition at every desktop width (comment at `globals.css:222-226`). The nav dock takes `--home-fit`
@@ -118,7 +149,7 @@ on the home route at 768-1279 and `--fit` otherwise (`nav-dock.css:63-77`).
 | --- | --- | --- |
 | `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
 | `--wd-nav-offset` | `824px` below `md` (literal); from `md` `calc(var(--card-h-xl) + 12px + 416px + 12px)` = `716px` | `nav-dock.css:19`, `:42` |
-| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`; from `md` in the home state the `50dvh` term is `50dvh / var(--fit)` | `nav-dock.css:21-25`, `:54-57` |
+| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`; from `md` in the home state the `50dvh` term is `50dvh / var(--fit)`, the dock is `position: fixed`, and `top` is `min(that, (100dvh - var(--wd-dock-gap)) / var(--fit) - var(--wd-nav-height))` (pinned above the window bottom once the floor makes the page scroll; the 768-1279 slot does the same with `--home-fit`, and its `top` is `max(852px, 50dvh / fit + 370px)`) | `nav-dock.css:21-25`, `:54-57` |
 | Left | `max(var(--wd-frame-pad), calc(50% - 568px))` | `nav-dock.css:26`, `:58` |
 | Width | `min(1136px, 100% - var(--wd-frame-pad) * 2)` | `nav-dock.css:27`, `:59` |
 | Zoom | `zoom: var(--fit)` from `md` | `nav-dock.css:43` |

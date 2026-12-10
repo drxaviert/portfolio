@@ -82,6 +82,9 @@ const DEV = process.env.NODE_ENV === "development";
 const TIME_WARP_SCRIPT: string = DEV
   ? require("@/components/dev/motion-debug/time-warp").TIME_WARP_SCRIPT
   : "";
+const FIT_MIN_SCRIPT: string = DEV
+  ? require("@/components/dev/fit-min-script").FIT_MIN_SCRIPT
+  : "";
 const MotionDebugLoader: (() => ReactNode) | null = DEV
   ? require("@/components/dev/motion-debug/loader").MotionDebugLoader
   : null;
@@ -97,6 +100,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {DEV && (
           <script dangerouslySetInnerHTML={{ __html: TIME_WARP_SCRIPT }} />
         )}
+        {DEV && <script dangerouslySetInnerHTML={{ __html: FIT_MIN_SCRIPT }} />}
       </head>
       <body>
         <ThemeProvider>
