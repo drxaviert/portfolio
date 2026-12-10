@@ -113,6 +113,13 @@ export const TOGGLED_FRAME_ID = "laptop";
 export type FrameGeometry = {
   /** The home column's width: the frame less its inline padding. */
   columnW: number;
+  /**
+   * The column's inset from the frame's inline edge, which is the dock's floor
+   * from the viewport edge: the dock aligns to the column, so this is the
+   * frame's inline padding (padX), never its block padding (the old desktop
+   * rule reused the 60px block pad here; it only mattered below 1256px).
+   */
+  columnInset: number;
   /** Everything above the nav: card band, band, and the two gaps. */
   slotOffset: number;
   /** The column's height: top band, band, nav and the two gaps. */
@@ -132,6 +139,7 @@ export function frameGeometry(frame: HomeFrame): FrameGeometry {
         ? (frame.maxWidth ?? frame.designW)
         : frame.designW) -
       2 * frame.padX,
+    columnInset: frame.padX,
     slotOffset,
     contentH,
     designH: frame.designH ?? contentH + 2 * frame.padY,
@@ -240,8 +248,8 @@ function frameBlock(frame: HomeFrame, gate: string): string {
   ${inside('.wd-nav-dock[data-nav-state="home"]')} {
     zoom: ${fit};
     top: max(${px(g.slotTop)}, calc(50dvh / ${fit} + ${px(g.slotOffset - g.contentH / 2)}));
-    left: max(${px(frame.padX)}, calc(50% - ${px(g.columnW / 2)}));
-    width: min(${px(g.columnW)}, 100% - ${px(2 * frame.padX)});
+    left: max(${px(g.columnInset)}, calc(50% - ${px(g.columnW / 2)}));
+    width: min(${px(g.columnW)}, 100% - ${px(2 * g.columnInset)});
   }
 }`;
 }

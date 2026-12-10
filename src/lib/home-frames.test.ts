@@ -156,6 +156,21 @@ describe("generated frame css", () => {
     expect(css).toContain("width: min(1056px, 100% - 64px);");
   });
 
+  it("floors the dock at the column inset (padX), not the block padding", () => {
+    for (const frame of FRAMES) {
+      const g = frameGeometry(frame);
+      expect(g.columnInset).toBe(frame.padX);
+      expect(css).toContain(
+        `left: max(${g.columnInset}px, calc(50% - ${g.columnW / 2}px));`,
+      );
+    }
+    // Desktop: the old rule floored at the 60px block pad; that floor is only
+    // reachable below 1256px, so 1280+ renders the same dock.
+    const desktop = frameGeometry(FRAMES[FRAMES.length - 1]);
+    expect(desktop.columnInset).toBe(32);
+    expect(desktop.columnW).toBe(1136);
+  });
+
   it("slots the dock where the nav slot sits: padding + everything above", () => {
     for (const frame of FRAMES) {
       const g = frameGeometry(frame);

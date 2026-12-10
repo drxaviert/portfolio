@@ -11,9 +11,12 @@ import { TIER_OFF_ATTR } from "@/lib/home-frames";
  * It sets `data-tier1024="off"` on <html> before first paint (so no flash) and
  * keeps the choice in sessionStorage for the tab, so it survives soft
  * navigation and reloads. The CSS reads the attribute only through gates that
- * are no-ops without it. The layout mounts this only when NODE_ENV is
+ * are no-ops without it. The layout mounts this script only when NODE_ENV is
  * development (the `DEV` test folds away in a production build), and
- * `homeFramesCss` emits its gate only in development, so none of it ships.
+ * `homeFramesCss` emits its gate only in development, so neither ships. The
+ * static `:not([data-tier1024="off"])` selectors in drawer-grid.css, reader.css
+ * and work-index.css do ship, but they are inert in production: nothing sets
+ * the attribute there, so they always match.
  */
 export const TIER_KEY = "dev:tier1024";
 
