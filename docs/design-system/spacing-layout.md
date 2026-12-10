@@ -55,6 +55,17 @@ still scrolls below 1024 (1023x768: 90px), by design: the composition scrolls as
 The xl home frame is width-capped (`--home-fit`), so the floor may exceed 1280 / 1440 = 0.889 without horizontal overflow (home and its dock scale by `--home-fit`, so they stay locked together). New compositions get the floor free by using
 `max(var(--fit-min), min(1, tan(atan2(100vw, Wpx)), tan(atan2(100dvh, Hpx))))`.
 
+### The 1x cap on wide screens (pf-5lp.36)
+
+Compositions cap at 1x and centre on wide and ultrawide screens: at 1600, 1920, 2560 and 3840 the home
+frame, the drawers and the other fixed compositions stay at their design size (fit never exceeds 1; the
+`1` in the fit formula, asserted in `src/lib/home-frames.test.ts`) and the horizon fills the rest. This is
+intentional, not a gap. A composition is fixed (one correct proportion), so scaling it past 1 only
+enlarges and blurs it; the drawer grid is capped at 1024px (`--wd-grid-w`) for the same reason. Material 3's
+large (1600+) and extra-large tiers exist for content-dense apps that gain columns from the width; this
+site is a composed portfolio, so its extra width is margin. Revisit only if a design needs a new
+composition above 1440 (add a frame row, see "Home frame set").
+
 Dev only: `?fitMin=0.7` (any route) overrides the token on `<html>` before first paint and keeps it
 in sessionStorage for the tab; `?fitMin=reset` clears it. Range 0.3-1.5. It exists only when
 `NODE_ENV === "development"` (`src/components/dev/fit-min-script.ts`, mounted in `layout.tsx`
