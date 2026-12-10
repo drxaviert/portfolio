@@ -5244,6 +5244,12 @@ export const InfiniteCanvas = forwardRef<
         previousWidth,
         previousHeight,
       );
+
+      // setSize cleared the drawing buffer. Repaint in this same task so the
+      // browser never presents the cleared canvas; wake() alone would draw one
+      // frame late, which showed as a flash on every resize step.
+      placePlanes();
+      renderScene();
       wake();
     }
 
