@@ -37,8 +37,8 @@ const stop = (event: { stopPropagation: () => void }) =>
 
 /**
  * The transport for a case-study clip: play and pause, a scrubber with the
- * time, and mute when the clip has sound. Shown once for a few seconds when
- * the clip is first seen playing, then hidden until the frame is hovered or
+ * time, and mute when the clip has sound. It arrives with the clip, stays for
+ * a few seconds of playback, then is hidden until the frame is hovered or
  * focused (always shown where there is no hover, and under reduced motion
  * where nothing autoplays).
  *
@@ -367,6 +367,8 @@ export function VideoControls({
       className="video-controls"
       role="group"
       aria-label="Video controls"
+      // Up from the first frame; `useControlsIntro` takes it down.
+      data-intro="true"
       onClick={stop}
       onDoubleClick={stop}
       onPointerDown={stop}
