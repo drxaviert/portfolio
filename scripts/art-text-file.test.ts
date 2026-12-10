@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -112,5 +113,30 @@ describe("import", () => {
 
     expect(await importFillFile(md, data)).toMatchObject({ updated: 1 });
     expect((await read(data))["679844"].text).toBe("About more fish.");
+  });
+
+  it("skips a retired paste, but takes an edit of it or a forced restore", async () => {
+    const retired = {
+      "437971": createHash("sha256").update("Old paste.").digest("hex"),
+    };
+    const old = await workspace(paste(blank, 437971, "Old  paste."));
+
+    expect(await importFillFile(old.md, old.data, { retired })).toMatchObject({
+      added: 0,
+      skipped: ["437971"],
+    });
+    expect(await read(old.data)).toEqual(existing);
+    expect(
+      await importFillFile(old.md, old.data, {
+        retired,
+        restoreRetired: true,
+      }),
+    ).toMatchObject({ added: 1, skipped: [] });
+
+    const edited = await workspace(paste(blank, 437971, "New paste."));
+
+    expect(
+      await importFillFile(edited.md, edited.data, { retired }),
+    ).toMatchObject({ added: 1, skipped: [] });
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import artLabels from "@/data/art-labels.json";
+import retiredPastes from "../../scripts/lib/art-retired-pastes.json";
 import artMetText from "@/data/art-met-text.json";
 import artWrittenText from "@/data/art-written-text.json";
 import {
@@ -13,6 +13,7 @@ import {
   isAcceptableAspect,
   isValidDateKey,
   type MetObject,
+  type MetTextTable,
   metImageId,
   PICK_STRIDE,
   toDailyArt,
@@ -139,110 +140,64 @@ describe("metImageId", () => {
 });
 
 describe("toDailyArt", () => {
-  const labelEntries = Object.entries(
-    artLabels.labels as Record<string, { label: string | null }>,
-  );
-  // Ids with neither Met nor written text, so the older fallbacks are reachable.
-  const unwritten = ([id]: [string, unknown]) =>
-    !(id in artWrittenText) && !(id in artMetText);
-  const labelled = labelEntries
-    .filter(unwritten)
-    .find(([, entry]) => entry.label);
-  const nulled = labelEntries
-    .filter(unwritten)
-    .find(([, entry]) => entry.label === null);
+  const unknown = 999_999_999;
 
-  it("uses the pre-generated label when the object has one", () => {
-    expect(labelled).toBeDefined();
+  it("serves the written text, uncredited", () => {
+    const [id, entry] = Object.entries(artWrittenText)[0];
 
-    const [id, entry] = labelled!;
-    const daily = toDailyArt(object({ objectID: Number(id) }), DATE);
-
-    expect(daily?.synopsis).toBe(entry.label);
-  });
-
-  it("falls back to describeObject when the label is null", () => {
-    expect(nulled).toBeDefined();
-
-    const [id] = nulled!;
-    const source = object({ objectID: Number(id) });
-
-    expect(toDailyArt(source, DATE)?.synopsis).toBe(describeObject(source));
-  });
-
-  it("falls back to describeObject for an id outside the label pool", () => {
-    const source = object({ objectID: 999_999_999 });
-
-    expect(toDailyArt(source, DATE)?.synopsis).toBe(describeObject(source));
-  });
-
-  it("prefers the hand-copied Met paragraph and credits it", () => {
-    const entry = artMetText["679844"];
-
-    expect(toDailyArt(object({ objectID: 679844 }), DATE)).toMatchObject({
+    expect(synopsisFor(object(), Number(id), {}, artWrittenText)).toEqual({
       synopsis: entry.text,
-      synopsisCredit: MET_TEXT_CREDIT,
+      synopsisCredit: null,
     });
   });
 
-  it("puts the Met paragraph ahead of a label for the same object", () => {
-    const id = Number(labelled![0]);
+  it("falls back to describeObject for an object without any text", () => {
+    const source = object({ objectID: unknown });
 
-    expect(
-      synopsisFor(object(), id, { [id]: { text: "  From the Met.\n" } }),
-    ).toEqual({ synopsis: "From the Met.", synopsisCredit: MET_TEXT_CREDIT });
+    expect(toDailyArt(source, DATE)).toMatchObject({
+      synopsis: describeObject(source),
+      synopsisCredit: null,
+    });
+  });
+
+  it("ranks pasted Met text, then written text, then catalog line", () => {
+    const source = object();
+    const met = { 5: { text: "  From the Met.\n" } };
+    const written = { 5: { text: "  Our own words.\n" } };
+
+    expect(synopsisFor(source, 5, met, written)).toEqual({
+      synopsis: "From the Met.",
+      synopsisCredit: MET_TEXT_CREDIT,
+    });
+    expect(synopsisFor(source, 5, {}, written)).toEqual({
+      synopsis: "Our own words.",
+      synopsisCredit: null,
+    });
+    expect(synopsisFor(source, 5, {}, {})).toEqual({
+      synopsis: describeObject(source),
+      synopsisCredit: null,
+    });
   });
 
   it.each([{ text: "" }, { text: " \n\t " }, {}])(
-    "falls through to the label, then the catalog line, for %j",
+    "treats %j as missing, pasted or written",
     (entry) => {
-      const [labelledId, labelledEntry] = labelled!;
       const source = object();
 
       expect(
-        synopsisFor(source, Number(labelledId), { [labelledId]: entry }),
-      ).toEqual({ synopsis: labelledEntry.label, synopsisCredit: null });
-      expect(synopsisFor(source, 999_999_999, { 999999999: entry })).toEqual({
+        synopsisFor(source, 5, { 5: entry }, { 5: { text: "Ours." } }),
+      ).toEqual({ synopsis: "Ours.", synopsisCredit: null });
+      expect(synopsisFor(source, 5, { 5: entry }, { 5: entry })).toEqual({
         synopsis: describeObject(source),
         synopsisCredit: null,
       });
     },
   );
 
-  it("ranks Met text, then written text, then label, then catalog line", () => {
-    const id = Number(labelled![0]);
-    const source = object();
-    const met = { [id]: { text: "From the Met." } };
-    const written = { [id]: { text: "  Our own words.\n" } };
-
-    expect(synopsisFor(source, id, met, written)).toEqual({
-      synopsis: "From the Met.",
-      synopsisCredit: MET_TEXT_CREDIT,
-    });
-    expect(synopsisFor(source, id, {}, written)).toEqual({
-      synopsis: "Our own words.",
-      synopsisCredit: null,
-    });
-    expect(synopsisFor(source, id, {}, { [id]: { text: " " } })).toEqual({
-      synopsis: labelled![1].label,
-      synopsisCredit: null,
-    });
-    expect(synopsisFor(source, 999_999_999, {}, {})).toEqual({
-      synopsis: describeObject(source),
-      synopsisCredit: null,
-    });
-  });
-
-  it("serves the written text, uncredited, for an object without Met text", () => {
-    // Picked from the data, so a later `pnpm art:import` cannot break this.
-    const [id, entry] = Object.entries(artWrittenText).find(
-      ([key]) => !(key in artMetText),
-    )!;
-
-    expect(toDailyArt(object({ objectID: Number(id) }), DATE)).toMatchObject({
-      synopsis: entry.text,
-      synopsisCredit: null,
-    });
+  it("has our own text for every painting whose old paste was retired", () => {
+    for (const id of Object.keys(retiredPastes)) {
+      expect(artWrittenText, id).toHaveProperty(id);
+    }
   });
 
   it("keeps every written entry a titled, distinct, single paragraph", () => {
@@ -266,7 +221,7 @@ describe("toDailyArt", () => {
   });
 
   it("keeps the hand-edited file keyed by object id, with titles and text", () => {
-    for (const [id, entry] of Object.entries(artMetText)) {
+    for (const [id, entry] of Object.entries(artMetText as MetTextTable)) {
       expect(id).toMatch(/^\d+$/);
       expect(typeof entry.title, id).toBe("string");
       expect(typeof entry.text, id).toBe("string");

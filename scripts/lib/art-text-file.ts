@@ -2,7 +2,9 @@
  * The fill-in Markdown file for Met descriptions: how it is written, read back
  * and merged into `src/data/art-met-text.json`.
  */
+import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
+import retiredPastes from "./art-retired-pastes.json" with { type: "json" };
 
 export type MetText = { title: string; text: string };
 export type MetTexts = Record<string, MetText>;
@@ -102,6 +104,29 @@ export function parseFillFile(markdown: string): MetTexts {
   return found;
 }
 
+const fingerprint = (text: string) =>
+  createHash("sha256").update(text.replace(/\s+/g, " ").trim()).digest("hex");
+
+/**
+ * Drops pastes that were deliberately replaced by our written text: they are
+ * still in the old fill-in file, so a plain re-import would bring them back. An
+ * edited paste no longer matches and imports normally.
+ */
+export function withoutRetired(
+  incoming: MetTexts,
+  retired: Record<string, string> = retiredPastes,
+) {
+  const kept: MetTexts = {};
+  const skipped: string[] = [];
+
+  for (const [id, entry] of Object.entries(incoming)) {
+    if (retired[id] === fingerprint(entry.text)) skipped.push(id);
+    else kept[id] = entry;
+  }
+
+  return { kept, skipped };
+}
+
 /** Adds and updates; never removes. */
 export function mergeMetTexts(existing: MetTexts, incoming: MetTexts) {
   const merged: MetTexts = { ...existing };
@@ -125,10 +150,20 @@ export function mergeMetTexts(existing: MetTexts, incoming: MetTexts) {
   return { merged, added, updated };
 }
 
-export async function importFillFile(markdownPath: string, jsonPath: string) {
+export async function importFillFile(
+  markdownPath: string,
+  jsonPath: string,
+  {
+    restoreRetired = false,
+    retired = undefined as Record<string, string> | undefined,
+  } = {},
+) {
   const incoming = parseFillFile(await readFile(markdownPath, "utf8"));
+  const { kept, skipped } = restoreRetired
+    ? { kept: incoming, skipped: [] }
+    : withoutRetired(incoming, retired);
   const existing = JSON.parse(await readFile(jsonPath, "utf8")) as MetTexts;
-  const { merged, added, updated } = mergeMetTexts(existing, incoming);
+  const { merged, added, updated } = mergeMetTexts(existing, kept);
 
   // Integer-like keys serialise in ascending order, so reruns are stable.
   if (added || updated) {
@@ -139,6 +174,7 @@ export async function importFillFile(markdownPath: string, jsonPath: string) {
     filled: Object.keys(incoming).length,
     added,
     updated,
+    skipped,
     total: Object.keys(merged).length,
   };
 }

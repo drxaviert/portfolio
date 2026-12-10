@@ -1,5 +1,4 @@
 import { cacheLife } from "next/cache";
-import artLabels from "@/data/art-labels.json";
 import artMetText from "@/data/art-met-text.json";
 import artWrittenText from "@/data/art-written-text.json";
 import { hashDateKey, isValidDateKey, utcDateKey } from "./art-shared";
@@ -81,26 +80,7 @@ function coprimeStride(poolSize: number): number {
  * outlive it. The hash covers the Met text and our written text, so an edit to
  * either shows without a bump.
  */
-export const ART_DATA_VERSION = `11-${hashDateKey(JSON.stringify([artMetText, artWrittenText]))}`;
-
-type ArtLabelEntry = {
-  label: string | null;
-  source: "met" | "met+wikipedia";
-  wikipedia?: string;
-};
-
-const ART_LABELS = artLabels.labels as Record<string, ArtLabelEntry>;
-
-/**
- * The pre-generated, grounded label for an object, or null when its bundle was
- * too thin to interpret without guessing. Labels are authored offline and
- * committed, so the runtime never calls an AI service.
- */
-export function labelFor(objectID: number): string | null {
-  const label = ART_LABELS[String(objectID)]?.label?.trim();
-
-  return label ? label : null;
-}
+export const ART_DATA_VERSION = `12-${hashDateKey(JSON.stringify([artMetText, artWrittenText]))}`;
 
 /**
  * Descriptions taken or adapted from the Met website, pasted in by hand and keyed by
@@ -136,9 +116,9 @@ export function writtenTextFor(
 }
 
 /**
- * The one description lookup: the Met's paragraph, else our written text, else
- * the offline label, else the facts-only line built from the Met record. Only
- * the first is credited.
+ * The one description lookup: a pasted Met paragraph (an override, none at
+ * present), else our written text, else the facts-only line built from the Met
+ * record. Only the first is credited.
  */
 export function synopsisFor(
   item: MetObject,
@@ -151,10 +131,7 @@ export function synopsisFor(
   if (metText) return { synopsis: metText, synopsisCredit: MET_TEXT_CREDIT };
 
   return {
-    synopsis:
-      writtenTextFor(objectID, written) ??
-      labelFor(objectID) ??
-      describeObject(item),
+    synopsis: writtenTextFor(objectID, written) ?? describeObject(item),
     synopsisCredit: null,
   };
 }
