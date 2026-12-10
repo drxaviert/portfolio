@@ -1869,11 +1869,11 @@ export function HomeCarousel({
   }
 
   /**
-   * The reader is about to measure the featured card, so whatever motion is
-   * running (a peek, a reveal or retract, a step) is held exactly where it is
-   * drawn: animations are cancelled with their current values written down. The
-   * morph then starts from the card's real box and nothing moves. The row goes
-   * back to rest only once the reader covers it (releaseMotion).
+   * The reader is about to open over the row, so whatever motion is running (a
+   * peek, a reveal or retract, a step) is held exactly where it is drawn:
+   * animations are cancelled with their current values written down, and the
+   * clicked card does not move. The row goes back to rest only once the reader
+   * covers it (releaseMotion).
    */
   function freezeMotion() {
     const hover = peek.current;

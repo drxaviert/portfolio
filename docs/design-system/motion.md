@@ -589,7 +589,7 @@ The hand-off is a module flag, not the tree: the flag is set while any drawer is
 - `src/components/work/progression.ts:107` — the same fade for Back/Forward
 - `src/components/work/use-morph.ts:158` — the incoming mount reads the flag / announcement once
 - `src/components/work/use-morph.ts:276` — the hand-off branch: no FLIP, two-frame release
-- `src/components/work/use-morph.ts:387` — close: current study's card, then the origin
+- `src/components/work/use-morph.ts` — `originBox`: every close lands on the capsule, whichever study is on screen
 - `src/components/work/use-morph.ts:456` — close: `depth + 1` entries back to the homepage
 - `src/components/work/expand-shell.tsx:55` — the flag is set for the session and cleared when the route leaves `/work/`
 - `src/components/work/expand-shell.tsx:114` — `data-handoff` on the layer
@@ -785,9 +785,8 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 - `src/components/work/carousel-step.ts:35` — `DRAWER_CLOSE_S = 0.3`
 - `src/components/work/carousel-step.ts:36` — `DRAWER_CLOSE_EASE` (CSS `ease`, `0.25, 0.1, 0.25, 1`)
 - `src/components/work/use-morph.ts` — `capsuleElement`: the one origin
-- `src/components/work/use-morph.ts:417` — `flyOpen`: the pose, the flight and the nav's flight
-- `src/components/work/use-morph.ts:481` — the dock flies on the drawer's own open timing
-- `src/components/work/use-morph.ts:86` — `FADE_S = 0.12`, the reduced-motion opacity path
+- `src/components/work/use-morph.ts` — `flyOpen`: the pose, the flight and the nav's flight, both on the drawer's own open timing
+- `src/components/work/close-choreography.ts` — `CLOSE.fadeS` (0.12), the reduced-motion opacity path
 - `src/components/work/drawer-shell.tsx:170` — the frozen copy is marked `data-leave`
 - `src/components/work/drawer-shell.tsx:179` — the copy's 160ms fade
 - `src/components/work/drawer-shell.css:163` — the incoming view's 240ms `wd-view-in`
