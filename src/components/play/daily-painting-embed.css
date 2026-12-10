@@ -1,5 +1,7 @@
 /* The ArtCard sizes itself from its container; the home row gives it a height,
-   so the stage must too (220px at the 768 frame, 276px at xl). */
+   so the stage must too: the home frame's card height (--card-h: 220 tablet,
+   256 laptop, 276 desktop, from src/lib/home-frames.ts). It followed a literal
+   1024 step before, which painted 276 in a 220 tablet frame at 1024-1279. */
 .dp-embed-stage {
   position: relative;
   height: 220px;
@@ -11,8 +13,8 @@
   height: 100%;
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 768px) {
   .dp-embed-stage {
-    height: 276px;
+    height: var(--card-h);
   }
 }

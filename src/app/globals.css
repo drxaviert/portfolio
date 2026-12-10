@@ -230,10 +230,11 @@
   --fit-min: 0.89;
 
   /*
-   * The home frame's own fit. At 768-1279 the tablet frame (768x964) is scaled
-   * by this; at >=1280 it aliases --fit, so the xl composition keeps exactly
-   * the old fit. The other fixed compositions (drawer, play lab, messages)
-   * keep --fit: they are still the xl composition at every desktop width.
+   * The home frame's own fit. The frame set (src/lib/home-frames.ts) writes the
+   * real value per frame from 768 up: the tablet, laptop and desktop frames are
+   * each scaled by their own fit. The other fixed compositions (drawer, play
+   * lab, messages) keep --fit: they are still the 1440 desktop composition at
+   * every desktop width.
    */
   --home-fit: 1;
 
@@ -274,7 +275,10 @@
   --wd-grid-cols: repeat(var(--grid-cols), minmax(0, 1fr));
   /* The grid's own width: the index column (1120 less 32px padding) less the
      rows' 16px inset each side; narrower scrollers lose the same 96px. */
-  --wd-grid-w: min(1024px, 100cqi - 96px);
+  --wd-grid-w: min(1024px, 100cqi - 96px - 2 * var(--wd-rail-room));
+  /* The margin each side the "Top" rail needs; 0 below 1024, 76px from the
+     laptop tier (drawer-grid.css). */
+  --wd-rail-room: 0px;
   --title-fluid: 2rem;
 
   /* Homepage edge blur (viewport-edge-blur.css): the fixed progressive blur at
@@ -295,16 +299,17 @@
     --wd-nav-content-gap: 32px;
 
     /*
-     * The desktop is one composition: the xl design (1200 x 910: the 780px
-     * column, the 64px bottom gap, and the 65px top gap including the 1px
-     * top line, plus 1px of centring slack). It is drawn on the 1440px design
-     * frame (the 1200px frame plus 120px side padding each way), so the width
-     * ratio is 100vw / 1440px. The height ratio stays 910px. Never grows past
-     * 1 and never drops below --fit-min: width drives the scale, height only
-     * shrinks it down to the floor, and below the floor the page scrolls
+     * The drawers, play lab and message screens are one composition: the 1440 x
+     * 910 desktop design (the 780px column, the 64px bottom gap, and the 65px
+     * top gap including the 1px top line, plus 1px of centring slack). The
+     * width ratio is 100vw / 1440px; the height ratio stays 910px. Never grows
+     * past 1 and never drops below --fit-min: width drives the scale, height
+     * only shrinks it down to the floor, and below the floor the page scrolls
      * instead (a 1440x700 window renders at the floor and scrolls ~28px, not
      * at 0.77). Length/length division is the tan(atan2()) trick faux-ui.css
-     * uses; plain CSS cannot divide two lengths.
+     * uses; plain CSS cannot divide two lengths. The home page's own frames
+     * (and their --home-fit, edge blur and dock slot) are generated from
+     * src/lib/home-frames.ts.
      */
     --fit: max(
       var(--fit-min),
@@ -315,94 +320,22 @@
       )
     );
 
-    /* >=1280 keeps the xl fit for the home frame too, but the 1440-wide frame
-       never exceeds the viewport: the width ratio caps it, so even a floor
-       above 0.889 (a dev override) cannot overflow horizontally. */
-    --home-fit: min(var(--fit), calc(tan(atan2(100vw, 1440px))));
-
-    /*
-     * Edge blur may only cover the empty margin around the frame's content,
-     * never a card or text. The margin is half of what the viewport has left
-     * after the xl 780px column, so the band is clamped to it; on a tall
-     * screen it settles at the design 172px. The peak blur follows the scale.
-     */
-    --edge-blur-height: max(
-      0px,
-      min(172px, calc((100dvh - 780px * var(--fit)) / 2))
-    );
-    --edge-blur-max: calc(8px * var(--fit));
-    --edge-blur-fit: var(--fit);
-    --edge-blur-margin: max(0px, calc((100dvh - 780px * var(--fit)) / 2));
-
-    /* Desktop reading geometry: the xl values, scaled by --fit. */
+    /* Desktop reading geometry: the 1440 values, scaled by --fit. */
     --page-pad: 32px;
     --page-gap: 44px;
     --title-fluid: 2.5rem;
   }
 
-  /* The desktop composition is always the xl one, scaled by its own fit. */
+  /*
+   * Every home frame is scaled by its own --home-fit. Its box, padding and
+   * hairline top/height are written per frame (home-frames.ts); the verticals
+   * span the viewport, or the whole frame once the floor makes it taller.
+   */
   [data-home-frame] {
-    /* The xl box is the 910px ink frame (909px of line ink); the horizontals
-       sit on its top/bottom. The verticals keep main's full-viewport length,
-       positioned on the box's left/right edges. */
-    --frame-line-top: calc((100% - 910px) / 2);
-    --frame-line-height: 909px;
-    /* The verticals span the viewport, or the whole frame once the floor makes
-       it taller than the viewport. */
     --frame-line-v-top: calc((100% - var(--frame-line-v-height)) / 2);
     --frame-line-v-height: max(100%, calc(100dvh / var(--home-fit)));
 
     zoom: var(--home-fit);
-  }
-}
-
-/*
- * Home / Dawn / 768: the tablet frame.
- *
- * From 768 to 1279 the home page is the 768 design frame: a 768x964 portrait
- * composition with 32px side padding and 48px top/bottom, holding a 220px top
- * band, a 560px card band and the 64px nav (two 12px gaps: 48 + 220 + 12 + 560
- * + 12 + 64 + 48 = 964). It is centred and scaled by its own fit, capped at 1,
- * so it never grows past the design size. >=1280 returns to the xl frame above.
- */
-@media (min-width: 768px) and (max-width: 1279.98px) {
-  :root {
-    --home-fit: max(
-      var(--fit-min),
-      min(
-        1,
-        calc(tan(atan2(100vw, 768px))),
-        calc(tan(atan2(100dvh, 964px)))
-      )
-    );
-
-    /* The 768 frame's content column is 868 tall (964 - 2 * 48). Never
-       negative: a floored frame taller than the viewport leaves no empty
-       margin, so there is no band. */
-    --edge-blur-height: max(
-      0px,
-      min(172px, calc((100dvh - 868px * var(--home-fit)) / 2))
-    );
-    --edge-blur-max: calc(8px * var(--home-fit));
-    --edge-blur-fit: var(--home-fit);
-    --edge-blur-margin: max(
-      0px,
-      calc((100dvh - 868px * var(--home-fit)) / 2)
-    );
-  }
-
-  [data-home-frame] {
-    flex: 0 0 auto;
-    width: 768px;
-    max-width: 768px;
-    height: 964px;
-    padding: 48px 32px;
-    margin-block: auto;
-
-    /* The 768 frame's hairlines sit on its four edges; the 12px gutters and
-       the 32/48 padding stay inside the frame. */
-    --frame-line-top: 0px;
-    --frame-line-height: 964px;
   }
 }
 
@@ -585,13 +518,11 @@
 :root {
   --tracking-label: 0.12em;
 
-  /* The tracker and now-playing cards share one size: 160 / 220 / 275x276 by
-     breakpoint (Tailwind's md and xl). The -xl pair is the desktop size the
-     nav dock's offset is derived from. */
+  /* The tracker and now-playing cards share one size: 160 below 768, then the
+     home frame's card (220 tablet, 256 laptop, 275x276 desktop), written by the
+     frame set (src/lib/home-frames.ts). */
   --card-w: 160px;
   --card-h: 160px;
-  --card-w-xl: 275px;
-  --card-h-xl: 276px;
   --duration-stagger-1: 40ms;
 
   --scrim: rgb(8 8 8 / 0.4);
@@ -623,22 +554,10 @@
   --art-fallback-edge: #000;
 }
 
-/* Breakpoints: 768 (md) and 1280 (xl). CSS cannot read a token inside @media,
-   so every rule repeats these px values. Source of truth: --breakpoint-md /
-   --breakpoint-xl in @theme below and BP in src/lib/breakpoints.ts. */
-@media (min-width: 768px) {
-  :root {
-    --card-w: 220px;
-    --card-h: 220px;
-  }
-}
-
-@media (min-width: 1280px) {
-  :root {
-    --card-w: var(--card-w-xl);
-    --card-h: var(--card-h-xl);
-  }
-}
+/* Breakpoints: 768 (md), 1024 (lg) and 1280 (xl). CSS cannot read a token
+   inside @media, so every rule repeats these px values. Source of truth:
+   --breakpoint-* in @theme below and BP in src/lib/breakpoints.ts. The card
+   size from 768 is per home frame (src/lib/home-frames.ts). */
 
 :root,
 [data-phase="day"] {
@@ -1126,9 +1045,10 @@
 }
 
 @theme {
-  /* The site's two breakpoints. Same as Tailwind's md / xl defaults, written
+  /* The site's three breakpoints. Same as Tailwind's md / lg / xl defaults, written
      out so the scale is explicit. Mirror: BP in src/lib/breakpoints.ts. */
   --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
   /* Design-system-only step: the /design-system TOC becomes a right rail. Not
      on the site scale on purpose (moving it to 768 or 1024 would change where

@@ -60,19 +60,4 @@ describe("global interaction rules", () => {
     expect(ruler).toContain(".wd-ruler-card-inner");
     expect(ruler).toMatch(/border: 1px solid CanvasText/);
   });
-
-  it("derives the 768-1279 dock slot from the 964px home frame", () => {
-    // 852 = 48 inset + 220 top band + 12 + 560 card band + 12; 370 = 852 - 964 / 2
-    // is the slot's offset below the viewport centre (50dvh) at fit 1.
-    const slot = 48 + 220 + 12 + 560 + 12;
-    const frameHeight = 964;
-    const offset = slot - frameHeight / 2;
-    expect(slot).toBe(852);
-    expect(offset).toBe(370);
-    const dock = read("src/components/nav/nav-dock.css");
-    expect(dock).toContain(
-      `top: max(${slot}px, calc(50dvh / var(--home-fit) + ${offset}px));`,
-    );
-    expect(globals).toContain(`height: ${frameHeight}px;`);
-  });
 });

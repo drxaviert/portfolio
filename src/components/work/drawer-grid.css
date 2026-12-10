@@ -16,6 +16,21 @@
   min-width: 0;
 }
 
+/*
+ * The laptop tier (>= 1024, pf-5lp.35): each side of the grid keeps the room
+ * the "Top" rail needs (64px note gap - 32px inset + 44px label = 76px), so the
+ * rail is drawn at every width from 1024 instead of waiting for a 1280
+ * container (--wd-grid-w, globals.css, subtracts it twice). Below 1024 and
+ * above a 1272 container it is 0 / unused. `html:root` outranks the plain :root
+ * default in globals.css; `:not([data-tier1024="off"])` is only the dev
+ * compare gate (the attribute is never set in production).
+ */
+@media (min-width: 1024px) {
+  html:root:not([data-tier1024="off"]) {
+    --wd-rail-room: 76px;
+  }
+}
+
 @media (min-width: 768px) {
   .wd-grid {
     grid-template-columns: var(--wd-grid-cols);

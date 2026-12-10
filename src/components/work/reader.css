@@ -170,6 +170,18 @@
   }
 }
 
+/* The laptop tier (>= 1024, pf-5lp.35) keeps the rail at every width: it
+   reserves the margin instead (--wd-rail-room, drawer-grid.css, shrinks the
+   grid by the rail's room each side), so the reader's "Top" is never missing
+   between 1024 and about 1139, where the old step hid it and the thumb button
+   is already gone. `html:not([data-tier1024="off"])` is only the dev compare
+   gate (the attribute is never set in production). */
+@media (min-width: 1024px) {
+  html:not([data-tier1024="off"]) .wd-rail {
+    display: flex;
+  }
+}
+
 .wd-rail-top {
   align-self: flex-start;
   color: var(--on-surface-variant);

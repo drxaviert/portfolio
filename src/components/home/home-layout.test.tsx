@@ -38,9 +38,8 @@ describe("HomeLayout", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("scales the xl frame with --fit and the 768 frame with --home-fit", () => {
+  it("places the frame hairlines by the frame's own custom properties", () => {
     const { container } = render(<HomeLayout items={[]} />);
-    const frame = container.querySelector<HTMLElement>("[data-home-frame]");
     const vertical = container.querySelector<HTMLElement>(
       '[data-frame-line="v"]',
     );
@@ -48,7 +47,6 @@ describe("HomeLayout", () => {
       '[data-frame-line="h"]',
     );
 
-    expect(frame).not.toBeNull();
     // The verticals keep main's full-viewport length; only their x position
     // follows the composition. The horizontals sit on the box's top and last
     // pixel, so the verticals cross them at the frame corners.
@@ -71,19 +69,10 @@ describe("HomeLayout", () => {
     );
     const desktop = globals.slice(globals.indexOf("@media (min-width: 768px)"));
 
+    // The verticals span the viewport, or the whole frame once the floor
+    // makes it taller. Every frame is zoomed by its own --home-fit.
     expect(globals).toMatch(/--fit:\s*1;/);
     expect(globals).toMatch(/--home-fit:\s*1;/);
-    expect(globals).toMatch(/tan\(atan2\(100vw,\s*1440px\)\)/);
-    // 910 includes the 1px top line plus the centring slack that keeps it at
-    // y=0; 908 left the line 1px above the viewport at fit < 1.
-    expect(globals).toMatch(/tan\(atan2\(100dvh,\s*910px\)\)/);
-    // The 768 frame is 768x964; its fit is capped at 1 so it never grows.
-    expect(globals).toMatch(/tan\(atan2\(100vw,\s*768px\)\)/);
-    expect(globals).toMatch(/tan\(atan2\(100dvh,\s*964px\)\)/);
-    expect(globals).toMatch(/--frame-line-height:\s*909px/);
-    expect(globals).toMatch(/--frame-line-height:\s*964px/);
-    // The verticals span the viewport, or the whole frame once the floor
-    // makes it taller than the viewport.
     expect(globals).toMatch(
       /--frame-line-v-height:\s*max\(100%,\s*calc\(100dvh \/ var\(--home-fit\)\)\)/,
     );
@@ -95,21 +84,16 @@ describe("HomeLayout", () => {
     );
   });
 
-  it("floors both fits at one --fit-min token (pf-5lp.33, pf-5lp.34)", () => {
+  it("floors the --fit at one --fit-min token (pf-5lp.33, pf-5lp.34)", () => {
     const globals = readFileSync(
       join(process.cwd(), "src", "app", "globals.css"),
       "utf8",
     );
 
-    // One token, declared once, read by both fits.
+    // One token, declared once; --fit reads it here and every home frame's
+    // --home-fit reads it from the generated frame set (home-frames.test.ts).
     expect(globals.match(/--fit-min:\s*0\.89;/g)).toHaveLength(1);
     expect(globals).toMatch(/--fit:\s*max\(\s*var\(--fit-min\),\s*min\(/);
-    expect(globals).toMatch(/--home-fit:\s*max\(\s*var\(--fit-min\),\s*min\(/);
-    // The xl home frame is capped by width so a floor above 1280/1440 cannot
-    // overflow it horizontally.
-    expect(globals).toMatch(
-      /--home-fit:\s*min\(var\(--fit\),\s*calc\(tan\(atan2\(100vw,\s*1440px\)\)\)\)/,
-    );
   });
 
   it("keeps the now-playing card in the top band at every width", () => {

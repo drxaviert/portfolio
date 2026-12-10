@@ -1,17 +1,12 @@
 /*
- * The one HomeNav, anchored by the root layout. Home geometry is CSS, not a
- * measurement: the same 1200px frame with 16/32px gutters and the 1136px bar
- * the home layout uses, plus the vertical offset of everything above the nav in
- * the home column (tracker + gap + card band + gap). The column centres itself
- * with `my-auto` inside the frame, so the nav's top is the larger of "column
- * starts at the frame's padding" and "column is centred in the viewport".
- *
- * Keep --wd-nav-offset in step with src/components/home/home-layout.tsx: the
- * xl tracker (276px), the 12px gap, the xl card band (416px) and the 12px gap
- * again. At >=1280 that is the xl layout; 768-1279 uses the tablet frame's own
- * slot (the rule below). The home dock takes the frame's fit; the reader keeps
- * the xl --fit, because the drawer is still the xl composition. NavDock also
- * corrects any drift from [data-nav-slot] at runtime.
+ * The one HomeNav, anchored by the root layout. Below 768 the base rule is the
+ * mobile geometry. From 768 the home dock's slot is not written here: it is
+ * generated per home frame (src/lib/home-frames.ts, `.wd-nav-dock
+ * [data-nav-state="home"]`: zoom, top, left, width), from the same table that
+ * sizes the frame, so the dock sits in its composed slot at every frame and
+ * scrolls with the cards. The home dock takes the frame's own --home-fit; the
+ * reader keeps the desktop --fit, because the drawer is the 1440 composition.
+ * NavDock also corrects any drift from [data-nav-slot] at runtime.
  */
 
 .wd-nav-dock {
@@ -36,48 +31,13 @@
   pointer-events: auto;
 }
 
+/* From 768 the dock rides inside the page's zoom: the reader's is --fit; the
+   home state's is its frame's --home-fit (generated, see above). `zoom` scales
+   top/left/width once; the generated top divides 50dvh by the fit to put it
+   back into the frame's coordinate space. */
 @media (min-width: 768px) {
   .wd-nav-dock {
-    --wd-frame-pad: 60px;
-    --wd-nav-offset: calc(var(--card-h-xl) + 12px + 416px + 12px);
     zoom: var(--fit);
-  }
-
-  /*
-   * The dock rides inside the frame's zoom in both states: at >=768 the xl
-   * composition is the only one, and the whole page scales by --fit. `zoom`
-   * scales its top/left/width once; 50dvh is read at painted size, so the home
-   * top divides it by --fit to put it back into the frame's coordinate space.
-   * Percentages already resolve against the pre-zoom containing block.
-   */
-  .wd-nav-dock[data-nav-state="home"] {
-    zoom: var(--home-fit);
-    top: max(
-      calc(var(--wd-frame-pad) + var(--wd-nav-offset)),
-      calc(50dvh / var(--home-fit) + var(--wd-nav-offset) / 2 - 2rem)
-    );
-    left: max(var(--wd-frame-pad), calc(50% - 568px));
-    width: min(1136px, 100% - var(--wd-frame-pad) * 2);
-  }
-}
-
-/*
- * Home / Dawn / 768: the home frame is the 768x964 tablet composition,
- * centred. Its nav slot is the frame's 48px top inset plus the 220px top band,
- * the 12px gap, the 560px card band and the 12px gap again: 852px from the
- * frame's top. The 370px is that 852px less the frame's half height (the
- * 964px frame is centred, so its centre is 482px down): 852 - 964 / 2 = 370,
- * the slot's offset below the viewport centre at fit 1. The dock takes the
- * frame's own --home-fit so it stays on that slot while the composition scales;
- * the reader keeps --fit because the drawer is still the xl composition.
- */
-@media (min-width: 768px) and (max-width: 1279.98px) {
-  .wd-nav-dock[data-nav-state="home"] {
-    zoom: var(--home-fit);
-    /* 852px is the slot when a floored frame starts at the page top. */
-    top: max(852px, calc(50dvh / var(--home-fit) + 370px));
-    left: max(32px, calc(50% - 352px));
-    width: min(704px, 100% - 64px);
   }
 }
 
