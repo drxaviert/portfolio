@@ -40,6 +40,7 @@ function art(overrides: Partial<DailyArt> = {}): DailyArt {
     medium: "Oil on canvas",
     synopsis:
       "A painted landscape with a river, seen in the soft light of an afternoon.",
+    synopsisCredit: null,
     imageId: "image-1",
     width: 1200,
     height: 900,
@@ -246,7 +247,9 @@ describe("ArtCard", () => {
       expect(strip.querySelectorAll("[data-root]")).toHaveLength(1);
       // Only the lower-half joints (the ones that rotate) are tagged for a layer.
       const joints = strip.querySelectorAll("[data-joint]");
-      expect(joints).toHaveLength(SHRED_SEGMENTS - Math.floor(SHRED_SEGMENTS / 2) - 1);
+      expect(joints).toHaveLength(
+        SHRED_SEGMENTS - Math.floor(SHRED_SEGMENTS / 2) - 1,
+      );
       expect(joints[joints.length - 1]).toBe(segments[segments.length - 1]);
       expect(
         strip.querySelector(".shred-strip-track > [data-root]"),
@@ -557,7 +560,10 @@ describe("ArtCard", () => {
       ).toBeInTheDocument();
       expect(
         screen.getByRole("link", { name: /Metropolitan Museum/ }),
-      ).toHaveAttribute("href", "https://www.metmuseum.org/art/collection/search/9");
+      ).toHaveAttribute(
+        "href",
+        "https://www.metmuseum.org/art/collection/search/9",
+      );
 
       const dialogImage = dialog.querySelector(".art-image-main");
 
@@ -569,7 +575,9 @@ describe("ArtCard", () => {
 
       // Tab from Close reaches the link; another Tab wraps back to Close.
       await user.tab();
-      expect(screen.getByRole("link", { name: /Metropolitan Museum/ })).toHaveFocus();
+      expect(
+        screen.getByRole("link", { name: /Metropolitan Museum/ }),
+      ).toHaveFocus();
       await user.tab();
       expect(closeButton).toHaveFocus();
 
@@ -581,6 +589,33 @@ describe("ArtCard", () => {
       restoreDialog();
     }
   });
+
+  it.each([
+    ["Text adapted from The Metropolitan Museum of Art", 1],
+    [null, 0],
+    // A record cached before the field existed carries no key at all.
+    [undefined, 0],
+  ])(
+    "credits the description in the full view only when %s",
+    async (credit, shown) => {
+      render(
+        <ArtCard art={art({ synopsisCredit: credit as string | null })} />,
+      );
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "View full screen" }),
+      );
+
+      const dialog = screen.getByRole("dialog");
+
+      expect(dialog.querySelectorAll(".art-dialog-credit")).toHaveLength(shown);
+      expect(
+        within(dialog).getByRole("link", {
+          name: /View at The Metropolitan Museum of Art/,
+        }),
+      ).toBeTruthy();
+    },
+  );
 
   it("uses the native showModal/close path when the environment provides it", async () => {
     const user = userEvent.setup();

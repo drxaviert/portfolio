@@ -40,6 +40,14 @@ Next.js portfolio; design work runs in Orca worktrees.
 
 - After a feature ships, add/update `specs/<feature>.md` (route, what's on it, actions, states; ≤30 lines).
 
+## Daily painting text
+
+- Every painting the card shows needs a description. When `pnpm art:missing` lists any (the
+  written text runs out, or the Met's pool changes), or you notice one without text, write it
+  yourself, following "Writing a description" in `specs/daily-painting.md`: voice, allowed
+  sources (never fetch metmuseum.org pages), where to store it, priority order.
+- Writing happens in agent sessions only: no runtime AI and no scheduled job.
+
 ## Media and browser tests
 
 - Never run browser, playback or performance sessions against production media. Set
