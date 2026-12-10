@@ -82,14 +82,33 @@ describe("HomeLayout", () => {
     expect(globals).toMatch(/tan\(atan2\(100dvh,\s*964px\)\)/);
     expect(globals).toMatch(/--frame-line-height:\s*909px/);
     expect(globals).toMatch(/--frame-line-height:\s*964px/);
+    // The verticals span the viewport, or the whole frame once the floor
+    // makes it taller than the viewport.
     expect(globals).toMatch(
-      /--frame-line-v-height:\s*calc\(100dvh \/ var\(--home-fit\)\)/,
+      /--frame-line-v-height:\s*max\(100%,\s*calc\(100dvh \/ var\(--home-fit\)\)\)/,
     );
     expect(globals).toMatch(
-      /--frame-line-v-top:\s*calc\(\(100% - 100dvh \/ var\(--home-fit\)\) \/ 2\)/,
+      /--frame-line-v-top:\s*calc\(\(100% - var\(--frame-line-v-height\)\) \/ 2\)/,
     );
     expect(desktop).toMatch(
       /\[data-home-frame\]\s*\{[^}]*zoom:\s*var\(--home-fit\);/,
+    );
+  });
+
+  it("floors both fits at one --fit-min token (pf-5lp.33, pf-5lp.34)", () => {
+    const globals = readFileSync(
+      join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+
+    // One token, declared once, read by both fits.
+    expect(globals.match(/--fit-min:\s*0\.89;/g)).toHaveLength(1);
+    expect(globals).toMatch(/--fit:\s*max\(\s*var\(--fit-min\),\s*min\(/);
+    expect(globals).toMatch(/--home-fit:\s*max\(\s*var\(--fit-min\),\s*min\(/);
+    // The xl home frame is capped by width so a floor above 1280/1440 cannot
+    // overflow it horizontally.
+    expect(globals).toMatch(
+      /--home-fit:\s*min\(var\(--fit\),\s*calc\(tan\(atan2\(100vw,\s*1440px\)\)\)\)/,
     );
   });
 

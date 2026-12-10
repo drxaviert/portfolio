@@ -379,7 +379,7 @@ describe("NavDock", () => {
 
     expect(css).toMatch(/\.wd-nav-dock\s*\{[^}]*zoom:\s*var\(--fit\);/);
     // 50dvh is not zoomed, so the dock divides it back into frame px.
-    expect(css).toMatch(/50dvh \/ var\(--fit\)/);
+    expect(css).toMatch(/50dvh \/ var\(--home-fit\)/);
     expect(css).toMatch(/calc\(50% - 568px\)/);
   });
 
