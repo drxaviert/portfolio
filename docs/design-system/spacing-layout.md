@@ -37,21 +37,21 @@ One procedure sizes every composition (home frame, drawers, play lab, message sc
 fit = max(--fit-min, min(1, 100vw / W, 100dvh / H))      W, H = the composition's design frame
 ```
 
-`--fit-min: 0.8` (`globals.css`, `:root`, declared once). A 16px paragraph never paints under 12.8px
-and a 14px label never under 11.2px. Width drives the scale; height only shrinks it down to the
+`--fit-min: 0.89` (`globals.css`, `:root`, declared once). A 16px paragraph never paints under 14.2px
+and a 14px label never under 12.5px. Width drives the scale; height only shrinks it down to the
 floor. Below the floor the page does the cheap thing instead of shrinking:
 
 | Axis | What happens at the floor | Why |
 | --- | --- | --- |
-| Vertical | The page grows taller than the window and scrolls (home: `main` is `min-h-dvh`, the frame stops stretching). The nav dock is `position: fixed` and pinned `--wd-dock-gap` (16px) above the window's bottom, so it never scrolls away. The edge-blur band clamps at 0 and the frame's vertical hairlines span the whole frame (`max(100%, 100dvh / fit)`). | Scrolling is free and everyone knows it; a smaller scale is not recoverable. |
-| Horizontal | Never overflows. A fixed composition cannot reach the floor on width (tablet frame: width ratio >= 1 from 768; xl frame: >= 0.889 from 1280), and the xl home frame is also capped by `tan(atan2(100vw, 1440px))`, so a floor above 0.889 still cannot overflow. The drawers (fixed layer, fluid 12-column grid) are the one case where width < floor (768-1151): they reflow into the available design width (1280 at 1024, 960 at 768) instead of scrolling sideways. The reader's margin "Top" rail steps out below a 1280 container (same step as the index rail). | Reflow keeps every line inside the window; sideways scroll breaks the composition and keyboard reading. |
+| Vertical | The page grows taller than the window and scrolls (home: `main` is `min-h-dvh`, the frame stops stretching). The nav dock stays in its composed slot and scrolls with the cards as one unit (never pinned). The edge-blur band clamps at 0 and the frame's vertical hairlines span the whole frame (`max(100%, 100dvh / fit)`). | Scrolling is free and everyone knows it; a smaller scale is not recoverable. |
+| Horizontal | Never overflows. A fixed composition cannot reach the floor on width (tablet frame: width ratio >= 1 from 768; xl frame: >= 0.889 from 1280), and the xl home frame is also capped by `tan(atan2(100vw, 1440px))`, so a floor above 0.889 still cannot overflow. The drawers (fixed layer, fluid 12-column grid) are the one case where width < floor (768-1281): they reflow into the available design width (1151 at 1024, 863 at 768) instead of scrolling sideways. The reader's margin "Top" rail steps out below a 1280 container (same step as the index rail). | Reflow keeps every line inside the window; sideways scroll breaks the composition and keyboard reading. |
 
 Why not drop height entirely: 1440x900 and every laptop (1366x768) would then scroll the home page
 for a 10-142px sliver. Height-with-a-floor keeps those windows one-screen and only scrolls below
-~0.8 (about 728px at xl, 771px at the tablet frame). Known edge: 1024x768 (the tablet frame needs
-771px at 0.8) scrolls 3px; `?fitMin=0.79` removes it.
+~0.89 (about 810px at xl, 858px at the tablet frame). Known edge: 1024x768 (the tablet frame needs
+858px at 0.89) scrolls 90px, by design: the composition scrolls as one unit.
 
-Constraint: keep `--fit-min <= 1280 / 1440 = 0.889`. New compositions get the floor free by using
+The xl home frame is width-capped (`--home-fit`), so the floor may exceed 1280 / 1440 = 0.889 without horizontal overflow (home and its dock scale by `--home-fit`, so they stay locked together). New compositions get the floor free by using
 `max(var(--fit-min), min(1, tan(atan2(100vw, Wpx)), tan(atan2(100dvh, Hpx))))`.
 
 Dev only: `?fitMin=0.7` (any route) overrides the token on `<html>` before first paint and keeps it
@@ -149,7 +149,7 @@ on the home route at 768-1279 and `--fit` otherwise (`nav-dock.css:63-77`).
 | --- | --- | --- |
 | `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
 | `--wd-nav-offset` | `824px` below `md` (literal); from `md` `calc(var(--card-h-xl) + 12px + 416px + 12px)` = `716px` | `nav-dock.css:19`, `:42` |
-| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`; from `md` in the home state the `50dvh` term is `50dvh / var(--fit)`, the dock is `position: fixed`, and `top` is `min(that, (100dvh - var(--wd-dock-gap)) / var(--fit) - var(--wd-nav-height))` (pinned above the window bottom once the floor makes the page scroll; the 768-1279 slot does the same with `--home-fit`, and its `top` is `max(852px, 50dvh / fit + 370px)`) | `nav-dock.css:21-25`, `:54-57` |
+| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`; from `md` in the home state the `50dvh` term is `50dvh / var(--fit)`, using `--home-fit` for both zoom and that term (the dock is absolute, never pinned); the 768-1279 slot `top` is `max(852px, 50dvh / fit + 370px)` | `nav-dock.css:21-25`, `:54-57` |
 | Left | `max(var(--wd-frame-pad), calc(50% - 568px))` | `nav-dock.css:26`, `:58` |
 | Width | `min(1136px, 100% - var(--wd-frame-pad) * 2)` | `nav-dock.css:27`, `:59` |
 | Zoom | `zoom: var(--fit)` from `md` | `nav-dock.css:43` |

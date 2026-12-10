@@ -219,15 +219,15 @@
 
   /*
    * The scale floor (pf-5lp.33, pf-5lp.34). --fit and --home-fit never drop
-   * below this, so a composition's text stays readable: 0.8 paints a 14px
-   * label at 11.2px and a 16px paragraph at 12.8px, the smallest that still
+   * below this, so a composition's text stays readable: 0.89 paints a 14px
+   * label at 12.5px and a 16px paragraph at 14.2px, the smallest that still
    * reads. Below the floor the page scrolls (vertical) or the composition
    * reflows into the available width (the drawers); it never shrinks further.
-   * Keep it <= 1280 / 1440 = 0.889 so the xl home frame, 1440 wide by design,
-   * cannot overflow at its own 1280 minimum. One token: a dev-only
+   * The xl home frame, 1440 wide by design, is capped by its width ratio
+   * (0.889 at 1280), so a floor above that cannot overflow it. One token: a dev-only
    * `?fitMin=0.7` (layout.tsx) overrides it on <html> to try values live.
    */
-  --fit-min: 0.8;
+  --fit-min: 0.89;
 
   /*
    * The home frame's own fit. At 768-1279 the tablet frame (768x964) is scaled

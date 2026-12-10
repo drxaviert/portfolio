@@ -102,7 +102,7 @@ describe("HomeLayout", () => {
     );
 
     // One token, declared once, read by both fits.
-    expect(globals.match(/--fit-min:\s*0\.8;/g)).toHaveLength(1);
+    expect(globals.match(/--fit-min:\s*0\.89;/g)).toHaveLength(1);
     expect(globals).toMatch(/--fit:\s*max\(\s*var\(--fit-min\),\s*min\(/);
     expect(globals).toMatch(/--home-fit:\s*max\(\s*var\(--fit-min\),\s*min\(/);
     // The xl home frame is capped by width so a floor above 1280/1440 cannot

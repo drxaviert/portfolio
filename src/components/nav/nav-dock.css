@@ -15,8 +15,6 @@
  */
 
 .wd-nav-dock {
-  /* The least painted space between the home dock and the window's bottom. */
-  --wd-dock-gap: 16px;
   --wd-frame-pad: 16px;
   --wd-nav-offset: 824px;
 
@@ -53,22 +51,10 @@
    * Percentages already resolve against the pre-zoom containing block.
    */
   .wd-nav-dock[data-nav-state="home"] {
-    /*
-     * Fixed, not absolute (pf-5lp.33/34): once the --fit-min floor makes the
-     * home page taller than the window, the page scrolls and the nav must not
-     * scroll away with the slot. At rest it sits exactly on the slot (fixed at
-     * scroll 0 is the same place); when the slot would fall below the window,
-     * the second term of min() pins the bar's bottom edge --wd-dock-gap above
-     * the window's bottom instead. Both are in the dock's pre-zoom units, hence
-     * the /--fit on every dvh.
-     */
-    position: fixed;
-    top: min(
-      max(
-        calc(var(--wd-frame-pad) + var(--wd-nav-offset)),
-        calc(50dvh / var(--fit) + var(--wd-nav-offset) / 2 - 2rem)
-      ),
-      calc((100dvh - var(--wd-dock-gap)) / var(--fit) - var(--wd-nav-height))
+    zoom: var(--home-fit);
+    top: max(
+      calc(var(--wd-frame-pad) + var(--wd-nav-offset)),
+      calc(50dvh / var(--home-fit) + var(--wd-nav-offset) / 2 - 2rem)
     );
     left: max(var(--wd-frame-pad), calc(50% - 568px));
     width: min(1136px, 100% - var(--wd-frame-pad) * 2);
@@ -86,15 +72,8 @@
 @media (min-width: 768px) and (max-width: 1279.98px) {
   .wd-nav-dock[data-nav-state="home"] {
     zoom: var(--home-fit);
-    /* 852px is the slot when the frame starts at the page top (a floored frame
-       taller than the window); 50dvh / fit + 370px is the same slot when the
-       frame is centred. Pinned above the window's bottom edge like the xl rule. */
-    top: min(
-      max(852px, calc(50dvh / var(--home-fit) + 370px)),
-      calc(
-        (100dvh - var(--wd-dock-gap)) / var(--home-fit) - var(--wd-nav-height)
-      )
-    );
+    /* 852px is the slot when a floored frame starts at the page top. */
+    top: max(852px, calc(50dvh / var(--home-fit) + 370px));
     left: max(32px, calc(50% - 352px));
     width: min(704px, 100% - 64px);
   }
