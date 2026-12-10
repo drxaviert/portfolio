@@ -473,7 +473,7 @@
 }
 
 /* At 160 the error link (12px) cannot share the row with the retry button. */
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   .now-playing-card[data-phase="error"] .now-playing-button {
     display: none;
   }

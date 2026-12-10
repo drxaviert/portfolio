@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { mq } from "@/lib/breakpoints";
 import { READER_SCROLL_ID } from "./parts";
 
 /**
@@ -38,6 +39,7 @@ export function RuleSpotlight() {
     if (!hoverQuery.matches) return;
 
     const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mdQuery = window.matchMedia(mq.md);
     let pointer: { x: number; y: number } | null = null;
     let frame = 0;
     let lit = new Set<HTMLElement>();
@@ -53,7 +55,7 @@ export function RuleSpotlight() {
 
       const next = new Set<HTMLElement>();
 
-      if (pointer && window.innerWidth >= 768) {
+      if (pointer && mdQuery.matches) {
         const { x, y } = pointer;
 
         for (const host of root.querySelectorAll<HTMLElement>(HOSTS)) {

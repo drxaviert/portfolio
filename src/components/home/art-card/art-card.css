@@ -750,7 +750,7 @@
   line-height: var(--leading-caption);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   /*
    * The dialog is the fixed frame; only the copy scrolls. That keeps the close
    * button over the stage instead of letting it scroll off with a long label.

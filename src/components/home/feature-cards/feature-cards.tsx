@@ -14,13 +14,14 @@ import {
   OVERLAY_OPENED_EVENT,
 } from "@/components/work/overlay-exit";
 import { WarmReader } from "@/components/work/warm-reader";
+import { mq } from "@/lib/breakpoints";
 import "@/components/home/home-entrance.css";
 import { clearFrames, Face, FeatureCardsReady, resetClip } from "./face";
 import type { Cover } from "./face";
 import "./feature-cards.css";
 
 function subscribeWide(onChange: () => void) {
-  const query = window.matchMedia("(min-width: 768px)");
+  const query = window.matchMedia(mq.md);
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 }
@@ -156,7 +157,7 @@ export function FeatureCards({
 }) {
   const wide = useSyncExternalStore(
     subscribeWide,
-    () => window.matchMedia("(min-width: 768px)").matches,
+    () => window.matchMedia(mq.md).matches,
     () => true,
   );
   const reduced = useReducedMotion();

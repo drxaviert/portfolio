@@ -590,14 +590,17 @@
   --art-fallback-edge: #000;
 }
 
-@media (min-width: 48rem) {
+/* Breakpoints: 768 (md) and 1280 (xl). CSS cannot read a token inside @media,
+   so every rule repeats these px values. Source of truth: --breakpoint-md /
+   --breakpoint-xl in @theme below and BP in src/lib/breakpoints.ts. */
+@media (min-width: 768px) {
   :root {
     --card-w: 220px;
     --card-h: 220px;
   }
 }
 
-@media (min-width: 80rem) {
+@media (min-width: 1280px) {
   :root {
     --card-w: var(--card-w-xl);
     --card-h: var(--card-h-xl);
@@ -1090,6 +1093,15 @@
 }
 
 @theme {
+  /* The site's two breakpoints. Same as Tailwind's md / xl defaults, written
+     out so the scale is explicit. Mirror: BP in src/lib/breakpoints.ts. */
+  --breakpoint-md: 768px;
+  --breakpoint-xl: 1280px;
+  /* Design-system-only step: the /design-system TOC becomes a right rail. Not
+     on the site scale on purpose (moving it to 768 or 1024 would change where
+     the rail appears). CSS repeats 56rem in design-system.css. */
+  --breakpoint-ds-rail: 56rem;
+
   --spacing: 0.25rem;
 
   --text-xs: 0.75rem;

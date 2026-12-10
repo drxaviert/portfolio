@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { mq } from "@/lib/breakpoints";
 import { rectZoom } from "./layout-zoom";
 import "./frame-line-spotlight.css";
 
@@ -99,6 +100,8 @@ export function FrameLineSpotlight() {
 
     const hoverQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
     const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    // Live: read on every measure/apply, so a drag across 768 flips it.
+    const belowMdQuery = window.matchMedia(mq.belowMd);
 
     let pointer: { x: number; y: number } | null = null;
     let frame = 0;
@@ -112,7 +115,7 @@ export function FrameLineSpotlight() {
     let promoted = false;
 
     function measure() {
-      if (window.innerWidth < 768) return;
+      if (belowMdQuery.matches) return;
 
       const rootRect = rootEl.getBoundingClientRect();
       zoom = rectZoom(rootEl, rootRect);
@@ -201,7 +204,7 @@ export function FrameLineSpotlight() {
     function apply() {
       frame = 0;
 
-      if (!pointer || window.innerWidth < 768) {
+      if (!pointer || belowMdQuery.matches) {
         clearLights();
         return;
       }

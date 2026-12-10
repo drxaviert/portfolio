@@ -29,6 +29,28 @@ Geometry is CSS first: nothing on the home page or in the reader is positioned b
 the two cases named in "Derived in JS". Values below are the ones in the source, including ones that
 do not sit on a single scale.
 
+## Breakpoints
+
+Two site breakpoints, defined once: **md 768** (mobile gate ends, desktop composition and `--fit`
+start) and **xl 1280** (tablet frame 768-1279 ends).
+
+| Where | How it reads the value |
+| --- | --- |
+| Tailwind (`md:`, `xl:`) | `--breakpoint-md` / `--breakpoint-xl` in `@theme` (`src/app/globals.css`) |
+| TypeScript | `BP` and `mq` in `src/lib/breakpoints.ts`: `matchMedia(mq.belowMd)`, `BP.md` |
+| Plain CSS `@media` | The px literal (`768px`, `1280px`). CSS cannot read a token in `@media`; keep it in step with the two sources above |
+
+Rules: below md is `(max-width: 767.98px)`, never `767px`, so a fractional viewport (zoom) lands on
+one side in CSS and in JS. Write widths in px, not rem. Read the live query (`matchMedia(...).matches`),
+never a one-time `innerWidth` capture, so a window drag across the step flips behaviour.
+`src/lib/breakpoints.test.ts` fails if `BP` and the `@theme` tokens drift.
+
+To add a breakpoint: add `--breakpoint-<name>` in `@theme`, add it to `BP` (and `mq` if JS needs it),
+extend the test, and add a row here. Do not add an off-scale literal unless it is page-specific and
+named: `--breakpoint-ds-rail: 56rem` (896) is the design-system-only step where the `/design-system`
+TOC becomes a right rail. Known off-scale rules below 768 (640, 560, 480, 360) are mobile and out of
+scope; 1024 is a half-used step (see pf-5lp.35).
+
 ## Base unit
 
 `--spacing: 0.25rem` (`src/app/globals.css:1185`) is Tailwind's 4px step. The utilities actually used:
