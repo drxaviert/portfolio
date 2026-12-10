@@ -11,14 +11,19 @@ import {
 import {
   applyDayPhase,
   applyMode,
+  DAY_PHASE_STORAGE_KEY,
   DAY_PHASES,
   getActiveDayPhase,
+  getCurrentMode,
+  MODE_STORAGE_KEY,
   msUntilNextPhaseBoundary,
+  readStoredChoice,
   readStoredMode,
   THEME_CHANGE_EVENT,
   writeStoredMode,
 } from "@/lib/theme";
-import type { DayPhase, Mode, Phase } from "@/lib/theme";
+import type { DayPhase, Mode, Phase, PhaseSwitchKind } from "@/lib/theme";
+import { installPhaseSwitchInput } from "@/lib/phase-switch-input";
 
 /** Fire just after a boundary so the new phase is definitely current. */
 const PHASE_BOUNDARY_BUFFER_MS = 250;
@@ -27,6 +32,12 @@ const PHASE_BOUNDARY_BUFFER_MS = 250;
 const MAX_PHASE_TIMER_MS = 6 * 60 * 60 * 1000;
 
 type ThemeContextValue = {
+  /**
+   * False for the server render and the hydration render, true once the client
+   * has read the real choice. Controls that animate between selections use it
+   * to place themselves on the real one without a flight from the placeholder.
+   */
+  hydrated: boolean;
   mode: Mode;
   phase: Phase;
   dayPhase: DayPhase;
@@ -55,6 +66,10 @@ function readSnapshot(): string {
   }:${DAY_PHASES.find((value) => value === dayPhase) ?? "clock"}`;
 }
 
+function subscribeNever(): () => void {
+  return () => {};
+}
+
 function subscribeToTheme(onStoreChange: () => void): () => void {
   window.addEventListener(THEME_CHANGE_EVENT, onStoreChange);
 
@@ -68,6 +83,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     subscribeToTheme,
     readSnapshot,
     () => SERVER_SNAPSHOT,
+  );
+  const hydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
   );
   const [mode, phase, dayPhase] = snapshot.split(":") as [
     Mode,
@@ -100,15 +120,20 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       }
     }
 
-    function currentMode(): Mode {
-      const value = document.documentElement.dataset.mode;
+    /** When the pending boundary timer is due, to tell a late fire from a prompt one. */
+    let dueAt = 0;
 
-      return value === "day" || value === "night" || value === "auto"
-        ? value
-        : readStoredMode();
+    function currentMode(): Mode {
+      return getCurrentMode(readStoredMode);
     }
 
-    function refresh() {
+    /**
+     * Re-evaluates the clock. The kind decides how the change arrives: a
+     * boundary crossed while the page is watched fades slowly ("auto"); one the
+     * visitor was away for (tab focus, visibility, back/forward cache) applies
+     * at once, since a 4s fade would replay a change they already missed.
+     */
+    function refresh(kind: PhaseSwitchKind) {
       // Timers are suspended in hidden tabs; skip the work and the timer.
       if (document.hidden) {
         clearTimer();
@@ -124,9 +149,36 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       // applyMode announces a change itself (and re-runs the boundary timer
       // through the listener below), so this only has to keep the clock in
       // sync and schedule the next check.
-      applyMode(currentMode(), new Date(), "auto");
+      applyMode(currentMode(), new Date(), kind);
 
       schedule();
+    }
+
+    /** A boundary that fires long after it was due was slept through. */
+    function refreshFromTimer() {
+      refresh(
+        Date.now() > dueAt + PHASE_BOUNDARY_BUFFER_MS ? "instant" : "auto",
+      );
+    }
+
+    /**
+     * Another tab changed the choice, or this page came back from the
+     * back/forward cache with a stale one: follow storage. A blocked store
+     * reads as null and leaves the in-memory pick alone.
+     */
+    function resyncFromStorage(kind: PhaseSwitchKind) {
+      if (document.documentElement.dataset.phasePreview === "true") return;
+
+      const stored = readStoredChoice();
+
+      if (!stored) return;
+
+      applyMode(
+        stored.mode,
+        new Date(),
+        document.hidden ? "instant" : kind,
+        stored.dayPhase,
+      );
     }
 
     function schedule() {
@@ -148,36 +200,62 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         MAX_PHASE_TIMER_MS,
       );
 
+      dueAt = Date.now() + delay;
       timer = window.setTimeout(() => {
         timer = null;
-        refresh();
+        refreshFromTimer();
       }, delay);
     }
 
     const onVisibilityChange = () => {
       if (document.hidden) clearTimer();
-      else refresh();
+      else refresh("instant");
     };
-    const onFocus = () => refresh();
-    const onThemeChange = () => schedule();
+    const onFocus = () => refresh("instant");
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
 
-    refresh();
+      resyncFromStorage("instant");
+      refresh("instant");
+    };
+    const onStorage = (event: StorageEvent) => {
+      // A null key is a clear() in another tab.
+      if (
+        event.key !== null &&
+        event.key !== MODE_STORAGE_KEY &&
+        event.key !== DAY_PHASE_STORAGE_KEY
+      ) {
+        return;
+      }
+
+      // A pick made in another tab arrives like a click: quick, not seconds.
+      resyncFromStorage("click");
+    };
+    const onThemeChange = () => schedule();
+    const stopInput = installPhaseSwitchInput();
+
+    refresh("instant");
 
     document.addEventListener("visibilitychange", onVisibilityChange);
     window.addEventListener("focus", onFocus);
+    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("storage", onStorage);
     window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
 
     return () => {
       clearTimer();
+      stopInput();
       document.removeEventListener("visibilitychange", onVisibilityChange);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener("pageshow", onPageShow);
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
     };
   }, []);
 
   const value = useMemo(
-    () => ({ mode, phase, dayPhase, setMode, setDayPhase }),
-    [mode, phase, dayPhase, setMode, setDayPhase],
+    () => ({ hydrated, mode, phase, dayPhase, setMode, setDayPhase }),
+    [hydrated, mode, phase, dayPhase, setMode, setDayPhase],
   );
 
   return <ThemeContext value={value}>{children}</ThemeContext>;

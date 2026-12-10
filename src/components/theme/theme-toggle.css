@@ -343,8 +343,15 @@
     transform var(--duration-short-4) var(--ease-emphasized-decelerate);
 }
 
+/*
+ * [data-hover-held] is set by the segment while a theme crossfade has taken
+ * hit testing away from the page: Chrome reports a leave and re-enters at the
+ * end, which would hide the label and replay its delay. The held state keeps
+ * it exactly as it was; the segment clears it once :hover can be read again.
+ */
 @media (hover: hover) and (pointer: fine) {
-  .segment:hover .segment-tooltip {
+  .segment:hover .segment-tooltip,
+  .segment[data-hover-held] .segment-tooltip {
     opacity: 1;
     transform: translateY(0) scale(1);
     transition:
@@ -364,6 +371,11 @@
   transition-delay: 0s;
 }
 
+[data-tooltip-warm="true"] .segment[data-hover-held] .segment-tooltip {
+  transition-duration: 0s;
+  transition-delay: 0s;
+}
+
 /* Moving to a neighbour in a warm group: the outgoing label drops at once. */
 [data-tooltip-warm="true"]:has(.segment:hover) .segment:not(:hover) .segment-tooltip {
   transition-duration: 0s;
@@ -372,7 +384,8 @@
 @media (prefers-reduced-motion: reduce) {
   .segment-tooltip,
   .segment:focus-visible .segment-tooltip,
-  .segment:hover .segment-tooltip {
+  .segment:hover .segment-tooltip,
+  .segment[data-hover-held] .segment-tooltip {
     transform: none;
     transition-property: opacity;
   }

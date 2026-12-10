@@ -10,7 +10,7 @@ import type {
   Ref,
 } from "react";
 import { useTheme } from "@/components/theme/theme-provider";
-import { isPhaseSwitching } from "@/lib/theme";
+import { isPhaseSwitching, whenPhaseSwitchEnds } from "@/lib/theme";
 import type { DayPhase, Mode } from "@/lib/theme";
 import "./theme-toggle.css";
 
@@ -584,12 +584,19 @@ function StretchHighlight({
   active,
   visible = true,
   hover = false,
+  hydrated = true,
   layerRef,
 }: {
   width: number;
   targetIndex: number;
   active: boolean;
   visible?: boolean;
+  /**
+   * False while the index is only the server's placeholder. Nothing is drawn
+   * until it is true, and the first draw is a placement on the real index, so
+   * a visitor whose stored mode is not the placeholder never sees a flight.
+   */
+  hydrated?: boolean;
   hover?: boolean;
   layerRef?: Ref<HTMLSpanElement>;
 }) {
@@ -610,6 +617,12 @@ function StretchHighlight({
         st.raf = 0;
       }
     };
+
+    // Nothing is drawn for the server's placeholder index: the capsule first
+    // appears on the real selection instead of on Auto and then jumping.
+    if (!hydrated) {
+      return;
+    }
 
     if (!st.placed) {
       snapHighlight(st, targetIndex);
@@ -718,7 +731,7 @@ function StretchHighlight({
     st.raf = window.requestAnimationFrame(loop);
 
     return stop;
-  }, [targetIndex, active, visible, width]);
+  }, [targetIndex, active, visible, width, hydrated]);
 
   useEffect(() => {
     const st = stateRef.current;
@@ -759,7 +772,7 @@ function segmentClasses(selected: boolean): string {
     "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary",
     selected
       ? "bg-toggle-selected text-on-surface"
-      : "text-on-surface-variant hover:text-on-surface",
+      : "text-on-surface-variant hover:text-on-surface data-[hover-held]:text-on-surface",
   ].join(" ");
 }
 
@@ -788,6 +801,8 @@ type SegmentTrackProps = {
   active?: boolean;
   /** The parent needs the root node; a callback keeps React refs out of props. */
   trackRef?: (node: HTMLDivElement | null) => void;
+  /** False until the client has read the real selection; see StretchHighlight. */
+  hydrated?: boolean;
 } & ComponentPropsWithoutRef<"div">;
 
 /**
@@ -803,10 +818,13 @@ export function SegmentTrack({
   trackRef,
   className,
   children,
+  hydrated,
   onPointerLeave,
   ...rest
 }: SegmentTrackProps) {
   const hoveredIndex = useRef<number | null>(null);
+  const trackElement = useRef<HTMLDivElement | null>(null);
+  const cancelHold = useRef<(() => void) | null>(null);
   const [hoverTarget, setHoverTarget] = useState<number | null>(null);
   const hoverLayer = useRef<HTMLSpanElement>(null);
   const width = segments * SEGMENT_WIDTH + TRACK_INSET;
@@ -815,6 +833,38 @@ export function SegmentTrack({
     hoveredIndex.current = null;
     setHoverTarget(null);
     hoverLayer.current?.classList.remove("is-visible");
+  }
+
+  useEffect(() => () => cancelHold.current?.(), []);
+
+  /**
+   * A theme crossfade takes hit testing away from the page, so the browser
+   * reports a leave for a pointer that has not moved and re-enters at the end.
+   * Hiding the capsule for that would blink it and replay the icon settle, so
+   * the leave is held until the crossfade ends and only honoured if :hover says
+   * the pointer is really gone.
+   */
+  function leaveTrack(event: ReactPointerEvent<HTMLDivElement>) {
+    cancelHold.current?.();
+    cancelHold.current = null;
+
+    if (isPhaseSwitching()) {
+      cancelHold.current = whenPhaseSwitchEnds(() => {
+        cancelHold.current = null;
+
+        if (trackElement.current?.matches(":hover")) {
+          return;
+        }
+
+        hidePill();
+        onPointerLeave?.(event);
+      });
+
+      return;
+    }
+
+    hidePill();
+    onPointerLeave?.(event);
   }
 
   /** Moves the faint hover capsule under the segment the pointer is on. */
@@ -874,15 +924,16 @@ export function SegmentTrack({
   return (
     <div
       {...rest}
-      ref={trackRef}
+      ref={(node) => {
+        trackElement.current = node;
+
+        trackRef?.(node);
+      }}
       role="radiogroup"
       aria-label={label}
       style={{ width: trackWidth(segments) }}
       onPointerOver={showPill}
-      onPointerLeave={(event) => {
-        hidePill();
-        onPointerLeave?.(event);
-      }}
+      onPointerLeave={leaveTrack}
       className={[
         "flex h-8 items-center rounded-md bg-toggle-track p-0.5",
         className,
@@ -896,12 +947,14 @@ export function SegmentTrack({
         active={active}
         visible={hoverTarget !== null}
         hover
+        hydrated={hydrated}
         layerRef={hoverLayer}
       />
       <StretchHighlight
         width={width}
         targetIndex={selectedIndex}
         active={active}
+        hydrated={hydrated}
       />
       {children}
     </div>
@@ -938,6 +991,19 @@ export function Segment({
   onFocus,
   hitArea,
 }: SegmentProps) {
+  /**
+   * True from the pointer entering to it really leaving. A theme crossfade
+   * takes hit testing away from the page, so Chrome reports a leave and then
+   * an enter for a pointer that never moved: the icon would replay its hover
+   * motion and the tooltip its delay half a second after the click. The leave
+   * is held (and the tooltip pinned with data-hover-held) until the crossfade
+   * ends; if :hover says the pointer is gone by then, it is a real leave.
+   */
+  const hovered = useRef(false);
+  const cancelHold = useRef<(() => void) | null>(null);
+
+  useEffect(() => () => cancelHold.current?.(), []);
+
   return (
     <button
       ref={buttonRef}
@@ -949,6 +1015,13 @@ export function Segment({
       onClick={onClick}
       onKeyDown={onKeyDown}
       onPointerEnter={(event) => {
+        // The re-entry that follows a held leave is not a new hover.
+        if (hovered.current) {
+          return;
+        }
+
+        hovered.current = true;
+
         if (canIconMove(event)) {
           if (glyph === "night") {
             playMoonOrbit(event.currentTarget);
@@ -958,7 +1031,32 @@ export function Segment({
         }
         onPointerEnter?.();
       }}
-      onPointerLeave={onPointerLeave}
+      onPointerLeave={(event) => {
+        const segment = event.currentTarget;
+
+        cancelHold.current?.();
+        cancelHold.current = null;
+
+        if (isPhaseSwitching()) {
+          segment.setAttribute("data-hover-held", "");
+          cancelHold.current = whenPhaseSwitchEnds(() => {
+            cancelHold.current = null;
+            segment.removeAttribute("data-hover-held");
+
+            if (segment.matches(":hover")) {
+              return;
+            }
+
+            hovered.current = false;
+            onPointerLeave?.();
+          });
+
+          return;
+        }
+
+        hovered.current = false;
+        onPointerLeave?.();
+      }}
       onFocus={onFocus}
       className={[
         segmentClasses(selected),
@@ -990,7 +1088,7 @@ export function Tooltip({ children }: { children: ReactNode }) {
 }
 
 export function ThemeToggle() {
-  const { mode, dayPhase, setMode, setDayPhase } = useTheme();
+  const { hydrated, mode, dayPhase, setMode, setDayPhase } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [rowOpen, setRowOpen] = useState(false);
   const [rowExiting, setRowExiting] = useState(false);
@@ -1632,6 +1730,7 @@ export function ThemeToggle() {
           label="Theme"
           segments={OPTIONS.length}
           selectedIndex={modeIndex}
+          hydrated={hydrated}
           className="relative"
           data-mode-track="true"
         >

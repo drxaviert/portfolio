@@ -223,6 +223,25 @@ export function writeStoredDayPhase(dayPhase: DayPhase): void {
 }
 
 /**
+ * Both stored choices, for a resync after another tab changed them or the page
+ * came back from the back/forward cache. Null when storage cannot be read: a
+ * blocked store must not look like a cleared choice and reset the pick that is
+ * only held in memory.
+ */
+export function readStoredChoice(): { mode: Mode; dayPhase: DayPhase } | null {
+  try {
+    return {
+      mode: parseStoredMode(window.localStorage.getItem(MODE_STORAGE_KEY)),
+      dayPhase: parseStoredDayPhase(
+        window.localStorage.getItem(DAY_PHASE_STORAGE_KEY),
+      ),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Applies one phase to the document without consulting the clock, deriving
  * `.dark` so anything still keyed off the class follows. Dev previews use this
  * to pin a phase; production code goes through `applyMode`.
@@ -233,7 +252,7 @@ export function applyPhase(
 ): void {
   const root = document.documentElement;
 
-  commitPhaseSwitch(kind, root.dataset.phase !== phase, () => {
+  commitPhaseSwitch(kind, { phase }, () => {
     root.dataset.phase = phase;
     root.classList.toggle("dark", phase === "night");
   });
@@ -252,8 +271,13 @@ export function isPhaseSwitching(): boolean {
   return document.documentElement.dataset.phaseSwitching !== undefined;
 }
 
-/** Click switches use the glow tokens; clock-driven switches the auto tokens. */
-export type PhaseSwitchKind = "click" | "auto";
+/**
+ * Click switches use the glow tokens; clock-driven switches the auto tokens.
+ * "instant" applies at once with no crossfade: it is for a change the visitor
+ * did not watch happen (a tab regaining focus after a boundary, a pick made in
+ * another tab), where a 4s fade would replay something they already missed.
+ */
+export type PhaseSwitchKind = "click" | "auto" | "instant";
 
 const DEFAULT_PHASE_SWITCH_MS = 400;
 
@@ -265,6 +289,8 @@ type PhaseViewTransition = {
   updateCallbackDone: Promise<void>;
   /** Settles on both paths; see `flushPhaseSwitch`. */
   finished: Promise<void>;
+  /** Removes the pseudo tree at once, so the live page is hit-testable again. */
+  skipTransition: () => void;
 };
 
 type DocumentWithViewTransitions = Document & {
@@ -300,6 +326,91 @@ let pendingWrites: Array<() => void> = [];
 let pendingKind: PhaseSwitchKind = "click";
 let flushQueued = false;
 let switchGeneration = 0;
+
+/** The three values the document's theme attributes carry. */
+type ThemeAttributes = {
+  mode: Mode;
+  dayPhase: DayPhase;
+  phase: Phase;
+};
+
+/**
+ * What the document will show once the queued writes land. The attributes on
+ * <html> are only written inside the view transition's callback (a frame after
+ * the call), so reading them to decide whether a pick "changed" lets a reverse
+ * inside that frame (A -> B -> A) see A, call itself a no-op, and write A while
+ * the queued B lands afterwards. Comparing against this overlay first makes the
+ * latest call always the one that wins, in call order.
+ */
+let pendingAttributes: Partial<ThemeAttributes> | null = null;
+
+/** Flushes whose callback has not run yet; the overlay lives until all have. */
+let unappliedFlushes = 0;
+
+/** The transition currently on screen, so input can end it; see `skipPhaseSwitch`. */
+let activeTransition: PhaseViewTransition | null = null;
+
+/** Callbacks waiting for the crossfade to end and hit testing to return. */
+const switchEndCallbacks = new Set<() => void>();
+
+/**
+ * Runs `callback` once the crossfade in flight has ended and the live page can
+ * be hit tested again (Chrome re-targets the pointer a frame or two after the
+ * marker clears, so the callback runs after two frames). Returns a cancel
+ * function. Nothing runs if no crossfade is in flight when this is called.
+ */
+export function whenPhaseSwitchEnds(callback: () => void): () => void {
+  if (!isPhaseSwitching()) return () => {};
+
+  switchEndCallbacks.add(callback);
+
+  return () => {
+    switchEndCallbacks.delete(callback);
+  };
+}
+
+function drainSwitchEndCallbacks(): void {
+  if (switchEndCallbacks.size === 0) return;
+
+  window.requestAnimationFrame(() =>
+    window.requestAnimationFrame(() => {
+      // A newer crossfade started: it will drain these when it ends.
+      if (isPhaseSwitching()) return;
+
+      const callbacks = [...switchEndCallbacks];
+
+      switchEndCallbacks.clear();
+
+      for (const callback of callbacks) callback();
+    }),
+  );
+}
+
+/**
+ * Ends the crossfade on screen at once. While a view transition runs, Chrome
+ * hit-tests the root element, not the live page, for the whole length of the
+ * fade (`pointer-events: none` on the pseudo-elements does not help: the live
+ * content is hidden, so the pointer lands on <html>). Removing the pseudo tree
+ * is the one thing that gives the page its input back, and it is synchronous:
+ * the next hit test already sees the live page. The document is already in its
+ * end state (the callback ran before the fade started), so skipping only drops
+ * the blend. Returns whether a transition was ended.
+ */
+export function skipPhaseSwitch(): boolean {
+  const transition = activeTransition;
+
+  if (!transition) return false;
+
+  activeTransition = null;
+
+  try {
+    transition.skipTransition();
+  } catch {
+    // Already finished: nothing left to skip.
+  }
+
+  return true;
+}
 
 /**
  * Lets the render the theme event scheduled commit before the browser snapshots
@@ -339,8 +450,8 @@ function reportTransitionError(scope: string, error: unknown): void {
  * by construction.
  *
  * Reduced motion keeps the crossfade (a colour change is not motion) but runs
- * it on the shortened token. Engines without the API, and a zero-length token,
- * switch instantly instead.
+ * it on the shortened token. Engines without the API, a zero-length token and
+ * an "instant" switch apply at once instead.
  */
 function flushPhaseSwitch(): void {
   flushQueued = false;
@@ -349,14 +460,21 @@ function flushPhaseSwitch(): void {
   const kind = pendingKind;
 
   pendingWrites = [];
+  unappliedFlushes += 1;
 
   const root = document.documentElement;
   const doc = document as DocumentWithViewTransitions;
-  const duration = readPhaseSwitchMs(kind);
+  const duration = kind === "instant" ? 0 : readPhaseSwitchMs(kind);
   const generation = ++switchGeneration;
 
   const apply = () => {
     for (const write of writes) write();
+
+    unappliedFlushes -= 1;
+
+    if (unappliedFlushes === 0 && pendingWrites.length === 0) {
+      pendingAttributes = null;
+    }
   };
 
   const announce = () => {
@@ -386,14 +504,19 @@ function flushPhaseSwitch(): void {
     delete root.dataset.phaseSwitching;
     apply();
     announce();
+    drainSwitchEndCallbacks();
     return;
   }
+
+  activeTransition = transition;
 
   const settle = () => {
     // A newer switch owns the attribute and clears it itself.
     if (generation !== switchGeneration) return;
 
+    activeTransition = null;
     delete root.dataset.phaseSwitching;
+    drainSwitchEndCallbacks();
   };
 
   transition.ready.then(undefined, (error) => {
@@ -410,17 +533,33 @@ function flushPhaseSwitch(): void {
  * phase pick applies the pin and the mode together — share one crossfade
  * instead of starting a second transition that would snap the first.
  *
+ * `next` is what the write sets; it is recorded straight away so the next call
+ * compares against the choice just made, not against attributes that have not
+ * been written yet.
+ *
  * The flush is a microtask so the old snapshot is still captured before the
  * page paints the new colours. Engines without the API get the old synchronous
  * behaviour: write, then announce, in the calling task.
  */
 function commitPhaseSwitch(
   kind: PhaseSwitchKind,
-  changed: boolean,
+  next: Partial<ThemeAttributes>,
   write: () => void,
 ): void {
+  const root = document.documentElement;
+  const keys = Object.keys(next) as Array<keyof ThemeAttributes>;
+  const changed = keys.some(
+    (key) => (pendingAttributes?.[key] ?? root.dataset[key]) !== next[key],
+  );
+
   if (!changed) {
-    write();
+    // Behind a queued write it must land after it, not before the snapshot.
+    if (pendingWrites.length > 0 || flushQueued) {
+      pendingWrites.push(write);
+    } else {
+      write();
+    }
+
     return;
   }
 
@@ -433,7 +572,13 @@ function commitPhaseSwitch(
     return;
   }
 
-  pendingKind = kind;
+  pendingAttributes = { ...pendingAttributes, ...next };
+
+  // An instant write never shortens a fade somebody else queued in this task.
+  if (kind !== "instant" || pendingWrites.length === 0) {
+    pendingKind = kind;
+  }
+
   pendingWrites.push(write);
 
   if (flushQueued) return;
@@ -456,6 +601,20 @@ export function getActiveMode(): Mode {
   return activeMode ?? readStoredMode();
 }
 
+/**
+ * The mode the document shows or is about to show: a queued pick first (the
+ * attributes are only written a frame after the call), then the attribute
+ * itself, which the pre-paint script can have set before this module ran, then
+ * storage.
+ */
+export function getCurrentMode(fallback: () => Mode = getActiveMode): Mode {
+  const mode = pendingAttributes?.mode ?? document.documentElement.dataset.mode;
+
+  return mode === "day" || mode === "night" || mode === "auto"
+    ? mode
+    : fallback();
+}
+
 /** The Day-phase pin the document follows when no dev preview is pinned. */
 export function getActiveDayPhase(): DayPhase {
   return activeDayPhase ?? readStoredDayPhase();
@@ -475,17 +634,12 @@ export function applyMode(
 ): Phase {
   const phase = phaseFor(date, mode, dayPhase);
   const root = document.documentElement;
-  const changed =
-    root.dataset.phase !== phase ||
-    root.dataset.mode !== mode ||
-    root.dataset.dayPhase !== dayPhase;
-
   // Kept in memory straight away: a queued write must not leave the next
   // caller reading the mode this call is replacing.
   activeMode = mode;
   activeDayPhase = dayPhase;
 
-  commitPhaseSwitch(kind, changed, () => {
+  commitPhaseSwitch(kind, { mode, dayPhase, phase }, () => {
     root.dataset.mode = mode;
     root.dataset.dayPhase = dayPhase;
     root.dataset.phase = phase;
@@ -508,18 +662,7 @@ export function applyDayPhase(
   activeDayPhase = dayPhase;
   writeStoredDayPhase(dayPhase);
 
-  // The document is the source of truth for the current mode: a pre-paint
-  // script can have set it before this module ever ran.
-  const applied = document.documentElement.dataset.mode;
-
-  return applyMode(
-    applied === "day" || applied === "night" || applied === "auto"
-      ? applied
-      : getActiveMode(),
-    date,
-    kind,
-    dayPhase,
-  );
+  return applyMode(getCurrentMode(), date, kind, dayPhase);
 }
 
 /**
@@ -532,7 +675,7 @@ export function pinPhase(phase: Phase, kind: PhaseSwitchKind = "click"): void {
   // Remember the mode the pin is about to overwrite so unpin can restore it.
   activeMode ??= readStoredMode();
 
-  commitPhaseSwitch(kind, root.dataset.phase !== phase, () => {
+  commitPhaseSwitch(kind, { phase }, () => {
     root.dataset.phasePreview = "true";
     root.dataset.phase = phase;
     root.dataset.mode = phase === "night" ? "night" : "day";
