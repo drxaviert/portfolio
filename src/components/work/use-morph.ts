@@ -9,15 +9,12 @@ import {
   useRef,
   useState,
 } from "react";
-import type { RefObject } from "react";
 import { flipFrom, landWithin, toBox } from "./morph";
 import {
   CLOSE,
   clearScrim,
   closeCapMs,
-  dropLanding,
   planClose,
-  revealLanding,
   seedScrim,
   stageContent,
   startFlight,
@@ -45,6 +42,10 @@ import { readScrollOffsets, snapshotElement, writeScrollOffsets } from "./view-s
  * never remounts: a study, another study and the index are all the same panel,
  * and only its content changes. The morph is therefore an opening and a closing
  * and nothing else.
+ *
+ * Both have one origin, the nav's Work capsule, whatever was clicked: the panel
+ * grows out of it and every close, Back included, returns into it. A homepage
+ * card that was clicked stays where it is under the scrim.
  *
  * The dock's flights run on this module's motion, so it lends the function
  * before any of them can start. Keeping the import here — rather than in
@@ -107,7 +108,7 @@ const REVEAL_LEAD_S = 0.3;
 
 /**
  * The drawer's motion, timed once. The shape never changes - the panel FLIPs out
- * of its origin, the content is revealed near the landing, the nav flies between
+ * of the capsule, the content is revealed near the landing, the nav flies between
  * its two rows - and every part runs on carousel-step.ts: the open on the home
  * carousel's 900ms step, the close on Stripe's 300ms `ease`. The nav is handed the same pair (nav-flight.ts) so it
  * cannot drift from the panel.
@@ -116,10 +117,6 @@ const OPEN_TIMING: NavFlightTiming = {
   duration: CAROUSEL_OPEN_S,
   ease: CAROUSEL_EASE,
 };
-
-export function cardSelector(slug: string): string {
-  return `[data-work-card="${slug}"]`;
-}
 
 /**
  * Whether an element is actually on screen with a box: laid out (not
@@ -138,26 +135,19 @@ export function laidOut(element: HTMLElement): boolean {
 }
 
 /**
- * The card element for a study. Several copies can exist (the stacked card, the
- * carousel's cards). The laid-out one is preferred; a no-layout DOM (jsdom, and
- * the carousel's own measuring) still gets the first copy.
+ * The card for `slug` that is on screen right now, or nothing: where focus goes
+ * back to when the capsule is not on screen. Several copies can exist (the
+ * stacked card, the carousel's cards).
  */
-export function cardElement(slug: string): HTMLElement | null {
-  const candidates = Array.from(
-    document.querySelectorAll<HTMLElement>(cardSelector(slug)),
-  );
-
-  return candidates.find(laidOut) ?? candidates[0] ?? null;
-}
-
-/** The card for `slug` that is on screen right now, or nothing. */
 export function visibleCard(slug: string): HTMLElement | null {
-  return Array.from(
-    document.querySelectorAll<HTMLElement>(cardSelector(slug)),
-  ).find(laidOut) ?? null;
+  return (
+    Array.from(
+      document.querySelectorAll<HTMLElement>(`[data-work-card="${slug}"]`),
+    ).find(laidOut) ?? null
+  );
 }
 
-/** The nav's "Work" capsule: the drawer's origin when it opens on the index. */
+/** The nav's "Work" capsule: the drawer's one origin. */
 export function capsuleElement(): HTMLElement | null {
   return document.querySelector<HTMLElement>(
     `${DOCK_SELECTOR} a[aria-label="Work"]`,
@@ -165,48 +155,40 @@ export function capsuleElement(): HTMLElement | null {
 }
 
 /**
- * The capsule's box as it sits on the homepage, not as it sits in the drawer.
- * While the drawer is open the nav has flown into its top row, so the capsule's
- * live rect is far from the slot it came from; the dock's own home slot gives
- * the offset back, and a close then lands where the nav will be once it has
- * flown home.
+ * The capsule's box as it sits on the homepage, not as it sits in the drawer:
+ * where a close lands, since the nav flies home alongside it.
+ *
+ * While the drawer is open the live rect is the drawer's row, and between 768
+ * and 1279 that row differs from home in x, width and zoom, not only in height.
+ * So the home box is measured on a hidden copy of the dock in its home state,
+ * which leaves the real dock, and any flight on it, alone. A page with no home
+ * slot has nowhere else for the nav to be: the live rect.
  */
 export function capsuleBox(): Box | null {
   const capsule = capsuleElement();
   if (!capsule) return null;
 
-  const box = toBox(capsule.getBoundingClientRect());
+  const live = toBox(capsule.getBoundingClientRect());
   const dock = document.querySelector<HTMLElement>(DOCK_SELECTOR);
   const slot = document.querySelector<HTMLElement>(SLOT_SELECTOR);
 
-  if (!dock || !slot) return box;
+  if (!dock || !slot) return live;
 
-  const home = slot.getBoundingClientRect().top - dock.getBoundingClientRect().top;
+  const probe = dock.cloneNode(true) as HTMLElement;
+  probe.removeAttribute("data-nav-dock");
+  probe.removeAttribute("style");
+  probe.dataset.navState = "home";
+  probe.style.visibility = "hidden";
+  probe.inert = true;
+  dock.after(probe);
 
-  return home === 0 ? box : { ...box, top: box.top + home };
-}
+  const base = probe.getBoundingClientRect();
+  const copy = probe.querySelector('a[aria-label="Work"]');
+  const home = copy ? toBox(copy.getBoundingClientRect()) : live;
+  probe.remove();
 
-/**
- * Where this drawer opened from: the study's card, or the nav's "Work" capsule
- * when the drawer opened on the index. Only an element with a box counts — a
- * hidden copy of the card is not somewhere a morph can land — and a study with
- * no card on screen still leaves from the capsule: the drawer came from
- * somewhere on screen, and the nav is what the visitor touched.
- */
-export function findOrigin(slug: string | null): HTMLElement | null {
-  if (slug) {
-    const card = visibleCard(slug);
-    if (card) return card;
-  }
-
-  return capsuleElement();
-}
-
-/** The source element, measured now. Close calls this again for the live rect. */
-export function findCard(slug: string): Box | null {
-  const card = cardElement(slug);
-
-  return card ? drawerBox(toBox(card.getBoundingClientRect())) : null;
+  // Vertically the slot is the truth: the dock is aligned to it at runtime.
+  return { ...home, top: slot.getBoundingClientRect().top + home.top - base.top };
 }
 
 /**
@@ -215,7 +197,13 @@ export function findCard(slug: string): Box | null {
  * offsets and transforms are written in that pre-zoom space.
  */
 function drawerBox(box: Box): Box {
-  const layer = document.querySelector<HTMLElement>(".wd-expand-layer");
+  // During a Back exit the router has already hidden the live layer, which then
+  // measures 0 wide and would read as unzoomed: take the one on screen (the
+  // exit's copy).
+  const layers = [
+    ...document.querySelectorAll<HTMLElement>(".wd-expand-layer"),
+  ];
+  const layer = layers.find((one) => one.offsetWidth > 0) ?? layers[0];
   if (!layer) return box;
 
   const rect = layer.getBoundingClientRect();
@@ -265,8 +253,6 @@ function readDepth(): number {
 export function useDrawerMorph(
   panelRef: { current: HTMLElement | null },
   options: {
-    /** The study on screen; null on the index. */
-    slug: string | null;
     /** The pathname: a change inside the drawer is one more history entry. */
     route: string;
     /**
@@ -287,31 +273,25 @@ export function useDrawerMorph(
   reveal: RevealState;
   close: () => Promise<void>;
   stepBack: () => void;
-  /** What the drawer opened from, for the post-close focus return. */
-  originRef: RefObject<HTMLElement | null>;
   /** Bumped when a returning full-screen route resumes the drawer at rest. */
   restoreToken: number;
 } {
-  const { slug, route, resting = false, restoreOnShow } = options;
+  const { route, resting = false, restoreOnShow } = options;
   const router = useRouter();
   const reduce = useReducedMotion() ?? false;
 
-  /** The element the drawer grew out of, for the post-close focus return. */
-  const originRef = useRef<HTMLElement | null>(null);
   const mountedRef = useRef(true);
 
-  /** This entry's history state and what it grew out of. */
+  /** This entry's history state. */
   type Entry = {
     inApp: boolean;
     depth: number;
-    origin: HTMLElement | null;
-    kind: "card" | "capsule" | null;
   };
 
   /**
    * The whole lifecycle in one place: the phase, the generation that owns it,
    * the flight that is running, the close a second close shares, the reveal
-   * timer, and the entry's history and origin.
+   * timer, and the entry's history.
    *
    * Every transition goes through `commit`, which bumps the generation and
    * stops the running flight. An async completion commits only when its own
@@ -342,7 +322,7 @@ export function useDrawerMorph(
     dissolve: null,
     closing: null,
     revealTimer: 0,
-    entry: { inApp: false, depth: 0, origin: null, kind: null },
+    entry: { inApp: false, depth: 0 },
   });
   /** Clips the close froze: they were playing, and a re-entry plays them on. */
   const heldVideos = useRef<HTMLVideoElement[]>([]);
@@ -367,7 +347,6 @@ export function useDrawerMorph(
 
     return () => {
       mountedRef.current = false;
-      dropLanding();
     };
   }, []);
 
@@ -401,7 +380,6 @@ export function useDrawerMorph(
         ].filter((video) => !video.paused);
         for (const video of heldVideos.current) video.pause();
       } else if (next !== "closed") {
-        dropLanding();
         // The content exit belongs to the close that started it.
         const layer =
           panelRef.current?.closest<HTMLElement>(".wd-expand-layer");
@@ -435,16 +413,10 @@ export function useDrawerMorph(
     [panelRef],
   );
 
-  /** This entry's history state and what it grew out of. */
+  /** This entry's history state. */
   const readEntry = useCallback((): Entry => {
     const inApp = window.history.state?.workOverlay === true;
     const depth = readDepth();
-    const origin = findOrigin(slug);
-    const kind = origin
-      ? origin === capsuleElement()
-        ? "capsule"
-        : "card"
-      : null;
 
     if (inApp) {
       window.history.replaceState(
@@ -457,8 +429,8 @@ export function useDrawerMorph(
       );
     }
 
-    return { inApp, depth, origin, kind };
-  }, [slug]);
+    return { inApp, depth };
+  }, []);
 
   /** The open is over: the panel is at rest and the content is readable. */
   const commitOpen = useCallback(
@@ -488,7 +460,7 @@ export function useDrawerMorph(
 
   /**
    * Fly the panel to rest from `box`, under `generation`. A resume continues
-   * from the box the close was showing; an entry starts from its origin.
+   * from the box the close was showing; an entry starts from the capsule.
    */
   const flyOpen = useCallback(
     (generation: number, box: Box | null, mode: "entry" | "resume") => {
@@ -562,21 +534,19 @@ export function useDrawerMorph(
   /**
    * Open this entry. `resume` is a close the visitor interrupted: the panel
    * grows from the box it is showing, and the content stays. `entry` is a
-   * fresh one: it starts from whatever was clicked and its content arrives on
-   * the reveal near the landing.
+   * fresh one: it starts from the capsule and its content arrives on the reveal
+   * near the landing.
    */
   const enter = useCallback(
     (mode: "entry" | "resume", visual: Box | null = null) => {
       const m = machine.current;
-      const entry = readEntry();
       m.hidden = false;
-      m.entry = entry;
-      originRef.current = entry.origin;
+      m.entry = readEntry();
 
       // The close's inline pose (and its transparent end state) belongs to the
       // abandoned transition; this one starts from a measured box instead.
       const panel = panelRef.current;
-      // A close interrupted inside its landing dissolve leaves the panel
+      // A close interrupted while the panel was fading leaves it
       // part-transparent: carry that into the reopen and fade it back, instead
       // of snapping it opaque.
       const carried =
@@ -592,10 +562,11 @@ export function useDrawerMorph(
         "opening",
         mode === "entry" ? "pending" : "on",
       );
+      const capsule = capsuleElement();
       const box =
         visual ??
-        (entry.origin && laidOut(entry.origin)
-          ? toBox(entry.origin.getBoundingClientRect())
+        (capsule && laidOut(capsule)
+          ? toBox(capsule.getBoundingClientRect())
           : null);
 
       flyOpen(generation, box ? drawerBox(box) : null, mode);
@@ -615,13 +586,13 @@ export function useDrawerMorph(
    * A new entry arrived while the shell was closing or closed (a click during
    * the close flight, a route change back into `/work*`). The generation bump
    * abandons the close; a close still flying is resumed from the panel's
-   * current box, a finished one opens from this entry's origin.
+   * current box, a finished one opens from the capsule.
    */
   const reenter = useCallback(() => {
     const m = machine.current;
     const panel = panelRef.current;
     // The content phase of a sequenced close holds the panel at rest: it
-    // resumes from its (full) box like a flight, not from the card.
+    // resumes from its (full) box like a flight, not from the capsule.
     const flying =
       m.phase === "closing" &&
       (m.flight !== null ||
@@ -690,11 +661,9 @@ export function useDrawerMorph(
         m.flight?.stop();
         m.flight = null;
         m.closing = null;
-        dropLanding();
         m.hidden = false;
         m.phase = "open";
         m.entry = readEntry();
-        originRef.current = m.entry.origin;
         /* eslint-disable react-hooks/set-state-in-effect -- The router has just
            shown this tree; the drawer has to be at rest in this commit, before
            the route transition captures the new page. A timer or microtask
@@ -710,7 +679,6 @@ export function useDrawerMorph(
     } else if (resting && !restingRef.current) {
       restingRef.current = true;
       m.entry = readEntry();
-      originRef.current = m.entry.origin;
       markResting();
     } else if (m.phase === "open") {
       // The open can complete while the tree is hidden (a Back during the
@@ -733,7 +701,7 @@ export function useDrawerMorph(
   ]);
 
   // A resize mid-morph jumps to the end; after that the panel is pure CSS, so
-  // the new viewport just reflows it and close measures the origin again.
+  // the new viewport just reflows it and close measures the capsule again.
   useEffect(() => {
     if (phase !== "opening") return;
 
@@ -811,60 +779,25 @@ export function useDrawerMorph(
   }, [router]);
 
   /**
-   * The live box of what the drawer grew out of, resolved again at close. The
-   * element recorded at open may have gone, or been hidden by a resize across
-   * the stacked/carousel breakpoint; a card that is on screen now wins, then the
-   * nav's capsule. Nothing means the close takes the scale-and-fade path rather
-   * than collapsing the panel into a zero-size point.
+   * Where a close lands: the capsule's home box, measured at close time so a
+   * resize since the open is honoured. No capsule on screen (the dock is hidden
+   * under 768) means the close takes the scale-and-fade path rather than
+   * collapsing the panel into a zero-size point.
    */
-  /** The card the flight lands on, when it lands on a card (not the capsule). */
-  const landingCard = useCallback((): HTMLElement | null => {
-    const entry = machine.current.entry;
-
-    if (
-      entry.kind !== "capsule" &&
-      entry.origin &&
-      entry.origin.isConnected &&
-      laidOut(entry.origin)
-    ) {
-      return entry.origin;
-    }
-
-    const again = findOrigin(slug);
-
-    return again && again !== capsuleElement() && laidOut(again) ? again : null;
-  }, [slug]);
-
   const originBox = useCallback((): Box | null => {
-    const entry = machine.current.entry;
+    const capsule = capsuleElement();
+    if (!capsule || !laidOut(capsule)) return null;
 
-    if (entry.origin && laidOut(entry.origin)) {
-      const box =
-        entry.kind === "capsule"
-          ? capsuleBox()
-          : toBox(entry.origin.getBoundingClientRect());
+    const box = capsuleBox();
 
-      return box ? drawerBox(box) : null;
-    }
-
-    const again = findOrigin(slug);
-    if (!again || !laidOut(again)) return null;
-
-    const box =
-      again === capsuleElement()
-        ? capsuleBox()
-        : toBox(again.getBoundingClientRect());
-
-    return box && box.width > 0 && box.height > 0
-      ? drawerBox(box)
-      : null;
-  }, [slug]);
+    return box && box.width > 0 && box.height > 0 ? drawerBox(box) : null;
+  }, []);
 
   /**
    * Browser Back out of the drawer. The router owns the commit — by the time a
    * popstate lands the URL has already left `/work*` and React is about to
    * unmount the panel — so the reverse morph runs on a copy: the layer is
-   * cloned while it is still on screen, the copy flies to the origin (or fades
+   * cloned while it is still on screen, the copy flies to the capsule (or fades
    * and shrinks when there is none), and the real tree goes as it must.
    *
    * Resolves when the copy is gone (or at the cap), so a Navigation API
@@ -905,12 +838,11 @@ export function useDrawerMorph(
     });
     const remove = () => {
       copy.remove();
-      revealLanding();
       finish();
     };
     // The same choreography as the real close (close-choreography.ts): the copy
     // is only a picture of the drawer, so the plan, the content stage, the
-    // flight, the nav and the landing are the one procedure. The scrim starts
+    // flight and the nav are the one procedure. The scrim starts
     // where the live one is, so a Back during the open does not jump it.
     const plan = planClose({
       reduce,
@@ -921,13 +853,11 @@ export function useDrawerMorph(
     const cap = window.setTimeout(remove, closeCapMs(plan));
 
     const fly = () => {
-      const box = reduce ? null : originBox();
       const { flight } = startFlight({
         panel: copyPanel,
         plan,
-        box,
+        box: reduce ? null : originBox(),
         layout: layoutBox(copyPanel),
-        landingCard: box ? landingCard() : null,
       });
 
       void flight.finished.then(remove, remove).catch(() => undefined);
@@ -938,7 +868,7 @@ export function useDrawerMorph(
     });
 
     return gone;
-  }, [landingCard, originBox, panelRef, reduce]);
+  }, [originBox, panelRef, reduce]);
 
   // Navigation is the route's own signal, and the only one that fires for a
   // same-URL push (clicking Work while already on /work), which never changes
@@ -1073,16 +1003,14 @@ export function useDrawerMorph(
         if (!live) return;
       }
 
-      // Stage 2: the flight. The carousel settles, and the origin is measured,
-      // as it starts; the panel, the nav and the landing card start together.
+      // Stage 2: the flight. The carousel settles, and the capsule is measured,
+      // as it starts; the panel and the nav start together.
       announceOverlayClosing();
-      const box = plan.reduce ? null : originBox();
       const started = startFlight({
         panel,
         plan,
-        box,
+        box: plan.reduce ? null : originBox(),
         layout: layoutBox(panel),
-        landingCard: box ? landingCard() : null,
       });
       m.flight = started.flight;
       m.dissolve = started.dissolve;
@@ -1101,7 +1029,6 @@ export function useDrawerMorph(
       m.flight = null;
       panel.style.removeProperty("transform");
       panel.style.opacity = "0";
-      revealLanding();
 
       // Ask the route to leave. A slow exit lands whenever the router gets
       // there; a cancelled one leaves the route here.
@@ -1131,7 +1058,7 @@ export function useDrawerMorph(
     m.closing = closing;
 
     return closing;
-  }, [commit, landingCard, originBox, panelRef, reduce, router]);
+  }, [commit, originBox, panelRef, reduce, router]);
 
-  return { phase, reveal, close, stepBack, originRef, restoreToken };
+  return { phase, reveal, close, stepBack, restoreToken };
 }

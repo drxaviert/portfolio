@@ -74,8 +74,8 @@
   }
 
   /*
-   * A close is the panel becoming the card, so its elevation crosses to the
-   * card's flat shadow over the same 300ms flight. The ambient 70px drop shadow
+   * A close shrinks the panel into the nav, so its elevation crosses to the
+   * flat card shadow over the same 300ms flight. The ambient 70px drop shadow
    * is painted in the panel's own (scaled) space: squeezed to half size it turns
    * into a hard dark band along the bottom edge - 120 grey against the page's
    * dimmed 136 in day mode - and its negative spread cuts square-looking corners

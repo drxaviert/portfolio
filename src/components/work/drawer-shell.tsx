@@ -86,13 +86,14 @@ export function DrawerShell({
   const slug = section ? pathname.slice(section.length + 1) : null;
   const onIndex = slug === null;
   const panelRef = useRef<HTMLDivElement | null>(null);
-  const { phase, reveal, close, stepBack, originRef, restoreToken } =
-    useDrawerMorph(panelRef, {
-      slug,
+  const { phase, reveal, close, stepBack, restoreToken } = useDrawerMorph(
+    panelRef,
+    {
       route: pathname,
       resting,
       restoreOnShow,
-    });
+    },
+  );
   const reduce = useReducedMotion() ?? false;
   const titleId = onIndex ? INDEX_TITLE_ID : READER_TITLE_ID;
 
@@ -283,13 +284,11 @@ export function DrawerShell({
     // blur levels cost ~50ms of script per second). One flag, read by every
     // ambient layer (data-overlay-open).
     covered: phase !== "closed",
-    // Focus goes back to what the drawer grew out of: the card it opened from,
-    // or the nav's Work item when it opened on the index. The page the drawer
-    // grew out of can be replaced (or kept hidden) by the route change itself,
-    // so the return is one frame late and falls back to the same study's card on
-    // the page that is back, then to the nav — never the body.
+    // Focus goes back to what the drawer grew out of, the nav's Work item. The
+    // route change can replace (or keep hidden) the page behind, so the return
+    // is one frame late. With the nav's item off screen (under 768) it falls
+    // back to the study's card, and never to the body.
     returnFocus: () => {
-      const origin = originRef.current;
       // The ring shows only for a visitor moving by keyboard: WebKit matches
       // `:focus-visible` on every scripted focus, so a mouse close (Esc
       // included) would otherwise leave the nav's Work item ringed.
@@ -308,10 +307,11 @@ export function DrawerShell({
 
         if (onScreen) return;
 
+        const capsule = capsuleElement();
         const target =
-          (origin && laidOut(origin) ? origin : null) ??
+          (capsule && laidOut(capsule) ? capsule : null) ??
           (slug ? visibleCard(slug) : null) ??
-          capsuleElement() ??
+          capsule ??
           document.querySelector<HTMLElement>(
             `${DOCK_SELECTOR} a[aria-label="Home"]`,
           );

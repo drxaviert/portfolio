@@ -242,29 +242,6 @@ video.fc-media[data-resume="pending"] {
   width: 100%;
 }
 
-/*
- * A drawer closing onto this card (close-choreography.ts sets `data-wd-land` on
- * the card's host): the panel covers the card for the whole flight, so the face
- * waits at 0 under it, then dissolves in over the last --wd-dissolve-dur of the
- * flight while the panel dissolves out on the same clock (the card's own surface
- * is the panel's colour, so the landing is continuous). Opacity only: the face
- * is under a still-visible panel, so no translate or blur, and nothing is
- * blurred in a second time after the landing. Reduced motion never holds the
- * face: the panel's own 120ms opacity fade already crossfades onto it.
- */
-@media (prefers-reduced-motion: no-preference) {
-  [data-wd-land="dissolve"] .fc-face {
-    animation: wd-card-dissolve var(--wd-dissolve-dur, 110ms) ease-out
-      var(--wd-dissolve-delay, 190ms) both;
-  }
-}
-
-@keyframes wd-card-dissolve {
-  from {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .fc-face,
   .fc-face .fc-title {
