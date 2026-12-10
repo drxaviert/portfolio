@@ -29,18 +29,40 @@ Geometry is CSS first: nothing on the home page or in the reader is positioned b
 the two cases named in "Derived in JS". Values below are the ones in the source, including ones that
 do not sit on a single scale.
 
+## Breakpoints
+
+Two site breakpoints, defined once: **md 768** (mobile gate ends, desktop composition and `--fit`
+start) and **xl 1280** (tablet frame 768-1279 ends).
+
+| Where | How it reads the value |
+| --- | --- |
+| Tailwind (`md:`, `xl:`) | `--breakpoint-md` / `--breakpoint-xl` in `@theme` (`src/app/globals.css`) |
+| TypeScript | `BP` and `mq` in `src/lib/breakpoints.ts`: `matchMedia(mq.belowMd)`, `BP.md` |
+| Plain CSS `@media` | The px literal (`768px`, `1280px`). CSS cannot read a token in `@media`; keep it in step with the two sources above |
+
+Rules: below md is `(max-width: 767.98px)`, never `767px`, so a fractional viewport (zoom) lands on
+one side in CSS and in JS. Write widths in px, not rem. Read the live query (`matchMedia(...).matches`),
+never a one-time `innerWidth` capture, so a window drag across the step flips behaviour.
+`src/lib/breakpoints.test.ts` fails if `BP` and the `@theme` tokens drift.
+
+To add a breakpoint: add `--breakpoint-<name>` in `@theme`, add it to `BP` (and `mq` if JS needs it),
+extend the test, and add a row here. Do not add an off-scale literal unless it is page-specific and
+named: `--breakpoint-ds-rail: 56rem` (896) is the design-system-only step where the `/design-system`
+TOC becomes a right rail. Known off-scale rules below 768 (640, 560, 480, 360) are mobile and out of
+scope; 1024 is a half-used step (see pf-5lp.35).
+
 ## Base unit
 
-`--spacing: 0.25rem` (`src/app/globals.css:1185`) is Tailwind's 4px step. The utilities actually used:
+`--spacing: 0.25rem` (`src/app/globals.css:1105`) is Tailwind's 4px step. The utilities actually used:
 
 | Utility | px | Where |
 | --- | --- | --- |
-| `gap-1.5` | 6 | tracker pager dots (`src/components/home/tracker-widget.tsx:89`) |
+| `gap-1.5` | 6 | tracker pager dots (`src/components/home/tracker-widget.tsx:90`) |
 | `p-0.5` | 2 | theme toggle track (`src/components/theme/theme-toggle.tsx:699`) |
 | `gap-0.5` | 2 | theme menu rows (`src/components/theme/theme-toggle.tsx:1569`) |
 | `p-1` | 4 | theme menu padding (`:1569`) |
 | `gap-2` | 8 | theme menu icon → label (`:1589`) |
-| `gap-3` | 12 | home column, nav item group, tracker bands horizontally (`src/components/home/home-layout.tsx:129`, `src/components/home/home-nav.tsx:63`) |
+| `gap-3` | 12 | home column, nav item group, tracker bands horizontally (`src/components/home/home-layout.tsx:129`, `src/components/home/home-nav.tsx:47`) |
 | `p-3` / `px-3` | 12 | theme menu row inline padding (`src/components/theme/theme-toggle.tsx:1589`) |
 | `p-4` / `px-4` / `inset-4` | 16 | nav bar, home frame, dev panels (`src/components/home/home-nav.tsx:42`) |
 | `p-5` | 20 | featured card at 375 (`src/components/home/home-cards.tsx:65`) |
@@ -54,8 +76,8 @@ do not sit on a single scale.
 | --- | --- | --- |
 | Outer frame max width | `1200px` | `src/components/home/home-layout.tsx:132` |
 | Frame padding | `16px`; from `md` `32px` inline and `60px` block (`md:py-15`, no `xl` step) | `home-layout.tsx:132` (`px-4 py-4 md:px-8 md:py-15`) |
-| 768-1279 frame override | `width` / `max-width: 768px`, `height: 964px`, `padding: 48px 32px`, `margin-block: auto` | `src/app/globals.css:473-489` |
-| Frame scale | `zoom: var(--home-fit)` on `[data-home-frame]` from `md` | `globals.css:442` |
+| 768-1279 frame override | `width` / `max-width: 768px`, `height: 964px`, `padding: 48px 32px`, `margin-block: auto` | `src/app/globals.css:361-375` |
+| Frame scale | `zoom: var(--home-fit)` on `[data-home-frame]` from `md` | `globals.css:330` |
 | Content column | `max-width: 1136px`, `gap: 12px` | `home-layout.tsx:172` |
 | Vertical frame lines | `1px`, on the frame's left/right edges, from `md`; `top: var(--frame-line-v-top)`, `height: var(--frame-line-v-height)` | `home-layout.tsx:138-156` |
 | Horizontal frame lines | `1px`, `inset-x-0`, from `md`; top at `var(--frame-line-top)`, bottom at `calc(var(--frame-line-top) + var(--frame-line-height) - 1px)` | `home-layout.tsx:157-170` |
@@ -66,28 +88,28 @@ do not sit on a single scale.
 
 | Property | `>=1280` (xl) | `768-1279` (tablet) | Source |
 | --- | --- | --- | --- |
-| `--frame-line-top` | `calc((100% - 910px) / 2)` | `0px` | `src/app/globals.css:437`, `:483` |
+| `--frame-line-top` | `calc((100% - 910px) / 2)` | `0px` | `src/app/globals.css:325`, `:371` |
 | `--frame-line-height` | `909px` | `964px` | `:438`, `:484` |
 | `--frame-line-v-top` | `calc((100% - 100dvh / var(--home-fit)) / 2)` | same | `:439` |
 | `--frame-line-v-height` | `calc(100dvh / var(--home-fit))` | same | `:440` |
 
 The xl box is the 910px ink frame (780px content + 64px bottom gap + 65px top gap including the 1px
-top line, plus 1px of centring slack; comment at `globals.css:396-403`, `:434-436`). The tablet box is the
+top line, plus 1px of centring slack; comment at `globals.css:320-324`). The tablet box is the
 768 × 964 artboard. The verticals run the full viewport height in both.
 
 ### Home fit (`--home-fit`)
 
-`--home-fit: 1` on `:root` (`globals.css:364`); `zoom: var(--home-fit)` scales the frame
-(`globals.css:442`). It never grows past 1.
+`--home-fit: 1` on `:root` (`globals.css:226`); `zoom: var(--home-fit)` scales the frame
+(`globals.css:330`). It never grows past 1.
 
 | Viewport | Value | Source |
 | --- | --- | --- |
-| below 768 | `1` | `globals.css:364` |
-| `768-1279` | `min(1, tan(atan2(100vw, 768px)), tan(atan2(100dvh, 964px)))` | `globals.css:457-461` |
-| `>=1280` | `var(--fit)` = `min(1, tan(atan2(100vw, 1440px)), tan(atan2(100dvh, 910px)))` | `globals.css:411`, `:405-409` |
+| below 768 | `1` | `globals.css:226` |
+| `768-1279` | `min(1, tan(atan2(100vw, 768px)), tan(atan2(100dvh, 964px)))` | `globals.css:345-349` |
+| `>=1280` | `var(--fit)` = `min(1, tan(atan2(100vw, 1440px)), tan(atan2(100dvh, 910px)))` | `globals.css:301`, `:294-299` |
 
 The other fixed compositions (drawer, play lab, message screens) keep `--fit`: they are still the xl
-composition at every desktop width (comment at `globals.css:358-363`). The nav dock takes `--home-fit`
+composition at every desktop width (comment at `globals.css:222-226`). The nav dock takes `--home-fit`
 on the home route at 768-1279 and `--fit` otherwise (`nav-dock.css:63-77`).
 
 ## Nav dock
@@ -106,7 +128,7 @@ on the home route at 768-1279 and `--fit` otherwise (`nav-dock.css:63-77`).
 | Nav box | `h-16`, `px-4`, `rounded-lg` | `src/components/home/home-nav.tsx:42` |
 
 The xl offset is derived from the shared card-size token: tracker card `--card-h-xl` (276px) + 12px
-gap + 416px card band + 12px gap = 716px (`nav-dock.css:42`; `--card-h-xl` at `globals.css:664`). The
+gap + 416px card band + 12px gap = 716px (`nav-dock.css:42`; `--card-h-xl` at `globals.css:561`). The
 768-1279 slot is its own rule: 48px frame inset + 220px top band + 12px + 560px band + 12px = 852px
 from the frame's top, which is 370px below the 482px frame centre at fit 1 (`nav-dock.css:63-70`
 comment). The below-`md` `824px` is left as a literal: it does not equal the same sum for the 160px
@@ -123,9 +145,9 @@ to the homepage and raised the band from `64px` to `172px`.
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Band height | `172px` on `:root` (`--edge-blur-height`; the CSS falls back to `172px`); from `md` `min(172px, (100dvh - 780px * var(--fit)) / 2)`, at 768-1279 `min(172px, (100dvh - 868px * var(--home-fit)) / 2)` | `src/app/globals.css:381`, `:419`, `:464-467`; `viewport-edge-blur.css:41-42` |
+| Band height | `172px` on `:root` (`--edge-blur-height`; the CSS falls back to `172px`); from `md` `min(172px, (100dvh - 780px * var(--fit)) / 2)`, at 768-1279 `min(172px, (100dvh - 868px * var(--home-fit)) / 2)` | `src/app/globals.css:271`, `:309`, `:352-355`; `viewport-edge-blur.css:41-42` |
 | Bottom band | `172px + env(safe-area-inset-bottom)` | `viewport-edge-blur.css:57` |
-| Peak band blur | `8px` (`--edge-blur-max`; from `md` `8px * var(--fit)`, at 768-1279 `8px * var(--home-fit)`); ramp `0.5/1/2/4/6/8px` | `globals.css:382`, `:420`, `:468`; `viewport-edge-blur.css:88-95` |
+| Peak band blur | `8px` (`--edge-blur-max`; from `md` `8px * var(--fit)`, at 768-1279 `8px * var(--home-fit)`); ramp `0.5/1/2/4/6/8px` | `globals.css:272`, `:310`, `:356`; `viewport-edge-blur.css:88-95` |
 | Bands per edge | six, the reader's stops (percentages of the band) | `src/components/work/blur-stack.css` |
 | z-index | `40` | `viewport-edge-blur.css:37` |
 
@@ -341,7 +363,7 @@ its horizon.
 | Nav dock top | `max(pad + offset, 50dvh + offset/2 − 2rem)` | `nav-dock.css:21-25` |
 | Nav dock xl offset | `--card-h-xl + 12 + 416 + 12` = `716px` | `nav-dock.css:42` |
 | Nav dock width | `min(1136, 100% − 2·pad)` | `nav-dock.css:27` |
-| Frame fit | `min(1, 100vw / 1440, 100dvh / 910)`; tablet `min(1, 100vw / 768, 100dvh / 964)` | `globals.css:404-409`, `:457-461` |
+| Frame fit | `min(1, 100vw / 1440, 100dvh / 910)`; tablet `min(1, 100vw / 768, 100dvh / 964)` | `globals.css:294-299`, `:345-349` |
 | Column top / rail top / scroll margin | `nav inset + nav height + content gap` | `reader.css:66-69`, `:122-124`; `scroll-ruler.css:207-211` |
 | Ring inner radius | `--radius-lg − 1px` | `ring-hover.css:26` |
 | Ruler gap | `max(40, (room − width)/2)`, then `room − gap − width` written to `--wd-ruler-right` | `scroll-ruler.tsx:354-357` |

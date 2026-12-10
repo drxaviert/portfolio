@@ -17,9 +17,13 @@
 }
 
 .ds-toc {
+  /* Where the sticky panel parks: just under the docked nav. One value feeds
+     both `top` and the height cap below, so they cannot drift apart. */
+  --ds-toc-top: calc(var(--wd-nav-inset) + var(--wd-nav-height) + 0.5rem);
+
   position: sticky;
   z-index: 2;
-  top: calc(var(--wd-nav-inset) + var(--wd-nav-height) + 0.5rem);
+  top: var(--ds-toc-top);
   min-width: 0;
 }
 
@@ -69,7 +73,11 @@
   }
 }
 
-/* Wide: a right rail whose width clamps with the window. */
+/*
+ * Wide: a right rail whose width clamps with the window. 56rem (896px) is a
+ * design-system-only step (--breakpoint-ds-rail in globals.css), deliberately
+ * not on the 768/1280 site scale.
+ */
 @media (min-width: 56rem) {
   .ds-layout {
     grid-template-columns: minmax(0, 1fr) clamp(8rem, 15vw, 12rem);
@@ -78,7 +86,29 @@
   .ds-toc {
     grid-column: 2;
     grid-row: 1;
-    top: calc(var(--wd-nav-inset) + var(--wd-nav-height) + 1rem);
+    --ds-toc-top: calc(var(--wd-nav-inset) + var(--wd-nav-height) + 1rem);
+
+    /*
+     * Cap the sticky rail to what is left under the nav and scroll inside it,
+     * so a short window never clips the last link or lets the rail run past
+     * the scroller. `top` is measured from the scroller's top edge, which sits
+     * --wd-panel-inset inside the viewport on both sides. The drawer is zoomed
+     * by --fit and dvh is not, so the viewport height is divided by --fit to
+     * land in the same layout px as `top`. The bleed keeps focus rings from
+     * being clipped by this scroller.
+     */
+    --ds-toc-bleed: 4px;
+    --ds-toc-gap: 1rem;
+    max-height: calc(
+      100dvh / var(--fit, 1) - 2 * var(--wd-panel-inset) - var(--ds-toc-top) -
+        var(--ds-toc-gap)
+    );
+    overflow-y: auto;
+    /* No overscroll-behavior: contain. It also stops the wheel from chaining
+       to the page while the rail fits and has nothing to scroll (measured). */
+    scrollbar-width: thin;
+    padding: var(--ds-toc-bleed);
+    margin: calc(-1 * var(--ds-toc-bleed));
   }
 
   .ds-main {

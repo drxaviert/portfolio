@@ -213,7 +213,7 @@
   height: 100%;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767.98px) {
   .art-lab {
     padding: 20px 16px;
   }

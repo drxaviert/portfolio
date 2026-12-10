@@ -16,6 +16,7 @@ import {
   getLiveListeningTuning,
   subscribeLiveListeningTuning,
 } from "./listening-tuning";
+import { BP } from "@/lib/breakpoints";
 import "./horizon-motion.css";
 
 /**
@@ -247,9 +248,9 @@ function parseColor(value: string): [number, number, number] {
 
 function effectiveBlur(blur: number, width: number): number {
   // Same breakpoint scaling the CSS background applies to the 1440 value.
-  if (width >= 1280) return blur;
+  if (width >= BP.xl) return blur;
   if (width >= 1024) return blur * 0.7111;
-  if (width >= 768) return blur * 0.5333;
+  if (width >= BP.md) return blur * 0.5333;
   return blur * 0.45;
 }
 

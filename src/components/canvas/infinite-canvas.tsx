@@ -90,6 +90,7 @@ import {
   edgeBlurDepthPx,
   edgeBlurRadiusPx,
 } from "./edge-blur";
+import { BP } from "@/lib/breakpoints";
 import "./infinite-canvas.css";
 
 export type CanvasItem = {
@@ -2444,7 +2445,7 @@ export const InfiniteCanvas = forwardRef<
       }
 
       const sorted = [...candidates.entries()].sort((a, b) => a[1] - b[1]);
-      const mobile = width < 768;
+      const mobile = width < BP.md;
       const maxPlaying = mobile
         ? VIDEO_TUNING.mobilePlaying
         : VIDEO_TUNING.desktopPlaying;
