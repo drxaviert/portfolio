@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
-import { drawerVariant } from "@/components/work/drawer-variant";
 
 /**
  * Dev-only motion-debug overlay (docs/motion-debugging.md). The NODE_ENV test
@@ -21,11 +20,6 @@ const ON_KEY = "motion-debug:on";
 
 export function MotionDebugLoader() {
   const [on, setOn] = useState(false);
-
-  // Remember `?drawer=` from the landing URL before a card click replaces it.
-  useEffect(() => {
-    drawerVariant();
-  }, []);
 
   useEffect(() => {
     // The warp boots from a head script that only runs when the flag is set.

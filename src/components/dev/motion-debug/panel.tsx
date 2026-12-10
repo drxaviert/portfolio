@@ -2,11 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Isolate } from "./isolate";
-import {
-  DRAWER_VARIANTS,
-  drawerVariant,
-  setDrawerVariant,
-} from "@/components/work/drawer-variant";
 import type { TimeWarpApi } from "./time-warp";
 
 const KEY = "motion-debug:scale";
@@ -47,7 +42,6 @@ export function MotionDebugPanel() {
   const [scale, setScaleState] = useState(1);
   const [paused, setPaused] = useState(false);
   const [video, setVideo] = useState(true);
-  const [drawer, setDrawer] = useState(drawerVariant);
 
   useEffect(() => {
     // Read after mount so the server and first client render match.
@@ -162,26 +156,6 @@ export function MotionDebugPanel() {
         <button type="button" style={btn} onClick={() => choose(1)}>
           reset 1× (\)
         </button>
-      </div>
-      <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
-        drawer
-        {DRAWER_VARIANTS.map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={drawer === v}
-            style={{
-              ...btn,
-              outline: drawer === v ? "1px solid #fff" : undefined,
-            }}
-            onClick={() => {
-              setDrawerVariant(v);
-              setDrawer(v);
-            }}
-          >
-            {v}
-          </button>
-        ))}
       </div>
       <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
         <input

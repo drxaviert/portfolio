@@ -8,7 +8,6 @@ import {
   visibleCentre,
 } from "./morph";
 import type { Box } from "./morph";
-import { slideDrawer } from "./slide-flight";
 import { DRAWER_CLOSE_EASE, DRAWER_CLOSE_S } from "./carousel-step";
 
 /**
@@ -17,31 +16,23 @@ import { DRAWER_CLOSE_EASE, DRAWER_CLOSE_S } from "./carousel-step";
  * ghost) runs this same procedure, so a fix or a retune lands on all of them
  * and a future close path gets the behaviour by calling it.
  *
- * The model: the panel IS the card it is flying to. Nothing is sequenced that
- * can overlap, and nothing cuts.
+ * The model: the panel goes back into the nav's Work capsule it grew out of.
+ * Nothing is sequenced that can overlap, and nothing cuts.
  *
  *   t=0           content leaves (`wd-view-out`, CONTENT_MS, accelerate) with
  *                 panel, scrim and nav still. SKIPPED when the drawer is still
  *                 opening: there is no rest pose to hold, so the flight reverses
  *                 from the current pose at once and the content leaves with it.
- *   t=LEAD_MS     flight starts: the panel FLIPs to the origin, the scrim fades
+ *   t=LEAD_MS     flight starts: the panel FLIPs to the capsule, the scrim fades
  *                 from where it is (not from 1), the nav flies home on the same
- *                 timing, the card it lands on holds its face. Content is still
- *                 finishing its exit (overlap).
+ *                 timing. Content is still finishing its exit (overlap).
  *   t=FLIGHT-DISSOLVE_MS
- *                 the panel dissolves (opacity 1 -> 0, ease-out)
- *                 while the card's face dissolves in (0 -> 1, no translate or
- *                 blur - it is under a still-visible panel) on the same clock.
- *                 This replaces the one-frame opacity cut and the face's own
- *                 blur-in, so the landing is one continuous change.
+ *                 the panel dissolves (opacity 1 -> 0, ease-out), so the
+ *                 landing on the capsule is one continuous change, not a cut.
  *   t=landing     route leaves, phase settles closed.
  *
  * Reduced motion: no sequencing, no flight - the panel's own 120ms fade and the
  * nav's 120ms fade, as before.
- *
- * The slide variant (pf-3x9.106, dev only) keeps this procedure and its timing
- * and swaps the flight: the panel slides down off the screen from where it is
- * (slide-flight.ts), with no landing card.
  */
 export const CLOSE = {
   /** `wd-view-out`, `--duration-short-4`. */
@@ -59,7 +50,7 @@ export const CLOSE = {
   contentCapMs: 160 + 300,
   /** Content-exit time before the flight starts: it overlaps the exit's last 60ms. */
   leadMs: 100,
-  /** The landing cross-dissolve, over the last 110ms of the flight (the panel is within ~9% of the card). */
+  /** The panel's landing dissolve, over the last 110ms of the flight. */
   dissolveMs: 110,
 } as const;
 
@@ -71,12 +62,6 @@ export type ClosePlan = {
   leadMs: number;
   /** Length of the landing dissolve; 0 in reduced motion. */
   dissolveMs: number;
-  /**
-   * The slide variant: where the drawer is when the close starts, 0 (below the
-   * screen) to 1 (at rest). null is the shipped scale close (and reduced
-   * motion).
-   */
-  slideFrom: number | null;
 };
 
 /**
@@ -87,18 +72,14 @@ export function planClose(input: {
   reduce: boolean;
   hasLayer: boolean;
   opening: boolean;
-  /** Set when the slide variant is on (see `ClosePlan.slideFrom`). */
-  slideFrom?: number | null;
 }): ClosePlan {
   const sequenced = !input.reduce && input.hasLayer;
-  const slideFrom = input.reduce ? null : (input.slideFrom ?? null);
 
   return {
     reduce: input.reduce,
     sequenced,
     leadMs: input.opening ? 0 : CLOSE.leadMs,
-    dissolveMs: input.reduce || slideFrom !== null ? 0 : CLOSE.dissolveMs,
-    slideFrom,
+    dissolveMs: input.reduce ? 0 : CLOSE.dissolveMs,
   };
 }
 
@@ -182,87 +163,15 @@ function playContentExit(layer: HTMLElement, leadMs: number): Promise<void> {
   });
 }
 
-/* --------------------------- the landing card --------------------------- */
-
-/**
- * The homepage card a close flies to keeps its face (poster, title) at 0
- * while the panel covers it - it is covered from the first flight frame, so
- * nothing is seen to go. `data-wd-land="dissolve"` is one CSS animation (`wd-card-dissolve`, opacity only)
- *     that waits out `--wd-dissolve-delay` at 0 and runs `--wd-dissolve-dur`,
- *     on the same frame the panel's own dissolve starts, so the two share a
- *     clock and the face is never blurred in a second time after landing.
- * Only one card is ever held.
- */
-let landing: HTMLElement | null = null;
-const LAND_CAP_MS = 600;
-
-// A hold never outlives the longest close by much: whatever ends the close
-// without reaching its landing (an unmount, a stopped frame loop) brings the
-// card back rather than leaving it invisible.
-const HOLD_CAP_MS = 1500;
-let holdTimer = 0;
-
-export function dropLanding() {
-  window.clearTimeout(holdTimer);
-  if (!landing) return;
-
-  clearLanding(landing);
-  landing = null;
-}
-
-function clearLanding(card: HTMLElement) {
-  delete card.dataset.wdLand;
-  card.style.removeProperty("--wd-dissolve-delay");
-  card.style.removeProperty("--wd-dissolve-dur");
-}
-
-/** Starts the face's dissolve on the flight's clock; clears itself when done. */
-function dissolveLanding(card: HTMLElement | null, plan: ClosePlan) {
-  dropLanding();
-  if (!card || !card.isConnected) return;
-
-  const delayMs = CLOSE.flight.duration * 1000 - plan.dissolveMs;
-
-  card.dataset.wdLand = "dissolve";
-  card.style.setProperty("--wd-dissolve-delay", `${delayMs}ms`);
-  card.style.setProperty("--wd-dissolve-dur", `${plan.dissolveMs}ms`);
-  landing = card;
-  holdTimer = window.setTimeout(dropLanding, HOLD_CAP_MS);
-}
-
-/** The panel is gone: let the dissolve finish and clear itself. */
-export function revealLanding() {
-  const card = landing;
-  if (!card) return;
-
-  window.clearTimeout(holdTimer);
-  landing = null;
-
-  const clear = () => {
-    window.clearTimeout(timer);
-    card.removeEventListener("animationend", onEnd);
-    if (card.dataset.wdLand === "dissolve") clearLanding(card);
-  };
-  const onEnd = (event: AnimationEvent) => {
-    if (event.animationName === "wd-card-dissolve") clear();
-  };
-  const timer = window.setTimeout(clear, LAND_CAP_MS);
-
-  card.addEventListener("animationend", onEnd);
-}
-
 /* ------------------------------- the flight ------------------------------ */
 
-export type Morph = Pick<
-  ReturnType<typeof animate>,
-  "stop" | "complete" | "finished"
->;
+type Morph = ReturnType<typeof animate>;
 
 export type CloseFlight = {
   /** The panel's own motion; the caller owns stopping it. */
   flight: Morph;
   /** The panel's landing dissolve, when the plan has one. */
-  dissolve: ReturnType<typeof animate> | null;
+  dissolve: Morph | null;
   /** Resolves when the nav has landed, or at the flight's own duration. */
   nav: Promise<void>;
   /** The longest the flight may take: its duration, or the reduced fade. */
@@ -271,8 +180,8 @@ export type CloseFlight = {
 
 /**
  * Stage 2: the flight. Called at the moment it starts, with the origin box
- * measured now. The panel (or the Back ghost's copy), the nav and the landing
- * card all start here, so they share one clock whichever path closed.
+ * measured now. The panel (or the Back ghost's copy) and the nav both start
+ * here, so they share one clock whichever path closed.
  */
 export function startFlight(args: {
   panel: HTMLElement;
@@ -281,28 +190,9 @@ export function startFlight(args: {
   box: Box | null;
   /** The panel's untransformed layout box. */
   layout: Box;
-  /** The card the flight lands on, when it lands on a card (not the capsule). */
-  landingCard: HTMLElement | null;
 }): CloseFlight {
-  const { panel, plan, box, layout, landingCard } = args;
+  const { panel, plan, box, layout } = args;
   const seconds = closeSeconds(plan);
-
-  if (plan.slideFrom !== null) {
-    // Keeps the panel's own elevation (drawer-shell.css), also for a drawer
-    // that loaded at rest and never flew in.
-    const layer = panel.closest<HTMLElement>(".wd-expand-layer");
-    if (layer) layer.dataset.motion = "slide";
-    const flight = slideDrawer(panel, "closed", plan.slideFrom);
-
-    // The nav is part of the slide itself, and the card underneath never left,
-    // so there is nothing to dissolve or hand over.
-    return {
-      flight,
-      dissolve: null,
-      nav: landWithin(flight.finished, seconds),
-      seconds,
-    };
-  }
 
   // The nav returns on the same timing as the panel. Both waits are capped at
   // that timing so a stopped frame loop cannot strand the drawer over a blank
@@ -346,9 +236,6 @@ export function startFlight(args: {
       seconds,
     };
   }
-
-  // The card under the flight holds its face at 0 until the dissolve.
-  dissolveLanding(landingCard, plan);
 
   // The pose maps the panel's top-left corner onto the origin's: the origin
   // must be that corner whatever state the panel was opened in.

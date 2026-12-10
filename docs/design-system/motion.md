@@ -412,47 +412,32 @@ The row belongs to Day. It closes 100ms (`--duration-short-1`) after the pointer
 
 ## Work drawer — panel and backdrop
 
-The intercepted reader is one fixed panel over the live homepage. On open it FLIPs out of the featured card, on close back into the card's live rect. Only `transform` and `opacity` animate; the panel keeps its final layout box the whole time, and the card → panel pose is measured once, before the first paint. A close that interrupts the open retargets from the current pose instead of restarting.
+The intercepted reader is one fixed panel over the live homepage, with **one origin: the nav's Work capsule** (pf-3x9.106, approved by Dat 2026-12-10). Whatever opens it (a homepage card, the capsule, any in-page link), the panel FLIPs out of the capsule's live rect; every close, browser Back included, FLIPs back into the capsule's home rect. A clicked card stays where it is under the scrim: no press, no hold, no dissolve. Only `transform` and `opacity` animate; the panel keeps its final layout box the whole time. This replaced the card-to-panel morph; a slide-up-from-the-bottom variant was tried and rejected.
 
-The drawer's open is the home carousel's step, read from its source (`carousel-settings.ts` / `easeSpec`) rather than written down: 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`. The close is Stripe's dialog close, 300ms on CSS `ease` (`cubic-bezier(0.25, 0.1, 0.25, 1)`), for every part of it: the panel, the nav, the backdrop, the desktop shadow, and the content at ~86% of the run. Dat picked it on 2026-11-20 after an A/B on `proto/stripe-drawer` (the "timed" variant), over the carousel's 350ms interrupted-step run on `cubic-bezier(0.22, 1, 0.36, 1)`. Browser Back plays the same close on a cloned layer through the Navigation API; without the API (Firefox) Back has no reverse flight and the route simply changes, as before.
+A new way into or out of the drawer gets this for free: the open runs through `flyOpen`, every close through `close-choreography.ts` (see "Work drawer — one close choreography"). Do not pick an origin per trigger.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Card opened | panel `transform` | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | card rect → panel box (`translate` + `scale`, origin top left) |
-| Study → study | panel, shadow, backdrop, nav | 0 | — | — | stay put; only the article swaps (see "Work drawer — study hand-off") |
-| Reverse morph | panel `transform` | 300ms | 0 | `ease` (`0.25, 0.1, 0.25, 1`) | current pose → the card's live rect |
-| Study or index closing to the homepage (pf-3x9.52, index pf-3x9.57) | `.wd-drawer-view` `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0, then the 300ms flight starts when it ends (sequenced, pf-3x9.56) | `--ease-accelerate` | 1 / 0 / `blur(0)` → 0 / `translateY(7px)` / `blur(8px)` (`wd-view-out`, same as study → index) |
-| Reduced-motion close | `.wd-drawer-view` `opacity` | 120ms (`--wd-content-out`) | 0 | `ease` | 1 → 0 |
-| Landing card's face after a close (pf-3x9.58) | `.fc-face` (poster, title) `opacity`, `transform`, `filter` | 240ms (`--duration-medium-1`) | the frame the panel is gone (panel `opacity: 0` at flight end); held at 0 under the panel from flight start | `--ease-emphasized-decelerate` | 0 / `translateY(7px)` / `blur(8px)` → 1 / 0 / `blur(0)` (`wd-card-in`, `wd-view-out` run backwards). Reduced motion: no hold, the panel's 120ms fade crossfades onto the face |
-| A resumed card clip over its poster (pf-3x9.58) | `video.fc-media` `opacity` | 160ms (`--duration-short-4`) | first drawn frame (`loadeddata`/`playing`) | `ease` | 0 → 1 over the poster; only a clip that resumes past 0 |
-| Close with no card on screen | panel `opacity`, `scale` | 300ms | 0 | `ease` | 1 → 0, `scale(1)` → `scale(0.95)` about the visible centre |
-| Opened or closed, reduced motion | panel `opacity` | 120ms | 0 | `ease-out` | 0 → 1 / 1 → 0, `transform: none` |
+| Any open | panel `transform`, nav `transform` | `CAROUSEL_OPEN_S` (900ms) | 0 | `CAROUSEL_EASE` (`0.25, 0.8, 0.25, 1`) | capsule rect → panel box (`translate` + `scale`, origin top left) |
+| Any close | panel `transform`, nav `transform` | `DRAWER_CLOSE_S` (300ms) | `CLOSE.leadMs` (100ms) | `DRAWER_CLOSE_EASE` (CSS `ease`) | current pose → the capsule's home rect |
+| Close with no capsule on screen (under 768) | panel `opacity`, `scale` | 300ms | 100ms | `ease` | 1 → 0, `CLOSE_SCALE` (0.95) about the visible centre. The open there has no origin and is instant |
 | Close interrupts the open | panel `transform` | 300ms | 0 | `ease` | retargeted from the live pose, never from zero |
+| Study → study | panel, shadow, backdrop, nav | 0 | — | — | stay put; only the article swaps (see "Work drawer — study hand-off") |
 | Resize mid-open | panel | — | — | — | completes the flight |
-| Backdrop in | `opacity` | 320ms | 0 | `ease-out` | 0 → 1 (0.4 black; 0.62 in Night) |
-| Backdrop out | `opacity` | 300ms | 0 | `ease` | 1 → 0 |
-| Desktop shadow on close (768+) | panel `box-shadow` | 300ms | 0 | `ease` | panel elevation → the card's flat `--shadow-card` |
-| Content out on close | scroll column `opacity` | 260ms (~86% of the close) | 0 | `ease` | 1 → 0, tracking the panel's own shrink |
-| Backdrop / content, reduced motion | `opacity` | 120ms | 0 | `ease-out` | 0 → 1 / 1 → 0 |
+| Backdrop in | `opacity` | 320ms | 0 | `ease-out` (`--wd-backdrop-in`) | 0 → 1 (0.4 black; 0.62 in Night) |
+| Backdrop out | `opacity` | 300ms | 0 | `ease` (`--wd-backdrop-out`) | live value → 0 |
+| Desktop shadow on close (768+) | panel `box-shadow` | 300ms | 0 | `ease` | panel elevation → the flat `--shadow-card` |
+| Opened or closed, reduced motion | panel `opacity` | `CLOSE.fadeS` (120ms) | 0 | `ease-out` | 0 → 1 / 1 → 0, `transform: none` |
 
-The close's frame-stall cap follows the flight: a Back ghost is removed at `DRAWER_CLOSE_S × 1000 + 260` = 560ms at the latest, and the in-page close waits at most the flight's own 300ms (`landWithin`) before it settles closed. No timer reopens the drawer.
+**Measuring the capsule.** While the drawer is open the nav sits in the drawer's row, and between 768 and 1279 that row differs from home in x, width and zoom. `capsuleBox` therefore measures a hidden copy of the dock in its home state, never an offset from the live rect. The drawer's zoom is read from the layer that is on screen: during a Back exit the live layer is already hidden and measures 0 wide, so the exit's copy is the one to read (`drawerBox`). A direct load rests open with no flight and closes the same way.
 
-- `src/components/work/carousel-step.ts:23` — `CAROUSEL_OPEN_S` = `DEFAULT_SETTINGS.duration / 1000` (900ms)
-- `src/components/work/carousel-step.ts:24` — `CAROUSEL_EASE`, parsed from `easeSpec` (`0.25, 0.8, 0.25, 1`)
-- `src/components/work/carousel-step.ts:35` — `DRAWER_CLOSE_S = 0.3`
-- `src/components/work/carousel-step.ts:36` — `DRAWER_CLOSE_EASE` = CSS `ease` (`0.25, 0.1, 0.25, 1`)
-- `src/components/work/use-morph.ts:100` — the drawer's one open/close timing pair, handed to the panel and the nav
-- `src/components/work/use-morph.ts:113` — `CLOSE_CAP_MS`, the Back ghost's stall cap
-- `src/components/work/use-morph.ts:473` — the open flight, transform only
-- `src/components/work/use-morph.ts:921` — the reverse pose into the card's live rect
-- `src/components/work/use-morph.ts:931` — the no-card close, `scale(0.95)` + fade
-- `src/components/work/use-morph.ts:716` — browser Back's cloned-layer exit, on the same timing
-- `src/components/work/use-morph.ts:86` — 120ms opacity path (`FADE_S`)
-- `src/components/work/drawer-shell.css:24` — backdrop in 320ms `ease-out`
-- `src/components/work/drawer-shell.css:25` — backdrop out 300ms `ease`
-- `src/components/work/drawer-shell.css:26` — content out 260ms `ease`
-- `src/components/work/drawer-shell.css:27` — reduced-motion 120ms `ease-out`
-- `src/components/work/drawer-shell.css:82` — desktop shadow crossfade, 300ms `ease`
+The open is the home carousel's step, read from its source rather than written down; the close is Stripe's dialog close, which Dat picked on 2026-11-20. Browser Back plays the same close on a cloned layer through the Navigation API; without the API (Firefox) Back has no reverse flight and the route simply changes.
+
+- `src/components/work/carousel-step.ts` — `CAROUSEL_OPEN_S`, `CAROUSEL_EASE`, `DRAWER_CLOSE_S`, `DRAWER_CLOSE_EASE`
+- `src/components/work/use-morph.ts` — `flyOpen` (the open), `capsuleBox` and `drawerBox` (the origin), `originBox` (the landing), `playBackExit`
+- `src/components/work/close-choreography.ts` — `CLOSE`
+- `src/components/work/morph.ts` — `flipFrom`, `CLOSE_SCALE`
+- `src/components/work/drawer-shell.css` — the backdrop and content tokens, the shadow crossfade
 
 ## Work drawer — nav dock
 
@@ -580,7 +565,7 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Incoming study | scroll column `opacity` | 0 | — | — | held at 0 for the `pending` frame, then 1 while the cascade runs |
 | Incoming study | ruler `opacity`, `filter` | 900ms | 560ms | `cubic-bezier(0.25, 0.8, 0.25, 1)` | 0 / `blur(8px)` → 1 / `none`, the next beat after the last block |
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
-| Close after a swap | panel `transform`, nav `transform` | 300ms | 0 | `ease` (`0.25, 0.1, 0.25, 1`) | the study on screen's card, or the drawer's origin card |
+| Close after a swap | panel `transform`, nav `transform` | 300ms | 100ms | `ease` | the capsule, like every close |
 | Reduced motion | scroll column + ruler `opacity` | 120ms | 0 | `ease-out` | one opacity pass, `filter: none`, no transform |
 | Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
 | Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + `--work-hold` (160ms, from `data-hold`) + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
@@ -595,7 +580,6 @@ The hand-off is a module flag, not the tree: the flag is set while any drawer is
 
 - The release waits two frames. The first paints `data-reveal="pending"`, which is also the ruler's `opacity: 0 / blur(8px)` state; the second sets `data-reveal="on"` and the cascade starts. With one frame the mount and the release collapse into the same rendering update, the ruler has no before-change style to transition from, and it snaps in at full strength instead of taking its beat.
 - Each swap pushes its own entry carrying `workDepth`. Close goes back `depth + 1` entries in one step, so it lands on the homepage instead of reopening the previous study; Back returns to that study and replays this same swap.
-- Close picks the study on screen's card first and the drawer's origin second. A study reached by "Next project" usually has no card on the homepage (the carousel renders the current step), which is the origin-card fallback; a study that does have one closes into its own.
 - The backdrop never replays: `data-handoff` pins it at opacity 1 for the swap, so the layer mounting does not re-run its 320ms entrance under the panel's edge.
 - Reduced motion drops the fade-out wait and the cascade. The incoming column and ruler take one 120ms `ease-out` opacity pass with `filter: none`, so the swap is still a state change, not a movement.
 
@@ -770,17 +754,16 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 
 ## Work drawer — shipped entry, swap and close (2026-11-19)
 
-The drawer is one surface for `/work` and every `/work/<slug>`: it opens from the nav's Work capsule on the index and from the clicked homepage card on a study, and it never remounts between entries. The open is the home carousel's step, read from its own source (`carousel-step.ts`) rather than copied: 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`. The panel keeps its final layout box the whole time and only `transform`/`opacity` animate; a close that interrupts the open retargets from the current pose.
+The drawer is one surface for `/work` and every `/work/<slug>`, and it never remounts between entries. Every entry opens from, and closes into, the nav's Work capsule (see "Work drawer — panel and backdrop"). The open is the home carousel's step, read from its own source (`carousel-step.ts`) rather than copied: 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`. The panel keeps its final layout box the whole time and only `transform`/`opacity` animate; a close that interrupts the open retargets from the current pose.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Index opened (nav Work) | panel `transform` | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | Work capsule rect → panel box (`translate` + `scale`, origin top left) |
-| Index opened (nav Work) | dock `transform` | 900ms | 0 | same | home row → the panel's top row |
-| Study opened (homepage card) | panel `transform` | 900ms | 0 | same | the clicked card's live rect → panel box |
+| Opened (any trigger) | panel `transform` | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | Work capsule rect → panel box (`translate` + `scale`, origin top left) |
+| Opened (any trigger) | dock `transform` | 900ms | 0 | same | home row → the panel's top row |
 | Index → study, study → index, study → study | outgoing view `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, frozen over the incoming view |
 | Same swap | incoming view `opacity` | 240ms (`--duration-medium-1`) | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 0 → 1 |
 | "← Work" (shared Breadcrumb) | the same cross-fade, towards `/work` | 160ms / 240ms | 0 | same | the study's view → the index's view; the panel does not move |
-| Close (index Esc/backdrop, or the logo anywhere) | panel `transform` | 300ms | 0 | `ease` (`0.25, 0.1, 0.25, 1`) | current pose → the capsule or card's live rect (scale + fade when there is no origin) |
+| Close (index Esc/backdrop, or the logo anywhere) | panel `transform` | 300ms | 100ms | `ease` (`0.25, 0.1, 0.25, 1`) | current pose → the capsule's home rect (scale + fade when it is off screen) |
 | Opened, reduced motion | panel `opacity` | 120ms | 0 | `ease-out` | 0 → 1, no transform |
 | Swap/close, reduced motion | `opacity` only | 120ms | 0 | `ease-out` | the same states, no movement |
 
@@ -788,9 +771,7 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 
 **Close B.** Esc and the backdrop step a study back to the index; on the index they close the drawer. The logo closes from anywhere. The shared "← Work" Breadcrumb is the same step back, and browser Back is the platform's. A step back uses `router.back()` only when the entry behind this one is the index; after "Next project" the entry behind is another study, so the index is pushed instead.
 
-**Study close exit (pf-3x9.52; superseded by the "Work drawer — one close choreography" section below: the flight now starts at 100ms, not after the content exit, and `wd:overlay-flight` is gone).** A study closing to the homepage plays `wd-view-out` on its view first, from the first close frame, and only when it has finished (animation end, capped at the token + 200ms) does the 300ms reverse flight start (pf-3x9.56): during the 160ms the panel, the scrim (`data-exit="content"` pauses `wd-backdrop-out`; the panel shadow crossing waits too) and the nav hold still, and `announceOverlayClosing`, the origin measurement, the dock flight and the route change all happen at flight start. Total close ~160ms + 300ms. `data-exit` on the layer is `content` then `flight`; the content stays at 0 through the flight and a reopen clears it. The Back ghost copy runs the same two stages and the nav-dock waits for `wd:overlay-flight` before its fade home. Reduced motion is unchanged (no `data-exit`, the panel's own 120ms fade). The work index (/work, via logo, breadcrumb Home, Esc/backdrop, Back) runs the same two stages (pf-3x9.57): `sequencesClose` is no longer study-only. No early flight start: the content visibly finishes first. Scoped to `.wd-expand-layer[data-exit] .wd-drawer-view:not([data-leave])` under `prefers-reduced-motion: no-preference`; the Back ghost clone carries `data-exit` and plays it too. The index's 260ms opacity transition is for a close with no exit stage only (`[data-view="index"]:not([data-exit])`; as an underlying `opacity: 0` it would hide the content at t=0), plus a reduced-motion study variant.
-
-**Landing card's face (pf-3x9.58).** The panel covers the card it lands on for the whole flight and is gone (`opacity: 0`) the frame the flight ends, so the card's face (poster and title, `.fc-face`) used to be uncovered all at once: a pop (it was never hidden or swapped, only covered; not caused by pf-3x9.56, the same on the 300ms-flight-only close). `use-morph.ts` marks the card host `data-wd-land="hold"` at flight start (face at 0, invisible under the panel; the card's surface is the panel's colour, so the landing stays continuous) and `"in"` in the same task as the panel's `opacity: 0`; `wd-card-in` (feature-cards.css) is the exit run backwards, 240ms on `--ease-emphasized-decelerate`. The Back ghost does the same when its copy is removed. A reopen, or any non-closed commit, drops the hold. Reduced motion and a capsule landing (the index) do not hold. A clip that resumes past 0 (face.tsx `Video`) stays hidden until `loadeddata`/`playing`, then fades 160ms over the poster, instead of cutting from the poster to its resume frame when the route lands. Without the Navigation API (Firefox) Back unmounts with no exit (pf-3x9.53). Playing clips are paused on their current frame (no reset) when the close commits (`commit("closing")` in use-morph.ts), so the leaving content is inert from frame 1; a reopen that interrupts the close plays them on again (pf-3x9.56).
+**Content exit.** A close plays `wd-view-out` (160ms, `--ease-accelerate`) on the view first; the flight overlaps it (see "Work drawer — one close choreography"). Playing clips are paused on their current frame (no reset) when the close commits, so the leaving content is inert from frame 1; a reopen that interrupts the close plays them on again (pf-3x9.56). A card clip that resumes past 0 (face.tsx `Video`) stays hidden until `loadeddata`/`playing`, then fades 160ms over the poster. Without the Navigation API (Firefox) Back unmounts with no exit (pf-3x9.53).
 
 **Exit snapshots freeze videos (pf-3x9.55).** `snapshotElement` copies the leaving view for the study → index swap and the Back ghost. `cloneNode` reloads a `<video>` at frame 0, so the copy visibly snapped back before fading. `freezeVideos` swaps each copied video for a `<canvas>` of the live video's current frame, keeping its class and inline style (so `object-fit` still sizes it). A video with no decoded frame (`readyState < 2`) stays the plain copy.
 
@@ -803,7 +784,7 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 - `src/components/work/carousel-step.ts:24` — `CAROUSEL_EASE` (`0.25, 0.8, 0.25, 1`)
 - `src/components/work/carousel-step.ts:35` — `DRAWER_CLOSE_S = 0.3`
 - `src/components/work/carousel-step.ts:36` — `DRAWER_CLOSE_EASE` (CSS `ease`, `0.25, 0.1, 0.25, 1`)
-- `src/components/work/use-morph.ts:192` — `findOrigin`: the study's visible card, else the nav's Work capsule
+- `src/components/work/use-morph.ts` — `capsuleElement`: the one origin
 - `src/components/work/use-morph.ts:417` — `flyOpen`: the pose, the flight and the nav's flight
 - `src/components/work/use-morph.ts:481` — the dock flies on the drawer's own open timing
 - `src/components/work/use-morph.ts:86` — `FADE_S = 0.12`, the reduced-motion opacity path
@@ -1798,15 +1779,15 @@ The Previous / Next footer links lost their arrows; the title alone is the link.
 
 ## Work drawer — one close choreography (pf-3x9.88–.92, shipped, approved by Dat)
 
-This is the shipped close, with no toggle and no old variant. It supersedes the sequenced close and the landing face's hold/blur-in recorded in the sections above (pf-3x9.52/.56/.58): the content exit no longer finishes before the flight, and the one-frame panel cut and `wd-card-in` are gone. Every way out of the drawer runs one procedure, `src/components/work/close-choreography.ts`, so a retune lands on all of them and a new close path gets the behaviour by calling it. The real close (`use-morph.ts` `close()`) and the Browser Back ghost (`playBackExit`) both call `planClose` -> `stageContent` -> `startFlight`; nothing is timed per path. Paths covered: button, Esc, backdrop, home link / breadcrumb, Work capsule, close during the open, Browser Back/Forward (ghost), rapid repeats, reopen during close.
+This is the shipped close, with no toggle and no old variant. Every way out of the drawer runs one procedure, `src/components/work/close-choreography.ts`, so a retune lands on all of them and a new close path gets the behaviour by calling it. The real close (`use-morph.ts` `close()`) and the Browser Back ghost (`playBackExit`) both call `planClose` -> `stageContent` -> `startFlight`; nothing is timed per path. Paths covered: button, Esc, backdrop, home link / breadcrumb, Work capsule, close during the open, Browser Back/Forward (ghost), rapid repeats, reopen during close.
 
-The model: the panel is the card it flies to. Overlap what can overlap; never cut.
+The model: the panel goes back into the capsule it grew out of. Overlap what can overlap; never cut.
 
 | Stage | Starts | What | Timing |
 | --- | --- | --- | --- |
 | Content out | t=0 | `wd-view-out` (opacity, 7px down, 8px blur) with the panel, scrim and nav still | 160ms, `--ease-accelerate`; skipped when the drawer is still opening (the content leaves with the flight) |
-| Flight | t=100ms (`CLOSE.leadMs`) | panel FLIPs to the origin, nav flies home on the same timing, scrim fades, the card under it holds its face | 300ms, `cubic-bezier(0.25, 0.1, 0.25, 1)` (`CLOSE.flight`) |
-| Landing | flight t=190ms | panel opacity 1 -> 0 and the card face 0 -> 1 on one clock (`data-wd-land="dissolve"`, `wd-card-dissolve`), no translate or blur, nothing blurred in a second time | 110ms, ease-out (`CLOSE.dissolveMs`) |
+| Flight | t=100ms (`CLOSE.leadMs`) | panel FLIPs into the capsule, nav flies home on the same timing, scrim fades | 300ms, `cubic-bezier(0.25, 0.1, 0.25, 1)` (`CLOSE.flight`) |
+| Landing | flight t=190ms | panel opacity 1 -> 0 | 110ms, ease-out (`CLOSE.dissolveMs`) |
 | Settled | flight end | route leaves, phase `closed` | |
 
 Rules the procedure guarantees:
@@ -1815,7 +1796,7 @@ Rules the procedure guarantees:
 - The scrim reverses from its live opacity: `seedScrim` writes `--wd-scrim-from` before the phase flips, and `wd-backdrop-out` starts there (a close at 65% scrim no longer jumps to 100%).
 - A close during the open reverses from the current pose at once; the nav flight is replaced in the same tick, so it does not overshoot toward the drawer row first.
 - The Back ghost flies the nav home with the ghost panel (`startFlight` calls `moveNav`); the dock only falls back to a fade if a ghost never flies.
-- A close interrupted inside the landing dissolve resumes with the panel's current opacity and fades it back to 1 (120ms) instead of snapping.
+- A close interrupted while the panel is fading resumes with its current opacity and fades it back to 1 (120ms) instead of snapping.
 - Reduced motion is unchanged: no content stage, no flight, 120ms panel and nav fades.
 - The viewport edge blur is mounted by the site layout (not `/` alone), so its bands stay constant through every open and close. Never fade it with opacity (a `backdrop-filter` inside an opacity group paints empty in Chrome).
 

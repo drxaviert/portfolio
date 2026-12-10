@@ -495,14 +495,9 @@ describe("DrawerShell", () => {
     Element.prototype.animate = nativeAnimate;
   });
 
-  it("closes onto the visible card when the recorded one was hidden", async () => {
-    // 1280: the carousel's copy is the origin. Resized below 768, that copy is
-    // display:none and the stacked one is on screen; the close must find it,
-    // not the zero-size copy (which collapsed the panel into a point).
-    const carouselCard = placeCard(CARD);
-    carouselCard.setAttribute("data-unrendered", "");
-    const stacked = { left: 16, top: 180, width: 340, height: 420 };
-    placeCard(stacked);
+  it("closes into the Work capsule, leaving the clicked card alone", async () => {
+    const card = placeCard();
+    const before = card.outerHTML;
 
     await renderOpen(STUDY, <Study />);
 
@@ -510,14 +505,12 @@ describe("DrawerShell", () => {
     await waitFor(() => expect(mocks.back).toHaveBeenCalled());
 
     const panel = panelElement();
-    const close = mocks.animate.mock.calls
+    const flight = mocks.animate.mock.calls
       .filter(([el]) => el === panel)
       .at(-1)!;
-    const pose = close[1] as { scaleX: number };
 
-    expect(pose).toMatchObject(flipFrom(stacked, PANEL));
-    expect(pose.scaleX).toBeGreaterThan(0);
-    expect(pose.scaleX).toBeCloseTo(340 / PANEL.width, 5);
+    expect(flight[1]).toMatchObject(flipFrom(CAPSULE, PANEL));
+    expect(card.outerHTML).toBe(before);
   });
 
   it("scales and fades when nothing is left to land on", async () => {
@@ -560,7 +553,7 @@ describe("DrawerShell", () => {
     expect(close[2]).toMatchObject({ duration: 0.12, ease: "easeOut" });
   });
 
-  it("opens on the carousel's 900ms, from the card it was clicked", async () => {
+  it("opens on the carousel's 900ms, from the Work capsule even when a card was clicked", () => {
     placeCard();
     mocks.animate.mockReturnValue({
       finished: new Promise(() => {}),
@@ -573,7 +566,9 @@ describe("DrawerShell", () => {
 
     const panel = panelElement();
     expect(panel.style.transform).toMatch(
-      new RegExp(`^translate\\(${CARD.left}px, ${CARD.top}px\\) scale\\(`),
+      new RegExp(
+        `^translate\\(${CAPSULE.left}px, ${CAPSULE.top}px\\) scale\\(`,
+      ),
     );
 
     const open = mocks.animate.mock.calls.filter(([el]) => el === panel);
@@ -785,7 +780,10 @@ describe("DrawerShell", () => {
     expect(document.querySelector("body > main")).toHaveAttribute("inert");
   });
 
-  it("returns focus to the card the drawer grew out of", async () => {
+  it.each([
+    ["the nav's Work item, even after a card open", false, "Work"],
+    ["the study's card when the Work item is off screen", true, "card"],
+  ])("returns focus to %s", async (_name, hideWork, expected) => {
     placeCard();
     const view = await renderOpen(STUDY, <Study />);
 
@@ -795,19 +793,18 @@ describe("DrawerShell", () => {
     view.unmount();
     // Simulate the route's commit having hidden the old tree already.
     document.body.innerHTML = "";
-    placeDock();
-    placeCard();
+    const work = placeDock().querySelector('a[aria-label="Work"]')!;
+    if (hideWork) work.setAttribute("data-unrendered", "");
+    const card = placeCard();
 
     await act(async () => {
       await new Promise((resolve) => requestAnimationFrame(resolve));
     });
 
-    expect(document.activeElement?.getAttribute("data-work-card")).toBe(
-      "ai-agents-google",
-    );
+    expect(document.activeElement).toBe(expected === "card" ? card : work);
   });
 
-  it("falls back to the nav's Work item when there is no card to return to", async () => {
+  it("returns focus to the nav's Work item after the index closes", async () => {
     const view = await renderOpen("/work");
 
     fireEvent.keyDown(window, { key: "Escape" });
@@ -1152,21 +1149,18 @@ describe("DrawerShell", () => {
     await expectReopenedFrom(CAPSULE);
   });
 
-  it("flies in from the card clicked on the new entry, not the last origin", async () => {
+  it("grows out of the capsule again on a new study entry", async () => {
     placeCard();
     const entry = await renderCached();
 
-    // Index entry, closed from the nav's capsule.
     fireEvent.keyDown(window, { key: "Escape" });
     await waitFor(() => expect(mocks.back).toHaveBeenCalled());
     await cacheDrawerAway(entry);
 
     holdOpenMorph();
-    // The new entry is a study, pushed by the card: the reopened drawer has to
-    // grow out of the card, not out of the capsule the last entry used.
     showDrawerAgain(entry, STUDY, <Study />);
 
-    await expectReopenedFrom(CARD);
+    await expectReopenedFrom(CAPSULE);
     // A new entry starts on its route's content, not on a copy of the old one.
     expect(document.querySelectorAll(".wd-drawer-view")).toHaveLength(1);
   });
@@ -1879,65 +1873,6 @@ describe("the index closing to the homepage, sequenced", () => {
 
     act(() => requestReaderClose());
     expect(layerElement()).not.toHaveAttribute("data-exit");
-  });
-});
-
-describe("the card a close lands on", () => {
-  it("holds its face under the flight and dissolves it in as the panel goes", async () => {
-    const card = placeCard();
-    await renderOpen(STUDY, <Study />);
-    let land: () => void = () => undefined;
-    mocks.animate.mockReturnValue({
-      finished: new Promise<void>((resolve) => {
-        land = resolve;
-      }),
-      complete: vi.fn(),
-      stop: vi.fn(),
-      cancel: vi.fn(),
-    });
-
-    act(() => requestReaderClose());
-    await waitFor(() => expect(card).toHaveAttribute("data-wd-land", "dissolve"));
-    expect(panelElement().style.opacity).not.toBe("0");
-
-    await act(async () => land());
-    await waitFor(() => expect(panelElement().style.opacity).toBe("0"));
-    expect(card).toHaveAttribute("data-wd-land", "dissolve");
-  });
-
-  it("leaves the face alone in reduced motion", async () => {
-    mocks.reduce = true;
-    const card = placeCard();
-    await renderOpen(STUDY, <Study />);
-
-    act(() => requestReaderClose());
-    await waitFor(() =>
-      expect(layerElement()).toHaveAttribute("data-phase", "closed"),
-    );
-    expect(card).not.toHaveAttribute("data-wd-land");
-  });
-
-  it("drops the hold when a reopen interrupts the flight", async () => {
-    const card = placeCard();
-    const view = await renderOpen(STUDY, <Study />);
-    mocks.animate.mockReturnValue({
-      finished: new Promise<void>(() => {}),
-      complete: vi.fn(),
-      stop: vi.fn(),
-      cancel: vi.fn(),
-    });
-
-    act(() => requestReaderClose());
-    await waitFor(() => expect(card).toHaveAttribute("data-wd-land", "dissolve"));
-
-    mocks.pathname = "/work";
-    window.history.replaceState({}, "", "/work");
-    view.rerender(
-      <DrawerShell>
-        <Index />
-      </DrawerShell>,
-    );
-    await waitFor(() => expect(card).not.toHaveAttribute("data-wd-land"));
   });
 });
 

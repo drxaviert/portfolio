@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { findCard } from "@/components/work/use-morph";
 import {
   OVERLAY_CLOSING_EVENT,
   OVERLAY_OPENED_EVENT,
@@ -210,6 +209,13 @@ function clickPeek(c: HTMLElement) {
   prevCard(c)!.style.setProperty("--car-x", "0px");
   fireEvent.click(prevCard(c)!);
   finishStep();
+}
+
+/** The left edge the study's card is drawn at right now. */
+function cardLeft(slug: string): number {
+  return document
+    .querySelector(`[data-work-card="${slug}"]`)!
+    .getBoundingClientRect().left;
 }
 
 describe("left hover peek", () => {
@@ -1182,7 +1188,7 @@ describe("left hover peek", () => {
     expect(recorded).toHaveLength(before);
   });
 
-  it("gives the morph the featured card's drawn box, not its rest box", () => {
+  it("leaves the clicked featured card where it is drawn, not at its rest box", () => {
     const { container } = render(<HomeCarousel items={ITEMS} />);
     move(110);
     drawShifted(container);
@@ -1191,13 +1197,12 @@ describe("left hover peek", () => {
     host.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(host);
 
-    // The reader's morph reads this at open and again at close.
-    const measured = findCard("ai-agents-google")!;
-    expect(measured.left).toBe(ROW.left + OPEN_X[0]);
-    expect(measured.left).not.toBe(ROW.left + REST_X[0]);
+    // The card stays put under the reader's scrim: no jump back on click.
+    expect(cardLeft("ai-agents-google")).toBe(ROW.left + OPEN_X[0]);
+    expect(cardLeft("ai-agents-google")).not.toBe(ROW.left + REST_X[0]);
   });
 
-  it("puts the row back once the reader has landed, and before it measures to close", () => {
+  it("puts the row back once the reader has landed, and as it starts to close", () => {
     for (const event of [OVERLAY_OPENED_EVENT, OVERLAY_CLOSING_EVENT]) {
       const { container, unmount } = render(<HomeCarousel items={ITEMS} />);
       move(110);
@@ -1223,8 +1228,8 @@ describe("left hover peek", () => {
       )) {
         expect(layer.style.opacity).toBe("0");
       }
-      // The close morph now finds the card at its rest box.
-      expect(findCard("ai-agents-google")!.left).toBe(ROW.left + REST_X[0]);
+      // The card is back at its rest box.
+      expect(cardLeft("ai-agents-google")).toBe(ROW.left + REST_X[0]);
       unmount();
     }
   });
@@ -1259,7 +1264,7 @@ describe("left hover peek", () => {
         (r as unknown as { cancel: ReturnType<typeof vi.fn> }).cancel,
       ).toHaveBeenCalled();
     expect(row(container)).toHaveAttribute("data-stepping");
-    expect(findCard("klaris")!.left).toBe(ROW.left + 310);
+    expect(cardLeft("klaris")).toBe(ROW.left + 310);
 
     // The reader's panel is in the page when it reports it has landed.
     const layer = document.createElement("div");
@@ -1270,8 +1275,7 @@ describe("left hover peek", () => {
       window.dispatchEvent(new Event(OVERLAY_OPENED_EVENT));
     });
 
-    // Under the reader it lands at once: the close morph measures the card at
-    // its rest box right after this.
+    // Under the reader it lands at once, so the row is at rest when it closes.
     expect(titles.style.getPropertyValue("--car-x")).toBe("0px");
     expect(row(container)).not.toHaveAttribute("data-stepping");
 

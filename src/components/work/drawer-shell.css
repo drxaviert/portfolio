@@ -74,8 +74,8 @@
   }
 
   /*
-   * A close is the panel becoming the card, so its elevation crosses to the
-   * card's flat shadow over the same 300ms flight. The ambient 70px drop shadow
+   * A close shrinks the panel into the nav, so its elevation crosses to the
+   * flat card shadow over the same 300ms flight. The ambient 70px drop shadow
    * is painted in the panel's own (scaled) space: squeezed to half size it turns
    * into a hard dark band along the bottom edge - 120 grey against the page's
    * dimmed 136 in day mode - and its negative spread cuts square-looking corners
@@ -107,15 +107,6 @@
 
 .wd-expand-layer[data-phase="closing"] .wd-expand-backdrop {
   animation: wd-backdrop-out var(--wd-backdrop-out) both;
-}
-
-/* The slide variant (pf-3x9.106, dev only): the panel never becomes the card,
-   so it keeps its own elevation. */
-@media (min-width: 768px) {
-  .wd-expand-layer[data-motion="slide"][data-phase="closing"] .wd-reader-panel {
-    box-shadow: var(--shadow-card), var(--shadow-ambient-panel);
-    transition: none;
-  }
 }
 
 /* A study's close is sequenced (use-morph.ts): the scrim holds at full while
@@ -269,10 +260,9 @@
   }
 }
 
-/* --wd-scrim-in-from is only set by a slide reopen, mid-close. */
 @keyframes wd-backdrop-in {
   from {
-    opacity: var(--wd-scrim-in-from, 0);
+    opacity: 0;
   }
   to {
     opacity: 1;

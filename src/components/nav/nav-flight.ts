@@ -46,29 +46,7 @@ export type NavFlightTiming = {
   ease: [number, number, number, number] | "easeIn" | "easeOut";
 };
 
-/**
- * The nav on loan to a flight that drives it itself (the drawer's slide
- * variant, slide-flight.ts): both resting boxes measured now, the dock left in
- * the drawer's row, and a transform that paints it anywhere between them.
- */
-export type NavRide = {
-  element: HTMLElement;
-  home: DOMRect;
-  reader: DOMRect;
-  /** The transform that paints the dock over `box` (painted px). */
-  transformFor: (box: {
-    left: number;
-    top: number;
-    width: number;
-  }) => string;
-  /** How the dock stops the flight when something else wants to move it. */
-  hold: (stop: () => void) => void;
-  /** The flight landed: settle in the state the ride was headed for. */
-  finish: () => void;
-};
-
 type NavDockControls = {
-  ride: (to: NavDockState) => NavRide | null;
   toReader: (mode: NavFlightMode, timing?: NavFlightTiming) => Promise<void>;
   toHome: (mode: NavFlightMode, timing?: NavFlightTiming) => Promise<void>;
 };
@@ -110,10 +88,6 @@ export function hasReaderClose(): boolean {
 
 export function requestReaderClose(): void {
   closeReaders[closeReaders.length - 1]?.();
-}
-
-export function rideNav(to: NavDockState): NavRide | null {
-  return dock?.ride(to) ?? null;
 }
 
 export function moveNav(
