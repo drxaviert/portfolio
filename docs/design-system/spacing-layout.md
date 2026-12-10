@@ -1,4 +1,4 @@
-# Spacing and layout — as built (refs re-verified 2026-12-10)
+# Spacing and layout — as built (frame set and laptop tier 2026-12-10, pf-5lp.35, .36)
 
 ## Intent
 
@@ -44,15 +44,27 @@ floor. Below the floor the page does the cheap thing instead of shrinking:
 | Axis | What happens at the floor | Why |
 | --- | --- | --- |
 | Vertical | The page grows taller than the window and scrolls (home: `main` is `min-h-dvh`, the frame stops stretching). The nav dock stays in its composed slot and scrolls with the cards as one unit (never pinned). The edge-blur band clamps at 0 and the frame's vertical hairlines span the whole frame (`max(100%, 100dvh / fit)`). | Scrolling is free and everyone knows it; a smaller scale is not recoverable. |
-| Horizontal | Never overflows. A fixed composition cannot reach the floor on width (tablet frame: width ratio >= 1 from 768; xl frame: >= 0.889 from 1280), and the xl home frame is also capped by `tan(atan2(100vw, 1440px))`, so a floor above 0.889 still cannot overflow. The drawers (fixed layer, fluid 12-column grid) are the one case where width < floor (768-1281): they reflow into the available design width (1151 at 1024, 863 at 768) instead of scrolling sideways. The reader's margin "Top" rail steps out below a 1280 container (same step as the index rail). | Reflow keeps every line inside the window; sideways scroll breaks the composition and keyboard reading. |
+| Horizontal | Never overflows. Every frame's fit is also capped by its own width ratio (`min(max(--fit-min, ...), 100vw / designW)`, `homeFitExpr`), so a floor raised in dev still cannot overflow. The tablet (768) and laptop (1120) artboards hold the floor on width alone (`minWidth / designW` is 1.0 and 0.914); the 1440 desktop one relies on the cap (0.889 at 1280). The drawers (fixed layer, fluid 12-column grid) are the one case where width < floor (768-1281): they reflow into the available design width (1151 at 1024, 863 at 768) instead of scrolling sideways. From 1024 the reader's and the index's "Top" rail is kept by reserving its room (see Breakpoints, laptop tier); below 1024 it steps out. | Reflow keeps every line inside the window; sideways scroll breaks the composition and keyboard reading. |
 
 Why not drop height entirely: 1440x900 and every laptop (1366x768) would then scroll the home page
 for a 10-142px sliver. Height-with-a-floor keeps those windows one-screen and only scrolls below
-~0.89 (about 810px at xl, 858px at the tablet frame). Known edge: 1024x768 (the tablet frame needs
-858px at 0.89) scrolls 90px, by design: the composition scrolls as one unit.
+~0.89 (about 810px at xl, 858px at the tablet frame, 733px at the laptop frame). 1024x768 used to scroll
+90px in the tablet frame; the laptop frame (824 tall) fits it at fit 0.914 with no scroll. The tablet frame
+still scrolls below 1024 (1023x768: 90px), by design: the composition scrolls as one unit.
 
 The xl home frame is width-capped (`--home-fit`), so the floor may exceed 1280 / 1440 = 0.889 without horizontal overflow (home and its dock scale by `--home-fit`, so they stay locked together). New compositions get the floor free by using
 `max(var(--fit-min), min(1, tan(atan2(100vw, Wpx)), tan(atan2(100dvh, Hpx))))`.
+
+### The 1x cap on wide screens (pf-5lp.36)
+
+Compositions cap at 1x and centre on wide and ultrawide screens: at 1600, 1920, 2560 and 3840 the home
+frame, the drawers and the other fixed compositions stay at their design size (fit never exceeds 1; the
+`1` in the fit formula, asserted in `src/lib/home-frames.test.ts`) and the horizon fills the rest. This is
+intentional, not a gap. A composition is fixed (one correct proportion), so scaling it past 1 only
+enlarges and blurs it; the drawer grid is capped at 1024px (`--wd-grid-w`) for the same reason. Material 3's
+large (1600+) and extra-large tiers exist for content-dense apps that gain columns from the width; this
+site is a composed portfolio, so its extra width is margin. Revisit only if a design needs a new
+composition above 1440 (add a frame row, see "Home frame set").
 
 Dev only: `?fitMin=0.7` (any route) overrides the token on `<html>` before first paint and keeps it
 in sessionStorage for the tab; `?fitMin=reset` clears it. Range 0.3-1.5. It exists only when
@@ -62,25 +74,54 @@ behaviour for before/after comparison.
 
 ## Breakpoints
 
-Two site breakpoints, defined once: **md 768** (mobile gate ends, desktop composition and `--fit`
-start) and **xl 1280** (tablet frame 768-1279 ends).
+Three site breakpoints, defined once: **md 768** (mobile gate ends, desktop composition and `--fit`
+start, the tablet home frame), **lg 1024** (the laptop tier, pf-5lp.35) and **xl 1280** (the desktop
+1440 home frame).
 
 | Where | How it reads the value |
 | --- | --- |
-| Tailwind (`md:`, `xl:`) | `--breakpoint-md` / `--breakpoint-xl` in `@theme` (`src/app/globals.css`) |
-| TypeScript | `BP` and `mq` in `src/lib/breakpoints.ts`: `matchMedia(mq.belowMd)`, `BP.md` |
-| Plain CSS `@media` | The px literal (`768px`, `1280px`). CSS cannot read a token in `@media`; keep it in step with the two sources above |
+| Tailwind (`md:`, `lg:`, `xl:`) | `--breakpoint-md` / `-lg` / `-xl` in `@theme` (`src/app/globals.css`) |
+| TypeScript | `BP` and `mq` in `src/lib/breakpoints.ts`: `matchMedia(mq.lg)`, `BP.lg` |
+| Home frames | `minWidth` of each row in `FRAMES` (`src/lib/home-frames.ts`) is a `BP` value; the media blocks are generated |
+| Plain CSS `@media` | The px literal (`768px`, `1024px`, `1280px`). CSS cannot read a token in `@media`; keep it in step with the sources above |
 
 Rules: below md is `(max-width: 767.98px)`, never `767px`, so a fractional viewport (zoom) lands on
 one side in CSS and in JS. Write widths in px, not rem. Read the live query (`matchMedia(...).matches`),
 never a one-time `innerWidth` capture, so a window drag across the step flips behaviour.
-`src/lib/breakpoints.test.ts` fails if `BP` and the `@theme` tokens drift.
+`src/lib/breakpoints.test.ts` fails if `BP` and the `@theme` tokens drift or a stylesheet uses an
+off-list width.
 
 To add a breakpoint: add `--breakpoint-<name>` in `@theme`, add it to `BP` (and `mq` if JS needs it),
 extend the test, and add a row here. Do not add an off-scale literal unless it is page-specific and
 named: `--breakpoint-ds-rail: 56rem` (896) is the design-system-only step where the `/design-system`
 TOC becomes a right rail. Known off-scale rules below 768 (640, 560, 480, 360) are mobile and out of
-scope; 1024 is a half-used step (see pf-5lp.35).
+scope.
+
+### The laptop tier (1024-1279, pf-5lp.35)
+
+1024 now carries a real layout (Material 3's "expanded" tier: more side by side, less stacked) instead of
+the tablet composition stretched up. Everything that moves at 1024 reads `BP.lg` / the `lg` token:
+
+| What | Below 1024 | 1024 and up |
+| --- | --- | --- |
+| Home frame | tablet 768x964 (portrait, 560px band) | laptop 1120x824 (the desktop composition, 256px cards, 384px band) |
+| Masonry media row | 2 columns | 3 columns (`MASONRY_QUERIES`, `mq.lg`) |
+| Reader and index "Top" rail | hidden (index and reader hide it under a 1280 container) | drawn at every width: `--wd-rail-room` (76px a side) shrinks the grid and the index column instead of hiding the rail |
+| Daily-painting stage | follows `--card-h` (220) | follows `--card-h` (256) |
+| Horizon blur step | 0.5333 | 0.7111 (`BP.lg` in `horizon-shader.tsx`, `lg:` in `horizon-background.tsx`) |
+
+The rail's room costs grid width where the old step hid it: `--wd-grid-w = min(1024px, 100cqi - 96px -
+2 * --wd-rail-room)`, so the reader grid is 870 (design px) at 1024, 956 at 1100, full 1024 from about a
+1272px container (viewport about 1139). Decision for review: the rail at 1024-1138, at the cost of up to
+152px of grid. Compare with the dev toggle below.
+
+Dev compare: `?tier1024=off` (any route, kept in sessionStorage for the tab; `?tier1024=on` clears it)
+sets `data-tier1024="off"` on `<html>` before first paint (`src/components/dev/tier-script.ts`, mounted
+beside `?fitMin` only when `NODE_ENV === "development"`). With it the laptop frame's rules and the
+drawer's rail room switch off, so 1024-1279 renders as before (tablet frame stretched, no rail at 1024-1138).
+The gates are `:not(:where(...))` or `html:not([data-tier1024="off"])` selectors that match everything
+when the attribute is absent; in production the attribute is never set and `homeFramesCss` emits no gate on
+the home frames. The daily-painting stage keeps the card-height fix under the toggle.
 
 ## Base unit
 
@@ -106,65 +147,109 @@ scope; 1024 is a half-used step (see pf-5lp.35).
 | Item | Value | Source |
 | --- | --- | --- |
 | Outer frame max width | `1200px` | `src/components/home/home-layout.tsx:130` |
-| Frame padding | `16px`; from `md` `32px` inline and `60px` block (`md:py-15`, no `xl` step) | `home-layout.tsx:130` (`px-4 py-4 md:px-8 md:py-15`) |
-| 768-1279 frame override | `width` / `max-width: 768px`, `height: 964px`, `padding: 48px 32px`, `margin-block: auto` | `src/app/globals.css:368-406` |
-| Frame scale | `zoom: var(--home-fit)` on `[data-home-frame]` from `md` | `globals.css:355` |
-| Content column | `max-width: 1136px`, `gap: 12px` | `home-layout.tsx:170` |
+| Frame padding | `16px` below `md`; from `md` the frame's own `padX` / `padY` (tablet `48 32`, laptop `48 32`, desktop `60 32`), written by the frame set | `home-layout.tsx` (`px-4 py-4`), `src/lib/home-frames.ts` |
+| Frame box | `box` frames (tablet, laptop): `width` / `max-width: designW`, `height: designH`, `margin-block: auto`, `flex: 0 0 auto`; `fluid` frame (desktop): `width: 100%`, `max-width: 1200px`, `height: auto`, `flex: 1 1 0%` | generated, `frameBlock` in `src/lib/home-frames.ts` |
+| Frame scale | `zoom: var(--home-fit)` on `[data-home-frame]` from `md` | `src/app/globals.css` (`[data-home-frame]` in the `md` block) |
+| Content column | `max-width: 1136px` (never wider than the frame's content box: 704 tablet, 1056 laptop, 1136 desktop), `gap: 12px` | `home-layout.tsx` |
 | Vertical frame lines | `1px`, on the frame's left/right edges, from `md`; `top: var(--frame-line-v-top)`, `height: var(--frame-line-v-height)` | `home-layout.tsx:137-154` |
 | Horizontal frame lines | `1px`, `inset-x-0`, from `md`; top at `var(--frame-line-top)`, bottom at `calc(var(--frame-line-top) + var(--frame-line-height) - 1px)` | `home-layout.tsx:155-168` |
 | Nav slot | `h-16` (64px) | `home-layout.tsx:234` |
 
-`--frame-gap` no longer exists. The frame lines are placed by four custom properties set on
-`[data-home-frame]` in `globals.css`:
+`--frame-gap` no longer exists. The frame lines are placed by four custom properties on
+`[data-home-frame]`; the two `--frame-line-v-*` are static (`globals.css`), the two `--frame-line-top` /
+`--frame-line-height` come from the frame set:
 
-| Property | `>=1280` (xl) | `768-1279` (tablet) | Source |
+| Property | desktop (`fluid`) | tablet, laptop (`box`) | Source |
 | --- | --- | --- | --- |
-| `--frame-line-top` | `calc((100% - 910px) / 2)` | `0px` | `src/app/globals.css:348`, `:404` |
-| `--frame-line-height` | `909px` | `964px` | `:349`, `:405` |
+| `--frame-line-top` | `calc((100% - 910px) / 2)` | `0px` | `homeFramesCss` |
+| `--frame-line-height` | `909px` (designH - 1) | `designH` (964, 824) | `homeFramesCss` |
 | `--frame-line-v-top` | `calc((100% - var(--frame-line-v-height)) / 2)` | same | `globals.css` |
 | `--frame-line-v-height` | `max(100%, calc(100dvh / var(--home-fit)))` | same | `globals.css` |
 
-The xl box is the 910px ink frame (780px content + 64px bottom gap + 65px top gap including the 1px
+The desktop box is the 910px ink frame (780px content + 64px bottom gap + 65px top gap including the 1px
 top line, plus 1px of centring slack; comment at `globals.css:297-308`). The tablet box is the
 768 × 964 artboard. The verticals run the full viewport height in both, or the whole frame when the floor makes it taller.
 
-### Home fit (`--home-fit`)
+### Home frame set (`FRAMES`, `src/lib/home-frames.ts`)
 
-`--home-fit: 1` on `:root` (`globals.css:238`); `zoom: var(--home-fit)` scales the frame
-(`globals.css:355`). It never grows past 1.
+The home page has three composed frames, all written once as rows of data. The root layout inlines the
+CSS `homeFramesCss()` generates from them (one `<style id="home-frames">` in `<head>`, server-rendered, no
+flash). Nothing per-frame is hand-written elsewhere.
 
-| Viewport | Value | Source |
-| --- | --- | --- |
-| below 768 | `1` | `globals.css:238` |
-| `768-1279` | `max(var(--fit-min), min(1, tan(atan2(100vw, 768px)), tan(atan2(100dvh, 964px))))` | `globals.css` `--home-fit` in the 768-1279 block |
-| `>=1280` | `min(var(--fit), tan(atan2(100vw, 1440px)))`, with `--fit` = `max(var(--fit-min), min(1, tan(atan2(100vw, 1440px)), tan(atan2(100dvh, 910px))))` | `globals.css` `--fit`, `--home-fit` |
+| Frame | From | Artboard (design px) | Column | Cards (w x h) | Card band (h; slots) | Dock slot top | Source row |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| tablet | `BP.md` 768 | 768 x 964, pad 48 / 32 | 704 | 220 x 220 | 560; 444 / 120 / 52 / 52 | 852 | `FRAMES[0]` |
+| laptop | `BP.lg` 1024 | 1120 x 824, pad 48 / 32 | 1056 | 256 x 256 | 384; 698 / 167 / 77 / 78 | 712 | `FRAMES[1]` |
+| desktop | `BP.xl` 1280 | 1440 x 910 (fluid, 1200 box, pad 60 / 32) | 1136 | 275 x 276 | 416; 753 / 180 / 83 / 84 | 776 | `FRAMES[2]` |
 
-The other fixed compositions (drawer, play lab, message screens) keep `--fit`: they are still the xl
-composition at every desktop width (comment at `globals.css:219-229` and `:232-236`). The nav dock takes `--home-fit`
-on the home route at 768-1279 and `--fit` otherwise (`nav-dock.css:53-61`, `:74-82`).
+What a row drives (one `@media (min-width: minWidth)` block each, ascending; a wider frame overrides the
+narrower, so there are no max-width ranges):
+
+| Output | Formula (from the row) |
+| --- | --- |
+| `--home-fit` | `min(max(--fit-min, min(1, 100vw / designW, 100dvh / designH)), 100vw / designW)`, `homeFitExpr` |
+| `--card-w`, `--card-h` | `card` (now-playing, tracker, daily-painting stage) |
+| `--home-band-h`, `--home-c0..c3`, `--home-cols` | `band` (read by `.car-row` and the non-carousel band) |
+| `[data-home-frame]` box, padding, `--frame-line-top/height` | `kind`, `designW`, `padX`, `padY` |
+| `.wd-nav-dock[data-nav-state="home"]` | `zoom: --home-fit`; `top: max(padY + above, 50dvh / fit + above - contentH / 2)`; `left: max(padX, 50% - columnW / 2)`; `width: min(columnW, 100% - 2 padX)`. `above` = card h + 12 + band h + 12; `contentH` = above + 64 |
+| `--edge-blur-height / -max / -margin / -fit` | `contentH` and `--home-fit` (the band never covers a card) |
+
+Why laptop is 1120: the widest artboard that holds the floor at its own minWidth, 1024 / 1120 = 0.914 >=
+0.89, so it needs no width cap. Its numbers are the desktop's scaled by 1056 / 1136 = 0.93 and rounded
+(256 card, 384 band, slots 753 / 180 / 83 / 84 scaled to the 1020 left after three gutters). The featured
+slot's aspect (698 / 384 = 1.82) matches the desktop's (1.81), so card art and the faux-ui scenes keep their
+proportion. At 1024x768 the fit is 0.914 and the frame fits with no scroll.
+
+To add a frame: add one row to `FRAMES` (`minWidth` a `BP` value; the test requires ascending order, the slot
+widths to fill the column exactly, no overflow at any width and the floor on width for non-capped frames).
+No CSS, nav-dock, carousel or test edit; add the row to the table above.
+
+The other fixed compositions (drawer, play lab, message screens) keep `--fit` (1440 x 910): they are still
+the desktop composition at every desktop width. The dock takes `--home-fit` on the home route and `--fit`
+in the reader.
+
+Measured (Chromium, DOM, `/`, painted px; fit, 16px text painted, and the gap from the card band's bottom to
+the dock in design px, identical at scroll top / mid / end; dock vs `[data-nav-slot]` within 0.03px
+unless noted):
+
+| Viewport | Frame | fit | 16px text | band-to-dock gap | Scroll |
+| --- | --- | --- | --- | --- | --- |
+| 1023x768 | tablet | 0.89 | 14.2 | 11.99 | 90px |
+| 1024x768 | laptop | 0.914 | 14.6 | 11.98 | none |
+| 1024x600 | laptop | 0.89 | 14.2 | 11.99 | 133px |
+| 1100x768 | laptop | 0.93 | 14.9 | 12.00 | none |
+| 1152x900, 1279x900 | laptop | 1.00 | 16.0 | 12.00 | none |
+| 1280x900 | desktop | 0.89 | 14.2 | 11.99 | none |
+| 1440x900 | desktop | 0.99 | 15.8 | 11.99 | none |
+| 1920x900 | desktop | 0.99 | 15.8 | 11.99 | none |
+
+No horizontal overflow at 1023, 1024, 1100, 1152, 1200, 1279, 1280, 1440, 1920 x heights 600, 768, 900.
+Known gap: at some heights (1024x800: 50dvh / fit lands on .5) Chromium rounds the dock's `top` to a whole
+design px, so the dock sits up to 0.5 design px (0.45 painted) off its slot. Invisible, not fixable in CSS.
 
 ## Nav dock
 
 | Item | Value | Source |
 | --- | --- | --- |
 | `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
-| `--wd-nav-offset` | `824px` below `md` (literal); from `md` `calc(var(--card-h-xl) + 12px + 416px + 12px)` = `716px` | `nav-dock.css:19`, `:42` |
-| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`; from `md` in the home state the `50dvh` term is `50dvh / var(--fit)`, using `--home-fit` for both zoom and that term (the dock is absolute, never pinned); the 768-1279 slot `top` is `max(852px, 50dvh / fit + 370px)` | `nav-dock.css:21-25`, `:53-58` |
-| Left | `max(var(--wd-frame-pad), calc(50% - 568px))` | `nav-dock.css:26`, `:59` |
-| Width | `min(1136px, 100% - var(--wd-frame-pad) * 2)` | `nav-dock.css:27`, `:60` |
-| Zoom | `zoom: var(--fit)` from `md` | `nav-dock.css:43` |
-| 768-1279 home slot | `zoom: var(--home-fit)`, `top: max(852px, calc(50dvh / var(--home-fit) + 370px))`, `left: max(32px, calc(50% - 352px))`, `width: min(704px, 100% - 64px)` | `nav-dock.css:74-82` |
+| `--wd-nav-offset` | `824px` below `md` (literal); from `md` the dock slot is per frame (Home frame set), not this token | `nav-dock.css` |
+| Top | Below `md`: `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`. From `md` in the home state, per frame: `max(padY + above, 50dvh / var(--home-fit) + above - contentH / 2)` (the dock is absolute, never pinned): 852 / 370 (tablet), 712 / 300 (laptop), 776 / 326 (desktop) | `nav-dock.css`; `homeFramesCss` |
+| Left | Below `md`: `max(var(--wd-frame-pad), calc(50% - 568px))`. Home from `md`: `max(padX, 50% - columnW / 2)` | `nav-dock.css`; `homeFramesCss` |
+| Width | Below `md`: `min(1136px, 100% - var(--wd-frame-pad) * 2)`. Home from `md`: `min(columnW, 100% - 2 * padX)` | `nav-dock.css`; `homeFramesCss` |
+| Zoom | `zoom: var(--fit)` from `md` (reader); the home state `zoom: var(--home-fit)` (generated) | `nav-dock.css`; `homeFramesCss` |
+| Home slot per frame | generated, one rule per frame (see Home frame set) | `homeFramesCss` |
 | z-index | `60` | `nav-dock.css:30` |
 | Reader position | `position: fixed; top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css:86-89` |
 | Nav box | `h-16`, `px-4`, `rounded-lg` | `src/components/home/home-nav.tsx:38` |
 
-The xl offset is derived from the shared card-size token: tracker card `--card-h-xl` (276px) + 12px
-gap + 416px card band + 12px gap = 716px (`nav-dock.css:42`; `--card-h-xl` at `globals.css:594`). The
-768-1279 slot is its own rule: 48px frame inset + 220px top band + 12px + 560px band + 12px = 852px
-from the frame's top, which is 370px below the 482px frame centre at fit 1 (370 = 852 - 964 / 2, the 964px frame's half height; this is the `370px` in the `top` formula) (`nav-dock.css:64-73`
-comment). The below-`md` `824px` is left as a literal: it does not equal the same sum for the 160px
-card (160 + 12 + 420 + 12 = 604px) and its derivation is unclear; the dock corrects any drift against
-`[data-nav-slot]` at runtime when it is over `0.5px` (`src/components/nav/nav-dock.tsx:250-276`; `SNAP_PX` at `:40`).
+The home slot is derived from the same row that sizes the frame: padding + card height + 12px + band
+height + 12px (`above`), and its centred offset is `above - contentH / 2` (the column is centred in the
+frame, so the slot sits that far below the viewport centre at fit 1). `homeFramesCss` writes it per frame,
+so the dock cannot drift from the cards: measured dock-to-slot 0.03px and band-to-dock 12.00 design px at
+every size (Home frame set). The below-`md` `824px` is left as a literal: it does not equal the same sum
+for the 160px card (160 + 12 + 420 + 12 = 604px) and its derivation is unclear; the dock corrects any
+drift against `[data-nav-slot]` at runtime when it is over `0.5px` (`src/components/nav/nav-dock.tsx`,
+`SNAP_PX`).
 
 ## Viewport edge blur
 
@@ -176,9 +261,9 @@ to the homepage and raised the band from `64px` to `172px`.
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Band height | `172px` on `:root` (`--edge-blur-height`; the CSS falls back to `172px`); from `md` `min(172px, (100dvh - 780px * var(--fit)) / 2)`, at 768-1279 `min(172px, (100dvh - 868px * var(--home-fit)) / 2)` | `src/app/globals.css:283`, `:329-332`, `:382-385`; `viewport-edge-blur.css:41-42` |
+| Band height | `172px` on `:root` (`--edge-blur-height`; the CSS falls back to `172px`); from `md` per frame `min(172px, (100dvh - contentH * var(--home-fit)) / 2)`, never negative (contentH 868 tablet, 728 laptop, 780 desktop) | `src/app/globals.css` (default); `homeFramesCss`; `viewport-edge-blur.css` |
 | Bottom band | `172px + env(safe-area-inset-bottom)` | `viewport-edge-blur.css:68-73` |
-| Peak band blur | `8px` (`--edge-blur-max`; from `md` `8px * var(--fit)`, at 768-1279 `8px * var(--home-fit)`); ramp `0.5/1/2/4/6/8px` | `globals.css:284`, `:333`, `:386`; `viewport-edge-blur.css:106-127` |
+| Peak band blur | `8px` (`--edge-blur-max`; from `md` `8px * var(--home-fit)`); ramp `0.5/1/2/4/6/8px` | `globals.css` (default); `homeFramesCss`; `viewport-edge-blur.css` |
 | Bands per edge | six, the reader's stops (percentages of the band) | `src/components/work/blur-stack.css` |
 | z-index | `40` | `viewport-edge-blur.css:37` |
 
@@ -203,38 +288,37 @@ Inside a drawer view the order is page content < reader blur stack (`z-index: 1`
 
 | Element | 375 | `md` (768) | `lg` (1024) | `xl` (1280) | Source |
 | --- | --- | --- | --- | --- | --- |
-| Tracker card | `160×160`, `padding-block: 22px` | `220×220`, `26px` top | `220×220` | `275w × 276h` | `src/components/home/tracker-widget.tsx:78` (`h-(--card-h) w-(--card-w)`) |
+| Tracker card | `160×160`, `padding-block: 22px` | `220×220`, `26px` top | `256×256` | `275w × 276h` | `src/components/home/tracker-widget.tsx` (`h-(--card-h) w-(--card-w)`) |
 | Now-playing card | same size as the tracker card | same | same | same | `src/components/home/now-playing-card.tsx:95` (`h-(--card-h) w-(--card-w)`) |
 | Tracker grid | `98px` wide (7×7) | `165px` (two 7×16 bands) | same | `223px` | `tracker-widget.tsx:54`, `:65`, `:85` |
 | Tracker cell gap | `3px` | `3px` | `3px` | `3px` | `tracker-widget.tsx:54`, `:65` |
 | Gap between tracker bands | — | `9px` | `9px` | `9px` | `tracker-widget.tsx:85` |
 | Tracker pager dot | `6px` (`size-1.5`), `6px` gap | same | same | same | `tracker-widget.tsx:90-93` |
-| Featured card band | `420px` | `560px` | same | `416px` | `src/components/home/home-cards.tsx:62` (420), `src/components/home/carousel/home-carousel.css:31`, `:50` (416, 560), `src/components/home/home-layout.tsx:216` |
-| Empty-work band | `420px` | `560px` | same | `416px` | `home-layout.tsx:197` |
+| Featured card band | `420px` | `560px` | `384px` | `416px` | `home-cards.tsx` (420, below `md`); `--home-band-h` per frame (`home-frames.ts`) |
+| Empty-work band | `420px` | `560px` | `384px` | `416px` | `home-layout.tsx` (`md:h-(--home-band-h)`) |
 | Featured card padding | `20px` (`p-5`) | `32px` (`md:p-8`) | same | same | `src/components/home/home-cards.tsx:62` |
-| Play card (home) | `849×276` at 1440 | same | same | same | the home `PlayCard` is `flex-1` (`src/components/home/home-cards.tsx:169-173`; cell `min-w-0 flex-1` at `src/components/home/home-layout.tsx:183-190`), so its width is `1136 − 275 − 12 = 849` at 1440 and the height `276` follows the tracker card (`src/components/home/tracker-widget.tsx:78`); `/play` has its own fixed 849×276 at `src/components/play/play-card.tsx:31` |
+| Play card (home) | `849×276` at 1440 | `472×220` | `788×256` | `849×276` | the home `PlayCard` is `flex-1` (`home-cards.tsx`); its stage is `--card-h` tall (`daily-painting-embed.css`) |
 | Nav orb | `36px` | same | same | same | `src/components/home/gaze-orb.tsx:28` (`BASE = 36`); `src/components/player/nav-orb.tsx:29` (`size-9`) |
 | Orb eyes | `3.4×8px` at `top: 10.5px`, `left: 13.5px` / `20.6px`; hover/focus bends the same bar into a `6.7×4.5` dome | same | same | same | `gaze-orb.tsx:29-32`, `:258-264`, `:285-290`, `nav-items.css` |
 | Nav item | `h-8` (32px), `px-2` | same | same | same | `src/components/home/nav-item-class.ts:7` |
 | Nav divider | `mx-3` + 12px flex gap (24px each side), `h-5` (20px), `w-px` | visible | visible | visible | `src/components/home/home-nav.tsx:49-53` |
 
-The two cards share `--card-w` / `--card-h`: `160px` / `160px` by default, `220px` / `220px` from
-`48rem`, and `var(--card-w-xl)` / `var(--card-h-xl)` = `275px` / `276px` from `80rem`
-(`src/app/globals.css:591-594`, `:631-632`, `:638-639`). The xl pair stays defined separately because
-the nav dock's offset is derived from `--card-h-xl` (see Nav dock).
+The two cards share `--card-w` / `--card-h`: `160px` / `160px` below 768, then the home frame's card
+(`220` tablet, `256` laptop, `275` x `276` desktop), written by the frame set (`src/lib/home-frames.ts`). The
+`--card-*-xl` pair no longer exists; the dock's slot is derived from the frame row, not from a card token.
 
 ## Carousel
 
-| Item | 375–767 | `md` (768-1279) | `lg` (1024) | `xl` (1280+) | Source |
+| Item | 375–767 | tablet (768-1023) | laptop (1024-1279) | desktop (1280+) | Source |
 | --- | --- | --- | --- | --- | --- |
-| Layout | stacked card + slivers | carousel | carousel | carousel | `src/components/home/home-layout.tsx:205-216` |
-| Row height | — | `560px` | same | `416px` | `src/components/home/carousel/home-carousel.css:31`, `:50` |
-| Slot 0 | — | `444fr` | same | `753fr` | `home-carousel.css:15`, `:45` |
-| Slot 1 | — | `120fr` | same | `180fr` | `home-carousel.css:16`, `:46` |
-| Slot 2 | — | `52fr` | same | `83fr` | `:17`, `:47` |
-| Slot 3 | — | `52fr` | same | `84fr` | `:18`, `:48` |
-| Gap | — | `12px` | `12px` | `12px` | `home-carousel.css:60`; `GAP = 12` at `src/components/home/carousel/carousel-math.ts:12` |
-| Card shadow pad | `8px` | `8px` | `8px` | `8px` | `home-carousel.css:28` |
+| Layout | stacked card + slivers | carousel | carousel | carousel | `home-layout.tsx` |
+| Row height | — | `560px` | `384px` | `416px` | `--home-band-h` (`home-frames.ts`), read by `.car-row` in `home-carousel.css` |
+| Slot 0 | — | `444fr` | `698fr` | `753fr` | `--home-c0` |
+| Slot 1 | — | `120fr` | `167fr` | `180fr` | `--home-c1` |
+| Slot 2 | — | `52fr` | `77fr` | `83fr` | `--home-c2` |
+| Slot 3 | — | `52fr` | `78fr` | `84fr` | `--home-c3` |
+| Gap | — | `12px` | `12px` | `12px` | `home-carousel.css`; `GAP = 12` in `carousel-math.ts` and `FRAME_GAP` in `home-frames.ts` |
+| Card shadow pad | `8px` | `8px` | `8px` | `8px` | `home-carousel.css` (`--car-shadow-pad`) |
 
 - Unit: `--u: calc((100% - 36px) / (var(--c0) + var(--c1) + var(--c2) + var(--c3)))`
   (`home-carousel.css:20-23`). The `36px` is three 12px gaps.
@@ -268,10 +352,10 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | `--wd-nav-content-gap` | `24px` | `32px` | `:211`, `:295` |
 | `--wd-phase-row-gap` | `4px` | `4px` | `:214` |
 | Panel radius / elevation | none | `12px`, `--shadow-card` + ambient shadow | `src/components/work/drawer-shell.css:72-73` |
-| Column max width | `582px` (550 measure + 2 × `--reader-gutter` 16px), one centred column | `min(1024px, 100cqi - 96px)` grid + 2 × `--reader-gutter`; 12 columns, 24px gutter, 63.33px each at 1440, scaled by `--fit` | `reader.css` `.wd-reader-column`; `globals.css` `--wd-grid-w`, `--wd-grid-cols`, `--wd-col-gap` |
+| Column max width | `582px` (550 measure + 2 × `--reader-gutter` 16px), one centred column | `min(1024px, 100cqi - 96px - 2 * --wd-rail-room)` grid + 2 × `--reader-gutter`; 12 columns, 24px gutter, 63.33px each at 1440, scaled by `--fit` | `reader.css` `.wd-reader-column`; `globals.css` `--wd-grid-w`, `--wd-rail-room`, `--wd-grid-cols`, `--wd-col-gap` |
 | Back row | the column's own box (same max-width, same centre line), no inline padding, so the breadcrumb's first letter (8px overhang + 8px item padding) sits on column 1, the title's left edge | same | `reader.css` `.wd-reader-back-row` |
 | Column padding | inline `--reader-gutter` (16px), top `--wd-intro-gap` (40px; 52px to first content with the breadcrumb's 12px margin), bottom `64px`; the back row owns the nav clearance | same | `reader.css` `.wd-reader-column` |
-| Rail | hidden | shown while the reader container is ≥1280 (`@container (max-width: 1279.98px)` hides it, `reader.css:167-171`), in the right margin: `left: calc(100% - gutter + --reader-note-gap)`, `width: max-content`, `min-width: 44px` | `reader.css` `.wd-rail` |
+| Rail | hidden | drawn from a 1024 viewport at every width (`--wd-rail-room` reserves its 76px a side, `drawer-grid.css`); below 1024 shown while the reader container is >=1280 (`@container (max-width: 1279.98px)` hides it), in the right margin: `left: calc(100% - gutter + --reader-note-gap)`, `width: max-content`, `min-width: 44px` | `reader.css` `.wd-rail` |
 | Margin note / caption | in the flow | note: c10-12 (`grid-column: 10 / span 3`), top `2px`; caption: the same cells, width `--wd-aside-col` (238px at 1440) at `left: calc(100% + var(--wd-col-gap))`, top `4px` | `reader.css` `.wd-note`, `.wd-caption-margin` |
 | Body / figures | blocks stack in one column | body and plain figures: c3-9; wide figure, media row and contact sheet: 1-12; 2-up row 6+6, 3-up row 4+4+4 (`--wd-col-gap` between) | `reader.css` `.wd-prose > *`, `.wd-fig-*`, `.wd-contact` |
 | Masonry media row (`<Row masonry>`) | one column | 3 columns from 1024, 2 from 768: each figure, in source order, into the currently shortest column at its manifest aspect (no crop); `--wd-col-gap` between columns and between the figures in one column | `masonry.ts`, `masonry-columns.tsx`; `reader.css` `.wd-fig-row[data-masonry]`, `.wd-masonry-col` |
@@ -346,18 +430,18 @@ stylesheet order; the photo top equals the heading's cap-top.
 | Condition | Where |
 | --- | --- |
 | `375px` | design reference for `--text-title-sm`, tracker and card sizes |
-| `min-width: 768px` | `md`: home carousel, 32px inline / 60px block frame pad, `--fit` zoom, 16px panel inset, rail absent |
-| `min-width: 1024px` | `lg`: 3-column masonry media row (`src/components/work/masonry.ts:25`), daily-painting embed (`src/components/play/daily-painting-embed.css:14`) |
-| `min-width: 1280px` | `xl`: `--home-fit` returns to `--fit`, 416px carousel, 753/180/83/84 slots, `275×276` cards |
+| `min-width: 768px` | `md`: tablet home frame, home carousel, `--fit` zoom, 16px panel inset, rail absent |
+| `min-width: 1024px` | `lg`: laptop home frame, 3-column masonry (`masonry.ts`, `mq.lg`), the rail's room (`drawer-grid.css`, `reader.css`, `work-index.css`), the daily-painting stage follows `--card-h` from 768 |
+| `min-width: 1280px` | `xl`: the 1440 desktop home frame (`--home-fit` capped by its width ratio), 416px carousel, 753/180/83/84 slots, `275×276` cards |
 | `min-width: 768px` | frame lines (`src/components/home/home-layout.tsx:137-168`) and, with `(hover: hover) and (pointer: fine)`, the spotlight (`src/components/home/frame-line-spotlight.css:25`) |
-| `@container (max-width: 1279.98px)` | the reader's "Top" rail steps out (`src/components/work/reader.css:167-171`) |
+| `@container (max-width: 1279.98px)` | the reader's "Top" rail steps out below a 1024 viewport (from 1024 its room is reserved instead; `src/components/work/reader.css`) |
 | `(hover: hover) and (pointer: fine)` | hover states: ring, glide, peek, spotlight, ruler |
 | `(pointer: coarse)` | +6px invisible hit area on the theme segments (`src/components/theme/theme-toggle.css:386-394`). Nav items and the orb get theirs on every pointer (`src/components/home/nav-items.css:204-232`) |
 | `height` (`dvh`) | nav top (`50dvh`), `--fit` / `--home-fit` (`100dvh` term), `--edge-blur-height`, panel max height |
 | `prefers-reduced-motion` / `prefers-reduced-transparency` | motion drops / blur-stack fallback |
 
-No `@theme` overrides of `--breakpoint-*` exist; these are Tailwind's defaults plus the explicit
-arbitrary variants above.
+`--breakpoint-md` / `-lg` / `-xl` are written out in `@theme` (same as Tailwind's defaults) and tested
+against `BP`; home frames are generated, not written as `@media` here.
 
 ## Mobile gate
 
@@ -387,7 +471,7 @@ its horizon.
 | Peek shift | `lastSlot.w + gap` | `src/components/home/carousel/hover-peek.ts:118` |
 | Peek fade widths | `max(8, round(slot.w · 40 / 100))` | `src/components/home/carousel/home-carousel.tsx:1980-1981` |
 | Nav dock top | `max(pad + offset, 50dvh + offset/2 − 2rem)` | `nav-dock.css:21-25` |
-| Nav dock xl offset | `--card-h-xl + 12 + 416 + 12` = `716px` | `nav-dock.css:42` |
+| Home dock slot per frame | `padY + card h + 12 + band h + 12` (tablet 852, laptop 712, desktop 776) | `homeFramesCss`, `frameGeometry` in `src/lib/home-frames.ts` |
 | Nav dock width | `min(1136, 100% − 2·pad)` | `nav-dock.css:27` |
 | Frame fit | `max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`; tablet `max(--fit-min, min(1, 100vw / 768, 100dvh / 964))` | `globals.css:309-316`, `:370-377` |
 | Column top / rail top / scroll margin | `nav inset + nav height + content gap` | `reader.css:43-45`; `scroll-ruler.css:224-228` |
@@ -408,10 +492,10 @@ its horizon.
 
 ## Notes
 
-- The home band heights (`420/560/416`) are independent literals, not one scale; the nav offset
-  below `md` (`824`) is a literal too, while from `md` it is derived from `--card-h-xl`.
+- The home band heights (`420` below `md`; `560/384/416` per frame) are frame data, not one scale; the nav offset
+  below `md` (`824`) is a literal, while from `md` the dock slot is derived per frame.
 - `--wd-nav-offset` below `md` (824px) is the one term that does not equal its own sum; recorded above
-  as it is. From `md` it is derived from `--card-h-xl`.
+  as it is. From `md` the home slot is derived from the frame row.
 - Below 768 the reader is one 582px column (550px of measure plus two 16px gutters); from 768 it is the shared
   12-column drawer grid (1024px at 1440, 24px gutter, scaled by `--fit`) and the 582px cap no longer applies.
   Body text is still capped at `68ch`.
@@ -422,8 +506,8 @@ its horizon.
   tried and rejected (pf-5lp.3, pf-5lp.4): the values were tuned by eye and snapping moved them.
 - We chose zoom-to-fit for compositions and `clamp()` for reading pages. A composition has one
   correct proportion; a reading page has a correct measure.
-- We chose Tailwind's default breakpoints and no `--breakpoint-*` override. The explicit arbitrary
-  variants (`min-[1440px]`) are listed under "Breakpoints and media conditions".
+- We chose Tailwind's default breakpoint values, written out as three `--breakpoint-*` tokens that the tests tie to `BP`. The explicit
+  arbitrary variants (`min-[1440px]`) are listed under "Breakpoints and media conditions".
 - We chose a `dvh` term in the fit calculation so mobile browser chrome does not clip the frame.
 - We chose one z-index order for fixed overlays and recorded it ("Layer order (fixed overlays)") so a
   new overlay picks a slot instead of inventing a number.

@@ -34,8 +34,8 @@ The same `HomeNav` is the home bar and the reader's top row; one dock in the roo
 | Item | Value | Source |
 | --- | --- | --- |
 | `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
-| `--wd-nav-offset` | `824px` below `md`; from `md` `calc(var(--card-h-xl) + 12px + 416px + 12px)` = `716px` | `nav-dock.css:19`, `:42` |
-| 768-1279 home slot | `top: calc(50dvh / var(--home-fit) + 370px)`, `left: max(32px, calc(50% - 352px))`, `width: min(704px, 100% - 64px)` | `nav-dock.css:72-77` |
+| `--wd-nav-offset` | `824px` below `md`; from `md` the home slot is generated per frame | `nav-dock.css` |
+| Home slot per frame | generated from `FRAMES` (tablet 852/370, laptop 712/300, desktop 776/326; see spacing-layout.md, Home frame set) | `src/lib/home-frames.ts` |
 | Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))` | `nav-dock.css:21-25` |
 | Left | `max(var(--wd-frame-pad), calc(50% - 568px))` | `nav-dock.css:26` |
 | Width | `min(1136px, 100% - var(--wd-frame-pad) * 2)` | `nav-dock.css:27` |

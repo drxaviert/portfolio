@@ -31,9 +31,10 @@ import "./ring-hover.css";
  *
  * Mirrors the final Figma frames (Day 121:2003, Night 121:3243): a 1200-wide
  * frame with 1px hairlines, the now-playing card plus the Play card shell, the
- * 753/180/83/84 main band and the nav bar. From 768 to 1279 the 768 frame
- * (Home / Dawn / 768) replaces it: a 768x964 portrait frame with a 220px top
- * band (the now-playing card at 220), a 444/120/52/52 band and the same nav.
+ * 753/180/83/84 main band and the nav bar. The page picks one of three composed
+ * frames by width, all from one table (src/lib/home-frames.ts): the 768 tablet
+ * frame (768-1023), the 1120 laptop frame (1024-1279) and this 1440 desktop
+ * one (1280 up). Each sets its own card size, band height and slot widths.
  *
  * Hover is the promoted "Ring + nav bar" language: every card and the nav bar
  * is one ring surface that grows into its own box and is lit by a glow in the
@@ -127,7 +128,7 @@ export function HomeLayout({
 
       <div
         data-home-frame=""
-        className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 py-4 md:px-8 md:py-15"
+        className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 py-4"
       >
         {/* The four frame hairlines keep main's full-length treatment: the
             verticals run the whole viewport height and the horizontals span
@@ -194,7 +195,7 @@ export function HomeLayout({
           {items && items.length === 0 ? (
             // No studies yet: one line in the band's own height, in the same
             // place the cards would be. No stand-in card, no empty slot.
-            <div className="flex h-[420px] items-center justify-center md:h-[416px]">
+            <div className="flex h-[420px] items-center justify-center md:h-(--home-band-h)">
               <p className="text-base text-on-surface-variant">
                 {EMPTY_WORK_LABEL}
               </p>
@@ -213,7 +214,7 @@ export function HomeLayout({
               <HomeCarousel items={items} entrance={entrance} />
             </>
           ) : (
-            <div className="grid gap-3 md:h-[416px] md:grid-cols-[753fr_180fr_83fr_84fr]">
+            <div className="grid gap-3 md:h-(--home-band-h) md:grid-cols-(--home-cols)">
               <EntranceCell variant={entrance} item={3} row={2}>
                 {work ? (
                   <ProjectCard title={work.title} onOpen={work.onOpen} />

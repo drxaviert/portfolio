@@ -7,6 +7,7 @@ import { PersistentPlayerProvider } from "@/components/player/persistent-player-
 import { MobileGate } from "@/components/system/mobile-gate";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { BP, mq } from "@/lib/breakpoints";
+import { homeFramesCss } from "@/lib/home-frames";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
@@ -85,6 +86,9 @@ const TIME_WARP_SCRIPT: string = DEV
 const FIT_MIN_SCRIPT: string = DEV
   ? require("@/components/dev/fit-min-script").FIT_MIN_SCRIPT
   : "";
+const TIER_SCRIPT: string = DEV
+  ? require("@/components/dev/tier-script").TIER_SCRIPT
+  : "";
 const MotionDebugLoader: (() => ReactNode) | null = DEV
   ? require("@/components/dev/motion-debug/loader").MotionDebugLoader
   : null;
@@ -94,6 +98,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={workSans.variable} suppressHydrationWarning>
       <head>
+        {/* The home frame set, generated from one table (src/lib/home-frames.ts). */}
+        <style
+          id="home-frames"
+          dangerouslySetInnerHTML={{ __html: homeFramesCss({ dev: DEV }) }}
+        />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: MOBILE_GATE_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: JS_FLAG_SCRIPT }} />
@@ -101,6 +110,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <script dangerouslySetInnerHTML={{ __html: TIME_WARP_SCRIPT }} />
         )}
         {DEV && <script dangerouslySetInnerHTML={{ __html: FIT_MIN_SCRIPT }} />}
+        {DEV && <script dangerouslySetInnerHTML={{ __html: TIER_SCRIPT }} />}
       </head>
       <body>
         <ThemeProvider>

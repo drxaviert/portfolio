@@ -249,7 +249,7 @@ function parseColor(value: string): [number, number, number] {
 function effectiveBlur(blur: number, width: number): number {
   // Same breakpoint scaling the CSS background applies to the 1440 value.
   if (width >= BP.xl) return blur;
-  if (width >= 1024) return blur * 0.7111;
+  if (width >= BP.lg) return blur * 0.7111;
   if (width >= BP.md) return blur * 0.5333;
   return blur * 0.45;
 }

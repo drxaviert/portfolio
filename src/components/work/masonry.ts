@@ -1,3 +1,5 @@
+import { mq } from "@/lib/breakpoints";
+
 /**
  * Ordered row-wise masonry: items go in reading order, each into the column
  * that is currently shortest (the leftmost on a tie). Heights come from the
@@ -20,10 +22,10 @@ export function distribute(ratios: number[], columns: number): number[][] {
   return stacks;
 }
 
-/** 3 columns from 1024px, 2 from 768px, 1 below: the reader's own breakpoints. */
+/** 3 columns from lg (1024), 2 from md (768), 1 below: the reader's own breakpoints. */
 export const MASONRY_QUERIES = [
-  { query: "(min-width: 1024px)", columns: 3 },
-  { query: "(min-width: 768px)", columns: 2 },
+  { query: mq.lg, columns: 3 },
+  { query: mq.md, columns: 2 },
 ] as const;
 
 /** Parses "4 / 5" or "1.25" into width / height; null when it is neither. */

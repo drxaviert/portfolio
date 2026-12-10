@@ -11,12 +11,15 @@ const globals = readFileSync(
 describe("breakpoints", () => {
   it("matches the Tailwind @theme tokens in globals.css", () => {
     expect(globals).toContain(`--breakpoint-md: ${BP.md}px;`);
+    expect(globals).toContain(`--breakpoint-lg: ${BP.lg}px;`);
     expect(globals).toContain(`--breakpoint-xl: ${BP.xl}px;`);
   });
 
   it("builds queries that split at a fractional width", () => {
     expect(mq.belowMd).toBe("(max-width: 767.98px)");
     expect(mq.md).toBe("(min-width: 768px)");
+    expect(mq.belowLg).toBe("(max-width: 1023.98px)");
+    expect(mq.lg).toBe("(min-width: 1024px)");
     expect(mq.belowXl).toBe("(max-width: 1279.98px)");
     expect(mq.xl).toBe("(min-width: 1280px)");
   });

@@ -1,0 +1,278 @@
+import { BP } from "./breakpoints";
+
+/**
+ * The home frame set (pf-5lp.35): the ONE place the home composition's frames
+ * are written. A frame is a composed artboard that the page picks by viewport
+ * width, scales by `--home-fit`, and keeps whole: the dock sits in its
+ * composed slot, so it never moves relative to the cards and nothing overlaps.
+ *
+ * Everything per-frame is generated from this data by `homeFramesCss()`, which
+ * the root layout inlines in <head>:
+ *   frame selection       one `@media (min-width)` block per frame; later
+ *                         (wider) frames override earlier ones, so there are
+ *                         no max-width ranges to keep in step
+ *   --home-fit            width- and height-driven, floored, width-capped
+ *   card size             --card-w / --card-h (now-playing, tracker, art stage)
+ *   card band             --home-band-h, --home-cols (the carousel's columns)
+ *   frame box + hairlines [data-home-frame] size, padding and line positions
+ *   dock slot             .wd-nav-dock[data-nav-state="home"] zoom/top/left/width
+ *   edge blur             height, peak and margin follow the frame's column
+ *
+ * To add a frame: add one row to FRAMES (minWidth must be a BP value). No CSS,
+ * test or doc table changes except the new row in spacing-layout.md.
+ *
+ * CSS cannot read a token in @media, which is why this is generated rather
+ * than hand-written: the px values come from one place.
+ */
+
+/** Vertical gap between the home column's bands, and the dock's slot height. */
+export const FRAME_GAP = 12;
+export const NAV_H = 64;
+
+export type HomeFrame = {
+  id: string;
+  /** The viewport width where this frame starts (a BP value). */
+  minWidth: number;
+  /** The artboard's width: the width ratio of --home-fit divides by this. */
+  designW: number;
+  /**
+   * The artboard's height. Omit it for a fixed box frame: it is then derived as
+   * the column plus the block padding. A fluid frame (the 1440 desktop one,
+   * which stretches to the viewport and centres a 910px ink frame) states it.
+   */
+  designH?: number;
+  /** The frame element's inline / block padding. */
+  padX: number;
+  padY: number;
+  /**
+   * box: the frame is a fixed designW-wide box (centred, scaled as one unit).
+   * fluid: the frame fills the viewport up to `maxWidth` and the ink frame is
+   * centred in it (the original desktop frame).
+   */
+  kind: "box" | "fluid";
+  /** Fluid frames only: the frame element's max width (design 1200 of 1440). */
+  maxWidth?: number;
+  /** The now-playing / tracker / art-stage card. */
+  card: { w: number; h: number };
+  /** The card band: its height and the four carousel slot widths (px). */
+  band: { h: number; cols: readonly [number, number, number, number] };
+};
+
+/**
+ * Ascending by minWidth. Every width is design px at fit 1.
+ *
+ * tablet  768 x 964: 704 column, 220 cards, a tall 560 band (the portrait
+ *         Home / Dawn / 768 design).
+ * laptop  1120 x 824: the desktop composition cut down by 0.93 (1056 column,
+ *         256 cards, a 384 band, slots 698/167/77/78 = 753/180/83/84 scaled to
+ *         the 1020 of slot width that is left after three gutters). 1120 is the
+ *         widest artboard that holds the floor at the frame's own minWidth:
+ *         1024 / 1120 = 0.914 >= --fit-min, so it needs no width cap.
+ * desktop 1440 x 910: the Figma frame (1136 column, 275x276 cards, 416 band).
+ */
+export const FRAMES: readonly HomeFrame[] = [
+  {
+    id: "tablet",
+    minWidth: BP.md,
+    designW: 768,
+    padX: 32,
+    padY: 48,
+    kind: "box",
+    card: { w: 220, h: 220 },
+    band: { h: 560, cols: [444, 120, 52, 52] },
+  },
+  {
+    id: "laptop",
+    minWidth: BP.lg,
+    designW: 1120,
+    padX: 32,
+    padY: 48,
+    kind: "box",
+    card: { w: 256, h: 256 },
+    band: { h: 384, cols: [698, 167, 77, 78] },
+  },
+  {
+    id: "desktop",
+    minWidth: BP.xl,
+    designW: 1440,
+    designH: 910,
+    padX: 32,
+    padY: 60,
+    kind: "fluid",
+    maxWidth: 1200,
+    card: { w: 275, h: 276 },
+    band: { h: 416, cols: [753, 180, 83, 84] },
+  },
+];
+
+/** Dev compare toggle: `?tier1024=off` sets this attribute on <html>. */
+export const TIER_OFF_ATTR = "data-tier1024";
+/** The frame the toggle turns off (falls back to the one below it). */
+export const TOGGLED_FRAME_ID = "laptop";
+
+export type FrameGeometry = {
+  /** The home column's width: the frame less its inline padding. */
+  columnW: number;
+  /**
+   * The column's inset from the frame's inline edge, which is the dock's floor
+   * from the viewport edge: the dock aligns to the column, so this is the
+   * frame's inline padding (padX), never its block padding (the old desktop
+   * rule reused the 60px block pad here; it only mattered below 1256px).
+   */
+  columnInset: number;
+  /** Everything above the nav: card band, band, and the two gaps. */
+  slotOffset: number;
+  /** The column's height: top band, band, nav and the two gaps. */
+  contentH: number;
+  /** The artboard height --home-fit divides the viewport height by. */
+  designH: number;
+  /** The dock slot's top inside the frame when it starts at the page top. */
+  slotTop: number;
+};
+
+export function frameGeometry(frame: HomeFrame): FrameGeometry {
+  const slotOffset = frame.card.h + FRAME_GAP + frame.band.h + FRAME_GAP;
+  const contentH = slotOffset + NAV_H;
+  return {
+    columnW:
+      (frame.kind === "fluid"
+        ? (frame.maxWidth ?? frame.designW)
+        : frame.designW) -
+      2 * frame.padX,
+    columnInset: frame.padX,
+    slotOffset,
+    contentH,
+    designH: frame.designH ?? contentH + 2 * frame.padY,
+    slotTop: frame.padY + slotOffset,
+  };
+}
+
+/**
+ * The width ratio, 100vw / W, as a unitless number: plain CSS cannot divide two
+ * lengths, so this is the tan(atan2()) trick faux-ui.css uses.
+ */
+const ratio = (axis: "100vw" | "100dvh", px: number) =>
+  `tan(atan2(${axis}, ${px}px))`;
+
+/**
+ * fit = min( max(--fit-min, min(1, W ratio, H ratio)), W ratio ).
+ * The floor protects text; the outer width cap means a frame whose artboard is
+ * wider than minWidth / --fit-min (the 1440 desktop one: 0.889 at 1280) still
+ * never overflows horizontally, even when the floor is raised in dev.
+ */
+export function homeFitExpr(frame: HomeFrame): string {
+  const { designH } = frameGeometry(frame);
+  const w = ratio("100vw", frame.designW);
+  const h = ratio("100dvh", designH);
+  return `min(max(var(--fit-min), min(1, ${w}, ${h})), ${w})`;
+}
+
+/** The numeric fit, for tests and the doc's measurement table. */
+export function homeFitAt(
+  frame: HomeFrame,
+  vw: number,
+  vh: number,
+  fitMin = 0.89,
+): number {
+  const { designH } = frameGeometry(frame);
+  const w = vw / frame.designW;
+  const h = vh / designH;
+  return Math.min(Math.max(fitMin, Math.min(1, w, h)), w);
+}
+
+/** The frame that applies at a viewport width (desktop widths only). */
+export function frameAt(
+  width: number,
+  frames: readonly HomeFrame[] = FRAMES,
+): HomeFrame | undefined {
+  let found: HomeFrame | undefined;
+  for (const frame of frames) if (width >= frame.minWidth) found = frame;
+  return found;
+}
+
+const px = (n: number) => `${n}px`;
+
+function frameBlock(frame: HomeFrame, gate: string): string {
+  const g = frameGeometry(frame);
+  const [c0, c1, c2, c3] = frame.band.cols;
+  const fit = "var(--home-fit)";
+  // html:root outranks the plain :root defaults in globals.css whatever the
+  // stylesheet order, so the frame never depends on where this <style> lands.
+  const root = `html:root${gate ? `:not(:where(${gate}))` : ""}`;
+  const inside = (selector: string) =>
+    gate ? `${selector}:not(:where(${gate} *))` : selector;
+
+  const box =
+    frame.kind === "box"
+      ? [
+          "flex: 0 0 auto;",
+          `width: ${px(frame.designW)};`,
+          `max-width: ${px(frame.designW)};`,
+          `height: ${px(g.designH)};`,
+          "margin-block: auto;",
+        ]
+      : [
+          "flex: 1 1 0%;",
+          "width: 100%;",
+          `max-width: ${px(frame.maxWidth ?? frame.designW)};`,
+          "height: auto;",
+          "margin-block: 0;",
+        ];
+  const lineTop =
+    frame.kind === "box" ? "0px" : `calc((100% - ${px(g.designH)}) / 2)`;
+  const lineHeight = frame.kind === "box" ? g.designH : g.designH - 1;
+  const edge = `calc((100dvh - ${px(g.contentH)} * ${fit}) / 2)`;
+
+  return `@media (min-width: ${px(frame.minWidth)}) {
+  ${root} {
+    --home-fit: ${homeFitExpr(frame)};
+    --card-w: ${px(frame.card.w)};
+    --card-h: ${px(frame.card.h)};
+    --home-band-h: ${px(frame.band.h)};
+    --home-c0: ${c0};
+    --home-c1: ${c1};
+    --home-c2: ${c2};
+    --home-c3: ${c3};
+    --home-cols: ${c0}fr ${c1}fr ${c2}fr ${c3}fr;
+    --edge-blur-height: max(0px, min(172px, ${edge}));
+    --edge-blur-max: calc(8px * ${fit});
+    --edge-blur-fit: ${fit};
+    --edge-blur-margin: max(0px, ${edge});
+  }
+  ${inside("[data-home-frame]")} {
+    ${box.join("\n    ")}
+    padding: ${px(frame.padY)} ${px(frame.padX)};
+    --frame-line-top: ${lineTop};
+    --frame-line-height: ${px(lineHeight)};
+  }
+  ${inside('.wd-nav-dock[data-nav-state="home"]')} {
+    zoom: ${fit};
+    top: max(${px(g.slotTop)}, calc(50dvh / ${fit} + ${px(g.slotOffset - g.contentH / 2)}));
+    left: max(${px(g.columnInset)}, calc(50% - ${px(g.columnW / 2)}));
+    width: min(${px(g.columnW)}, 100% - ${px(2 * g.columnInset)});
+  }
+}`;
+}
+
+/**
+ * The generated stylesheet. `dev` adds the compare gate: the toggled frame's
+ * rules apply only while <html> lacks `data-tier1024="off"`. The gate sits in
+ * `:where()`, so it adds no specificity and the cascade order stays the only
+ * thing that picks a frame. In production `dev` is false and the gate is
+ * absent from the output.
+ */
+export function homeFramesCss(
+  options: { dev?: boolean; frames?: readonly HomeFrame[] } = {},
+): string {
+  const frames = options.frames ?? FRAMES;
+  return frames
+    .map((frame) =>
+      frameBlock(
+        frame,
+        options.dev && frame.id === TOGGLED_FRAME_ID
+          ? `html[${TIER_OFF_ATTR}="off"]`
+          : "",
+      ),
+    )
+    .join("\n");
+}

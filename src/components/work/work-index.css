@@ -167,3 +167,23 @@
     left: calc(100% - 32px + var(--reader-note-gap));
   }
 }
+
+/*
+ * The laptop tier (>= 1024, pf-5lp.35): the rail is always drawn and the column
+ * leaves its room instead of waiting for a 1280 container. --wd-rail-room is
+ * the 76px above, each side (drawer-grid.css), so a 1150 container (1024 / the
+ * 0.89 floor) holds a 998 column and the grid inside it is --wd-grid-w. From a
+ * 1272 container the column is its full 1120 again and nothing changes.
+ * `html:not([data-tier1024="off"])` is only the dev compare gate.
+ */
+@media (min-width: 1024px) {
+  html:not([data-tier1024="off"]) .wd-index-column {
+    max-width: min(1120px, 100cqi - 2 * var(--wd-rail-room));
+  }
+
+  html:not([data-tier1024="off"]) .wd-rail.wd-index-rail {
+    display: flex;
+    right: auto;
+    left: calc(100% - 32px + var(--reader-note-gap));
+  }
+}

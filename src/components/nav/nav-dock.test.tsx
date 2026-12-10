@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
+import { homeFramesCss } from "@/lib/home-frames";
 import { NavDock } from "./nav-dock";
 import type { DockAnimate } from "./nav-flight";
 import {
@@ -378,9 +379,11 @@ describe("NavDock", () => {
     );
 
     expect(css).toMatch(/\.wd-nav-dock\s*\{[^}]*zoom:\s*var\(--fit\);/);
-    // 50dvh is not zoomed, so the dock divides it back into frame px.
-    expect(css).toMatch(/50dvh \/ var\(--home-fit\)/);
-    expect(css).toMatch(/calc\(50% - 568px\)/);
+    // The home slot is generated per frame (home-frames.test.ts): 50dvh is not
+    // zoomed, so each frame's top divides it back into frame px.
+    const frames = homeFramesCss();
+    expect(frames).toMatch(/50dvh \/ var\(--home-fit\)/);
+    expect(frames).toMatch(/calc\(50% - 568px\)/);
   });
 
   it("hangs the phase row on one shared gap in both docks", () => {
