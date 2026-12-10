@@ -161,7 +161,7 @@ on the home route at 768-1279 and `--fit` otherwise (`nav-dock.css:63-77`).
 The xl offset is derived from the shared card-size token: tracker card `--card-h-xl` (276px) + 12px
 gap + 416px card band + 12px gap = 716px (`nav-dock.css:42`; `--card-h-xl` at `globals.css:561`). The
 768-1279 slot is its own rule: 48px frame inset + 220px top band + 12px + 560px band + 12px = 852px
-from the frame's top, which is 370px below the 482px frame centre at fit 1 (`nav-dock.css:63-70`
+from the frame's top, which is 370px below the 482px frame centre at fit 1 (370 = 852 - 964 / 2, the 964px frame's half height; this is the `370px` in the `top` formula) (`nav-dock.css:63-70`
 comment). The below-`md` `824px` is left as a literal: it does not equal the same sum for the 160px
 card (160 + 12 + 420 + 12 = 604px) and its derivation is unclear; the dock corrects any drift against
 `[data-nav-slot]` at runtime when it is over `0.5px` (`src/components/nav/nav-dock.tsx:205-220`).

@@ -65,7 +65,9 @@
  * Home / Dawn / 768: the home frame is the 768x964 tablet composition,
  * centred. Its nav slot is the frame's 48px top inset plus the 220px top band,
  * the 12px gap, the 560px card band and the 12px gap again: 852px from the
- * frame's top, or 370px below the viewport centre at fit 1. The dock takes the
+ * frame's top. The 370px is that 852px less the frame's half height (the
+ * 964px frame is centred, so its centre is 482px down): 852 - 964 / 2 = 370,
+ * the slot's offset below the viewport centre at fit 1. The dock takes the
  * frame's own --home-fit so it stays on that slot while the composition scales;
  * the reader keeps --fit because the drawer is still the xl composition.
  */

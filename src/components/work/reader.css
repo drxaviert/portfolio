@@ -160,8 +160,8 @@
   }
 }
 
-/* The rail needs the margin past column 12. At 768-1151 the --fit floor
-   (globals.css) holds the drawer at 0.8, so its layout is narrower than 1440
+/* The rail needs the margin past column 12. Below about 1281 the --fit floor
+   (globals.css) holds the drawer at 0.89, so its layout is narrower than 1440
    and the margin is gone: the rail steps out, as the index rail does
    (work-index.css, same 1280 container step). Home/End still reach the ends. */
 @container (max-width: 1279.98px) {
