@@ -1,5 +1,7 @@
 import { cacheLife } from "next/cache";
 import artLabels from "@/data/art-labels.json";
+import artMetText from "@/data/art-met-text.json";
+import artWrittenText from "@/data/art-written-text.json";
 import { hashDateKey, isValidDateKey, utcDateKey } from "./art-shared";
 
 export { hashDateKey, isValidDateKey, utcDateKey } from "./art-shared";
@@ -74,11 +76,12 @@ function coprimeStride(poolSize: number): number {
 }
 
 /**
- * Part of the cache key for the daily pick. Bump whenever DailyArt's shape or
- * mapping changes so a mapped record cached before the change cannot outlive
- * it.
+ * Part of the cache key for the daily pick. Bump the number whenever DailyArt's
+ * shape or mapping changes so a mapped record cached before the change cannot
+ * outlive it. The hash covers the Met text and our written text, so an edit to
+ * either shows without a bump.
  */
-export const ART_DATA_VERSION = 9;
+export const ART_DATA_VERSION = `11-${hashDateKey(JSON.stringify([artMetText, artWrittenText]))}`;
 
 type ArtLabelEntry = {
   label: string | null;
@@ -99,6 +102,63 @@ export function labelFor(objectID: number): string | null {
   return label ? label : null;
 }
 
+/**
+ * Descriptions taken or adapted from the Met website, pasted in by hand and keyed by
+ * object id. Only a person (or `pnpm art:import`, from text a person pasted)
+ * writes this file, and nothing fetches the pages.
+ */
+export type MetTextTable = Record<string, { title?: string; text?: string }>;
+
+const ART_MET_TEXT: MetTextTable = artMetText;
+
+export const MET_TEXT_CREDIT =
+  "Text adapted from The Metropolitan Museum of Art";
+
+/** The hand-copied paragraph for an object; a blank one counts as missing. */
+export function metTextFor(
+  objectID: number,
+  table: MetTextTable = ART_MET_TEXT,
+): string | null {
+  return text(table[String(objectID)]?.text);
+}
+
+const ART_WRITTEN_TEXT: MetTextTable = artWrittenText;
+
+/**
+ * Our own description, written offline from the Met collection API and
+ * Wikipedia/Wikidata. It is not the Met's text, so it carries no credit.
+ */
+export function writtenTextFor(
+  objectID: number,
+  table: MetTextTable = ART_WRITTEN_TEXT,
+): string | null {
+  return text(table[String(objectID)]?.text);
+}
+
+/**
+ * The one description lookup: the Met's paragraph, else our written text, else
+ * the offline label, else the facts-only line built from the Met record. Only
+ * the first is credited.
+ */
+export function synopsisFor(
+  item: MetObject,
+  objectID: number,
+  table: MetTextTable = ART_MET_TEXT,
+  written: MetTextTable = ART_WRITTEN_TEXT,
+): Pick<DailyArt, "synopsis" | "synopsisCredit"> {
+  const metText = metTextFor(objectID, table);
+
+  if (metText) return { synopsis: metText, synopsisCredit: MET_TEXT_CREDIT };
+
+  return {
+    synopsis:
+      writtenTextFor(objectID, written) ??
+      labelFor(objectID) ??
+      describeObject(item),
+    synopsisCredit: null,
+  };
+}
+
 export type DailyArt = {
   /** UTC day the pick belongs to, YYYY-MM-DD. */
   date: string;
@@ -112,8 +172,10 @@ export type DailyArt = {
   styleTitle: string | null;
   /** The Met's medium, or null when the record has none. Never fabricated. */
   medium: string | null;
-  /** Museum medium and credit line; the Met API has no prose description. */
+  /** The description, picked by `synopsisFor`; the Met API has no prose. */
   synopsis: string;
+  /** Attribution for a synopsis that is not ours, else null. */
+  synopsisCredit: string | null;
   /** Proxy key `<dir>~<file>` for the Met image, see `metImageId`. */
   imageId: string | null;
   /**
@@ -273,11 +335,7 @@ export function toDailyArt(item: MetObject, dateKey: string): DailyArt | null {
   const dateStart = finiteNumber(item.objectBeginDate);
   const objectDate = text(item.objectDate);
   const medium = text(item.medium);
-  /**
-   * The card reads like a museum wall label when the offline label exists;
-   * otherwise it keeps the facts-only line built from the Met record.
-   */
-  const synopsis = labelFor(id) ?? describeObject(item);
+  const { synopsis, synopsisCredit } = synopsisFor(item, id);
 
   if (!synopsis) return null;
 
@@ -292,6 +350,7 @@ export function toDailyArt(item: MetObject, dateKey: string): DailyArt | null {
     styleTitle: text(item.period),
     medium,
     synopsis,
+    synopsisCredit,
     imageId,
     // Centimetres to integer tenths: only the ratio matters to the frame.
     width: Math.round(size.width * 10),
@@ -323,6 +382,7 @@ export function fallbackArt(dateKey: string): DailyArt {
     medium: "Ink, light and a little patience",
     synopsis:
       "A bundled stand-in while the Metropolitan Museum of Art is unavailable.",
+    synopsisCredit: null,
     imageId: null,
     width: 4,
     height: 3,
@@ -383,7 +443,9 @@ async function withImageAspect(
     if (!response.ok) return art;
 
     const { default: sharp } = await import("sharp");
-    const meta = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
+    const meta = await sharp(
+      Buffer.from(await response.arrayBuffer()),
+    ).metadata();
     const { width, height } = meta;
 
     if (!width || !height || !isAcceptableAspect(width, height)) return art;
@@ -484,7 +546,7 @@ function requireSynopsis(art: DailyArt, dateKey: string): DailyArt {
  */
 async function getDailyArt(
   dateKey: string,
-  version: number,
+  version: string,
 ): Promise<DailyArt> {
   "use cache";
 
@@ -512,7 +574,7 @@ async function getDailyArt(
  * still does the real caching, so the Met sees the same handful of requests a
  * day.
  */
-export async function getTodaysArt(version: number): Promise<DailyArt> {
+export async function getTodaysArt(version: string): Promise<DailyArt> {
   "use cache";
   cacheLife("minutes");
 

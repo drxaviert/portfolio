@@ -271,6 +271,9 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
             </h2>
             <p className="art-dialog-artist">{art.artist}</p>
             <p className="art-dialog-synopsis">{art.synopsis}</p>
+            {art.synopsisCredit ? (
+              <p className="art-dialog-credit">{art.synopsisCredit}</p>
+            ) : null}
 
             {imageUnavailable ? (
               <p className="art-dialog-note" role="status">

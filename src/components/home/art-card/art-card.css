@@ -668,7 +668,16 @@
   color: var(--on-surface);
   font-size: var(--text-sm);
   line-height: var(--leading-prose);
+  /* Pasted descriptions may hold several paragraphs. */
+  white-space: pre-line;
   text-wrap: pretty;
+}
+
+.art-dialog-credit {
+  margin: 8px 0 0;
+  color: var(--on-surface-variant);
+  font-size: var(--text-xs);
+  line-height: var(--leading-caption);
 }
 
 .art-dialog-facts {

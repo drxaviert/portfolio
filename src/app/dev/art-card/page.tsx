@@ -103,6 +103,7 @@ function metArt(sample: MetSample, date: string): DailyArt {
 
   return {
     ...fields,
+    synopsisCredit: null,
     date,
     width: Math.round(aspect * 1000),
     height: 1000,
