@@ -602,47 +602,47 @@ export function CosmicSky() {
       const edge = readEdgeBlur();
 
       for (const { tile, stars: pool } of tiles) {
-      for (let i = 0; i < count; i += 1) {
-        const star = pool[i];
-        // Scene position (seed and time only), then the window's crop of its copies.
-        const sceneX = starSceneX(star, tile, t, drift);
+        for (let i = 0; i < count; i += 1) {
+          const star = pool[i];
+          // Scene position (seed and time only), then the window's crop of its copies.
+          const sceneX = starSceneX(star, tile, t, drift);
 
-        for (const sx of starSceneXs(
-          sceneX,
-          -offsetX - STAR_CULL,
-          width - offsetX + STAR_CULL,
-        )) {
-        const x = sx + offsetX;
-        const y = starSceneY(star);
-        const base =
-          star.baseAlpha * twinkle(star, t, depth) * tuning.starBrightness * lift * alpha;
+          for (const sx of starSceneXs(
+            sceneX,
+            -offsetX - STAR_CULL,
+            width - offsetX + STAR_CULL,
+          )) {
+            const x = sx + offsetX;
+            const y = starSceneY(star);
+            const base =
+              star.baseAlpha * twinkle(star, t, depth) * tuning.starBrightness * lift * alpha;
 
-        if (base < 0.01) continue;
+            if (base < 0.01) continue;
 
-        const color = STAR_COLORS[star.layer];
-        const inBand = y < edge.height;
-        // Stars in the blur band are painted above it so the blur cannot erase
-        // them; the rest stay below, like the aurora.
-        const ctx = inBand ? topCtx : starsCtx;
-        const soft = inBand
-          ? edgeSoften(edgeBlurAt(y, edge), edge.max)
-          : { alpha: 1, soften: 0 };
-        const a = Math.min(1, base * soft.alpha);
+            const color = STAR_COLORS[star.layer];
+            const inBand = y < edge.height;
+            // Stars in the blur band are painted above it so the blur cannot erase
+            // them; the rest stay below, like the aurora.
+            const ctx = inBand ? topCtx : starsCtx;
+            const soft = inBand
+              ? edgeSoften(edgeBlurAt(y, edge), edge.max)
+              : { alpha: 1, soften: 0 };
+            const a = Math.min(1, base * soft.alpha);
 
-        if (soft.soften > 0.08) {
-          const size = (star.radius + soft.soften) * 2.6;
+            if (soft.soften > 0.08) {
+              const size = (star.radius + soft.soften) * 2.6;
 
-          ctx.globalAlpha = a;
-          ctx.drawImage(glowSprites[star.layer], x - size / 2, y - size / 2, size, size);
-          ctx.globalAlpha = 1;
-        } else {
-          ctx.fillStyle = `rgba(${color[0]},${color[1]},${color[2]},${a.toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(x, y, star.radius, 0, Math.PI * 2);
-          ctx.fill();
+              ctx.globalAlpha = a;
+              ctx.drawImage(glowSprites[star.layer], x - size / 2, y - size / 2, size, size);
+              ctx.globalAlpha = 1;
+            } else {
+              ctx.fillStyle = `rgba(${color[0]},${color[1]},${color[2]},${a.toFixed(3)})`;
+              ctx.beginPath();
+              ctx.arc(x, y, star.radius, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
         }
-        }
-      }
       }
 
       if (shooting) {
