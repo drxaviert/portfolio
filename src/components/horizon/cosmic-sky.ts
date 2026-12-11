@@ -326,16 +326,35 @@ export function sceneOffsetX(windowWidth: number, anchor: SkyAnchor): number {
  * k*1440 .. (k+1)*1440. Tile 0 uses the original seed, so the reference window
  * shows the same stars the sky always had; the others add the same density to
  * either side. Tiles -1..2 cover a 3840px window with either anchor (centre:
- * -1200..2640, left: 0..3840).
+ * -1200..2640, left: 0..3840); `skyTiles` widens that range for wider windows,
+ * so coverage holds at any width. A tile's stars come from its own seed, so
+ * adding tiles never changes the stars of an existing one.
  */
-export const SKY_TILES = [-1, 0, 1, 2] as const;
+export const SKY_TILES: readonly number[] = [-1, 0, 1, 2];
 export const SKY_SEED = 20251127;
 const SKY_TILE_SEED_STEP = 7919;
 
+/**
+ * The tile indices a window needs: at least -1..2, widened to cover the visible
+ * scene range (-offset .. width - offset) with one tile spare on the right, so
+ * a drifting star's wrap point stays off screen at any width.
+ */
+export function skyTiles(windowWidth: number, anchor: SkyAnchor): number[] {
+  const offset = sceneOffsetX(windowWidth, anchor);
+  const lo = Math.min(SKY_TILES[0], Math.floor(-offset / SKY_REF_WIDTH));
+  const hi = Math.max(
+    SKY_TILES[SKY_TILES.length - 1],
+    Math.floor((windowWidth - offset) / SKY_REF_WIDTH) + 1,
+  );
+
+  return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
+}
+
 export function createStarTiles(
   seed = SKY_SEED,
+  tiles: readonly number[] = SKY_TILES,
 ): ReadonlyArray<{ tile: number; stars: Star[] }> {
-  return SKY_TILES.map((tile) => ({
+  return tiles.map((tile) => ({
     tile,
     stars: createStarPool(seed + tile * SKY_TILE_SEED_STEP),
   }));
@@ -359,9 +378,10 @@ export function starSceneX(
   tile: number,
   t: number,
   drift: boolean,
+  tiles: readonly number[] = SKY_TILES,
 ): number {
-  const span = SKY_TILES.length * SKY_REF_WIDTH;
-  const min = SKY_TILES[0] * SKY_REF_WIDTH;
+  const span = tiles.length * SKY_REF_WIDTH;
+  const min = tiles[0] * SKY_REF_WIDTH;
   const x =
     (tile + star.x) * SKY_REF_WIDTH +
     (drift

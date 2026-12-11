@@ -1,6 +1,23 @@
 import { describe, expect, it } from "vitest";
 import { BP } from "@/lib/breakpoints";
-import { GLOW_BLUR_FILTER, GLOW_BLUR_KNOTS, glowBlurFactor } from "./glow-blur";
+import {
+  GLOW_BLUR_FILTER,
+  GLOW_BLUR_KNOTS,
+  glowBlurFactor,
+  glowBlurFactorCss,
+} from "./glow-blur";
+
+/** Evaluate the fallback's calc() at a viewport width (no browser needed). */
+function evalCss(width: number): number {
+  const js = glowBlurFactorCss()
+    .replace(/^calc\(/, "(")
+    .split("tan(atan2(100vw, 1px))")
+    .join(String(width));
+  const clamp = (lo: number, v: number, hi: number) =>
+    Math.min(Math.max(v, lo), hi);
+
+  return new Function("clamp", `return ${js}`)(clamp) as number;
+}
 
 describe("glowBlurFactor", () => {
   it("is 1 from the desktop breakpoint up (1440 and wider unchanged)", () => {
@@ -40,5 +57,11 @@ describe("glowBlurFactor", () => {
 
     expect(GLOW_BLUR_FILTER).toContain("var(--horizon-blob-blur)");
     expect(GLOW_BLUR_FILTER).toContain("100vw");
+  });
+
+  it("the CSS fallback's calc evaluates to glowBlurFactor at every width", () => {
+    for (const w of [320, 640, 700, 768, 896, 1023, 1024, 1152, 1200, 1280, 1440, 3440, 7680]) {
+      expect(evalCss(w)).toBeCloseTo(glowBlurFactor(w), 9);
+    }
   });
 });

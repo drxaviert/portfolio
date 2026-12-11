@@ -11,7 +11,9 @@ import {
   SKY_REF_WIDTH,
   SKY_SCENE_HEIGHT,
   auroraGrid,
+  SKY_SEED,
   createStarTiles,
+  skyTiles,
   edgeBlurAt,
   edgeSoften,
   mapBands,
@@ -27,7 +29,7 @@ import {
   twinkle,
   wrapDelta,
 } from "./cosmic-sky";
-import type { AuroraGrid, EdgeBlur, SkyAnchor } from "./cosmic-sky";
+import type { AuroraGrid, EdgeBlur, SkyAnchor, Star } from "./cosmic-sky";
 import { getSkyTuning, subscribeSkyTuning } from "./sky-tuning";
 import "./cosmic-sky.css";
 
@@ -351,7 +353,25 @@ export function CosmicSky() {
         ? "center"
         : parseSkyAnchor(html.dataset.skyAnchor);
     const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const tiles = createStarTiles();
+    // Star pools per tile, built on first need; `tiles` is the range the window shows.
+    const pools = new Map(
+      createStarTiles().map(({ tile, stars }) => [tile, stars] as const),
+    );
+    let tileList: number[] = [];
+    let tiles: ReadonlyArray<{ tile: number; stars: Star[] }> = [];
+    const setTiles = (w: number, a: SkyAnchor) => {
+      tileList = skyTiles(w, a);
+      tiles = tileList.map((tile) => {
+        let stars = pools.get(tile);
+
+        if (!stars) {
+          stars = createStarTiles(SKY_SEED, [tile])[0].stars;
+          pools.set(tile, stars);
+        }
+
+        return { tile, stars };
+      });
+    };
     // The aurora is drawn sharp into rawCanvas, then composed into auroraCanvas
     // through the progressive blur. padCanvas is the raw picture with its edges
     // extended so blurring never fades the left, right or top rim.
@@ -415,6 +435,7 @@ export function CosmicSky() {
       dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
       anchor = readAnchor();
       offsetX = sceneOffsetX(width, anchor);
+      setTiles(width, anchor);
       grid = auroraGrid(width, anchor);
       starsCanvas.width = Math.round(width * dpr);
       starsCanvas.height = Math.round(height * dpr);
@@ -603,7 +624,7 @@ export function CosmicSky() {
       for (let i = 0; i < count; i += 1) {
         const star = pool[i];
         // Scene position, then the window's crop of it.
-        const x = starSceneX(star, tile, t, drift) + offsetX;
+        const x = starSceneX(star, tile, t, drift, tileList) + offsetX;
 
         if (x < -STAR_CULL || x > width + STAR_CULL) continue;
 

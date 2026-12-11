@@ -7,6 +7,7 @@ import {
   auroraGrid,
   createStarPool,
   createStarTiles,
+  skyTiles,
   parseSkyAnchor,
   sceneOffsetX,
   starCount,
@@ -57,6 +58,30 @@ describe("sky scene", () => {
     expect(max).toBeGreaterThanOrEqual(3840 - sceneOffsetX(3840, "center"));
     // Left: scene 0 .. 3840.
     expect(max).toBeGreaterThanOrEqual(3840);
+  });
+
+  it("covers any width with either anchor, and keeps the base tiles' stars", () => {
+    for (const anchor of ["center", "left"] as const) {
+      for (const w of [3840, 5120, 7680]) {
+        const tiles = skyTiles(w, anchor);
+        const offset = sceneOffsetX(w, anchor);
+
+        // Contiguous, and the covered scene range holds the visible one.
+        tiles.forEach((t, i) => expect(t).toBe(tiles[0] + i));
+        expect(tiles[0] * SKY_REF_WIDTH).toBeLessThanOrEqual(-offset);
+        expect((tiles[tiles.length - 1] + 1) * SKY_REF_WIDTH).toBeGreaterThanOrEqual(
+          w - offset,
+        );
+        // At least the base tiles, so the 1440 reference sky is unchanged.
+        for (const base of SKY_TILES) expect(tiles).toContain(base);
+      }
+    }
+
+    const wide = createStarTiles(undefined, skyTiles(7680, "center"));
+
+    for (const { tile, stars } of createStarTiles()) {
+      expect(wide.find((t) => t.tile === tile)?.stars).toEqual(stars);
+    }
   });
 
   it("puts the same number of stars in every tile (constant density per area)", () => {
