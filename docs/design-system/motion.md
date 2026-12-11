@@ -134,6 +134,23 @@ Details that keep it one piece:
 - `src/components/home/art-card/painting-frame.css` — the frame reads the phase material tokens; the swap is part of the same snapshot
 - `src/components/home/nav-items.tsx:397` — hover kept through the crossfade
 
+## Theme change — input stays live (pf-5lp.38)
+
+A crossfade is not modal: the picker and the rest of the site answer input for its whole length (400ms click, 4000ms clock-driven), and the last pick wins. One procedure, three parts, all keyed off `data-phase-switching`:
+
+| Concern | Mechanism | Source |
+| --- | --- | --- |
+| Clicks, links, drags | Chrome hit-tests `<html>` for the whole view transition (`pointer-events: none` on the pseudo-elements does not help: the live content is hidden, so the press falls through to `<html>`, tested on Chrome 159). Ending the transition restores hit testing synchronously, so the first primary press that lands on `<html>` mid-fade calls `skipTransition()`, finds the element under the pointer and re-dispatches pointerdown, mousedown and the click to it; the browser's own copies are stopped at the window. | `src/lib/phase-switch-input.ts`, `skipPhaseSwitch()` in `theme.ts` |
+| Hover | A leave reported during a crossfade is held, not acted on: the segment keeps `hovered` and sets `data-hover-held` (the CSS tooltip and `hover:` colour match it), the track keeps the capsule. When the fade ends (`whenPhaseSwitchEnds`, two frames after the marker clears) `:hover` decides: still hovered, nothing changes and the re-entry replays nothing; gone, hover clears. | `Segment`, `SegmentTrack`, `theme-toggle.css` |
+| Pending state | `applyMode` / `applyPhase` / `pinPhase` compare against an in-memory overlay (`pendingAttributes`) of the queued writes before the attributes on `<html>`, so A -> B -> A inside one frame ends on A. `getCurrentMode()` is the same overlay for readers. | `commitPhaseSwitch` in `theme.ts` |
+
+Other rules of the same model:
+
+- `PhaseSwitchKind` has a third value, `"instant"`: applied at once, no crossfade. It is used for a change the visitor did not watch: window focus, visibility, back/forward-cache `pageshow`, a boundary timer that fires much later than it was due, and a pick from another tab while hidden. A boundary crossed while watching keeps the 4s fade.
+- Cross-tab: `storage` on `theme` / `theme-day-phase` re-applies the stored choice (a click-length fade when visible). Blocked storage reads as "unknown" and never resets the in-memory pick.
+- Cold load: `ThemeProvider` exposes `hydrated` (false for the server and hydration render). The capsules draw nothing until it is true, then place on the real selection, so there is no flight from the Auto placeholder.
+- Known gaps: pressing during a fade ends it, so the page jumps to the end state (a 4s clock fade is cut short by the press); a middle press or a press that starts a text selection on the very first frame after the pseudo tree appears is not re-routed (the original mouse sequence belongs to `<html>`); keyboard picks are never blocked, but a new transition started over a running one pops that one to its end first.
+
 ## Selection feedback
 
 Selection is painted by the stretch highlight (next section); the segment itself no longer carries a fill in the default path, so a fast flip can never paint two selected segments. The incoming label fades in over 160ms (`--duration-short-4`) and leaves in 100ms (`--duration-short-1`). A theme change is a page-wide crossfade (see "Theme change"), so it does not retime any of these rules.
