@@ -16,7 +16,7 @@ import {
   getLiveListeningTuning,
   subscribeLiveListeningTuning,
 } from "./listening-tuning";
-import { BP } from "@/lib/breakpoints";
+import { glowBlurFactor } from "./glow-blur";
 import "./horizon-motion.css";
 
 /**
@@ -246,18 +246,10 @@ function parseColor(value: string): [number, number, number] {
   ];
 }
 
-function effectiveBlur(blur: number, width: number): number {
-  // Same breakpoint scaling the CSS background applies to the 1440 value.
-  if (width >= BP.xl) return blur;
-  if (width >= BP.lg) return blur * 0.7111;
-  if (width >= BP.md) return blur * 0.5333;
-  return blur * 0.45;
-}
-
 /**
  * `width` and `height` are the canvas's CSS box, the same box the CSS blobs'
  * percentages resolve against. window.innerWidth is wider by a classic
- * scrollbar; it only picks the blur breakpoint, as the media queries do.
+ * scrollbar; it sets the blur factor, as 100vw does for the CSS fallback.
  */
 function readTokens(width: number, height: number): Tokens {
   const style = getComputedStyle(document.documentElement);
@@ -292,7 +284,7 @@ function readTokens(width: number, height: number): Tokens {
     alpha1: num("--horizon-1-alpha", 0.06),
     alpha2: num("--horizon-2-alpha", 0.06),
     listenDamp1: num("--horizon-1-listen-damp", 1),
-    blur: effectiveBlur(num("--horizon-blob-blur", 180), window.innerWidth),
+    blur: num("--horizon-blob-blur", 180) * glowBlurFactor(window.innerWidth),
   };
 }
 

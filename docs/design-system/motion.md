@@ -771,7 +771,29 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 
 ## Horizon shader — one size path (pf-5lp.40)
 
-Everything the shader draws is a function of one size: the canvas CSS box (`cssWidth` x `cssHeight`, from its ResizeObserver; not `window.innerWidth`, which includes a classic scrollbar the fixed layer excludes). The buffer, the coverage texture, the token boxes (percentages of that box), the motion uniforms and `dpr` all read it. `resize()` rebakes the coverage texture in the same task as the buffer resize and the draw whenever that size changed. There is no debounced rebuild: the baked texture used to stay pinned in pixels while the window moved, then snapped 120ms after the last resize event. Only the blur breakpoint still reads `window.innerWidth` (media queries do). The tuner's blur slider keeps its own 200ms debounce. Measured on screencast frames: the settle snap after a drag went from 0.045 cx / 0.085 energy to 0; the rebake costs about 0.2ms on the main thread; resize frame cadence is unchanged at 1x and 4x CPU.
+Everything the shader draws is a function of one size: the canvas CSS box (`cssWidth` x `cssHeight`, from its ResizeObserver; not `window.innerWidth`, which includes a classic scrollbar the fixed layer excludes). The buffer, the coverage texture, the token boxes (percentages of that box), the motion uniforms and `dpr` all read it. `resize()` rebakes the coverage texture in the same task as the buffer resize and the draw whenever that size changed. There is no debounced rebuild: the baked texture used to stay pinned in pixels while the window moved, then snapped 120ms after the last resize event. Only the blur factor still reads `window.innerWidth` (see "Horizon glow blur" below). The tuner's blur slider keeps its own 200ms debounce. Measured on screencast frames: the settle snap after a drag went from 0.045 cx / 0.085 energy to 0; the rebake costs about 0.2ms on the main thread; resize frame cadence is unchanged at 1x and 4x CPU.
+
+## Horizon glow blur — continuous in width (pf-5lp.41)
+
+The glow's blur is the 1440 token (`--horizon-blob-blur`, 180px) times one factor of the viewport width, `glowBlurFactor(width)` in `src/components/horizon/glow-blur.ts`. It used to be a staircase (0.45 below 768, 0.5333 at 768, 0.7111 at 1024, 1 at 1280), so a drag across 768, 1024 or 1280 re-baked the glow at a different softness in one frame. Measured on composited frames of the isolated glow, 1px width steps: the mean luminance change per px was 0.012 at rest but 0.59 at 1023→1024 and 0.87 at 1279→1280, and blob 1's vertical spread jumped 76→88px and 90→111px. Now every step is 0.012–0.017 and the spread runs 83.5, 84.0, 84.7 across 1024 and 113.1, 113.2, 113.6 across 1280.
+
+| Width | Factor | Blur at 180px |
+| --- | --- | --- |
+| ≤ 640 | 0.45 (flat) | 81px |
+| 896 (middle of the md tier) | 0.5333 | 96px |
+| 1152 (middle of the lg tier) | 0.7111 | 128px |
+| ≥ 1280 | 1 (flat) | 180px |
+
+Linear between the knots, flat outside. The knots are the old step values at the middle of each tier (the first sits as far below `BP.md` as the md knot sits above it), so the look stays close to the old one there, and 1280 and wider is the old look exactly (1440x900 and 1920x1080: zero differing pixels against main, reduced motion). What changed is the stretch just below each breakpoint: it eases toward the next tier instead of holding the step, most between 1152 and 1280, where the glow reaches full softness over 128px.
+
+One source, two readers. The shader calls `glowBlurFactor(window.innerWidth)` in `readTokens`; the CSS renderers paint `GLOW_BLUR_FILTER`, the same knots as a `calc()` of `tan(atan2(100vw, 1px))` (the length-to-number trick the home frames use), set as the blob's `filter` in place of the old `md:`/`lg:`/`xl:` classes. They agree to 0.01px at the 12 widths checked. Both read the scrollbar-inclusive width, as the media queries did, and the listening layer still multiplies by `--horizon-blob-blur-scale`.
+
+Nothing else in the glow moves at 1024 or 1280: the blob boxes are percentages of the canvas, the buffer follows the CSS box (pf-5lp.40), `dpr` is the device's, and the home frame swap only moves the cards.
+
+- `src/components/horizon/glow-blur.ts:17` — `GLOW_BLUR_KNOTS`
+- `src/components/horizon/glow-blur.ts:28` — `glowBlurFactor`
+- `src/components/horizon/glow-blur.ts:66` — `GLOW_BLUR_FILTER`, the CSS fallback
+- `src/components/horizon/horizon-shader.tsx:287` — the shader's read
 
 ## Work drawer — shipped entry, swap and close (2026-11-19)
 
