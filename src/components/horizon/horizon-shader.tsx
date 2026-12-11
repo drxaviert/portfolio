@@ -254,16 +254,19 @@ function effectiveBlur(blur: number, width: number): number {
   return blur * 0.45;
 }
 
-function readTokens(): Tokens {
+/**
+ * `width` and `height` are the canvas's CSS box, the same box the CSS blobs'
+ * percentages resolve against. window.innerWidth is wider by a classic
+ * scrollbar; it only picks the blur breakpoint, as the media queries do.
+ */
+function readTokens(width: number, height: number): Tokens {
   const style = getComputedStyle(document.documentElement);
   const num = (name: string, fallback: number): number => {
     const value = Number.parseFloat(style.getPropertyValue(name));
 
     return Number.isFinite(value) ? value : fallback;
   };
-  const width = window.innerWidth;
-  const height = window.innerHeight;
-  const box = (blob: 1 | 2): BlobBox => {
+  const box =(blob: 1 | 2): BlobBox => {
     const left = num(`--horizon-blob-${blob}-left`, 0);
     const top = num(`--horizon-blob-${blob}-top`, 0);
     const w = num(`--horizon-blob-${blob}-width`, 50);
@@ -289,7 +292,7 @@ function readTokens(): Tokens {
     alpha1: num("--horizon-1-alpha", 0.06),
     alpha2: num("--horizon-2-alpha", 0.06),
     listenDamp1: num("--horizon-1-listen-damp", 1),
-    blur: effectiveBlur(num("--horizon-blob-blur", 180), width),
+    blur: effectiveBlur(num("--horizon-blob-blur", 180), window.innerWidth),
   };
 }
 
@@ -837,7 +840,16 @@ export function HorizonShader({
     const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     /** The reader sets this while it covers the page. */
     const covered = () => root.dataset.overlayOpen === "true";
-    let tokens = readTokens();
+    // The canvas CSS size, refreshed by a ResizeObserver. tick() calls
+    // resize() every frame, and reading clientWidth there forced a layout
+    // whenever the page had pending style changes (about 21ms at 4x CPU on
+    // the first frame of the work drawer opening). Inside the observer
+    // callback layout is already clean, so the same read costs nothing.
+    // This is the one size every part of the shader reads: the buffer, the
+    // coverage texture, the token boxes and the motion uniforms.
+    let cssWidth = canvas.clientWidth;
+    let cssHeight = canvas.clientHeight;
+    let tokens = readTokens(cssWidth, cssHeight);
     let nightBlend = readNightBlend(canvas);
     let soft: SoftFocus = IDLE_SOFT;
     let blurTexture: BlurTexture | null = null;
@@ -891,15 +903,20 @@ export function HorizonShader({
      */
     let softWanted = listen > 0;
 
+    // The CSS size the coverage texture was baked for (see resize below).
+    let bakedCssWidth = -1;
+    let bakedCssHeight = -1;
+    let tokensFresh = false;
+
     const rebuildTexture = () => {
-      tokens = readTokens();
+      tokens = readTokens(cssWidth, cssHeight);
 
       const blurScale = currentListening()?.blurScale ?? 1;
       const next = buildBlurTexture(
         gl,
         tokens,
-        window.innerWidth,
-        window.innerHeight,
+        cssWidth,
+        cssHeight,
         blurScale,
         softWanted,
       );
@@ -915,8 +932,12 @@ export function HorizonShader({
       }
 
       blurTexture = next;
+      bakedCssWidth = cssWidth;
+      bakedCssHeight = cssHeight;
       bakedBlurScale = blurScale;
       scheduledBlurScale = blurScale;
+      // The tokens were read for this very bake; draw() need not read twice.
+      tokensFresh = true;
       dirty = true;
     };
 
@@ -937,14 +958,6 @@ export function HorizonShader({
       }, delay);
     };
 
-    // The canvas CSS size, refreshed by a ResizeObserver. tick() calls
-    // resize() every frame, and reading clientWidth there forced a layout
-    // whenever the page had pending style changes (about 21ms at 4x CPU on
-    // the first frame of the work drawer opening). Inside the observer
-    // callback layout is already clean, so the same read costs nothing.
-    let cssWidth = canvas.clientWidth;
-    let cssHeight = canvas.clientHeight;
-
     /**
      * Sets the drawing buffer to the current CSS size. Assigning canvas.width
      * or height clears the buffer to opaque black (the context has alpha:
@@ -955,6 +968,15 @@ export function HorizonShader({
      * observers below only ask for a frame, they never resize on their own.
      */
     const resize = () => {
+      // The coverage texture is a function of the viewport (the blob boxes are
+      // percentages of it and the blur steps with the breakpoint), so it
+      // follows the buffer's size, in the same task. A texture baked for an
+      // older size stays pinned in pixels while the window moves: the glow
+      // lags the layout, then snaps when a debounced rebuild lands.
+      if (cssWidth !== bakedCssWidth || cssHeight !== bakedCssHeight) {
+        rebuildTexture();
+      }
+
       const dpr = Math.min(
         window.devicePixelRatio || 1,
         paramsRef.current.dprCap,
@@ -974,14 +996,16 @@ export function HorizonShader({
       if (disposed || !blurTexture) return;
 
       if (dirty) {
-        tokens = readTokens();
+        if (!tokensFresh) tokens = readTokens(cssWidth, cssHeight);
+
+        tokensFresh = false;
         nightBlend = readNightBlend(canvas);
         dirty = false;
       }
 
       const width = canvas.width;
       const height = canvas.height;
-      const dpr = width / Math.max(window.innerWidth, 1);
+      const dpr = width / Math.max(cssWidth, 1);
       const params = paramsRef.current;
       const listeningNow = currentListening();
       const liveBlur = listeningNow?.blurScale ?? 1;
@@ -1006,8 +1030,8 @@ export function HorizonShader({
         listen,
         clock,
         breatheCycle,
-        window.innerWidth,
-        window.innerHeight,
+        cssWidth,
+        cssHeight,
         nightBlend,
         reduceQuery.matches,
       );
@@ -1091,7 +1115,7 @@ export function HorizonShader({
         ? 1 + geometry * (listeningNow.blobScale - 1)
         : 1;
       const listenLift = listeningNow
-        ? geometry * (listeningNow.blobLift / 100) * window.innerHeight * dpr
+        ? geometry * (listeningNow.blobLift / 100) * cssHeight * dpr
         : 0;
 
       gl.uniform1f(uniforms.listen, listen);
@@ -1339,7 +1363,9 @@ export function HorizonShader({
       cssWidth = canvas.clientWidth;
       cssHeight = canvas.clientHeight;
       // The frame resizes and draws together (see resize above); resizing here
-      // would clear the buffer a frame before it is repainted.
+      // would clear the buffer a frame before it is repainted. (Drawing here
+      // instead, in the observer, was measured: it presents the new size one
+      // frame sooner but halves the resize frame rate for no visible gain.)
       requestFrame();
     });
 
@@ -1352,7 +1378,6 @@ export function HorizonShader({
     const onResize = () => {
       cssWidth = canvas.clientWidth;
       cssHeight = canvas.clientHeight;
-      scheduleTexture();
       requestFrame();
     };
 
