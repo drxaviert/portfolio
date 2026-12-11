@@ -1,8 +1,9 @@
 import { animate } from "motion/react";
 import { moveNav } from "@/components/nav/nav-flight";
-import type { NavFlightTiming } from "@/components/nav/nav-flight";
+import type { NavCarry, NavFlightTiming } from "@/components/nav/nav-flight";
 import {
   CLOSE_SCALE,
+  carryFrom,
   flipFrom,
   landWithin,
   visibleCentre,
@@ -196,15 +197,20 @@ export function startFlight(args: {
 
   // The nav returns on the same timing as the panel. Both waits are capped at
   // that timing so a stopped frame loop cannot strand the drawer over a blank
-  // page: the route change is the promise that matters.
-  const nav = landWithin(
-    plan.reduce
-      ? moveNav("home", "fade")
-      : moveNav("home", "flip", CLOSE.flight),
-    seconds,
-  );
+  // page: the route change is the promise that matters. With an origin to
+  // land on, the nav is carried by the panel's top edge (started below, once
+  // the panel's flight exists); everywhere else it flies on its own.
+  const flyNav = (carry?: NavCarry) =>
+    landWithin(
+      plan.reduce
+        ? moveNav("home", "fade")
+        : moveNav("home", "flip", CLOSE.flight, carry),
+      seconds,
+    );
 
   if (plan.reduce) {
+    const nav = flyNav();
+
     return {
       flight: animate(
         panel,
@@ -218,6 +224,8 @@ export function startFlight(args: {
   }
 
   if (!box) {
+    const nav = flyNav();
+
     // Nothing to land on: the flight still runs, shrinking in place about the
     // centre of what is actually on screen.
     panel.style.transformOrigin = visibleCentre(panel.getBoundingClientRect(), {
@@ -226,11 +234,7 @@ export function startFlight(args: {
     });
 
     return {
-      flight: animate(
-        panel,
-        { opacity: 0, scale: CLOSE_SCALE },
-        CLOSE.flight,
-      ),
+      flight: animate(panel, { opacity: 0, scale: CLOSE_SCALE }, CLOSE.flight),
       dissolve: null,
       nav,
       seconds,
@@ -252,6 +256,7 @@ export function startFlight(args: {
     },
   );
   const flight = animate(panel, flipFrom(box, layout), CLOSE.flight);
+  const nav = flyNav(carryFrom(panel, flight.finished));
 
   return { flight, dissolve, nav, seconds };
 }

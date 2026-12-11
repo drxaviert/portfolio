@@ -150,6 +150,44 @@ export function bootTimeWarp(): void {
     return a;
   } as Element["animate"];
 
+  // Motion starts its WAAPI flights with `animation.startTime = performance.now()`
+  // (and reads it back the same way). WAAPI measures startTime on the document
+  // timeline, which is real time, so a virtual clock that lags real time would
+  // make that flight look seconds old and finish at once. Translate between the
+  // two clocks at the accessor so callers keep seeing virtual time. Both ways
+  // use the global scale, not the animation's current rate, so a read and a
+  // later write-back of the same value cannot drift when the rate changes in
+  // between.
+  const startDesc = Object.getOwnPropertyDescriptor(
+    Animation.prototype,
+    "startTime",
+  );
+  if (startDesc && startDesc.get && startDesc.set) {
+    const getStart = startDesc.get;
+    const setStart = startDesc.set;
+    const timelineNow = () => Number(document.timeline.currentTime);
+    Object.defineProperty(Animation.prototype, "startTime", {
+      configurable: true,
+      enumerable: startDesc.enumerable,
+      get(this: Animation) {
+        const raw = getStart.call(this) as unknown;
+        if (typeof raw !== "number" || scale <= 0) return raw;
+        return vnow() - (timelineNow() - raw) * scale;
+      },
+      set(this: Animation, value: unknown) {
+        if (typeof value !== "number" || scale <= 0) {
+          setStart.call(this, value);
+          return;
+        }
+        // The animation's rate is the global scale, whatever it reads now: a
+        // fresh animation (made with `new Animation`) has not been swept yet,
+        // and reading its rate here would map the start with the wrong one.
+        applyAnim(this);
+        setStart.call(this, timelineNow() - (vnow() - value) / scale);
+      },
+    });
+  }
+
   const setScale = (next: number) => {
     vBase = vnow();
     rBase = real.perfNow();

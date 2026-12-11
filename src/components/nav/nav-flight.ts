@@ -46,9 +46,30 @@ export type NavFlightTiming = {
   ease: [number, number, number, number] | "easeIn" | "easeOut";
 };
 
+/**
+ * The drawer carrying the nav, open and close. `edge` reads the panel's live
+ * vertical offset from its resting place, in the panel's own (zoomed) css px;
+ * `until` settles when the panel's own flight does. The nav's position is
+ * derived from it and from nothing else (nav-dock.tsx startCarry).
+ */
+export type NavCarry = {
+  edge: () => number;
+  /** The zoom the panel's css px are in (the layer's --fit). */
+  zoom: number;
+  until: Promise<unknown>;
+};
+
 type NavDockControls = {
-  toReader: (mode: NavFlightMode, timing?: NavFlightTiming) => Promise<void>;
-  toHome: (mode: NavFlightMode, timing?: NavFlightTiming) => Promise<void>;
+  toReader: (
+    mode: NavFlightMode,
+    timing?: NavFlightTiming,
+    carry?: NavCarry,
+  ) => Promise<void>;
+  toHome: (
+    mode: NavFlightMode,
+    timing?: NavFlightTiming,
+    carry?: NavCarry,
+  ) => Promise<void>;
 };
 
 let dock: NavDockControls | null = null;
@@ -94,14 +115,19 @@ export function moveNav(
   to: NavDockState,
   mode: NavFlightMode,
   timing?: NavFlightTiming,
+  carry?: NavCarry,
 ): Promise<void> {
   if (!dock) return Promise.resolve();
 
   // A dock handed no timing of its own flies on the pinned morph's, so the
   // two-argument call stays the whole story unless a variant overrides it.
   if (to === "reader") {
+    if (carry) return dock.toReader(mode, timing, carry);
+
     return timing ? dock.toReader(mode, timing) : dock.toReader(mode);
   }
+
+  if (carry) return dock.toHome(mode, timing, carry);
 
   return timing ? dock.toHome(mode, timing) : dock.toHome(mode);
 }

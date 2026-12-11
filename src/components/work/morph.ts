@@ -1,3 +1,4 @@
+import type { NavCarry } from "@/components/nav/nav-flight";
 /** A viewport-space rectangle. Everything the morph measures is one of these. */
 export type Box = {
   left: number;
@@ -91,4 +92,29 @@ export function landWithin(
     ),
     new Promise<void>((resolve) => window.setTimeout(resolve, seconds * 1000)),
   ]);
+}
+
+/**
+ * The nav's carry source for a panel (or the Back ghost's copy): its live
+ * vertical offset from rest, read from the animated transform (no layout), and
+ * the zoom that offset is in. One definition for the open and the close.
+ */
+export function carryFrom(
+  panel: HTMLElement,
+  until: Promise<unknown>,
+): NavCarry {
+  const layer = panel.closest<HTMLElement>(".wd-expand-layer");
+  const fit = layer ? parseFloat(window.getComputedStyle(layer).zoom) : 1;
+
+  return {
+    zoom: Number.isFinite(fit) && fit > 0 ? fit : 1,
+    until,
+    edge: () => {
+      const transform = window.getComputedStyle(panel).transform;
+
+      return transform && transform !== "none"
+        ? new DOMMatrixReadOnly(transform).m42
+        : 0;
+    },
+  };
 }

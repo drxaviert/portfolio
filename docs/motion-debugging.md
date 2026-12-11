@@ -3,7 +3,7 @@
 Dev-only overlay that slows all motion so a frame can be inspected. It is absent from production builds.
 
 - **Open:** add `?speed` to any dev URL (`/?speed`), or press Alt+Shift+S. It stays on (localStorage `motion-debug:on`) until you turn it off with the same hotkey or the panel's button. `/dev/proto/carousel-speed` just turns it on.
-- **Panel:** bottom-right. Slider 0.05× to 2× (log), presets 0.1× to 2×, pause, reset to 1×, "scale video". Keys: `[` slower, `]` faster, `\` reset, `p` pause. The scale is remembered.
+- **Panel:** bottom-left (above the Next dev badge; click the header to collapse). Slider 0.05× to 2× (log), presets 0.1× to 2×, pause, reset to 1×, "scale video". Keys: `[` slower, `]` faster, `\` reset, `p` pause. The scale is remembered.
 - **Scales (one virtual clock):** `performance.now`, `Date.now`, rAF timestamps, `setTimeout` and `setInterval` (so HOLD_MS, HELD_MS, SETTLE_MS and every progress-vs-duration check keep pace), plus `playbackRate` on every Web Animation (WAAPI slots, CSS transitions, mask) and on `<video>` (clamped to 0.0625 to 16).
 - **Does not scale:** `requestIdleCallback`, `event.timeStamp`, real key-repeat and pointer timing, media decoded by the browser below 0.0625×, and anything that captured the native timers before the head script ran.
 - **Measure:** at 0.1× a 900 ms step takes about 9 s. Log per frame with `document.timeline.currentTime` (real) and `getComputedStyle(el).getPropertyValue("--car-x")`; headless Chrome gives real frame rates where Orca's browser does not.
