@@ -10,7 +10,7 @@
  * md = 768: the mobile gate ends and the desktop composition (scaled by
  *   --fit) starts; the tablet home frame starts.
  * lg = 1024: the laptop tier (pf-5lp.35): the laptop home frame, the drawers'
- *   side "Top" rail and its room, three masonry columns, the horizon blur step.
+ *   side "Top" rail and its room, three masonry columns (the horizon blur no longer steps: glow-blur.ts).
  * xl = 1280: the desktop (1440) home frame starts.
  *
  * Below md is "mobile": `max-width: 767.98px`, not 767px, so a fractional

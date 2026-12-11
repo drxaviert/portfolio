@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties, RefObject } from "react";
 import type { HorizonIntensityPeak } from "./horizon-intensity";
+import { GLOW_BLUR_FILTER } from "./glow-blur";
 import { HorizonPauseScope } from "./horizon-pause-scope";
 import { useLiveListeningTuning } from "./listening-tuning";
 import "./horizon-motion.css";
@@ -55,16 +56,17 @@ function blobBox(blob: 1 | 2): CSSProperties {
     left: `var(--horizon-blob-${blob}-left)`,
     width: `var(--horizon-blob-${blob}-width)`,
     height: `var(--horizon-blob-${blob}-height)`,
+    filter: GLOW_BLUR_FILTER,
   };
 }
 
 /**
- * Blur is the 1440 token scaled down at smaller breakpoints. The listening
+ * Blur is the 1440 token times a continuous factor of the viewport width
+ * (glow-blur.ts, pf-5lp.41), the same function the shader bakes. The listening
  * layer multiplies the same radius by its preset factor through
  * --horizon-blob-blur-scale, so the two renderers bake the same extra softness.
  */
-const BLOB_CLASS =
-  "absolute rounded-full blur-[calc(var(--horizon-blob-blur)*0.45*var(--horizon-blob-blur-scale,1))] md:blur-[calc(var(--horizon-blob-blur)*0.5333*var(--horizon-blob-blur-scale,1))] lg:blur-[calc(var(--horizon-blob-blur)*0.7111*var(--horizon-blob-blur-scale,1))] xl:blur-[calc(var(--horizon-blob-blur)*var(--horizon-blob-blur-scale,1))]";
+const BLOB_CLASS = "absolute rounded-full";
 
 export type HorizonMotionVariant =
   "none" | "drift" | "breathe" | "drift-breathe";
