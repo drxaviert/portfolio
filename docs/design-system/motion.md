@@ -769,6 +769,10 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 - `src/components/horizon/horizon-shader.tsx:872` — starts the shader's own softness clock
 - `src/components/horizon/horizon-shader.tsx:139` — the four-tap coverage box, dither applied after
 
+## Horizon shader — one size path (pf-5lp.40)
+
+Everything the shader draws is a function of one size: the canvas CSS box (`cssWidth` x `cssHeight`, from its ResizeObserver; not `window.innerWidth`, which includes a classic scrollbar the fixed layer excludes). The buffer, the coverage texture, the token boxes (percentages of that box), the motion uniforms and `dpr` all read it. `resize()` rebakes the coverage texture in the same task as the buffer resize and the draw whenever that size changed. There is no debounced rebuild: the baked texture used to stay pinned in pixels while the window moved, then snapped 120ms after the last resize event. Only the blur breakpoint still reads `window.innerWidth` (media queries do). The tuner's blur slider keeps its own 200ms debounce. Measured on screencast frames: the settle snap after a drag went from 0.045 cx / 0.085 energy to 0; the rebake costs about 0.2ms on the main thread; resize frame cadence is unchanged at 1x and 4x CPU.
+
 ## Work drawer — shipped entry, swap and close (2026-11-19)
 
 The drawer is one surface for `/work` and every `/work/<slug>`, and it never remounts between entries. Every entry opens from, and closes into, the nav's Work capsule (see "Work drawer — panel and backdrop"). The open is the home carousel's step, read from its own source (`carousel-step.ts`) rather than copied: 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`. The panel keeps its final layout box the whole time and only `transform`/`opacity` animate; a close that interrupts the open retargets from the current pose.
