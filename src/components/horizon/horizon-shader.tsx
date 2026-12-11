@@ -266,7 +266,7 @@ function readTokens(width: number, height: number): Tokens {
 
     return Number.isFinite(value) ? value : fallback;
   };
-  const box =(blob: 1 | 2): BlobBox => {
+  const box = (blob: 1 | 2): BlobBox => {
     const left = num(`--horizon-blob-${blob}-left`, 0);
     const top = num(`--horizon-blob-${blob}-top`, 0);
     const w = num(`--horizon-blob-${blob}-width`, 50);
