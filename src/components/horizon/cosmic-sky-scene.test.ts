@@ -7,7 +7,8 @@ import {
   auroraGrid,
   createStarPool,
   createStarTiles,
-  skyTiles,
+  SKY_PERIOD,
+  starSceneXs,
   parseSkyAnchor,
   sceneOffsetX,
   starCount,
@@ -60,27 +61,68 @@ describe("sky scene", () => {
     expect(max).toBeGreaterThanOrEqual(3840);
   });
 
-  it("covers any width with either anchor, and keeps the base tiles' stars", () => {
-    for (const anchor of ["center", "left"] as const) {
-      for (const w of [3840, 5120, 7680]) {
-        const tiles = skyTiles(w, anchor);
-        const offset = sceneOffsetX(w, anchor);
+  it("draws a star at the same scene x at every width, at every time (pf-5lp.44)", () => {
+    const n = starCount(3.5);
+    const tiles = createStarTiles();
+    const wide = [400, 768, 1023, 1279, 1280, 1439, 1440, 1441, 1920, 2559, 2880, 3440, 3840, 4319, 4320, 4321, 5120, 5760, 7199, 7200, 7680, 8000];
+    const times = [0, 1, 60, 600, 3600, 86400];
 
-        // Contiguous, and the covered scene range holds the visible one.
-        tiles.forEach((t, i) => expect(t).toBe(tiles[0] + i));
-        expect(tiles[0] * SKY_REF_WIDTH).toBeLessThanOrEqual(-offset);
-        expect((tiles[tiles.length - 1] + 1) * SKY_REF_WIDTH).toBeGreaterThanOrEqual(
-          w - offset,
-        );
-        // At least the base tiles, so the 1440 reference sky is unchanged.
-        for (const base of SKY_TILES) expect(tiles).toContain(base);
+    for (const anchor of ["center", "left"] as const) {
+      for (const t of times) {
+        // Scene x of every visible star copy, per width.
+        const seen = (w: number) => {
+          const o = sceneOffsetX(w, anchor);
+          const out = new Map<string, number[]>();
+
+          for (const { tile, stars } of tiles) {
+            stars.slice(0, n).forEach((s, i) => {
+              out.set(
+                tile + ":" + i,
+                starSceneXs(starSceneX(s, tile, t, true), -o, w - o),
+              );
+            });
+          }
+
+          return out;
+        };
+        const maps = wide.map((w) => ({ w, o: sceneOffsetX(w, anchor), m: seen(w) }));
+
+        for (let i = 0; i < maps.length; i += 1) {
+          for (let j = i + 1; j < maps.length; j += 1) {
+            const lo = Math.max(-maps[i].o, -maps[j].o);
+            const hi = Math.min(maps[i].w - maps[i].o, maps[j].w - maps[j].o);
+
+            for (const [key, xs] of maps[i].m) {
+              const other = maps[j].m.get(key) ?? [];
+              const inBoth = (x: number) => x >= lo && x <= hi;
+
+              expect(xs.filter(inBoth)).toEqual(other.filter(inBoth));
+            }
+          }
+        }
       }
     }
+  }, 60000);
 
-    const wide = createStarTiles(undefined, skyTiles(7680, "center"));
+  it("covers every width with stars in every 480px column, both anchors", () => {
+    const n = starCount(3.5);
+    const tiles = createStarTiles();
 
-    for (const { tile, stars } of createStarTiles()) {
-      expect(wide.find((t) => t.tile === tile)?.stars).toEqual(stars);
+    for (const anchor of ["center", "left"] as const) {
+      for (const w of [3840, 5120, 7680]) {
+        const o = sceneOffsetX(w, anchor);
+        const cols = new Array(Math.ceil(w / 480)).fill(0);
+
+        for (const { tile, stars } of tiles) {
+          for (const s of stars.slice(0, n)) {
+            for (const x of starSceneXs(starSceneX(s, tile, 600, true), -o, w - o)) {
+              cols[Math.min(cols.length - 1, Math.floor((x + o) / 480))] += 1;
+            }
+          }
+        }
+
+        expect(Math.min(...cols)).toBeGreaterThan(20);
+      }
     }
   });
 
@@ -110,7 +152,7 @@ describe("sky scene", () => {
     const x0 = starSceneX(star, 0, 0, true);
 
     expect(starSceneX(star, 0, 100, true) - x0).toBeCloseTo(100 * speed, 6);
-    expect(starSceneX(star, 0, (SKY_TILES.length * SKY_REF_WIDTH) / speed, true)).toBeCloseTo(x0, 4);
+    expect(starSceneX(star, 0, SKY_PERIOD / speed, true)).toBeCloseTo(x0, 4);
   });
 
   it("builds aurora columns on a scene grid that covers the window", () => {

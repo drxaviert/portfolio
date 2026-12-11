@@ -325,30 +325,18 @@ export function sceneOffsetX(windowWidth: number, anchor: SkyAnchor): number {
  * Stars are generated in tiles of the reference width, tile k covering scene x
  * k*1440 .. (k+1)*1440. Tile 0 uses the original seed, so the reference window
  * shows the same stars the sky always had; the others add the same density to
- * either side. Tiles -1..2 cover a 3840px window with either anchor (centre:
- * -1200..2640, left: 0..3840); `skyTiles` widens that range for wider windows,
- * so coverage holds at any width. A tile's stars come from its own seed, so
- * adding tiles never changes the stars of an existing one.
+ * either side. A tile's stars come from its own seed.
+ *
+ * The tile set is fixed: -1..2, a periodic sky of `SKY_PERIOD` (5760 px). A
+ * star's position, drift and wrap depend only on its seed and the time, never
+ * on the window (pf-5lp.44). The window only decides which copies of the
+ * periodic sky are drawn (`starSceneXs`), so a resize cannot move a star.
  */
 export const SKY_TILES: readonly number[] = [-1, 0, 1, 2];
 export const SKY_SEED = 20251127;
 const SKY_TILE_SEED_STEP = 7919;
-
-/**
- * The tile indices a window needs: at least -1..2, widened to cover the visible
- * scene range (-offset .. width - offset) with one tile spare on the right, so
- * a drifting star's wrap point stays off screen at any width.
- */
-export function skyTiles(windowWidth: number, anchor: SkyAnchor): number[] {
-  const offset = sceneOffsetX(windowWidth, anchor);
-  const lo = Math.min(SKY_TILES[0], Math.floor(-offset / SKY_REF_WIDTH));
-  const hi = Math.max(
-    SKY_TILES[SKY_TILES.length - 1],
-    Math.floor((windowWidth - offset) / SKY_REF_WIDTH) + 1,
-  );
-
-  return Array.from({ length: hi - lo + 1 }, (_, i) => lo + i);
-}
+/** Scene px after which the star field repeats; the drift wraps within one period. */
+export const SKY_PERIOD = SKY_TILES.length * SKY_REF_WIDTH;
 
 export function createStarTiles(
   seed = SKY_SEED,
@@ -372,23 +360,40 @@ export function starCount(density: number): number {
   return clamp(Math.round(raw), 0, STAR_POOL_SIZE);
 }
 
-/** Scene x of a star at time t. Drift is a scene-space scroll, wrapped far off screen. */
+/**
+ * Scene x of a star at time t, inside the fixed period [-1440, 4320). Drift is
+ * a scene-space scroll wrapped within that period. Reads only the star, its
+ * tile and the time.
+ */
 export function starSceneX(
   star: Star,
   tile: number,
   t: number,
   drift: boolean,
-  tiles: readonly number[] = SKY_TILES,
 ): number {
-  const span = tiles.length * SKY_REF_WIDTH;
-  const min = tiles[0] * SKY_REF_WIDTH;
+  const min = SKY_TILES[0] * SKY_REF_WIDTH;
   const x =
     (tile + star.x) * SKY_REF_WIDTH +
     (drift
       ? t * STAR_DRIFT_PER_SECOND * SKY_REF_WIDTH * layerDrift(star.layer)
       : 0);
 
-  return ((((x - min) % span) + span) % span) + min;
+  return ((((x - min) % SKY_PERIOD) + SKY_PERIOD) % SKY_PERIOD) + min;
+}
+
+/**
+ * Every scene x of a star (its copies, one period apart) inside the scene range
+ * [from, to]. Width only changes `from` and `to`, never where a copy is, so a
+ * star visible at two widths is at the same scene x in both.
+ */
+export function starSceneXs(x: number, from: number, to: number): number[] {
+  const xs: number[] = [];
+
+  for (let m = Math.ceil((from - x) / SKY_PERIOD); x + m * SKY_PERIOD <= to; m += 1) {
+    xs.push(x + m * SKY_PERIOD);
+  }
+
+  return xs;
 }
 
 export function starSceneY(star: Star): number {
