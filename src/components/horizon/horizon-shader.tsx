@@ -27,7 +27,7 @@ import "./horizon-motion.css";
  * highp float and dithered by a fraction of an 8-bit LSB before it is written.
  *
  * The blurred blob alphas are not approximated in the shader. They are rendered
- * once into a small 2D canvas with the browser's own canvas blur (half scale,
+ * once into a small 2D canvas with the browser's own canvas blur (quarter scale,
  * plus a three-blur-radius margin so the viewport edge keeps the mass CSS would
  * blur in from outside), then sampled as one RGBA texture (R = blob 1,
  * G = blob 2). That makes the shader's soft edge the same blurred shape the CSS
@@ -74,8 +74,16 @@ const DEFAULT_TUNING: Required<HorizonMotionTuning> = {
 const SECOND_BLOB_PERIOD_RATIO = 0.82;
 const SECOND_BLOB_DELAY_RATIO = 0.37;
 
-/** The blurred coverage texture is built at half CSS resolution. */
-const TEXTURE_SCALE = 0.5;
+/**
+ * The blurred coverage texture is built at a quarter of CSS resolution. Every
+ * resize re-bakes it (pf-5lp.40), and a bake is GPU raster that grows with the
+ * texture area and the blur radius, twice over while listening (the soft
+ * texture). At half resolution a music-mode drag ran at p95 54ms with 9-12
+ * frames over 50ms per 2.8s; a quarter keeps the blur sigma at 20+ texels (the
+ * smallest glow blur is 81px) and differs from half by at most one 8-bit
+ * level, under the shader's own dither (mean 0.01-0.04 levels).
+ */
+const TEXTURE_SCALE = 0.25;
 /** Margin around the viewport so the blur keeps the mass CSS sees off-screen. */
 const TEXTURE_MARGIN_SIGMAS = 3;
 
