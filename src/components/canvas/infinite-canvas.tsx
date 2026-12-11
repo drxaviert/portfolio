@@ -2578,7 +2578,7 @@ export const InfiniteCanvas = forwardRef<
               uZoomFactor: introZoomUniform,
               // Per-plane: each tile starts its colour reveal on its own
               // opacity delay, not one global grayscale clock.
-              uGray: { value: 1 },
+              uGray: { value: planeGray(opacityDelay) },
               uOpacity: { value: opacity },
               uDecodeVideo: { value: videoTexture ? 1 : 0 },
             },
@@ -3403,6 +3403,20 @@ export const InfiniteCanvas = forwardRef<
       );
     }
 
+    /**
+     * The colour state a tile should show right now. One source of truth for
+     * the per-frame update AND for planes built mid-session (a resize rebuilds
+     * the grid): a fresh plane that started at full grey drew one grey frame
+     * before the next tick corrected it.
+     */
+    function planeGray(opacityDelay: number, exitFromGray?: number): number {
+      if (exit) return exitFromGray ?? 0;
+      if (reduced) return 0;
+      if (introElapsed < 0) return 1;
+
+      return introGray(introElapsed, opacityDelay);
+    }
+
     function updatePlanes(dt: number, now: number): boolean {
       const scroll = scrollRef.current;
       const deltaX = scroll.x - lastScroll.x;
@@ -3442,15 +3456,10 @@ export const InfiniteCanvas = forwardRef<
       // delay and finishes 900ms later. After the intro every plane is colour.
       // An exit holds each tile's grey where it was (colour, once settled).
       for (const plane of planes) {
-        const gray = exit
-          ? (plane.exitFromGray ?? 0)
-          : reduced
-            ? 0
-            : introElapsed < 0
-              ? 1
-              : introGray(introElapsed, plane.opacityDelay);
-
-        plane.material.uniforms.uGray.value = gray;
+        plane.material.uniforms.uGray.value = planeGray(
+          plane.opacityDelay,
+          plane.exitFromGray,
+        );
       }
 
       if (planes[0]) {
@@ -5244,6 +5253,13 @@ export const InfiniteCanvas = forwardRef<
         previousWidth,
         previousHeight,
       );
+
+      // setSize cleared the drawing buffer and buildPlanes made new meshes.
+      // Place and repaint in this same task so the browser never presents a
+      // cleared or unplaced canvas; wake() alone draws one frame late.
+      placePlanes();
+      renderScene();
+      updateDebug();
       wake();
     }
 
