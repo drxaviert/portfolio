@@ -87,12 +87,12 @@ describe("stars", () => {
     }
   });
 
-  it("scales the count with the area and density, within the pool", () => {
-    expect(starCount(1440, 450, 1)).toBeGreaterThan(40);
-    expect(starCount(1440, 450, 1)).toBeLessThan(120);
-    expect(starCount(720, 450, 1)).toBeLessThan(starCount(1440, 450, 1));
-    expect(starCount(1440, 450, 0)).toBe(0);
-    expect(starCount(9000, 9000, 2.5)).toBe(STAR_POOL_SIZE);
+  it("counts stars per fixed tile: density only, never the window", () => {
+    expect(starCount(1)).toBeGreaterThan(40);
+    expect(starCount(1)).toBeLessThan(120);
+    expect(starCount(2)).toBeGreaterThan(starCount(1));
+    expect(starCount(0)).toBe(0);
+    expect(starCount(1e6)).toBe(STAR_POOL_SIZE);
   });
 
   it("twinkles between full and (1 - depth)", () => {

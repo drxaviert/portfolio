@@ -4,7 +4,7 @@
  * mirrors the same two looks (night stars, pale day aurora) without motion.
  */
 .cosmic-sky {
-  height: 50vh;
+  /* Height is the fixed scene height (SKY_SCENE_HEIGHT), set inline: the window crops the sky, it does not scale it. */
   contain: strict;
   /*
    * The one fade. Both sky layers (this one and the z-41 star canvas) fade on

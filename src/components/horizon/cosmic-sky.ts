@@ -217,7 +217,7 @@ export const REST_REACTIVITY: SkyReactivity = {
 };
 
 export type Star = {
-  /** 0..1 across the layer; scaled by the layer's size, so a resize never re-seeds. */
+  /** 0..1 across one scene tile (1440 x 450 px); never a fraction of the window. */
   x: number;
   y: number;
   /** 0 far, 1 mid, 2 near. */
@@ -291,14 +291,118 @@ export function createStarPool(seed = 20251127): Star[] {
   return stars;
 }
 
-export function starCount(
-  widthCss: number,
-  heightCss: number,
-  density: number,
-): number {
-  const raw = ((widthCss * heightCss) / STAR_AREA_PER_STAR) * density;
+/**
+ * The sky is a fixed scene that the window crops (pf-5lp.42). Nothing in it is
+ * a fraction of the window: stars, aurora, shooting stars and the layer's own
+ * height are all in scene px, so a resize only changes how much of it shows.
+ *
+ * Scene space has its origin at the left edge of a reference-width window, y
+ * down from the top of the viewport. The reference is the 1440x900 look the
+ * sky was composed at (the layer was 50vh = 450px tall there).
+ */
+export const SKY_REF_WIDTH = 1440;
+export const SKY_REF_HEIGHT = 900;
+/** Scene height in px: the layer was 50vh at the reference, and no longer scales. */
+export const SKY_SCENE_HEIGHT = SKY_REF_HEIGHT / 2;
+
+/**
+ * Where the scene sits in the window. "center" keeps the scene's middle under
+ * the window's middle, so a drag crops (or reveals) both sides equally; "left"
+ * pins the scene's left edge to the window's (dev compare: ?skyAnchor=left).
+ */
+export type SkyAnchor = "center" | "left";
+
+export function parseSkyAnchor(value: string | null | undefined): SkyAnchor {
+  return value === "left" ? "left" : "center";
+}
+
+/** The window x (px) of scene x = 0. Equal to 0 at the reference width for both anchors. */
+export function sceneOffsetX(windowWidth: number, anchor: SkyAnchor): number {
+  return anchor === "left" ? 0 : (windowWidth - SKY_REF_WIDTH) / 2;
+}
+
+/**
+ * Stars are generated in tiles of the reference width, tile k covering scene x
+ * k*1440 .. (k+1)*1440. Tile 0 uses the original seed, so the reference window
+ * shows the same stars the sky always had; the others add the same density to
+ * either side. Tiles -1..2 cover a 3840px window with either anchor (centre:
+ * -1200..2640, left: 0..3840).
+ */
+export const SKY_TILES = [-1, 0, 1, 2] as const;
+export const SKY_SEED = 20251127;
+const SKY_TILE_SEED_STEP = 7919;
+
+export function createStarTiles(
+  seed = SKY_SEED,
+): ReadonlyArray<{ tile: number; stars: Star[] }> {
+  return SKY_TILES.map((tile) => ({
+    tile,
+    stars: createStarPool(seed + tile * SKY_TILE_SEED_STEP),
+  }));
+}
+
+/**
+ * Stars per tile. A tile is a fixed area, so the count depends on density
+ * only, never on the window: density per area is constant and the stars a
+ * bigger window reveals are the ones a smaller one had cropped.
+ */
+export function starCount(density: number): number {
+  const raw =
+    ((SKY_REF_WIDTH * SKY_SCENE_HEIGHT) / STAR_AREA_PER_STAR) * density;
 
   return clamp(Math.round(raw), 0, STAR_POOL_SIZE);
+}
+
+/** Scene x of a star at time t. Drift is a scene-space scroll, wrapped far off screen. */
+export function starSceneX(
+  star: Star,
+  tile: number,
+  t: number,
+  drift: boolean,
+): number {
+  const span = SKY_TILES.length * SKY_REF_WIDTH;
+  const min = SKY_TILES[0] * SKY_REF_WIDTH;
+  const x =
+    (tile + star.x) * SKY_REF_WIDTH +
+    (drift
+      ? t * STAR_DRIFT_PER_SECOND * SKY_REF_WIDTH * layerDrift(star.layer)
+      : 0);
+
+  return ((((x - min) % span) + span) % span) + min;
+}
+
+export function starSceneY(star: Star): number {
+  return star.y * SKY_SCENE_HEIGHT;
+}
+
+/** The aurora is rasterised at one fixed scale: 3 scene px per raster column. */
+export const AURORA_SCALE = 3;
+
+export type AuroraGrid = {
+  /** First raster column, as a scene-grid index (scene x = (first + i) * AURORA_SCALE). */
+  first: number;
+  /** Columns to draw. */
+  cols: number;
+  /** Window x of the canvas's left edge, in (-AURORA_SCALE, 0]. */
+  left: number;
+};
+
+/**
+ * The raster columns the window needs. Columns sit on a scene grid, not a
+ * window grid, so sliding the scene is a pure translation of the canvas.
+ */
+export function auroraGrid(windowWidth: number, anchor: SkyAnchor): AuroraGrid {
+  const offset = sceneOffsetX(windowWidth, anchor);
+  const first = Math.floor(-offset / AURORA_SCALE) + 0; // + 0: no -0
+  const left = offset + first * AURORA_SCALE;
+  const cols = Math.max(2, Math.ceil((windowWidth - left) / AURORA_SCALE));
+
+  return { first, cols, left };
+}
+
+/** Signed distance from `u` to the nearest copy of a pulse at `centre` that repeats every `period`. */
+export function wrapDelta(u: number, centre: number, period: number): number {
+  return (((u - centre + period / 2) % period) + period) % period - period / 2;
 }
 
 /** Twinkle multiplier on alpha: 1 at the bright end, (1 - depth) at the dim end. */

@@ -5,22 +5,29 @@ import type { CSSProperties } from "react";
 import { audioBands } from "@/components/player/audio-bands";
 import { HORIZON_HOME_LISTENING } from "./horizon-preset";
 import {
+  AURORA_SCALE,
   REST_REACTIVITY,
   SKY_PHASE_PRESET,
-  STAR_DRIFT_PER_SECOND,
-  createStarPool,
+  SKY_REF_WIDTH,
+  SKY_SCENE_HEIGHT,
+  auroraGrid,
+  createStarTiles,
   edgeBlurAt,
   edgeSoften,
-  layerDrift,
   mapBands,
   maskGradient,
   nextShootingGap,
   parsePhase,
+  parseSkyAnchor,
   resolvePhase,
+  sceneOffsetX,
   starCount,
+  starSceneX,
+  starSceneY,
   twinkle,
+  wrapDelta,
 } from "./cosmic-sky";
-import type { EdgeBlur } from "./cosmic-sky";
+import type { AuroraGrid, EdgeBlur, SkyAnchor } from "./cosmic-sky";
 import { getSkyTuning, subscribeSkyTuning } from "./sky-tuning";
 import "./cosmic-sky.css";
 
@@ -58,6 +65,10 @@ const BLUR_LEVELS = 5;
 const BLUR_PAD = 48;
 /** Where the lowest hem sits, as a fraction of the layer height: the ramp's zero. */
 const BLUR_HEM = 0.62;
+/** A brightness pulse crosses 1.8 reference widths per cycle and repeats in space at that period. */
+const PULSE_SPAN = 1.8;
+/** Stars this far outside the window are not drawn. */
+const STAR_CULL = 4;
 
 type Rgb = readonly [number, number, number];
 
@@ -330,8 +341,17 @@ export function CosmicSky() {
     const topCtx: CanvasRenderingContext2D = topCtxMaybe;
 
     const html = document.documentElement;
+    /**
+     * The scene anchor. Production is always centred: the dev-only
+     * `?skyAnchor=left` compare (src/components/dev/sky-anchor-script.ts) is
+     * dropped here with the NODE_ENV test, so the attribute is never read.
+     */
+    const readAnchor = (): SkyAnchor =>
+      process.env.NODE_ENV === "production"
+        ? "center"
+        : parseSkyAnchor(html.dataset.skyAnchor);
     const reducedQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const pool = createStarPool();
+    const tiles = createStarTiles();
     // The aurora is drawn sharp into rawCanvas, then composed into auroraCanvas
     // through the progressive blur. padCanvas is the raw picture with its edges
     // extended so blurring never fades the left, right or top rim.
@@ -365,10 +385,19 @@ export function CosmicSky() {
       };
     };
 
+    /*
+     * The sky is a fixed scene the window crops (cosmic-sky.ts, pf-5lp.42):
+     * `width` is the window, `height` the scene's fixed height, `anchor` where
+     * the scene sits in the window and `grid` the aurora raster columns it
+     * needs. Scene x of window x is x - offsetX.
+     */
     let width = 0;
-    let height = 0;
+    let height = SKY_SCENE_HEIGHT;
     let dpr = 1;
-    let auroraScale = 4;
+    let anchor: SkyAnchor = readAnchor();
+    let offsetX = 0;
+    let grid: AuroraGrid = { first: 0, cols: 2, left: 0 };
+    const auroraScale = AURORA_SCALE;
     let frame = 0;
     let clock = 0;
     let last = 0;
@@ -382,15 +411,22 @@ export function CosmicSky() {
       const rect = root.getBoundingClientRect();
 
       width = Math.max(1, Math.round(rect.width));
-      height = Math.max(1, Math.round(rect.height));
+      height = SKY_SCENE_HEIGHT;
       dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
-      auroraScale = Math.max(3, Math.round(width / 640));
+      anchor = readAnchor();
+      offsetX = sceneOffsetX(width, anchor);
+      grid = auroraGrid(width, anchor);
       starsCanvas.width = Math.round(width * dpr);
       starsCanvas.height = Math.round(height * dpr);
       topCanvas.width = starsCanvas.width;
       topCanvas.height = starsCanvas.height;
-      auroraCanvas.width = Math.max(2, Math.round(width / auroraScale));
+      auroraCanvas.width = grid.cols;
       auroraCanvas.height = Math.max(2, Math.round(height / auroraScale));
+      // Each raster column is AURORA_SCALE CSS px wide, on a scene grid: the
+      // canvas is placed by `left` so the picture only ever translates.
+      auroraCanvas.style.left = `${grid.left}px`;
+      auroraCanvas.style.width = `${grid.cols * auroraScale}px`;
+      auroraCanvas.style.height = `${height}px`;
       raw.canvas.width = auroraCanvas.width;
       raw.canvas.height = auroraCanvas.height;
       level.canvas.width = auroraCanvas.width;
@@ -443,10 +479,13 @@ export function CosmicSky() {
 
       CURTAINS.forEach((curtain, index) => {
         const sprite = curtainSprites[index];
-        const pulsePos = ((t / curtain.pulse) % 1) * 1.8 - 0.4;
+        const pulsePos = ((t / curtain.pulse) % 1) * PULSE_SPAN - 0.4;
 
         for (let x = 0; x < w; x += 1) {
-          const u = x / w;
+          // u is scene x in reference widths (0..1 across the 1440 reference
+          // window), so a column's look depends on where it is in the scene,
+          // never on how wide the window is.
+          const u = ((grid.first + x) * auroraScale) / SKY_REF_WIDTH;
           const swing =
             0.1 * Math.sin(u * 6.283 * curtain.folds + t * curtain.rate + curtain.phase) +
             0.05 * Math.sin(u * 6.283 * curtain.folds * 2.2 - t * curtain.rate * 1.4) +
@@ -458,8 +497,11 @@ export function CosmicSky() {
             0.16 * Math.sin(u * 6.283 * 1.2 + t * 0.21 + curtain.phase * 2) +
             (0.08 + shimmer * 0.12) *
               Math.sin(u * 6.283 * 2.1 - t * 0.29 + curtain.phase);
-          const pulse = 1 + 0.45 * Math.exp(-(((u - pulsePos) / 0.14) ** 2));
-          const sides = 0.65 + 0.35 * Math.sin(Math.PI * u);
+          // The pulse and the side fade repeat every reference width (the
+          // pulse every PULSE_SPAN), so any window width sees the same sky.
+          const pulse =
+            1 + 0.45 * Math.exp(-((wrapDelta(u, pulsePos, PULSE_SPAN) / 0.14) ** 2));
+          const sides = 0.65 + 0.35 * Math.abs(Math.sin(Math.PI * u));
           const a = alpha * bright * curtain.weight * swell * pulse * sides;
 
           if (a < 0.004) continue;
@@ -554,15 +596,18 @@ export function CosmicSky() {
       topCtx.clearRect(0, 0, width, height);
 
       const tuning = getSkyTuning();
-      const count = starCount(width, height, tuning.starDensity);
+      const count = starCount(tuning.starDensity);
       const edge = readEdgeBlur();
 
+      for (const { tile, stars: pool } of tiles) {
       for (let i = 0; i < count; i += 1) {
         const star = pool[i];
-        const x = drift
-          ? ((star.x + t * STAR_DRIFT_PER_SECOND * layerDrift(star.layer)) % 1) * width
-          : star.x * width;
-        const y = star.y * height;
+        // Scene position, then the window's crop of it.
+        const x = starSceneX(star, tile, t, drift) + offsetX;
+
+        if (x < -STAR_CULL || x > width + STAR_CULL) continue;
+
+        const y = starSceneY(star);
         const base =
           star.baseAlpha * twinkle(star, t, depth) * tuning.starBrightness * lift * alpha;
 
@@ -591,6 +636,7 @@ export function CosmicSky() {
           ctx.fill();
         }
       }
+      }
 
       if (shooting) {
         const p = (t - shooting.start) / 1.2;
@@ -598,7 +644,7 @@ export function CosmicSky() {
         if (p >= 1) {
           shooting = null;
         } else {
-          const headX = shooting.x + shooting.dx * p;
+          const headX = shooting.x + offsetX + shooting.dx * p;
           const headY = shooting.y + shooting.dy * p;
           const tail = 0.16;
           const gradient = starsCtx.createLinearGradient(
@@ -678,10 +724,10 @@ export function CosmicSky() {
 
           shooting = {
             start: clock,
-            x: width * (0.15 + Math.random() * 0.5),
+            x: SKY_REF_WIDTH * (0.15 + Math.random() * 0.5),
             y: height * (0.05 + Math.random() * 0.25),
-            dx: Math.cos(angle) * width * 0.22,
-            dy: Math.sin(angle) * width * 0.22,
+            dx: Math.cos(angle) * SKY_REF_WIDTH * 0.22,
+            dy: Math.sin(angle) * SKY_REF_WIDTH * 0.22,
           };
           nextShot = clock + 1.2 + nextShootingGap(Math.random);
         }
@@ -775,6 +821,17 @@ export function CosmicSky() {
     const resizeObserver = new ResizeObserver(resize);
 
     resizeObserver.observe(root);
+
+    // Dev compare only: a flip of `?skyAnchor` re-places the scene.
+    const anchorObserver =
+      process.env.NODE_ENV === "production"
+        ? null
+        : new MutationObserver(resize);
+
+    anchorObserver?.observe(html, {
+      attributes: true,
+      attributeFilter: ["data-sky-anchor"],
+    });
     document.addEventListener("visibilitychange", onChange);
     reducedQuery.addEventListener("change", onChange);
 
@@ -788,6 +845,7 @@ export function CosmicSky() {
       frame = 0;
       observer.disconnect();
       resizeObserver.disconnect();
+      anchorObserver?.disconnect();
       document.removeEventListener("visibilitychange", onChange);
       reducedQuery.removeEventListener("change", onChange);
       unsubscribe();
@@ -810,7 +868,7 @@ export function CosmicSky() {
         data-cosmic-sky=""
         data-fallback={fallback ? "" : undefined}
         className="cosmic-sky pointer-events-none fixed inset-x-0 top-0"
-        style={{ ...timing, maskImage: mask, WebkitMaskImage: mask }}
+        style={{ ...timing, height: SKY_SCENE_HEIGHT, maskImage: mask, WebkitMaskImage: mask }}
       >
         <canvas ref={auroraRef} className="cosmic-sky-canvas" />
         <canvas ref={starsRef} className="cosmic-sky-canvas" />
@@ -820,7 +878,7 @@ export function CosmicSky() {
         aria-hidden="true"
         data-cosmic-sky-top=""
         className="cosmic-sky cosmic-sky--top pointer-events-none fixed inset-x-0 top-0"
-        style={{ ...timing, maskImage: mask, WebkitMaskImage: mask }}
+        style={{ ...timing, height: SKY_SCENE_HEIGHT, maskImage: mask, WebkitMaskImage: mask }}
       >
         <canvas ref={topStarsRef} className="cosmic-sky-canvas" />
       </div>
