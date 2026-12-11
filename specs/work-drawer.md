@@ -3,9 +3,9 @@
 Route: the one drawer over every `/work*` URL (`src/components/work/drawer-shell.tsx`, `use-morph.ts`). Opens from a home card, the nav Work capsule or any in-page link; a direct load rests open, no flight.
 
 ## One origin: the nav Work capsule
-- Open: the panel grows out of the capsule's live rect (`CAROUSEL_OPEN_S`, `CAROUSEL_EASE`); the nav flies to the drawer's top row on the same timing; content reveals near the landing.
+- Open: the panel grows out of the capsule's live rect (`CAROUSEL_OPEN_S`, `CAROUSEL_EASE`); the nav waits at home until the panel's top edge reaches the settled gap, then rides it (the drawer carries the nav); content reveals near the landing.
 - A clicked card stays put under the scrim: no press, hold or dissolve.
-- Close: the panel shrinks back into the capsule's home rect while the nav flies home.
+- Close: the panel shrinks back into the capsule's home rect while the nav rides the edge home and stops at its spot (the exit mirrors the open).
 - Under 768 the nav is hidden: the open is instant, the close scales to 0.95 and fades.
 
 ## Close paths (all one procedure)
@@ -23,4 +23,4 @@ Content leaves 160ms (skipped when the drawer is still opening); the flight star
 ## Known gaps
 - Esc or Work pressed while a study is closing lands on `/work`, open.
 - No Navigation API (Firefox): Back has no exit flight (pf-3x9.53).
-- `?speed` warp makes the close flight jump (pf-3x9.73). Safari and real-device jank untested.
+- Close with no landing box: the nav flies home on its own. The carry loop is main-thread; Safari and real-device jank untested.

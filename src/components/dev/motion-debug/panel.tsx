@@ -6,6 +6,7 @@ import type { TimeWarpApi } from "./time-warp";
 
 const KEY = "motion-debug:scale";
 const ON_KEY = "motion-debug:on";
+const COLLAPSE_KEY = "motion-debug:collapsed";
 const warp = () =>
   (window as unknown as { __timeWarp?: TimeWarpApi }).__timeWarp;
 const MIN = 0.05;
@@ -42,11 +43,17 @@ export function MotionDebugPanel() {
   const [scale, setScaleState] = useState(1);
   const [paused, setPaused] = useState(false);
   const [video, setVideo] = useState(true);
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     // Read after mount so the server and first client render match.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setScaleState(readSaved());
+    try {
+      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
+    } catch {
+      /* storage blocked */
+    }
   }, []);
 
   useEffect(() => {
@@ -106,10 +113,10 @@ export function MotionDebugPanel() {
       data-speed-panel
       style={{
         position: "fixed",
-        right: 12,
-        bottom: 12,
+        left: 12,
+        bottom: 64,
         zIndex: 2147483000,
-        width: 248,
+        width: collapsed ? 190 : 248,
         padding: 10,
         borderRadius: 10,
         background: "rgba(14,14,16,0.88)",
@@ -120,20 +127,38 @@ export function MotionDebugPanel() {
         gap: 8,
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <strong>motion speed</strong>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          cursor: "pointer",
+        }}
+        title="Collapse or expand the panel"
+        onClick={() => {
+          const next = !collapsed;
+          setCollapsed(next);
+          try {
+            window.localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+          } catch {
+            /* ignore */
+          }
+        }}
+      >
+        <strong>{collapsed ? "▸" : "▾"} motion speed</strong>
         <span data-speed-value>{paused ? "paused" : fmt(scale)}</span>
       </div>
-      <input
-        type="range"
-        min={0}
-        max={1000}
-        step={1}
-        value={toPos(scale)}
-        aria-label="Time scale"
-        onChange={(e) => choose(fromPos(Number(e.target.value)))}
-        onPointerUp={(e) => e.currentTarget.blur()}
-      />
+      {!collapsed && (
+        <input
+          type="range"
+          min={0}
+          max={1000}
+          step={1}
+          value={toPos(scale)}
+          aria-label="Time scale"
+          onChange={(e) => choose(fromPos(Number(e.target.value)))}
+          onPointerUp={(e) => e.currentTarget.blur()}
+        />
+      )}
       <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
         {PRESETS.map((p) => (
           <button
@@ -157,35 +182,39 @@ export function MotionDebugPanel() {
           reset 1× (\)
         </button>
       </div>
-      <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
-        <input
-          type="checkbox"
-          checked={video}
-          onChange={(e) => setVideo(e.target.checked)}
-        />
-        scale video
-      </label>
-      <button
-        type="button"
-        style={btn}
-        onClick={() => {
-          try {
-            window.localStorage.setItem(ON_KEY, "0");
-          } catch {
-            /* ignore */
-          }
-          window.location.href = window.location.href.replace(
-            /([?&])speed(=[^&#]*)?(&|(?=#)|$)/,
-            "$1",
-          );
-        }}
-      >
-        turn off (Alt+Shift+S)
-      </button>
-      <Isolate />
-      <div style={{ opacity: 0.55 }}>
-        [ slower · ] faster · \ reset · p pause
-      </div>
+      {!collapsed && (
+        <>
+          <label style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <input
+              type="checkbox"
+              checked={video}
+              onChange={(e) => setVideo(e.target.checked)}
+            />
+            scale video
+          </label>
+          <button
+            type="button"
+            style={btn}
+            onClick={() => {
+              try {
+                window.localStorage.setItem(ON_KEY, "0");
+              } catch {
+                /* ignore */
+              }
+              window.location.href = window.location.href.replace(
+                /([?&])speed(=[^&#]*)?(&|(?=#)|$)/,
+                "$1",
+              );
+            }}
+          >
+            turn off (Alt+Shift+S)
+          </button>
+          <Isolate />
+          <div style={{ opacity: 0.55 }}>
+            [ slower · ] faster · \ reset · p pause
+          </div>
+        </>
+      )}
     </div>
   );
 }

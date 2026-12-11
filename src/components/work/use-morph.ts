@@ -9,7 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { flipFrom, landWithin, toBox } from "./morph";
+import { carryFrom, flipFrom, landWithin, toBox } from "./morph";
 import {
   CLOSE,
   clearScrim,
@@ -26,13 +26,19 @@ import {
 } from "@/lib/drawer-routes";
 import type { Box } from "./morph";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
+import { announceOverlayClosing, announceOverlayOpened } from "./overlay-exit";
 import {
-  announceOverlayClosing,
-  announceOverlayOpened,
-} from "./overlay-exit";
-import { DOCK_SELECTOR, SLOT_SELECTOR, moveNav, registerDockAnimate } from "@/components/nav/nav-flight";
+  DOCK_SELECTOR,
+  SLOT_SELECTOR,
+  moveNav,
+  registerDockAnimate,
+} from "@/components/nav/nav-flight";
 import type { NavFlightTiming } from "@/components/nav/nav-flight";
-import { readScrollOffsets, snapshotElement, writeScrollOffsets } from "./view-snapshot";
+import {
+  readScrollOffsets,
+  snapshotElement,
+  writeScrollOffsets,
+} from "./view-snapshot";
 
 /**
  * The one drawer over every `/work*` URL: the panel, its backdrop and its two
@@ -84,7 +90,6 @@ type NavigationEvent = {
   destination: { url: string };
   intercept: (options: { handler: () => Promise<void> }) => void;
 };
-
 
 /**
  * Content entrance: held while the panel morphs, released before it lands.
@@ -188,7 +193,10 @@ export function capsuleBox(): Box | null {
   probe.remove();
 
   // Vertically the slot is the truth: the dock is aligned to it at runtime.
-  return { ...home, top: slot.getBoundingClientRect().top + home.top - base.top };
+  return {
+    ...home,
+    top: slot.getBoundingClientRect().top + home.top - base.top,
+  };
 }
 
 /**
@@ -526,7 +534,15 @@ export function useDrawerMorph(
 
       // The nav is the same element on both sides: it flies from the homepage
       // row into the drawer's row with the morph, on the drawer's own timing.
-      void moveNav("reader", "flip", OPEN_TIMING);
+      // The panel's live top edge is the nav's one clock: the nav waits for it,
+      // then rides it up (nav-dock.tsx startCarry). Read from the animated
+      // transform, so a resume, a reversal or a spring needs no case here.
+      void moveNav(
+        "reader",
+        "flip",
+        OPEN_TIMING,
+        carryFrom(panel, flight.finished),
+      );
     },
     [panelRef, reduce, commitOpen],
   );
@@ -550,7 +566,9 @@ export function useDrawerMorph(
       // part-transparent: carry that into the reopen and fade it back, instead
       // of snapping it opaque.
       const carried =
-        mode === "resume" && panel ? parseFloat(getComputedStyle(panel).opacity) : 1;
+        mode === "resume" && panel
+          ? parseFloat(getComputedStyle(panel).opacity)
+          : 1;
       panel?.style.removeProperty("opacity");
       panel?.style.removeProperty("transform");
 
@@ -558,10 +576,7 @@ export function useDrawerMorph(
       historyRef.current.popped = false;
       historyRef.current.prev = null;
 
-      const generation = commit(
-        "opening",
-        mode === "entry" ? "pending" : "on",
-      );
+      const generation = commit("opening", mode === "entry" ? "pending" : "on");
       const capsule = capsuleElement();
       const box =
         visual ??
@@ -726,8 +741,9 @@ export function useDrawerMorph(
       return;
     }
 
-    const previous: "index" | "study" =
-      isSectionRoot(history.route) ? "index" : "study";
+    const previous: "index" | "study" = isSectionRoot(history.route)
+      ? "index"
+      : "study";
 
     history.route = route;
     history.prev = previous;

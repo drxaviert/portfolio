@@ -21,6 +21,7 @@ import {
   requestReaderClose,
 } from "./nav-flight";
 import type {
+  NavCarry,
   NavDockState,
   NavFlightMode,
   NavFlightTiming,
@@ -56,7 +57,68 @@ function layoutTop(node: HTMLElement): number {
   return top;
 }
 
-type Flight = ReturnType<typeof motionAnimate>;
+/**
+ * The carry: one primitive for both directions. A frame loop reads the panel's
+ * live offset `y` from its rest and writes the nav's transform from it, so the
+ * nav has no timing of its own and always keeps the settled gap G to the
+ * panel's top edge while carried. `span` is the full distance between the
+ * nav's two rest spots (css px of the nav).
+ *
+ *   open  - y falls from above span to 0: the nav waits at its home until the
+ *           edge reaches span, then rides it: offset from the reader rest
+ *           `min(span, y)`.
+ *   close - y rises from 0 (or from where an interrupted open left it): the nav
+ *           rides it from the first frame until it is home, then stops dead
+ *           while the panel runs on: offset from the home rest `min(0, y - span)`.
+ *
+ * The x and scale it also has to travel (nonzero only at the laptop widths)
+ * follow the remaining distance `r`. When the panel flight settles, so does the nav.
+ */
+function startCarry(
+  el: HTMLElement,
+  carry: NavCarry,
+  from: {
+    dir: "open" | "close";
+    span: number;
+    centerFull: number;
+    scaleFull: number;
+    zoom: number;
+  },
+): Flight & { finished: Promise<void> } {
+  const { dir, span, centerFull, scaleFull, zoom } = from;
+  // The panel's offset is in its own zoomed space; the nav's transform is in the
+  // zoom of the state it is in now (the home state's zoom can differ).
+  const edge = () => (carry.edge() * carry.zoom) / zoom;
+  let raf = 0;
+  let settle: () => void = () => undefined;
+  const finished = new Promise<void>((resolve) => {
+    settle = resolve;
+  });
+  const write = () => {
+    const y = edge();
+    const ty = dir === "open" ? Math.min(span, y) : Math.min(0, y - span);
+    const r = Math.min(1, Math.max(0, Math.abs(ty) / span));
+    el.style.transform = `translate(${(centerFull * r) / zoom}px, ${ty}px) scale(${1 + (scaleFull - 1) * r})`;
+  };
+  const stop = () => {
+    cancelAnimationFrame(raf);
+    settle();
+  };
+  const loop = () => {
+    write();
+    raf = requestAnimationFrame(loop);
+  };
+  loop();
+  void carry.until.then(stop, stop);
+
+  return {
+    stop,
+    complete: stop,
+    finished,
+  };
+}
+
+type Flight = Pick<ReturnType<typeof motionAnimate>, "stop" | "complete">;
 
 /**
  * The homepage's nav, and the drawer's, as one element. It lives in the root
@@ -88,7 +150,12 @@ export function NavDock() {
   const alignHomeRef = useRef<(() => void) | null>(null);
 
   const fly = useCallback(
-    async (to: NavDockState, mode: NavFlightMode, timing?: NavFlightTiming) => {
+    async (
+      to: NavDockState,
+      mode: NavFlightMode,
+      timing?: NavFlightTiming,
+      carry?: NavCarry,
+    ) => {
       const el = ref.current;
       if (!el) return;
       if (stateRef.current === to && !flyingRef.current) return;
@@ -161,6 +228,9 @@ export function NavDock() {
       el.style.removeProperty("top");
       el.style.transform = "none";
       el.style.removeProperty("transform-origin");
+      // A carried close needs the reader's rest spot, not where the nav is now.
+      const restRect =
+        carry && to === "home" ? el.getBoundingClientRect() : null;
       el.dataset.navState = to;
       stateRef.current = to;
       const targetRect = el.getBoundingClientRect();
@@ -189,11 +259,48 @@ export function NavDock() {
 
       const spec = timing ?? fallback;
 
-      const flight = animate(
-        el,
-        { transform: [startTransform, "translate(0px, 0px) scale(1)"] },
-        spec,
-      );
+      // The drawer carries the nav, both ways. Taken only when it starts
+      // exactly where the rule puts it, so an interrupted or unusual start
+      // falls back to the ordinary flight instead of jumping.
+      let carried: ReturnType<typeof startCarry> | null = null;
+      const k = carry ? carry.zoom / zoom : 1;
+      if (carry && to === "reader" && delta > 0) {
+        // Open: still until the panel's edge reaches the nav's offset.
+        if (carry.edge() * k > delta / zoom) {
+          carried = startCarry(el, carry, {
+            dir: "open",
+            span: delta / zoom,
+            centerFull: centerDelta,
+            scaleFull: scale,
+            zoom,
+          });
+        }
+      } else if (carry && restRect && restRect.top < targetRect.top) {
+        // Close: from the first frame the nav keeps the gap to the edge.
+        const span = (targetRect.top - restRect.top) / zoom;
+        const start = Math.min(0, carry.edge() * k - span) * zoom;
+        if (Math.abs(start - delta) <= 1.5) {
+          carried = startCarry(el, carry, {
+            dir: "close",
+            span,
+            centerFull:
+              restRect.left +
+              restRect.width / 2 -
+              (targetRect.left + targetRect.width / 2),
+            scaleFull:
+              targetRect.width > 0 ? restRect.width / targetRect.width : 1,
+            zoom,
+          });
+        }
+      }
+
+      const flight: Flight =
+        carried ??
+        animate(
+          el,
+          { transform: [startTransform, "translate(0px, 0px) scale(1)"] },
+          spec,
+        );
       flyingRef.current = flight;
 
       // Rides the flight from its first painted frame to the moment it settles:
@@ -206,7 +313,11 @@ export function NavDock() {
       // A resize mid-flight lands the move, the way the panel's morph does.
       const finish = () => flight.complete();
       window.addEventListener("resize", finish);
-      await flight.finished.catch(() => undefined);
+      await (
+        carried
+          ? carried.finished
+          : (flight as ReturnType<typeof motionAnimate>).finished
+      ).catch(() => undefined);
       window.removeEventListener("resize", finish);
 
       // An interrupted flight must not take the blur off its successor.
@@ -232,13 +343,13 @@ export function NavDock() {
   );
 
   const toReader = useCallback(
-    (mode: NavFlightMode, timing?: NavFlightTiming) =>
-      fly("reader", reduce ? "fade" : mode, timing),
+    (mode: NavFlightMode, timing?: NavFlightTiming, carry?: NavCarry) =>
+      fly("reader", reduce ? "fade" : mode, timing, carry),
     [fly, reduce],
   );
   const toHome = useCallback(
-    (mode: NavFlightMode, timing?: NavFlightTiming) =>
-      fly("home", reduce ? "fade" : mode, timing),
+    (mode: NavFlightMode, timing?: NavFlightTiming, carry?: NavCarry) =>
+      fly("home", reduce ? "fade" : mode, timing, carry),
     [fly, reduce],
   );
 
