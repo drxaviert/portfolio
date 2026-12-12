@@ -1,12 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type {
-  CSSProperties,
-  KeyboardEvent,
-  PointerEvent,
-  RefObject,
-} from "react";
+import type { KeyboardEvent, PointerEvent, RefObject } from "react";
 import { useControlsIntro } from "./controls-intro";
 import "./video-controls.css";
 
@@ -18,33 +13,77 @@ import "./video-controls.css";
 export type PlaybackHold = {
   /** The reader paused it. The observer does not resume it. */
   userPaused: boolean;
+  /** A scrub drag is under way; the observer stays out of the way. */
+  scrubbing: boolean;
 };
+
+const KEY_STEP = 5;
+
+function clock(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const whole = Math.floor(seconds);
+  const m = Math.floor(whole / 60);
+  const s = whole % 60;
+  return `${m}:${s < 10 ? "0" : ""}${s}`;
+}
+
+/**
+ * Progress is two compositor-only writes: the fill scales from its left edge
+ * and the thumb (as wide as the track, dot at its right end) slides by a
+ * percentage of itself. No `left`, `width` or inherited custom property, so
+ * a frame of playback never touches layout.
+ */
+function paintFraction(
+  fill: HTMLElement | null,
+  thumb: HTMLElement | null,
+  fraction: number,
+) {
+  if (fill) fill.style.transform = `scaleX(${fraction})`;
+  if (thumb) thumb.style.transform = `translateX(${(fraction - 1) * 100}%)`;
+}
 
 const stop = (event: { stopPropagation: () => void }) =>
   event.stopPropagation();
 
 /**
- * The transport for a case-study clip: play and pause, and mute plus a volume
- * slider when the clip has sound. It arrives with the clip, stays for
+ * The transport for a case-study clip: play and pause, a scrubber with the
+ * time, and mute when the clip has sound. It arrives with the clip, stays for
  * a few seconds of playback, then is hidden until the frame is hovered or
  * focused (always shown where there is no hover, and under reduced motion
  * where nothing autoplays).
  *
- * No progress bar or clock (pf-3x9.115.2): nothing here runs per frame.
+ * Progress is written straight to two transforms and a text node from a rAF
+ * loop that runs only while the clip plays, is on screen and the bar is shown
+ * (or scrubbed); timeupdate/seeked keep it right otherwise. A playing clip
+ * never re-renders React.
  */
 export function VideoControls({
   videoRef,
   onHold,
+  duration: fallbackDuration,
   hasAudio,
   label,
 }: {
   videoRef: RefObject<HTMLVideoElement | null>;
-  /** Reports the reader's pause state to the autoplay logic. */
+  /** Reports the reader's pause and scrub state to the autoplay logic. */
   onHold: (patch: Partial<PlaybackHold>) => void;
+  /** The manifest's duration, until the element knows its own. */
+  duration: number;
   hasAudio: boolean;
   label: string;
 }) {
   const barRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const sliderRef = useRef<HTMLDivElement | null>(null);
+  const nowRef = useRef<HTMLSpanElement | null>(null);
+  const totalRef = useRef<HTMLSpanElement | null>(null);
+  const resumeRef = useRef(false);
+  const scrubRef = useRef(false);
+  const userPausedRef = useRef(false);
+  const fillRef = useRef<HTMLDivElement | null>(null);
+  const thumbRef = useRef<HTMLDivElement | null>(null);
+  /** Re-evaluates whether the progress loop should run. */
+  const syncRef = useRef<(() => void) | null>(null);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(true);
   const [volume, setVolume] = useState(1);
@@ -60,37 +99,148 @@ export function VideoControls({
     const bar = barRef.current;
     if (!video || !bar) return;
 
-    const onPlay = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
+    let raf = 0;
+    let lastShown = -1;
+    let lastFraction = -1;
+    let onScreen = true;
+
+    const length = () =>
+      Number.isFinite(video.duration) && video.duration > 0
+        ? video.duration
+        : fallbackDuration;
+
+    const paint = () => {
+      const total = length();
+      const now = Math.min(video.currentTime, total);
+      const fraction = total > 0 ? now / total : 0;
+      if (fraction !== lastFraction) {
+        lastFraction = fraction;
+        paintFraction(fillRef.current, thumbRef.current, fraction);
+      }
+      const whole = Math.floor(now);
+      if (whole !== lastShown) {
+        lastShown = whole;
+        if (nowRef.current) nowRef.current.textContent = clock(now);
+        const slider = sliderRef.current;
+        if (slider) {
+          slider.setAttribute("aria-valuenow", String(whole));
+          slider.setAttribute(
+            "aria-valuetext",
+            `${clock(now)} of ${clock(total)}`,
+          );
+        }
+      }
+    };
+
+    /**
+     * The bar is visible to the reader. `pointer-events` flips with the
+     * opacity at the start of every show/hide (hover, focus, intro), so one
+     * computed read, taken only when such a transition starts, answers for
+     * every rule in the stylesheet.
+     */
+    const shown = () =>
+      scrubRef.current || getComputedStyle(bar).pointerEvents !== "none";
+
+    const wanted = () => !video.paused && onScreen && shown();
+
+    const frame = () => {
+      paint();
+      raf = wanted() ? requestAnimationFrame(frame) : 0;
+    };
+
+    /** Start or stop the per-frame loop; timeupdate/seeked cover the gaps. */
+    const sync = () => {
+      if (wanted()) {
+        if (!raf) {
+          paint();
+          raf = requestAnimationFrame(frame);
+        }
+      } else if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+        paint();
+      }
+    };
+
+    const onPlay = () => {
+      setPlaying(true);
+      sync();
+    };
+    const onPause = () => {
+      setPlaying(false);
+      sync();
+      paint();
+    };
+    const onMeta = () => {
+      if (totalRef.current) totalRef.current.textContent = clock(length());
+      sliderRef.current?.setAttribute(
+        "aria-valuemax",
+        String(Math.floor(length())),
+      );
+      paint();
+    };
     const onVolume = () => {
       setMuted(video.muted);
       setVolume(video.volume);
       if (video.volume > 0) lastVolume.current = video.volume;
     };
+    const onFade = (event: TransitionEvent) => {
+      if (event.target === bar && event.propertyName === "opacity") sync();
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
+      sync();
+    });
+    observer.observe(bar);
+    syncRef.current = sync;
 
     video.addEventListener("play", onPlay);
     video.addEventListener("playing", onPlay);
     video.addEventListener("pause", onPause);
+    video.addEventListener("seeked", paint);
+    video.addEventListener("timeupdate", paint);
+    video.addEventListener("loadedmetadata", onMeta);
+    video.addEventListener("durationchange", onMeta);
     video.addEventListener("volumechange", onVolume);
+    bar.addEventListener("transitionrun", onFade);
 
     setPlaying(!video.paused);
     onVolume();
+    onMeta();
+    sync();
 
     return () => {
+      cancelAnimationFrame(raf);
+      observer.disconnect();
+      syncRef.current = null;
       video.removeEventListener("play", onPlay);
       video.removeEventListener("playing", onPlay);
       video.removeEventListener("pause", onPause);
+      video.removeEventListener("seeked", paint);
+      video.removeEventListener("timeupdate", paint);
+      video.removeEventListener("loadedmetadata", onMeta);
+      video.removeEventListener("durationchange", onMeta);
       video.removeEventListener("volumechange", onVolume);
+      bar.removeEventListener("transitionrun", onFade);
     };
-  }, [videoRef]);
+  }, [videoRef, fallbackDuration]);
+
+  function total(video: HTMLVideoElement) {
+    return Number.isFinite(video.duration) && video.duration > 0
+      ? video.duration
+      : fallbackDuration;
+  }
 
   function toggle() {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      userPausedRef.current = false;
       onHold({ userPaused: false });
       void video.play().catch(() => {});
     } else {
+      userPausedRef.current = true;
       onHold({ userPaused: true });
       video.pause();
     }
@@ -181,6 +331,94 @@ export function VideoControls({
     setLevel(next);
   }
 
+  function seekTo(fraction: number) {
+    const video = videoRef.current;
+    if (!video) return;
+    const clamped = Math.min(1, Math.max(0, fraction));
+    video.currentTime = clamped * total(video);
+    paintFraction(fillRef.current, thumbRef.current, clamped);
+    if (nowRef.current) nowRef.current.textContent = clock(video.currentTime);
+  }
+
+  function fractionAt(event: PointerEvent<HTMLDivElement>) {
+    const rect = trackRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0) return 0;
+    return (event.clientX - rect.left) / rect.width;
+  }
+
+  function onPointerDown(event: PointerEvent<HTMLDivElement>) {
+    stop(event);
+    if (event.button !== 0 && event.pointerType === "mouse") return;
+    const video = videoRef.current;
+    if (!video) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.focus({ preventScroll: true });
+    resumeRef.current = !video.paused;
+    scrubRef.current = true;
+    onHold({ scrubbing: true });
+    barRef.current?.setAttribute("data-scrubbing", "true");
+    syncRef.current?.();
+    if (resumeRef.current) video.pause();
+    seekTo(fractionAt(event));
+  }
+
+  function onPointerMove(event: PointerEvent<HTMLDivElement>) {
+    if (!scrubRef.current) return;
+    seekTo(fractionAt(event));
+  }
+
+  function endScrub(event: PointerEvent<HTMLDivElement>) {
+    if (!scrubRef.current) return;
+    scrubRef.current = false;
+    onHold({ scrubbing: false });
+    barRef.current?.removeAttribute("data-scrubbing");
+    syncRef.current?.();
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    const video = videoRef.current;
+    if (video && resumeRef.current && !userPausedRef.current) {
+      void video.play().catch(() => {});
+    }
+    resumeRef.current = false;
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    // The lightbox steps its gallery on the arrows and closes on Escape from a
+    // document listener; the slider owns its own keys.
+    const video = videoRef.current;
+    if (!video) return;
+    const length = total(video);
+    let next: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowUp":
+        next = video.currentTime + KEY_STEP;
+        break;
+      case "ArrowLeft":
+      case "ArrowDown":
+        next = video.currentTime - KEY_STEP;
+        break;
+      case "PageUp":
+        next = video.currentTime + length * 0.1;
+        break;
+      case "PageDown":
+        next = video.currentTime - length * 0.1;
+        break;
+      case "Home":
+        next = 0;
+        break;
+      case "End":
+        next = length;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    seekTo(next / length);
+  }
+
   const silent = muted || volume === 0;
   const shown = silent ? 0 : volume;
   const percent = Math.round(shown * 100);
@@ -224,6 +462,40 @@ export function VideoControls({
           )}
         </svg>
       </button>
+
+      <span className="video-controls-time" aria-hidden="true">
+        <span ref={nowRef}>0:00</span>
+      </span>
+
+      <div
+        ref={sliderRef}
+        className="video-controls-slider"
+        role="slider"
+        tabIndex={0}
+        aria-label="Seek"
+        aria-valuemin={0}
+        aria-valuemax={Math.floor(fallbackDuration)}
+        aria-valuenow={0}
+        aria-valuetext={`0:00 of ${clock(fallbackDuration)}`}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endScrub}
+        onPointerCancel={endScrub}
+        onLostPointerCapture={endScrub}
+        onKeyDown={onKeyDown}
+      >
+        <div ref={trackRef} className="video-controls-track">
+          <div ref={fillRef} className="video-controls-fill" />
+          <div ref={thumbRef} className="video-controls-thumb" />
+        </div>
+      </div>
+
+      <span
+        className="video-controls-time video-controls-total"
+        aria-hidden="true"
+      >
+        <span ref={totalRef}>{clock(fallbackDuration)}</span>
+      </span>
 
       {hasAudio ? (
         <div ref={volumeRef} className="video-controls-volume">
@@ -274,7 +546,6 @@ export function VideoControls({
             aria-valuemax={100}
             aria-valuenow={percent}
             aria-valuetext={`${percent}%`}
-            style={{ "--vc-volume": shown } as CSSProperties}
             onPointerDown={onVolDown}
             onPointerMove={onVolMove}
             onPointerUp={onVolEnd}
@@ -283,8 +554,14 @@ export function VideoControls({
             onKeyDown={onVolKey}
           >
             <div ref={volTrackRef} className="video-controls-track">
-              <div className="video-controls-fill" />
-              <div className="video-controls-thumb" />
+              <div
+                className="video-controls-fill"
+                style={{ transform: `scaleX(${shown})` }}
+              />
+              <div
+                className="video-controls-thumb"
+                style={{ transform: `translateX(${(shown - 1) * 100}%)` }}
+              />
             </div>
           </div>
         </div>

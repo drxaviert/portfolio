@@ -43,7 +43,7 @@ function settled(bar: HTMLElement): boolean {
  * appearing. Only the countdown to hide it waits, for the clip to be playing,
  * the bar on screen and nothing still moving, so the reader gets the full
  * `CONTROLS_INTRO_MS` of a clip at rest. The stylesheet treats the attribute
- * as one more reveal rule, so hover and focus keep their own.
+ * as one more reveal rule, so hover, focus and scrubbing keep their own.
  *
  * Leaving the screen (or hiding the tab) before the countdown ends does not
  * count: it starts over on return. Once it has run out the bar does not come
