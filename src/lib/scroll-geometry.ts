@@ -85,7 +85,7 @@ export function createScrollGeometry(
   // A late image or video changes sizes without resizing an observed box.
   root.addEventListener("load", schedule, true);
   root.addEventListener("loadedmetadata", schedule, true);
-  step.runNow();
+  step.runInitial();
 
   function destroy() {
     step.destroy();

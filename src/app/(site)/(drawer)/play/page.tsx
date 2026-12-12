@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import { DRAWER_NAV } from "@/lib/drawer-routes";
 import type { Metadata } from "next";
 import { SectionPanel } from "@/components/work/section-panel";
 import { listPlay } from "@/lib/play";
@@ -23,6 +24,7 @@ export default function PlayPage() {
           >
             <Link
               href={`/play/${entry.slug}`}
+              {...DRAWER_NAV}
               className="wd-work-row"
               aria-label={`${entry.title}, ${entry.year}, ${entry.role}`}
             >

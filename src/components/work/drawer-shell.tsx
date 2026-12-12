@@ -71,6 +71,24 @@ function studySection(pathname: string): string | null {
   return match ? `/${match[1]}` : null;
 }
 
+/**
+ * Take focus off whatever is inside `view`, before the router swaps it out.
+ *
+ * Removing the focused element from the document makes the browser run a
+ * synchronous style update to settle focus, in the middle of React's commit and
+ * before the new view is in place; the new view is then styled and laid out a
+ * second time. Releasing focus one step earlier (the click, the Esc) leaves a
+ * single style pass for the frame's own rendering update. The shell moves
+ * focus to the incoming title once it has landed (`focusTitle`).
+ */
+function releaseFocusIn(view: HTMLElement | null): void {
+  const active = document.activeElement;
+
+  if (view && active instanceof HTMLElement && view.contains(active)) {
+    active.blur();
+  }
+}
+
 export function DrawerShell({
   children,
   resting = false,
@@ -208,14 +226,29 @@ export function DrawerShell({
 
     const done = () => copy.remove();
     const timer = window.setTimeout(done, 600);
-    // The index exit is the stylesheet's animation on the copy itself.
-    const running = fade ? [fade] : (copy.getAnimations?.() ?? []);
+    const running = fade ? [fade] : [];
+    const onEnd = (event: Event) => {
+      if (event.target === copy) done();
+    };
 
-    if (running.length === 0) done();
-    else void Promise.allSettled(running.map((a) => a.finished)).then(done);
+    if (fade) {
+      void Promise.allSettled([fade.finished]).then(done);
+    } else if (typeof copy.getAnimations !== "function") {
+      // No animation engine (a test DOM): nothing will run, nothing to wait for.
+      done();
+    } else {
+      // The index exit is the stylesheet's animation on the copy itself. Wait
+      // for its end event: `copy.getAnimations()` would flush style
+      // synchronously, in the middle of the commit (about 100ms at 4x CPU). The
+      // timer above is the backstop.
+      copy.addEventListener("animationend", onEnd);
+      copy.addEventListener("animationcancel", onEnd);
+    }
 
     return () => {
       window.clearTimeout(timer);
+      copy.removeEventListener("animationend", onEnd);
+      copy.removeEventListener("animationcancel", onEnd);
       for (const animation of running) animation.cancel();
       done();
     };
@@ -246,6 +279,7 @@ export function DrawerShell({
       if (steppingRef.current) return;
 
       steppingRef.current = true;
+      releaseFocusIn(viewRef.current);
       stepBack();
       return;
     }
@@ -256,6 +290,27 @@ export function DrawerShell({
 
     void close();
   }, [close, onIndex, stepBack]);
+
+  // A link click inside the view starts a swap: release its focus first (see
+  // releaseFocusIn).
+  useEffect(() => {
+    const layer = panelRef.current;
+    if (!layer) return;
+
+    const onClick = (event: MouseEvent) => {
+      if (
+        event.target instanceof Element &&
+        event.target.closest("a[href]") &&
+        !event.defaultPrevented
+      ) {
+        releaseFocusIn(viewRef.current);
+      }
+    };
+
+    layer.addEventListener("click", onClick);
+
+    return () => layer.removeEventListener("click", onClick);
+  }, [panelRef]);
 
   const guardEscape = useEscToClose(requestExit);
   useEffect(() => registerReaderClose(close), [close]);

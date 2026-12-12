@@ -154,7 +154,11 @@ export function ListeningSync() {
       wasCovered = nowCovered;
 
       if (nowCovered) {
-        frozen = listenFades();
+        // A listening fade only exists inside a ramp window (a music toggle in
+        // the last second or two). `document.getAnimations()` flushes style
+        // for the whole page, so outside a ramp it is skipped: it was ~150ms
+        // at 4x CPU on the first frame of every drawer open.
+        frozen = rampTimer.current !== null ? listenFades() : [];
         for (const fade of frozen) fade.pause();
 
         // The edge-blur ramp window is part of the same ramp: it stops with

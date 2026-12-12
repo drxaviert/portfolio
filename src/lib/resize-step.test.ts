@@ -40,6 +40,35 @@ describe("registerResizeStep", () => {
     b.destroy();
   });
 
+  it("batches every mount's first measure: all reads, then all writes, in one microtask", async () => {
+    setup();
+    const log: string[] = [];
+    const a = registerResizeStep({
+      read: () => (log.push("read a"), 1),
+      write: () => log.push("write a"),
+    });
+    const b = registerResizeStep({
+      read: () => (log.push("read b"), 2),
+      write: () => log.push("write b"),
+    });
+    const c = registerResizeStep({
+      read: () => (log.push("read c"), 3),
+      write: () => log.push("write c"),
+    });
+
+    a.runInitial();
+    b.runInitial();
+    c.runInitial();
+    c.destroy();
+    expect(log).toEqual([]);
+
+    await Promise.resolve();
+
+    expect(log).toEqual(["read a", "read b", "write a", "write b"]);
+    a.destroy();
+    b.destroy();
+  });
+
   it("skips write when read returns undefined and ignores destroyed steps mid-frame", () => {
     setup();
     const write = vi.fn();

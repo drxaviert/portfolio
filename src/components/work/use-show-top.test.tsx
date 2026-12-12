@@ -73,7 +73,9 @@ describe("useShowTop", () => {
     const ref = { current: button };
     renderHook(() => useShowTop(element, 1, ref));
 
-    expect(button.style.getPropertyValue("--top-fade")).toBe("0");
+    await waitFor(() =>
+      expect(button.style.getPropertyValue("--top-fade")).toBe("0"),
+    );
 
     scrollTo(element, 600 + 105);
     await waitFor(() =>

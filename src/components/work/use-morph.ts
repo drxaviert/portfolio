@@ -39,6 +39,7 @@ import {
   snapshotElement,
   writeScrollOffsets,
 } from "./view-snapshot";
+import { DRAWER_NAV } from "@/lib/drawer-routes";
 
 /**
  * The one drawer over every `/work*` URL: the panel, its backdrop and its two
@@ -791,7 +792,7 @@ export function useDrawerMorph(
     if (!section) return;
 
     if (window.history.state?.workPrev === "index") router.back();
-    else router.push(`/${section}`);
+    else router.push(`/${section}`, DRAWER_NAV);
   }, [router]);
 
   /**
@@ -1054,7 +1055,7 @@ export function useDrawerMorph(
         // load is the document's own entry and is replaced instead, so Back
         // cannot reopen the drawer.
         if (!m.entry.inApp) {
-          router.replace("/");
+          router.replace("/", DRAWER_NAV);
         } else if (m.entry.depth > 0) {
           window.history.go(-(m.entry.depth + 1));
         } else {

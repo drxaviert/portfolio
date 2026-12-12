@@ -101,7 +101,10 @@ export function writeScrollOffsets(
   offsets.forEach((top, index) => {
     const target = targets[index];
 
-    if (target) target.scrollTop = top;
+    // A fresh copy already sits at the top. Skipping the write also skips the
+    // synchronous style + layout a `scrollTop` write forces: the copy is laid
+    // out once, with the new view, in the frame's own rendering update.
+    if (target && top > 0) target.scrollTop = top;
   });
 }
 
@@ -109,16 +112,17 @@ export function writeScrollOffsets(
  * Track a live view's scroll offsets without per-event DOM queries.
  *
  * A scroll event only stores `target.scrollTop` (one read, layout is clean at
- * that point in the frame) in a map keyed by the scroller; the scroller list is
+ * that point in the frame) in a map keyed by the scroller; a scroller that has
+ * never scrolled reads as 0; the scroller list is
  * resolved only in `read()`, which also works after the view detaches (a
  * detached scroller reports 0, but the map still holds its last live value).
  */
 export function trackScrollOffsets(element: HTMLElement) {
+  // No initial read: a view starts at the top, and a restored or programmatic
+  // scroll fires a scroll event that lands in the map. Reading `scrollTop` at
+  // mount forced a full style + layout of the new view inside the open commit
+  // (about 90ms at 4x CPU).
   const last = new Map<HTMLElement, number>();
-
-  for (const node of element.querySelectorAll<HTMLElement>(SCROLLERS)) {
-    last.set(node, node.scrollTop);
-  }
 
   const onScroll = (event: Event) => {
     const node = event.target;

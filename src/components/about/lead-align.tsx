@@ -43,7 +43,7 @@ export function LeadAlign({ targetId }: { targetId: string }) {
       },
     });
 
-    step.runNow();
+    step.runInitial();
 
     return () => {
       step.destroy();

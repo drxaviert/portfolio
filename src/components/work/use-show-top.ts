@@ -72,7 +72,7 @@ export function useShowTop(
     });
     const onScroll = () => step.request();
 
-    step.runNow();
+    step.runInitial();
     scrollEl.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {

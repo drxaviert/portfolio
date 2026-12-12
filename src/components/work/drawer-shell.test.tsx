@@ -666,7 +666,7 @@ describe("DrawerShell", () => {
 
     // This drawer opened on the study, so no index entry is behind it: the
     // step back pushes the index rather than closing.
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/work"));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }));
     expect(mocks.back).not.toHaveBeenCalled();
     expect(layerElement()).toHaveAttribute("data-phase", "open");
   });
@@ -678,7 +678,7 @@ describe("DrawerShell", () => {
 
     fireEvent.click(document.querySelector(".wd-expand-backdrop")!);
 
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/work"));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }));
     expect(mocks.back).not.toHaveBeenCalled();
     expect(layerElement()).toHaveAttribute("data-phase", "open");
   });
@@ -963,7 +963,7 @@ describe("DrawerShell", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
 
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/work"));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }));
     expect(mocks.back).not.toHaveBeenCalled();
   });
 

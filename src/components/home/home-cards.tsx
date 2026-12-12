@@ -4,6 +4,7 @@ import { EMPTY_WORK_LABEL } from "./empty-work";
 import { EntranceCell } from "./entrance-cell";
 import type { EntranceVariant } from "./entrance-cell";
 import { RingLayers } from "./ring-hover";
+import { DRAWER_NAV } from "@/lib/drawer-routes";
 
 /**
  * The home page's cards, shared by / and /dev/prototype.
@@ -73,6 +74,7 @@ export function ProjectCard({
     return (
       <Link
         href={`/work/${slug}`}
+        {...DRAWER_NAV}
         data-work-card={slug}
         aria-label={title}
         className={CARD_CLASS}
