@@ -2040,5 +2040,51 @@ Known costs that remain, named so they are not rediscovered:
   (`FinishPaintRenderPass`: blur-defocus children under the rounded panel
   clip; `filter:none` or `border-radius:0` removes it; gone on the second
   cycle). It is not main-thread work.
-- The home feature cards' held video frame (`drawImage`, ~80ms at 4x) runs in
-  the card-open commit.
+- (Both held-frame and scrollbar-gutter costs that were listed here are handled
+  below, pf-3x9.115.10.)
+
+## Card / About open: no frame copy, no gutter read in the commit (pf-3x9.115.10)
+
+Two synchronous costs sat in the home card and About open commit (production
+build, 4x CPU, DPR 2, 1440).
+
+**Held frame (`feature-cards/face.tsx`, `feature-cards.tsx`).** A drawer
+covering the cards unmounted every card whose clip was only playing for the
+hover or the warm-up, and each unmount drew its frame into the held canvas
+(`holdFrame`) and then copied that canvas into the face's own (`HeldFrame`).
+The first canvas-to-canvas copy flushes the source canvas's queued GPU draw:
+36-100ms at 4x, for four faces, in the click task. Two rules replace it:
+
+1. **A clip that never left its first frame holds nothing.** The poster is the
+   clip's own first frame (pf-3x9.101), so a warmed card (mounted paused at
+   0:00) drawing it was a copy of the poster. `holdFrame` returns when nothing
+   is held and `currentTime < FIRST_FRAME_S`.
+2. **A hovered clip stays mounted, paused, under the drawer.** `underDrawer`
+   (`feature-cards.tsx`) is the set of hovered titles at the moment the cards
+   are covered; their `<video>` keeps its place and is the held picture, so
+   nothing is copied. The drawer's landing (`OVERLAY_OPENED_EVENT`) clears it
+   with the hover memory, and `resetClip` marks the clip `discard` so the
+   unmount that follows does not draw a frame back over the reset (the card
+   returns on its poster, as before). The next mount of the clip lifts the mark.
+
+Not changed: the stopping front card (already mounted paused, nothing drawn),
+the carousel step's hold (a clip that really played still draws its frame when
+it leaves). Tried and dropped: `willReadFrequently` canvases (software canvas:
+the draw got slower, +20ms median), and drawing the video into each face's
+canvas directly (the flush just moved into the style pass).
+
+**Scrollbar gutter (`work/page-scrollbar-gutter.ts`).** `lockPageScroll`
+read `innerWidth - clientWidth` mid-commit, a forced style + layout of
+everything React had just dirtied (20-40ms at 4x). The gutter changes only when
+the <html> box's width changes (resize, zoom/DPR, the page gaining or losing its
+scrollbar), so one `ResizeObserver` on <html> keeps the number, read where
+layout is already clean. It is not updated while a lock holds the page, and
+`pageScrollbarGutter()` falls back to a live read before the first report. One
+shared cache: every scroll lock reads it, none measures. Measured honestly: the
+removed read is a forced layout the next reader pays instead (About: layout
+passes 4 -> 3, task time within noise), so this is hygiene and a one-fewer-pass
+cleanup, not a headline saving. The rule for new code is the same as above:
+never read geometry in the open commit; keep a cached value fed by an observer.
+
+Remaining in the About open (4x): one style + layout of the new view
+(~120ms layout) and a ~150ms style pass in the `runInitial` microtask.
