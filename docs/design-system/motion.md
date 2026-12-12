@@ -1887,3 +1887,13 @@ Every path that re-aims a carousel run in flight (arrow, click, held key, the pe
 - **Ends:** the frame loop stops when the panel's flight settles, when the next flight interrupts it, or on resize (completes it); then the inline transform is cleared.
 - **Known gap:** a close with no landing box has no panel edge to follow, so the nav flies home on its own timing. Safari and real devices untested; the loop is main-thread.
 - **Debug tool:** the time warp maps `Animation.startTime` between the virtual and real clocks (docs/motion-debugging.md); this fixed the instant 0.1x close flight (pf-3x9.73).
+
+## Work Playground — drag release glide (pf-9cv.28)
+
+One release rule for mouse, trackpad click-drag and touch (`use-pan.ts` `releaseGlide`, `pan-physics.ts` `releaseHandVelocity`).
+
+- **Release event.** On a Mac trackpad Chrome fires `lostpointercapture` (`buttons` 0) before `pointerup`, in the same millisecond (10 of 11 recorded drags). A capture lost with `buttons` 0 is the release: it runs the same path as `pointerup`, and whichever event comes second no-ops because the pointer id is cleared, so the release runs once. A capture lost with the button still down, and `pointercancel`, `halt()`. Before this, `halt()` zeroed the velocity and every trackpad drag stopped dead.
+- **Velocity.** The hand's speed is displacement over time across the last `windowMs` of coalesced pointer samples, faded linearly to zero across `holdMs` of stillness. The glide velocity is lifted to that hand speed times `handoffGain`, never lowered, so a flick glides and a pause before letting go does not.
+- **Tuning (`PAN_TUNING.release`).** `windowMs` 100, `maxDwellMs` 50 (press-to-first-move wait is dwell), `minSpanMs` 24, `holdMs` 150, `maxSpeed` 6 px/ms, `maxSamples` 16, `handoffGain` 1 (the glide-length knob: distance = gain x hand speed px/frame / (1 - decay 0.95)), `grabSpeed` 0.5 px/frame, `wheelTakeoverPx` 12.
+- **Interruptions.** A press that grabs a glide faster than `grabSpeed` stops it and is not a tap. A wheel smaller than `wheelTakeoverPx` leaves a drag glide alone; larger takes over. Reduced motion never glides.
+- **Tests.** `gesture-replay.test.tsx` replays Dat's real traces (`gesture-traces.fixture.ts`, numeric events only); `release-glide.test.tsx`. Untested: Safari, real touch devices, 120Hz.
