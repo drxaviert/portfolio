@@ -2017,7 +2017,10 @@ The sources, and the rule each one now follows:
    step listens to `fonts.loadingdone` instead.
 6. **`copy.getAnimations()`** (the study -> index exit) flushes style; the
    copy now waits for its `animationend` (the 600ms timer is the backstop).
-7. **Cosmic sky first repaint.** `drawnKey` started empty, so the first drawer
+7. **`document.getAnimations()` at cover start** (`listening-sync.tsx`) looked
+   for a running music fade on every open; it now runs only inside a ramp
+   window (`rampTimer`), the only time such a fade exists.
+8. **Cosmic sky first repaint.** `drawnKey` started empty, so the first drawer
    open of a session repainted the whole sky on its first flight frame; it
    starts at the current picture key.
 
