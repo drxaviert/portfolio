@@ -153,6 +153,9 @@ export function NavItems() {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const clipped = useClippedLabels(itemRefs, LINKS.length);
   const pathname = usePathname();
+  const currentIndex = LINKS.findIndex((link) =>
+    isCurrent(pathname, link.href),
+  );
 
   function enter(index: number, event: ReactPointerEvent<HTMLElement>) {
     if (event.pointerType === "touch") return;
@@ -171,6 +174,16 @@ export function NavItems() {
         setHoverIndex(null);
       }}
     >
+      {/* The active pill: one capsule that travels to the current route's item
+          and fades out where no item is current (home). It sits under the
+          hover pill, which stacks on top as the picker's hover does over its
+          selection. */}
+      <GlideCapsule
+        kind="current"
+        items={itemRefs}
+        target={Math.max(currentIndex, 0)}
+        visible={currentIndex >= 0}
+      />
       <GlideCapsule
         items={itemRefs}
         target={hoverIndex ?? 0}

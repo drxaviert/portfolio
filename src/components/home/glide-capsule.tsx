@@ -70,10 +70,17 @@ export function GlideCapsule({
   items,
   target,
   visible,
+  kind = "hover",
 }: {
   items: RefObject<(HTMLElement | null)[]>;
   target: number;
   visible: boolean;
+  /**
+   * `hover` follows the pointer (fine pointers only, faint). `current` marks
+   * the active route: always on, full weight, same springs, so the active pill
+   * slides between items exactly like the hover pill does.
+   */
+  kind?: "hover" | "current";
 }) {
   const capsuleRef = useRef<HTMLSpanElement>(null);
   const breakTimerRef = useRef(0);
@@ -380,5 +387,13 @@ export function GlideCapsule({
     return () => window.removeEventListener("resize", onResize);
   }, [items]);
 
-  return <span ref={capsuleRef} aria-hidden="true" className="nav-glide" />;
+  return (
+    <span
+      ref={capsuleRef}
+      aria-hidden="true"
+      className={
+        kind === "current" ? "nav-glide nav-glide--current" : "nav-glide"
+      }
+    />
+  );
 }

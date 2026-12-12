@@ -82,6 +82,29 @@
   }
 }
 
+/*
+ * The active pill: the same capsule and springs, painted in the current-item
+ * fill at full weight, shown on every pointer type. Appearing is instant (a
+ * first load or a route that gains an item must not fade a pill in over the
+ * item's own fill); only leaving fades.
+ *
+ * The item carries the same fill itself until the capsule has placed
+ * (server render, first frame, reduced motion where the capsule is hidden), then
+ * hands it over so only the capsule is painted.
+ */
+.nav-glide--current {
+  background-color: var(--surface-container);
+}
+
+.nav-glide--current[data-visible] {
+  opacity: 1;
+  transition: none;
+}
+
+.nav-run:has(.nav-glide--current[data-visible]) .nav-item.bg-surface-container {
+  background-color: transparent;
+}
+
 /* ---------- Glyph and orb tooltips: the toggle's timing ---------- */
 
 /*

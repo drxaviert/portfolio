@@ -62,6 +62,7 @@ Every foundation page has the same seven sections, in this order:
 
 - [components.md](./components.md): nav, theme toggle, home cards, tracker, work drawer and carousel; key dimensions, the tokens each reads, the shared z-index order.
 - [media.md](./media.md): the `<Media>` frame and manifest, aspect ratios, video and reduced motion, posters, alt text, audio, build failures.
+- [sliding-indicator.md](./sliding-indicator.md): the shared Glide capsule for nav active and hover pills.
 - [motion.md](./motion.md): the record of shipped motion, choreography by component.
 - [tokens.md](./tokens.md): historical. The 2026-11-14 Figma sample, not updated.
 
