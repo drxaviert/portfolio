@@ -8,7 +8,7 @@
 /*
  * The message column: the site's 1200px frame. Below 768 it is the mobile
  * 16px/2rem column used by the mobile gate; at >=768 it is the xl 32px/60px
- * column, scaled by the shared --fit zoom.
+ * column, scaled by the shared --fit scale (the fit-scale rule in globals.css).
  */
 .wd-message-column {
   position: relative;
@@ -24,7 +24,16 @@
 @media (min-width: 768px) {
   .wd-message-column {
     padding: 60px 32px;
-    zoom: var(--fit);
+    /* Scaled from the top-left, so the layout box is laid out at 1/--fit and
+       put back: the width is the frame (max 1200) divided by --fit, the left
+       margin centres the painted width, and the box is a full viewport tall
+       once painted (min-height 100svh / --fit, its excess pulled out of the
+       flow so the screen is exactly one viewport, as under zoom). */
+    flex: none;
+    width: min(1200px, calc(100% / var(--fit)));
+    min-height: calc(100svh / var(--fit));
+    margin-inline: calc((100% - min(1200px * var(--fit), 100%)) / 2) 0;
+    margin-bottom: calc(100svh - 100svh / var(--fit));
   }
 }
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { HorizonLive } from "@/components/horizon/horizon-live";
+import { MessageColumnFrame } from "./message-column-frame";
 import "./message-screen.css";
 
 /** Inline action, in the reader's link language. */
@@ -30,7 +31,7 @@ export function MessageColumn({
   const block = "wd-message-block";
 
   return (
-    <div className={column}>
+    <MessageColumnFrame className={column}>
       <div className={centered ? `${block} m-auto text-left` : block}>
         <p className="text-xs font-medium tracking-[0.08em] text-on-surface-variant uppercase">
           {kicker}
@@ -45,7 +46,7 @@ export function MessageColumn({
           {children}
         </div>
       </div>
-    </div>
+    </MessageColumnFrame>
   );
 }
 

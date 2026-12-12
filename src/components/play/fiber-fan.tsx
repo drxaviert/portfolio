@@ -739,6 +739,10 @@ export function FiberFan({ className, ...overrides }: FiberFanProps) {
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
+    // A --fit change repaints the host at another size without changing its
+    // layout box (the surface is scaled, not zoomed), so the observer misses
+    // it; resize() reads the painted rect and returns early when unchanged.
+    window.addEventListener("resize", resize);
 
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
@@ -792,6 +796,7 @@ export function FiberFan({ className, ...overrides }: FiberFanProps) {
       stop();
       rebuildRef.current = null;
       resizeObserver.disconnect();
+      window.removeEventListener("resize", resize);
       intersectionObserver.disconnect();
       phaseObserver.disconnect();
       document.removeEventListener("visibilitychange", onVisibilityChange);
