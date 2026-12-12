@@ -215,6 +215,23 @@ export function FeatureCards({
     setHover((s) =>
       s.now === title ? s : { now: title, held: title ?? s.now ?? s.held },
     );
+  // The hovered cards (the one playing, the last one hovered) when a drawer
+  // started to cover the cards. Their <video> stays mounted, paused, under the
+  // drawer instead of unmounting, so the open commit copies no frame: the
+  // element itself is the held picture (pf-3x9.115.10). Emptied once the drawer
+  // has landed (below) or the cards are uncovered.
+  const [underDrawer, setUnderDrawer] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [drawerCovered, setDrawerCovered] = useState(covered);
+  if (drawerCovered !== covered) {
+    setDrawerCovered(covered);
+    setUnderDrawer(
+      covered
+        ? new Set([hover.now, hover.held].filter((t): t is string => !!t))
+        : new Set(),
+    );
+  }
   const pointHoverRef = useRef(pointHover);
   useEffect(() => {
     pointHoverRef.current = pointHover;
@@ -234,6 +251,7 @@ export function FeatureCards({
           resetClip(cover.video);
       }
       setHover({ now: null, held: null });
+      setUnderDrawer(new Set());
     };
   });
   useEffect(() => {
@@ -463,7 +481,7 @@ export function FeatureCards({
                     ((target.eligible &&
                       (active.has(target.title) || kept.has(target.title))) ||
                       (warmOn && (target.near || target.peek)) ||
-                      (!covered &&
+                      ((!covered || underDrawer.has(target.title)) &&
                         (target.peek || !peekTitles.has(target.title)) &&
                         (hover.now === target.title ||
                           hover.held === target.title))))

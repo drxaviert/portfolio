@@ -25,6 +25,10 @@ describe("Face held frame", () => {
     draws.length = 0;
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     vi.spyOn(HTMLMediaElement.prototype, "duration", "get").mockReturnValue(20);
+    // Mid-clip: a clip still on its first frame holds nothing (see the test below).
+    vi.spyOn(HTMLMediaElement.prototype, "currentTime", "get").mockReturnValue(
+      3.5,
+    );
     vi.spyOn(HTMLMediaElement.prototype, "readyState", "get").mockReturnValue(
       4,
     );
@@ -109,6 +113,35 @@ describe("Face held frame", () => {
     // Leaving again holds a fresh frame.
     view.rerender(face(false));
     expect(held(view.container).hidden).toBe(false);
+    view.unmount();
+  });
+
+  it("holds nothing for a clip still on its first frame: the poster is that frame (pf-3x9.115.10)", () => {
+    vi.spyOn(HTMLMediaElement.prototype, "currentTime", "get").mockReturnValue(
+      0,
+    );
+    const view = render(face(true));
+    view.rerender(face(false));
+
+    expect(draws).toHaveLength(0);
+    expect(hasFrame(clip)).toBe(false);
+    expect(held(view.container).hidden).toBe(true);
+    view.unmount();
+  });
+
+  it("a clip reset while still mounted does not draw its frame back (pf-3x9.115.10)", () => {
+    const view = render(face(true));
+
+    act(() => resetClip(clip));
+    view.rerender(face(false));
+
+    expect(hasFrame(clip)).toBe(false);
+    expect(held(view.container).hidden).toBe(true);
+
+    // Playing again lifts the discard: the next stop holds a frame as usual.
+    view.rerender(face(true));
+    view.rerender(face(false));
+    expect(hasFrame(clip)).toBe(true);
     view.unmount();
   });
 

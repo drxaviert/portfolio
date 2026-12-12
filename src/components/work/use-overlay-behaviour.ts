@@ -4,6 +4,10 @@ import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
 import { holdHomeCovered } from "@/components/home/home-cover";
 import { DOCK_SELECTOR } from "@/components/nav/nav-flight";
+import {
+  holdPageScrollbarGutter,
+  pageScrollbarGutter,
+} from "./page-scrollbar-gutter";
 
 /** One tab stop selector for both roots: the nav dock and the panel. */
 const FOCUSABLE =
@@ -25,7 +29,10 @@ function lockPageScroll(): () => void {
   const body = document.body;
 
   if (locks === 0) {
-    const gutter = window.innerWidth - document.documentElement.clientWidth;
+    // A cached reading: the live one is a layout read inside the open commit.
+    const gutter = pageScrollbarGutter();
+
+    holdPageScrollbarGutter(true);
 
     saved = {
       overflow: body.style.overflow,
@@ -45,6 +52,7 @@ function lockPageScroll(): () => void {
     body.style.overflow = saved.overflow;
     body.style.paddingRight = saved.paddingRight;
     saved = null;
+    holdPageScrollbarGutter(false);
   };
 }
 

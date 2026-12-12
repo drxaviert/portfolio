@@ -69,9 +69,14 @@ export function rememberTime(src: string, time: number) {
  * held copies of that clip redraw (the canvas empties) through the listeners.
  */
 const resetListeners = new Set<() => void>();
+/** Clips just reset: the next stop of their element holds no frame. */
+const discard = new Set<string>();
 
 export function resetClip(src: string) {
   resumeAt.delete(src);
+  // A clip still mounted under the drawer (feature-cards.tsx underDrawer) stops
+  // next, and must not draw its frame back over the reset.
+  discard.add(src);
   const canvas = frames.get(src);
   if (canvas) canvas.width = canvas.height = 0;
   frames.delete(src);
@@ -92,6 +97,8 @@ export function resetClip(src: string) {
  */
 const frames = new Map<string, HTMLCanvasElement>();
 const FRAME_MAX_WIDTH = 960;
+/** A clip this close to its start still shows the poster's own frame. */
+const FIRST_FRAME_S = 0.05;
 
 /** Whether a clip has a held frame to show. */
 export function hasFrame(src: string) {
@@ -107,9 +114,14 @@ export function clearFrames() {
 /**
  * Draws `video`'s current frame into the clip's held canvas. Skipped while the
  * element has no frame to draw (not loaded, or still seeking to the saved time),
- * which keeps the older frame, still the one `resumeAt` matches.
+ * which keeps the older frame, still the one `resumeAt` matches. Also skipped for
+ * a clip that is still on its first frame with nothing held: that frame is the
+ * poster already (a warmed card that never played), so the copy would only cost
+ * a draw inside the open commit (pf-3x9.115.10).
  */
 export function holdFrame(src: string, video: HTMLVideoElement) {
+  if (discard.has(src)) return;
+  if (!frames.has(src) && video.currentTime < FIRST_FRAME_S) return;
   const { videoWidth, videoHeight } = video;
   if (video.readyState < 2 || !videoWidth || !videoHeight) return;
   // The video covers its box, so the frame needs the larger of the two ratios.
@@ -229,6 +241,7 @@ function Video({
     // React does not reflect `muted` to the attribute; set it before play().
     const video = ref.current;
     if (!video) return;
+    discard.delete(src);
     video.muted = true;
 
     // Whether the clip is at the saved time (or there was none to go to).
