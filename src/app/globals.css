@@ -354,6 +354,9 @@
  * docs/design-system/fit-scale.md has the rules.
  */
 @media (min-width: 768px) {
+  .wd-work-thumb-clip,
+  .play-lab-content,
+  .wd-message-column,
   .wd-expand-layer,
   .wd-nav-dock[data-nav-state="reader"] {
     scale: var(--fit);

@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { trimFitFlowHeight } from "@/lib/fit-scale";
 import dynamic from "next/dynamic";
 import { PlayCard } from "@/components/play/play-card";
 import { pinPhase, unpinPhase } from "@/lib/theme";
@@ -168,6 +169,15 @@ export function PlayLab() {
     preloadVariants();
   }, []);
 
+  // The content box is scaled by --fit; trim the flow to its painted height.
+  const contentRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const content = contentRef.current;
+
+    return content ? trimFitFlowHeight(content) : undefined;
+  }, []);
+
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent): void {
       if (event.metaKey || event.ctrlKey || event.altKey) {
@@ -226,7 +236,10 @@ export function PlayLab() {
 
   return (
     <main className="min-h-screen bg-surface px-6 py-8 text-on-surface">
-      <div className="play-lab-content mx-auto max-w-[1740px]">
+      <div
+        ref={contentRef}
+        className="play-lab-content mx-auto max-w-[1740px]"
+      >
         <header className="mb-6">
           <h1 className="text-2xl font-medium">Play card · fibre-optic fan</h1>
           <p className="mt-1 max-w-[70ch] text-sm text-on-surface-variant">

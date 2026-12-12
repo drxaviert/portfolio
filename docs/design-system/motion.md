@@ -2119,3 +2119,20 @@ Numbers (prod, 4x CPU, DPR 2, 1440, interleaved A/B, n=10): About open task
 set the same attribute, so they pay the same pass. Tried and dropped: moving the
 About route's Permanent Marker `@font-face` into the root layout (removes a
 "Fonts changed" invalidation of the page, but no measurable gain).
+
+## About/card open: the forced layout is the first layout, not waste (pf-3x9.115.16)
+
+The open commit's `laidOut(capsule)` (`getClientRects`) is the first read after
+React mounts the reader, so it pays the reader's first full layout (about 650
+layout objects, ~55ms at 4x in a fast regime, ~120ms in a slow one). It is not
+a redundant read. `drawerBox` (`.wd-expand-layer` rect) and `layoutBox(panel)`
+in `flyOpen` need that same layout to pose the panel, so any one of them forces
+it. Removing the `laidOut` check only moves the cost to the next reader.
+
+Measured (prod, 4x, DPR 2, 1440, interleaved A/B n=10, `laidOut` removed vs
+main): About task 333 -> 329ms, layout 120 -> 118ms; 1x 45 -> 46ms; card 4x
+111 -> 113ms. No gain, so the check stays. Deferring the pose to a frame would
+paint the panel unposed for one frame (a flash), and below-fold
+`content-visibility` does not apply: About is one prose column with no heavy
+below-fold sections. Remaining style is the nav dock state flip (~148 elements)
+and the reader's data attrs (~211 elements), ~8ms each at 1x.
