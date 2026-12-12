@@ -12,6 +12,11 @@ import type {
 import { useTheme } from "@/components/theme/theme-provider";
 import { isPhaseSwitching, whenPhaseSwitchEnds } from "@/lib/theme";
 import type { DayPhase, Mode } from "@/lib/theme";
+import {
+  createStretchFlight,
+  sampleStretchFlight,
+  type StretchFlight,
+} from "@/components/motion/stretch-flight";
 import "./theme-toggle.css";
 
 /** How long the phase row lingers after the pointer leaves it and the toggle. */
@@ -466,28 +471,13 @@ const SHAPE_PADDING = 2;
 const SHAPE_RADIUS = 6;
 const PILL_HEIGHT = 28;
 
-/**
- * The chosen motion, baked in: at Lag 100 the trailing edge waits 120ms, then
- * closes at 220ms while the leading edge gets there first in 180ms. The curves
- * are the ones picked in the dev comparison - a fast ease-out on the leading
- * edge and a stronger one on the trailing edge, so the capsule elongates over
- * both segments and contracts onto the target with no overshoot.
- */
-export const TRAILING_DELAY_MS = 120;
-export const LEADING_DURATION_MS = 180;
-export const TRAILING_DURATION_MS = 220;
-
-const LEADING_DURATION = LEADING_DURATION_MS / 1000;
-const TRAILING_DURATION = TRAILING_DURATION_MS / 1000;
-const TRAILING_DELAY = TRAILING_DELAY_MS / 1000;
-
-export function leadingEase(t: number): number {
-  return 1 - (1 - t) ** 3;
-}
-
-export function trailingEase(t: number): number {
-  return 1 - (1 - t) ** 5;
-}
+export {
+  LEADING_DURATION_MS,
+  TRAILING_DELAY_MS,
+  TRAILING_DURATION_MS,
+  leadingEase,
+  trailingEase,
+} from "@/components/motion/stretch-flight";
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
@@ -531,15 +521,7 @@ type HighlightState = {
   lastVisible: boolean;
   edgeLeft: number;
   edgeRight: number;
-  flight: {
-    /** Set on the first painted frame; null until then. */
-    start: number | null;
-    leadFrom: number;
-    leadTo: number;
-    trailFrom: number;
-    trailTo: number;
-    leadingRight: boolean;
-  } | null;
+  flight: StretchFlight | null;
   raf: number;
 };
 
@@ -664,18 +646,14 @@ function StretchHighlight({
     }
 
     const left = segmentLeft(targetIndex);
-    const center = (st.edgeLeft + st.edgeRight) / 2;
-    const movingRight = left + SEGMENT_WIDTH / 2 >= center;
 
     st.targetIndex = targetIndex;
-    st.flight = {
-      start: null,
-      leadFrom: movingRight ? st.edgeRight : st.edgeLeft,
-      leadTo: movingRight ? left + SEGMENT_WIDTH : left,
-      trailFrom: movingRight ? st.edgeLeft : st.edgeRight,
-      trailTo: movingRight ? left : left + SEGMENT_WIDTH,
-      leadingRight: movingRight,
-    };
+    st.flight = createStretchFlight(
+      st.edgeLeft,
+      st.edgeRight,
+      left,
+      left + SEGMENT_WIDTH,
+    );
 
     stop();
 
@@ -686,38 +664,15 @@ function StretchHighlight({
         return;
       }
 
-      /*
-       * The clock starts on the first frame that actually paints. A theme
-       * switch holds rendering for a couple hundred ms while the page
-       * snapshots; timing from the click would spend most of the flight there
-       * and land the first visible frame near the end state.
-       */
-      flight.start ??= now;
+      /* The clock starts on the first painted frame (see stretch-flight.ts). */
+      const next = sampleStretchFlight(flight, now);
 
-      const elapsed = Math.max(0, (now - flight.start) / 1000);
-      const leadProgress = Math.min(1, elapsed / LEADING_DURATION);
-      const trailProgress = Math.min(
-        1,
-        Math.max(0, elapsed - TRAILING_DELAY) / TRAILING_DURATION,
-      );
-      const lead =
-        flight.leadFrom +
-        (flight.leadTo - flight.leadFrom) * leadingEase(leadProgress);
-      const trail =
-        flight.trailFrom +
-        (flight.trailTo - flight.trailFrom) * trailingEase(trailProgress);
-
-      if (flight.leadingRight) {
-        st.edgeRight = lead;
-        st.edgeLeft = trail;
-      } else {
-        st.edgeLeft = lead;
-        st.edgeRight = trail;
-      }
+      st.edgeLeft = next.left;
+      st.edgeRight = next.right;
 
       drawHighlight(path, st);
 
-      if (leadProgress >= 1 && trailProgress >= 1) {
+      if (next.done) {
         snapHighlight(st, targetIndex);
         drawHighlight(path, st);
         st.raf = 0;

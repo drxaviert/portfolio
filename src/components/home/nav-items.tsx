@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { isPhaseSwitching } from "@/lib/theme";
 import { layoutZoom } from "./layout-zoom";
 import { GlideCapsule } from "./glide-capsule";
+import { StretchCapsule } from "./stretch-capsule";
 import { NAV_ITEM_CLASS } from "./nav-item-class";
 import "./nav-items.css";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
@@ -189,8 +190,7 @@ export function NavItems() {
           and fades out where no item is current (home). It sits under the
           hover pill, which stacks on top as the picker's hover does over its
           selection. */}
-      <GlideCapsule
-        kind="current"
+      <StretchCapsule
         items={itemRefs}
         target={Math.max(currentIndex, 0)}
         visible={currentIndex >= 0}
@@ -198,7 +198,7 @@ export function NavItems() {
       <GlideCapsule
         items={itemRefs}
         target={hoverIndex ?? 0}
-        visible={hoverIndex !== null}
+        visible={hoverIndex !== null && hoverIndex !== currentIndex}
       />
 
       {LINKS.map((link, index) => {
