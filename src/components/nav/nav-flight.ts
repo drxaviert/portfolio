@@ -52,8 +52,17 @@ export type NavFlightTiming = {
  * `until` settles when the panel's own flight does. The nav's position is
  * derived from it and from nothing else (nav-dock.tsx startCarry).
  */
+/** The panel's flight: its animation and the y translation at its two ends. */
+export type CarryTrack = { animation: Animation; from: number; to: number };
+
 export type NavCarry = {
   edge: () => number;
+  /**
+   * The panel's flight as data (null until its Web Animation exists): the nav
+   * then runs its own Web Animation on the same timeline, so its frames come
+   * from the compositor, not from a main-thread loop that any long task stalls.
+   */
+  track?: () => CarryTrack | null;
   /** The zoom the panel's css px are in (the layer's --fit). */
   zoom: number;
   until: Promise<unknown>;

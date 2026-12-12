@@ -1,4 +1,4 @@
-import type { NavCarry } from "@/components/nav/nav-flight";
+import type { CarryTrack, NavCarry } from "@/components/nav/nav-flight";
 /** A viewport-space rectangle. Everything the morph measures is one of these. */
 export type Box = {
   left: number;
@@ -94,10 +94,68 @@ export function landWithin(
   ]);
 }
 
+/** m42 (the y translation) of a transform list such as `translateY(12px) scale(2)`. */
+function translateY(transform: unknown): number | null {
+  if (typeof transform !== "string") return null;
+  if (transform === "none") return 0;
+
+  try {
+    return new DOMMatrixReadOnly(transform).m42;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The panel's flight as data: its Web Animation and the y translation at each
+ * end. Null when the panel has no two-keyframe transform animation yet (Motion
+ * starts its animation a tick after `animate()` returns) or ever (a spring run
+ * on the main thread).
+ */
+function findFlight(panel: HTMLElement): CarryTrack | null {
+  const flights = panel
+    .getAnimations()
+    .filter(
+      (a) =>
+        a.effect instanceof KeyframeEffect &&
+        a.effect.getKeyframes().some((k) => "transform" in k),
+    );
+  const animation = flights[flights.length - 1];
+  const effect = animation?.effect as KeyframeEffect | undefined;
+  if (!animation || !effect) return null;
+
+  const frames = effect
+    .getKeyframes()
+    .filter((k) => "transform" in k)
+    .map((k) => translateY(k.transform));
+  const from = frames[0];
+  const to = frames[frames.length - 1];
+  if (frames.length !== 2 || from == null || to == null) return null;
+
+  return { animation, from, to };
+}
+
+/**
+ * The flight's live y offset as a pure function of its timeline, with no style
+ * read. The flight is a compositor-driven Web Animation, so its live transform
+ * exists only inside the compositor: `getComputedStyle(panel).transform` makes
+ * the main thread re-sample the animation and recalculate style on every call
+ * (6.5ms of a 12ms frame at 4x CPU throttle, pf-3x9.114). The animation's eased
+ * progress is a timing read, not a style read, and the endpoints are its own
+ * keyframes, so the same number costs nothing.
+ */
+function sampleEdge({ animation, from, to }: CarryTrack): number {
+  const progress = animation.effect?.getComputedTiming().progress;
+
+  return from + (to - from) * (progress ?? 0);
+}
+
 /**
  * The nav's carry source for a panel (or the Back ghost's copy): its live
- * vertical offset from rest, read from the animated transform (no layout), and
- * the zoom that offset is in. One definition for the open and the close.
+ * vertical offset from rest, and the zoom that offset is in. One definition for
+ * the open and the close. The offset comes from the flight's timeline; the
+ * computed-style read is only the fallback. `track` lets the dock run the nav
+ * on the same timeline (a Web Animation of its own) instead of a frame loop.
  */
 export function carryFrom(
   panel: HTMLElement,
@@ -105,11 +163,17 @@ export function carryFrom(
 ): NavCarry {
   const layer = panel.closest<HTMLElement>(".wd-expand-layer");
   const fit = layer ? parseFloat(window.getComputedStyle(layer).zoom) : 1;
+  let track: CarryTrack | null = null;
+  const find = () => (track ??= findFlight(panel));
 
   return {
     zoom: Number.isFinite(fit) && fit > 0 ? fit : 1,
     until,
+    track: find,
     edge: () => {
+      const found = find();
+      if (found) return sampleEdge(found);
+
       const transform = window.getComputedStyle(panel).transform;
 
       return transform && transform !== "none"

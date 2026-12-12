@@ -116,10 +116,16 @@ function setRegion(size: { width: number; height: number }): void {
  * Follow `element` for one flight of `durationSeconds` and paint its vertical
  * velocity into the shared filter. A no-op when reduced motion is on or the
  * engine is WebKit.
+ *
+ * `position` is the bar's vertical offset in painted px when the caller already
+ * knows it (a carried flight derives it from the panel's timeline). Without it
+ * the loop reads the element's rect each frame, which forces a style and layout
+ * pass on the main thread in the middle of the flight (pf-3x9.114).
  */
 export function beginNavBlur(
   element: HTMLElement,
   durationSeconds: number,
+  position?: () => number,
 ): void {
   if (prefersReducedMotion() || isWebKit()) return;
 
@@ -146,7 +152,7 @@ export function beginNavBlur(
   });
   element.style.filter = `url(#${NAV_BLUR_FILTER_ID})`;
 
-  let lastTop = start.top;
+  let lastTop = position ? position() : start.top;
   let lastNow = performance.now();
   const deadline = lastNow + durationSeconds * 1000 + IDLE_SLACK_MS;
 
@@ -155,7 +161,9 @@ export function beginNavBlur(
 
     // One read, one write per frame. getBoundingClientRect includes the
     // flight's transform, so this is the bar's real vertical velocity.
-    const top = element.getBoundingClientRect().top;
+    const top = position
+      ? position()
+      : element.getBoundingClientRect().top;
     const speed =
       Math.abs(top - lastTop) * (FRAME_MS / Math.max(1, now - lastNow));
     lastTop = top;

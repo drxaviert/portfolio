@@ -23,4 +23,4 @@ Content leaves 160ms (skipped when the drawer is still opening); the flight star
 ## Known gaps
 - Esc or Work pressed while a study is closing lands on `/work`, open.
 - No Navigation API (Firefox): Back has no exit flight (pf-3x9.53).
-- Close with no landing box: the nav flies home on its own. The carry loop is main-thread; Safari and real-device jank untested.
+- Close with no landing box: the nav flies home on its own. The carry is a Web Animation on the panel's timeline (nav-dock.tsx startCarry), so main-thread work cannot stall it; Safari and real-device jank untested.
