@@ -153,9 +153,20 @@ export function NavItems() {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const clipped = useClippedLabels(itemRefs, LINKS.length);
   const pathname = usePathname();
-  const currentIndex = LINKS.findIndex((link) =>
-    isCurrent(pathname, link.href),
+  const routeIndex = LINKS.findIndex((link) => isCurrent(pathname, link.href));
+  // A click starts the slide at once instead of after the route has resolved
+  // (a cold route takes hundreds of ms, long enough that the hover pill has
+  // already settled on the item and the slide reads as nothing). The claim
+  // is retired as soon as the pathname changes.
+  const [claim, setClaim] = useState<{ index: number; at: string } | null>(
+    null,
   );
+
+  // The committed route retires the claim. Reset during render, not in an
+  // effect, so the committed frame never pairs a stale claim with a new route.
+  if (claim !== null && claim.at !== pathname) setClaim(null);
+
+  const currentIndex = claim !== null ? claim.index : routeIndex;
 
   function enter(index: number, event: ReactPointerEvent<HTMLElement>) {
     if (event.pointerType === "touch") return;
@@ -225,6 +236,20 @@ export function NavItems() {
             aria-label={link.label}
             aria-current={current ? "page" : undefined}
             onPointerEnter={(event) => enter(index, event)}
+            onClick={(event) => {
+              // A modified or non-primary click does not navigate this tab.
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return;
+              }
+
+              setClaim({ index, at: pathname });
+            }}
             style={{ width: reservedWidth(link.label) }}
             className={`no-underline ${classes}`}
           >
