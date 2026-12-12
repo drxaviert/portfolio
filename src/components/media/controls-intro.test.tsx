@@ -8,13 +8,19 @@ import { CONTROLS_INTRO_MS } from "./controls-intro";
 import { VideoControls } from "./video-controls";
 
 let intersect: (ratio: number) => void;
+let observers: IntersectionObserverCallback[] = [];
 const RealObserver = globalThis.IntersectionObserver;
 
 beforeEach(() => {
   vi.useFakeTimers();
+  observers = [];
   globalThis.IntersectionObserver = class {
     constructor(callback: IntersectionObserverCallback) {
-      intersect = (ratio) =>
+      // Every observer on the bar hears it (the intro and the progress loop).
+      const prev = observers.length ? intersect : () => {};
+      observers.push(callback);
+      intersect = (ratio) => {
+        prev(ratio);
         act(() => {
           callback(
             [
@@ -23,6 +29,7 @@ beforeEach(() => {
             this as unknown as IntersectionObserver,
           );
         });
+      };
     }
     observe() {}
     disconnect() {}
@@ -53,6 +60,7 @@ function setup({ phase }: { phase?: string } = {}) {
     <VideoControls
       videoRef={ref}
       onHold={() => {}}
+      duration={30}
       hasAudio
       label="clip"
     />,
@@ -99,6 +107,7 @@ describe("controls intro (pf-3x9.107)", () => {
       <VideoControls
         videoRef={createRef<HTMLVideoElement>()}
         onHold={() => {}}
+        duration={30}
         hasAudio
         label="clip"
       />,

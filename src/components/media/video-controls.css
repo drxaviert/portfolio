@@ -1,7 +1,7 @@
 /*
  * The case-study clip's transport. A floating bar inset from the frame's
  * bottom edge: surface-container-low with the card shadow, the same surface as
- * the now-playing card. Hidden at rest; hover, keyboard focus inside,
+ * the now-playing card. Hidden at rest; hover, keyboard focus inside, a scrub drag,
  * a device with no hover, or the first-seen intro (controls-intro.ts) bring it in. Focus counts only when it is keyboard
  * focus (:focus-visible): a mouse click leaves the button focused, and
  * :focus-within would pin the bar open after the pointer leaves. Opacity only,
@@ -15,8 +15,7 @@
   --vc-radius: var(--radius-lg);
   --vc-control-radius: calc(var(--vc-radius) - var(--vc-pad));
   position: absolute;
-  /* Hugs its controls; the volume slider widens it on hover. */
-  right: auto;
+  right: var(--vc-inset);
   bottom: var(--vc-inset);
   left: var(--vc-inset);
   z-index: 2;
@@ -42,6 +41,7 @@
 .media:hover .video-controls,
 .wd-zoom:hover .video-controls,
 .media[data-needs-gesture="true"] .video-controls,
+.video-controls[data-scrubbing="true"],
 .video-controls[data-intro="true"] {
   opacity: 1;
   pointer-events: auto;
@@ -98,9 +98,29 @@
 }
 
 .video-controls-button:focus-visible,
-.video-controls-volume-slider:focus-visible {
+.video-controls-slider:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+.video-controls-time {
+  flex: none;
+  min-width: 3ch;
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+
+/* The 44px hit area; the 4px track is drawn inside it. */
+.video-controls-slider {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 48px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: var(--vc-control-radius);
+  cursor: pointer;
+  touch-action: none;
 }
 
 .video-controls-track {
@@ -116,25 +136,51 @@
   inset: 0;
   border-radius: inherit;
   background-image: var(--orb-gradient);
-  transform: scaleX(var(--vc-progress, 0));
+  /* Progress is written as an inline transform (video-controls.tsx);
+     compositor-only, no layout. */
+  transform: scaleX(0);
   transform-origin: left;
 }
 
+/*
+ * The thumb is a track-wide, transparent mover with the dot at its right end:
+ * translateX(percentage of itself) = (progress - 1) * track width, so the dot
+ * sits at progress * width with no `left` and no pixel measuring. The inline
+ * transform is the progress; the dot's own scale is the scrub emphasis.
+ */
 .video-controls-thumb {
   position: absolute;
   top: 50%;
-  left: calc(var(--vc-progress, 0) * 100%);
+  left: 0;
+  width: 100%;
+  height: 12px;
+  margin-top: -6px;
+  pointer-events: none;
+  transform: translateX(-100%);
+}
+
+.video-controls-thumb::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: -6px;
   width: 12px;
   height: 12px;
-  margin: -6px 0 0 -6px;
   border-radius: 50%;
   background-image: var(--orb-gradient);
   box-shadow: 0 0 0 1px var(--surface-container-low);
   transition: transform var(--duration-short-3) var(--ease-decelerate);
 }
 
-.video-controls-volume[data-dragging="true"] .video-controls-thumb {
+.video-controls[data-scrubbing="true"] .video-controls-thumb::after {
   transform: scale(1.25);
+}
+
+/* Narrow screens drop the total; the current time still reads. */
+@media (max-width: 480px) {
+  .video-controls-total {
+    display: none;
+  }
 }
 
 /*
@@ -149,7 +195,6 @@
 }
 
 .video-controls-volume-slider {
-  --vc-progress: var(--vc-volume, 1);
   display: flex;
   align-items: center;
   width: 0;
