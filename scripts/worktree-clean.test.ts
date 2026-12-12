@@ -298,3 +298,95 @@ describe("worktree-clean squash-merge detection", () => {
     }
   }, 120_000);
 });
+
+describe("worktree-clean long paths, junctions and busy folders", () => {
+  function setup() {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "worktree-clean-lp-"));
+    const origin = path.join(root, "origin.git");
+    const seed = path.join(root, "seed");
+    const repo = path.join(root, "repo");
+    git(root, "init", "--bare", "--initial-branch=main", origin);
+    git(root, "init", "-b", "main", seed);
+    fs.writeFileSync(path.join(seed, ".gitignore"), "node_modules\n");
+    commitFile(seed, "README.md", "seed");
+    git(seed, "remote", "add", "origin", origin);
+    git(seed, "push", "-u", "origin", "main");
+    git(root, "clone", "-b", "main", origin, repo);
+    return { root, repo, quarantine: path.join(root, "quarantine") };
+  }
+
+  function mergedWorktree(repo: string, root: string, name: string) {
+    const wt = path.join(root, name);
+    git(repo, "worktree", "add", "-b", name, wt, "origin/main");
+    commitFile(wt, `${name}.txt`, name);
+    git(repo, "merge", "--no-ff", "-m", `merge ${name}`, name);
+    git(repo, "push", "origin", "main");
+    return wt;
+  }
+
+  const clean = (repo: string, quarantine: string, flags: string[], env: Record<string, string> = {}) =>
+    execFileSync(process.execPath, [scriptPath, ...flags], {
+      cwd: repo,
+      encoding: "utf8",
+      env: { ...process.env, ORCA_QUARANTINE_ROOT: quarantine, ...env },
+    });
+
+  it("moves a too-deep folder to the quarantine when git cannot delete it, and dry run says so", () => {
+    const { root, repo, quarantine } = setup();
+    try {
+      const wt = mergedWorktree(repo, root, "deep");
+      let deep = path.join(wt, "node_modules");
+      while (deep.length < 330) deep = path.join(deep, "nested_dir_with_a_long_name");
+      fs.mkdirSync(deep, { recursive: true });
+      fs.writeFileSync(path.join(deep, "f.txt"), "x");
+
+      const dry = clean(repo, quarantine, ["--dry-run"]);
+      expect(dry).toMatch(/would remove .*deep/);
+      expect(dry).toMatch(/fallback .*removed-worktrees/);
+      expect(fs.existsSync(wt)).toBe(true);
+
+      const out = clean(repo, quarantine, [], { WORKTREE_CLEAN_NO_LONGPATHS: "1" });
+      expect(out).toMatch(/quarantined worktree/);
+      expect(fs.existsSync(wt)).toBe(false);
+      expect(git(repo, "worktree", "list")).not.toMatch(/deep/);
+      expect(git(repo, "branch")).not.toMatch(/deep/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("unlinks a node_modules junction without touching its target", () => {
+    const { root, repo, quarantine } = setup();
+    try {
+      const wt = mergedWorktree(repo, root, "junc");
+      const target = path.join(root, "shared-node-modules");
+      fs.mkdirSync(target);
+      fs.writeFileSync(path.join(target, "SENTINEL.txt"), "keep");
+      fs.symlinkSync(target, path.join(wt, "node_modules"), "junction");
+
+      clean(repo, quarantine, []);
+      expect(fs.existsSync(wt)).toBe(false);
+      expect(fs.readFileSync(path.join(target, "SENTINEL.txt"), "utf8")).toBe("keep");
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("keeps unmerged and dirty worktrees", () => {
+    const { root, repo, quarantine } = setup();
+    try {
+      const unmerged = path.join(root, "unmerged");
+      git(repo, "worktree", "add", "-b", "unmerged", unmerged, "origin/main");
+      commitFile(unmerged, "u.txt", "u");
+      const dirty = mergedWorktree(repo, root, "dirty");
+      fs.appendFileSync(path.join(dirty, "dirty.txt"), "edit");
+
+      const out = clean(repo, quarantine, []);
+      expect(out).toMatch(/unmerged/);
+      expect(fs.existsSync(unmerged)).toBe(true);
+      expect(fs.existsSync(dirty)).toBe(true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
