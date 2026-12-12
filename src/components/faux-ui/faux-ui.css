@@ -868,14 +868,10 @@
   animation-play-state: paused;
 }
 
-/* Same hold while the reader covers the page. Scoped to the covered `main` so
-   a reader (which has no cover) never contains one. */
-:root[data-overlay-open] main .fu-shot [data-mode="loop"],
-:root[data-overlay-open] main .fu-shot [data-mode="loop"] *,
-:root[data-overlay-open] main .fu-shot [data-mode="loop"] *::before,
-:root[data-overlay-open] main .fu-shot [data-mode="loop"] *::after {
-  animation-play-state: paused;
-}
+/* The hold while a reader covers the page is the same `data-paused`, set by
+   use-scene-pause.ts. Do not key it on a root attribute here: a rule whose
+   subject is `*` makes every toggle of that attribute restyle the whole
+   document (see docs/design-system/motion.md, pf-3x9.115.15). */
 
 /* ---------------------------------------------------------------- panel */
 
