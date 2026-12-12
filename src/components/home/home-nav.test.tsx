@@ -209,6 +209,16 @@ describe("HomeNav", () => {
     );
   });
 
+  it("renders one active capsule that the hover capsule stacks over", () => {
+    mocks.pathname = "/play";
+    const { container } = renderNav();
+    const capsules = container.querySelectorAll(".nav-glide");
+
+    expect(capsules).toHaveLength(2);
+    expect(capsules[0]).toHaveClass("nav-glide--current");
+    expect(capsules[1]).not.toHaveClass("nav-glide--current");
+  });
+
   it("warms the tooltip group only after the first label has opened", () => {
     vi.useFakeTimers();
     renderNav();

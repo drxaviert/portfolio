@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { isPhaseSwitching } from "@/lib/theme";
 import { layoutZoom } from "./layout-zoom";
 import { GlideCapsule } from "./glide-capsule";
+import { StretchCapsule } from "./stretch-capsule";
 import { NAV_ITEM_CLASS } from "./nav-item-class";
 import "./nav-items.css";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
@@ -153,6 +154,20 @@ export function NavItems() {
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const clipped = useClippedLabels(itemRefs, LINKS.length);
   const pathname = usePathname();
+  const routeIndex = LINKS.findIndex((link) => isCurrent(pathname, link.href));
+  // A click starts the slide at once instead of after the route has resolved
+  // (a cold route takes hundreds of ms, long enough that the hover pill has
+  // already settled on the item and the slide reads as nothing). The claim
+  // is retired as soon as the pathname changes.
+  const [claim, setClaim] = useState<{ index: number; at: string } | null>(
+    null,
+  );
+
+  // The committed route retires the claim. Reset during render, not in an
+  // effect, so the committed frame never pairs a stale claim with a new route.
+  if (claim !== null && claim.at !== pathname) setClaim(null);
+
+  const currentIndex = claim !== null ? claim.index : routeIndex;
 
   function enter(index: number, event: ReactPointerEvent<HTMLElement>) {
     if (event.pointerType === "touch") return;
@@ -171,10 +186,19 @@ export function NavItems() {
         setHoverIndex(null);
       }}
     >
+      {/* The active pill: one capsule that travels to the current route's item
+          and fades out where no item is current (home). It sits under the
+          hover pill, which stacks on top as the picker's hover does over its
+          selection. */}
+      <StretchCapsule
+        items={itemRefs}
+        target={Math.max(currentIndex, 0)}
+        visible={currentIndex >= 0}
+      />
       <GlideCapsule
         items={itemRefs}
         target={hoverIndex ?? 0}
-        visible={hoverIndex !== null}
+        visible={hoverIndex !== null && hoverIndex !== currentIndex}
       />
 
       {LINKS.map((link, index) => {
@@ -212,6 +236,20 @@ export function NavItems() {
             aria-label={link.label}
             aria-current={current ? "page" : undefined}
             onPointerEnter={(event) => enter(index, event)}
+            onClick={(event) => {
+              // A modified or non-primary click does not navigate this tab.
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return;
+              }
+
+              setClaim({ index, at: pathname });
+            }}
             style={{ width: reservedWidth(link.label) }}
             className={`no-underline ${classes}`}
           >
