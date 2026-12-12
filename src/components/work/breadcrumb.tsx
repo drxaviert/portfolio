@@ -5,6 +5,7 @@ import type { MouseEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { GlideCapsule } from "@/components/home/glide-capsule";
 import { NAV_ITEM_CLASS } from "@/components/home/nav-item-class";
+import { DRAWER_NAV } from "@/lib/drawer-routes";
 import { registerResizeStep } from "@/lib/resize-step";
 import { isPhaseSwitching } from "@/lib/theme";
 import { useDrawerActions } from "./drawer-actions";
@@ -101,6 +102,7 @@ export function Breadcrumb({
           <li className="breadcrumb-item">
             <Link
               href="/"
+              {...DRAWER_NAV}
               ref={(node) => {
                 itemRefs.current[0] = node;
               }}
@@ -120,6 +122,7 @@ export function Breadcrumb({
             {reader ? (
               <Link
                 href={`/${section.toLowerCase()}`}
+                {...DRAWER_NAV}
                 ref={(node) => {
                   itemRefs.current[1] = node;
                 }}
@@ -223,7 +226,7 @@ function BreadcrumbTitle({ title }: { title: string }) {
       },
     });
 
-    step.runNow();
+    step.runInitial();
 
     return () => step.destroy();
   }, [title]);

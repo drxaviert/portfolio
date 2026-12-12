@@ -27,8 +27,16 @@ export type ResizeStep<T> = {
 export type ResizeStepHandle = {
   /** Queue this step for the next shared frame (coalesced with every other). */
   request(): void;
-  /** Run read then write now, synchronously (first paint, committed events). */
+  /** Run read then write now, synchronously (committed events). */
   runNow(): void;
+  /**
+   * The first measure of a mount: batched with every other `runInitial` of the
+   * same task and flushed in a microtask, so it still lands before paint but
+   * every mount's reads run before any mount's writes. Mounting N measurers
+   * with `runNow` costs N layouts (each one's write dirties the next one's
+   * read); this costs one.
+   */
+  runInitial(): void;
   /** Also re-run this step when `el` resizes. */
   observe(el: Element | null | undefined): void;
   /** Unregister. Safe mid-frame: a destroyed step never reads or writes. */
@@ -58,17 +66,37 @@ function requestAll() {
   entries.forEach(requestEntry);
 }
 
+/** A web font finished loading: re-measure the steps that depend on text. */
+function requestForFonts() {
+  entries.forEach((entry) => {
+    if (entry.step.fonts !== false) requestEntry(entry);
+  });
+}
+
 function rethrow(error: unknown) {
   queueMicrotask(() => {
     throw error;
   });
 }
 
+const initial = new Set<Entry>();
+let initialQueued = false;
+
+function flushInitial() {
+  initialQueued = false;
+  const batch = Array.from(initial);
+  initial.clear();
+  runBatch(batch);
+}
+
 function flush() {
   frame = 0;
   const batch = Array.from(dirty);
   dirty.clear();
+  runBatch(batch);
+}
 
+function runBatch(batch: Entry[]) {
   // Read phase: every registered read, before any write.
   const snapshots: [Entry, unknown][] = [];
   for (const entry of batch) {
@@ -103,6 +131,9 @@ function ensureListeners() {
   }
   if (!windowListening) {
     window.addEventListener("resize", requestAll);
+    // `loadingdone`, not `document.fonts.ready`: reading `ready` forces a
+    // synchronous style update (about 58ms at 4x CPU inside the open commit).
+    document.fonts?.addEventListener("loadingdone", requestForFonts);
     windowListening = true;
   }
 }
@@ -111,6 +142,7 @@ function releaseListeners() {
   if (entries.size > 0) return;
   if (windowListening) {
     window.removeEventListener("resize", requestAll);
+    document.fonts?.removeEventListener("loadingdone", requestForFonts);
     windowListening = false;
   }
   observer?.disconnect();
@@ -145,10 +177,6 @@ export function registerResizeStep<T>(step: ResizeStep<T>): ResizeStepHandle {
 
   for (const el of step.targets ?? []) observe(el);
 
-  if (step.fonts !== false) {
-    void document.fonts?.ready.then(() => requestEntry(entry));
-  }
-
   return {
     request: () => requestEntry(entry),
     runNow() {
@@ -156,11 +184,20 @@ export function registerResizeStep<T>(step: ResizeStep<T>): ResizeStepHandle {
       const snapshot = step.read();
       if (snapshot !== undefined) step.write?.(snapshot);
     },
+    runInitial() {
+      if (entry.destroyed) return;
+      initial.add(entry);
+      if (!initialQueued) {
+        initialQueued = true;
+        queueMicrotask(flushInitial);
+      }
+    },
     observe,
     destroy() {
       if (entry.destroyed) return;
       entry.destroyed = true;
       dirty.delete(entry);
+      initial.delete(entry);
       entries.delete(entry);
       entry.observed.forEach((el) => {
         const set = byElement.get(el);

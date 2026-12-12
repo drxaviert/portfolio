@@ -549,7 +549,7 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
     // One shared frame for every resize, entrance-end, reveal and font event.
     const measure = () => step.request();
 
-    step.runNow();
+    step.runInitial();
 
     scrollEl.addEventListener("scroll", onScroll, { passive: true });
 

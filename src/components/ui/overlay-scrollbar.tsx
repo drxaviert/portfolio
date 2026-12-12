@@ -121,7 +121,7 @@ export function OverlayScrollbar({ targetId }: { targetId: string }) {
       schedule();
     });
     mutate.observe(scroller, { childList: true });
-    measure();
+    step.runInitial();
 
     let dragFrom: { y: number; top: number } | null = null;
     const onThumbDown = (event: PointerEvent) => {

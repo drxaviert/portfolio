@@ -17,7 +17,7 @@ import {
 } from "react";
 import { rectZoom } from "@/components/home/layout-zoom";
 import { Cover } from "@/components/work/cover";
-import { isDrawerPath } from "@/lib/drawer-routes";
+import { DRAWER_NAV, isDrawerPath } from "@/lib/drawer-routes";
 import { useTheme } from "@/components/theme/theme-provider";
 import { pickThumbVideo } from "@/lib/thumb-phase";
 import {
@@ -211,6 +211,18 @@ function markEntranceRows(
   scroll: HTMLElement | null,
 ): number {
   const live = rows.filter((row): row is HTMLElement => row !== null);
+
+  // The list is at its top (nothing restored): the first row is index 0, and
+  // no rect needs reading, so the entrance forces no layout.
+  if (listScroll === 0) {
+    live.forEach((row, i) => {
+      row.dataset.workEnter = "";
+      row.style.setProperty("--work-enter-i", String(i));
+    });
+
+    return live.length;
+  }
+
   const scrollRect = scroll?.getBoundingClientRect();
   const top = scrollRect ? visibleTop(scrollRect) : 0;
   const flying =
@@ -300,7 +312,9 @@ export function WorkList({
     const scroll = scrollRef.current;
     if (!scroll) return;
 
-    scroll.scrollTop = listScroll;
+    // A fresh list is already at the top; writing 0 anyway forces a style and
+    // layout pass in the middle of the open/close commit.
+    if (listScroll > 0) scroll.scrollTop = listScroll;
 
     const record = () => {
       // Going home hides this tree, and its box resets to 0; that is not where
@@ -926,6 +940,7 @@ export function WorkList({
                   >
                     <Link
                       href={`/work/${work.slug}`}
+                      {...DRAWER_NAV}
                       className="wd-work-row"
                       data-work-no-year={work.year ? undefined : ""}
                       aria-label={

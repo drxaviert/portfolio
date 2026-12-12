@@ -805,9 +805,12 @@ export function CosmicSky() {
     // What the picture depends on, apart from the drawer's cover. A flip of
     // only data-overlay-open changes nothing on screen, so it must not pay for
     // a synchronous aurora composite on the first frame of the drawer's flight.
-    let drawnKey = "";
     const pictureKey = () =>
       `${html.dataset.listening ?? ""}|${html.dataset.phase ?? ""}|${reducedQuery.matches}`;
+    // The picture on screen was drawn for the current key (the mount's own
+    // draw ran above). Starting from "" made the first drawer open of a
+    // session repaint the whole sky synchronously on its first flight frame.
+    let drawnKey = pictureKey();
 
     const onChange = () => {
       const key = pictureKey();

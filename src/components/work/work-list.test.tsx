@@ -383,7 +383,30 @@ describe("work list entrance stagger", () => {
       },
     );
 
-    const { container } = render(
+    // The list remembers where it was left (a module-level offset, set by a
+    // scroll event on the drawer's list); a list at the top skips the rect reads
+    // entirely, so this case needs a remembered offset.
+    const remember = (top: number) => {
+      const scrollTop = vi
+        .spyOn(HTMLElement.prototype, "scrollTop", "get")
+        .mockReturnValue(top);
+      const first = render(
+        <div className="wd-expand-layer" data-phase="open">
+          <ThemeProvider>
+            <WorkList works={works} />
+          </ThemeProvider>
+        </div>,
+      );
+
+      fireEvent.scroll(first.container.querySelector("#" + INDEX_SCROLL_ID)!);
+      first.unmount();
+      scrollTop.mockRestore();
+    };
+
+    window.history.pushState({}, "", "/work");
+    remember(500);
+
+    const { container, unmount } = render(
       <div className="wd-expand-layer" data-phase="open">
         <ThemeProvider>
           <WorkList works={works} />
@@ -394,16 +417,22 @@ describe("work list entrance stagger", () => {
       container.querySelectorAll<HTMLElement>(".wd-work-row-item"),
     );
 
-    rows.forEach((row, index) => {
-      if (index < 5) {
-        expect(row).not.toHaveAttribute("data-work-enter");
-      } else {
-        expect(row).toHaveAttribute("data-work-enter");
-        expect(row.style.getPropertyValue("--work-enter-i")).toBe(
-          String(index - 5),
-        );
-      }
-    });
+    try {
+      rows.forEach((row, index) => {
+        if (index < 5) {
+          expect(row).not.toHaveAttribute("data-work-enter");
+        } else {
+          expect(row).toHaveAttribute("data-work-enter");
+          expect(row.style.getPropertyValue("--work-enter-i")).toBe(
+            String(index - 5),
+          );
+        }
+      });
+    } finally {
+      unmount();
+      remember(0);
+      window.history.pushState({}, "", "/");
+    }
   });
 
   it("a list restored scrolled down arms in flight without the lead", () => {

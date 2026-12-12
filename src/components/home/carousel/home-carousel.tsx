@@ -73,6 +73,7 @@ import {
 import { announceStep } from "../step-events";
 import { useReducedMotion } from "../use-reduced-motion";
 import "./home-carousel.css";
+import { DRAWER_NAV } from "@/lib/drawer-routes";
 
 export type CarouselItem =
   | {
@@ -380,6 +381,7 @@ function Slide({
     host = (
       <Link
         href={`/work/${item.slug}`}
+        {...DRAWER_NAV}
         prefetch={first ? true : undefined}
         aria-label={item.title}
         data-work-card={first ? item.slug : undefined}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { WorkMeta } from "@/lib/work";
+import { DRAWER_NAV } from "@/lib/drawer-routes";
 
 /**
  * The Margin layout's parts. The media slots live in `media-parts.tsx`, which
@@ -279,6 +280,7 @@ function ProjectLink({
       </p>
       <Link
         href={`/work/${work.slug}`}
+        {...DRAWER_NAV}
         className="wd-projlink-link"
         aria-label={`${label}: ${work.title}`}
       >

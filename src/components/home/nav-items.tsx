@@ -9,6 +9,7 @@ import { layoutZoom } from "./layout-zoom";
 import { GlideCapsule } from "./glide-capsule";
 import { NAV_ITEM_CLASS } from "./nav-item-class";
 import "./nav-items.css";
+import { DRAWER_NAV } from "@/lib/drawer-routes";
 
 /**
  * Each label's advance width in Work Sans Medium (500), in em, keyed by label.
@@ -206,6 +207,7 @@ export function NavItems() {
           <Link
             key={link.label}
             href={link.href}
+            {...DRAWER_NAV}
             ref={ref}
             aria-label={link.label}
             aria-current={current ? "page" : undefined}

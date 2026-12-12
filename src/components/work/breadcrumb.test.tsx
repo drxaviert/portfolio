@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,12 +9,14 @@ const exit = vi.fn();
 const close = vi.fn();
 const stepBack = vi.fn();
 
-function renderBreadcrumb(title?: string) {
+/** The first measure is batched into a microtask (resize-step runInitial). */
+async function renderBreadcrumb(title?: string) {
   render(
     <DrawerActionsProvider close={close} stepBack={stepBack} exit={exit}>
       <Breadcrumb title={title} />
     </DrawerActionsProvider>,
   );
+  await act(async () => {});
 }
 
 beforeEach(() => {
@@ -42,16 +44,16 @@ afterEach(() => {
 });
 
 describe("Breadcrumb", () => {
-  it("uses a labelled nav landmark with an ordered list", () => {
-    renderBreadcrumb();
+  it("uses a labelled nav landmark with an ordered list", async () => {
+    await renderBreadcrumb();
 
     const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(nav.querySelector("ol")).not.toBeNull();
     expect(nav.querySelectorAll("ol > li").length).toBe(3);
   });
 
-  it("index: Home is a link, Work is the current static segment", () => {
-    renderBreadcrumb();
+  it("index: Home is a link, Work is the current static segment", async () => {
+    await renderBreadcrumb();
 
     const home = screen.getByRole("link", { name: "Home" });
     const work = screen.getByText("Work", {
@@ -64,8 +66,8 @@ describe("Breadcrumb", () => {
     expect(screen.queryByRole("link", { name: "Work" })).toBeNull();
   });
 
-  it("reader: Home and Work link, the title is the current static segment", () => {
-    renderBreadcrumb("Systems in motion");
+  it("reader: Home and Work link, the title is the current static segment", async () => {
+    await renderBreadcrumb("Systems in motion");
 
     expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
       "href",
@@ -86,8 +88,8 @@ describe("Breadcrumb", () => {
     expect(title).toHaveAttribute("title", "Systems in motion");
   });
 
-  it("runs the drawer actions for plain clicks only", () => {
-    renderBreadcrumb("Systems in motion");
+  it("runs the drawer actions for plain clicks only", async () => {
+    await renderBreadcrumb("Systems in motion");
     const home = screen.getByRole("link", { name: "Home" });
     const work = screen.getByRole("link", { name: "Work" });
 
@@ -104,8 +106,8 @@ describe("Breadcrumb", () => {
     expect(stepBack).toHaveBeenCalledTimes(1);
   });
 
-  it("index: Home runs the drawer's exit, not close", () => {
-    renderBreadcrumb();
+  it("index: Home runs the drawer's exit, not close", async () => {
+    await renderBreadcrumb();
 
     fireEvent.click(screen.getByRole("link", { name: "Home" }));
 
@@ -113,8 +115,8 @@ describe("Breadcrumb", () => {
     expect(close).not.toHaveBeenCalled();
   });
 
-  it("shares the nav item classes and the Glide layer", () => {
-    renderBreadcrumb("Systems in motion");
+  it("shares the nav item classes and the Glide layer", async () => {
+    await renderBreadcrumb("Systems in motion");
     const home = screen.getByRole("link", { name: "Home" });
 
     for (const token of [
@@ -133,8 +135,8 @@ describe("Breadcrumb", () => {
     expect(document.querySelector(".nav-glide")).not.toBeNull();
   });
 
-  it("shows the capsule on a fine pointer and not on touch", () => {
-    renderBreadcrumb("Systems in motion");
+  it("shows the capsule on a fine pointer and not on touch", async () => {
+    await renderBreadcrumb("Systems in motion");
     const home = screen.getByRole("link", { name: "Home" });
     const work = screen.getByRole("link", { name: "Work" });
 
@@ -159,8 +161,8 @@ describe("Breadcrumb", () => {
     );
   });
 
-  it("keeps the current segment at the nav's weight, marked by an underline", () => {
-    renderBreadcrumb("Systems in motion");
+  it("keeps the current segment at the nav's weight, marked by an underline", async () => {
+    await renderBreadcrumb("Systems in motion");
 
     const title = screen
       .getByText("Systems in motion", {
@@ -180,7 +182,7 @@ describe("Breadcrumb", () => {
     expect(home).not.toHaveClass("font-semibold");
   });
 
-  it("underlines only the current segment, at 1px and 4px offset", () => {
+  it("underlines only the current segment, at 1px and 4px offset", async () => {
     const css = readFileSync(
       join(process.cwd(), "src", "components", "work", "breadcrumb.css"),
       "utf8",
@@ -198,7 +200,7 @@ describe("Breadcrumb", () => {
     expect(rule).toMatch(/text-decoration-color: currentColor;/);
   });
 
-  it("documents the 240px title clip and the separator token", () => {
+  it("documents the 240px title clip and the separator token", async () => {
     const css = readFileSync(
       join(process.cwd(), "src", "components", "work", "breadcrumb.css"),
       "utf8",
@@ -210,7 +212,7 @@ describe("Breadcrumb", () => {
     );
   });
 
-  it("marks only an overflowing title and gives it one hidden ticker copy", () => {
+  it("marks only an overflowing title and gives it one hidden ticker copy", async () => {
     const widths = { text: 100, clip: 224 };
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(
       function (this: HTMLElement) {
@@ -219,7 +221,7 @@ describe("Breadcrumb", () => {
       },
     );
 
-    renderBreadcrumb("Systems in motion");
+    await renderBreadcrumb("Systems in motion");
     const title = screen
       .getByText("Systems in motion", { selector: ".breadcrumb-text" })
       .closest(".breadcrumb-current") as HTMLElement;
@@ -228,7 +230,7 @@ describe("Breadcrumb", () => {
     cleanup();
 
     widths.text = 344;
-    renderBreadcrumb("Tribeca Film Festival | December");
+    await renderBreadcrumb("Tribeca Film Festival | December");
     const copies = screen.getAllByText("Tribeca Film Festival | December", {
       selector: ".breadcrumb-text",
     });
@@ -239,7 +241,7 @@ describe("Breadcrumb", () => {
     expect(copies[1]).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("loops by the fractional unscaled width and marks the title measured", () => {
+  it("loops by the fractional unscaled width and marks the title measured", async () => {
     // offsetWidth is rounded (and the drawer scales its parent); the computed
     // width is the fractional layout width the loop must use.
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(344);
@@ -259,7 +261,7 @@ describe("Breadcrumb", () => {
       configurable: true,
     });
 
-    renderBreadcrumb("Tribeca Film Festival | December");
+    await renderBreadcrumb("Tribeca Film Festival | December");
     const title = screen
       .getAllByText("Tribeca Film Festival | December", {
         selector: ".breadcrumb-text",
@@ -272,7 +274,7 @@ describe("Breadcrumb", () => {
     Reflect.deleteProperty(HTMLElement.prototype, "animate");
   });
 
-  it("fades an overflowing title from first paint with CSS alone", () => {
+  it("fades an overflowing title from first paint with CSS alone", async () => {
     const css = readFileSync(
       join(process.cwd(), "src/components/work/breadcrumb.css"),
       "utf8",

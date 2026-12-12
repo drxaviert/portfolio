@@ -120,7 +120,7 @@ export function ReadMore({
         });
       },
     });
-    step.runNow();
+    step.runInitial();
     return () => step.destroy();
   }, []);
 
