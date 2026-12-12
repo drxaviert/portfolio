@@ -340,6 +340,28 @@
 }
 
 /*
+ * The fit-scale primitive (pf-3x9.115.12). The drawer layer and the reader's
+ * nav dock are scaled by --fit with the individual `scale` property, not
+ * `zoom`: a zoom change rebuilds style and re-wraps text across the whole
+ * subtree on every width step from 1440 to 1282, a transform change only
+ * repaints. This one rule is the whole mechanism; add a surface to the
+ * selector list to give it the same scale. `--fit-origin` is the one knob:
+ * the layer keeps the default top-left corner, the dock scales about its top
+ * centre (the origin its flight transform already uses). The layout box of a
+ * scaled surface is NOT scaled: size it in unscaled px and divide anything
+ * that resolves against an outside containing block by --fit (the layer's
+ * width/height, the dock's left/width). src/lib/fit-scale.ts reads it back;
+ * docs/design-system/fit-scale.md has the rules.
+ */
+@media (min-width: 768px) {
+  .wd-expand-layer,
+  .wd-nav-dock[data-nav-state="reader"] {
+    scale: var(--fit);
+    transform-origin: var(--fit-origin, 0 0);
+  }
+}
+
+/*
  * Primitive palette.
  *
  * The raw layer: one token per colour the four phases actually use, named by

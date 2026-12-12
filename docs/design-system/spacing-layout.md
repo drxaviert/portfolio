@@ -10,7 +10,7 @@ the values the code actually runs, including the ones that do not sit on a tidy 
 
 | Kind of page | Strategy | Mechanism |
 | --- | --- | --- |
-| Composition | Fixed geometry scaled to fit | `--fit` / `--home-fit` zoom: `max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`, see "Scale floor" |
+| Composition | Fixed geometry scaled to fit | `--home-fit` zoom; the drawer layer and reader dock use `--fit` with `scale` ([fit-scale.md](./fit-scale.md)): `max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`, see "Scale floor" |
 | Reading page | Fluid | `clamp()` widths and Tailwind breakpoints |
 | Fixed overlay | Anchored to a named layer | the z-index order under "Layer order" |
 

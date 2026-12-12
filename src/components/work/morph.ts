@@ -1,4 +1,5 @@
 import type { CarryTrack, NavCarry } from "@/components/nav/nav-flight";
+import { readFitScale } from "@/lib/fit-scale";
 /** A viewport-space rectangle. Everything the morph measures is one of these. */
 export type Box = {
   left: number;
@@ -162,12 +163,12 @@ export function carryFrom(
   until: Promise<unknown>,
 ): NavCarry {
   const layer = panel.closest<HTMLElement>(".wd-expand-layer");
-  const fit = layer ? parseFloat(window.getComputedStyle(layer).zoom) : 1;
+  const fit = readFitScale(layer);
   let track: CarryTrack | null = null;
   const find = () => (track ??= findFlight(panel));
 
   return {
-    zoom: Number.isFinite(fit) && fit > 0 ? fit : 1,
+    zoom: fit,
     until,
     track: find,
     edge: () => {
