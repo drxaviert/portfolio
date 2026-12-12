@@ -104,3 +104,39 @@ export function writeScrollOffsets(
     if (target) target.scrollTop = top;
   });
 }
+
+/**
+ * Track a live view's scroll offsets without per-event DOM queries.
+ *
+ * A scroll event only stores `target.scrollTop` (one read, layout is clean at
+ * that point in the frame) in a map keyed by the scroller; the scroller list is
+ * resolved only in `read()`, which also works after the view detaches (a
+ * detached scroller reports 0, but the map still holds its last live value).
+ */
+export function trackScrollOffsets(element: HTMLElement) {
+  const last = new Map<HTMLElement, number>();
+
+  for (const node of element.querySelectorAll<HTMLElement>(SCROLLERS)) {
+    last.set(node, node.scrollTop);
+  }
+
+  const onScroll = (event: Event) => {
+    const node = event.target;
+
+    if (node instanceof HTMLElement && node.matches(SCROLLERS)) {
+      last.set(node, node.scrollTop);
+    }
+  };
+
+  element.addEventListener("scroll", onScroll, { capture: true, passive: true });
+
+  return {
+    read: () =>
+      Array.from(
+        element.querySelectorAll<HTMLElement>(SCROLLERS),
+        (node) => last.get(node) ?? 0,
+      ),
+    stop: () =>
+      element.removeEventListener("scroll", onScroll, { capture: true }),
+  };
+}

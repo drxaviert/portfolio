@@ -26,7 +26,7 @@ import {
   useDrawerMorph,
 } from "./use-morph";
 import {
-  readScrollOffsets,
+  trackScrollOffsets,
   snapshotElement,
   writeScrollOffsets,
 } from "./view-snapshot";
@@ -115,8 +115,6 @@ export function DrawerShell({
     copy: HTMLElement | null;
     scroll: number[];
   } | null>(null);
-  /** Where the live view's scrollers were, last time they moved. */
-  const scrollRef = useRef<number[]>([]);
 
   // A pathname change is a content swap: keep the view that is on screen and
   // let the new one fade in under it. This is a *cross*-fade — the two views
@@ -151,18 +149,12 @@ export function DrawerShell({
     const element = viewRef.current;
     if (!element) return;
 
-    const remember = () => {
-      scrollRef.current = readScrollOffsets(element);
-    };
-
-    remember();
-    element.addEventListener("scroll", remember, {
-      capture: true,
-      passive: true,
-    });
+    // One `scrollTop` read per scroll event, no DOM query: see
+    // trackScrollOffsets. The array is composed once, at swap time.
+    const tracker = trackScrollOffsets(element);
 
     return () => {
-      element.removeEventListener("scroll", remember, { capture: true });
+      tracker.stop();
 
       // Only a swap between drawer views (the index, a study, a section
       // panel) gets a copy. The drawer closing, or the shell being hidden
@@ -177,7 +169,7 @@ export function DrawerShell({
       exitRef.current = {
         key: view.key,
         copy: snapshotElement(element),
-        scroll: scrollRef.current,
+        scroll: tracker.read(),
       };
     };
   }, [view.key]);
