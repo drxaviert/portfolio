@@ -136,6 +136,10 @@ function AudioBandBars() {
 
   useEffect(() => {
     let frame = 0;
+    // Writing textContent replaces the text node and dirties layout even when
+    // the string is the same, so an idle meter used to cost a style and layout
+    // pass every frame (pf-3x9.114). Write only what changed.
+    const shown: string[] = [];
 
     const tick = () => {
       const bands = audioBands.getBands();
@@ -145,8 +149,12 @@ function AudioBandBars() {
         const fill = fills.current[index];
         const label = labels.current[index];
 
+        const text = value.toFixed(2);
+
+        if (shown[index] === text) return;
+        shown[index] = text;
         if (fill) fill.style.transform = `scaleX(${value})`;
-        if (label) label.textContent = value.toFixed(2);
+        if (label) label.textContent = text;
       });
       frame = window.requestAnimationFrame(tick);
     };

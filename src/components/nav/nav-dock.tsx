@@ -58,11 +58,11 @@ function layoutTop(node: HTMLElement): number {
 }
 
 /**
- * The carry: one primitive for both directions. A frame loop reads the panel's
- * live offset `y` from its rest and writes the nav's transform from it, so the
- * nav has no timing of its own and always keeps the settled gap G to the
- * panel's top edge while carried. `span` is the full distance between the
- * nav's two rest spots (css px of the nav).
+ * The carry: one primitive for both directions. The nav's offset is a function
+ * of the panel's live offset `y` from its rest and of nothing else, so the nav
+ * has no timing of its own and always keeps the settled gap G to the panel's
+ * top edge while carried. `span` is the full distance between the nav's two
+ * rest spots (css px of the nav).
  *
  *   open  - y falls from above span to 0: the nav waits at its home until the
  *           edge reaches span, then rides it: offset from the reader rest
@@ -73,6 +73,16 @@ function layoutTop(node: HTMLElement): number {
  *
  * The x and scale it also has to travel (nonzero only at the laptop widths)
  * follow the remaining distance `r`. When the panel flight settles, so does the nav.
+ *
+ * How it runs. The panel's flight is a Web Animation: y moves linearly in its
+ * eased progress, and `min`/`clamp` of a linear function is piecewise linear
+ * with one break. So the nav is a Web Animation too: the panel's own duration
+ * and easing, keyframes at the break, started at the panel's current time. It
+ * is composited, so a long task on the main thread (the drawer's content
+ * rendering mid-flight) cannot stall it the way it stalled a requestAnimationFrame
+ * loop that wrote the nav's transform each frame (pf-3x9.114). Until the
+ * panel's animation exists (Motion starts it a tick after `animate()`), and for
+ * a flight that is not a two-keyframe Web Animation, the frame loop carries it.
  */
 function startCarry(
   el: HTMLElement,
@@ -84,29 +94,93 @@ function startCarry(
     scaleFull: number;
     zoom: number;
   },
-): Flight & { finished: Promise<void> } {
+): Flight & { finished: Promise<void>; position: () => number } {
   const { dir, span, centerFull, scaleFull, zoom } = from;
   // The panel's offset is in its own zoomed space; the nav's transform is in the
   // zoom of the state it is in now (the home state's zoom can differ).
-  const edge = () => (carry.edge() * carry.zoom) / zoom;
+  const toNav = carry.zoom / zoom;
+  const offset = (y: number) =>
+    dir === "open" ? Math.min(span, y) : Math.min(0, y - span);
+  const pose = (ty: number) => {
+    const r = Math.min(1, Math.max(0, Math.abs(ty) / span));
+
+    return `translate(${(centerFull * r) / zoom}px, ${ty}px) scale(${1 + (scaleFull - 1) * r})`;
+  };
+  const position = () => offset(carry.edge() * toNav);
   let raf = 0;
+  let nav: Animation | null = null;
   let settle: () => void = () => undefined;
   const finished = new Promise<void>((resolve) => {
     settle = resolve;
   });
+
+  // The nav's Web Animation, from the panel's. Null when there is none yet.
+  const ride = () => {
+    const track = carry.track?.();
+    const effect = track?.animation.effect;
+    if (!track || !effect) return null;
+
+    const { from: y0, to: y1 } = track;
+    const a = y0 * toNav;
+    const b = y1 * toNav;
+    // Where the clamp changes: y reaches span.
+    const knee = b === a ? NaN : (span - a) / (b - a);
+    const offsets = knee > 0 && knee < 1 ? [0, knee, 1] : [0, 1];
+    const timing = effect.getTiming();
+    const animation = el.animate(
+      offsets.map((offset_) => ({
+        offset: offset_,
+        transform: pose(offset(a + (b - a) * offset_)),
+      })),
+      {
+        duration: timing.duration,
+        delay: timing.delay,
+        endDelay: timing.endDelay,
+        easing: timing.easing,
+        fill: "both",
+      },
+    );
+    animation.playbackRate = track.animation.playbackRate;
+    // Share the panel's start, not its current time: the nav may be built a
+    // task after the panel's animation started, and a copied currentTime would
+    // keep that lag for the whole flight (40ms behind at 4x CPU). A panel
+    // animation still waiting for its first frame has no start yet; the nav
+    // is waiting for the same frame.
+    if (track.animation.startTime !== null) {
+      animation.startTime = track.animation.startTime;
+    }
+
+    return animation;
+  };
+
   const write = () => {
-    const y = edge();
-    const ty = dir === "open" ? Math.min(span, y) : Math.min(0, y - span);
-    const r = Math.min(1, Math.max(0, Math.abs(ty) / span));
-    el.style.transform = `translate(${(centerFull * r) / zoom}px, ${ty}px) scale(${1 + (scaleFull - 1) * r})`;
+    el.style.transform = pose(position());
+  };
+  const loop = () => {
+    nav = ride();
+    if (nav) {
+      // The animation owns the transform now; the inline pose it started from
+      // is what it falls back to if it is ever cancelled.
+      write();
+      return;
+    }
+    write();
+    raf = requestAnimationFrame(loop);
   };
   const stop = () => {
     cancelAnimationFrame(raf);
+    // Hold the pose it reached: the caller takes the inline transform over (a
+    // reversal re-measures it, a landing clears it).
+    if (nav) {
+      try {
+        el.style.transform = pose(position());
+      } catch {
+        // The panel's flight is already gone; the inline pose stands.
+      }
+      nav.cancel();
+      nav = null;
+    }
     settle();
-  };
-  const loop = () => {
-    write();
-    raf = requestAnimationFrame(loop);
   };
   loop();
   void carry.until.then(stop, stop);
@@ -115,6 +189,7 @@ function startCarry(
     stop,
     complete: stop,
     finished,
+    position,
   };
 }
 
@@ -308,7 +383,11 @@ export function NavDock() {
       // the flight itself. Started after `animate` so the first read already
       // includes the flight's own starting transform, and the state switch just
       // before it does not read as a frame of travel.
-      beginNavBlur(el, spec.duration);
+      beginNavBlur(
+        el,
+        spec.duration,
+        carried ? () => carried.position() * zoom : undefined,
+      );
 
       // A resize mid-flight lands the move, the way the panel's morph does.
       const finish = () => flight.complete();
