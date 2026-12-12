@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { guardHome } from "@/components/home/home-cover";
 import { audioBands } from "@/components/player/audio-bands";
 import { HORIZON_HOME_LISTENING } from "./horizon-preset";
 import {
@@ -825,7 +826,9 @@ export function CosmicSky() {
       attributeFilter: ["data-listening", "data-phase", "data-overlay-open"],
     });
 
-    const resizeObserver = new ResizeObserver(resize);
+    // The sky is under the covered page: it re-sizes once when that ends.
+    const onSize = guardHome(resize);
+    const resizeObserver = new ResizeObserver(() => onSize());
 
     resizeObserver.observe(root);
 
@@ -851,6 +854,7 @@ export function CosmicSky() {
       cancelAnimationFrame(frame);
       frame = 0;
       observer.disconnect();
+      onSize.dispose();
       resizeObserver.disconnect();
       anchorObserver?.disconnect();
       document.removeEventListener("visibilitychange", onChange);

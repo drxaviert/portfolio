@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { guardHome } from "@/components/home/home-cover";
 import Link from "next/link";
 import {
   useEffect,
@@ -1742,14 +1743,18 @@ export function HomeCarousel({
     const row = rowRef.current;
     if (!row) return;
 
-    const observer = new ResizeObserver(() => sync());
+    // Covered, nothing here is seen or measured: the uncover runs both once.
+    const onSize = guardHome(sync);
+    const observer = new ResizeObserver(() => onSize());
     observer.observe(row);
     // A centred column can move by half a pixel without changing size (an odd
     // viewport width), which the observer does not see.
-    const snap = () => snapRow(row);
+    const snap = guardHome(() => snapRow(row));
     window.addEventListener("resize", snap);
 
     return () => {
+      onSize.dispose();
+      snap.dispose();
       observer.disconnect();
       window.removeEventListener("resize", snap);
     };

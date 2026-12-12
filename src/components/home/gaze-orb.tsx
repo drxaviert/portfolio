@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { isPhaseSwitching } from "@/lib/theme";
+import { guardHome } from "./home-cover";
 import { createEdge, isEdgeAtRest, stepEdge } from "./glide-spring";
 import type { GlideSpring } from "./glide-spring";
 import { rectZoom } from "./layout-zoom";
@@ -185,9 +186,9 @@ export function GazeOrb({
 
     // The head can move under a still pointer (scroll, resize); re-aim so the
     // gaze stays attached to the cursor rather than the old box.
-    const onReflow = () => {
+    const onReflow = guardHome(() => {
       if (pointerRef.current) requestAim();
-    };
+    });
 
     let listening = false;
 

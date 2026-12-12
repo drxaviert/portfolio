@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import type { RefObject } from "react";
+import { guardHome } from "../home-cover";
 
 /** Root spring: lazy swing (~0.9 Hz), damping ratio ~0.42, settles in ~2s. */
 const STIFFNESS = 32;
@@ -234,12 +235,14 @@ export function useRibbonSway(
 
     layer.addEventListener("pointerenter", onEnter);
     layer.addEventListener("pointermove", onMove);
-    window.addEventListener("resize", refresh);
+    const onResize = guardHome(refresh);
+    window.addEventListener("resize", onResize);
 
     return () => {
+      onResize.dispose();
       layer.removeEventListener("pointerenter", onEnter);
       layer.removeEventListener("pointermove", onMove);
-      window.removeEventListener("resize", refresh);
+      window.removeEventListener("resize", onResize);
       if (frame) cancelAnimationFrame(frame);
       clear();
     };

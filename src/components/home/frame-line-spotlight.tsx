@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { mq } from "@/lib/breakpoints";
+import { guardHome } from "./home-cover";
 import { rectZoom } from "./layout-zoom";
 import "./frame-line-spotlight.css";
 
@@ -359,12 +360,13 @@ export function FrameLineSpotlight() {
 
     measure();
 
-    window.addEventListener("resize", scheduleMeasure);
-    window.addEventListener("scroll", scheduleMeasure, { passive: true });
+    const measureWhenSeen = guardHome(scheduleMeasure);
+    window.addEventListener("resize", measureWhenSeen);
+    window.addEventListener("scroll", measureWhenSeen, { passive: true });
     reducedQuery.addEventListener("change", onReducedChange);
 
     if (document.fonts) {
-      void document.fonts.ready.then(scheduleMeasure);
+      void document.fonts.ready.then(measureWhenSeen);
     }
 
     if (hoverQuery.matches) {
@@ -377,8 +379,9 @@ export function FrameLineSpotlight() {
     return () => {
       if (frame) cancelAnimationFrame(frame);
       if (measureFrame) cancelAnimationFrame(measureFrame);
-      window.removeEventListener("resize", scheduleMeasure);
-      window.removeEventListener("scroll", scheduleMeasure);
+      measureWhenSeen.dispose();
+      window.removeEventListener("resize", measureWhenSeen);
+      window.removeEventListener("scroll", measureWhenSeen);
       reducedQuery.removeEventListener("change", onReducedChange);
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerout", onPointerOut);

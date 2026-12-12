@@ -12,6 +12,7 @@ import { PlayCard, ProjectCard, WorkSlivers } from "./home-cards";
 import { NowPlayingCard } from "./now-playing-card";
 import { RingHoverPointer } from "./ring-pointer";
 import "./ring-hover.css";
+import "./home-cover.css";
 
 /*
  * The frame hairlines keep main's full-length treatment: the verticals run
@@ -114,6 +115,7 @@ export function HomeLayout({
 
   return (
     <main
+      data-home-root=""
       data-entrance={entrance}
       data-entrance-shipped={shipped ? "" : undefined}
       className={`relative flex min-h-dvh flex-col overflow-hidden text-on-surface ${

@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { VISIBLE_SLOTS } from "@/components/home/carousel/carousel-math";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
+import { guardHome } from "@/components/home/home-cover";
 import { HomeLayout } from "@/components/home/home-layout";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import {
@@ -389,9 +390,13 @@ export function FeatureCards({
       );
     };
     read();
-    const observer = new ResizeObserver(read);
+    const onSize = guardHome(read);
+    const observer = new ResizeObserver(() => onSize());
     observer.observe(card);
-    return () => observer.disconnect();
+    return () => {
+      onSize.dispose();
+      observer.disconnect();
+    };
   }, []);
 
   // The cards the user is likely to hover or click next (the visible side cards
