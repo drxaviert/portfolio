@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { registerResizeStep } from "@/lib/resize-step";
 
 /**
  * Lines the first line's cap height up with the grid row top in engines that
@@ -17,29 +18,35 @@ export function LeadAlign({ targetId }: { targetId: string }) {
     const ctx = document.createElement("canvas").getContext("2d");
     if (!el || !ctx) return;
 
-    const apply = () => {
-      el.style.marginTop = "0px";
-      const cs = getComputedStyle(el);
-      const lineHeight = parseFloat(cs.lineHeight);
-      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-      const m = ctx.measureText("H");
-      if (!Number.isFinite(lineHeight) || !m.fontBoundingBoxAscent) {
-        el.style.marginTop = "";
-        return;
-      }
-      const ascent = m.fontBoundingBoxAscent;
-      const content = ascent + m.fontBoundingBoxDescent;
-      const gap =
-        (lineHeight - content) / 2 + (ascent - m.actualBoundingBoxAscent);
-      el.style.marginTop = `${-gap}px`;
-    };
+    // Reader resize step (lib/resize-step.ts): the metrics are read, then the
+    // margin is written. Margin does not change the font or line height, so
+    // no reset write is needed before the read.
+    const step = registerResizeStep({
+      targets: [el],
+      read() {
+        const cs = getComputedStyle(el);
+        const lineHeight = parseFloat(cs.lineHeight);
+        ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+        const m = ctx.measureText("H");
+        if (!Number.isFinite(lineHeight) || !m.fontBoundingBoxAscent) {
+          return "";
+        }
+        const ascent = m.fontBoundingBoxAscent;
+        const content = ascent + m.fontBoundingBoxDescent;
+        const gap =
+          (lineHeight - content) / 2 + (ascent - m.actualBoundingBoxAscent);
 
-    apply();
-    const ro = new ResizeObserver(apply);
-    ro.observe(el);
-    void document.fonts?.ready.then(apply);
+        return `${-gap}px`;
+      },
+      write(marginTop) {
+        el.style.marginTop = marginTop;
+      },
+    });
+
+    step.runNow();
+
     return () => {
-      ro.disconnect();
+      step.destroy();
       el.style.marginTop = "";
     };
   }, [targetId]);

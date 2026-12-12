@@ -15,6 +15,7 @@ import {
   parseCubicBezier,
   tweenScrollTop,
 } from "@/components/motion/scroll-tween";
+import { registerResizeStep } from "@/lib/resize-step";
 import "./read-more.css";
 
 /**
@@ -102,21 +103,25 @@ export function ReadMore({
     const texts = Array.from(
       labels.querySelectorAll<HTMLElement>(".read-more__text"),
     );
-    const measure = () => {
-      const w = texts.map((t) => parseFloat(getComputedStyle(t).width));
-      const max = Math.max(...w);
-      if (!max) return;
-      labels.style.setProperty("--ul-max", `${max}px`);
-      w.forEach((n, i) => {
-        labels.style.setProperty(`--ul-r${i}`, String(n / max));
-        labels.style.setProperty(`--ul-w${i}`, `${n}px`);
-      });
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    texts.forEach((t) => ro.observe(t));
-    void document.fonts?.ready.then(measure);
-    return () => ro.disconnect();
+    // Reader resize step (lib/resize-step.ts): widths first, then the vars.
+    const step = registerResizeStep({
+      targets: texts,
+      read() {
+        const w = texts.map((t) => parseFloat(getComputedStyle(t).width));
+        const max = Math.max(...w);
+
+        return max ? { w, max } : undefined;
+      },
+      write({ w, max }) {
+        labels.style.setProperty("--ul-max", `${max}px`);
+        w.forEach((n, i) => {
+          labels.style.setProperty(`--ul-r${i}`, String(n / max));
+          labels.style.setProperty(`--ul-w${i}`, `${n}px`);
+        });
+      },
+    });
+    step.runNow();
+    return () => step.destroy();
   }, []);
 
   // The blocks mount hidden and only then flip, two frames later, so the first

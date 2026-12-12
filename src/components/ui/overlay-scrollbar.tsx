@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { registerResizeStep } from "@/lib/resize-step";
 import "./overlay-scrollbar.css";
 
 const MIN_THUMB = 32;
@@ -47,31 +48,42 @@ export function OverlayScrollbar({ targetId }: { targetId: string }) {
     const thumb = thumbRef.current;
     if (!scroller || !bar || !thumb) return;
 
-    let raf = 0;
     let predicted: number | null = null;
     let holdTimer = 0;
     let settleTimer = 0;
-    const measure = () => {
-      raf = 0;
-      const { scrollHeight, clientHeight, scrollTop } = scroller;
-      const track = bar.clientHeight;
-      const overflow = (predicted ?? scrollHeight) - clientHeight > 1;
-      bar.dataset.overflow = overflow ? "true" : "false";
-      /* Freeze the last overflowing geometry through the fade-out: with no
-         overflow the thumb would recompute to the full track and snap. */
-      if (!overflow || predicted !== null) return;
-      const size = Math.max(
-        MIN_THUMB,
-        (clientHeight / Math.max(scrollHeight, 1)) * track,
-      );
-      const range = scrollHeight - clientHeight;
-      const offset = range > 0 ? (scrollTop / range) * (track - size) : 0;
-      thumb.style.height = `${size}px`;
-      thumb.style.transform = `translate3d(0, ${offset}px, 0)`;
-    };
-    const schedule = () => {
-      if (!raf) raf = requestAnimationFrame(measure);
-    };
+    // Registered with the reader's one resize step (lib/resize-step.ts): the
+    // read phase touches layout, the write phase only writes the bar.
+    const step = registerResizeStep({
+      targets: [scroller, ...Array.from(scroller.children)],
+      read() {
+        const { scrollHeight, clientHeight, scrollTop } = scroller;
+
+        return {
+          scrollHeight,
+          clientHeight,
+          scrollTop,
+          track: bar.clientHeight,
+          predicted,
+        };
+      },
+      write({ scrollHeight, clientHeight, scrollTop, track, predicted }) {
+        const overflow = (predicted ?? scrollHeight) - clientHeight > 1;
+        bar.dataset.overflow = overflow ? "true" : "false";
+        /* Freeze the last overflowing geometry through the fade-out: with no
+           overflow the thumb would recompute to the full track and snap. */
+        if (!overflow || predicted !== null) return;
+        const size = Math.max(
+          MIN_THUMB,
+          (clientHeight / Math.max(scrollHeight, 1)) * track,
+        );
+        const range = scrollHeight - clientHeight;
+        const offset = range > 0 ? (scrollTop / range) * (track - size) : 0;
+        thumb.style.height = `${size}px`;
+        thumb.style.transform = `translate3d(0, ${offset}px, 0)`;
+      },
+    });
+    const measure = () => step.runNow();
+    const schedule = () => step.request();
 
     const settle = () => {
       bar.dataset.settle = "true";
@@ -104,11 +116,8 @@ export function OverlayScrollbar({ targetId }: { targetId: string }) {
        transform), so re-measure when any transition inside settles or cancels. */
     scroller.addEventListener("transitionend", schedule);
     scroller.addEventListener("transitioncancel", schedule);
-    const resize = new ResizeObserver(schedule);
-    resize.observe(scroller);
-    for (const child of Array.from(scroller.children)) resize.observe(child);
     const mutate = new MutationObserver(() => {
-      for (const child of Array.from(scroller.children)) resize.observe(child);
+      for (const child of Array.from(scroller.children)) step.observe(child);
       schedule();
     });
     mutate.observe(scroller, { childList: true });
@@ -148,14 +157,13 @@ export function OverlayScrollbar({ targetId }: { targetId: string }) {
     bar.addEventListener("pointerdown", onTrackDown);
 
     return () => {
-      if (raf) cancelAnimationFrame(raf);
+      step.destroy();
       window.clearTimeout(holdTimer);
       window.clearTimeout(settleTimer);
       scroller.removeEventListener(SCROLL_INTENT_EVENT, onIntent);
       scroller.removeEventListener("scroll", schedule);
       scroller.removeEventListener("transitionend", schedule);
       scroller.removeEventListener("transitioncancel", schedule);
-      resize.disconnect();
       mutate.disconnect();
       thumb.removeEventListener("pointerdown", onThumbDown);
       thumb.removeEventListener("pointermove", onMove);

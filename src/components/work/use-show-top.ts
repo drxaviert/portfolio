@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type RefObject } from "react";
+import { registerResizeStep } from "@/lib/resize-step";
 
 /** The ramp length, in container heights, once the fade has started. */
 export const RAMP_SCREENS = 0.35;
@@ -32,7 +33,7 @@ export function topFade(
 
 /**
  * "↑ Top" fades with the scroll instead of popping on at a cut-off (see
- * topFade for the math). Recomputed on scroll and on resize, so it adapts live
+ * topFade for the math). Recomputed on scroll and on resize (through the reader's shared resize step), so it adapts live
  * as the window is dragged.
  *
  * The fade is written straight to `fadeRef` as `--top-fade`, so scrolling never
@@ -53,40 +54,30 @@ export function useShowTop(
   useEffect(() => {
     if (!scrollEl) return;
 
-    let frame = 0;
+    // Read on the reader's shared resize step (lib/resize-step.ts), write in
+    // its write phase; scroll only requests a frame, it never reads.
+    const step = registerResizeStep({
+      targets: [scrollEl],
+      read: () => ({
+        scrollTop: scrollEl.scrollTop,
+        clientHeight: scrollEl.clientHeight,
+        scrollHeight: scrollEl.scrollHeight,
+      }),
+      write({ scrollTop, clientHeight, scrollHeight }) {
+        const fade = topFade(scrollTop, clientHeight, scrollHeight, screens);
 
-    const update = () => {
-      frame = 0;
-      const fade = topFade(
-        scrollEl.scrollTop,
-        scrollEl.clientHeight,
-        scrollEl.scrollHeight,
-        screens,
-      );
+        fadeRef?.current?.style.setProperty("--top-fade", String(fade));
+        setShow(fade > 0);
+      },
+    });
+    const onScroll = () => step.request();
 
-      fadeRef?.current?.style.setProperty("--top-fade", String(fade));
-      setShow(fade > 0);
-    };
-
-    const onScroll = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(update);
-    };
-
-    update();
+    step.runNow();
     scrollEl.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(onScroll);
-    observer?.observe(scrollEl);
 
     return () => {
       scrollEl.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      observer?.disconnect();
-      if (frame) cancelAnimationFrame(frame);
+      step.destroy();
     };
   }, [scrollEl, screens, fadeRef]);
 

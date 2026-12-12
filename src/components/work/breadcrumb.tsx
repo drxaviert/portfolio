@@ -5,6 +5,7 @@ import type { MouseEvent, PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { GlideCapsule } from "@/components/home/glide-capsule";
 import { NAV_ITEM_CLASS } from "@/components/home/nav-item-class";
+import { registerResizeStep } from "@/lib/resize-step";
 import { isPhaseSwitching } from "@/lib/theme";
 import { useDrawerActions } from "./drawer-actions";
 import "@/components/home/nav-items.css";
@@ -207,20 +208,24 @@ function BreadcrumbTitle({ title }: { title: string }) {
     const text = textRef.current;
     if (!clip || !text) return;
 
-    const measure = () => {
-      const textWidth = layoutWidth(text);
+    // The reader's shared resize step (lib/resize-step.ts): both computed
+    // widths are read first, then the three states are set together.
+    const step = registerResizeStep({
+      targets: [clip, text],
+      read: () => ({
+        textWidth: layoutWidth(text),
+        clipWidth: layoutWidth(clip),
+      }),
+      write({ textWidth, clipWidth }) {
+        setWidth(textWidth);
+        setOverflowing(textWidth - clipWidth > 1);
+        setMeasured(true);
+      },
+    });
 
-      setWidth(textWidth);
-      setOverflowing(textWidth - layoutWidth(clip) > 1);
-      setMeasured(true);
-    };
+    step.runNow();
 
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(clip);
-    observer.observe(text);
-
-    return () => observer.disconnect();
+    return () => step.destroy();
   }, [title]);
 
   const ticking = overflowing && !reduced;
