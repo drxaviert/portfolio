@@ -1942,3 +1942,39 @@ Procedure:
 
 Used by `work/rule-spotlight.tsx` and `work/drawer-shell.tsx`. The later
 resize-scheduler chunk can reuse `createScrollGeometry` as its measure source.
+
+## Reader resize: one read-then-write step (pf-3x9.115.4)
+
+Reader components never handle resize themselves. A window drag used to wake
+four independent handlers (breadcrumb, overlay scrollbar, back-to-top, scroll
+ruler), each with its own ResizeObserver or `resize` listener, and each read
+layout after another had written, so one frame paid for several forced layouts
+(breadcrumb `layoutWidth` -> `setState` -> ruler `getBoundingClientRect` ->
+scrollbar `clientHeight` ...). The ruler was not coalesced at all.
+
+`lib/resize-step.ts` is the one primitive: `registerResizeStep({ targets, read,
+write, fonts })` returns `{ request, runNow, observe, destroy }`.
+
+- **One trigger set.** One shared ResizeObserver (the registered `targets`) and
+  one window `resize` listener mark steps dirty; `fonts.ready` re-requests once.
+  `request()` is for other events (scroll, `load`, `animationend`, a mutation).
+- **One frame.** Everything dirty flushes in a single rAF: every `read` first,
+  then every `write`. `read` touches layout and returns a plain snapshot (it may
+  not write the DOM or set state); `write` applies it (it may not read layout).
+  Returning `undefined` from `read` skips `write`.
+- **`runNow()`** is the synchronous path for first paint and committed events
+  (the scrollbar's scroll-intent); it still reads before it writes.
+- **Unmount safe.** `destroy()` removes the step; a step destroyed mid-frame
+  (including by an earlier write) never reads or writes, so a late
+  `fonts.ready` or a queued frame cannot touch a dead component.
+- **Built on `createScrollGeometry`.** Its measure is a registered step: boxes
+  are the read, `onChange` the write, an optional `onMeasure` joins the read.
+
+Users: `work/breadcrumb.tsx` (ticker widths, one batched write of three
+states), `ui/overlay-scrollbar.tsx`, `work/use-show-top.ts`,
+`work/scroll-ruler.tsx` (read = geometry and tick math, write = `--wd-ruler-right`,
+heading ids, layout state, indicator), `lib/scroll-geometry.ts`,
+`about/read-more.tsx`, `about/lead-align.tsx`. A new reader component that
+measures on resize registers a step; it does not add an observer or listener.
+Ids that the ruler plans in `read` are written in `write`, so lookups inside
+`read` use the planned id, not the DOM attribute.

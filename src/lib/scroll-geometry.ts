@@ -1,3 +1,5 @@
+import { registerResizeStep } from "@/lib/resize-step";
+
 /**
  * Cached geometry for a scroll box's children.
  *
@@ -34,68 +36,59 @@ export type ScrollGeometry = {
 export function createScrollGeometry(
   root: HTMLElement,
   selector: string,
+  /** Write phase: runs after every registered read of the frame. */
   onChange?: (geometry: ScrollGeometry) => void,
+  /** Extra layout reads that belong to the same read phase. */
+  onMeasure?: (geometry: ScrollGeometry) => void,
 ): ScrollGeometry {
   const geometry: ScrollGeometry = {
     boxes: [],
     rootTop: 0,
     rootLeft: 0,
     scrollTop: 0,
-    measure,
+    measure: () => step.runNow(),
     destroy,
   };
-  let pending = 0;
-  let destroyed = false;
 
-  function measure() {
-    const rootRect = root.getBoundingClientRect();
-    const scrollTop = root.scrollTop;
+  // The read phase of the reader's shared resize step (lib/resize-step.ts):
+  // layout reads only; `onChange` is the write phase.
+  const step = registerResizeStep({
+    targets: [root, ...Array.from(root.children)],
+    read() {
+      const rootRect = root.getBoundingClientRect();
 
-    geometry.rootTop = rootRect.top;
-    geometry.rootLeft = rootRect.left;
-    geometry.scrollTop = scrollTop;
-    geometry.boxes = Array.from(
-      root.querySelectorAll<HTMLElement>(selector),
-      (el) => {
-        const rect = el.getBoundingClientRect();
+      geometry.rootTop = rootRect.top;
+      geometry.rootLeft = rootRect.left;
+      geometry.scrollTop = root.scrollTop;
+      geometry.boxes = Array.from(
+        root.querySelectorAll<HTMLElement>(selector),
+        (el) => {
+          const rect = el.getBoundingClientRect();
 
-        return {
-          el,
-          top: rect.top - rootRect.top,
-          left: rect.left - rootRect.left,
-          width: rect.width,
-          zoom: rect.width / (el.offsetWidth || rect.width || 1),
-        };
-      },
-    );
-    onChange?.(geometry);
-  }
+          return {
+            el,
+            top: rect.top - rootRect.top,
+            left: rect.left - rootRect.left,
+            width: rect.width,
+            zoom: rect.width / (el.offsetWidth || rect.width || 1),
+          };
+        },
+      );
+      onMeasure?.(geometry);
 
-  // Coalesce bursts (a resize drag, several images landing) into one measure.
-  function schedule() {
-    if (!destroyed && !pending) {
-      pending = requestAnimationFrame(() => {
-        pending = 0;
-        measure();
-      });
-    }
-  }
+      return geometry;
+    },
+    write: onChange,
+  });
+  const schedule = () => step.request();
 
-  const observer = new ResizeObserver(schedule);
-
-  observer.observe(root);
-  for (const child of root.children) observer.observe(child);
-  window.addEventListener("resize", schedule);
+  // A late image or video changes sizes without resizing an observed box.
   root.addEventListener("load", schedule, true);
   root.addEventListener("loadedmetadata", schedule, true);
-  void document.fonts?.ready.then(schedule);
-  measure();
+  step.runNow();
 
   function destroy() {
-    destroyed = true;
-    if (pending) cancelAnimationFrame(pending);
-    observer.disconnect();
-    window.removeEventListener("resize", schedule);
+    step.destroy();
     root.removeEventListener("load", schedule, true);
     root.removeEventListener("loadedmetadata", schedule, true);
   }

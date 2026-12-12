@@ -27,6 +27,7 @@ import {
   TRAILING_DURATION_MS,
   trailingEase,
 } from "@/components/theme/theme-toggle";
+import { registerResizeStep } from "@/lib/resize-step";
 import { READER_SCROLL_ID } from "./parts";
 import "./scroll-ruler.css";
 
@@ -301,7 +302,10 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
       });
     };
 
-    const measure = () => {
+    // The measure is split for the reader's shared resize step
+    // (lib/resize-step.ts): `read` is every layout read plus the pure math,
+    // `write` applies the result (CSS var, heading ids, React state, mark).
+    const read = () => {
       // A close takes the ruler out on its own fade, and nothing needs the
       // geometry after that: the reader remounts for the next open and measures
       // again. Measuring through the close is what broke the fade's first
@@ -337,6 +341,7 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
       const column = scrollEl.querySelector<HTMLElement>(".wd-reader-column");
 
       let roomForRuler = false;
+      let rulerRight: string | null = null;
 
       if (nav && panel && column) {
         const width =
@@ -354,7 +359,7 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
         const gap = Math.max(RULER_GAP, (room - width) / 2);
 
         roomForRuler = room >= RULER_GAP + width + RULER_CLEARANCE;
-        nav.style.setProperty("--wd-ruler-right", `${room - gap - width}px`);
+        rulerRight = `${room - gap - width}px`;
       }
 
       // The article's own blocks, in reading order: a tick previews whichever
@@ -417,6 +422,7 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
       });
 
       let sections: RulerSection[] = [];
+      const headingIds: [HTMLElement, string][] = [];
 
       if (scrollable && headings.length > 1) {
         const placed = placeSectionTicks(
@@ -428,7 +434,7 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
           const info = sectionOf.get(heading);
           if (!info) throw new Error("heading lost its section");
 
-          if (!heading.id) heading.id = info.id;
+          if (!heading.id) headingIds.push([heading, info.id]);
 
           return { id: info.id, label: info.label, tick: placed[index] };
         });
@@ -461,8 +467,9 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
       // A section tick is the section's own mark, whatever block happens to be
       // at that row: its link, its card and its landing all say the heading.
       sections.forEach((section) => {
+        // Ids are written in the write phase, so match on the planned id.
         const heading = headings.find(
-          (candidate) => candidate.id === section.id,
+          (candidate) => sectionOf.get(candidate)?.id === section.id,
         );
         if (!heading) return;
 
@@ -488,52 +495,69 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
         cards.map((card) => `${card.title}~${card.excerpt}`).join("|"),
       ].join("|");
 
-      if (signature !== signatureRef.current) {
-        signatureRef.current = signature;
-        setHovered(-1);
-        setFocused(-1);
-        setLayout({
+      return {
+        nav,
+        rulerRight,
+        headingIds,
+        signature,
+        layout: {
           ticks,
           sections,
           cards,
           scrollable,
           visible: scrollable && roomForRuler,
-        });
+        },
+        max,
+        scrollTop: scrollEl.scrollTop,
+      };
+    };
+
+    const write = ({
+      nav,
+      rulerRight,
+      headingIds,
+      signature,
+      layout: next,
+      max,
+      scrollTop,
+    }: NonNullable<ReturnType<typeof read>>) => {
+      if (nav && rulerRight !== null) {
+        nav.style.setProperty("--wd-ruler-right", rulerRight);
+      }
+      headingIds.forEach(([heading, id]) => {
+        if (!heading.id) heading.id = id;
+      });
+
+      if (signature !== signatureRef.current) {
+        signatureRef.current = signature;
+        setHovered(-1);
+        setFocused(-1);
+        setLayout(next);
       }
 
       // A fresh measure is a fresh geometry: place the mark, never animate it.
       if (!jumpRef.current) {
-        syncIndicator(
-          activeTick(crossingsRef.current, scrollEl.scrollTop, max),
-          false,
-        );
+        syncIndicator(activeTick(crossingsRef.current, scrollTop, max), false);
       }
     };
 
-    measure();
+    const step = registerResizeStep({
+      targets: [scrollEl, scrollEl.firstElementChild],
+      read,
+      write,
+    });
+    // One shared frame for every resize, entrance-end, reveal and font event.
+    const measure = () => step.request();
+
+    step.runNow();
 
     scrollEl.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", measure);
 
     // The entrance moves every block by up to 10px, so a measure taken while it
     // runs is short by that much. It ends once per block; the frame coalesces
     // them into one more read of the settled layout.
-    let settleFrame = 0;
-    const onEntranceEnd = () => {
-      if (settleFrame) return;
-      settleFrame = requestAnimationFrame(() => {
-        settleFrame = 0;
-        measure();
-      });
-    };
+    const onEntranceEnd = measure;
     scrollEl.addEventListener("animationend", onEntranceEnd);
-
-    const resize = new ResizeObserver(measure);
-    resize.observe(scrollEl);
-    // The column carries the article: a late font or image reflows it, and the
-    // observer is what catches that without listening to every resource.
-    const column = scrollEl.firstElementChild;
-    if (column) resize.observe(column);
 
     // While the panel morphs it is scaled, so a rect read now would be short.
     // The reveal is the first frame at its real size.
@@ -544,14 +568,7 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
     // so the fade began late. One frame of stale geometry costs nothing - the
     // measure taken mid-morph already divided the scale out and placed the ticks
     // - and the correction lands before the fade is a third of the way in.
-    let phaseFrame = 0;
-    const reveal = new MutationObserver(() => {
-      if (phaseFrame) return;
-      phaseFrame = requestAnimationFrame(() => {
-        phaseFrame = 0;
-        measure();
-      });
-    });
+    const reveal = new MutationObserver(measure);
     if (layer) {
       reveal.observe(layer, {
         attributes: true,
@@ -561,17 +578,12 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
       });
     }
 
-    void document.fonts?.ready.then(measure);
-
     return () => {
-      if (phaseFrame) cancelAnimationFrame(phaseFrame);
+      step.destroy();
       scrollEl.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", measure);
       scrollEl.removeEventListener("animationend", onEntranceEnd);
-      resize.disconnect();
       reveal.disconnect();
       if (frame) cancelAnimationFrame(frame);
-      if (settleFrame) cancelAnimationFrame(settleFrame);
     };
   }, [studySlug, syncIndicator]);
 

@@ -50,17 +50,24 @@ export function RuleSpotlight() {
     let lit = new Set<HTMLElement>();
     let pointerDirty = false;
     const pseudoWidths = new Map<HTMLElement, number>();
-    const geometry = createScrollGeometry(root, HOSTS, (geometry) => {
-      pseudoWidths.clear();
-      for (const box of geometry.boxes) {
-        pseudoWidths.set(
-          box.el,
-          parseFloat(getComputedStyle(box.el, "::after").width),
-        );
-      }
-      // Lines moved: relight against the new positions.
-      if (pointer) schedule();
-    });
+    const geometry = createScrollGeometry(
+      root,
+      HOSTS,
+      // Write phase: lines moved, relight against the new positions.
+      () => {
+        if (pointer) schedule();
+      },
+      // Read phase.
+      (geometry) => {
+        pseudoWidths.clear();
+        for (const box of geometry.boxes) {
+          pseudoWidths.set(
+            box.el,
+            parseFloat(getComputedStyle(box.el, "::after").width),
+          );
+        }
+      },
+    );
 
     function release(host: HTMLElement) {
       // Keep --rule-x: the pool fades out where it last was, like the home
