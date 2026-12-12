@@ -11,8 +11,9 @@ import {
   arrowDirection,
   decayFactor,
   glideStepFactor,
+  releaseHandVelocity,
 } from "./pan-physics";
-import type { Velocity } from "./pan-physics";
+import type { PointSample, Velocity } from "./pan-physics";
 
 export type ScrollPoint = {
   x: number;
@@ -69,6 +70,33 @@ export const PAN_TUNING = {
     /** Clicks in this window after a drag are ignored. */
     blockAfterDragMs: 100,
   },
+  /**
+   * Release inertia: one model for mouse, trackpad click-drag and touch. The
+   * hand speed over the last `windowMs` of motion sets the glide, faded to
+   * nothing across `holdMs` of stillness, so a flick glides and a pause
+   * before letting go does not. Glide length is speed / (1 - decay) with the
+   * decay above and the drag multipliers; `holdMs` sets how still counts as a hold.
+   */
+  release: {
+    windowMs: 100,
+    maxDwellMs: 50,
+    minSpanMs: 24,
+    holdMs: 150,
+    /** Hand speed ceiling, px/ms. */
+    maxSpeed: 6,
+    /** Samples kept; plenty for the window at any event rate. */
+    maxSamples: 16,
+    /**
+     * Glide speed per hand speed at release: 1 hands the hand's own speed to the
+     * glide. This is the main glide-length knob: distance = gain x hand
+     * speed (px/frame) / (1 - decay).
+     */
+    handoffGain: 1,
+    /** Grabbing a glide faster than this (px/frame) makes the tap a stop, not a click. */
+    grabSpeed: 0.5,
+    /** A wheel smaller than this (a stray tick after release) leaves a drag glide alone. */
+    wheelTakeoverPx: 12,
+  },
   keys: {
     /** Held-key acceleration in px/frame per 60fps frame. */
     acceleration: 3.4,
@@ -94,6 +122,11 @@ type DragState = {
   velocity: Velocity;
   lastTick: number;
   blockClickUntil: number;
+  samples: PointSample[];
+  /** The press landed on a moving glide: it stops it, it is not a click. */
+  grabbedGlide: boolean;
+  /** The current velocity came from a drag release, not from the wheel. */
+  dragGlide: boolean;
 };
 
 function clampSpeed(velocity: Velocity, max: number): void {
@@ -103,6 +136,91 @@ function clampSpeed(velocity: Velocity, max: number): void {
   const scale = max / speed;
   velocity.x *= scale;
   velocity.y *= scale;
+}
+
+/** Keep the recent pointer positions the release speed is measured from. */
+function recordSample(
+  state: DragState,
+  event: { timeStamp: number; clientX: number; clientY: number },
+): void {
+  const samples = state.samples;
+  const t = event.timeStamp > 0 ? event.timeStamp : performance.now();
+
+  // The press-to-first-move wait is dwell, not motion: it would dilute the speed.
+  if (
+    samples.length === 1 &&
+    t - samples[0].t > PAN_TUNING.release.maxDwellMs
+  ) {
+    samples.length = 0;
+  }
+
+  samples.push({ t, x: event.clientX, y: event.clientY });
+  if (samples.length > PAN_TUNING.release.maxSamples) samples.shift();
+}
+
+/**
+ * Record every input the browser folded into this move event. Chrome delivers
+ * one pointermove per frame; on a busy page that is one per 50-100ms, and
+ * only the coalesced events carry the real input times.
+ */
+function recordMoveSamples(
+  state: DragState,
+  event: ReactPointerEvent<HTMLDivElement>,
+): void {
+  const native = event.nativeEvent as PointerEvent | undefined;
+  const coalesced =
+    typeof native?.getCoalescedEvents === "function"
+      ? native.getCoalescedEvents()
+      : [];
+
+  if (coalesced.length === 0) {
+    recordSample(state, event);
+    return;
+  }
+
+  for (const part of coalesced) recordSample(state, part);
+}
+
+/**
+ * Hand the drag's speed to the glide. The velocity integrator trails the hand
+ * (it needs a few frames to wind up), so a brief flick leaves it far below the
+ * hand speed. The release lifts it to the hand's own speed,
+ * never lowers it, and a still hand fades it to zero.
+ */
+function releaseGlide(state: DragState, releaseTime: number): void {
+  const hand = releaseHandVelocity(
+    state.samples,
+    releaseTime,
+    PAN_TUNING.release,
+  );
+  const settle = PAN_TUNING.frameMs * PAN_TUNING.release.handoffGain;
+  const target = { x: hand.x * settle, y: hand.y * settle };
+  const lastMove = state.samples[state.samples.length - 1];
+  // A final sample that arrives after a long still gap (a nudge at release) is
+  // the end of a hold, not motion: it must not restart the clock.
+  const beforeLast = state.samples[state.samples.length - 2];
+  const heldBeforeLast =
+    lastMove && beforeLast
+      ? lastMove.t - beforeLast.t >= PAN_TUNING.release.holdMs
+      : false;
+  const fade =
+    lastMove && !heldBeforeLast
+      ? Math.max(0, 1 - (releaseTime - lastMove.t) / PAN_TUNING.release.holdMs)
+      : 0;
+
+  if (
+    Math.hypot(target.x, target.y) >=
+    Math.hypot(state.velocity.x, state.velocity.y)
+  ) {
+    state.velocity = target;
+  } else {
+    state.velocity.x *= fade;
+    state.velocity.y *= fade;
+  }
+
+  state.dragGlide =
+    Math.abs(state.velocity.x) > 0.0001 || Math.abs(state.velocity.y) > 0.0001;
+  state.samples.length = 0;
 }
 
 function isArrowKey(key: string): boolean {
@@ -158,6 +276,9 @@ export function usePan({
     velocity: { x: 0, y: 0 },
     lastTick: 0,
     blockClickUntil: 0,
+    samples: [],
+    grabbedGlide: false,
+    dragGlide: false,
   });
 
   const setDraggingAttribute = useCallback((dragging: boolean) => {
@@ -186,6 +307,8 @@ export function usePan({
 
     state.dragging = false;
     state.velocity = { x: 0, y: 0 };
+    state.samples.length = 0;
+    state.dragGlide = false;
     arrowKeysRef.current.clear();
 
     if (state.pointerId !== null) {
@@ -233,6 +356,7 @@ export function usePan({
           PAN_TUNING.minVelocity
         ) {
           state.velocity = { x: 0, y: 0 };
+          state.dragGlide = false;
         }
       }
     }
@@ -294,7 +418,17 @@ export function usePan({
       state.lastDeltaY = 0;
       state.downTime = now;
       // Grabbing a glide stops it where it is; the hand then adds velocity.
+      state.grabbedGlide =
+        Math.hypot(state.velocity.x, state.velocity.y) >
+        PAN_TUNING.release.grabSpeed;
       state.velocity = { x: 0, y: 0 };
+      state.dragGlide = false;
+      state.samples.length = 0;
+      state.samples.push({
+        t: event.timeStamp > 0 ? event.timeStamp : now,
+        x: event.clientX,
+        y: event.clientY,
+      });
       state.lastTick = now;
 
       setDraggingAttribute(true);
@@ -318,6 +452,7 @@ export function usePan({
       state.lastDeltaX = deltaX;
       state.lastDeltaY = deltaY;
       state.moved += Math.hypot(deltaX, deltaY);
+      recordMoveSamples(state, event);
 
       // A tap must not take pointer capture: releasing it was a measurable
       // compositor stall on the tile-open path.
@@ -373,21 +508,20 @@ export function usePan({
 
       if (wasDrag) {
         if (!reduceRef.current) {
-          const multiplier =
-            state.pointerType === "touch"
-              ? PAN_TUNING.touchMultiplier
-              : PAN_TUNING.dragMultiplier;
-
-          // The reference's extra fling: twice the last pointer delta.
-          state.velocity.x += state.lastDeltaX * multiplier * 2;
-          state.velocity.y += state.lastDeltaY * multiplier * 2;
+          // A pointerup that carries a new position is one last move.
+          if (event.clientX !== state.lastX || event.clientY !== state.lastY) {
+            recordSample(state, event);
+          }
+          releaseGlide(state, event.timeStamp > 0 ? event.timeStamp : now);
+          state.samples.length = 0;
         }
 
         state.blockClickUntil = now + PAN_TUNING.click.blockAfterDragMs;
       } else if (
         duration < PAN_TUNING.click.maxDurationMs &&
         state.moved <= PAN_TUNING.click.maxDistancePx &&
-        now >= state.blockClickUntil
+        now >= state.blockClickUntil &&
+        !state.grabbedGlide
       ) {
         state.velocity = { x: 0, y: 0 };
         onTapRef.current?.(event.clientX, event.clientY);
@@ -417,58 +551,60 @@ export function usePan({
       const state = stateRef.current;
       if (state.pointerId !== event.pointerId) return;
 
+      // Chrome on a Mac trackpad delivers lostpointercapture (buttons 0) just
+      // BEFORE pointerup, in the same millisecond. That is the release, not a
+      // stolen capture: halting here wiped the velocity and made the pointerup
+      // that followed a no-op, so every drag stopped dead. A capture lost while
+      // the button is still down (or on a cancel) is the real interruption.
+      if (event.buttons === 0) {
+        onPointerUp(event);
+        return;
+      }
+
       halt();
       onWakeRef.current?.();
     },
-    [halt],
+    [halt, onPointerUp],
   );
 
-  const onKeyDown = useCallback(
-    (event: ReactKeyboardEvent<HTMLDivElement>) => {
-      if (disabledRef.current) return;
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (disabledRef.current) return;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
 
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        onActivateRef.current?.();
-        return;
-      }
-
-      if (!isArrowKey(event.key)) return;
-
+    if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
-      arrowKeysRef.current.add(event.key);
+      onActivateRef.current?.();
+      return;
+    }
 
-      if (reduceRef.current) {
-        // Reduced motion: one direct step per physical press, no glide.
-        if (!event.repeat) {
-          const direction = arrowDirection(arrowKeysRef.current);
-          scrollRef.current.x +=
-            direction.x * PAN_TUNING.keys.reducedStep;
-          scrollRef.current.y +=
-            direction.y * PAN_TUNING.keys.reducedStep;
-          onWakeRef.current?.();
-        }
-        return;
+    if (!isArrowKey(event.key)) return;
+
+    event.preventDefault();
+    arrowKeysRef.current.add(event.key);
+
+    if (reduceRef.current) {
+      // Reduced motion: one direct step per physical press, no glide.
+      if (!event.repeat) {
+        const direction = arrowDirection(arrowKeysRef.current);
+        scrollRef.current.x += direction.x * PAN_TUNING.keys.reducedStep;
+        scrollRef.current.y += direction.y * PAN_TUNING.keys.reducedStep;
+        onWakeRef.current?.();
       }
+      return;
+    }
 
-      stateRef.current.lastTick = performance.now();
-      onWakeRef.current?.();
-    },
-    [],
-  );
+    stateRef.current.lastTick = performance.now();
+    onWakeRef.current?.();
+  }, []);
 
-  const onKeyUp = useCallback(
-    (event: ReactKeyboardEvent<HTMLDivElement>) => {
-      if (!isArrowKey(event.key)) return;
+  const onKeyUp = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!isArrowKey(event.key)) return;
 
-      event.preventDefault();
-      arrowKeysRef.current.delete(event.key);
+    event.preventDefault();
+    arrowKeysRef.current.delete(event.key);
 
-      if (!disabledRef.current) onWakeRef.current?.();
-    },
-    [],
-  );
+    if (!disabledRef.current) onWakeRef.current?.();
+  }, []);
 
   const onBlur = useCallback(() => {
     arrowKeysRef.current.clear();
@@ -500,6 +636,14 @@ export function usePan({
         scrollRef.current.x -= deltaX;
         scrollRef.current.y -= deltaY;
       } else {
+        if (
+          state.dragGlide &&
+          Math.hypot(deltaX, deltaY) >= PAN_TUNING.release.wheelTakeoverPx
+        ) {
+          // The wheel takes over a drag glide; the OS supplies its own momentum.
+          state.velocity = { x: 0, y: 0 };
+          state.dragGlide = false;
+        }
         state.velocity.x -= deltaX * PAN_TUNING.wheelMultiplier;
         state.velocity.y -= deltaY * PAN_TUNING.wheelMultiplier;
         state.lastTick = performance.now();

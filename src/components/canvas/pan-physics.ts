@@ -78,3 +78,77 @@ export function arrowDirection(keys: ReadonlySet<string>): Direction {
 
   return normalizeDirection(x, y);
 }
+
+/** One pointer position at one moment, in ms and px. */
+export type PointSample = {
+  t: number;
+  x: number;
+  y: number;
+};
+
+export type ReleaseTuning = {
+  /** Only motion this recent before the last move counts as hand speed. */
+  windowMs: number;
+  /** A press this long before its first move is dwell, not motion. */
+  maxDwellMs: number;
+  /** The shortest span a speed is measured over; two near-identical stamps would spike it. */
+  minSpanMs: number;
+  /** Stillness before release: the hand speed fades linearly to zero over this. */
+  holdMs: number;
+  /** Hand speed ceiling in px/ms. */
+  maxSpeed: number;
+};
+
+/**
+ * The hand's speed at release in px/ms, measured over the recent samples and
+ * faded by how long the pointer sat still before letting go.
+ *
+ * The speed is displacement over time across the last `windowMs` of motion,
+ * so a brief drag with three or four moves still reads, a slow drag reads
+ * slow, and one deliberate pause (`holdMs` of stillness) reads as zero. The
+ * same function serves a mouse, a trackpad click-drag and a touch.
+ */
+export function releaseHandVelocity(
+  samples: readonly PointSample[],
+  releaseTime: number,
+  tuning: ReleaseTuning,
+): Velocity {
+  const zero = { x: 0, y: 0 };
+  const last = samples[samples.length - 1];
+
+  if (!last || samples.length < 2) return zero;
+
+  const tail = Math.max(0, releaseTime - last.t);
+  if (tail >= tuning.holdMs) return zero;
+
+  let first = last;
+  for (let index = samples.length - 2; index >= 0; index -= 1) {
+    const sample = samples[index];
+    if (last.t - sample.t > tuning.windowMs) break;
+    first = sample;
+  }
+
+  if (first === last) {
+    // Only one move in the window: measure it against the sample before it,
+    // unless that gap is a press dwell rather than motion.
+    const before = samples[samples.length - 2];
+    if (last.t - before.t > tuning.maxDwellMs) return zero;
+    first = before;
+  }
+
+  const span = Math.max(tuning.minSpanMs, last.t - first.t);
+  const fade = 1 - tail / tuning.holdMs;
+  const scale = fade / span;
+  const velocity = {
+    x: (last.x - first.x) * scale,
+    y: (last.y - first.y) * scale,
+  };
+  const speed = Math.hypot(velocity.x, velocity.y);
+
+  if (speed > tuning.maxSpeed) {
+    velocity.x *= tuning.maxSpeed / speed;
+    velocity.y *= tuning.maxSpeed / speed;
+  }
+
+  return velocity;
+}
