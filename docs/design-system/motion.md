@@ -2088,3 +2088,34 @@ never read geometry in the open commit; keep a cached value fed by an observer.
 
 Remaining in the About open (4x): one style + layout of the new view
 (~120ms layout) and a ~150ms style pass in the `runInitial` microtask.
+
+## Root attributes: no universal-subject selectors (pf-3x9.115.15)
+
+What the "~150ms style pass in the `runInitial` microtask" was. `runInitial`
+(lib/resize-step.ts) only batches the first measure of each reader step
+(lead-align, read-more, overlay scrollbar, scroll ruler); its first
+`getComputedStyle` read is where the browser pays for a style pass that was
+already owed. The size of that pass was the bug: the open commit sets
+`data-overlay-open` on `<html>`, and faux-ui.css had
+`:root[data-overlay-open] main .fu-shot [data-mode="loop"] *`. A selector whose
+subject is `*` has an invalidation set of "the whole subtree", so toggling that
+one attribute restyled all ~1,000 elements of the page (home plus the new
+reader) even though no `.fu-shot` was on screen. Trace: the third
+UpdateLayoutTree of the open task had `elementCount` 1015; after the fix, 211.
+
+Procedure (one primitive): a flag on `<html>`, `<body>` or any high ancestor
+may only be matched by selectors whose subject is a class or tag of a named
+element. Never a rule that ends in `*` behind a root attribute. To reach
+descendants, push the flag down onto the few owners that need it:
+`useScenePause` (faux-ui) now reads `data-overlay-open` through one shared
+`MutationObserver` and sets the shot's own `data-paused`, the same attribute the
+offscreen hold already used. The CSS has one hold rule, keyed on the shot. Check
+a new root-keyed rule with a trace: `UpdateLayoutTree` `elementCount` right
+after the attribute write must stay near the owner count, not near
+`document.querySelectorAll("*").length`.
+
+Numbers (prod, 4x CPU, DPR 2, 1440, interleaved A/B, n=10): About open task
+446 -> 331ms median, style 234 -> 113ms. 1x (n=8): 59 -> 51ms. Case-study opens
+set the same attribute, so they pay the same pass. Tried and dropped: moving the
+About route's Permanent Marker `@font-face` into the root layout (removes a
+"Fonts changed" invalidation of the page, but no measurable gain).
