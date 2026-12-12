@@ -1979,50 +1979,63 @@ measures on resize registers a step; it does not add an observer or listener.
 Ids that the ruler plans in `read` are written in `write`, so lookups inside
 `read` use the planned id, not the DOM attribute.
 
-## Open / close / switch: no forced layout inside the commit (pf-3x9.115.8)
+## Open / close / switch: one layout pass in the commit (pf-3x9.115.8)
 
 Opening a study, closing it, and switching between studies are one React commit
 (`DrawerShell`: the route's new view in, a DOM copy of the old view placed for
-the cross-fade). Attributed with a stack-annotated trace (cellixir, 4x CPU),
-that commit ran **five serial forced style/layout passes**, each one a
-synchronous read that followed the previous one's write, so the same freshly
-inserted DOM was laid out again and again before the first frame:
+the cross-fade). A stack-annotated trace (cellixir, 4x CPU) showed that commit
+running **five to six serial forced style/layout passes**: each a synchronous
+read that followed the previous one's write, so the same freshly inserted DOM
+was styled and laid out again and again before the first frame. The layout of
+the new view and the copy is real work (about 100ms at 4x, 25ms at 1x) and still
+happens, once; everything else was repetition.
 
-1. `removeChild` of the old view while a node inside it held focus: the browser
-   settles focus with a synchronous style update (about 27ms at 4x).
-2. Next's `InnerScrollHandler` (`disableSmoothScrollDuringRouteTransition`):
-   `clientHeight` and a rect read for a scroll-to-top the fixed drawer never
-   needs (style 21 + layout 58).
-3. `writeScrollOffsets` on the cross-fade copy: `scrollTop = 0` on a fresh clone
-   (style 13 + layout 29).
-4. Every reader measurer's mount `runNow()` (overlay scrollbar, rule-spotlight
-   geometry, back-to-top, ruler, breadcrumb, About's lead-align/read-more): each
-   read after the previous one's write.
+The sources, and the rule each one now follows:
 
-The procedure every entry/exit path follows now:
+1. **`removeChild` of a focused node.** Removing the focused element makes the
+   browser settle focus with a synchronous style update. `releaseFocusIn`
+   (`DrawerShell`) takes focus off the old view on the link click and on the
+   Esc step-back, before the router swaps it; `focusTitle` refocuses as before.
+2. **Next's scroll handler.** `InnerScrollHandler` reads `clientHeight` and a
+   rect after every route commit for a scroll-to-top the fixed drawer never
+   needs. Every drawer navigation passes `DRAWER_NAV` (`lib/drawer-routes.ts`,
+   `{ scroll: false }`): `<Link {...DRAWER_NAV}>` and `router.push/replace(href,
+   DRAWER_NAV)`. A new drawer link must spread it. Back/forward and
+   `history.go` never ran the handler.
+3. **Scroll offsets.** `trackScrollOffsets` read `scrollTop` of every scroller
+   on mount (a fresh view is at 0 and a restored one fires a scroll event);
+   `writeScrollOffsets` wrote 0 to a fresh copy; `WorkList` wrote its saved
+   offset even when it was 0. All three now skip the no-op, and
+   `markEntranceRows` skips its rect reads for a list at the top.
+4. **Mount-time measures.** Each measurer's mount `runNow()` read after the
+   previous one's write (scrollbar, rule-spotlight geometry, back-to-top, ruler,
+   breadcrumb, About's lead-align/read-more). They call `step.runInitial()`
+   now: every `runInitial` of one task flushes in one microtask (still before
+   paint), all reads then all writes. `runNow()` stays for committed events
+   that need the answer synchronously (the scrollbar's scroll-intent).
+5. **`document.fonts.ready`.** The getter forces a style update; the resize
+   step listens to `fonts.loadingdone` instead.
+6. **`copy.getAnimations()`** (the study -> index exit) flushes style; the
+   copy now waits for its `animationend` (the 600ms timer is the backstop).
+7. **Cosmic sky first repaint.** `drawnKey` started empty, so the first drawer
+   open of a session repainted the whole sky on its first flight frame; it
+   starts at the current picture key.
 
-- **Drawer navigations pass `DRAWER_NAV`** (`lib/drawer-routes.ts`,
-  `{ scroll: false }`): `<Link {...DRAWER_NAV}>` and `router.push/replace(href,
-  DRAWER_NAV)`. Home cards, the carousel, the nav, work rows, prev/next, the
-  breadcrumb, `stepBack` and the direct-load close all use it. Next's scroll
-  handler then does nothing. Back/forward and `history.go` never ran it.
-- **First measures are batched**: mount code calls `step.runInitial()`, not
-  `runNow()`. Every `runInitial` of one task flushes in one microtask (still
-  before paint): all reads, then all writes. `runNow()` stays for committed
-  events that need the answer synchronously (the scrollbar's scroll-intent).
-- **Scroll offsets are written only when non-zero** (`writeScrollOffsets`): a
-  fresh copy is already at the top, so the common swap forces no layout at all.
-- **Focus is released before the swap** (`releaseFocusIn` in `DrawerShell`:
-  link click inside the panel, Esc step-back), so React's `removeChild` does not
-  force a style update. `focusTitle` puts focus on the incoming title as before.
+No timing, easing or choreography changed. New code in the reader mount path
+must not read layout after a write: register a resize step and call
+`runInitial()`, never `getBoundingClientRect`/`scrollTop`/`getAnimations`/
+`document.fonts.ready` in a layout effect.
 
-Result: the commit has one layout pass (the frame's own), not five. A new
-measurer must register a step and call `runInitial()`; a new drawer link must
-spread `DRAWER_NAV`. No timing, easing or choreography changed.
-
-Known cost that remains: the first style + layout of the new view and the copy
-(about 30ms each at 4x for cellixir) is inherent to showing them in that frame.
-At 1x the first close and the first card open also pay a one-time ~100ms
-GPU-side stall (`FinishPaintRenderPass`: blur-defocus children under the
-rounded panel clip, gone on the second cycle); it is not a main-thread cost and
-is tracked separately.
+Known costs that remain, named so they are not rediscovered:
+- The single style + layout of the new view and the copy (inherent to showing
+  them in that frame; `content-visibility: auto` on prose measured no gain: the
+  views are 100-300 elements with sized media).
+- The card open still starts its flight after that commit. Starting the WAAPI
+  flight at click, before the route commit, would hide the wait but changes
+  when the panel exists relative to its content; not done here.
+- At 1x the first close and the first card open pay a one-time ~100ms GPU stall
+  (`FinishPaintRenderPass`: blur-defocus children under the rounded panel
+  clip; `filter:none` or `border-radius:0` removes it; gone on the second
+  cycle). It is not main-thread work.
+- The home feature cards' held video frame (`drawImage`, ~80ms at 4x) runs in
+  the card-open commit.
