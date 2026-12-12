@@ -53,7 +53,6 @@ function setup({ phase }: { phase?: string } = {}) {
     <VideoControls
       videoRef={ref}
       onHold={() => {}}
-      duration={30}
       hasAudio
       label="clip"
     />,
@@ -100,7 +99,6 @@ describe("controls intro (pf-3x9.107)", () => {
       <VideoControls
         videoRef={createRef<HTMLVideoElement>()}
         onHold={() => {}}
-        duration={30}
         hasAudio
         label="clip"
       />,

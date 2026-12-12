@@ -58,7 +58,7 @@ const ALLOWED = new Set([
 const MOBILE_ONLY: Record<string, string[]> = {
   "components/canvas/focus-viewer.css": ["640px"],
   "components/work/canvas-reader.css": ["560px"],
-  "components/media/video-controls.css": ["480px", "360px"],
+  "components/media/video-controls.css": ["360px"],
 };
 
 describe("breakpoint literals in CSS", () => {

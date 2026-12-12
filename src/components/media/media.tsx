@@ -22,7 +22,7 @@ export function Media({
   className?: string;
   priority?: boolean;
   sizes?: string;
-  /** A video draws the hover transport (scrubber, time, mute). */
+  /** A video draws the hover transport (play/pause, mute, volume). */
   controls?: boolean;
 }) {
   const media = getMedia(id);

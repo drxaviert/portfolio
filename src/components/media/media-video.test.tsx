@@ -94,7 +94,7 @@ describe("MediaVideo", () => {
     plain.unmount();
 
     const withBar = render(<MediaVideo media={mp4Only} alt="" controls />);
-    expect(withBar.getByRole("slider", { name: "Seek" })).toBeTruthy();
+    expect(withBar.getByRole("slider", { name: "Volume" })).toBeTruthy();
     expect(withBar.getByRole("button", { name: "Unmute" })).toBeTruthy();
     withBar.unmount();
 
