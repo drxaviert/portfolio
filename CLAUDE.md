@@ -20,9 +20,9 @@ Next.js portfolio; design work runs in Orca worktrees.
 ## Design and MCP sessions
 
 - Opus orchestrates. Delegate Figma, Mobbin, Paper, and browser/design work to a Sonnet 5.5 subagent or Orca worker. Opus makes the final judgment.
-- One design pass per session where practical, but never stop mid-task to switch sessions.
+- One design pass per session where practical.
 - Image budget: at most 10 new images or node exports per session. Prefer node data and text scans over screenshots. Summarize each image in one or two lines before the next tool call.
-- At ~100k tokens, checkpoint the active issue (notes + status) and keep working until the job is done; the context limit is never a reason to stop or hand off (auto-compact carries the session). Task state lives in beads (see `docs/beads.md`).
+- At ~100k tokens, checkpoint the active issue (notes + status). In a chat with Dat: give him the issue ID and tell him to `/clear`, then `/continue` or `bd show <id>`, even mid-task. Dispatched workers can't clear: they keep working through auto-compact, and briefs are sized so one job stays well under ~150k (split larger work into several issues). Task state lives in beads (see `docs/beads.md`).
 - Never paste screenshots into a session longer than ~50k tokens.
 
 ## Worktree hygiene
