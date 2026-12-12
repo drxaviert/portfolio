@@ -378,7 +378,18 @@ describe("NavDock", () => {
       "utf8",
     );
 
-    expect(css).toMatch(/\.wd-nav-dock\s*\{[^}]*zoom:\s*var\(--fit\);/);
+    // The reader dock is fit-scaled with `scale`, never `zoom` (pf-3x9.115.12):
+    // the one rule lives in globals.css and the box is laid out for it here.
+    expect(css).not.toMatch(/zoom:\s*var\(--fit\)/);
+    const globals = readFileSync(
+      join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+    expect(globals).toMatch(
+      /\.wd-nav-dock\[data-nav-state="reader"\]\s*\{[^}]*scale:\s*var\(--fit\);[^}]*transform-origin:\s*var\(--fit-origin,\s*0 0\);/,
+    );
+    expect(css).toMatch(/--fit-origin:\s*50% 0;/);
+    expect(css).toMatch(/\(1 - var\(--fit\)\) \* var\(--wd-dock-w\) \/ 2/);
     // The home slot is generated per frame (home-frames.test.ts): 50dvh is not
     // zoomed, so each frame's top divides it back into frame px.
     const frames = homeFramesCss();

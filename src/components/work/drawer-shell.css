@@ -34,13 +34,20 @@
 
 /*
  * The drawer is one xl composition too. At >=768 the layer, its fixed panel,
- * the reader/index content and the nav all scale by the shared --fit zoom;
- * below 768 the mobile gate covers it. The layer's fixed box still fills the
- * viewport after zoom (a fixed inset:0 layer is viewport-sized in CSS zoom).
+ * the reader/index content and the nav all scale by the shared --fit (the
+ * fit-scale rule in globals.css: `scale` from the top-left corner, not `zoom`,
+ * so a width step repaints instead of rebuilding style and re-wrapping the
+ * reader); below 768 the mobile gate covers it. A scaled box keeps its
+ * unscaled layout size, so the layer is laid out 1/--fit as large: scaled
+ * back down it fills the viewport exactly, as the zoomed inset:0 layer did.
+ * The scale also makes the layer the containing block of its fixed panel and
+ * backdrop, which is that same viewport-sized box.
  */
 @media (min-width: 768px) {
   .wd-expand-layer {
-    zoom: var(--fit);
+    inset: 0 auto auto 0;
+    width: calc(100% / var(--fit));
+    height: calc(100% / var(--fit));
   }
 }
 
@@ -82,13 +89,15 @@
    * across the panel's radius. At rest, and through the whole open, nothing
    * changes.
    */
-  .wd-expand-layer[data-phase="closing"]:not([data-exit="content"]) .wd-reader-panel {
+  .wd-expand-layer[data-phase="closing"]:not([data-exit="content"])
+    .wd-reader-panel {
     box-shadow: var(--shadow-card);
   }
 }
 
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
-  .wd-expand-layer[data-phase="closing"]:not([data-exit="content"]) .wd-reader-panel {
+  .wd-expand-layer[data-phase="closing"]:not([data-exit="content"])
+    .wd-reader-panel {
     transition: box-shadow var(--duration-medium-5) var(--ease-default);
   }
 }

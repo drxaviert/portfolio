@@ -201,9 +201,9 @@ export function capsuleBox(): Box | null {
 }
 
 /**
- * Convert a painted (post-zoom) box into the drawer layer's own layout space.
- * The xl drawer is the only desktop drawer and is zoomed by --fit; its panel
- * offsets and transforms are written in that pre-zoom space.
+ * Convert a painted (post-scale) box into the drawer layer's own layout space.
+ * The xl drawer is the only desktop drawer and is scaled by --fit; its panel
+ * offsets and transforms are written in that pre-scale space.
  */
 function drawerBox(box: Box): Box {
   // During a Back exit the router has already hidden the live layer, which then

@@ -296,10 +296,16 @@ export function NavDock() {
       // Switching state moves the element's CSS box; measure where it would
       // paint untransformed, then start from where it appears right now.
       //
-      // Both states now use the same --fit zoom, so the dock keeps one size
-      // through the switch: the flight only moves it. The measured boxes are
-      // still carried as a scale so a future width difference cannot snap; the
-      // transform lives inside the zoomed dock, hence the /zoom on the travel.
+      // The home dock is `zoom`ed by --home-fit; the reader dock is scaled by
+      // --fit with the individual `scale` property (globals.css fit-scale rule,
+      // origin 50% 0). The flight's inline `transform` composes with it
+      // without a wrapper: per CSS the individual `scale` is applied after
+      // `transform` and both share the transform-origin, which is the same
+      // "50% 0" written below (and --fit-origin in nav-dock.css). So the flight
+      // transform always lives inside the dock's scale or zoom, hence the /zoom
+      // on the travel, where zoom is measured as rect width / offsetWidth and
+      // is the same number for either mechanism. The measured boxes are still
+      // carried as a scale so a width difference between states cannot snap.
       el.style.removeProperty("top");
       el.style.transform = "none";
       el.style.removeProperty("transform-origin");
