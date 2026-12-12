@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { guardHome } from "@/components/home/home-cover";
 import type {
   HorizonListeningTuning,
   HorizonMotionTuning,
@@ -1359,7 +1360,9 @@ export function HorizonShader({
       onFallback?.("The WebGL context was lost.");
     };
 
-    const sizeObserver = new ResizeObserver(() => {
+    // Covered by a resting drawer, a drag draws nothing anyone sees: the
+    // uncover reads the size and draws once (home-cover.ts).
+    const onSizeChange = guardHome(() => {
       cssWidth = canvas.clientWidth;
       cssHeight = canvas.clientHeight;
       // The frame resizes and draws together (see resize above); resizing here
@@ -1368,6 +1371,7 @@ export function HorizonShader({
       // frame sooner but halves the resize frame rate for no visible gain.)
       requestFrame();
     });
+    const sizeObserver = new ResizeObserver(() => onSizeChange());
 
     const onReducedMotion = () => {
       // A preference flip mid-ramp restarts the remaining distance with the
@@ -1375,11 +1379,7 @@ export function HorizonShader({
       if (listenRamp < 1) startListenRamp(listenTarget, true);
       requestFrame();
     };
-    const onResize = () => {
-      cssWidth = canvas.clientWidth;
-      cssHeight = canvas.clientHeight;
-      requestFrame();
-    };
+    const onResize = onSizeChange;
 
     rebuildTexture();
 
@@ -1408,6 +1408,7 @@ export function HorizonShader({
       if (textureTimer !== null) window.clearTimeout(textureTimer);
 
       observer.disconnect();
+      onSizeChange.dispose();
       sizeObserver.disconnect();
       canvas.removeEventListener("webglcontextlost", onContextLost);
       layer.removeEventListener("animationstart", onSoftStart);

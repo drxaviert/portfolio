@@ -1,0 +1,11 @@
+/*
+ * The covered home (see home-cover.ts). The drawer at rest hides the whole
+ * homepage layer from style and layout: no restyle on a window drag, no layout
+ * under the reader's own forced reads. Mounted state (carousel pose, clips,
+ * entrance) is kept. `auto` remembers the size it last had, so nothing moves
+ * when it comes back.
+ */
+html[data-home-covered] [data-home-root] {
+  content-visibility: hidden;
+  contain-intrinsic-block-size: auto 100dvh;
+}

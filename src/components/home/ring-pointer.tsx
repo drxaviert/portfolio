@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { guardHome } from "./home-cover";
 import { CAROUSEL_STEP_END, CAROUSEL_STEP_START } from "./step-events";
 import { rectZoom } from "./layout-zoom";
 
@@ -275,11 +276,12 @@ export function RingHoverPointer() {
     document.addEventListener("pointerleave", onPointerLeave, true);
     document.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("focusin", onFocusIn);
-    window.addEventListener("scroll", refreshRect, {
+    const refreshWhenSeen = guardHome(refreshRect);
+    window.addEventListener("scroll", refreshWhenSeen, {
       passive: true,
       capture: true,
     });
-    window.addEventListener("resize", refreshRect);
+    window.addEventListener("resize", refreshWhenSeen);
     window.addEventListener(CAROUSEL_STEP_START, onStepStart);
     window.addEventListener(CAROUSEL_STEP_END, onStepEnd);
 
@@ -290,8 +292,9 @@ export function RingHoverPointer() {
       document.removeEventListener("pointerleave", onPointerLeave, true);
       document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("focusin", onFocusIn);
-      window.removeEventListener("scroll", refreshRect, true);
-      window.removeEventListener("resize", refreshRect);
+      refreshWhenSeen.dispose();
+      window.removeEventListener("scroll", refreshWhenSeen, true);
+      window.removeEventListener("resize", refreshWhenSeen);
 
       if (frame) {
         cancelAnimationFrame(frame);

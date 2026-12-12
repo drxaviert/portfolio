@@ -1897,3 +1897,26 @@ One release rule for mouse, trackpad click-drag and touch (`use-pan.ts` `release
 - **Tuning (`PAN_TUNING.release`).** `windowMs` 100, `maxDwellMs` 50 (press-to-first-move wait is dwell), `minSpanMs` 24, `holdMs` 150, `maxSpeed` 6 px/ms, `maxSamples` 16, `handoffGain` 1 (the glide-length knob: distance = gain x hand speed px/frame / (1 - decay 0.95)), `grabSpeed` 0.5 px/frame, `wheelTakeoverPx` 12.
 - **Interruptions.** A press that grabs a glide faster than `grabSpeed` stops it and is not a tap. A wheel smaller than `wheelTakeoverPx` leaves a drag glide alone; larger takes over. Reduced motion never glides.
 - **Tests.** `gesture-replay.test.tsx` replays Dat's real traces (`gesture-traces.fixture.ts`, numeric events only); `release-glide.test.tsx`. Untested: Safari, real touch devices, 120Hz.
+
+## Covered home (pf-3x9.115.1)
+
+"Home is covered" means a drawer (case study, index, About) has landed and rests over the
+homepage, so nobody can see, reach or measure it. One flag, `data-home-covered` on `<html>`,
+held by `useOverlayBehaviour({ hideHome: phase === "open" })` through
+`src/components/home/home-cover.ts`. It is **not** `data-overlay-open`: that one spans the whole
+flight and only holds decoration still, while the open and close flights need the home laid out.
+The flag is off in `opening` and `closing` and on again once the drawer has landed.
+
+- CSS (`home-cover.css`): `html[data-home-covered] [data-home-root] { content-visibility: hidden }`
+  with `contain-intrinsic-block-size: auto 100dvh`. The root stays mounted (carousel pose, clips,
+  entrance state survive); it just drops out of style and layout. It also leaves the tab order and
+  the accessibility tree.
+- JS: every home resize, scroll, ResizeObserver or rAF handler wraps itself in `guardHome(fn)` (or
+  reads `isHomeCovered()`). Covered, the call is dropped and remembered; when the close starts the
+  skipped handlers run once at the current size, and one window `resize` is dispatched if the
+  viewport changed while covered. This happens before the exit reveals the page.
+- Rule: a new home component that listens to resize or scroll, observes sizes, or runs a rAF loop
+  MUST use `guardHome` and call `.dispose()` in its cleanup. Never add a private covered flag.
+- Not guarded on purpose: the nav (`glide-capsule`, `nav-dock`) and the reader (breadcrumb,
+  overlay-scrollbar, scroll-ruler) are visible while covered; they got cheaper because the forced
+  layouts they trigger no longer include the home layer.

@@ -284,6 +284,10 @@ export function DrawerShell({
     // blur levels cost ~50ms of script per second). One flag, read by every
     // ambient layer (data-overlay-open).
     covered: phase !== "closed",
+    // The home layer leaves style and layout only while the drawer rests over
+    // it: the open flight grows from a measured card and the close flight lands
+    // on one, so both need the page laid out (home-cover.ts).
+    hideHome: phase === "open",
     // Focus goes back to what the drawer grew out of, the nav's Work item. The
     // route change can replace (or keep hidden) the page behind, so the return
     // is one frame late. With the nav's item off screen (under 768) it falls

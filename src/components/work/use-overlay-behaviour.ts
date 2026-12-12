@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
+import { holdHomeCovered } from "@/components/home/home-cover";
 import { DOCK_SELECTOR } from "@/components/nav/nav-flight";
 
 /** One tab stop selector for both roots: the nav dock and the panel. */
@@ -85,6 +86,11 @@ export function useOverlayBehaviour(
     lockHome: boolean;
     /** Hold the ambient background still. */
     covered: boolean;
+    /**
+     * The overlay is at rest over the page: take the homepage out of style and
+     * layout (home-cover.ts). Off during the flights, which measure the home.
+     */
+    hideHome?: boolean;
     /** Run the tab trap. False while another overlay on top owns focus. */
     trap?: boolean;
     /** Called on unmount, once the background is interactive again. */
@@ -95,6 +101,7 @@ export function useOverlayBehaviour(
     lockScroll,
     lockHome,
     covered: holdFrames,
+    hideHome = false,
     trap = true,
     returnFocus,
   } = options;
@@ -147,6 +154,12 @@ export function useOverlayBehaviour(
 
     return holdDecoration();
   }, [holdFrames]);
+
+  useEffect(() => {
+    if (!hideHome) return;
+
+    return holdHomeCovered();
+  }, [hideHome]);
 
   useEffect(() => {
     if (!trap) return;
