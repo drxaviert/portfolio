@@ -47,45 +47,39 @@ describe("video controls visibility rules (pf-3x9.81)", () => {
   });
 });
 
-describe("scrub release", () => {
-  function setup() {
+describe("no progress bar (pf-3x9.115.2)", () => {
+  it("draws no scrubber or clock, and no per-frame progress variable", () => {
     const video = document.createElement("video");
     const ref = createRef<HTMLVideoElement>();
     (ref as { current: HTMLVideoElement | null }).current = video;
-    const onHold = vi.fn();
     const view = render(
       <VideoControls
         videoRef={ref}
-        onHold={onHold}
-        duration={30}
+        onHold={vi.fn()}
         hasAudio
         label="clip"
       />,
     );
-    const slider = view.getByRole("slider", { name: "Seek" });
-    slider.setPointerCapture = vi.fn();
-    slider.hasPointerCapture = vi.fn(() => false);
-    const bar = view.container.querySelector(".video-controls");
-    return { slider, bar, onHold };
-  }
-
-  it("ends the scrub when pointer capture is lost without a pointerup", () => {
-    const { slider, bar, onHold } = setup();
-    fireEvent.pointerDown(slider, { pointerId: 1, button: 0 });
-    expect(bar?.getAttribute("data-scrubbing")).toBe("true");
-    fireEvent.lostPointerCapture(slider, { pointerId: 1 });
-    expect(bar?.hasAttribute("data-scrubbing")).toBe(false);
-    expect(onHold).toHaveBeenLastCalledWith({ scrubbing: false });
+    expect(view.queryByRole("slider", { name: "Seek" })).toBeNull();
+    expect(view.container.querySelector(".video-controls-time")).toBeNull();
+    expect(view.getByRole("button", { name: "Play video clip" })).toBeTruthy();
+    expect(view.getByRole("button", { name: /mute/i })).toBeTruthy();
+    expect(view.getByRole("slider", { name: "Volume" })).toBeTruthy();
+    const bar = view.container.querySelector(".video-controls") as HTMLElement;
+    expect(bar.style.getPropertyValue("--vc-progress")).toBe("");
+    expect(css).not.toMatch(/data-scrubbing|video-controls-time|video-controls-slider/);
   });
 
-  it("ends the scrub on pointerup outside the frame exactly once", () => {
-    const { slider, bar, onHold } = setup();
-    fireEvent.pointerDown(slider, { pointerId: 1, button: 0 });
-    fireEvent.pointerUp(slider, { pointerId: 1 });
-    fireEvent.lostPointerCapture(slider, { pointerId: 1 });
-    expect(bar?.hasAttribute("data-scrubbing")).toBe(false);
-    expect(
-      onHold.mock.calls.filter(([p]) => p.scrubbing === false),
-    ).toHaveLength(1);
+  it("does not run a rAF loop while the clip plays", () => {
+    const raf = vi.spyOn(window, "requestAnimationFrame");
+    const video = document.createElement("video");
+    const ref = createRef<HTMLVideoElement>();
+    (ref as { current: HTMLVideoElement | null }).current = video;
+    render(<VideoControls videoRef={ref} onHold={vi.fn()} hasAudio label="" />);
+    const before = raf.mock.calls.length;
+    fireEvent(video, new Event("play"));
+    fireEvent(video, new Event("timeupdate"));
+    expect(raf.mock.calls.length).toBe(before);
+    raf.mockRestore();
   });
 });

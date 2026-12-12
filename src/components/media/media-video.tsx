@@ -73,7 +73,7 @@ export function MediaVideo({
    */
   corsMedia?: boolean;
   /**
-   * Draw the case-study transport (play, scrubber with time, mute when the
+   * Draw the case-study transport (play, mute and a volume slider when the
    * clip has sound) over the frame. An HLS clip outside `loopMuted` keeps its
    * native controls. With `loopMuted` the clip still loops and starts muted,
    * but the reader may unmute it.
@@ -83,7 +83,7 @@ export function MediaVideo({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reduce = useReducedMotion();
   const [playing, setPlaying] = useState(false);
-  const hold = useRef<PlaybackHold>({ userPaused: false, scrubbing: false });
+  const hold = useRef<PlaybackHold>({ userPaused: false });
 
   const hlsUrl = media.hls?.url;
   const streaming = Boolean(hlsUrl) && !loopMuted;
@@ -120,8 +120,7 @@ export function MediaVideo({
         onScreen &&
         visible &&
         !reduce &&
-        !hold.current.userPaused &&
-        !hold.current.scrubbing
+        !hold.current.userPaused
       ) {
         void video.play().then(
           () => setBlocked(false),
@@ -204,7 +203,7 @@ export function MediaVideo({
       if (!sound && (!controls || !started)) video.muted = true;
       started = true;
       video.loop = true;
-      if (hold.current.userPaused || hold.current.scrubbing) return;
+      if (hold.current.userPaused) return;
       if (perfEnabled) {
         const endPlay = beginPerf("video-play", {
           id: media.id,
@@ -374,7 +373,6 @@ export function MediaVideo({
           onHold={(patch) => {
             Object.assign(hold.current, patch);
           }}
-          duration={media.duration}
           hasAudio={media.hasAudio}
           label={alt}
         />
