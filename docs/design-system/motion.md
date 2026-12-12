@@ -1920,3 +1920,25 @@ The flag is off in `opening` and `closing` and on again once the drawer has land
 - Not guarded on purpose: the nav (`glide-capsule`, `nav-dock`) and the reader (breadcrumb,
   overlay-scrollbar, scroll-ruler) are visible while covered; they got cheaper because the forced
   layouts they trigger no longer include the home layer.
+
+## Scroll handlers never read layout per frame (pf-3x9.115.3)
+
+A scroll (or pointer-over-scroll) handler must not call `getBoundingClientRect`,
+`getComputedStyle`, `offsetWidth` or `querySelectorAll` per event or frame.
+Procedure:
+
+1. Measure once with `createScrollGeometry(root, selector, onChange)`
+   (`src/lib/scroll-geometry.ts`): box offsets relative to the scroller, the
+   scroller's `scrollTop` at measure time, and the fit-zoom factor.
+2. It re-measures (rAF-coalesced) only when layout changes: ResizeObserver on
+   the scroller and its children, window resize, `load`/`loadedmetadata`
+   (late images and video), `document.fonts.ready`. Callers add one re-measure
+   on pointer entry to pick up a settled panel transform.
+3. Per frame: `top = rootTop + box.top - (scrollTop - measuredScrollTop) * zoom`.
+   `scrollTop` is the only read, and it is layout-clean in a scroll frame.
+4. Detached views (drawer swap) cannot be read: store `target.scrollTop` per
+   scroll event (`trackScrollOffsets`, `work/view-snapshot.ts`) and compose the
+   list at swap time.
+
+Used by `work/rule-spotlight.tsx` and `work/drawer-shell.tsx`. The later
+resize-scheduler chunk can reuse `createScrollGeometry` as its measure source.

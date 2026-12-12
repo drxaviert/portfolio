@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { mq } from "@/lib/breakpoints";
+import { createScrollGeometry } from "@/lib/scroll-geometry";
 import { READER_SCROLL_ID } from "./parts";
 
 /**
@@ -14,6 +15,10 @@ import { READER_SCROLL_ID } from "./parts";
  * 0.4 strength. Rules are pseudo-elements (`::after`, reader.css), so the
  * script only writes `--rule-x` and `--rule-light` on the host. One rAF-batched
  * pointermove listener; fine pointers only, from 768 up, like the home lines.
+ *
+ * No layout reads per frame: rule positions and ::after widths are measured
+ * once (lib/scroll-geometry.ts) and re-measured on resize / late media; each
+ * frame combines scrollTop with those cached offsets.
  */
 
 const PROXIMITY = 80;
@@ -43,6 +48,19 @@ export function RuleSpotlight() {
     let pointer: { x: number; y: number } | null = null;
     let frame = 0;
     let lit = new Set<HTMLElement>();
+    let pointerDirty = false;
+    const pseudoWidths = new Map<HTMLElement, number>();
+    const geometry = createScrollGeometry(root, HOSTS, (geometry) => {
+      pseudoWidths.clear();
+      for (const box of geometry.boxes) {
+        pseudoWidths.set(
+          box.el,
+          parseFloat(getComputedStyle(box.el, "::after").width),
+        );
+      }
+      // Lines moved: relight against the new positions.
+      if (pointer) schedule();
+    });
 
     function release(host: HTMLElement) {
       // Keep --rule-x: the pool fades out where it last was, like the home
@@ -58,19 +76,34 @@ export function RuleSpotlight() {
       if (pointer && mdQuery.matches) {
         const { x, y } = pointer;
 
-        for (const host of root.querySelectorAll<HTMLElement>(HOSTS)) {
-          const rect = host.getBoundingClientRect();
-          const distance = Math.abs(y - rect.top);
+        if (pointerDirty) {
+          // Pointer-driven frame only: one root read, never on scroll frames.
+          const r = root.getBoundingClientRect();
 
-          if (distance > PROXIMITY || rect.width === 0) continue;
+          geometry.rootTop = r.top;
+          geometry.rootLeft = r.left;
+          pointerDirty = false;
+        }
 
-          // The reader can sit under a fit zoom: the rect is in screen px, the
+        const scrollTop = root.scrollTop;
+
+        for (const box of geometry.boxes) {
+          const host = box.el;
+          // scrollTop is in layout px; under a fit zoom the line moves zoom x as far.
+          const top =
+            geometry.rootTop +
+            box.top -
+            (scrollTop - geometry.scrollTop) * box.zoom;
+          const left = geometry.rootLeft + box.left;
+          const distance = Math.abs(y - top);
+
+          if (distance > PROXIMITY || box.width === 0) continue;
+
+          // The reader can sit under a fit zoom: boxes are in screen px, the
           // pseudo's width and --rule-x in layout px.
-          const zoom = rect.width / (host.offsetWidth || rect.width);
-          const width =
-            parseFloat(getComputedStyle(host, "::after").width) * zoom;
+          const width = (pseudoWidths.get(host) ?? 0) * box.zoom;
 
-          if (!(width > 0) || x < rect.left || x > rect.left + width) continue;
+          if (!(width > 0) || x < left || x > left + width) continue;
 
           const weight = smoothstep(1 - distance / PROXIMITY);
 
@@ -82,7 +115,7 @@ export function RuleSpotlight() {
           );
           host.style.setProperty(
             "--rule-x",
-            `${((x - rect.left) / zoom).toFixed(1)}px`,
+            `${((x - left) / box.zoom).toFixed(1)}px`,
           );
           next.add(host);
         }
@@ -101,6 +134,7 @@ export function RuleSpotlight() {
 
     function onPointerMove(event: PointerEvent) {
       pointer = { x: event.clientX, y: event.clientY };
+      pointerDirty = true;
       schedule();
     }
 
@@ -111,13 +145,18 @@ export function RuleSpotlight() {
 
     root.addEventListener("pointermove", onPointerMove, { passive: true });
     root.addEventListener("pointerleave", clearPointer);
+    // The panel can finish a FLIP (transform scale) after the last measure;
+    // one re-measure per hover entry picks up its settled geometry.
+    root.addEventListener("pointerenter", geometry.measure, { passive: true });
     root.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("blur", clearPointer);
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      geometry.destroy();
       root.removeEventListener("pointermove", onPointerMove);
       root.removeEventListener("pointerleave", clearPointer);
+      root.removeEventListener("pointerenter", geometry.measure);
       root.removeEventListener("scroll", schedule);
       window.removeEventListener("blur", clearPointer);
       for (const host of root.querySelectorAll<HTMLElement>(HOSTS)) {
