@@ -770,6 +770,17 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 - `src/components/horizon/horizon-shader.tsx:872` — starts the shader's own softness clock
 - `src/components/horizon/horizon-shader.tsx:139` — the four-tap coverage box, dither applied after
 
+### The entrance plays once per document (pf-3x9.78)
+
+One source of truth: `html[data-entrance-start]`, the `performance.now()` moment the server markup's entrance began (stamped once by the inline script in `src/lib/entrance-clock-script.ts`, after the page in the root layout). Two switches use it, nothing else decides:
+
+- `html[data-entrance-played]` (existing): the run is over; CSS cancels every entrance animation.
+- `html[data-entrance-start]` (new): when it began. `HomeEntrancePlayed` (`home-entrance.tsx`, `syncEntranceClock`) runs in a layout effect, before the copy's first paint. A copy that mounts mid-run sets each animation's `startTime` to the clock, so it joins at the elapsed time; a copy that mounts after the 1710ms window renders resting. A swap therefore never restarts, whatever caused it.
+
+Why: in `next dev` (React dev build, Cache Components) React abandons the dehydrated boundary around the page about 500ms after load and client-renders it with no mismatch error (`clearHydrationBoundary` in the commit stack; the context change that forces it is not pinned down, and the theme provider's `hydrated` flag was ruled out). The server `<main>` is deleted and a new one created, so every CSS animation restarted: the replay at about 850ms. React's own effects never ran for the first copy, so the clock cannot be stamped from an effect; the server markup stamps it. A production build keeps the first copy (one `<main>`, no swap), so the fix only changes dev, and a slow device that hydrates late now renders resting instead of replaying.
+
+Rules for any new entrance: start from the server markup, let the clock decide, never gate the replay on a flag held in a component or a StrictMode-sensitive ref. The time-scale panel stays correct: `startTime` goes through the time warp's accessor, so the join lands at the same elapsed time at any speed.
+
 ## Horizon shader — one size path (pf-5lp.40)
 
 Everything the shader draws is a function of one size: the canvas CSS box (`cssWidth` x `cssHeight`, from its ResizeObserver; not `window.innerWidth`, which includes a classic scrollbar the fixed layer excludes). The buffer, the coverage texture, the token boxes (percentages of that box), the motion uniforms and `dpr` all read it. `resize()` rebakes the coverage texture in the same task as the buffer resize and the draw whenever that size changed. There is no debounced rebuild: the baked texture used to stay pinned in pixels while the window moved, then snapped 120ms after the last resize event. Only the blur factor still reads `window.innerWidth` (see "Horizon glow blur" below). The tuner's blur slider keeps its own 200ms debounce. Measured on screencast frames: the settle snap after a drag went from 0.045 cx / 0.085 energy to 0; the rebake costs about 0.2ms on the main thread; resize frame cadence is unchanged at 1x and 4x CPU.

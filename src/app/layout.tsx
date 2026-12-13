@@ -9,6 +9,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { BP, mq } from "@/lib/breakpoints";
 import { homeFramesCss } from "@/lib/home-frames";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
+import { ENTRANCE_CLOCK_SCRIPT } from "@/lib/entrance-clock-script";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
@@ -122,6 +123,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <ThemeProvider>
           <PersistentPlayerProvider>
             {children}
+            {/* The home entrance's clock (lib/entrance-clock-script.ts). */}
+            <script
+              dangerouslySetInnerHTML={{ __html: ENTRANCE_CLOCK_SCRIPT }}
+            />
             {/* One nav for the whole site, after the page so the overlay's focus
                 trap can cycle from the panel into it. The homepage's edge blur is
                 mounted by `/` itself (app/(site)/page.tsx), not here. */}
