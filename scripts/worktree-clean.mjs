@@ -25,6 +25,22 @@
  * It never force-removes a worktree and never touches the current worktree or
  * the main checkout. Anything that fails a check is reported and left alone.
  *
+ * Windows long paths / busy folders: a finished worktree is removed in this
+ * order. (1) Every symlink or junction inside it is unlinked first, link only,
+ * never followed, so a node_modules junction to another checkout cannot lead
+ * to that checkout's files being deleted. (2) `git -c core.longpaths=true
+ * worktree remove` (never --force). (3) If git leaves the folder behind
+ * ("Filename too long", "Directory not empty"), the folder is MOVED to
+ * <quarantine>/removed-worktrees/<name> (a rename works at any path depth on
+ * the same volume), then `git worktree prune`. (4) If the move fails because
+ * something holds the folder, the path and any process whose command line
+ * mentions it are printed and the folder is left. No process is ever killed.
+ *
+ * Test hooks: WORKTREE_CLEAN_NO_LONGPATHS=1 turns off core.longpaths so the
+ * quarantine fallback can be exercised; ORCA_QUARANTINE_ROOT overrides the
+ * quarantine root (default
+ * <home>/orca/quarantine).
+ *
  * Test hook: WORKTREE_CLEAN_GH_FIXTURE=<file.json> replaces gh with a map of
  * branch -> [{number, headRefOid}] (or {"__error": true} to simulate no gh).
  *
@@ -88,14 +104,26 @@ function main() {
   const unregistered = [];
   const skipped = [];
   const quarantined = [];
+  const held = [];
 
-  const quarantineFolder = (dir, kind, name) => {
+  // Move `dir` into the quarantine. Returns true on success. A failed move
+  // (folder held by a process) is reported with the likely holders and the
+  // folder is left where it is.
+  const quarantineFolder = (dir, kind, name, label = 'stale') => {
     let dest = path.join(quarantine, kind, name);
     if (fs.existsSync(dest)) dest = `${dest}-${Date.now()}`;
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.renameSync(dir, dest);
+    try {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.renameSync(dir, dest);
+    } catch (err) {
+      console.log(`  could not move ${dir} to quarantine (${err.code || oneLine(String(err.message))}); left in place`);
+      reportHolders(dir);
+      held.push(dir);
+      return false;
+    }
     quarantined.push(dir);
-    console.log(`  quarantined stale ${dir}`);
+    console.log(`  quarantined ${label} ${dir} -> ${toPosix(dest)}`);
+    return true;
   };
 
   console.log(`repo: ${mainRoot}`);
@@ -142,7 +170,14 @@ function main() {
 
     const status = (gitQuiet(wt.path, 'status', '--porcelain', '-uall') || '').split('\n').filter(Boolean);
     const modified = status.filter((l) => !l.startsWith('?? '));
-    const untracked = status.filter((l) => l.startsWith('?? ')).map((l) => l.slice(3));
+    // git on Windows lists files behind a junction as untracked. They live in the
+    // link's target (e.g. main's node_modules), so they are never moved or
+    // quarantined; the link itself is unlinked below.
+    const untrackedAll = status.filter((l) => l.startsWith('?? ')).map((l) => l.slice(3));
+    const untracked = untrackedAll.filter((rel) => !crossesLink(wt.path, rel));
+    if (untracked.length < untrackedAll.length) {
+      console.log(`  ignoring ${untrackedAll.length - untracked.length} untracked path(s) behind a link in ${wt.path} (not moved)`);
+    }
     if (modified.length) {
       skipped.push(`${wt.path} [${branch}] ${modified.length} modified file(s)`);
       continue;
@@ -164,26 +199,46 @@ function main() {
 
     if (dryRun) {
       console.log(`  would remove ${wt.path} [${branch}] (${mergedBy})`);
+      console.log(
+        `    fallback if git cannot delete the folder (long path / not empty): move it to ${toPosix(path.join(quarantine, 'removed-worktrees', path.basename(wt.path)))}, then git worktree prune`,
+      );
       removed.push(wt.path);
       continue;
     }
 
+    // Unlink symlinks/junctions first (link only) so nothing can follow one out
+    // of the worktree into a shared target such as main's node_modules.
+    const links = detachLinks(wt.path);
+    if (links.length) console.log(`  unlinked ${links.length} link(s) inside ${wt.path} (targets untouched)`);
+
     let refusal = null;
     try {
-      run('git', ['-C', mainRoot, 'worktree', 'remove', wt.path]);
+      run('git', ['-C', mainRoot, '-c', `core.longpaths=${process.env.WORKTREE_CLEAN_NO_LONGPATHS ? 'false' : 'true'}`, 'worktree', 'remove', wt.path]);
     } catch (err) {
       refusal = String(err.stderr || err.message || 'unknown error').trim();
     }
     // The exit code alone is not enough: git can unregister a worktree and still
     // fail to delete the folder. Re-check registration and the folder.
-    const stillRegistered = parseWorktrees(mainRoot).some((w) => norm(w.path) === norm(wt.path));
-    const folderLeft = fs.existsSync(wt.path);
+    let stillRegistered = parseWorktrees(mainRoot).some((w) => norm(w.path) === norm(wt.path));
+    let folderLeft = fs.existsSync(wt.path);
+    if (folderLeft && (!stillRegistered || DELETE_FAILURE.test(refusal || ''))) {
+      // The worktree passed every finished check above and git never got
+      // --force, so what is left is a deletion problem (long path, not empty,
+      // locked file). Moving the folder aside is safe and recoverable.
+      console.log(`  git left ${wt.path} on disk${refusal ? ` (${oneLine(refusal).slice(0, 160)})` : ''}; moving it to quarantine`);
+      if (quarantineFolder(wt.path, 'removed-worktrees', path.basename(wt.path), 'worktree')) {
+        runQuiet('git', ['-C', mainRoot, 'worktree', 'prune']);
+        stillRegistered = parseWorktrees(mainRoot).some((w) => norm(w.path) === norm(wt.path));
+        folderLeft = fs.existsSync(wt.path);
+        refusal = null;
+      }
+    }
     if (!stillRegistered && !folderLeft) {
       removed.push(wt.path);
       console.log(`  removed ${wt.path} [${branch}] (${mergedBy})`);
     } else if (!stillRegistered) {
       unregistered.push(wt.path);
-      console.log(`  unregistered ${wt.path} [${branch}] but the folder is still on disk; run with --stale to quarantine it`);
+      console.log(`  unregistered ${wt.path} [${branch}] but the folder is still on disk; see the holder report above, re-run once it is free`);
       if (refusal) console.log(`    git: ${oneLine(refusal)}`);
     } else {
       skipped.push(`${wt.path} [${branch}] refused: ${oneLine(refusal || 'still registered')}`);
@@ -198,7 +253,7 @@ function main() {
       if (!entry.isDirectory() || !/^agent-[0-9a-f]+$/.test(entry.name)) continue;
       const dir = toPosix(path.join(staleRoot, entry.name));
       if (registered.has(norm(dir))) continue;
-      if (fs.existsSync(path.join(dir, '.git'))) continue; // still a real worktree
+      if (hasLiveGit(dir)) continue; // still a real worktree
       if (!isRecoverable(mainRoot, dir)) {
         skipped.push(`${dir} stale folder holds content not in git`);
         continue;
@@ -225,7 +280,7 @@ function main() {
         if (!entry.isDirectory() || !/^[a-z0-9._-]+$/i.test(entry.name)) continue;
         const dir = toPosix(path.join(root, entry.name));
         if (registered.has(norm(dir)) || norm(dir) === norm(currentRoot)) continue;
-        if (fs.existsSync(path.join(dir, '.git'))) continue;
+        if (hasLiveGit(dir)) continue;
         if (!fs.existsSync(path.join(dir, 'package.json'))) continue; // not a checkout
         if (!isRecoverable(mainRoot, dir)) {
           skipped.push(`${dir} stale folder holds content not in git`);
@@ -281,12 +336,116 @@ function main() {
   console.log('');
   console.log(
     `${dryRun ? 'Would remove' : 'Removed'} ${removed.length} worktree(s), ` +
-      (unregistered.length ? `${unregistered.length} unregistered with folder left (run --stale), ` : '') +
+      (unregistered.length ? `${unregistered.length} unregistered with folder left, ` : '') +
+      (held.length ? `${held.length} folder(s) held by a process, ` : '') +
       `${branchesDeleted} branch(es), quarantined ${quarantined.length} item(s).`,
   );
   if (skipped.length) {
     console.log('Kept:');
     for (const line of skipped) console.log(`  - ${line}`);
+  }
+}
+
+// git messages that mean "could not delete", as opposed to a safety refusal
+// (modified or untracked files, locked worktree) which must never be worked around.
+const DELETE_FAILURE =
+  /filename too long|directory not empty|unable to delete|failed to delete|invalid argument|permission denied|used by another process|cannot remove|unlink/i;
+
+/** True when any component of `root/rel` is a symlink or junction. */
+function crossesLink(root, rel) {
+  let current = root;
+  for (const part of rel.replace(/\/$/, '').split('/')) {
+    current = path.join(current, part);
+    try {
+      if (fs.lstatSync(current).isSymbolicLink()) return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * True when `dir/.git` exists and is usable. A `.git` FILE whose gitdir target
+ * is gone belongs to a worktree git already dropped (half-removed); it counts
+ * as no checkout so the stale pass can quarantine the folder.
+ */
+function hasLiveGit(dir) {
+  const dotGit = path.join(dir, '.git');
+  if (!fs.existsSync(dotGit)) return false;
+  try {
+    if (!fs.statSync(dotGit).isFile()) return true;
+    const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(dotGit, 'utf8'));
+    return m ? fs.existsSync(m[1].trim()) : true;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Unlink every symlink/junction under `dir` (the link only, never its target)
+ * and return their paths. Directories are walked with lstat semantics, so a
+ * link is never descended into. Failures are skipped; the later git removal or
+ * quarantine move reports anything that stays.
+ */
+function detachLinks(dir) {
+  const found = [];
+  const walk = (current) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(current, entry.name);
+      if (entry.isSymbolicLink()) {
+        try {
+          fs.unlinkSync(full);
+        } catch {
+          try {
+            fs.rmdirSync(full); // Windows junction: removes the link, not the target
+          } catch {
+            continue;
+          }
+        }
+        found.push(full);
+      } else if (entry.isDirectory()) {
+        walk(full);
+      }
+    }
+  };
+  walk(dir);
+  return found;
+}
+
+/** Print processes whose command line mentions `dir` (best effort). */
+function reportHolders(dir) {
+  const needle = toPosix(path.resolve(dir)).toLowerCase();
+  const out =
+    process.platform === 'win32'
+      ? runQuiet('powershell', [
+          '-NoProfile',
+          '-Command',
+          "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine } | ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.Name + ' ' + $_.CommandLine }",
+        ])
+      : runQuiet('ps', ['-eo', 'pid,args']);
+  const hits = (out || '')
+    .split(/\r?\n/)
+    .filter(
+      (l) =>
+        toPosix(l).toLowerCase().includes(needle) &&
+        !/Get-CimInstance Win32_Process/.test(l) &&
+        !l.trim().startsWith(`${process.pid} `),
+    )
+    .map((l) => l.trim().slice(0, 220));
+  if (hits.length) {
+    console.log(`    likely holder(s) of ${dir} (not killed; close them and re-run):`);
+    for (const h of hits) console.log(`      ${h}`);
+  } else {
+    console.log(
+      `    no process command line mentions ${dir}; a terminal or editor with it as its working directory probably holds it. Close it and re-run.`,
+    );
   }
 }
 
