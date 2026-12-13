@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import { carryFrom, flipFrom, landWithin, toBox } from "./morph";
+import { openPan, panActive, releaseHome } from "./pan";
 import {
   CLOSE,
   clearScrim,
@@ -461,6 +462,10 @@ export function useDrawerMorph(
       const panel = panelRef.current;
       panel?.style.removeProperty("transform");
       panel?.style.removeProperty("opacity");
+      // A pan leaves the home content and the panel origin as the capsule path
+      // expects them.
+      releaseHome();
+      panel?.style.setProperty("transform-origin", "left top");
 
       announceOverlayOpened();
     },
@@ -503,7 +508,9 @@ export function useDrawerMorph(
         return;
       }
 
-      if (!box) {
+      const pan = panActive(reduce);
+
+      if (!box && !pan) {
         commitOpen(generation);
         return;
       }
@@ -521,6 +528,26 @@ export function useDrawerMorph(
         );
       } else {
         setReveal("on");
+      }
+
+      // The camera pan (pan.ts) replaces the capsule flight when a variant is
+      // on: the same machine, flight and commit, a different motion.
+      if (pan) {
+        document.documentElement.dataset.pan = pan;
+        const run = openPan(panel, pan);
+
+        if (run) {
+          m.flight = run.flight;
+          void run.flight.finished.then(() => commitOpen(generation));
+          return;
+        }
+      } else {
+        delete document.documentElement.dataset.pan;
+      }
+
+      if (!box) {
+        commitOpen(generation);
+        return;
       }
 
       setPose(panel, flipFrom(box, layoutBox(panel)));

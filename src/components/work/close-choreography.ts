@@ -10,6 +10,7 @@ import {
 } from "./morph";
 import type { Box } from "./morph";
 import { DRAWER_CLOSE_EASE, DRAWER_CLOSE_S } from "./carousel-step";
+import { PAN_TIMING, closePan, panActive } from "./pan";
 
 /**
  * The one close choreography. Every way out of the drawer (the button, Esc, the
@@ -95,7 +96,9 @@ export function closeCapMs(plan: ClosePlan): number {
 
 /** The flight's duration, or the reduced-motion fade's: how long to wait on it. */
 export function closeSeconds(plan: ClosePlan): number {
-  return plan.reduce ? CLOSE.fadeS : CLOSE.flight.duration;
+  if (plan.reduce) return CLOSE.fadeS;
+
+  return panActive(false) ? PAN_TIMING.duration : CLOSE.flight.duration;
 }
 
 /**
@@ -221,6 +224,25 @@ export function startFlight(args: {
       nav,
       seconds,
     };
+  }
+
+  // The camera pan (pan.ts) closes by reversing itself, not into the capsule.
+  const pan = panActive(false);
+
+  if (pan) {
+    document.documentElement.dataset.pan = pan;
+    const run = closePan(panel, pan);
+
+    if (run) {
+      return {
+        flight: run.flight,
+        dissolve: null,
+        nav: landWithin(run.nav, seconds),
+        seconds,
+      };
+    }
+  } else {
+    delete document.documentElement.dataset.pan;
   }
 
   if (!box) {
