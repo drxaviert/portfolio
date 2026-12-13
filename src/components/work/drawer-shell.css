@@ -308,3 +308,11 @@
     transition: opacity var(--wd-fade-reduced);
   }
 }
+
+/*
+ * Camera-pan prototype (pan.ts): the scrim is off, the pan itself is the
+ * transition. `data-pan` is set on <html> for the variant in flight.
+ */
+html[data-pan] .wd-expand-backdrop {
+  display: none;
+}

@@ -112,29 +112,44 @@ function layerZoom(panel: HTMLElement): number {
 }
 
 /** Home content's running pan, cleared on settle. */
-let homeFlight: Animation | null = null;
+let homeFlight: ReturnType<typeof animate> | null = null;
 
 export function releaseHome(): void {
-  homeFlight?.cancel();
+  homeFlight?.stop();
   homeFlight = null;
+
+  const el = homeContent();
+  if (!el) return;
+
+  releaseElement(el);
+  el.style.removeProperty("transform");
 }
 
-function easing(): string {
-  return `cubic-bezier(${CAROUSEL_EASE.join(",")})`;
+/** Releases the home content once its own flight lands, never a newer one. */
+function settleHome(flight: ReturnType<typeof animate> | null): void {
+  void flight?.finished.then(
+    () => {
+      if (homeFlight === flight) releaseHome();
+    },
+    () => undefined,
+  );
 }
 
-function panHome(from: number, to: number, seconds: number): Animation | null {
+/**
+ * Home content rides motion's own pipeline, like the panel and the nav, so
+ * the three share one clock and one curve to the frame.
+ */
+function panHome(
+  from: number,
+  to: number,
+  timing: NavFlightTiming,
+): ReturnType<typeof animate> | null {
   const el = homeContent();
   releaseHome();
   if (!el) return null;
 
-  const flight = el.animate(
-    [
-      { transform: `translateY(${from}px)` },
-      { transform: `translateY(${to}px)` },
-    ],
-    { duration: seconds * 1000, easing: easing(), fill: "both" },
-  );
+  releaseElement(el);
+  const flight = animate(el, { y: [from, to] }, timing);
   homeFlight = flight;
 
   return flight;
@@ -156,14 +171,12 @@ export function openPan(panel: HTMLElement, variant: PanVariant): PanFlight | nu
   if (travel < 1) return null;
 
   const zoom = layerZoom(panel);
-  const seconds = PAN_TIMING.duration;
-
   releaseElement(panel);
   panel.style.transformOrigin = variant === "grow" ? "50% 0" : "left top";
 
   // Home rides up with the nav; it starts where the visitor left it.
-  const flight = panHome(liveY(homeContent()), -travel, seconds);
-  void flight?.finished.then(releaseHome, () => undefined);
+  const flight = panHome(liveY(homeContent()), -travel, PAN_TIMING);
+  settleHome(flight);
 
   const keys =
     variant === "grow"
@@ -200,8 +213,8 @@ export function closePan(panel: HTMLElement, variant: PanVariant): PanFlight | n
   releaseElement(panel);
   panel.style.transformOrigin = variant === "grow" ? "50% 0" : "left top";
 
-  const flight = panHome(home, 0, seconds);
-  void flight?.finished.then(releaseHome, () => undefined);
+  const flight = panHome(home, 0, timing);
+  settleHome(flight);
 
   const keys =
     variant === "grow"

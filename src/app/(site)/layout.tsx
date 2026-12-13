@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ArtCard } from "@/components/home/art-card/art-card";
 import { ViewportEdgeBlur } from "@/components/edge-blur/viewport-edge-blur";
 import { HomeScreen } from "@/components/home/home-screen";
+import { PanLabel } from "@/components/work/pan-label";
 import { ListeningSync } from "@/components/horizon/listening-sync";
 import { ListeningTunerDev } from "@/components/horizon/listening-tuner-dev";
 import { SharedHorizon } from "@/components/horizon/shared-horizon";
@@ -49,6 +50,7 @@ export default async function SiteLayout({
       <ListeningTunerDev />
       <HomeScreen playCard={<ArtCard art={art} />} />
       <ViewportEdgeBlur />
+      <PanLabel />
       {children}
     </>
   );
