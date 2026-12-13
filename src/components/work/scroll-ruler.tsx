@@ -133,7 +133,11 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
   const jumpRef = useRef<{ top: number } | null>(null);
   const jumpTimerRef = useRef(0);
 
-  useEffect(() => {
+  // A layout effect, not a passive one: the pointer handlers read this ref, and
+  // it must match the ticks the user can see the moment they are committed. A
+  // passive effect lags the commit, so an event landing in that gap (any slow
+  // frame) saw zero ticks and was dropped.
+  useLayoutEffect(() => {
     layoutRef.current = layout ?? EMPTY_LAYOUT;
   }, [layout]);
 

@@ -299,6 +299,19 @@ describe("worktree-clean squash-merge detection", () => {
   }, 120_000);
 });
 
+const isWindows = process.platform === "win32";
+
+/** Make every directory under `dir` writable again so the temp tree can be removed. */
+function unlockTree(dir: string) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      const child = path.join(dir, entry.name);
+      fs.chmodSync(child, 0o700);
+      unlockTree(child);
+    }
+  }
+}
+
 describe("worktree-clean long paths, junctions and busy folders", () => {
   function setup() {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "worktree-clean-lp-"));
@@ -333,12 +346,21 @@ describe("worktree-clean long paths, junctions and busy folders", () => {
 
   it("moves a too-deep folder to the quarantine when git cannot delete it, and dry run says so", () => {
     const { root, repo, quarantine } = setup();
+    let lockedDir: string | null = null;
     try {
       const wt = mergedWorktree(repo, root, "deep");
       let deep = path.join(wt, "node_modules");
       while (deep.length < 330) deep = path.join(deep, "nested_dir_with_a_long_name");
       fs.mkdirSync(deep, { recursive: true });
       fs.writeFileSync(path.join(deep, "f.txt"), "x");
+      // Windows: the path itself is what git cannot delete (WORKTREE_CLEAN_NO_LONGPATHS
+      // turns core.longpaths off). POSIX filesystems have no such limit, so git would
+      // delete the deep folder fine; make the same "git cannot delete" condition with a
+      // non-writable directory (EACCES: "failed to delete ... Permission denied").
+      if (!isWindows) {
+        lockedDir = path.dirname(deep);
+        fs.chmodSync(lockedDir, 0o500);
+      }
 
       const dry = clean(repo, quarantine, ["--dry-run"]);
       expect(dry).toMatch(/would remove .*deep/);
@@ -351,6 +373,7 @@ describe("worktree-clean long paths, junctions and busy folders", () => {
       expect(git(repo, "worktree", "list")).not.toMatch(/deep/);
       expect(git(repo, "branch")).not.toMatch(/deep/);
     } finally {
+      if (lockedDir) unlockTree(root);
       fs.rmSync(root, { recursive: true, force: true });
     }
   }, 60_000);
