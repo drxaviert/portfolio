@@ -273,9 +273,21 @@
      pages that open with a block of their own padding or margin take it out. */
   --wd-intro-gap: 40px;
   --wd-grid-cols: repeat(var(--grid-cols), minmax(0, 1fr));
-  /* The grid's own width: the index column (1120 less 32px padding) less the
-     rows' 16px inset each side; narrower scrollers lose the same 96px. */
-  --wd-grid-w: min(1024px, 100cqi - 96px - 2 * var(--wd-rail-room));
+  /* The grid's own width, the narrower of: the scroller less the rows' 16px
+     inset, the index column's 32px padding each side and the rail's room; and
+     the nav's width less its outset each side and the same 32px row inset. So
+     the content column is never wider than the nav minus its outset, at any
+     width (pf-3x9.121). */
+  --wd-grid-w: min(
+    100cqi - 96px - 2 * var(--wd-rail-room),
+    var(--wd-nav-w) - 2 * var(--wd-nav-outset) - 32px
+  );
+  /* The nav bar's cap, and how far it stands out past the content column each
+     side. Below 768 --wd-nav-w is wide enough never to bind (the mobile gate owns
+     the nav; the column is limited by the scroller alone). From 768 it is set below. */
+  --wd-nav-max: 1136px;
+  --wd-nav-outset: 40px;
+  --wd-nav-w: calc(100cqi + 2 * var(--wd-nav-outset) + 32px);
   /* The margin each side the "Top" rail needs; 0 below 1024, 76px from the
      laptop tier (drawer-grid.css). */
   --wd-rail-room: 0px;
@@ -324,6 +336,20 @@
     --page-pad: 32px;
     --page-gap: 44px;
     --title-fluid: 2.5rem;
+
+    /*
+     * The inner pages' one proportional side gutter (pf-3x9.121): 5% of the
+     * window, in design px (the drawer layer scales by --fit, so 5vw / --fit
+     * paints as 5vw). The nav bar is the window less a gutter each side, to at
+     * most --wd-nav-max; the content column (--wd-grid-w) is that less the
+     * outset, so the bar is always wider than the list and both stay off the
+     * window edge.
+     */
+    --wd-gutter: calc(5vw / var(--fit));
+    --wd-nav-w: min(
+      var(--wd-nav-max),
+      calc(100vw / var(--fit) - 2 * var(--wd-gutter))
+    );
   }
 
   /*

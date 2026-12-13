@@ -29,6 +29,23 @@ Geometry is CSS first: nothing on the home page or in the reader is positioned b
 the two cases named in "Derived in JS". Values below are the ones in the source, including ones that
 do not sit on a single scale.
 
+## Inner-page gutter (`--wd-gutter`, `--wd-nav-w`; pf-3x9.121)
+
+One token chain sizes the nav bar and the content column on /work, /play, /about and the case studies, so
+the bar is always wider than the list below it and both keep a proportional gap to the window:
+
+```
+--wd-gutter  = 5vw / --fit                                   (design px; paints as 5% of the window)
+--wd-nav-w   = min(--wd-nav-max 1136, 100vw / --fit - 2 * --wd-gutter)
+--wd-grid-w  = min(100cqi - 96 - 2 * --wd-rail-room, --wd-nav-w - 2 * --wd-nav-outset 40 - 32)
+column box   = --wd-grid-w + 96   (index: .wd-index-column);  reader: --wd-grid-w + 2 * --reader-gutter
+```
+
+The list, breadcrumb and filter row are `--wd-grid-w + 32` wide, so the nav is at least that plus 80 (40 each
+side) at every width; the nav's gap to the window is `5vw` (38px at 768, 64px at 1280) until the 1136 cap
+takes over (then centred). Change the gutter, cap or outset in `globals.css` only; nothing is per page.
+Tests: `src/components/nav/nav-gutter.test.ts`. The home dock is separate (home frame table).
+
 ## Scale floor (`--fit-min`)
 
 One procedure sizes every composition (home frame, drawers, play lab, message screens):
@@ -61,7 +78,7 @@ Compositions cap at 1x and centre on wide and ultrawide screens: at 1600, 1920, 
 frame, the drawers and the other fixed compositions stay at their design size (fit never exceeds 1; the
 `1` in the fit formula, asserted in `src/lib/home-frames.test.ts`) and the horizon fills the rest. This is
 intentional, not a gap. A composition is fixed (one correct proportion), so scaling it past 1 only
-enlarges and blurs it; the drawer grid is capped at 1024px (`--wd-grid-w`) for the same reason. Material 3's
+enlarges and blurs it; the drawer grid is capped at 1024px (`--wd-grid-w`, via the nav's 1136px cap) for the same reason. Material 3's
 large (1600+) and extra-large tiers exist for content-dense apps that gain columns from the width; this
 site is a composed portfolio, so its extra width is margin. Revisit only if a design needs a new
 composition above 1440 (add a frame row, see "Home frame set").
@@ -110,8 +127,8 @@ the tablet composition stretched up. Everything that moves at 1024 reads `BP.lg`
 | Daily-painting stage | follows `--card-h` (220) | follows `--card-h` (256) |
 | Horizon blur step | 0.5333 | 0.7111 (`BP.lg` in `horizon-shader.tsx`, `lg:` in `horizon-background.tsx`) |
 
-The rail's room costs grid width where the old step hid it: `--wd-grid-w = min(1024px, 100cqi - 96px -
-2 * --wd-rail-room)`, so the reader grid is 870 (design px) at 1024, 956 at 1100, full 1024 from about a
+The rail's room costs grid width where the old step hid it: `--wd-grid-w = min(100cqi - 96px -
+2 * --wd-rail-room, --wd-nav-w - 2 * --wd-nav-outset - 32px)` (the second term is 1024 at 1136 nav; see "Inner-page gutter"), so the reader grid is 870 (design px) at 1024, 956 at 1100, full 1024 from about a
 1272px container (viewport about 1139). Decision for review: the rail at 1024-1138, at the cost of up to
 152px of grid. Compare with the dev toggle below.
 
@@ -234,8 +251,8 @@ design px, so the dock sits up to 0.5 design px (0.45 painted) off its slot. Inv
 | `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
 | `--wd-nav-offset` | `824px` below `md` (literal); from `md` the dock slot is per frame (Home frame set), not this token | `nav-dock.css` |
 | Top | Below `md`: `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`. From `md` in the home state, per frame: `max(padY + above, 50dvh / var(--home-fit) + above - contentH / 2)` (the dock is absolute, never pinned): 852 / 370 (tablet), 712 / 300 (laptop), 776 / 326 (desktop) | `nav-dock.css`; `homeFramesCss` |
-| Left | Below `md`: `max(var(--wd-frame-pad), calc(50% - 568px))`. Home from `md`: `max(padX, 50% - columnW / 2)`. Reader from `md`: `50% - --wd-dock-w / 2` (centred; same visual slot as home) | `nav-dock.css`; `homeFramesCss` |
-| Width | Below `md`: `min(1136px, 100% - var(--wd-frame-pad) * 2)`. Home from `md`: `min(columnW, 100% - 2 * padX)`. Reader from `md`: `--wd-dock-w = min(columnW * --home-fit, 100% - 2 * padX * --home-fit) / --fit` (`scale: --fit` then paints it at the home dock's exact width, so every page's nav keeps the home inset from the window edge; pf-3x9.118) | `nav-dock.css`; `homeFramesCss` |
+| Left | Below `md`: `max(var(--wd-frame-pad), calc(50% - 568px))`. Home from `md`: `max(padX, 50% - columnW / 2)`. Reader from `md`: `50% - var(--wd-nav-w) / 2` (centred) | `nav-dock.css`; `homeFramesCss` |
+| Width | Below `md`: `min(1136px, 100% - var(--wd-frame-pad) * 2)`. Home from `md`: `min(columnW, 100% - 2 * padX)`. Reader from `md`: `var(--wd-nav-w)`, the inner pages' shared token (see "Inner-page gutter"). The reader nav is deliberately NOT the home dock's slot: it must stay wider than the list below it (pf-3x9.121, reverting pf-3x9.118) | `nav-dock.css`; `globals.css` |
 | Zoom | `zoom: var(--fit)` from `md` (reader); the home state `zoom: var(--home-fit)` (generated) | `nav-dock.css`; `homeFramesCss` |
 | Home slot per frame | generated, one rule per frame (see Home frame set) | `homeFramesCss` |
 | z-index | `60` | `nav-dock.css:30` |
@@ -472,7 +489,7 @@ its horizon.
 | Peek fade widths | `max(8, round(slot.w · 40 / 100))` | `src/components/home/carousel/home-carousel.tsx:1980-1981` |
 | Nav dock top | `max(pad + offset, 50dvh + offset/2 − 2rem)` | `nav-dock.css:21-25` |
 | Home dock slot per frame | `padY + card h + 12 + band h + 12` (tablet 852, laptop 712, desktop 776) | `homeFramesCss`, `frameGeometry` in `src/lib/home-frames.ts` |
-| Nav dock width | `min(1136, 100% − 2·pad)` | `nav-dock.css:27` |
+| Nav dock width | below 768 `min(1136, 100% − 2·pad)`; from 768 `--wd-nav-w` | `nav-dock.css`; `globals.css` |
 | Frame fit | `max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`; tablet `max(--fit-min, min(1, 100vw / 768, 100dvh / 964))` | `globals.css:309-316`, `:370-377` |
 | Column top / rail top / scroll margin | `nav inset + nav height + content gap` | `reader.css:43-45`; `scroll-ruler.css:224-228` |
 | Ring inner radius | `--radius-lg − 1px` | `ring-hover.css:37` |

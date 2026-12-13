@@ -48,19 +48,21 @@
 /*
  * The reader dock is scaled by --fit about its top centre (--fit-origin is the
  * origin the flight transform uses too, so the two compose; see nav-dock.tsx).
- * `scale` leaves the box at its unscaled size and in place, so `top` is written
- * in unscaled px (the zoomed dock's top was --fit x the inset). Its width and
- * left are NOT written here: they are generated per home frame
- * (src/lib/home-frames.ts) so the reader dock lands on exactly the home dock's
- * visual slot (same column, same --home-fit inset from the window edge) at
- * every width; the one frame table is the source for both. From 768 only:
- * below it --fit is 1 and the base rule is the mobile geometry.
+ * `scale` leaves the box at its unscaled size and in place, so its top, width
+ * and left are written in unscaled (design) px. The width is --wd-nav-w
+ * (globals.css), the SAME token that sizes the page's content column
+ * (--wd-grid-w), so the bar is always the column plus its outset and both sit
+ * inside the same proportional side gutter (--wd-gutter). Centred: scaling about
+ * the centre leaves the centre where it is. From 768 only: below it --fit is 1
+ * and the base rule is the mobile geometry.
  */
 @media (min-width: 768px) {
   .wd-nav-dock[data-nav-state="reader"] {
     --fit-origin: 50% 0;
 
     top: calc(var(--fit) * (var(--wd-panel-inset) + var(--wd-nav-inset)));
+    width: var(--wd-nav-w);
+    left: calc(50% - var(--wd-nav-w) / 2);
   }
 }
 
