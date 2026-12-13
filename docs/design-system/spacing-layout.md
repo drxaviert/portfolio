@@ -234,8 +234,8 @@ design px, so the dock sits up to 0.5 design px (0.45 painted) off its slot. Inv
 | `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
 | `--wd-nav-offset` | `824px` below `md` (literal); from `md` the dock slot is per frame (Home frame set), not this token | `nav-dock.css` |
 | Top | Below `md`: `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`. From `md` in the home state, per frame: `max(padY + above, 50dvh / var(--home-fit) + above - contentH / 2)` (the dock is absolute, never pinned): 852 / 370 (tablet), 712 / 300 (laptop), 776 / 326 (desktop) | `nav-dock.css`; `homeFramesCss` |
-| Left | Below `md`: `max(var(--wd-frame-pad), calc(50% - 568px))`. Home from `md`: `max(padX, 50% - columnW / 2)` | `nav-dock.css`; `homeFramesCss` |
-| Width | Below `md`: `min(1136px, 100% - var(--wd-frame-pad) * 2)`. Home from `md`: `min(columnW, 100% - 2 * padX)` | `nav-dock.css`; `homeFramesCss` |
+| Left | Below `md`: `max(var(--wd-frame-pad), calc(50% - 568px))`. Home from `md`: `max(padX, 50% - columnW / 2)`. Reader from `md`: `50% - --wd-dock-w / 2` (centred; same visual slot as home) | `nav-dock.css`; `homeFramesCss` |
+| Width | Below `md`: `min(1136px, 100% - var(--wd-frame-pad) * 2)`. Home from `md`: `min(columnW, 100% - 2 * padX)`. Reader from `md`: `--wd-dock-w = min(columnW * --home-fit, 100% - 2 * padX * --home-fit) / --fit` (`scale: --fit` then paints it at the home dock's exact width, so every page's nav keeps the home inset from the window edge; pf-3x9.118) | `nav-dock.css`; `homeFramesCss` |
 | Zoom | `zoom: var(--fit)` from `md` (reader); the home state `zoom: var(--home-fit)` (generated) | `nav-dock.css`; `homeFramesCss` |
 | Home slot per frame | generated, one rule per frame (see Home frame set) | `homeFramesCss` |
 | z-index | `60` | `nav-dock.css:30` |
