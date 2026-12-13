@@ -468,6 +468,7 @@ export function useDrawerMorph(
       const panel = panelRef.current;
       panel?.style.removeProperty("transform");
       panel?.style.removeProperty("opacity");
+      panel?.style.removeProperty("border-radius");
       // A pan leaves the home content and the panel origin as the capsule path
       // expects them.
       releaseHome();
@@ -607,6 +608,7 @@ export function useDrawerMorph(
           ? parseFloat(getComputedStyle(panel).opacity)
           : 1;
       panel?.style.removeProperty("opacity");
+      panel?.style.removeProperty("border-radius");
       panel?.style.removeProperty("transform");
 
       historyRef.current.route = route;
@@ -739,6 +741,7 @@ export function useDrawerMorph(
       const panel = panelRef.current;
       panel?.style.removeProperty("transform");
       panel?.style.removeProperty("opacity");
+      panel?.style.removeProperty("border-radius");
     }
 
     return watchForHide();

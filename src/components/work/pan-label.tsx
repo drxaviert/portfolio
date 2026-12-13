@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import {
   GROW_OPTIONS,
+  GROW_SCALES,
+  readGrowScale,
+  writeGrowScale,
   PAN_VARIANTS,
   readGrowOption,
   readPanVariant,
@@ -20,12 +23,14 @@ import type { GrowOption, PanVariant } from "./pan";
 export function PanLabel() {
   const [variant, setVariant] = useState<PanVariant>("capsule");
   const [growt, setGrowt] = useState<GrowOption>("C");
+  const [gscale, setGscale] = useState<number>(0.85);
 
   useEffect(() => {
     const sync = () => {
       const next = readPanVariant();
       setVariant(next);
       setGrowt(readGrowOption());
+      setGscale(readGrowScale());
       setGrowTokens();
     };
     sync();
@@ -76,6 +81,23 @@ export function PanLabel() {
           style={{ ...base, left: 12 }}
         >
           grow timing: {growt}
+        </button>
+      ) : null}
+      {variant === "grow" ? (
+        <button
+          type="button"
+          onClick={() =>
+            writeGrowScale(
+              GROW_SCALES[
+                (GROW_SCALES.indexOf(gscale as (typeof GROW_SCALES)[number]) +
+                  1) %
+                  GROW_SCALES.length
+              ],
+            )
+          }
+          style={{ ...base, left: 158 }}
+        >
+          grow scale: {gscale}
         </button>
       ) : null}
     </>

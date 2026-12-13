@@ -94,8 +94,99 @@ export function setGrowTokens(): void {
   root.setProperty("--wd-pan-ease", `var(${tokens.ease})`);
 }
 
-/** The scale the grow starts from and the close returns to. */
-const GROW_FROM_SCALE = 0.94;
+/**
+ * The scale the grow starts from and the close returns to (?gscale=, persisted
+ * like the other switches). Default 0.85.
+ */
+export const GROW_SCALES = [0.8, 0.85, 0.9] as const;
+const GSCALE_KEY = "work-gscale";
+
+export function readGrowScale(): number {
+  if (typeof window === "undefined") return 0.85;
+
+  const param = Number.parseFloat(
+    new URLSearchParams(window.location.search).get("gscale") ?? "",
+  );
+
+  if ((GROW_SCALES as readonly number[]).includes(param)) {
+    window.localStorage.setItem(GSCALE_KEY, String(param));
+    return param;
+  }
+
+  const stored = Number.parseFloat(
+    window.localStorage.getItem(GSCALE_KEY) ?? "",
+  );
+
+  return (GROW_SCALES as readonly number[]).includes(stored) ? stored : 0.85;
+}
+
+export function writeGrowScale(scale: number): void {
+  window.localStorage.setItem(GSCALE_KEY, String(scale));
+  window.dispatchEvent(new Event("work-pan-change"));
+}
+
+/**
+ * The share of the open (and of the close, mirrored) in which the panel's
+ * opacity changes: 1 within the first 30% of the open, 0 in the last 30% of
+ * the close, so the panel reads as growing, not fading. A fraction of the
+ * pan's own duration, never a time of its own.
+ */
+const OPACITY_SHARE = 0.3;
+
+/** The panel's rest corner radius, read once while nothing animates it. */
+let restRadius: number | null = null;
+
+function panelRestRadius(panel: HTMLElement): number {
+  if (restRadius === null) {
+    const r = Number.parseFloat(getComputedStyle(panel).borderTopLeftRadius);
+    restRadius = Number.isFinite(r) ? r : 0;
+  }
+
+  return restRadius;
+}
+
+/**
+ * Where the grow scales from: the nav's centre, in the panel's own css px.
+ * The nav sits at the top centre of the panel, so the panel grows out of it.
+ */
+let originCache: { w: number; h: number; value: string } | null = null;
+
+function navOrigin(panel: HTMLElement): string {
+  // A running nav flight overrides the inline reset below, so a measure taken
+  // mid-flight reads a moving nav. The origin only changes with the viewport.
+  if (
+    originCache &&
+    originCache.w === window.innerWidth &&
+    originCache.h === window.innerHeight
+  ) {
+    return originCache.value;
+  }
+
+  const nav = dock();
+  const layer = panel.closest<HTMLElement>(".wd-expand-layer");
+  if (!nav || !layer) return "50% 0";
+
+  const zoom = layerZoom(panel);
+  const state = nav.dataset.navState;
+  const transform = nav.style.transform;
+
+  nav.style.transform = "none";
+  nav.dataset.navState = "reader";
+  const rect = nav.getBoundingClientRect();
+  if (state) nav.dataset.navState = state;
+  nav.style.transform = transform;
+
+  const layerRect = layer.getBoundingClientRect();
+  const x =
+    (rect.left + rect.width / 2 - layerRect.left) / zoom - panel.offsetLeft;
+  const y =
+    (rect.top + rect.height / 2 - layerRect.top) / zoom - panel.offsetTop;
+
+  const value = `${x}px ${y}px`;
+  originCache = { w: window.innerWidth, h: window.innerHeight, value };
+
+  return value;
+}
 
 const KEYWORD_EASE: Record<string, NavFlightTiming["ease"]> = {
   ease: [0.25, 0.1, 0.25, 1],
@@ -155,7 +246,8 @@ export function panTiming(
 }
 
 /** The panel's pose at the moment a reopen interrupts a close (grow). */
-let resumePose: { opacity: number; scale: number } | null = null;
+let resumePose: { opacity: number; scale: number; radius: number } | null =
+  null;
 
 export function rememberResumePose(panel: HTMLElement | null): void {
   if (!panel || typeof DOMMatrix === "undefined") {
@@ -169,6 +261,7 @@ export function rememberResumePose(panel: HTMLElement | null): void {
   resumePose = {
     opacity: Number.parseFloat(style.opacity),
     scale: t && t !== "none" ? new DOMMatrix(t).a : 1,
+    radius: Number.parseFloat(style.borderTopLeftRadius),
   };
 }
 
@@ -318,8 +411,10 @@ export function openPan(
   if (travel < 1) return null;
 
   const zoom = layerZoom(panel);
+  const radius = panelRestRadius(panel);
+  const origin = variant === "grow" ? navOrigin(panel) : "left top";
   releaseElement(panel);
-  panel.style.transformOrigin = variant === "grow" ? "50% 0" : "left top";
+  panel.style.transformOrigin = origin;
 
   // Home rides up with the nav; it starts where the visitor left it.
   const timing = panTiming(variant, "open");
@@ -327,13 +422,37 @@ export function openPan(
   settleHome(flight);
 
   // A reopen during a close starts the grow from the pose the close reached.
-  const from = resumePose ?? { opacity: 0, scale: GROW_FROM_SCALE };
+  const start = readGrowScale();
+  const from = resumePose ?? {
+    opacity: 0,
+    scale: start,
+    radius: radius / start,
+  };
   resumePose = null;
-  const keys =
-    variant === "grow"
-      ? { opacity: [from.opacity, 1], scale: [from.scale, 1] }
-      : { y: [travel / zoom, 0] };
-  const panelFlight = animate(panel, keys, timing);
+  let panelFlight: ReturnType<typeof animate>;
+
+  if (variant === "grow") {
+    // Opacity is in by the first 30% of the open; the scale and the counter-
+    // scaled corner radius ride the whole pan, on its timing.
+    void animate(
+      panel,
+      { opacity: [from.opacity, 1] },
+      {
+        ...timing,
+        duration: timing.duration * OPACITY_SHARE,
+      },
+    );
+    panelFlight = animate(
+      panel,
+      {
+        scale: [from.scale, 1],
+        borderRadius: [`${from.radius}px`, `${radius}px`],
+      },
+      timing,
+    );
+  } else {
+    panelFlight = animate(panel, { y: [travel / zoom, 0] }, timing);
+  }
 
   return {
     flight: panelFlight,
@@ -363,22 +482,46 @@ export function closePan(
   const base = panTiming(variant, "close");
   const timing = { ...base, duration: base.duration * share };
   rememberResumePose(panel);
-  const live = resumePose ?? { opacity: 1, scale: 1 };
+  const radius = panelRestRadius(panel);
+  const live = resumePose ?? { opacity: 1, scale: 1, radius };
   resumePose = null;
 
   releaseElement(panel);
-  panel.style.transformOrigin = variant === "grow" ? "50% 0" : "left top";
+  panel.style.transformOrigin =
+    variant === "grow" ? navOrigin(panel) : "left top";
 
   const flight = panHome(home, 0, timing);
   settleHome(flight);
 
-  const keys =
-    variant === "grow"
-      ? { opacity: [live.opacity, 0], scale: [live.scale, GROW_FROM_SCALE] }
-      : { y: [panelNow / zoom, travel / zoom] };
+  let panelFlight: ReturnType<typeof animate>;
 
-  return {
-    flight: animate(panel, keys, timing),
-    nav: moveNav("home", "flip", timing),
-  };
+  if (variant === "grow") {
+    // The mirror of the open: opacity holds, then goes in the last 30%.
+    const end = readGrowScale();
+    void animate(
+      panel,
+      { opacity: [live.opacity, 0] },
+      {
+        ...timing,
+        delay: timing.duration * (1 - OPACITY_SHARE),
+        duration: timing.duration * OPACITY_SHARE,
+      },
+    );
+    panelFlight = animate(
+      panel,
+      {
+        scale: [live.scale, end],
+        borderRadius: [`${live.radius}px`, `${radius / end}px`],
+      },
+      timing,
+    );
+  } else {
+    panelFlight = animate(
+      panel,
+      { y: [panelNow / zoom, travel / zoom] },
+      timing,
+    );
+  }
+
+  return { flight: panelFlight, nav: moveNav("home", "flip", timing) };
 }
