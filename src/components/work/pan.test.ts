@@ -37,8 +37,20 @@ describe("grow reads the motion tokens", () => {
     expect(parseEase("cubic-bezier(.23, 1, .32, 1)")).toEqual([0.23, 1, 0.32, 1]);
     expect(parseEase("ease")).toEqual([0.25, 0.1, 0.25, 1]);
 
-    document.documentElement.style.setProperty("--duration-medium-8", "500ms");
+    document.documentElement.style.setProperty("--duration-long-3", "500ms");
     expect(panTiming("grow", "open").duration).toBeCloseTo(0.5);
-    document.documentElement.style.removeProperty("--duration-medium-8");
+    document.documentElement.style.removeProperty("--duration-long-3");
+  });
+});
+
+describe("grow open options", () => {
+  it("defaults to C and reads ?growt=", async () => {
+    const { readGrowOption, GROW_OPEN_TOKENS } = await import("./pan");
+    window.localStorage.clear();
+    window.history.replaceState(null, "", "/");
+    expect(readGrowOption()).toBe("C");
+    window.history.replaceState(null, "", "/?growt=b");
+    expect(readGrowOption()).toBe("B");
+    expect(GROW_OPEN_TOKENS.B.duration).toBe("--duration-long-4");
   });
 });

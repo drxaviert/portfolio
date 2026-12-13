@@ -33,10 +33,66 @@ const STORAGE_KEY = "work-pan";
  * the drawer's close on --ease-default.) The content entrance reads the same
  * open pair through CSS (drawer-shell.css, html[data-pan="grow"]).
  */
-export const GROW_TOKENS = {
-  open: { duration: "--duration-medium-8", ease: "--ease-emphasized-decelerate" },
-  close: { duration: "--duration-long-1", ease: "--ease-default" },
+export const GROW_CLOSE_TOKENS = {
+  duration: "--duration-long-1",
+  ease: "--ease-default",
 } as const;
+
+/**
+ * The grow open's three candidate token pairs (?growt=A|B|C), one source for
+ * the JS flights and the CSS content entrance (setGrowTokens writes them to
+ * :root as var() references).
+ *   A  --duration-long-4 (1000ms) on --ease-emphasized-decelerate
+ *   B  --duration-long-4 (1000ms) on --ease-emphasized-standard
+ *   C  --duration-long-3 (800ms)  on --ease-calm
+ * C is the pick: --ease-calm leaves at zero velocity and does not front-load
+ * the 730px travel (the doc's curve for the long entrances), and 800ms keeps
+ * the pan readable without the drag of 1000ms.
+ */
+export type GrowOption = "A" | "B" | "C";
+export const GROW_OPTIONS: readonly GrowOption[] = ["A", "B", "C"];
+export const GROW_OPEN_TOKENS: Record<
+  GrowOption,
+  { duration: string; ease: string }
+> = {
+  A: { duration: "--duration-long-4", ease: "--ease-emphasized-decelerate" },
+  B: { duration: "--duration-long-4", ease: "--ease-emphasized-standard" },
+  C: { duration: "--duration-long-3", ease: "--ease-calm" },
+};
+const GROWT_KEY = "work-growt";
+
+export function readGrowOption(): GrowOption {
+  if (typeof window === "undefined") return "C";
+
+  const param = new URLSearchParams(window.location.search).get("growt");
+  const upper = param?.toUpperCase();
+
+  if (upper && (GROW_OPTIONS as readonly string[]).includes(upper)) {
+    window.localStorage.setItem(GROWT_KEY, upper);
+    return upper as GrowOption;
+  }
+
+  const stored = window.localStorage.getItem(GROWT_KEY);
+
+  return (GROW_OPTIONS as readonly string[]).includes(stored ?? "")
+    ? (stored as GrowOption)
+    : "C";
+}
+
+export function writeGrowOption(option: GrowOption): void {
+  window.localStorage.setItem(GROWT_KEY, option);
+  setGrowTokens();
+  window.dispatchEvent(new Event("work-pan-change"));
+}
+
+/** Point the open's CSS custom properties at the chosen token pair. */
+export function setGrowTokens(): void {
+  const tokens = GROW_OPEN_TOKENS[readGrowOption()];
+  const root = document.documentElement.style;
+
+  root.setProperty("--wd-pan-duration", `var(${tokens.duration})`);
+  root.setProperty("--wd-pan-ease", `var(${tokens.ease})`);
+}
 
 /** The scale the grow starts from and the close returns to. */
 const GROW_FROM_SCALE = 0.94;
@@ -83,11 +139,18 @@ export function panTiming(
     return { duration: CAROUSEL_OPEN_S, ease: CAROUSEL_EASE };
   }
 
-  const tokens = GROW_TOKENS[dir];
+  if (dir === "open") {
+    setGrowTokens();
+
+    return {
+      duration: parseTime(readToken("--wd-pan-duration")),
+      ease: parseEase(readToken("--wd-pan-ease")),
+    };
+  }
 
   return {
-    duration: parseTime(readToken(tokens.duration)),
-    ease: parseEase(readToken(tokens.ease)),
+    duration: parseTime(readToken(GROW_CLOSE_TOKENS.duration)),
+    ease: parseEase(readToken(GROW_CLOSE_TOKENS.ease)),
   };
 }
 
@@ -247,7 +310,10 @@ export type PanFlight = {
  *  below  the panel starts that far down (rest + travel) and rises with them.
  *  grow   the panel starts at the rest place and grows in about the nav row.
  */
-export function openPan(panel: HTMLElement, variant: PanVariant): PanFlight | null {
+export function openPan(
+  panel: HTMLElement,
+  variant: PanVariant,
+): PanFlight | null {
   const travel = navTravel("reader");
   if (travel < 1) return null;
 
@@ -280,7 +346,10 @@ export function openPan(panel: HTMLElement, variant: PanVariant): PanFlight | nu
  * during the open reverses from where each one is, over the share of the
  * distance that is left.
  */
-export function closePan(panel: HTMLElement, variant: PanVariant): PanFlight | null {
+export function closePan(
+  panel: HTMLElement,
+  variant: PanVariant,
+): PanFlight | null {
   const travel = -navTravel("home");
   if (travel < 1) return null;
 
