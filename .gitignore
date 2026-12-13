@@ -75,3 +75,4 @@ media/local/
 .claude/
 .quarantine/
 .next-prod-check/
+.next-prod/
