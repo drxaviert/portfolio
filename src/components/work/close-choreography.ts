@@ -9,7 +9,9 @@ import {
   visibleCentre,
 } from "./morph";
 import type { Box } from "./morph";
+import type { Bezier } from "@/components/home/carousel/carousel-math";
 import { DRAWER_CLOSE_EASE, DRAWER_CLOSE_S } from "./carousel-step";
+import { RISE_SCALE, fadeCards, liveScale, riseFlight, startGrow } from "./rise";
 
 /**
  * The one close choreography. Every way out of the drawer (the button, Esc, the
@@ -191,8 +193,10 @@ export function startFlight(args: {
   box: Box | null;
   /** The panel's untransformed layout box. */
   layout: Box;
+  /** The rise open's close: sink below the viewport by `y`, carrying the nav. */
+  rise?: { y: number };
 }): CloseFlight {
-  const { panel, plan, box, layout } = args;
+  const { panel, plan, box, layout, rise } = args;
   const seconds = closeSeconds(plan);
 
   // The nav returns on the same timing as the panel. Both waits are capped at
@@ -221,6 +225,22 @@ export function startFlight(args: {
       nav,
       seconds,
     };
+  }
+
+  if (rise) {
+    // The mirror of the open: one primitive (rise.ts). The panel's offset is the
+    // nav's clock, the grow reverses from the live scale, the cards come back.
+    const timing = {
+      seconds: CLOSE.flight.duration,
+      ease: CLOSE.flight.ease as Bezier,
+    };
+    panel.style.transformOrigin = "50% 0";
+    startGrow(panel, liveScale(panel), RISE_SCALE, timing, 0);
+    void fadeCards(1, timing.seconds, timing.ease);
+    const flight = riseFlight(panel, rise.y, timing);
+    const nav = flyNav(carryFrom(panel, flight.finished));
+
+    return { flight, dissolve: null, nav, seconds };
   }
 
   if (!box) {

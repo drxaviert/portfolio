@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ArtCard } from "@/components/home/art-card/art-card";
+import { RiseLabels } from "@/components/work/rise-labels";
 import { ViewportEdgeBlur } from "@/components/edge-blur/viewport-edge-blur";
 import { HomeScreen } from "@/components/home/home-screen";
 import { ListeningSync } from "@/components/horizon/listening-sync";
@@ -49,6 +50,7 @@ export default async function SiteLayout({
       <ListeningTunerDev />
       <HomeScreen playCard={<ArtCard art={art} />} />
       <ViewportEdgeBlur />
+      <RiseLabels />
       {children}
     </>
   );

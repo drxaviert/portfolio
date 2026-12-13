@@ -40,6 +40,21 @@ import {
   writeScrollOffsets,
 } from "./view-snapshot";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
+import {
+  GROW_START,
+  RISE_SCALE,
+  clearRise,
+  fadeCards,
+  freezeGrow,
+  liveOffset,
+  liveScale,
+  readOpenMode,
+  restoreCards,
+  riseFlight,
+  riseOffset,
+  riseTiming,
+  startGrow,
+} from "./rise";
 
 /**
  * The one drawer over every `/work*` URL: the panel, its backdrop and its two
@@ -319,6 +334,11 @@ export function useDrawerMorph(
     closing: Promise<void> | null;
     revealTimer: number;
     entry: Entry;
+    /**
+     * The rise open's start offset (css px) while this entry was opened by it,
+     * else null: the close mirrors whichever open it follows.
+     */
+    rise: number | null;
   };
 
   const initialPhase: DrawerPhase = resting ? "open" : "closed";
@@ -332,6 +352,7 @@ export function useDrawerMorph(
     closing: null,
     revealTimer: 0,
     entry: { inApp: false, depth: 0 },
+    rise: null,
   });
   /** Clips the close froze: they were playing, and a re-entry plays them on. */
   const heldVideos = useRef<HTMLVideoElement[]>([]);
@@ -369,6 +390,9 @@ export function useDrawerMorph(
       const m = machine.current;
 
       m.generation += 1;
+      // The rise's grow is a separate animation: freeze it where it is so the
+      // next flight reads the pose this one reached.
+      if (panelRef.current) freezeGrow(panelRef.current);
       m.flight?.stop();
       m.flight = null;
       m.dissolve?.cancel();
@@ -410,6 +434,9 @@ export function useDrawerMorph(
       } else {
         // `closed`: the close landed, so nothing it froze may come back.
         heldVideos.current = [];
+        m.rise = null;
+        clearRise(panelRef.current);
+        restoreCards();
       }
 
       m.phase = next;
@@ -461,6 +488,7 @@ export function useDrawerMorph(
       const panel = panelRef.current;
       panel?.style.removeProperty("transform");
       panel?.style.removeProperty("opacity");
+      clearRise(panel);
 
       announceOverlayOpened();
     },
@@ -472,7 +500,12 @@ export function useDrawerMorph(
    * from the box the close was showing; an entry starts from the capsule.
    */
   const flyOpen = useCallback(
-    (generation: number, box: Box | null, mode: "entry" | "resume") => {
+    (
+      generation: number,
+      box: Box | null,
+      mode: "entry" | "resume",
+      rise: { y: number; liveY: number; liveScale: number } | null = null,
+    ) => {
       const m = machine.current;
       const panel = panelRef.current;
 
@@ -500,6 +533,45 @@ export function useDrawerMorph(
         m.flight = flight;
         void flight.finished.then(() => commitOpen(generation));
         void moveNav("reader", "fade");
+        return;
+      }
+
+      if (rise) {
+        // The rise (rise.ts): one gesture. The panel starts below the viewport
+        // at RISE_SCALE with the nav in its top row, rises to rest on the
+        // chosen tokens, and grows while it rises; the nav is carried by the
+        // panel's offset from the first frame, the cards fade out with it.
+        const timing = riseTiming();
+        m.rise = rise.y;
+        m.revealTimer = window.setTimeout(
+          () => {
+            if (m.generation === generation && mountedRef.current) {
+              setReveal("on");
+            }
+          },
+          Math.max(timing.seconds - REVEAL_LEAD_S, 0) * 1000,
+        );
+        if (mode === "resume") setReveal("on");
+
+        panel.style.transformOrigin = "50% 0";
+        panel.style.transform = `translate(0px, ${rise.liveY}px)`;
+        startGrow(
+          panel,
+          rise.liveScale,
+          1,
+          timing,
+          mode === "entry" ? GROW_START * timing.seconds : 0,
+        );
+        const flight = riseFlight(panel, 0, timing);
+        m.flight = flight;
+        void flight.finished.then(() => commitOpen(generation));
+        void fadeCards(0, timing.seconds, timing.ease);
+        void moveNav(
+          "reader",
+          "flip",
+          { duration: timing.seconds, ease: timing.ease },
+          carryFrom(panel, flight.finished),
+        );
         return;
       }
 
@@ -570,6 +642,24 @@ export function useDrawerMorph(
         mode === "resume" && panel
           ? parseFloat(getComputedStyle(panel).opacity)
           : 1;
+      // The rise decides here, before the abandoned close's pose is cleared: a
+      // resume of a rise close continues from the live pose; a fresh entry
+      // starts below the viewport. No home row (or a narrow viewport, or
+      // reduced motion) is the capsule open.
+      let rise: { y: number; liveY: number; liveScale: number } | null = null;
+      if (panel && !reduce && window.innerWidth >= 768) {
+        const wasRise = m.rise !== null;
+        if (mode === "resume" && wasRise) {
+          const y = riseOffset(panel);
+          if (y !== null) {
+            rise = { y, liveY: liveOffset(panel), liveScale: liveScale(panel) };
+          }
+        } else if (mode === "entry" && readOpenMode() === "rise") {
+          const y = riseOffset(panel);
+          if (y !== null) rise = { y, liveY: y, liveScale: RISE_SCALE };
+        }
+      }
+      if (panel && !rise) m.rise = null;
       panel?.style.removeProperty("opacity");
       panel?.style.removeProperty("transform");
 
@@ -585,7 +675,7 @@ export function useDrawerMorph(
           ? toBox(capsule.getBoundingClientRect())
           : null);
 
-      flyOpen(generation, box ? drawerBox(box) : null, mode);
+      flyOpen(generation, box ? drawerBox(box) : null, mode, rise);
 
       if (panel && carried < 0.99) {
         void animate(
@@ -595,7 +685,7 @@ export function useDrawerMorph(
         );
       }
     },
-    [commit, flyOpen, panelRef, readEntry, route],
+    [commit, flyOpen, panelRef, readEntry, reduce, route],
   );
 
   /**
@@ -830,9 +920,22 @@ export function useDrawerMorph(
       return Promise.resolve();
     }
 
+    // The rise's live pose, read before the copy exists: a Back mid-open sinks
+    // from where the panel is, not from rest.
+    const rising = m.rise !== null && !reduce;
+    const liveY = rising ? liveOffset(panel) : 0;
+    const liveS = liveScale(panel);
+    const liveRadius = getComputedStyle(panel).borderTopLeftRadius;
+
     const copy = snapshotElement(layer);
     const copyPanel = copy.querySelector<HTMLElement>(".wd-reader-panel");
     if (!copyPanel) return Promise.resolve();
+    if (rising) {
+      copyPanel.style.transformOrigin = "50% 0";
+      copyPanel.style.transform = `translate(0px, ${liveY}px)`;
+      copyPanel.style.scale = String(liveS);
+      copyPanel.style.borderRadius = liveRadius;
+    }
 
     // Same order as the content swap: read while the source is still laid out,
     // write after the copy is in the document, or the write clamps to 0.
@@ -855,6 +958,7 @@ export function useDrawerMorph(
     });
     const remove = () => {
       copy.remove();
+      if (rising) restoreCards();
       finish();
     };
     // The same choreography as the real close (close-choreography.ts): the copy
@@ -870,11 +974,13 @@ export function useDrawerMorph(
     const cap = window.setTimeout(remove, closeCapMs(plan));
 
     const fly = () => {
+      const riseY = rising ? riseOffset(copyPanel) : null;
       const { flight } = startFlight({
         panel: copyPanel,
         plan,
-        box: reduce ? null : originBox(),
+        box: reduce || riseY !== null ? null : originBox(),
         layout: layoutBox(copyPanel),
+        rise: riseY !== null ? { y: riseY } : undefined,
       });
 
       void flight.finished.then(remove, remove).catch(() => undefined);
@@ -1023,11 +1129,17 @@ export function useDrawerMorph(
       // Stage 2: the flight. The carousel settles, and the capsule is measured,
       // as it starts; the panel and the nav start together.
       announceOverlayClosing();
+      // A close mirrors the open it follows: the rise sinks, the capsule open
+      // returns to the capsule. The offset is re-measured so a resize since the
+      // open is honoured.
+      const riseY =
+        !plan.reduce && m.rise !== null ? (riseOffset(panel) ?? m.rise) : null;
       const started = startFlight({
         panel,
         plan,
-        box: plan.reduce ? null : originBox(),
+        box: plan.reduce || riseY !== null ? null : originBox(),
         layout: layoutBox(panel),
+        rise: riseY !== null ? { y: riseY } : undefined,
       });
       m.flight = started.flight;
       m.dissolve = started.dissolve;
