@@ -21,9 +21,9 @@ Next.js portfolio; design work runs in Orca worktrees.
 
 - Opus orchestrates. Delegate Figma, Mobbin, Paper, and browser/design work to a Sonnet 5.5 subagent or Orca worker. Opus makes the final judgment.
 - One design pass per session where practical.
-- Image budget: at most 10 new images or node exports per session. Prefer node data and text scans over screenshots. Summarize each image in one or two lines before the next tool call.
+- Images stay out of the main chat: no screenshots, Figma/Paper exports, browser captures, or Read on image files. A short, single-purpose Sonnet subagent or worker looks and reports back in words only (what it saw, issues, `file:line` or node refs, saved path), never the image. Budget: at most 10 images or node exports per job; prefer node data and text scans. Put this rule in every worker brief that involves browser, Figma, Paper, or Mobbin work.
 - At ~100k tokens, checkpoint the active issue (notes + status). In a chat with Dat: give him the issue ID and tell him to `/clear`, then `/continue` or `bd show <id>`, even mid-task. Dispatched workers can't clear: they keep working through auto-compact, and briefs are sized so one job stays well under ~150k (split larger work into several issues). Task state lives in beads (see `docs/beads.md`).
-- Never paste screenshots into a session longer than ~50k tokens.
+- If Dat pastes a screenshot into a long chat: describe it in 1-2 lines and suggest a fresh chat for more image work.
 
 ## Worktree hygiene
 
