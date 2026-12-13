@@ -18,7 +18,9 @@
 
 .wd-index-column {
   width: 100%;
-  max-width: 1120px;
+  /* The grid (--wd-grid-w, globals.css) plus the rows' 16px inset and the
+     column's own 32px padding each side. */
+  max-width: calc(var(--wd-grid-w) + 96px);
   margin-inline: auto;
   /* Clears the header nav: its top inset, its bar and the shared gap. The
      extra foot gives the last row room above the panel edge. */
@@ -178,7 +180,7 @@
  */
 @media (min-width: 1024px) {
   html:not([data-tier1024="off"]) .wd-index-column {
-    max-width: min(1120px, 100cqi - 2 * var(--wd-rail-room));
+    max-width: calc(var(--wd-grid-w) + 96px);
   }
 
   html:not([data-tier1024="off"]) .wd-rail.wd-index-rail {

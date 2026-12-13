@@ -196,7 +196,7 @@ describe("generated frame css", () => {
     const dev = homeFramesCss({ dev: true });
     expect(dev).toContain(`html[${TIER_OFF_ATTR}="off"]`);
     // The gate appears on the laptop block's three rules only.
-    expect(dev.match(new RegExp(`${TIER_OFF_ATTR}`, "g"))).toHaveLength(4);
+    expect(dev.match(new RegExp(`${TIER_OFF_ATTR}`, "g"))).toHaveLength(3);
     expect(dev).toContain(":not(:where(");
   });
 });

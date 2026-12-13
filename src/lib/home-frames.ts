@@ -15,8 +15,7 @@ import { BP } from "./breakpoints";
  *   card size             --card-w / --card-h (now-playing, tracker, art stage)
  *   card band             --home-band-h, --home-cols (the carousel's columns)
  *   frame box + hairlines [data-home-frame] size, padding and line positions
- *   dock slot             .wd-nav-dock[data-nav-state="home"] zoom/top/left/width,
- *                         and the reader dock's width/left (the same visual slot)
+ *   dock slot             .wd-nav-dock[data-nav-state="home"] zoom/top/left/width
  *   edge blur             height, peak and margin follow the frame's column
  *
  * To add a frame: add one row to FRAMES (minWidth must be a BP value). No CSS,
@@ -251,15 +250,6 @@ function frameBlock(frame: HomeFrame, gate: string): string {
     top: max(${px(g.slotTop)}, calc(50dvh / ${fit} + ${px(g.slotOffset - g.contentH / 2)}));
     left: max(${px(g.columnInset)}, calc(50% - ${px(g.columnW / 2)}));
     width: min(${px(g.columnW)}, 100% - ${px(2 * g.columnInset)});
-  }
-  ${inside('.wd-nav-dock[data-nav-state="reader"]')} {
-    --wd-dock-w: calc(
-      min(${px(g.columnW)} * ${fit}, 100% - ${px(2 * g.columnInset)} * ${fit}) /
-        var(--fit)
-    );
-
-    width: var(--wd-dock-w);
-    left: calc(50% - var(--wd-dock-w) / 2);
   }
 }`;
 }
