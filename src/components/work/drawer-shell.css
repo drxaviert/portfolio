@@ -316,3 +316,13 @@
 html[data-pan] .wd-expand-backdrop {
   display: none;
 }
+
+/*
+ * The grow variant's content entrance runs on the same open tokens as the pan
+ * (pan.ts GROW_TOKENS): one pair for the panel, the nav and the content.
+ */
+html[data-pan="grow"] .wd-reader-panel {
+  --wd-enter-duration: var(--duration-medium-8);
+  --wd-enter-ease: var(--ease-emphasized-decelerate);
+  --wd-enter-blur-ease: var(--ease-emphasized-decelerate);
+}

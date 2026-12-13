@@ -28,3 +28,17 @@ describe("pan variant", () => {
     expect(panActive(true)).toBeNull();
   });
 });
+
+describe("grow reads the motion tokens", () => {
+  it("parses a time token and an easing token", async () => {
+    const { parseEase, parseTime, panTiming } = await import("./pan");
+    expect(parseTime("700ms")).toBeCloseTo(0.7);
+    expect(parseTime(".4s")).toBeCloseTo(0.4);
+    expect(parseEase("cubic-bezier(.23, 1, .32, 1)")).toEqual([0.23, 1, 0.32, 1]);
+    expect(parseEase("ease")).toEqual([0.25, 0.1, 0.25, 1]);
+
+    document.documentElement.style.setProperty("--duration-medium-8", "500ms");
+    expect(panTiming("grow", "open").duration).toBeCloseTo(0.5);
+    document.documentElement.style.removeProperty("--duration-medium-8");
+  });
+});

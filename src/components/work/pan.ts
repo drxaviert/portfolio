@@ -22,11 +22,92 @@ export type PanVariant = "capsule" | "below" | "grow";
 export const PAN_VARIANTS: readonly PanVariant[] = ["capsule", "below", "grow"];
 const STORAGE_KEY = "work-pan";
 
-/** One timing for the whole pan, open and close. */
-export const PAN_TIMING: NavFlightTiming = {
-  duration: CAROUSEL_OPEN_S,
-  ease: CAROUSEL_EASE,
+/**
+ * The timing of a variant, open and close. `below` keeps the drawer's own
+ * carousel step. `grow` reads the standard motion tokens (globals.css, see
+ * docs/design-system/motion-tokens.md) from :root at run time, so a token
+ * change flows through with no copied number:
+ *   open   --duration-medium-8 (700ms) on --ease-emphasized-decelerate
+ *   close  --duration-long-1 (400ms) on --ease-default
+ * (Continuity on a large surface: medium-* to long-*, an entrance within 700ms,
+ * the drawer's close on --ease-default.) The content entrance reads the same
+ * open pair through CSS (drawer-shell.css, html[data-pan="grow"]).
+ */
+export const GROW_TOKENS = {
+  open: { duration: "--duration-medium-8", ease: "--ease-emphasized-decelerate" },
+  close: { duration: "--duration-long-1", ease: "--ease-default" },
+} as const;
+
+/** The scale the grow starts from and the close returns to. */
+const GROW_FROM_SCALE = 0.94;
+
+const KEYWORD_EASE: Record<string, NavFlightTiming["ease"]> = {
+  ease: [0.25, 0.1, 0.25, 1],
+  "ease-out": [0, 0, 0.58, 1],
+  "ease-in": [0.42, 0, 1, 1],
+  "ease-in-out": [0.42, 0, 0.58, 1],
 };
+
+function readToken(name: string): string {
+  return getComputedStyle(document.documentElement)
+    .getPropertyValue(name)
+    .trim();
+}
+
+/** A CSS time token ("700ms" or "0.7s") in seconds. */
+export function parseTime(value: string): number {
+  const n = Number.parseFloat(value);
+
+  return value.endsWith("ms") ? n / 1000 : n;
+}
+
+/** A CSS easing token as motion takes it: a bezier, or a keyword's bezier. */
+export function parseEase(value: string): NavFlightTiming["ease"] {
+  const match = /^cubic-bezier\(([^)]+)\)$/.exec(value);
+
+  if (match) {
+    const n = match[1].split(",").map((part) => Number.parseFloat(part));
+    if (n.length === 4 && n.every(Number.isFinite)) {
+      return n as [number, number, number, number];
+    }
+  }
+
+  return KEYWORD_EASE[value] ?? [0.25, 0.1, 0.25, 1];
+}
+
+export function panTiming(
+  variant: PanVariant,
+  dir: "open" | "close",
+): NavFlightTiming {
+  if (variant !== "grow") {
+    return { duration: CAROUSEL_OPEN_S, ease: CAROUSEL_EASE };
+  }
+
+  const tokens = GROW_TOKENS[dir];
+
+  return {
+    duration: parseTime(readToken(tokens.duration)),
+    ease: parseEase(readToken(tokens.ease)),
+  };
+}
+
+/** The panel's pose at the moment a reopen interrupts a close (grow). */
+let resumePose: { opacity: number; scale: number } | null = null;
+
+export function rememberResumePose(panel: HTMLElement | null): void {
+  if (!panel || typeof DOMMatrix === "undefined") {
+    resumePose = null;
+    return;
+  }
+
+  const style = getComputedStyle(panel);
+  const t = style.transform;
+
+  resumePose = {
+    opacity: Number.parseFloat(style.opacity),
+    scale: t && t !== "none" ? new DOMMatrix(t).a : 1,
+  };
+}
 
 /** The variant: `?pan=` wins and is remembered; otherwise the remembered one. */
 export function readPanVariant(): PanVariant {
@@ -175,18 +256,22 @@ export function openPan(panel: HTMLElement, variant: PanVariant): PanFlight | nu
   panel.style.transformOrigin = variant === "grow" ? "50% 0" : "left top";
 
   // Home rides up with the nav; it starts where the visitor left it.
-  const flight = panHome(liveY(homeContent()), -travel, PAN_TIMING);
+  const timing = panTiming(variant, "open");
+  const flight = panHome(liveY(homeContent()), -travel, timing);
   settleHome(flight);
 
+  // A reopen during a close starts the grow from the pose the close reached.
+  const from = resumePose ?? { opacity: 0, scale: GROW_FROM_SCALE };
+  resumePose = null;
   const keys =
     variant === "grow"
-      ? { opacity: [0, 1], scale: [0.94, 1] }
+      ? { opacity: [from.opacity, 1], scale: [from.scale, 1] }
       : { y: [travel / zoom, 0] };
-  const panelFlight = animate(panel, keys, PAN_TIMING);
+  const panelFlight = animate(panel, keys, timing);
 
   return {
     flight: panelFlight,
-    nav: moveNav("reader", "flip", PAN_TIMING),
+    nav: moveNav("reader", "flip", timing),
   };
 }
 
@@ -205,10 +290,12 @@ export function closePan(panel: HTMLElement, variant: PanVariant): PanFlight | n
   const home = homeFlight ? homeNow : -travel;
   const panelNow = liveY(panel) * zoom;
   // The share of the distance still to cover: a close during the open is short.
-  const share =
-    variant === "grow" ? 1 : Math.min(1, Math.max(0.35, 1 - panelNow / travel));
-  const seconds = PAN_TIMING.duration * share;
-  const timing = { ...PAN_TIMING, duration: seconds };
+  const share = Math.min(1, Math.max(0.35, -home / travel));
+  const base = panTiming(variant, "close");
+  const timing = { ...base, duration: base.duration * share };
+  rememberResumePose(panel);
+  const live = resumePose ?? { opacity: 1, scale: 1 };
+  resumePose = null;
 
   releaseElement(panel);
   panel.style.transformOrigin = variant === "grow" ? "50% 0" : "left top";
@@ -218,7 +305,7 @@ export function closePan(panel: HTMLElement, variant: PanVariant): PanFlight | n
 
   const keys =
     variant === "grow"
-      ? { opacity: [1, 0], scale: [1, 0.94] }
+      ? { opacity: [live.opacity, 0], scale: [live.scale, GROW_FROM_SCALE] }
       : { y: [panelNow / zoom, travel / zoom] };
 
   return {

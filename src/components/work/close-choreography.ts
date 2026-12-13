@@ -10,7 +10,7 @@ import {
 } from "./morph";
 import type { Box } from "./morph";
 import { DRAWER_CLOSE_EASE, DRAWER_CLOSE_S } from "./carousel-step";
-import { PAN_TIMING, closePan, panActive } from "./pan";
+import { closePan, panActive, panTiming } from "./pan";
 
 /**
  * The one close choreography. Every way out of the drawer (the button, Esc, the
@@ -98,7 +98,9 @@ export function closeCapMs(plan: ClosePlan): number {
 export function closeSeconds(plan: ClosePlan): number {
   if (plan.reduce) return CLOSE.fadeS;
 
-  return panActive(false) ? PAN_TIMING.duration : CLOSE.flight.duration;
+  const pan = panActive(false);
+
+  return pan ? panTiming(pan, "close").duration : CLOSE.flight.duration;
 }
 
 /**

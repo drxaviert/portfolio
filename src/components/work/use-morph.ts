@@ -10,7 +10,13 @@ import {
   useState,
 } from "react";
 import { carryFrom, flipFrom, landWithin, toBox } from "./morph";
-import { openPan, panActive, releaseHome } from "./pan";
+import {
+  openPan,
+  panActive,
+  panTiming,
+  releaseHome,
+  rememberResumePose,
+} from "./pan";
 import {
   CLOSE,
   clearScrim,
@@ -524,7 +530,9 @@ export function useDrawerMorph(
               setReveal("on");
             }
           },
-          (OPEN_TIMING.duration - REVEAL_LEAD_S) * 1000,
+          ((pan ? panTiming(pan, "open") : OPEN_TIMING).duration -
+            REVEAL_LEAD_S) *
+            1000,
         );
       } else {
         setReveal("on");
@@ -593,6 +601,7 @@ export function useDrawerMorph(
       // A close interrupted while the panel was fading leaves it
       // part-transparent: carry that into the reopen and fade it back, instead
       // of snapping it opaque.
+      rememberResumePose(mode === "resume" && panActive(reduce) ? panel : null);
       const carried =
         mode === "resume" && panel
           ? parseFloat(getComputedStyle(panel).opacity)
@@ -614,7 +623,7 @@ export function useDrawerMorph(
 
       flyOpen(generation, box ? drawerBox(box) : null, mode);
 
-      if (panel && carried < 0.99) {
+      if (panel && carried < 0.99 && !panActive(reduce)) {
         void animate(
           panel,
           { opacity: [carried, 1] },
@@ -622,7 +631,7 @@ export function useDrawerMorph(
         );
       }
     },
-    [commit, flyOpen, panelRef, readEntry, route],
+    [commit, flyOpen, panelRef, readEntry, reduce, route],
   );
 
   /**
