@@ -2,7 +2,11 @@ import { render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HomeEntrancePlayed, SHIPPED_ENTRANCE_TOTAL_MS } from "./home-entrance";
+import {
+  HomeEntrancePlayed,
+  SHIPPED_ENTRANCE_TOTAL_MS,
+  syncEntranceClock,
+} from "./home-entrance";
 
 const css = readFileSync(
   path.join(process.cwd(), "src/components/home/home-entrance.css"),
@@ -202,5 +206,89 @@ describe("shipped home entrance", () => {
     expect(frames).toMatch(/opacity: 0\.01/);
     expect(frames).not.toMatch(/opacity: 0;/);
     expect(frames).toContain("filter: blur(var(--soft-blur");
+  });
+});
+
+describe("entrance clock (syncEntranceClock)", () => {
+  function fakeAnimation(startTime: number | null, currentTime = 0) {
+    return { startTime, currentTime } as unknown as Animation;
+  }
+
+  beforeEach(() => {
+    delete document.documentElement.dataset.entranceStart;
+  });
+
+  afterEach(() => {
+    delete document.documentElement.dataset.entranceStart;
+  });
+
+  it("stamps the clock once from the first copy when the server did not", () => {
+    const root = document.documentElement;
+
+    syncEntranceClock(root, [fakeAnimation(100, 300)], 1000);
+    expect(root.dataset.entranceStart).toBe("700");
+
+    // A later copy never moves the clock.
+    syncEntranceClock(root, [fakeAnimation(null, 0)], 1500);
+    expect(root.dataset.entranceStart).toBe("700");
+  });
+
+  it("joins a copy that mounts mid-run at the run's own start time", () => {
+    const root = document.documentElement;
+    root.dataset.entranceStart = "200";
+    const fresh = fakeAnimation(null);
+    const lagging = fakeAnimation(650);
+
+    syncEntranceClock(root, [fresh, lagging], 700);
+
+    expect(fresh.startTime).toBe(200);
+    expect(lagging.startTime).toBe(200);
+  });
+
+  it("leaves a copy that is already in step alone", () => {
+    const root = document.documentElement;
+    root.dataset.entranceStart = "200";
+    const inStep = fakeAnimation(215);
+
+    syncEntranceClock(root, [inStep], 700);
+
+    expect(inStep.startTime).toBe(215);
+  });
+
+  it("does not fast-forward a copy that mounts after the sequence", () => {
+    const root = document.documentElement;
+    root.dataset.entranceStart = "200";
+    const late = fakeAnimation(null);
+
+    const over = syncEntranceClock(
+      root,
+      [late],
+      200 + SHIPPED_ENTRANCE_TOTAL_MS,
+    );
+
+    // Nothing to join: the caller renders this copy resting.
+    expect(over).toBe(true);
+    expect(late.startTime).toBeNull();
+  });
+
+  it("renders a late server-rendered copy resting, so a slow device never replays", () => {
+    vi.useFakeTimers();
+    document.documentElement.dataset.entranceStart = "0";
+    vi.spyOn(performance, "now").mockReturnValue(
+      SHIPPED_ENTRANCE_TOTAL_MS + 4000,
+    );
+    const main = document.createElement("main");
+    main.dataset.entranceShipped = "";
+    document.body.append(main);
+
+    render(<HomeEntrancePlayed />);
+
+    expect(document.documentElement.dataset.entrancePlayed).toBe("true");
+
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+    delete document.documentElement.dataset.entrancePlayed;
+    delete document.documentElement.dataset.homeShown;
+    document.body.innerHTML = "";
   });
 });

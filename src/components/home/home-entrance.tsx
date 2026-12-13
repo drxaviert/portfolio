@@ -26,6 +26,58 @@ function runningEntranceAnimations(): Animation[] {
   });
 }
 
+/** A copy already within this of the clock is in step; leave it alone. */
+const JOIN_TOLERANCE_MS = 40;
+
+/**
+ * The entrance's single clock, on the document: `data-entrance-start` is the
+ * `performance.now()` moment the first copy's animations began, stamped once
+ * by the server markup's inline script (lib/entrance-clock-script.ts), or from
+ * the first copy's own `currentTime` when React mounts one with none.
+ *
+ * Any copy of the markup that mounts later (a hydration retry, a client render
+ * of an abandoned boundary, a remount) must not start its own run. Mid-run it
+ * joins at the clock's elapsed time, so the swap is invisible; the return is
+ * true when the run is already over, so the copy should render resting.
+ */
+export function syncEntranceClock(
+  root: HTMLElement,
+  animations: Animation[],
+  now: number,
+): boolean {
+  const start = root.dataset.entranceStart;
+
+  if (start === undefined) {
+    if (animations.length > 0) {
+      const lead = Math.max(
+        ...animations.map((animation) => Number(animation.currentTime ?? 0)),
+      );
+      root.dataset.entranceStart = String(now - lead);
+    }
+    return false;
+  }
+
+  const begun = Number(start);
+  const elapsed = now - begun;
+
+  if (!(elapsed >= 0)) return false;
+  if (elapsed >= SHIPPED_ENTRANCE_TOTAL_MS) return true;
+
+  // Setting `startTime` (not `currentTime`) pins the animation to the document
+  // timeline, so frames lost to a busy main thread are not lost to the join.
+  // The debug time warp translates this accessor between its virtual clock
+  // and the timeline, so the same value is right at any speed.
+  for (const animation of animations) {
+    const own = animation.startTime;
+
+    if (own === null || Number(own) > begun + JOIN_TOLERANCE_MS) {
+      animation.startTime = begun;
+    }
+  }
+
+  return false;
+}
+
 type Mount = {
   /** The server's markup for this page was already in the document. */
   serverRendered: boolean;
@@ -68,6 +120,19 @@ export function HomeEntrancePlayed() {
     root.dataset.homeShown = "";
 
     if (root.dataset.entrancePlayed === "true") return;
+
+    const runOver = syncEntranceClock(
+      root,
+      runningEntranceAnimations(),
+      performance.now(),
+    );
+
+    if (runOver && mount.serverRendered) {
+      // A copy that React mounts after the run has already finished (a slow
+      // device retries hydration late) renders resting, like the first one did.
+      root.dataset.entrancePlayed = "true";
+      return;
+    }
 
     if (!mount.serverRendered && !mount.shownBefore) {
       // Client-side arrival: cancel the animation before its first paint.
