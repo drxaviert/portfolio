@@ -48,28 +48,19 @@
 /*
  * The reader dock is scaled by --fit about its top centre (--fit-origin is the
  * origin the flight transform uses too, so the two compose; see nav-dock.tsx).
- * `scale` leaves the box at its unscaled size and in place, where `zoom` also
- * scaled top, left and width, so the three are written in unscaled px to land
- * where the zoomed dock did:
- *   top    the zoomed top was --fit x the inset
- *   width  the zoomed width was --fit x min(1136, CB / --fit - 32); the scale
- *          supplies the --fit
- *   left   the zoomed left was max(16, CB / 2 - 568) in visual px; scaling
- *          about the centre pulls the left edge in by (1 - --fit) x width / 2,
- *          so that much is added back
- * From 768 only: below it --fit is 1 and the base rule is the mobile geometry.
+ * `scale` leaves the box at its unscaled size and in place, so `top` is written
+ * in unscaled px (the zoomed dock's top was --fit x the inset). Its width and
+ * left are NOT written here: they are generated per home frame
+ * (src/lib/home-frames.ts) so the reader dock lands on exactly the home dock's
+ * visual slot (same column, same --home-fit inset from the window edge) at
+ * every width; the one frame table is the source for both. From 768 only:
+ * below it --fit is 1 and the base rule is the mobile geometry.
  */
 @media (min-width: 768px) {
   .wd-nav-dock[data-nav-state="reader"] {
     --fit-origin: 50% 0;
-    --wd-dock-w: min(1136px, calc(100% / var(--fit) - var(--wd-frame-pad) * 2));
 
     top: calc(var(--fit) * (var(--wd-panel-inset) + var(--wd-nav-inset)));
-    width: var(--wd-dock-w);
-    left: calc(
-      max(var(--fit) * var(--wd-frame-pad), 50% - var(--fit) * 568px) -
-        (1 - var(--fit)) * var(--wd-dock-w) / 2
-    );
   }
 }
 

@@ -389,7 +389,12 @@ describe("NavDock", () => {
       /\.wd-nav-dock\[data-nav-state="reader"\]\s*\{[^}]*scale:\s*var\(--fit\);[^}]*transform-origin:\s*var\(--fit-origin,\s*0 0\);/,
     );
     expect(css).toMatch(/--fit-origin:\s*50% 0;/);
-    expect(css).toMatch(/\(1 - var\(--fit\)\) \* var\(--wd-dock-w\) \/ 2/);
+    // Width and left of the reader dock come from the frame table, so it lands on
+    // the home dock's visual slot at every width (pf-3x9.118).
+    expect(css).not.toMatch(/--wd-dock-w:/);
+    expect(homeFramesCss()).toMatch(
+      /data-nav-state="reader"\]\s*\{\s*--wd-dock-w:[^;]*var\(--fit\)[^;]*;\s*width: var\(--wd-dock-w\);\s*left: calc\(50% - var\(--wd-dock-w\) \/ 2\)/,
+    );
     // The home slot is generated per frame (home-frames.test.ts): 50dvh is not
     // zoomed, so each frame's top divides it back into frame px.
     const frames = homeFramesCss();
