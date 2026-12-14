@@ -24,23 +24,23 @@ export const OPEN_MODES: OpenMode[] = ["capsule", "rise"];
 export const RISE_VARIANTS: RiseVariant[] = ["A", "B", "C"];
 
 /** The panel's scale at its start: about 85% of its rest size. */
-export const RISE_SCALE = 0.85;
+export const RISE_SCALE = 0.97;
 /** The air kept between the nav's ends and the panel's edges at the start, css px. */
 const NAV_MARGIN = 12;
 /** The grow begins this far into the rise (0..1) and ends with it. */
-export const GROW_START = 0.3;
+export const GROW_START = 0;
 /** Sampled keyframes for the counter-scaled radius. */
 const GROW_STEPS = 24;
 
 /** Each variant is a duration token and an ease token, resolved at run time. */
 const VARIANT_TOKENS: Record<RiseVariant, { duration: string; ease: string }> =
   {
-    A: { duration: "--duration-long-3", ease: "--ease-calm" },
+    /* The reference (cathydolle.com) settles over ~1.0-1.4s on an expo-like
+       curve: fast start, long soft tail. A = the closest token pair: the
+       longest duration token with the expo-out curve. */
+    A: { duration: "--duration-long-4", ease: "--ease-expo-out" },
     B: { duration: "--duration-long-4", ease: "--ease-emphasized-decelerate" },
-    /* C: the rise is a travel of most of a viewport that should arrive fast and
-       settle softly; --ease-emphasized-standard (0.32, 0.72, 0, 1) is the
-       decisive-start, long-tail curve the drawer's own morphs already use. */
-    C: { duration: "--duration-long-3", ease: "--ease-emphasized-standard" },
+    C: { duration: "--duration-long-3", ease: "--ease-emphasized-decelerate" },
   };
 
 const MODE_KEY = "work-open-mode";
@@ -174,7 +174,13 @@ export function riseOffset(panel: HTMLElement): number | null {
 
   const span = (home.top - reader.top) / layerZoom(panel);
 
-  return span > 1 ? span : null;
+  // The panel starts fully below the viewport (its top at or just under the
+  // bottom edge), so the travel is longer than the nav's span: the nav sits on
+  // the home page until the panel's top reaches its row, then rides up with it
+  // (nav-dock startCarry clamps the carry to the span).
+  return span > 1
+    ? Math.max(window.innerHeight / layerZoom(panel) + 2, span + 1)
+    : null;
 }
 
 /**
