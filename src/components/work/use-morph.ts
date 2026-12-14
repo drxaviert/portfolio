@@ -128,11 +128,10 @@ const REVEAL_LEAD_S = 0.3;
 const DESKTOP_MIN = 768;
 
 /**
- * The drawer's motion, timed once. The shape never changes - the panel FLIPs out
- * of the capsule, the content is revealed near the landing, the nav flies between
- * its two rows - and every part runs on carousel-step.ts: the open on the home
- * carousel's 900ms step, the close on Stripe's 300ms `ease`. The nav is handed the same pair (nav-flight.ts) so it
- * cannot drift from the panel.
+ * The fallback open's timing: the panel FLIPs out of the nav's Work capsule on
+ * the carousel step's 900ms. Only a page with no home row for the nav takes it;
+ * the open on a desktop page is the rise (rise.ts), and under 768 it is instant.
+ * The capsule open as it shipped is archived at `archive/drawer-capsule-open`.
  */
 const OPEN_TIMING: NavFlightTiming = {
   duration: CAROUSEL_OPEN_S,
@@ -333,6 +332,8 @@ export function useDrawerMorph(
     dissolve: Morph | null;
     closing: Promise<void> | null;
     revealTimer: number;
+    /** The rise's reveal, on the flight's own clock (follows the speed slider). */
+    revealClock: Animation | null;
     entry: Entry;
   };
 
@@ -346,6 +347,7 @@ export function useDrawerMorph(
     dissolve: null,
     closing: null,
     revealTimer: 0,
+    revealClock: null,
     entry: { inApp: false, depth: 0 },
   });
   /** Clips the close froze: they were playing, and a re-entry plays them on. */
@@ -397,6 +399,8 @@ export function useDrawerMorph(
         window.clearTimeout(m.revealTimer);
         m.revealTimer = 0;
       }
+      m.revealClock?.cancel();
+      m.revealClock = null;
 
       // A close freezes the playing clips on the frame they show (no reset), so
       // the content that is leaving reads as inert from the first frame. Any
@@ -472,6 +476,8 @@ export function useDrawerMorph(
         window.clearTimeout(m.revealTimer);
         m.revealTimer = 0;
       }
+      m.revealClock?.cancel();
+      m.revealClock = null;
 
       m.flight = null;
       m.phase = "open";
@@ -535,13 +541,20 @@ export function useDrawerMorph(
         // chosen tokens, and grows while it rises; the nav is carried by the
         // panel's offset from the first frame, the cards fade out with it.
         const timing = riseTiming();
-        m.revealTimer = window.setTimeout(
+        // The reveal is a Web Animation on the same clock as the flight, not a
+        // timer, so a time scale (the speed slider) moves both together.
+        m.revealClock?.cancel();
+        const clock = panel.animate([{ opacity: 1 }, { opacity: 1 }], {
+          duration: Math.max(timing.seconds - REVEAL_LEAD_S, 0) * 1000,
+        });
+        m.revealClock = clock;
+        void clock.finished.then(
           () => {
             if (m.generation === generation && mountedRef.current) {
               setReveal("on");
             }
           },
-          Math.max(timing.seconds - REVEAL_LEAD_S, 0) * 1000,
+          () => undefined,
         );
         if (mode === "resume") setReveal("on");
 
@@ -748,6 +761,8 @@ export function useDrawerMorph(
           window.clearTimeout(m.revealTimer);
           m.revealTimer = 0;
         }
+        m.revealClock?.cancel();
+        m.revealClock = null;
 
         m.flight?.stop();
         m.flight = null;
