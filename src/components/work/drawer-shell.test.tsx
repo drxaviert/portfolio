@@ -152,7 +152,7 @@ async function renderOpen(pathname = "/work", children: ReactNode = <Index />) {
   // all of a commit's passive effects together.
   await waitFor(() => {
     expect(layerElement()).toHaveAttribute("data-phase", "open");
-    expect(document.querySelector("body > main")).toHaveAttribute("inert");
+    expect(document.querySelector("[data-home-root]")).toHaveAttribute("inert");
   });
 
   return view;
@@ -290,8 +290,12 @@ beforeEach(() => {
   };
 
   placeDock();
+  // As in the live page: the home root sits inside wrappers, not under body.
+  const wrapper = document.createElement("div");
   const main = document.createElement("main");
-  document.body.append(main);
+  main.dataset.homeRoot = "";
+  wrapper.append(main);
+  document.body.append(wrapper);
 });
 
 afterEach(() => {
@@ -777,7 +781,43 @@ describe("DrawerShell", () => {
   it("inerts the homepage once the drawer has landed", async () => {
     await renderOpen();
 
-    expect(document.querySelector("body > main")).toHaveAttribute("inert");
+    expect(document.querySelector("[data-home-root]")).toHaveAttribute("inert");
+  });
+
+  it("inerts the homepage root from the first frame of the open, not the landing (pf-3x9.127)", async () => {
+    placeCard();
+    mocks.animate.mockReturnValue({
+      finished: new Promise(() => {}),
+      complete: vi.fn(),
+      stop: vi.fn(),
+      cancel: vi.fn(),
+    });
+
+    renderDrawer(STUDY, <Study />);
+
+    // Still flying: the drawer has not landed, the page behind is already out.
+    expect(layerElement()).toHaveAttribute("data-phase", "opening");
+    await waitFor(() =>
+      expect(document.querySelector("[data-home-root]")).toHaveAttribute(
+        "inert",
+      ),
+    );
+  });
+
+  it("inerts only the homepage root: never the drawer or the nav (pf-3x9.127)", async () => {
+    const view = await renderOpen();
+    const root = document.querySelector("[data-home-root]")!;
+    const dock = document.querySelector("[data-nav-dock]")!;
+
+    expect(root.parentElement).not.toBe(document.body);
+    expect(root).toHaveAttribute("inert");
+    expect(root.contains(layerElement())).toBe(false);
+    expect(root.contains(dock)).toBe(false);
+    expect(dock.closest("[inert]")).toBeNull();
+    expect(layerElement().closest("[inert]")).toBeNull();
+
+    view.unmount();
+    expect(root).not.toHaveAttribute("inert");
   });
 
   it("holds ambient frames only while the drawer rests landed (pf-3x9.126)", async () => {
@@ -1563,7 +1603,7 @@ describe("DrawerShell", () => {
       const panel = document.querySelector<HTMLElement>(".wd-reader-panel");
       const overflow = document.body.style.overflow;
       const inert =
-        document.querySelector("body > main")?.hasAttribute("inert") ?? false;
+        document.querySelector("[data-home-root]")?.hasAttribute("inert") ?? false;
       const copies = document.querySelectorAll(
         ".wd-drawer-view[data-leave]",
       ).length;
@@ -1692,7 +1732,7 @@ describe("DrawerShell", () => {
     // The flight is over: the shell is closed, off the screen, the page free.
     expect(layerElement()).toHaveAttribute("data-phase", "closed");
     expect(document.body.style.overflow).toBe("");
-    expect(document.querySelector("body > main")).not.toHaveAttribute("inert");
+    expect(document.querySelector("[data-home-root]")).not.toHaveAttribute("inert");
 
     // Nothing reopens it by itself, however long the route takes.
     await act(async () => {
@@ -1716,7 +1756,7 @@ describe("DrawerShell", () => {
     expect(layerElement()).toHaveAttribute("data-phase", "open");
     expect(panelElement().style.transform).toBe("");
     expect(document.body.style.overflow).toBe("hidden");
-    expect(document.querySelector("body > main")).toHaveAttribute("inert");
+    expect(document.querySelector("[data-home-root]")).toHaveAttribute("inert");
     expect(entry.control.current).not.toBeNull();
   });
 

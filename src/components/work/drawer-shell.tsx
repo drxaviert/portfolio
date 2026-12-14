@@ -317,13 +317,13 @@ export function DrawerShell({
 
   useOverlayBehaviour(panelRef, {
     // The shell owns the page while it is on screen: the lock and the inert
-    // background are the phase, not separate latches. The homepage goes inert
-    // once the morph has landed, not as it starts: inertness is inherited, so
-    // flagging `main` restyles every homepage element (~50ms at 4x CPU), and
-    // that belongs after the morph's first frames. The focus trap and the
-    // backdrop hold keys and clicks meanwhile.
+    // background are the phase, not separate latches. The homepage is inert
+    // from the first frame of the open until the close flight has ended
+    // (`closed`), so a keyboard or screen-reader user can never reach it
+    // behind the moving drawer (pf-3x9.127). The drawer's own content stays
+    // inert until it lands (below), and the nav is outside the home root.
     lockScroll: phase !== "closed",
-    lockHome: phase === "open" || phase === "closing" || reduce,
+    lockHome: phase !== "closed",
     // Ambient decoration (horizon shader and CSS loops, cosmic sky, faux-ui
     // scenes) keeps running through the open flight and the close flight and
     // holds only while the drawer rests landed over the page: the same
