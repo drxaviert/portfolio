@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
-import { holdHomeCovered } from "@/components/home/home-cover";
+import { HOME_ROOT_SELECTOR, holdHomeCovered } from "@/components/home/home-cover";
 import { DOCK_SELECTOR } from "@/components/nav/nav-flight";
 import {
   holdPageScrollbarGutter,
@@ -142,7 +142,8 @@ export function useOverlayBehaviour(
 
     if (inertRef.current) return;
 
-    const background = document.querySelector<HTMLElement>("body > main");
+    const background =
+      document.querySelector<HTMLElement>(HOME_ROOT_SELECTOR);
     background?.setAttribute("inert", "");
     inertRef.current = background;
   }, [lockHome]);

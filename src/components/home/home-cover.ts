@@ -29,6 +29,17 @@ import { useSyncExternalStore } from "react";
  */
 export const HOME_COVERED_ATTR = "data-home-covered";
 
+/**
+ * The homepage layer, by the one attribute HomeLayout puts on its root
+ * (`data-home-root`). Every "the page behind the drawer" rule reads it: the
+ * covered CSS (home-cover.css) and the overlay's inert background
+ * (use-overlay-behaviour.ts). Never select the page by tag or tree position:
+ * `<main>` sits inside the shell's wrappers, so `body > main` matched nothing
+ * (pf-3x9.127). The drawer and the nav are siblings of this element, never
+ * descendants, so inerting it cannot reach them.
+ */
+export const HOME_ROOT_SELECTOR = "[data-home-root]";
+
 type Listener = () => void;
 
 const holders = new Set<symbol>();
