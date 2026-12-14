@@ -42,7 +42,7 @@ import {
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 import {
   GROW_START,
-  RISE_SCALE,
+  riseStartScale,
   clearRise,
   fadeCards,
   freezeGrow,
@@ -561,8 +561,9 @@ export function useDrawerMorph(
           1,
           timing,
           mode === "entry" ? GROW_START * timing.seconds : 0,
+          { from: rise.liveY, to: 0 },
         );
-        const flight = riseFlight(panel, 0, timing);
+        const flight = riseFlight(panel, rise.liveY, 0, timing);
         m.flight = flight;
         void flight.finished.then(() => commitOpen(generation));
         void fadeCards(0, timing.seconds, timing.ease);
@@ -656,7 +657,7 @@ export function useDrawerMorph(
           }
         } else if (mode === "entry" && readOpenMode() === "rise") {
           const y = riseOffset(panel);
-          if (y !== null) rise = { y, liveY: y, liveScale: RISE_SCALE };
+          if (y !== null) rise = { y, liveY: y, liveScale: riseStartScale(panel) };
         }
       }
       if (panel && !rise) m.rise = null;
@@ -934,6 +935,7 @@ export function useDrawerMorph(
       copyPanel.style.transformOrigin = "50% 0";
       copyPanel.style.transform = `translate(0px, ${liveY}px)`;
       copyPanel.style.scale = String(liveS);
+      copyPanel.style.translate = `0px ${liveY * (1 - liveS)}px`;
       copyPanel.style.borderRadius = liveRadius;
     }
 

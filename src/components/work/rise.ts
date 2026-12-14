@@ -25,6 +25,8 @@ export const RISE_VARIANTS: RiseVariant[] = ["A", "B", "C"];
 
 /** The panel's scale at its start: about 85% of its rest size. */
 export const RISE_SCALE = 0.85;
+/** The air kept between the nav's ends and the panel's edges at the start, css px. */
+const NAV_MARGIN = 12;
 /** The grow begins this far into the rise (0..1) and ends with it. */
 export const GROW_START = 0.3;
 /** Sampled keyframes for the counter-scaled radius. */
@@ -175,6 +177,24 @@ export function riseOffset(panel: HTMLElement): number | null {
   return span > 1 ? span : null;
 }
 
+/**
+ * The scale the rise starts from: RISE_SCALE, raised just enough that the
+ * panel, scaled, is still wider than the home nav it carries (the nav is
+ * a fixed-width row, the panel shrinks with the viewport, so at narrow widths
+ * 0.85 of the panel is narrower than the nav). Below 1 always.
+ */
+export function riseStartScale(panel: HTMLElement): number {
+  const slot = document.querySelector<HTMLElement>(SLOT_SELECTOR);
+  if (!slot) return RISE_SCALE;
+
+  const restWidth = panel.offsetWidth * layerZoom(panel);
+  if (!restWidth) return RISE_SCALE;
+
+  const need = (slot.getBoundingClientRect().width + NAV_MARGIN * 2) / restWidth;
+
+  return Math.min(Math.max(RISE_SCALE, need), 0.98);
+}
+
 /* --------------------------------- players -------------------------------- */
 
 type Players = { grow: Animation | null; cards: Animation[] };
@@ -204,31 +224,47 @@ export function liveScale(panel: HTMLElement): number {
   return Number.isFinite(value) && value > 0 ? value : 1;
 }
 
+/**
+ * The grow's frames, sampled over the whole flight (`total` seconds, the grow
+ * itself starting `delay` seconds in). The individual `scale` property is
+ * applied outside the panel's `transform`, so it also scales the flight's y
+ * translation: the panel would sit (1 - s) * y short of where the nav is
+ * carried. The `translate` property is applied outside `scale`, so each frame
+ * adds that shortfall back and the panel's top is exactly rest + y, the number
+ * the nav rides on. The radius is painted through the scale; dividing it keeps
+ * the corner the rest radius at every frame.
+ */
 function growKeyframes(
   from: number,
   to: number,
   ease: Bezier,
   radius: number,
+  delay: number,
+  total: number,
+  y: { from: number; to: number },
 ): Keyframe[] {
   const fn = cubicBezier(...ease);
+  const lead = total > 0 ? Math.min(delay / total, 1) : 0;
 
   return Array.from({ length: GROW_STEPS + 1 }, (_, i) => {
     const t = i / GROW_STEPS;
-    const s = from + (to - from) * fn(t);
+    const g = t <= lead ? 0 : (t - lead) / Math.max(1 - lead, 1e-6);
+    const s = from + (to - from) * fn(Math.min(g, 1));
+    const offset = y.from + (y.to - y.from) * fn(t);
 
     return {
       offset: t,
       scale: String(s),
-      // The radius is painted through the scale; dividing it keeps the corner
-      // the rest radius at every frame.
+      translate: `0px ${offset * (1 - s)}px`,
       borderRadius: `${radius / s}px`,
     };
   });
 }
 
 /**
- * Start the grow: `from` -> `to` over `seconds`, delayed by `delay` seconds.
- * Web Animations only, so the speed slider's playbackRate reaches it.
+ * Start the grow: `from` -> `to` over `seconds`, the scale starting `delay`
+ * seconds in, alongside a flight that moves y `y.from` -> `y.to` on the same
+ * timing. Web Animations only, so the speed slider's playbackRate reaches it.
  */
 export function startGrow(
   panel: HTMLElement,
@@ -236,21 +272,20 @@ export function startGrow(
   to: number,
   timing: RiseTiming,
   delay: number,
+  y: { from: number; to: number },
 ): Animation {
   const players_ = playersOf(panel);
   players_.grow?.cancel();
 
   const radius = restRadius(panel);
-  const duration = Math.max(timing.seconds - delay, 0.001) * 1000;
-  const grow = panel.animate(growKeyframes(from, to, timing.ease, radius), {
-    duration,
-    delay: delay * 1000,
-    easing: "linear",
-    fill: "both",
-  });
+  const grow = panel.animate(
+    growKeyframes(from, to, timing.ease, radius, delay, timing.seconds, y),
+    { duration: timing.seconds * 1000, easing: "linear", fill: "both" },
+  );
   players_.grow = grow;
-  // The start pose is held through the delay by fill: both.
+  // The start pose is held by fill: both.
   panel.style.scale = String(to);
+  panel.style.translate = `0px ${y.to * (1 - to)}px`;
   panel.style.borderRadius = `${radius / to}px`;
 
   return grow;
@@ -263,9 +298,11 @@ export function freezeGrow(panel: HTMLElement): void {
 
   const scale = getComputedStyle(panel).scale;
   const radius = getComputedStyle(panel).borderTopLeftRadius;
+  const translate = getComputedStyle(panel).translate;
   state.grow.cancel();
   state.grow = null;
   panel.style.scale = scale;
+  panel.style.translate = translate;
   panel.style.borderRadius = radius;
 }
 
@@ -277,6 +314,7 @@ export function clearRise(panel: HTMLElement | null): void {
   state?.grow?.cancel();
   if (state) state.grow = null;
   panel.style.removeProperty("scale");
+  panel.style.removeProperty("translate");
   panel.style.removeProperty("border-radius");
   panel.style.removeProperty("transform-origin");
 }
@@ -346,14 +384,50 @@ export function restoreCards(): void {
 /** The rise's panel flight: `y` is the nav's carry clock, so it stays a plain animation. */
 export function riseFlight(
   panel: HTMLElement,
+  from: number,
   to: number,
   timing: { seconds: number; ease: Bezier },
-) {
-  return animate(
-    panel,
-    { y: to },
-    { duration: timing.seconds, ease: timing.ease },
+): ReturnType<typeof animate> {
+  const anim = panel.animate(
+    [
+      { transform: `translate(0px, ${from}px)` },
+      { transform: `translate(0px, ${to}px)` },
+    ],
+    {
+      duration: timing.seconds * 1000,
+      easing: `cubic-bezier(${timing.ease.join(", ")})`,
+      fill: "both",
+    },
   );
+  panel.style.transform = `translate(0px, ${to}px)`;
+
+  // The surface the callers use from a Motion animation: `finished`, `stop`
+  // (keep the live pose) and `complete`.
+  const controls = {
+    // Released on finish: the inline transform holds the landing pose until the
+    // caller commits it, and no filled animation is left to keep the panel a
+    // containing block.
+    finished: anim.finished.then(
+      () => anim.cancel(),
+      () => undefined,
+    ),
+    then(resolve: () => void) {
+      return controls.finished.then(resolve);
+    },
+    stop() {
+      const live = getComputedStyle(panel).transform;
+      anim.cancel();
+      if (live && live !== "none") panel.style.transform = live;
+    },
+    complete() {
+      anim.finish();
+    },
+    cancel() {
+      anim.cancel();
+    },
+  };
+
+  return controls as unknown as ReturnType<typeof animate>;
 }
 
 /** The panel's live y offset (m42 of its computed transform), 0 when it has none. */

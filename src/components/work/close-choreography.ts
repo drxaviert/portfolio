@@ -11,7 +11,14 @@ import {
 import type { Box } from "./morph";
 import type { Bezier } from "@/components/home/carousel/carousel-math";
 import { DRAWER_CLOSE_EASE, DRAWER_CLOSE_S } from "./carousel-step";
-import { RISE_SCALE, fadeCards, liveScale, riseFlight, startGrow } from "./rise";
+import {
+  riseStartScale,
+  fadeCards,
+  liveOffset,
+  liveScale,
+  riseFlight,
+  startGrow,
+} from "./rise";
 
 /**
  * The one close choreography. Every way out of the drawer (the button, Esc, the
@@ -235,9 +242,13 @@ export function startFlight(args: {
       ease: CLOSE.flight.ease as Bezier,
     };
     panel.style.transformOrigin = "50% 0";
-    startGrow(panel, liveScale(panel), RISE_SCALE, timing, 0);
+    const liveY = liveOffset(panel);
+    startGrow(panel, liveScale(panel), riseStartScale(panel), timing, 0, {
+      from: liveY,
+      to: rise.y,
+    });
     void fadeCards(1, timing.seconds, timing.ease);
-    const flight = riseFlight(panel, rise.y, timing);
+    const flight = riseFlight(panel, liveY, rise.y, timing);
     const nav = flyNav(carryFrom(panel, flight.finished));
 
     return { flight, dissolve: null, nav, seconds };
