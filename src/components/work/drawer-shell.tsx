@@ -1,6 +1,7 @@
 "use client";
 
 import { useReducedMotion } from "motion/react";
+import { drawerReduce } from "./rise";
 import { usePathname } from "next/navigation";
 import {
   useCallback,
@@ -112,7 +113,7 @@ export function DrawerShell({
       restoreOnShow,
     },
   );
-  const reduce = useReducedMotion() ?? false;
+  const reduce = drawerReduce(useReducedMotion());
   const titleId = onIndex ? INDEX_TITLE_ID : READER_TITLE_ID;
 
   // The view on screen (its route and the children it was rendered with), plus

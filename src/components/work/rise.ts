@@ -111,6 +111,48 @@ export function cycleRiseVariant(): RiseVariant {
   return next;
 }
 
+/* ------------------------- diagnostics + rm=off ---------------------------- */
+
+const RM_KEY = "work-rm";
+
+/**
+ * Dev-only preview switch: `?rm=off` makes the drawer's own open/close ignore
+ * the OS "reduce motion" setting (persisted; `?rm=on` clears it). It never
+ * changes the OS setting and does nothing in production.
+ */
+export function readRmOff(): boolean {
+  if (process.env.NODE_ENV === "production" || typeof window === "undefined") {
+    return false;
+  }
+  try {
+    const q = new URLSearchParams(window.location.search).get("rm");
+    if (q === "off") window.localStorage.setItem(RM_KEY, "off");
+    if (q === "on") window.localStorage.removeItem(RM_KEY);
+
+    return window.localStorage.getItem(RM_KEY) === "off";
+  } catch {
+    return false;
+  }
+}
+
+/** The OS reduced-motion value, as the drawer should act on it. */
+export function drawerReduce(os: boolean | null | undefined): boolean {
+  return Boolean(os) && !readRmOff();
+}
+
+export type OpenPath = { path: string; reason: string };
+let lastOpen: OpenPath = { path: "none yet", reason: "" };
+
+/** Which open actually ran (and why not the rise), for the label. */
+export function noteOpenPath(path: string, reason = ""): void {
+  lastOpen = { path, reason };
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGE_EVENT));
+}
+
+export function readOpenPath(): OpenPath {
+  return lastOpen;
+}
+
 export function subscribeRiseConfig(onChange: () => void): () => void {
   window.addEventListener(CHANGE_EVENT, onChange);
   return () => window.removeEventListener(CHANGE_EVENT, onChange);

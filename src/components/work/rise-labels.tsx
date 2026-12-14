@@ -1,10 +1,12 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   cycleOpenMode,
   cycleRiseVariant,
   readOpenMode,
+  readOpenPath,
+  readRmOff,
   readRiseVariant,
   subscribeRiseConfig,
 } from "./rise";
@@ -27,7 +29,33 @@ const label = {
   background: "rgb(20 20 20 / 0.82)",
 } as const;
 
+/** The live state Dat can read out: OS reduce-motion, rm override, time scale. */
+function liveState(): string {
+  const os = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const off = readRmOff();
+  const warp = (window as unknown as { __timeWarp?: { getScale(): number } })
+    .__timeWarp;
+  const ts = warp ? warp.getScale() : 1;
+  const motion = os ? (off ? "OS reduce (ignored, rm=off)" : "OS REDUCE") : "full";
+
+  return `motion: ${motion} · timescale: ${ts}x`;
+}
+
 export function RiseLabels() {
+  const [live, setLive] = useState("");
+  const path = useSyncExternalStore(
+    subscribeRiseConfig,
+    readOpenPath,
+    () => ({ path: "none yet", reason: "" }),
+  );
+  useEffect(() => {
+    const tick = () => setLive(liveState());
+    tick();
+    const id = window.setInterval(tick, 500);
+
+    return () => window.clearInterval(id);
+  }, []);
+
   const mode = useSyncExternalStore<OpenMode>(
     subscribeRiseConfig,
     readOpenMode,
@@ -48,6 +76,9 @@ export function RiseLabels() {
         bottom: 12,
         zIndex: 2147483000,
         display: "flex",
+        flexWrap: "wrap",
+        justifyContent: "flex-end",
+        maxWidth: "calc(100vw - 24px)",
         gap: 6,
       }}
     >
@@ -67,6 +98,10 @@ export function RiseLabels() {
       >
         open: {mode}
       </button>
+      <span data-rise-live style={{ ...label, cursor: "default" }}>
+        {live} · last open: {path.path}
+        {path.reason ? ` (${path.reason})` : ""}
+      </span>
     </div>
   );
 }

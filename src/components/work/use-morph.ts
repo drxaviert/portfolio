@@ -46,7 +46,9 @@ import {
   clearRise,
   fadeCards,
   freezeGrow,
+  drawerReduce,
   liveOffset,
+  noteOpenPath,
   liveScale,
   readOpenMode,
   restoreCards,
@@ -302,7 +304,7 @@ export function useDrawerMorph(
 } {
   const { route, resting = false, restoreOnShow } = options;
   const router = useRouter();
-  const reduce = useReducedMotion() ?? false;
+  const reduce = drawerReduce(useReducedMotion());
 
   const mountedRef = useRef(true);
 
@@ -648,6 +650,11 @@ export function useDrawerMorph(
       // starts below the viewport. No home row (or a narrow viewport, or
       // reduced motion) is the capsule open.
       let rise: { y: number; liveY: number; liveScale: number } | null = null;
+      let why = "";
+      if (!panel) why = "no panel";
+      else if (reduce) why = "reduced motion";
+      else if (window.innerWidth < 768) why = "viewport < 768";
+      else if (mode === "entry" && readOpenMode() !== "rise") why = "open: capsule";
       if (panel && !reduce && window.innerWidth >= 768) {
         const wasRise = m.rise !== null;
         if (mode === "resume" && wasRise) {
@@ -661,6 +668,8 @@ export function useDrawerMorph(
         }
       }
       if (panel && !rise) m.rise = null;
+      if (rise) noteOpenPath("rise");
+      else noteOpenPath("capsule", why || "no home row");
       panel?.style.removeProperty("opacity");
       panel?.style.removeProperty("transform");
 

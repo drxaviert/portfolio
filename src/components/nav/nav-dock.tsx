@@ -12,6 +12,7 @@ import type { MouseEvent } from "react";
 import type { animate as motionAnimate } from "motion/react";
 import { HomeNav } from "@/components/home/home-nav";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
+import { drawerReduce } from "@/components/work/rise";
 import { isDrawerPath } from "@/lib/drawer-routes";
 import {
   SLOT_SELECTOR,
@@ -209,7 +210,7 @@ type Flight = Pick<ReturnType<typeof motionAnimate>, "stop" | "complete">;
  */
 export function NavDock() {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = drawerReduce(useReducedMotion());
   const pathname = usePathname();
   // `/work` and every study in it are one drawer: the nav sits in its row for
   // all of them, and crosses that boundary once, not per URL.
