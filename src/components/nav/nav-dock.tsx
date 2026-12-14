@@ -12,6 +12,7 @@ import type { MouseEvent } from "react";
 import type { animate as motionAnimate } from "motion/react";
 import { HomeNav } from "@/components/home/home-nav";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
+import { carryFromStart } from "@/components/work/rise";
 import { isDrawerPath } from "@/lib/drawer-routes";
 import {
   SLOT_SELECTOR,
@@ -306,8 +307,14 @@ export function NavDock() {
       // on the travel, where zoom is measured as rect width / offsetWidth and
       // is the same number for either mechanism. The measured boxes are still
       // carried as a scale so a width difference between states cannot snap.
-      el.style.removeProperty("top");
+      // A carried open needs the home row it rides from, measured while the dock
+      // still has its aligned `top` and before it switches state.
       el.style.transform = "none";
+      const homeRect =
+        carry && to === "reader" && stateRef.current === "home"
+          ? el.getBoundingClientRect()
+          : null;
+      el.style.removeProperty("top");
       el.style.removeProperty("transform-origin");
       // A carried close needs the reader's rest spot, not where the nav is now.
       const restRect =
@@ -345,14 +352,23 @@ export function NavDock() {
       // falls back to the ordinary flight instead of jumping.
       let carried: ReturnType<typeof startCarry> | null = null;
       const k = carry ? carry.zoom / zoom : 1;
-      if (carry && to === "reader" && delta > 0) {
-        // Open: still until the panel's edge reaches the nav's offset.
-        if (carry.edge() * k > delta / zoom) {
+      if (carry && to === "reader" && homeRect) {
+        // Open: the nav rides from the home row. The full span is home to the
+        // drawer's row (not where the nav is now), so a rise that starts with
+        // the nav already in the panel's top row, and a reopen mid-close, are
+        // both carried from the first frame. Taken only when the nav starts
+        // exactly where the rule puts it.
+        const span = (homeRect.top - targetRect.top) / zoom;
+        if (carryFromStart({ span, edge: carry.edge(), k, zoom, delta })) {
           carried = startCarry(el, carry, {
             dir: "open",
-            span: delta / zoom,
-            centerFull: centerDelta,
-            scaleFull: scale,
+            span,
+            centerFull:
+              homeRect.left +
+              homeRect.width / 2 -
+              (targetRect.left + targetRect.width / 2),
+            scaleFull:
+              targetRect.width > 0 ? homeRect.width / targetRect.width : 1,
             zoom,
           });
         }

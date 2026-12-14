@@ -247,9 +247,10 @@ The drawer is two different curves, not one (`motion.md:10` states the same):
 
 | Part | Duration | Curve | Source |
 | --- | --- | --- | --- |
-| Open: panel and nav flight | `DEFAULT_SETTINGS.duration` = `900ms` | `cubic-bezier(0.25, 0.8, 0.25, 1)` (the carousel step's `quick`) | `src/components/work/carousel-step.ts:26-30`; `carousel-settings.ts:20-22` |
+| Open (768+): panel rise, grow, nav carry, cards fade | `--duration-long-4` = `1000ms` | `--ease-emphasized-decelerate` = `cubic-bezier(0.23, 1, 0.32, 1)` (timing B, pf-3x9.124); read from the tokens at run time | `src/components/work/rise.ts` (`riseTiming`) |
+| Open fallback (no home row for the nav): panel and nav flight | `DEFAULT_SETTINGS.duration` = `900ms` | `cubic-bezier(0.25, 0.8, 0.25, 1)` (the carousel step's `quick`); this was the capsule open, archived at `archive/drawer-capsule-open` | `src/components/work/carousel-step.ts:26-30`; `carousel-settings.ts:20-22` |
 | Open: content move and defocus | `900ms` (`--wd-enter-duration`) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | `src/components/work/entrance.css:47-49` |
-| Close: panel and nav flight | `300ms` (`DRAWER_CLOSE_S`) | `ease` = `cubic-bezier(0.25, 0.1, 0.25, 1)` (`DRAWER_CLOSE_EASE`, Stripe's dialog close) | `carousel-step.ts:35-36` |
+| Close: panel sink and nav flight (the rise reversed, from the live pose) | `300ms` (`DRAWER_CLOSE_S`) | `ease` = `cubic-bezier(0.25, 0.1, 0.25, 1)` (`DRAWER_CLOSE_EASE`, Stripe's dialog close) | `carousel-step.ts:35-36` |
 | Close: backdrop, shadow | `300ms` | `var(--ease-default)` | `drawer-shell.css:25`, `:94` |
 | Close: content out | `260ms` | `var(--ease-default)` | `drawer-shell.css:26` |
 | Open: backdrop in | `320ms` | `var(--ease-decelerate)` | `drawer-shell.css:24` |
