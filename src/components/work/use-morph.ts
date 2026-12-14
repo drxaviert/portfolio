@@ -41,16 +41,12 @@ import {
 } from "./view-snapshot";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 import {
-  GROW_START,
   riseStartScale,
   clearRise,
   fadeCards,
   freezeGrow,
-  drawerReduce,
   liveOffset,
-  noteOpenPath,
   liveScale,
-  readOpenMode,
   restoreCards,
   riseFlight,
   riseOffset,
@@ -128,6 +124,8 @@ const DRAWER_LINK_SELECTOR = DRAWER_SECTIONS.map(
 ).join(",");
 
 const REVEAL_LEAD_S = 0.3;
+/** From this viewport width the drawer is the desktop one: the rise open and close. */
+const DESKTOP_MIN = 768;
 
 /**
  * The drawer's motion, timed once. The shape never changes - the panel FLIPs out
@@ -304,7 +302,7 @@ export function useDrawerMorph(
 } {
   const { route, resting = false, restoreOnShow } = options;
   const router = useRouter();
-  const reduce = drawerReduce(useReducedMotion());
+  const reduce = useReducedMotion() ?? false;
 
   const mountedRef = useRef(true);
 
@@ -336,11 +334,6 @@ export function useDrawerMorph(
     closing: Promise<void> | null;
     revealTimer: number;
     entry: Entry;
-    /**
-     * The rise open's start offset (css px) while this entry was opened by it,
-     * else null: the close mirrors whichever open it follows.
-     */
-    rise: number | null;
   };
 
   const initialPhase: DrawerPhase = resting ? "open" : "closed";
@@ -354,7 +347,6 @@ export function useDrawerMorph(
     closing: null,
     revealTimer: 0,
     entry: { inApp: false, depth: 0 },
-    rise: null,
   });
   /** Clips the close froze: they were playing, and a re-entry plays them on. */
   const heldVideos = useRef<HTMLVideoElement[]>([]);
@@ -436,7 +428,6 @@ export function useDrawerMorph(
       } else {
         // `closed`: the close landed, so nothing it froze may come back.
         heldVideos.current = [];
-        m.rise = null;
         clearRise(panelRef.current);
         restoreCards();
       }
@@ -544,7 +535,6 @@ export function useDrawerMorph(
         // chosen tokens, and grows while it rises; the nav is carried by the
         // panel's offset from the first frame, the cards fade out with it.
         const timing = riseTiming();
-        m.rise = rise.y;
         m.revealTimer = window.setTimeout(
           () => {
             if (m.generation === generation && mountedRef.current) {
@@ -557,14 +547,10 @@ export function useDrawerMorph(
 
         panel.style.transformOrigin = "50% 0";
         panel.style.transform = `translate(0px, ${rise.liveY}px)`;
-        startGrow(
-          panel,
-          rise.liveScale,
-          1,
-          timing,
-          mode === "entry" ? GROW_START * timing.seconds : 0,
-          { from: rise.liveY, to: 0 },
-        );
+        startGrow(panel, rise.liveScale, 1, timing, {
+          from: rise.liveY,
+          to: 0,
+        });
         const flight = riseFlight(panel, rise.liveY, 0, timing);
         m.flight = flight;
         void flight.finished.then(() => commitOpen(generation));
@@ -646,30 +632,19 @@ export function useDrawerMorph(
           ? parseFloat(getComputedStyle(panel).opacity)
           : 1;
       // The rise decides here, before the abandoned close's pose is cleared: a
-      // resume of a rise close continues from the live pose; a fresh entry
-      // starts below the viewport. No home row (or a narrow viewport, or
-      // reduced motion) is the capsule open.
+      // resume continues from the live pose; a fresh entry starts below the
+      // viewport. Reduced motion, a viewport under 768, or a page with no home
+      // row for the nav (rise.ts riseOffset) take the other opens below.
       let rise: { y: number; liveY: number; liveScale: number } | null = null;
-      let why = "";
-      if (!panel) why = "no panel";
-      else if (reduce) why = "reduced motion";
-      else if (window.innerWidth < 768) why = "viewport < 768";
-      else if (mode === "entry" && readOpenMode() !== "rise") why = "open: capsule";
-      if (panel && !reduce && window.innerWidth >= 768) {
-        const wasRise = m.rise !== null;
-        if (mode === "resume" && wasRise) {
-          const y = riseOffset(panel);
-          if (y !== null) {
-            rise = { y, liveY: liveOffset(panel), liveScale: liveScale(panel) };
-          }
-        } else if (mode === "entry" && readOpenMode() === "rise") {
-          const y = riseOffset(panel);
-          if (y !== null) rise = { y, liveY: y, liveScale: riseStartScale(panel) };
+      if (panel && !reduce && window.innerWidth >= DESKTOP_MIN) {
+        const y = riseOffset(panel);
+        if (y !== null) {
+          rise =
+            mode === "resume"
+              ? { y, liveY: liveOffset(panel), liveScale: liveScale(panel) }
+              : { y, liveY: y, liveScale: riseStartScale(panel) };
         }
       }
-      if (panel && !rise) m.rise = null;
-      if (rise) noteOpenPath("rise");
-      else noteOpenPath("capsule", why || "no home row");
       panel?.style.removeProperty("opacity");
       panel?.style.removeProperty("transform");
 
@@ -932,7 +907,7 @@ export function useDrawerMorph(
 
     // The rise's live pose, read before the copy exists: a Back mid-open sinks
     // from where the panel is, not from rest.
-    const rising = m.rise !== null && !reduce;
+    const rising = !reduce && window.innerWidth >= DESKTOP_MIN;
     const liveY = rising ? liveOffset(panel) : 0;
     const liveS = liveScale(panel);
     const liveRadius = getComputedStyle(panel).borderTopLeftRadius;
@@ -1144,7 +1119,9 @@ export function useDrawerMorph(
       // returns to the capsule. The offset is re-measured so a resize since the
       // open is honoured.
       const riseY =
-        !plan.reduce && m.rise !== null ? (riseOffset(panel) ?? m.rise) : null;
+        !plan.reduce && window.innerWidth >= DESKTOP_MIN
+          ? riseOffset(panel)
+          : null;
       const started = startFlight({
         panel,
         plan,

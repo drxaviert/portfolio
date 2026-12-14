@@ -12,7 +12,7 @@ import type { MouseEvent } from "react";
 import type { animate as motionAnimate } from "motion/react";
 import { HomeNav } from "@/components/home/home-nav";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
-import { drawerReduce } from "@/components/work/rise";
+import { carryFromStart } from "@/components/work/rise";
 import { isDrawerPath } from "@/lib/drawer-routes";
 import {
   SLOT_SELECTOR,
@@ -210,7 +210,7 @@ type Flight = Pick<ReturnType<typeof motionAnimate>, "stop" | "complete">;
  */
 export function NavDock() {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = drawerReduce(useReducedMotion());
+  const reduce = useReducedMotion();
   const pathname = usePathname();
   // `/work` and every study in it are one drawer: the nav sits in its row for
   // all of them, and crosses that boundary once, not per URL.
@@ -359,8 +359,7 @@ export function NavDock() {
         // both carried from the first frame. Taken only when the nav starts
         // exactly where the rule puts it.
         const span = (homeRect.top - targetRect.top) / zoom;
-        const start = Math.min(span, carry.edge() * k) * zoom;
-        if (span > 0 && Math.abs(start - delta) <= 1.5) {
+        if (carryFromStart({ span, edge: carry.edge(), k, zoom, delta })) {
           carried = startCarry(el, carry, {
             dir: "open",
             span,

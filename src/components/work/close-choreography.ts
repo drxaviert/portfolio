@@ -243,7 +243,7 @@ export function startFlight(args: {
     };
     panel.style.transformOrigin = "50% 0";
     const liveY = liveOffset(panel);
-    startGrow(panel, liveScale(panel), riseStartScale(panel), timing, 0, {
+    startGrow(panel, liveScale(panel), riseStartScale(panel), timing, {
       from: liveY,
       to: rise.y,
     });

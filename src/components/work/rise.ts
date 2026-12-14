@@ -1,10 +1,13 @@
 import { animate } from "motion/react";
-import { cubicBezier, parseBezier } from "@/components/home/carousel/carousel-math";
+import {
+  cubicBezier,
+  parseBezier,
+} from "@/components/home/carousel/carousel-math";
 import type { Bezier } from "@/components/home/carousel/carousel-math";
 import { DOCK_SELECTOR, SLOT_SELECTOR } from "@/components/nav/nav-flight";
 
 /**
- * The rise open (prototype, pf-3x9.124): the drawer rises from below the
+ * The rise open (pf-3x9.124), the drawer's only desktop open and close: the drawer rises from below the
  * viewport carrying the nav, and grows to rest while it rises.
  *
  * One primitive, driven by config. The panel's pose is two numbers, `y` (its
@@ -17,148 +20,30 @@ import { DOCK_SELECTOR, SLOT_SELECTOR } from "@/components/nav/nav-flight";
  * layer's fit), and the timing is read from the design tokens (motion-tokens.md).
  */
 
-export type OpenMode = "capsule" | "rise";
-export type RiseVariant = "A" | "B" | "C";
-
-export const OPEN_MODES: OpenMode[] = ["capsule", "rise"];
-export const RISE_VARIANTS: RiseVariant[] = ["A", "B", "C"];
-
-/** The panel's scale at its start: about 85% of its rest size. */
+/**
+ * The panel's scale at its start. A pose a hair under rest, so the drawer settles
+ * into place as it rises (the reference's inner settle) instead of sliding as a
+ * flat sheet.
+ */
 export const RISE_SCALE = 0.97;
 /** The air kept between the nav's ends and the panel's edges at the start, css px. */
 const NAV_MARGIN = 12;
-/** The grow begins this far into the rise (0..1) and ends with it. */
-export const GROW_START = 0;
+/** The widest start scale, so the panel still visibly grows. */
+const MAX_START_SCALE = 0.98;
 /** Sampled keyframes for the counter-scaled radius. */
 const GROW_STEPS = 24;
 
-/** Each variant is a duration token and an ease token, resolved at run time. */
-const VARIANT_TOKENS: Record<RiseVariant, { duration: string; ease: string }> =
-  {
-    /* The reference (cathydolle.com) settles over ~1.0-1.4s on an expo-like
-       curve: fast start, long soft tail. A = the closest token pair: the
-       longest duration token with the expo-out curve. */
-    A: { duration: "--duration-long-4", ease: "--ease-expo-out" },
-    B: { duration: "--duration-long-4", ease: "--ease-emphasized-decelerate" },
-    C: { duration: "--duration-long-3", ease: "--ease-emphasized-decelerate" },
-  };
-
-const MODE_KEY = "work-open-mode";
-const VARIANT_KEY = "work-rise-timing";
-const CHANGE_EVENT = "work-rise-config";
-
-function readStored<T extends string>(
-  key: string,
-  param: string,
-  allowed: readonly T[],
-  fallback: T,
-): T {
-  if (typeof window === "undefined") return fallback;
-
-  try {
-    const fromUrl = new URLSearchParams(window.location.search).get(param);
-    if (fromUrl && (allowed as readonly string[]).includes(fromUrl)) {
-      // The URL wins and is remembered; later cycling rewrites the URL.
-      if (window.localStorage.getItem(`${key}:url`) !== fromUrl) {
-        window.localStorage.setItem(key, fromUrl);
-        window.localStorage.setItem(`${key}:url`, fromUrl);
-      }
-      return fromUrl as T;
-    }
-
-    const stored = window.localStorage.getItem(key);
-    if (stored && (allowed as readonly string[]).includes(stored)) {
-      return stored as T;
-    }
-  } catch {
-    // Storage blocked: the default stands.
-  }
-
-  return fallback;
-}
-
-export function readOpenMode(): OpenMode {
-  return readStored(MODE_KEY, "open", OPEN_MODES, "capsule");
-}
-
-export function readRiseVariant(): RiseVariant {
-  return readStored(VARIANT_KEY, "rt", RISE_VARIANTS, "A");
-}
-
-function write(key: string, param: string, value: string) {
-  try {
-    window.localStorage.setItem(key, value);
-    window.localStorage.setItem(`${key}:url`, value);
-    const url = new URL(window.location.href);
-    url.searchParams.set(param, value);
-    window.history.replaceState(window.history.state, "", url);
-  } catch {
-    // Storage or history blocked: the in-memory read next time falls back.
-  }
-  window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
-export function cycleOpenMode(): OpenMode {
-  const next = OPEN_MODES[(OPEN_MODES.indexOf(readOpenMode()) + 1) % 2];
-  write(MODE_KEY, "open", next);
-  return next;
-}
-
-export function cycleRiseVariant(): RiseVariant {
-  const next =
-    RISE_VARIANTS[(RISE_VARIANTS.indexOf(readRiseVariant()) + 1) % 3];
-  write(VARIANT_KEY, "rt", next);
-  return next;
-}
-
-/* ------------------------- diagnostics + rm=off ---------------------------- */
-
-const RM_KEY = "work-rm";
+export type RiseTiming = { seconds: number; ease: Bezier };
 
 /**
- * Dev-only preview switch: `?rm=off` makes the drawer's own open/close ignore
- * the OS "reduce motion" setting (persisted; `?rm=on` clears it). It never
- * changes the OS setting and does nothing in production.
+ * The open's timing, as the two design tokens it is built from (timing B):
+ * motion-tokens.md "drawer curves as built". Read at run time, so a token edit
+ * moves the drawer with no code change.
  */
-export function readRmOff(): boolean {
-  if (process.env.NODE_ENV === "production" || typeof window === "undefined") {
-    return false;
-  }
-  try {
-    const q = new URLSearchParams(window.location.search).get("rm");
-    if (q === "off") window.localStorage.setItem(RM_KEY, "off");
-    if (q === "on") window.localStorage.removeItem(RM_KEY);
-
-    return window.localStorage.getItem(RM_KEY) === "off";
-  } catch {
-    return false;
-  }
-}
-
-/** The OS reduced-motion value, as the drawer should act on it. */
-export function drawerReduce(os: boolean | null | undefined): boolean {
-  return Boolean(os) && !readRmOff();
-}
-
-export type OpenPath = { path: string; reason: string };
-let lastOpen: OpenPath = { path: "none yet", reason: "" };
-
-/** Which open actually ran (and why not the rise), for the label. */
-export function noteOpenPath(path: string, reason = ""): void {
-  lastOpen = { path, reason };
-  if (typeof window !== "undefined") window.dispatchEvent(new Event(CHANGE_EVENT));
-}
-
-export function readOpenPath(): OpenPath {
-  return lastOpen;
-}
-
-export function subscribeRiseConfig(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  return () => window.removeEventListener(CHANGE_EVENT, onChange);
-}
-
-export type RiseTiming = { seconds: number; ease: Bezier };
+const OPEN_DURATION_TOKEN = "--duration-long-4";
+const OPEN_EASE_TOKEN = "--ease-emphasized-decelerate";
+/** The values used if a token cannot be read (a detached document, a test). */
+const FALLBACK: RiseTiming = { seconds: 1, ease: [0.23, 1, 0.32, 1] };
 
 function token(name: string): string {
   return getComputedStyle(document.documentElement)
@@ -166,15 +51,19 @@ function token(name: string): string {
     .trim();
 }
 
-/** The open's duration and curve for the chosen variant, from the CSS tokens. */
-export function riseTiming(variant: RiseVariant = readRiseVariant()): RiseTiming {
-  const tokens = VARIANT_TOKENS[variant];
-  const raw = token(tokens.duration);
-  const seconds = raw.endsWith("ms") ? parseFloat(raw) / 1000 : parseFloat(raw);
+/** A CSS time ("1000ms", "1s") in seconds, or null when it is not one. */
+export function parseSeconds(raw: string): number | null {
+  const value = parseFloat(raw);
+  if (!Number.isFinite(value) || value <= 0) return null;
 
+  return raw.trim().endsWith("ms") ? value / 1000 : value;
+}
+
+/** The open's duration and curve, from the CSS tokens. */
+export function riseTiming(): RiseTiming {
   return {
-    seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : 0.8,
-    ease: parseBezier(token(tokens.ease)) ?? [0.4, 0, 0.2, 1],
+    seconds: parseSeconds(token(OPEN_DURATION_TOKEN)) ?? FALLBACK.seconds,
+    ease: parseBezier(token(OPEN_EASE_TOKEN)) ?? FALLBACK.ease,
   };
 }
 
@@ -220,9 +109,42 @@ export function riseOffset(panel: HTMLElement): number | null {
   // bottom edge), so the travel is longer than the nav's span: the nav sits on
   // the home page until the panel's top reaches its row, then rides up with it
   // (nav-dock startCarry clamps the carry to the span).
-  return span > 1
-    ? Math.max(window.innerHeight / layerZoom(panel) + 2, span + 1)
-    : null;
+  return riseStartOffset(window.innerHeight, layerZoom(panel), span);
+}
+
+/**
+ * The panel's start offset from rest, css px in its own space: just below the
+ * viewport's bottom edge (so the whole panel starts off screen), and never less
+ * than the nav's span (so the carry has room to run). Null with no span.
+ */
+export function riseStartOffset(
+  viewportHeight: number,
+  zoom: number,
+  span: number,
+): number | null {
+  if (!(span > 1)) return null;
+
+  return Math.max(viewportHeight / (zoom || 1) + 2, span + 1);
+}
+
+/**
+ * Whether the nav is carried by the panel from this start. The carry rule puts
+ * the nav at `min(span, panel edge)` below its drawer row; it is taken only
+ * when the nav is already there (within `tolerance` px), so a rise, and a
+ * reopen mid-close, are carried from frame one and anything else flies free.
+ */
+export function carryFromStart(args: {
+  span: number;
+  edge: number;
+  k: number;
+  zoom: number;
+  delta: number;
+  tolerance?: number;
+}): boolean {
+  const { span, edge, k, zoom, delta, tolerance = 1.5 } = args;
+  if (!(span > 0)) return false;
+
+  return Math.abs(Math.min(span, edge * k) * zoom - delta) <= tolerance;
 }
 
 /**
@@ -238,9 +160,15 @@ export function riseStartScale(panel: HTMLElement): number {
   const restWidth = panel.offsetWidth * layerZoom(panel);
   if (!restWidth) return RISE_SCALE;
 
-  const need = (slot.getBoundingClientRect().width + NAV_MARGIN * 2) / restWidth;
+  return startScaleFor(slot.getBoundingClientRect().width, restWidth);
+}
 
-  return Math.min(Math.max(RISE_SCALE, need), 0.98);
+/** `riseStartScale` from the two widths (the home nav's, the panel's at rest). */
+export function startScaleFor(navWidth: number, restWidth: number): number {
+  if (!(restWidth > 0)) return RISE_SCALE;
+  const need = (navWidth + NAV_MARGIN * 2) / restWidth;
+
+  return Math.min(Math.max(RISE_SCALE, need), MAX_START_SCALE);
 }
 
 /* --------------------------------- players -------------------------------- */
@@ -273,8 +201,7 @@ export function liveScale(panel: HTMLElement): number {
 }
 
 /**
- * The grow's frames, sampled over the whole flight (`total` seconds, the grow
- * itself starting `delay` seconds in). The individual `scale` property is
+ * The grow's frames, sampled over the whole flight (the grow and the flight share one clock). The individual `scale` property is
  * applied outside the panel's `transform`, so it also scales the flight's y
  * translation: the panel would sit (1 - s) * y short of where the nav is
  * carried. The `translate` property is applied outside `scale`, so each frame
@@ -282,22 +209,17 @@ export function liveScale(panel: HTMLElement): number {
  * the nav rides on. The radius is painted through the scale; dividing it keeps
  * the corner the rest radius at every frame.
  */
-function growKeyframes(
+export function growKeyframes(
   from: number,
   to: number,
   ease: Bezier,
   radius: number,
-  delay: number,
-  total: number,
   y: { from: number; to: number },
 ): Keyframe[] {
   const fn = cubicBezier(...ease);
-  const lead = total > 0 ? Math.min(delay / total, 1) : 0;
-
   return Array.from({ length: GROW_STEPS + 1 }, (_, i) => {
     const t = i / GROW_STEPS;
-    const g = t <= lead ? 0 : (t - lead) / Math.max(1 - lead, 1e-6);
-    const s = from + (to - from) * fn(Math.min(g, 1));
+    const s = from + (to - from) * fn(t);
     const offset = y.from + (y.to - y.from) * fn(t);
 
     return {
@@ -310,8 +232,7 @@ function growKeyframes(
 }
 
 /**
- * Start the grow: `from` -> `to` over `seconds`, the scale starting `delay`
- * seconds in, alongside a flight that moves y `y.from` -> `y.to` on the same
+ * Start the grow: `from` -> `to` over `timing.seconds`, alongside a flight that moves y `y.from` -> `y.to` on the same
  * timing. Web Animations only, so the speed slider's playbackRate reaches it.
  */
 export function startGrow(
@@ -319,17 +240,17 @@ export function startGrow(
   from: number,
   to: number,
   timing: RiseTiming,
-  delay: number,
   y: { from: number; to: number },
 ): Animation {
   const players_ = playersOf(panel);
   players_.grow?.cancel();
 
   const radius = restRadius(panel);
-  const grow = panel.animate(
-    growKeyframes(from, to, timing.ease, radius, delay, timing.seconds, y),
-    { duration: timing.seconds * 1000, easing: "linear", fill: "both" },
-  );
+  const grow = panel.animate(growKeyframes(from, to, timing.ease, radius, y), {
+    duration: timing.seconds * 1000,
+    easing: "linear",
+    fill: "both",
+  });
   players_.grow = grow;
   // The start pose is held by fill: both.
   panel.style.scale = String(to);
@@ -480,12 +401,18 @@ export function riseFlight(
 
 /** The panel's live y offset (m42 of its computed transform), 0 when it has none. */
 export function liveOffset(panel: HTMLElement): number {
-  const transform = getComputedStyle(panel).transform;
+  return matrixOffsetY(getComputedStyle(panel).transform);
+}
+
+/** The y translation of a computed `matrix(...)` / `matrix3d(...)`, 0 for none. */
+export function matrixOffsetY(transform: string | null | undefined): number {
   if (!transform || transform === "none") return 0;
 
-  try {
-    return new DOMMatrixReadOnly(transform).m42;
-  } catch {
-    return 0;
-  }
+  const inner = transform.slice(transform.indexOf("(") + 1);
+  const numbers = inner.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)?.map(Number);
+  if (!numbers) return 0;
+  if (transform.startsWith("matrix3d")) return numbers[13] ?? 0;
+  if (transform.startsWith("matrix")) return numbers[5] ?? 0;
+
+  return 0;
 }
