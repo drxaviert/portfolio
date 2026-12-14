@@ -2,7 +2,6 @@
 
 import Lenis from "lenis";
 import { useEffect } from "react";
-import { abHas } from "@/lib/ab-flags";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import "./smooth-scroll.css";
 
@@ -41,7 +40,6 @@ export function SmoothScroll() {
 
   useEffect(() => {
     if (reduced) return;
-    if (abHas("nolenis")) return; // dev A/B flag (pf-3x9.123)
 
     // The hook starts from the server snapshot (false) and corrects after
     // hydration, but this effect can run first. Read the live preference so a

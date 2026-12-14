@@ -34,22 +34,16 @@
 
 /*
  * The drawer is one xl composition too. At >=768 the layer, its fixed panel,
- * the reader/index content and the nav all scale by the shared --fit (the
- * fit-scale rule in globals.css: `scale` from the top-left corner, not `zoom`,
- * so a width step repaints instead of rebuilding style and re-wrapping the
- * reader); below 768 the mobile gate covers it. A scaled box keeps its
- * unscaled layout size, so the layer is laid out 1/--fit as large: scaled
- * back down it fills the viewport exactly, as the zoomed inset:0 layer did.
- * The scale also makes the layer the containing block of its fixed panel and
- * backdrop, which is that same viewport-sized box.
+ * the reader/index content and the nav all scale by the shared --fit
+ * (globals.css). The layer is the one fit surface that holds scrolling content
+ * (the reader), so it is fit by `zoom`, not a `scale` transform: Chrome leaves
+ * raster streaks in a scroller under a fractionally scaled layer (pf-3x9.123).
+ * Under zoom the viewport is already measured in the layer's own (zoomed) px,
+ * so the layer is plain `inset: 0` (100% x 100% is the viewport) and its fixed
+ * panel and backdrop resolve against the viewport, the same boxes as under
+ * the old scale (inset and size are multiplied by --fit). Below 768 the mobile
+ * gate covers it and --fit is not applied.
  */
-@media (min-width: 768px) {
-  .wd-expand-layer {
-    inset: 0 auto auto 0;
-    width: calc(100% / var(--fit));
-    height: calc(100% / var(--fit));
-  }
-}
 
 /*
  * A shell that has closed is off the screen even while its route is still
