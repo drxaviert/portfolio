@@ -19,6 +19,14 @@ describe("readFitScale", () => {
     expect(readFitScale(document.body)).toBe(0.89);
   });
 
+  it("falls back to the computed zoom when scale is none (the drawer layer, pf-3x9.123)", () => {
+    vi.spyOn(window, "getComputedStyle").mockReturnValue({
+      scale: "none",
+      zoom: "0.89",
+    } as CSSStyleDeclaration);
+    expect(readFitScale(document.body)).toBe(0.89);
+  });
+
   it("takes the x of a two-value scale", () => {
     withScale("0.9 0.9");
     expect(readFitScale(document.body)).toBe(0.9);
@@ -34,10 +42,10 @@ describe("readFitScale", () => {
 });
 
 describe("the fit-scale primitive", () => {
-  it("scales the drawer layer and the reader dock with one rule, not zoom", () => {
+  it("scales the non-scrolling fit surfaces and the reader dock with one rule, not zoom", () => {
     const globals = read("src", "app", "globals.css");
     const rule = globals.match(
-      /@media \(min-width: 768px\) \{\s*\.wd-work-thumb-clip,\s*\.play-lab-content,\s*\.wd-message-column,\s*\.wd-expand-layer,\s*\.wd-nav-dock\[data-nav-state="reader"\]\s*\{([^}]*)\}/,
+      /@media \(min-width: 768px\) \{\s*\.wd-work-thumb-clip,\s*\.play-lab-content,\s*\.wd-message-column,\s*\.wd-nav-dock\[data-nav-state="reader"\]\s*\{([^}]*)\}/,
     );
 
     expect(rule?.[1]).toMatch(/scale:\s*var\(--fit\);/);
@@ -68,11 +76,20 @@ describe("the fit-scale primitive", () => {
     );
   });
 
-  it("lays the layer out 1/--fit as large so it fills the viewport once scaled", () => {
+  it("fits the drawer layer, which holds the scrolling reader, by zoom and never a scale transform (pf-3x9.123)", () => {
+    const globals = read("src", "app", "globals.css");
     const css = read("src", "components", "work", "drawer-shell.css");
+    const scaleRule = globals.match(
+      /@media \(min-width: 768px\) \{\s*\.wd-work-thumb-clip[^{]*\{([^}]*)\}/,
+    );
+    const zoomRule = globals.match(
+      /\.wd-expand-layer\s*\{\s*zoom:\s*var\(--fit\);\s*\}/,
+    );
 
-    expect(css).not.toMatch(/zoom:\s*var\(--fit\)/);
-    expect(css).toMatch(/width:\s*calc\(100% \/ var\(--fit\)\)/);
-    expect(css).toMatch(/height:\s*calc\(100% \/ var\(--fit\)\)/);
+    expect(zoomRule).not.toBeNull();
+    expect(scaleRule?.[0]).not.toContain(".wd-expand-layer");
+    // Under zoom the layer is plain inset 0, not 1/--fit as large.
+    expect(css).not.toMatch(/calc\(100% \/ var\(--fit\)\)/);
+    expect(css).not.toMatch(/scale:\s*var\(--fit\)/);
   });
 });

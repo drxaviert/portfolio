@@ -262,7 +262,8 @@
   /* Three columns and their two gutters: the margin notes' and captions' width
      (columns 10-12). */
   --wd-aside-col: calc(
-    (var(--wd-grid-w) - 11 * var(--grid-gutter)) / 12 * 3 + 2 * var(--grid-gutter)
+    (var(--wd-grid-w) - 11 * var(--grid-gutter)) / 12 * 3 + 2 *
+      var(--grid-gutter)
   );
   --wd-col-gap: var(--grid-gutter);
   --wd-row-pad: 16px;
@@ -325,11 +326,7 @@
      */
     --fit: max(
       var(--fit-min),
-      min(
-        1,
-        calc(tan(atan2(100vw, 1440px))),
-        calc(tan(atan2(100dvh, 910px)))
-      )
+      min(1, calc(tan(atan2(100vw, 1440px))), calc(tan(atan2(100dvh, 910px))))
     );
 
     /* Desktop reading geometry: the 1440 values, scaled by --fit. */
@@ -366,9 +363,9 @@
 }
 
 /*
- * The fit-scale primitive (pf-3x9.115.12). The drawer layer and the reader's
- * nav dock are scaled by --fit with the individual `scale` property, not
- * `zoom`: a zoom change rebuilds style and re-wraps text across the whole
+ * The fit-scale primitive (pf-3x9.115.12). The reader's nav dock and the other
+ * non-scrolling fit surfaces are scaled by --fit with the individual `scale`
+ * property, not `zoom` (the drawer layer is the zoom exception just below): a zoom change rebuilds style and re-wraps text across the whole
  * subtree on every width step from 1440 to 1282, a transform change only
  * repaints. This one rule is the whole mechanism; add a surface to the
  * selector list to give it the same scale. `--fit-origin` is the one knob:
@@ -383,10 +380,24 @@
   .wd-work-thumb-clip,
   .play-lab-content,
   .wd-message-column,
-  .wd-expand-layer,
   .wd-nav-dock[data-nav-state="reader"] {
     scale: var(--fit);
     transform-origin: var(--fit-origin, 0 0);
+  }
+
+  /*
+   * The exception: a surface that holds SCROLLING content is fit by `zoom`,
+   * never by a `scale` transform (pf-3x9.123). Chrome (Windows) composites a
+   * scroller inside a fractionally scaled layer at a non-integer raster scale
+   * and leaves streaks and flat blocks in the tiles while it scrolls; Firefox
+   * is fine. `zoom` is layout, so the content is rastered at its final size.
+   * The layout box is the same as under `scale` (the layer stays
+   * width/height 100% / --fit, drawer-shell.css); only the cost differs: a
+   * --fit step re-lays out the reader. Put new scrolling surfaces here, not in
+   * the scale rule above. docs/design-system/fit-scale.md
+   */
+  .wd-expand-layer {
+    zoom: var(--fit);
   }
 }
 
@@ -551,7 +562,9 @@
      between seeded variants every N frames. Mirrored in annotation-timeline.ts. */
   --fps-editorial: 12;
   --boil-interval-frames: 3;
-  --boil-interval: calc(var(--boil-interval-frames) / var(--fps-editorial) * 1s);
+  --boil-interval: calc(
+    var(--boil-interval-frames) / var(--fps-editorial) * 1s
+  );
 
   /*
    * Calm / ambient entrance: leaves at zero velocity, long tail. One-off
