@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  isAmbientHeld,
+  subscribeAmbientHold,
+} from "@/components/horizon/ambient-hold";
 import { useEffect } from "react";
 import type { RefObject } from "react";
 
@@ -15,25 +19,23 @@ import type { RefObject } from "react";
  * set on the shot alone.
  */
 const listeners = new Set<() => void>();
-let observer: MutationObserver | null = null;
+let unsubscribeHold: (() => void) | null = null;
 
 function subscribeCover(listener: () => void) {
   listeners.add(listener);
 
-  if (!observer) {
-    observer = new MutationObserver(() => listeners.forEach((fn) => fn()));
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-overlay-open"],
-    });
+  if (!unsubscribeHold) {
+    unsubscribeHold = subscribeAmbientHold(() =>
+      listeners.forEach((fn) => fn()),
+    );
   }
 
   return () => {
     listeners.delete(listener);
 
     if (listeners.size === 0) {
-      observer?.disconnect();
-      observer = null;
+      unsubscribeHold?.();
+      unsubscribeHold = null;
     }
   };
 }
@@ -61,8 +63,7 @@ export function useScenePause(shotRef: RefObject<HTMLElement | null>) {
     };
 
     const syncCover = () => {
-      covered =
-        underCover && document.documentElement.hasAttribute("data-overlay-open");
+      covered = underCover && isAmbientHeld();
       sync();
     };
 

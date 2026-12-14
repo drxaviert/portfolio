@@ -7,8 +7,8 @@ import { useSyncExternalStore } from "react";
  *
  * Covered means the drawer (a case study, the index, About) has landed and is
  * at rest over the page, so the homepage cannot be seen, reached or measured.
- * It is not the same as `data-overlay-open`, which runs from the first frame of
- * the open flight to the close landing and only holds ambient decoration still:
+ * Since pf-3x9.126 it shares its boundary with `data-overlay-open` (both hold only
+ * while the drawer rests landed); two flags, one for layout, one for ambient frames:
  * the home must stay laid out while the flight measures and flies from its card.
  *
  * While covered:

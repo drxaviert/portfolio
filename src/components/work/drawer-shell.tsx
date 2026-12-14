@@ -324,13 +324,16 @@ export function DrawerShell({
     // backdrop hold keys and clicks meanwhile.
     lockScroll: phase !== "closed",
     lockHome: phase === "open" || phase === "closing" || reduce,
-    // Held from the first frame of the open flight to the close landing, not
-    // only while the panel sits open: the ambient sky and shader drew every
-    // frame of the morph under the scrim, on the same main thread and GPU that
-    // run the flight (music mode adds the Retina sky canvases, whose aurora
-    // blur levels cost ~50ms of script per second). One flag, read by every
+    // Ambient decoration (horizon shader and CSS loops, cosmic sky, faux-ui
+    // scenes) keeps running through the open flight and the close flight and
+    // holds only while the drawer rests landed over the page: the same
+    // boundary as `hideHome`, so one phase decides "covered" for rendering as
+    // well as for layout. The home is visible around and through both flights
+    // (scrim 0.4, panel growing from a card), so freezing at their first frame
+    // was a visible stop (pf-3x9.126). Held from the landing to the first frame
+    // of the close, never while the panel moves. One flag, read by every
     // ambient layer (data-overlay-open).
-    covered: phase !== "closed",
+    covered: phase === "open",
     // The home layer leaves style and layout only while the drawer rests over
     // it: the open flight grows from a measured card and the close flight lands
     // on one, so both need the page laid out (home-cover.ts).
