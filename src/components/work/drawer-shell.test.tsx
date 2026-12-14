@@ -780,6 +780,19 @@ describe("DrawerShell", () => {
     expect(document.querySelector("body > main")).toHaveAttribute("inert");
   });
 
+  it("holds ambient frames only while the drawer rests landed (pf-3x9.126)", async () => {
+    const root = document.documentElement;
+
+    await renderOpen();
+    expect(root).toHaveAttribute("data-overlay-open", "true");
+    expect(root).toHaveAttribute("data-home-covered");
+
+    act(() => requestReaderClose());
+    // The first frame of the close lifts the hold: the page animates under
+    // the panel as it flies, never frozen while it moves.
+    await waitFor(() => expect(root).not.toHaveAttribute("data-overlay-open"));
+  });
+
   it.each([
     ["the nav's Work item, even after a card open", false, "Work"],
     ["the study's card when the Work item is off screen", true, "card"],
