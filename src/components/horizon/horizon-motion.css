@@ -173,11 +173,15 @@
   animation-play-state: paused;
 }
 
-/* The reader covers the page: hold the loop until it closes. */
-:root[data-overlay-open] .horizon-motion-drift,
-:root[data-overlay-open] .horizon-motion-breathe,
-:root[data-overlay-open] .horizon-motion-intensity {
-  animation-play-state: paused;
+/* A drawer covers the whole viewport (narrow, < 768): hold the loop until it
+   closes. Wide, a strip of the page shows around the panel and the loop keeps
+   running (ambient-hold.ts, pf-3x9.126). */
+@media (max-width: 767.98px) {
+  :root[data-overlay-open] .horizon-motion-drift,
+  :root[data-overlay-open] .horizon-motion-breathe,
+  :root[data-overlay-open] .horizon-motion-intensity {
+    animation-play-state: paused;
+  }
 }
 
 /*

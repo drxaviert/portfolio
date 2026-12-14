@@ -1,6 +1,6 @@
 import { act, render } from "@testing-library/react";
 import { useRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useScenePause } from "./use-scene-pause";
 
 const root = document.documentElement;
@@ -15,7 +15,20 @@ function Shot({ id }: { id: string }) {
 
 const flushObservers = () => act(async () => {});
 
+/** A drawer only holds ambient frames when it covers the viewport (narrow). */
+function stubViewport(narrow: boolean) {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: narrow && query.includes("max-width"),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+beforeEach(() => stubViewport(true));
+
 afterEach(() => {
+  vi.unstubAllGlobals();
   root.removeAttribute("data-overlay-open");
 });
 
@@ -50,6 +63,20 @@ describe("useScenePause cover hold", () => {
     );
 
     expect(getByTestId("a").hasAttribute("data-paused")).toBe(true);
+  });
+
+  it("keeps a shot running beside a drawer on a wide viewport", async () => {
+    stubViewport(false);
+
+    const { getByTestId } = render(
+      <main>
+        <Shot id="a" />
+      </main>,
+    );
+
+    root.setAttribute("data-overlay-open", "true");
+    await flushObservers();
+    expect(getByTestId("a").hasAttribute("data-paused")).toBe(false);
   });
 
   it("never holds a shot outside main (a reader's own shot)", async () => {

@@ -4,6 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { guardHome } from "@/components/home/home-cover";
 import { audioBands } from "@/components/player/audio-bands";
+import {
+  ambientFrameMs,
+  isAmbientHeld,
+  subscribeAmbientHold,
+} from "./ambient-hold";
 import { HORIZON_HOME_LISTENING } from "./horizon-preset";
 import {
   AURORA_SCALE,
@@ -770,7 +775,7 @@ export function CosmicSky() {
 
     // Covered by the drawer: hold the frame, the way a hidden tab does. The
     // horizon shader makes the same call off the same flag.
-    const covered = () => html.dataset.overlayOpen === "true";
+    const covered = isAmbientHeld;
 
     const tick = (now: number) => {
       frame = 0;
@@ -782,7 +787,7 @@ export function CosmicSky() {
 
       const elapsed = now - last;
 
-      if (last !== 0 && elapsed < FRAME_MS) {
+      if (last !== 0 && elapsed < Math.max(FRAME_MS, ambientFrameMs())) {
         frame = requestAnimationFrame(tick);
         return;
       }
@@ -846,6 +851,7 @@ export function CosmicSky() {
       attributeFilter: ["data-sky-anchor"],
     });
     document.addEventListener("visibilitychange", onChange);
+    const unsubscribeHold = subscribeAmbientHold(onChange);
     reducedQuery.addEventListener("change", onChange);
 
     const unsubscribe = subscribeSkyTuning(onChange);
@@ -857,6 +863,7 @@ export function CosmicSky() {
       cancelAnimationFrame(frame);
       frame = 0;
       observer.disconnect();
+      unsubscribeHold();
       onSize.dispose();
       resizeObserver.disconnect();
       anchorObserver?.disconnect();

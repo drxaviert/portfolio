@@ -60,7 +60,7 @@ describe("ListeningSync ramp window", () => {
     expect(root.dataset.listeningRamp).toBeUndefined();
   });
 
-  it("holds a flip made under a drawer and lands it when the cover lifts", async () => {
+  it("applies a flip at once under a drawer, never waiting for the close (pf-3x9.126)", async () => {
     const { unmount } = render(<ListeningSync />);
 
     act(() => setListeningForced(true));
@@ -70,60 +70,18 @@ describe("ListeningSync ramp window", () => {
     root.dataset.overlayOpen = "true";
     await act(async () => {});
 
-    // Pause under the drawer: no state change, no ramp, nothing drawn.
     act(() => setListeningForced(false));
-    expect(root.dataset.listening).toBe("true");
-    expect(root.dataset.listeningRamp).toBeUndefined();
-
-    delete root.dataset.overlayOpen;
-    await act(async () => {});
-
-    // The flip lands on the visible page and ramps as a normal one.
     expect(root.dataset.listening).toBeUndefined();
     expect(root.dataset.listeningRamp).toBe("out");
 
-    unmount();
-  });
-
-  it("plays nothing when a toggle pair under a drawer nets to no change", async () => {
-    const { unmount } = render(<ListeningSync />);
-
     act(() => setListeningForced(true));
-    act(() => vi.advanceTimersByTime(listeningRampMs(true, false)));
-
-    root.dataset.overlayOpen = "true";
-    await act(async () => {});
-    act(() => setListeningForced(false));
-    act(() => setListeningForced(true));
-    delete root.dataset.overlayOpen;
-    await act(async () => {});
-
     expect(root.dataset.listening).toBe("true");
-    expect(root.dataset.listeningRamp).toBeUndefined();
-
-    unmount();
-  });
-
-  it("holds the ramp window under a cover and runs out the remainder after", async () => {
-    const { unmount } = render(<ListeningSync />);
-    const total = listeningRampMs(true, false);
-
-    act(() => setListeningForced(true));
-    act(() => vi.advanceTimersByTime(1000));
-
-    root.dataset.overlayOpen = "true";
-    await act(async () => {});
-
-    // Longer than the whole window: still ramping, the cover stopped its clock.
-    act(() => vi.advanceTimersByTime(total * 2));
     expect(root.dataset.listeningRamp).toBe("in");
 
+    // Closing replays nothing: the ramp window runs from the flip, not the lift.
     delete root.dataset.overlayOpen;
     await act(async () => {});
-    act(() => vi.advanceTimersByTime(total - 1000 - 50));
-    expect(root.dataset.listeningRamp).toBe("in");
-    act(() => vi.advanceTimersByTime(100));
-    expect(root.dataset.listeningRamp).toBeUndefined();
+    expect(root.dataset.listening).toBe("true");
 
     unmount();
   });

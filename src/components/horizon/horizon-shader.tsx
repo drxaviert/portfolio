@@ -2,6 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { guardHome } from "@/components/home/home-cover";
+import {
+  ambientFrameMs,
+  isAmbientHeld,
+  subscribeAmbientHold,
+} from "./ambient-hold";
 import type {
   HorizonListeningTuning,
   HorizonMotionTuning,
@@ -839,8 +844,9 @@ export function HorizonShader({
 
     const root = document.documentElement;
     const reduceQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    /** The reader sets this while it covers the page. */
-    const covered = () => root.dataset.overlayOpen === "true";
+    /** A drawer covers the whole viewport (narrow): hold frames. Wide throttles. */
+    const covered = isAmbientHeld;
+    let lastDrawn = 0;
     // The canvas CSS size, refreshed by a ResizeObserver. tick() calls
     // resize() every frame, and reading clientWidth there forced a layout
     // whenever the page had pending style changes (about 21ms at 4x CPU on
@@ -1152,6 +1158,17 @@ export function HorizonShader({
     const tick = (timestamp: number) => {
       frame = 0;
 
+      // Behind an open drawer on a wide viewport the strip is still visible:
+      // keep running, at the shared covered frame rate (ambient-hold.ts).
+      const throttle = ambientFrameMs();
+
+      if (throttle > 0 && timestamp - lastDrawn < throttle) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+
+      lastDrawn = timestamp;
+
       // Covered by the drawer: hold the frame, the way a hidden tab does. A
       // token change still draws its one frame (requestFrame lets that through
       // even while covered), so a phase switch under the drawer does not leave
@@ -1230,6 +1247,10 @@ export function HorizonShader({
       listenFrom = listen;
       listenTarget = next;
       listenRamp = 0;
+
+      // Fully covered: nobody sees a ramp, so land on the new state now and
+      // draw it once; closing shows it with no catch-up (ambient-hold.ts).
+      if (covered()) settleListen();
       listenCurve = reduced ? standardCurve : calmCurve;
       listenDuration = Math.max(
         0.001,
@@ -1241,6 +1262,15 @@ export function HorizonShader({
       );
 
       requestFrame();
+    };
+
+    /** Jump the listening ramp to its end (a covered page has nothing to ramp). */
+    const settleListen = () => {
+      if (listenRamp >= 1 && listen === listenTarget) return;
+
+      listen = listenTarget;
+      listenRamp = 1;
+      dirty = true;
     };
 
     const syncListen = () => {
@@ -1326,11 +1356,16 @@ export function HorizonShader({
       });
     };
 
-    const observer = new MutationObserver(() => {
+    const onAmbientChange = () => {
+      // The cover just landed (or the viewport narrowed under it): a ramp that
+      // was mid-flight finishes now instead of resuming on close.
+      if (covered()) settleListen();
       syncListen();
       dirty = true;
       requestFrame();
-    });
+    };
+    const observer = new MutationObserver(onAmbientChange);
+    const unsubscribeHold = subscribeAmbientHold(onAmbientChange);
 
     observer.observe(root, {
       attributes: true,
@@ -1408,6 +1443,7 @@ export function HorizonShader({
       if (textureTimer !== null) window.clearTimeout(textureTimer);
 
       observer.disconnect();
+      unsubscribeHold();
       onSizeChange.dispose();
       sizeObserver.disconnect();
       canvas.removeEventListener("webglcontextlost", onContextLost);
