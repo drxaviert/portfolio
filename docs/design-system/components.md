@@ -139,7 +139,10 @@ Layout rules for the art card (`src/components/home/art-card/art-card.css`). App
 | Frame max share | `44cqw` below 460px, `42cqw` at 460px and up |
 | Label min width | `84px` below 460px, `180px` from 460px, `220px` from 780px |
 | Gap | `10px` below 460px, `clamp(20px, 3cqw, 36px)` at 460px and up |
+| Label line gap (kicker / title / artist) | `4px` below 460px (kicker and artist hidden), `2px` at 460px and up (was 6px; tightened so the three lines read as one block) |
+| Title block → blurb | `12px` at 460px and up (2px label gap + `10px` margin-top on `.art-card-synopsis`) |
 | Title clamp | 3 lines below 460px |
+| Dialog copy (`.art-dialog-*`) | kicker → title → artist `2px` apart; title block → blurb `24px` (wider than the card's 12px: the dialog copy is larger and needs more air) |
 | Artwork | Never cropped or distorted |
 
 ## Work drawer and carousel
