@@ -21,6 +21,8 @@ import { DrawerRestoreContext } from "./drawer-restore-context";
 import { READER_TITLE_ID } from "./parts";
 import {
   capsuleElement,
+  drawerSectionOf,
+  navItemElement,
   laidOut,
   visibleCard,
   useDrawerMorph,
@@ -104,6 +106,13 @@ export function DrawerShell({
   const slug = section ? pathname.slice(section.length + 1) : null;
   const onIndex = slug === null;
   const panelRef = useRef<HTMLDivElement | null>(null);
+  // The nav section on screen, kept past the close: by the time focus returns
+  // the router may already read `/`, but the item to land on is still the one
+  // for the section that was closed (/work, /play or /about).
+  const navSectionRef = useRef<string | null>(null);
+  useEffect(() => {
+    navSectionRef.current = drawerSectionOf(pathname) ?? navSectionRef.current;
+  }, [pathname]);
   const { phase, reveal, close, stepBack, restoreToken } = useDrawerMorph(
     panelRef,
     {
@@ -338,7 +347,8 @@ export function DrawerShell({
     // it: the open flight grows from a measured card and the close flight lands
     // on one, so both need the page laid out (home-cover.ts).
     hideHome: phase === "open",
-    // Focus goes back to what the drawer grew out of, the nav's Work item. The
+    // Focus goes back to the nav item of the section being closed (Work, Play
+    // or About); the flight itself still lands on the Work capsule. The
     // route change can replace (or keep hidden) the page behind, so the return
     // is one frame late. With the nav's item off screen (under 768) it falls
     // back to the study's card, and never to the body.
@@ -361,11 +371,16 @@ export function DrawerShell({
 
         if (onScreen) return;
 
-        const capsule = capsuleElement();
+        // One rule for every section: the nav item that opens the section
+        // being closed (Work, Play or About). Only /work has a study card to
+        // fall back to; Home is the last resort, never the body.
+        const item = navItemElement(navSectionRef.current) ?? capsuleElement();
         const target =
-          (capsule && laidOut(capsule) ? capsule : null) ??
-          (slug ? visibleCard(slug) : null) ??
-          capsule ??
+          (item && laidOut(item) ? item : null) ??
+          (slug && navSectionRef.current === "/work"
+            ? visibleCard(slug)
+            : null) ??
+          item ??
           document.querySelector<HTMLElement>(
             `${DOCK_SELECTOR} a[aria-label="Home"]`,
           );

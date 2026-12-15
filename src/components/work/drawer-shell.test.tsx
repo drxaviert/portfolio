@@ -90,7 +90,7 @@ function placeCard(rect: Box = CARD, slug = "ai-agents-google") {
 function placeDock() {
   const dock = document.createElement("div");
   dock.dataset.navDock = "";
-  dock.innerHTML = `<a href="/" aria-label="Home">Home</a><a href="/work" aria-label="Work">Work</a>`;
+  dock.innerHTML = `<a href="/" aria-label="Home">Home</a><a href="/work" aria-label="Work">Work</a><a href="/play" aria-label="Play">Play</a><a href="/about" aria-label="About">About</a>`;
 
   const work = dock.querySelector<HTMLElement>('a[aria-label="Work"]')!;
   work.getBoundingClientRect = () => toDomRect(CAPSULE);
@@ -670,7 +670,9 @@ describe("DrawerShell", () => {
 
     // This drawer opened on the study, so no index entry is behind it: the
     // step back pushes the index rather than closing.
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }),
+    );
     expect(mocks.back).not.toHaveBeenCalled();
     expect(layerElement()).toHaveAttribute("data-phase", "open");
   });
@@ -682,7 +684,9 @@ describe("DrawerShell", () => {
 
     fireEvent.click(document.querySelector(".wd-expand-backdrop")!);
 
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }),
+    );
     expect(mocks.back).not.toHaveBeenCalled();
     expect(layerElement()).toHaveAttribute("data-phase", "open");
   });
@@ -857,6 +861,31 @@ describe("DrawerShell", () => {
     expect(document.activeElement).toBe(expected === "card" ? card : work);
   });
 
+  it.each([
+    ["/play", "Play"],
+    ["/about", "About"],
+  ])(
+    "returns focus to the nav's %s item after %s closes",
+    async (path, label) => {
+      const view = await renderOpen(path, <Study />);
+
+      fireEvent.keyDown(window, { key: "Escape" });
+      await waitFor(() => expect(mocks.back).toHaveBeenCalled());
+
+      view.unmount();
+      document.body.innerHTML = "";
+      placeDock();
+
+      await act(async () => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      });
+
+      expect(document.activeElement).toBe(
+        screen.getByRole("link", { name: label }),
+      );
+    },
+  );
+
   it("returns focus to the nav's Work item after the index closes", async () => {
     const view = await renderOpen("/work");
 
@@ -1016,7 +1045,9 @@ describe("DrawerShell", () => {
 
     fireEvent.keyDown(window, { key: "Escape" });
 
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }));
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }),
+    );
     expect(mocks.back).not.toHaveBeenCalled();
   });
 
@@ -1603,7 +1634,8 @@ describe("DrawerShell", () => {
       const panel = document.querySelector<HTMLElement>(".wd-reader-panel");
       const overflow = document.body.style.overflow;
       const inert =
-        document.querySelector("[data-home-root]")?.hasAttribute("inert") ?? false;
+        document.querySelector("[data-home-root]")?.hasAttribute("inert") ??
+        false;
       const copies = document.querySelectorAll(
         ".wd-drawer-view[data-leave]",
       ).length;
@@ -1732,7 +1764,9 @@ describe("DrawerShell", () => {
     // The flight is over: the shell is closed, off the screen, the page free.
     expect(layerElement()).toHaveAttribute("data-phase", "closed");
     expect(document.body.style.overflow).toBe("");
-    expect(document.querySelector("[data-home-root]")).not.toHaveAttribute("inert");
+    expect(document.querySelector("[data-home-root]")).not.toHaveAttribute(
+      "inert",
+    );
 
     // Nothing reopens it by itself, however long the route takes.
     await act(async () => {

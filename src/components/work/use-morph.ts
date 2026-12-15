@@ -174,6 +174,34 @@ export function capsuleElement(): HTMLElement | null {
   );
 }
 
+/** The nav items that open a drawer section, by the section's route root. */
+const NAV_LABEL: Record<string, string> = {
+  "/work": "Work",
+  "/play": "Play",
+  "/about": "About",
+};
+
+/** The drawer section a pathname belongs to (`/play/x` -> `/play`), or null. */
+export function drawerSectionOf(pathname: string): string | null {
+  const match = /^\/(work|play|about)(?:\/|$)/.exec(pathname);
+
+  return match ? `/${match[1]}` : null;
+}
+
+/**
+ * The nav item that opens `section`: where focus goes back to when the drawer
+ * closes. The drawer's flight origin is always the Work capsule, but focus
+ * returns to the item that matches the section being closed.
+ */
+export function navItemElement(section: string | null): HTMLElement | null {
+  const label = section ? NAV_LABEL[section] : undefined;
+  if (!label) return null;
+
+  return document.querySelector<HTMLElement>(
+    `${DOCK_SELECTOR} a[aria-label="${label}"]`,
+  );
+}
+
 /**
  * The capsule's box as it sits on the homepage, not as it sits in the drawer:
  * where a close lands, since the nav flies home alongside it.
