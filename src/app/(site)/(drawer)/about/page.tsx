@@ -34,15 +34,15 @@ export default function AboutPage() {
     >
       <>
         <p className="wd-p">
-          For the past six-plus years, I’ve bounced between 3D, motion graphics,
-          and code. I build visuals for product launches, brand campaigns, and
+          For the past six-plus years, I’ve worked across 3D, motion design, and
+          code. I build visuals for product launches, brand campaigns, and
           big screens, usually by wiring up procedural systems so I don’t have
           to do the tedious stuff by hand. Currently designing and animating at
           Docebo. Previously, I freelanced and worked at Good Form Studio, Bruce
           Mau Design, and HUMANCONTACT.
         </p>
         <p className="wd-p">
-          Lately, I’ve been leaning back into design engineering and web work.
+          Lately, I’ve been leaning back into creative coding and web work.
           Off the clock, I’m probably creating interactive experiences, breaking
           hardware, or queuing up another ambient song.
         </p>
@@ -82,7 +82,7 @@ export default function AboutPage() {
           </p>
           <p className="wd-p">
             That’s a big reason I’m drawn back to interactive web work and
-            design engineering. Stuff you build for the web actually sticks
+            creative coding. Stuff you build for the web actually sticks
             around. People can poke at it, play with it, and experience it over
             time instead of just watching it fly by. At the end of the day, I
             just like making things that bring a little delight to whoever
