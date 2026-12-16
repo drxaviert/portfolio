@@ -24,9 +24,10 @@ const KNOBS: Knob[] = [
   { key: "airDamping", label: "damping (air, /s)", min: 0, max: 3, step: 0.05 },
   { key: "floorDamping", label: "rolling drag (viscous, /s)", min: 0, max: 3, step: 0.05 },
   { key: "rollFriction", label: "rolling drag (constant, px/s²)", min: 0, max: 400, step: 5 },
-  { key: "stretchAmount", label: "stretch amount", min: 0, max: 0.3, step: 0.01 },
-  { key: "squashAmount", label: "squash amount", min: 0, max: 0.3, step: 0.01 },
-  { key: "returnDelay", label: "return delay (ms)", min: 0, max: 5000, step: 50 },
+  { key: "stretchAmount", label: "stretch amount", min: 0, max: 0.5, step: 0.01 },
+  { key: "shapeStiffness", label: "shape spring stiffness", min: 100, max: 2000, step: 10 },
+  { key: "shapeDamping", label: "shape spring damping", min: 0.15, max: 1.2, step: 0.01 },
+  { key: "squashAmount", label: "squash amount", min: 0, max: 0.4, step: 0.01 },
   { key: "returnStiffness", label: "return spring stiffness", min: 40, max: 600, step: 5 },
   { key: "returnDamping", label: "return spring damping", min: 0.3, max: 1.2, step: 0.01 },
   { key: "minPull", label: "min pull (px)", min: 0, max: 60, step: 1 },
@@ -46,7 +47,7 @@ export function NavHeadLaunch() {
 
       <p className="mx-auto mt-24 max-w-[420px] px-4 text-sm text-on-surface-variant">
         Press the head and pull it away from its slot; release to fire it the
-        other way. Click it (no drag) to send it home, or grab it mid-flight to
+        other way. It keeps bouncing and rolling until you click it (no drag), which sends it home; or grab it, even at rest, to
         fire again. Esc also sends it home. A plain click on the head in its
         slot still goes Home. The page scrolls so the sticky nav can be tested.
       </p>

@@ -10,11 +10,11 @@ import {
   launchSpin,
   launchVelocity,
   pullOffset,
-  isCalm,
+  stretchVector,
   newBody,
   shapeMatrix,
   stepFlight,
-  stepSquash,
+  stepShape,
   stepReturn,
   wrapAngle,
 } from "./head-slingshot";
@@ -93,15 +93,12 @@ export function HeadSlingshot({
     if (!host || !clone || !band || !dot || !ring || !shape || !spin) return;
 
     const body: Body = newBody();
-    let stretchNow = 0;
-    let stretchAxis = 0;
-    let calmTime = 0;
+    let settleFrames = 0;
     let phase: Phase = "idle";
     let press: Press | null = null;
     let pointer: Vec = { x: 0, y: 0 };
     let residual: Vec = { x: 0, y: 0 };
     let sinceGrab = 0;
-    let flightTime = 0;
 
 
     let reducedRun = false;
@@ -136,7 +133,7 @@ export function HeadSlingshot({
       clone.dataset.active = on ? "true" : "false";
     };
 
-    const draw = (drawBand: boolean, home: Vec, dt = 0) => {
+    const draw = (drawBand: boolean, home: Vec) => {
       const cfg = cfgRef.current;
       const r = cfg.radius;
 
@@ -148,26 +145,7 @@ export function HeadSlingshot({
       if (reducedRun || phase === "idle") {
         shape.style.transform = "";
       } else {
-        let target: number;
-
-        if (phase === "drag") {
-          // Pulled back: a gentle stretch toward the slot along the band.
-          const dx = body.x - home.x;
-          const dy = body.y - home.y;
-
-          stretchAxis = Math.atan2(dy, dx);
-          target =
-            0.6 * Math.min(Math.hypot(dx, dy) / (cfg.maxPull + cfg.rubberSoft), 1);
-        } else {
-          const speed = Math.hypot(body.vx, body.vy);
-
-          if (speed > 20) stretchAxis = Math.atan2(body.vy, body.vx);
-          target = Math.min(speed / cfg.stretchRefSpeed, 1);
-        }
-
-        stretchNow += (target - stretchNow) * Math.min(30 * dt, 1);
-
-        const [a, b, c, d] = shapeMatrix(body, stretchAxis, stretchNow, cfg);
+        const [a, b, c, d] = shapeMatrix(body, cfg);
 
         shape.style.transform = `matrix(${a},${b},${c},${d},0,0)`;
       }
@@ -210,9 +188,10 @@ export function HeadSlingshot({
       dot.style.opacity = "0";
       clone.style.removeProperty("transform");
       shape.style.transform = "";
-      stretchNow = 0;
-      body.sq = 0;
-      body.sqV = 0;
+      body.p = 0;
+      body.q = 0;
+      body.pv = 0;
+      body.qv = 0;
     };
 
     // The spring starts from whatever motion the head still has (velocity and
@@ -252,32 +231,42 @@ export function HeadSlingshot({
         body.y = home.y + shown.y + residual.y * decay;
         body.vx = 0;
         body.vy = 0;
-        stepSquash(body, dt, cfg);
-        draw(!reducedRun, home, dt);
-      } else if (phase === "flight" || phase === "rest") {
-        // "rest" is just flight that has gone calm: physics keeps running, so
-        // the roll tapers naturally while the return timer counts.
-        flightTime += dt;
+        // Pulled back: it elongates toward the slot along the band, and the
+        // same spring carries that into the flight stretch on release.
+        const dx = body.x - home.x;
+        const dy = body.y - home.y;
+        const frac = Math.min(
+          Math.hypot(dx, dy) / (cfg.maxPull + cfg.rubberSoft),
+          1,
+        );
 
+        stepShape(
+          body,
+          dt,
+          cfg,
+          stretchVector(
+            Math.atan2(dy, dx),
+            Math.log(1 + 0.5 * cfg.stretchAmount * frac),
+          ),
+        );
+        draw(!reducedRun, home);
+      } else if (phase === "flight") {
+        // Nothing sends the head home on its own: it bounces and rolls until
+        // physics puts it to sleep, then sits where it lies (phase "rest")
+        // until a click, Esc, or another slingshot.
         const asleep = stepFlight(body, viewport(), dt, cfg);
 
-        draw(false, home, dt);
+        draw(false, home);
 
-        if (isCalm(body, cfg)) {
-          calmTime += dt;
-          if (phase === "flight") setPhase("rest");
-        } else {
-          calmTime = 0;
-          if (phase === "rest") setPhase("flight");
+        if (asleep) {
+          setPhase("rest");
+          // Let the shape spring finish its last wobble before the loop stops.
+          settleFrames = 40;
         }
-
-        if (
-          calmTime * 1000 >= cfg.returnDelay ||
-          asleep ||
-          flightTime * 1000 > cfg.maxFlightMs
-        ) {
-          startReturn();
-        }
+      } else if (phase === "rest") {
+        stepShape(body, dt, cfg);
+        draw(false, home);
+        if (--settleFrames <= 0) return;
       } else if (phase === "return") {
         const done = stepReturn(
           body,
@@ -287,7 +276,7 @@ export function HeadSlingshot({
           reducedRun ? 1 : cfg.returnDamping,
         );
 
-        draw(false, home, dt);
+        draw(false, home);
 
         if (done) {
           goIdle();
@@ -314,8 +303,6 @@ export function HeadSlingshot({
 
       reducedRun = press.reduced;
       sinceGrab = 0;
-      flightTime = 0;
-      calmTime = 0;
       body.vx = 0;
       body.vy = 0;
       body.omega = 0;
@@ -381,8 +368,6 @@ export function HeadSlingshot({
       body.vy = velocity.y;
       body.omega = launchSpin(velocity, cfg);
       body.grounded = false;
-      flightTime = 0;
-      calmTime = 0;
       band.style.opacity = "0";
       dot.style.opacity = "0";
       setPhase("flight");
@@ -528,11 +513,28 @@ export function HeadSlingshot({
       }
     };
 
+    // A hidden tab pauses rAF, so only an interrupted pull is dropped; a head
+    // in flight or at rest keeps its place and its dt is clamped on resume.
     const onVisibility = () => {
-      if (document.hidden && phase !== "idle") {
+      if (document.hidden && (phase === "drag" || phase === "press")) {
         endPress();
         goIdle();
       }
+    };
+
+    // A resting head is asleep (no loop). Resize wakes it so gravity and the
+    // walls re-clamp it inside the new viewport; scroll only moves the slot
+    // marker (the head is viewport-fixed).
+    const onResize = () => {
+      if (phase !== "rest") return;
+
+      body.grounded = false;
+      setPhase("flight");
+      startLoop();
+    };
+
+    const onScroll = () => {
+      if (phase === "rest") draw(false, slot());
     };
 
     host.addEventListener("pointerdown", onHostDown, true);
@@ -541,8 +543,12 @@ export function HeadSlingshot({
     clone.addEventListener("pointerdown", onCloneDown);
     window.addEventListener("keydown", onKey);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("resize", onResize);
+    window.addEventListener("scroll", onScroll, { passive: true });
 
     return () => {
+      window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", onScroll);
       stopLoop();
       window.clearTimeout(suppressTimer);
       endPress();

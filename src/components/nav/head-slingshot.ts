@@ -39,13 +39,7 @@ export type SlingConfig = {
   bounceCutoff: number;
   /** Rolling slower than this (px/s) sleeps the loop. Invisible: ~0.03px a frame. */
   sleepSpeed: number;
-  /** On the floor and slower than this (px/s) counts as calm for the return timer. */
-  calmSpeed: number;
-  /** Calm time before the head springs home (ms). It keeps rolling meanwhile. */
-  returnDelay: number;
-  /** Safety cap on one flight (ms); the return then blends the motion it has. */
-  maxFlightMs: number;
-  /** Return spring stiffness (1/s², unit mass). */
+  /** Return spring (only a click or Esc sends the head home; nothing is automatic) stiffness (1/s², unit mass). */
   returnStiffness: number;
   /** Return spring damping ratio (1 = critical; <1 overshoots slightly). */
   returnDamping: number;
@@ -55,17 +49,19 @@ export type SlingConfig = {
   spin: number;
   /** Head radius (px). The real orb is 36px. */
   radius: number;
-  /** Stretch along the velocity (and toward the slot while pulled): max extra, 0..0.3. */
+  /** Max stretch along the velocity: length is 1 + stretchAmount * tanh(speed / ref). */
   stretchAmount: number;
-  /** Speed (px/s) at which the stretch reaches its max. */
+  /** Speed (px/s) where the stretch reaches ~76% of its max (tanh(1)). */
   stretchRefSpeed: number;
-  /** Squash on impact along the wall normal: max compression, 0..0.3. */
+  /** Max impact squash along the wall normal: normal scale is 1 - squashAmount at full hit. */
   squashAmount: number;
   /** Impact speed (px/s) at which the squash reaches its max. */
   squashRefSpeed: number;
-  /** Squash recovery spring: stiffness (1/s²) and damping ratio (~150ms feel). */
-  squashStiffness: number;
-  squashDamping: number;
+  /** Flattening at floor contact while rolling: extra stretch along the floor. */
+  rollFlatten: number;
+  /** The shape's own spring: it lags the target and overshoots (jelly). */
+  shapeStiffness: number;
+  shapeDamping: number;
   /** Frame dt ceiling (s) so a slow CPU or a resumed tab cannot tunnel walls. */
   maxDt: number;
   /** Physics substep (s): integration is fixed-step for refresh-rate independence. */
@@ -91,20 +87,18 @@ export const SLING_DEFAULTS: SlingConfig = {
   rollFriction: 70,
   bounceCutoff: 26,
   sleepSpeed: 1.5,
-  calmSpeed: 90,
-  returnDelay: 500,
-  maxFlightMs: 15000,
   returnStiffness: 180,
   returnDamping: 0.78,
   rollLock: 40,
   spin: 1,
   radius: 18,
-  stretchAmount: 0.15,
-  stretchRefSpeed: 2000,
-  squashAmount: 0.16,
-  squashRefSpeed: 1600,
-  squashStiffness: 1100,
-  squashDamping: 0.6,
+  stretchAmount: 0.3,
+  stretchRefSpeed: 1100,
+  squashAmount: 0.22,
+  squashRefSpeed: 1400,
+  rollFlatten: 0.05,
+  shapeStiffness: 700,
+  shapeDamping: 0.42,
   maxDt: 1 / 30,
   step: 1 / 240,
   grabCatchUpMs: 90,
@@ -123,10 +117,17 @@ export type Body = {
   omega: number;
   /** True while in contact with the floor. */
   grounded: boolean;
-  /** Impact squash: compression (0..) along the normal at `sqAngle`, and its rate. */
-  sq: number;
-  sqV: number;
-  sqAngle: number;
+  /**
+   * Shape state: a volume-preserving stretch as a double-angle vector
+   * (p, q) = m * (cos 2a, sin 2a), where `a` is the stretch axis and `m` is
+   * ln(length scale). The double angle makes the axis a smooth, direction-less
+   * quantity: it turns with the velocity every frame, never snaps at 180 degrees,
+   * and a spring on (p, q) gives the lag and overshoot. (pv, qv) are its rates.
+   */
+  p: number;
+  q: number;
+  pv: number;
+  qv: number;
 };
 
 export const newBody = (over: Partial<Body> = {}): Body => ({
@@ -137,9 +138,10 @@ export const newBody = (over: Partial<Body> = {}): Body => ({
   angle: 0,
   omega: 0,
   grounded: false,
-  sq: 0,
-  sqV: 0,
-  sqAngle: 0,
+  p: 0,
+  q: 0,
+  pv: 0,
+  qv: 0,
   ...over,
 });
 
@@ -182,35 +184,76 @@ export function clampDt(dt: number, cfg: SlingConfig): number {
   return Math.min(Math.max(dt, 0), cfg.maxDt);
 }
 
-/** Register an impact: squash along the wall normal, scaled by impact speed. */
-function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingConfig) {
-  const s = cfg.squashAmount * Math.min(speed / cfg.squashRefSpeed, 1);
-
-  if (s > body.sq) {
-    body.sq = s;
-    body.sqV = 0;
-    body.sqAngle = Math.atan2(ny, nx);
-  }
+/** The (p, q) vector of a stretch of log-length `m` along axis angle `axis`. */
+export function stretchVector(axis: number, m: number): Vec {
+  return { x: m * Math.cos(2 * axis), y: m * Math.sin(2 * axis) };
 }
 
-/** Squash recovery: a quick damped spring back to zero, in fixed substeps. */
-export function stepSquash(body: Body, dt: number, cfg: SlingConfig): void {
-  if (body.sq === 0 && body.sqV === 0) return;
+/** Largest log-length the shape may reach (the config's biggest stretch or squash). */
+export function maxLog(cfg: SlingConfig): number {
+  const squash = cfg.squashAmount < 1 ? 1 / (1 - cfg.squashAmount) - 1 : Infinity;
 
+  return Math.log(1 + Math.max(cfg.stretchAmount, Math.min(squash, 1)));
+}
+
+/**
+ * Register an impact: flatten against the wall along its normal, scaled by
+ * impact speed. A squash along the normal is a stretch along the tangent, so it
+ * is written straight into the shape state; the shape spring then rebounds it
+ * into the stretch of the outgoing velocity, overshooting a little.
+ */
+function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingConfig) {
+  const s = cfg.squashAmount * Math.min(speed / cfg.squashRefSpeed, 1);
+  const m = -Math.log(1 - Math.min(s, 0.95));
+
+  if (m < 0.01) return;
+
+  const v = stretchVector(Math.atan2(ny, nx) + Math.PI / 2, m);
+
+  body.p = v.x;
+  body.q = v.y;
+  body.pv = 0;
+  body.qv = 0;
+}
+
+/** The stretch the velocity asks for: 1 + k tanh(speed / ref), plus floor flattening. */
+export function shapeTarget(body: Body, cfg: SlingConfig): Vec {
+  const speed = Math.hypot(body.vx, body.vy);
+  const m = Math.log(1 + cfg.stretchAmount * Math.tanh(speed / cfg.stretchRefSpeed));
+  const t =
+    speed > 1e-3
+      ? stretchVector(Math.atan2(body.vy, body.vx), m)
+      : { x: 0, y: 0 };
+
+  // Rolling on the floor: a slight flattening at the contact (long along the floor).
+  if (body.grounded) t.x += Math.log(1 + cfg.rollFlatten);
+
+  return t;
+}
+
+/**
+ * Advance the shape spring in fixed substeps toward `target` (default: what the
+ * velocity asks for; the slingshot pull passes its own). Underdamped, so the
+ * head lags its motion and wobbles a little after an impact.
+ */
+export function stepShape(
+  body: Body,
+  dt: number,
+  cfg: SlingConfig,
+  target?: Vec,
+): void {
   let remaining = clampDt(dt, cfg);
-  const c = 2 * cfg.squashDamping * Math.sqrt(cfg.squashStiffness);
+  const c = 2 * cfg.shapeDamping * Math.sqrt(cfg.shapeStiffness);
 
   while (remaining > 1e-6) {
     const slice = Math.min(cfg.step, remaining);
+    const t = target ?? shapeTarget(body, cfg);
 
-    body.sqV += (-cfg.squashStiffness * body.sq - c * body.sqV) * slice;
-    body.sq += body.sqV * slice;
+    body.pv += (cfg.shapeStiffness * (t.x - body.p) - c * body.pv) * slice;
+    body.qv += (cfg.shapeStiffness * (t.y - body.q) - c * body.qv) * slice;
+    body.p += body.pv * slice;
+    body.q += body.qv * slice;
     remaining -= slice;
-  }
-
-  if (Math.abs(body.sq) < 1e-4 && Math.abs(body.sqV) < 1e-2) {
-    body.sq = 0;
-    body.sqV = 0;
   }
 }
 
@@ -304,7 +347,7 @@ export function stepFlight(
     const slice = Math.min(cfg.step, remaining);
 
     asleep = flightStep(body, bounds, slice, cfg);
-    stepSquash(body, slice, cfg);
+    stepShape(body, slice, cfg);
     remaining -= slice;
   }
 
@@ -315,11 +358,6 @@ export function stepFlight(
   }
 
   return asleep;
-}
-
-/** True while rolling calmly on the floor (feeds the return timer). */
-export function isCalm(body: Body, cfg: SlingConfig): boolean {
-  return body.grounded && Math.abs(body.vx) < cfg.calmSpeed;
 }
 
 /** Launch spin from horizontal speed (a little roll in the direction of travel). */
@@ -352,7 +390,7 @@ export function stepReturn(
     body.x += body.vx * slice;
     body.y += body.vy * slice;
     body.angle += body.omega * slice;
-    stepSquash(body, slice, cfg);
+    stepShape(body, slice, cfg);
     remaining -= slice;
   }
 
@@ -386,31 +424,23 @@ function axisScale(theta: number, s: number): [number, number, number, number] {
   ];
 }
 
+/** The shape's current axis (rad, follows the velocity every frame) and log-length. */
+export function shapeAxis(body: Body): { axis: number; m: number } {
+  return { axis: Math.atan2(body.q, body.p) / 2, m: Math.hypot(body.p, body.q) };
+}
+
 /**
- * The head's shape as a CSS matrix [a, b, c, d]: stretch along `axis` (velocity,
- * or the band while pulled) by `stretch` (0..1 of stretchAmount), then the
- * impact squash along its normal. Both scales are volume-preserving (s * 1/s),
- * so the head never looks like it gains area. Capped by the config amounts.
+ * The head's shape as a CSS matrix [a, b, c, d]: a stretch of exp(m) along the
+ * current axis and exp(-m) across it, so area is kept (det 1). `m` is capped at
+ * the config's biggest stretch or squash. The matrix is symmetric and in world
+ * axes; the spin lives on a separate inner node so they never fight.
  */
 export function shapeMatrix(
   body: Body,
-  axis: number,
-  stretch: number,
   cfg: SlingConfig,
 ): [number, number, number, number] {
-  const along = 1 + Math.min(Math.max(stretch, 0), 1) * cfg.stretchAmount;
-  // Squash can overshoot slightly on recovery (a little stretch): bound it both ways.
-  const cap = Math.max(cfg.squashAmount, 0);
-  const sq = Math.min(Math.max(body.sq, -cap * 0.4), cap);
-  const normal = 1 - sq;
-  const [a1, b1, c1, d1] = axisScale(axis, along);
-  const [a2, b2, c2, d2] = axisScale(body.sqAngle, normal);
+  const { axis, m } = shapeAxis(body);
+  const [a, b, c, d] = axisScale(axis, Math.exp(Math.min(m, maxLog(cfg))));
 
-  // Product A1 * A2 (rows m00 m01 / m10 m11), returned as CSS matrix(a, b, c, d).
-  const p00 = a1 * a2 + b1 * c2;
-  const p01 = a1 * b2 + b1 * d2;
-  const p10 = c1 * a2 + d1 * c2;
-  const p11 = c1 * b2 + d1 * d2;
-
-  return [p00, p10, p01, p11];
+  return [a, c, b, d];
 }
