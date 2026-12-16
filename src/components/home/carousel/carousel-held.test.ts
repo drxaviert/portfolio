@@ -41,6 +41,7 @@ function hold(n: number, k: number, seconds: number) {
   let minVisible = Infinity;
   let firstEmpty: number | null = null;
   let maxEntities = 0;
+  let worstGap = 0;
 
   for (let now = 0; now < seconds * 1000; now += 33) {
     // The clock finishing lands the run (settle): the next repeat plans from rest.
@@ -68,6 +69,17 @@ function hold(n: number, k: number, seconds: number) {
     }
     maxEntities = Math.max(maxEntities, drawn.length);
 
+    // The gap between neighbouring drawn cards stays one gap wide (pf-3x9.132:
+    // cards leaving through the right end used to take equal travel, so a card
+    // still narrowing pulled away from the one behind it).
+    const inRow = drawn
+      .filter((e) => e.from.x + e.from.w > 0 && e.from.x < G.rowWidth)
+      .sort((a, b) => a.from.x - b.from.x);
+    for (let i = 1; i < inRow.length; i++) {
+      const gap = inRow[i].from.x - (inRow[i - 1].from.x + inRow[i - 1].from.w);
+      worstGap = Math.max(worstGap, Math.abs(gap - GAP));
+    }
+
     if (run && (now - run.t0) / HELD_MS < HELD_PROGRESS) continue;
     const plan = retarget(G, n, offset, k, drawn);
     if (run && !planIsClean(G, plan)) continue;
@@ -77,7 +89,7 @@ function hold(n: number, k: number, seconds: number) {
     steps += 1;
   }
 
-  return { steps, minVisible, firstEmpty, maxEntities };
+  return { steps, minVisible, firstEmpty, maxEntities, worstGap };
 }
 
 describe("a held arrow key", () => {
@@ -88,6 +100,12 @@ describe("a held arrow key", () => {
       expect(result.firstEmpty).toBeNull();
       expect(result.minVisible).toBeGreaterThanOrEqual(4);
       expect(result.maxEntities).toBeLessThan(40);
+    });
+
+    it(`keeps every gap at ${GAP}px held ${k > 0 ? "forward" : "back"}`, () => {
+      for (const n of [8, 18]) {
+        expect(hold(n, k, 30).worstGap).toBeLessThan(0.5);
+      }
     });
   }
 });
