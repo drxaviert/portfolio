@@ -488,15 +488,8 @@ The one nav lives in the root layout and never remounts, so opening a study FLIP
 
 The cascade is a handoff from the panel, not a second entrance: it is released at the reveal, 600ms into the 900ms open (300ms before the panel lands). Cover first, then the header, then the body, on one even 80ms beat. The move and the defocus share the drawer's curve and duration; the defocus strength is one token, `--wd-defocus-blur` (10px).
 
-| Block | Starts at | Opacity + 10px rise | Defocus |
-| --- | --- | --- | --- |
-| Cover | 0ms | 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` | none |
-| Title | 80ms | same | 900ms, same curve, `blur(10px)` → none |
-| Subtitle | 160ms | same | same |
-| Meta | 240ms | same | same |
-| p1 | 320ms | same | same |
-| p2 | 400ms | same | same |
-| p3 and below | 480ms | same | same |
+Delays are not written per block: each rendered block takes the next beat number and waits `min(i, 9) * 80ms` (see "Entrance stagger" in motion-tokens.md). Order: breadcrumb 0, title 1, kickers and header rule 2, values 3, each visible body block, then the next-study link. Each block rises 10px and fades on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` and defocuses from `blur(10px)` on the same curve (the cover has no filter).
+
 
 Every block holds its start state (`backwards` fill), so nothing paints at its end state before its beat. The cover carries no filter (blur on the large media was the one measured cost). The keyframes are unchanged from the 800ms version: only the duration and the curve moved, so the cascade still resolves to `filter: none`.
 
@@ -507,7 +500,7 @@ Every block holds its start state (`backwards` fill), so nothing paints at its e
 - `src/components/work/entrance.css:95` — two animations, fade then defocus
 - `src/components/work/entrance.css:103` — both ride the block's beat, no head start
 - `src/components/work/entrance.css:117` — 80ms beat, title
-- `src/components/work/entrance.css:137` — 480ms, p3 and below
+- `src/components/work/entrance.css` — `min(--wd-enter-i, --wd-enter-cap) * --duration-stagger-2`
 - `src/components/work/use-morph.ts:61` — `REVEAL_LEAD_S = 0.3`, the release 300ms before the panel lands
 - `src/components/work/use-morph.ts:323` — the reveal timer: `CAROUSEL_OPEN_S − REVEAL_LEAD_S` (900 − 300)
 - `src/components/work/use-morph.ts:276` — a study hand-off joins this cascade from its first frame
@@ -546,7 +539,7 @@ Two implementation notes, both measured, both about the frame that starts a fade
 - For the same reason the ruler's measure **skips itself while the phase is `closing`**: the content entrance's last blocks are still ending when a close begins, each bubbling `animationend` re-measured, and that forced layout held the fade's first frame (~110ms of a 160ms exit). The next open remounts the reader and measures afresh.
 
 - `src/components/work/reader.css:292` — `--wd-ruler-blur: 8px`, the ticks' own defocus strength
-- `src/components/work/reader.css:295` — `--wd-ruler-enter-delay: calc(480ms + 80ms)`
+- `src/components/work/reader.css:295` — `--wd-ruler-enter-delay: calc((cap + 1) * 80ms)`
 - `src/components/work/reader.css:328` — held: transparent and blurred while `pending` or `closing`
 - `src/components/work/reader.css:343` — the cascade's next beat: 900ms on the content's curve, settling to `filter: none`
 - `src/components/work/reader.css:352` — closing: the 160ms blur-fade
@@ -618,7 +611,7 @@ The hand-off is a module flag, not the tree: the flag is set while any drawer is
 - `src/components/work/expand-shell.css:94` — the backdrop held at 1 for the swap
 - `src/components/work/parts.tsx:365` — the click announces, then pushes with the depth
 - `src/components/work/entrance.css:103` — the cascade with no head start (900ms, the open's beat)
-- `src/components/work/reader.css:295` — `--wd-ruler-enter-delay: calc(480ms + 80ms)`, the 560ms beat
+- `src/components/work/reader.css:295` — `--wd-ruler-enter-delay: calc((cap + 1) * 80ms)`, the 560ms beat
 
 ## Work drawer — geometry and popover sides
 
@@ -1642,7 +1635,7 @@ list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section hairline: its block's `--wd-enter-delay`, 320-480ms; header rule: 160ms, after the title at 80 and before the meta at 240) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
+| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section hairline: its block's `--wd-enter-delay`, `min(i, 9) * 80ms`; header rule: the kickers' beat, after the title and before the values) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
 
 - Transform only. The rule is a `::before` inside the row, so it cannot show before the row's own fade; it starts
   with the row and finishes with it. It cannot lead the text (the row is still at opacity 0), so no negative delay.
