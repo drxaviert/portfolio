@@ -747,19 +747,27 @@ export function retarget(
     // the same x, so two cards leaving together (an interrupted run) drew on top
     // of each other for the length of the exit (pf-3x9.54). A single leaving
     // card lands exactly on the waiting place, so one step is unchanged.
+    //
+    // The group is a chain: each card ends one gap after the end of the one
+    // before it, from the left. Giving each the same travel kept the start gaps
+    // only while the widths matched; a card still narrowing from an interrupted
+    // run (95px going to 84px) moved its right end less than the card behind it
+    // moved its left, and the gap between them grew to ~24px by the end of the
+    // run, visible inside the row while a left arrow was held. Ends one gap
+    // apart and starts one gap apart keep the gap at 12px on every frame.
     const wait = offRight(g);
     const leaving = out.filter(
       (e) => e.to.x === wait.x && e.to.w === wait.w && e.from.x < wait.x,
     );
     if (leaving.length > 1) {
-      const push = Math.max(
-        0,
-        wait.x - Math.min(...leaving.map((e) => e.from.x)),
-      );
+      const ends = new Map<Entity, number>();
+      let x = wait.x;
+      for (const e of [...leaving].sort((a, b) => a.from.x - b.from.x)) {
+        ends.set(e, x);
+        x += e.to.w + g.gap;
+      }
       return out.map((e) =>
-        leaving.includes(e)
-          ? { ...e, to: { x: e.from.x + push, w: e.to.w } }
-          : e,
+        ends.has(e) ? { ...e, to: { x: ends.get(e)!, w: e.to.w } } : e,
       );
     }
   }
