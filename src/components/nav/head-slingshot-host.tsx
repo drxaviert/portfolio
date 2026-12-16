@@ -1,0 +1,536 @@
+"use client";
+
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { GazeOrb } from "@/components/home/gaze-orb";
+import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
+import {
+  SLING_DEFAULTS,
+  launchSpin,
+  launchVelocity,
+  pullOffset,
+  stepFlight,
+  stepReturn,
+  wrapAngle,
+} from "./head-slingshot";
+import type { Body, SlingConfig, Vec } from "./head-slingshot";
+import "./head-slingshot.css";
+
+/**
+ * Wraps the real nav and gives its head (`.nav-logo` inside `.orb-shell`) a
+ * slingshot. The live nav is never edited: this host only listens (capture)
+ * and, while the head is away, dims the real orb and shows a portaled, fixed
+ * clone so the nav's overflow and stacking cannot clip the flight.
+ *
+ * Phases: idle (head in slot) -> press (down, under the drag threshold) ->
+ * drag (pull + band) -> flight (physics) -> rest -> return (spring) -> idle.
+ * A press that never passes the threshold is a click: on the real head it is
+ * the link's own click, on the away head it sends it home. One rAF loop runs
+ * only while the phase is not idle, writes transforms straight to the DOM (no
+ * React state per frame), and integrates with a clamped dt on the rAF clock
+ * (so the speed panel's time scale slows it too).
+ */
+
+type Phase = "idle" | "press" | "drag" | "flight" | "rest" | "return";
+
+type Press = {
+  id: number;
+  /** Pointer at press. */
+  start: Vec;
+  /** Where the head was at press (slot for the real head). */
+  headStart: Vec;
+  fromClone: boolean;
+  reduced: boolean;
+};
+
+const noopSubscribe = () => () => {};
+const SLOT_SELECTOR =".orb-shell";
+const LINK_SELECTOR = ".nav-logo";
+
+export function HeadSlingshot({
+  config = SLING_DEFAULTS,
+  children,
+}: {
+  config?: SlingConfig;
+  children: ReactNode;
+}) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const cloneRef = useRef<HTMLDivElement>(null);
+  const bandRef = useRef<SVGPathElement>(null);
+  const dotRef = useRef<SVGCircleElement>(null);
+  const ringRef = useRef<SVGCircleElement>(null);
+  const cfgRef = useRef(config);
+
+  useEffect(() => {
+    cfgRef.current = config;
+  }, [config]);
+
+  // The portal needs document, so it mounts after hydration; listeners wait for it.
+  const mounted = useSyncExternalStore(
+    noopSubscribe,
+    () => true,
+    () => false,
+  );
+
+  useEffect(() => {
+    if (!mounted) return;
+
+    const host = hostRef.current;
+    const clone = cloneRef.current;
+    const band = bandRef.current;
+    const dot = dotRef.current;
+    const ring = ringRef.current;
+
+    if (!host || !clone || !band || !dot || !ring) return;
+
+    const body: Body = {
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      angle: 0,
+      omega: 0,
+      grounded: false,
+    };
+    let phase: Phase = "idle";
+    let press: Press | null = null;
+    let pointer: Vec = { x: 0, y: 0 };
+    let residual: Vec = { x: 0, y: 0 };
+    let sinceGrab = 0;
+    let flightTime = 0;
+    let restTime = 0;
+    let returnDelay = 0;
+    let reducedRun = false;
+    let raf = 0;
+    let last = 0;
+    let suppressClick = false;
+    let suppressTimer = 0;
+
+    const setPhase = (next: Phase) => {
+      phase = next;
+      host.dataset.slingPhase = next;
+    };
+
+    const slot = (): Vec => {
+      const el = host.querySelector<HTMLElement>(SLOT_SELECTOR);
+
+      if (!el) return { x: 0, y: 0 };
+
+      const rect = el.getBoundingClientRect();
+
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    };
+
+    const viewport = () => ({
+      width: document.documentElement.clientWidth || window.innerWidth,
+      height: window.innerHeight,
+    });
+
+    const away = (on: boolean) => {
+      if (on) host.dataset.headAway = "true";
+      else delete host.dataset.headAway;
+      clone.dataset.active = on ? "true" : "false";
+    };
+
+    const draw = (drawBand: boolean, home: Vec) => {
+      const r = cfgRef.current.radius;
+
+      clone.style.transform = `translate3d(${body.x - r}px, ${body.y - r}px, 0) rotate(${body.angle}rad)`;
+      ring.setAttribute("cx", String(home.x));
+      ring.setAttribute("cy", String(home.y));
+      dot.setAttribute("cx", String(home.x));
+      dot.setAttribute("cy", String(home.y));
+
+      if (drawBand) {
+        const dx = body.x - home.x;
+        const dy = body.y - home.y;
+        const stretch = Math.min(
+          Math.hypot(dx, dy) / (cfgRef.current.maxPull + cfgRef.current.rubberSoft),
+          1,
+        );
+        const width = 5 - 3.4 * stretch;
+
+        band.setAttribute("d", `M${home.x} ${home.y} L${body.x} ${body.y}`);
+        band.style.strokeWidth = String(width);
+        band.style.opacity = "1";
+        dot.style.opacity = "1";
+      } else {
+        band.style.opacity = "0";
+        dot.style.opacity = "0";
+      }
+    };
+
+    const stopLoop = () => {
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    const goIdle = () => {
+      stopLoop();
+      press = null;
+      setPhase("idle");
+      away(false);
+      band.style.opacity = "0";
+      dot.style.opacity = "0";
+      clone.style.removeProperty("transform");
+    };
+
+    const startReturn = (delayS: number) => {
+      body.angle = wrapAngle(body.angle);
+      body.grounded = false;
+      returnDelay = delayS;
+      restTime = 0;
+      setPhase(delayS > 0 ? "rest" : "return");
+      startLoop();
+    };
+
+    const tick = (now: number) => {
+      raf = 0;
+
+      const cfg = cfgRef.current;
+      const dt = Math.min(Math.max((now - last) / 1000, 0), cfg.maxDt);
+
+      last = now;
+
+      const home = slot();
+
+      if (phase === "drag") {
+        sinceGrab += dt * 1000;
+
+        const run = reducedRun
+          ? { ...cfg, maxPull: cfg.reducedMaxPull, rubberSoft: 4 }
+          : cfg;
+        const start = press?.headStart ?? home;
+        const raw: Vec = {
+          x: start.x + pointer.x - (press?.start.x ?? pointer.x) - home.x,
+          y: start.y + pointer.y - (press?.start.y ?? pointer.y) - home.y,
+        };
+        const shown = pullOffset(raw, run);
+        const decay = Math.exp(-sinceGrab / Math.max(cfg.grabCatchUpMs, 1));
+
+        body.x = home.x + shown.x + residual.x * decay;
+        body.y = home.y + shown.y + residual.y * decay;
+        body.vx = 0;
+        body.vy = 0;
+        draw(!reducedRun, home);
+      } else if (phase === "flight") {
+        flightTime += dt;
+
+        const resting = stepFlight(body, viewport(), dt, cfg);
+
+        draw(false, home);
+
+        if (resting) startReturn(cfg.returnDelay / 1000);
+        else if (flightTime * 1000 > cfg.maxFlightMs) startReturn(0);
+      } else if (phase === "rest") {
+        restTime += dt;
+        draw(false, home);
+
+        if (restTime >= returnDelay) setPhase("return");
+      } else if (phase === "return") {
+        const done = stepReturn(
+          body,
+          home,
+          dt,
+          cfg,
+          reducedRun ? 1 : cfg.returnDamping,
+        );
+
+        draw(false, home);
+
+        if (done) {
+          goIdle();
+
+          return;
+        }
+      }
+
+      if (phase !== "idle") raf = requestAnimationFrame(tick);
+    };
+
+    function startLoop() {
+      if (raf) return;
+
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    }
+
+    const beginDrag = () => {
+      if (!press) return;
+
+      const home = slot();
+      const cfg = cfgRef.current;
+
+      reducedRun = press.reduced;
+      sinceGrab = 0;
+      flightTime = 0;
+      body.vx = 0;
+      body.vy = 0;
+      body.omega = 0;
+      body.angle = press.fromClone ? wrapAngle(body.angle) : 0;
+
+      if (!press.fromClone) {
+        body.x = home.x;
+        body.y = home.y;
+        residual = { x: 0, y: 0 };
+        press.headStart = home;
+      } else {
+        // Grabbing a head that is farther than the band allows: fold the gap
+        // into a residual that decays, so it glides in instead of jumping.
+        const run = reducedRun
+          ? { ...cfg, maxPull: cfg.reducedMaxPull, rubberSoft: 4 }
+          : cfg;
+        const shown = pullOffset(
+          { x: body.x - home.x, y: body.y - home.y },
+          run,
+        );
+
+        residual = { x: body.x - home.x - shown.x, y: body.y - home.y - shown.y };
+        press.headStart = { x: body.x, y: body.y };
+      }
+
+      away(true);
+      clone.dataset.grab = "true";
+      setPhase("drag");
+
+      try {
+        clone.setPointerCapture(press.id);
+      } catch {
+        // The pointer may already be gone; the window listeners still end it.
+      }
+
+      startLoop();
+    };
+
+    const release = (cancelled: boolean) => {
+      const cfg = cfgRef.current;
+      const home = slot();
+
+      clone.dataset.grab = "false";
+
+      if (phase !== "drag") return;
+
+      const decay = Math.exp(-sinceGrab / Math.max(cfg.grabCatchUpMs, 1));
+      const offset = {
+        x: body.x - home.x - residual.x * decay,
+        y: body.y - home.y - residual.y * decay,
+      };
+      // Only the displayed pull counts (the residual of a far regrab is not a pull).
+      const velocity =
+        cancelled || reducedRun ? null : launchVelocity(offset, cfg);
+
+      if (!velocity) {
+        startReturn(0);
+
+        return;
+      }
+
+      body.vx = velocity.x;
+      body.vy = velocity.y;
+      body.omega = launchSpin(velocity, cfg);
+      body.grounded = false;
+      flightTime = 0;
+      band.style.opacity = "0";
+      dot.style.opacity = "0";
+      setPhase("flight");
+      startLoop();
+    };
+
+    const endPress = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onCancel);
+      press = null;
+    };
+
+    function onMove(event: PointerEvent) {
+      if (!press || event.pointerId !== press.id) return;
+
+      pointer = { x: event.clientX, y: event.clientY };
+
+      if (phase === "press") {
+        const moved = Math.hypot(
+          pointer.x - press.start.x,
+          pointer.y - press.start.y,
+        );
+
+        if (moved >= cfgRef.current.dragThreshold) beginDrag();
+      }
+    }
+
+    function onUp(event: PointerEvent) {
+      if (!press || event.pointerId !== press.id) return;
+
+      const wasPress = phase === "press";
+      const fromClone = press.fromClone;
+
+      endPress();
+
+      if (wasPress) {
+        // Under the threshold: a click. The real head's own link handles it;
+        // an away head goes home.
+        if (fromClone) startReturn(0);
+        else goIdle();
+
+        return;
+      }
+
+      suppressClick = true;
+      window.clearTimeout(suppressTimer);
+      suppressTimer = window.setTimeout(() => {
+        suppressClick = false;
+      }, 80);
+      release(false);
+    }
+
+    function onCancel(event: PointerEvent) {
+      if (!press || event.pointerId !== press.id) return;
+
+      const wasPress = phase === "press";
+      const fromClone = press.fromClone;
+
+      endPress();
+
+      if (wasPress) {
+        if (fromClone) startReturn(0);
+        else goIdle();
+
+        return;
+      }
+
+      release(true);
+    }
+
+    const begin = (event: PointerEvent, fromClone: boolean) => {
+      if (press) return;
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+
+      pointer = { x: event.clientX, y: event.clientY };
+      press = {
+        id: event.pointerId,
+        start: pointer,
+        headStart: { x: body.x, y: body.y },
+        fromClone,
+        reduced: prefersReducedMotion(),
+      };
+
+      if (fromClone) {
+        // Catch it: stop physics, keep its position, and wait for the threshold.
+        stopLoop();
+        draw(false, slot());
+        clone.dataset.grab = "false";
+      }
+
+      setPhase("press");
+      window.addEventListener("pointermove", onMove);
+      window.addEventListener("pointerup", onUp);
+      window.addEventListener("pointercancel", onCancel);
+
+      try {
+        (fromClone ? clone : (event.target as Element)).setPointerCapture(
+          event.pointerId,
+        );
+      } catch {
+        // Synthetic or already-released pointers cannot be captured.
+      }
+    };
+
+    const onHostDown = (event: PointerEvent) => {
+      const target = event.target;
+
+      if (!(target instanceof Element) || !host.contains(target)) return;
+
+      const link = target.closest(LINK_SELECTOR);
+
+      if (!link || !host.contains(link)) return;
+
+      begin(event, false);
+    };
+
+    const onCloneDown = (event: PointerEvent) => {
+      event.preventDefault();
+      begin(event, true);
+    };
+
+    const onClick = (event: MouseEvent) => {
+      if (!suppressClick) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+    };
+
+    const onDragStart = (event: DragEvent) => {
+      // A dragged <a> would start the browser's native link drag.
+      if (event.target instanceof Element && event.target.closest(LINK_SELECTOR))
+        event.preventDefault();
+    };
+
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && phase !== "idle" && phase !== "press") {
+        if (phase === "drag") {
+          release(true);
+        } else {
+          startReturn(0);
+        }
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.hidden && phase !== "idle") {
+        endPress();
+        goIdle();
+      }
+    };
+
+    host.addEventListener("pointerdown", onHostDown, true);
+    host.addEventListener("click", onClick, true);
+    host.addEventListener("dragstart", onDragStart, true);
+    clone.addEventListener("pointerdown", onCloneDown);
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("visibilitychange", onVisibility);
+
+    return () => {
+      stopLoop();
+      window.clearTimeout(suppressTimer);
+      endPress();
+      host.removeEventListener("pointerdown", onHostDown, true);
+      host.removeEventListener("click", onClick, true);
+      host.removeEventListener("dragstart", onDragStart, true);
+      clone.removeEventListener("pointerdown", onCloneDown);
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("visibilitychange", onVisibility);
+      delete host.dataset.headAway;
+      delete host.dataset.slingPhase;
+    };
+  }, [mounted]);
+
+  return (
+    <div ref={hostRef} className="head-sling-host" data-sling-phase="idle">
+      {children}
+      {mounted
+        ? createPortal(
+            <>
+              <svg className="head-sling-layer" aria-hidden="true">
+                <circle ref={ringRef} className="head-sling-ring" r="19" />
+                <path ref={bandRef} className="head-sling-band" />
+                <circle ref={dotRef} className="head-sling-dot" r="3" />
+              </svg>
+              <div
+                ref={cloneRef}
+                className="head-sling-clone"
+                data-active="false"
+                data-testid="sling-head"
+                aria-hidden="true"
+              >
+                <div className="head-sling-inner">
+                  <GazeOrb />
+                </div>
+              </div>
+            </>,
+            document.body,
+          )
+        : null}
+    </div>
+  );
+}

@@ -1,0 +1,94 @@
+/*
+ * The slingshot's flying head and band. The head is a fixed, portaled clone of
+ * the orb, so the nav's overflow cannot clip it; the real orb dims in place and
+ * keeps its 36px slot (no layout shift).
+ */
+
+.head-sling-host[data-head-away="true"] .orb-shell {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.head-sling-host .nav-logo {
+  touch-action: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.head-sling-layer {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 79;
+  overflow: visible;
+}
+
+.head-sling-band {
+  fill: none;
+  stroke: var(--on-surface);
+  stroke-linecap: round;
+  opacity: 0;
+  stroke-opacity: 0.55;
+}
+
+.head-sling-dot {
+  fill: var(--on-surface);
+  opacity: 0;
+}
+
+.head-sling-ring {
+  fill: none;
+  stroke: var(--on-surface);
+  stroke-width: 1.5;
+  stroke-dasharray: 3 4;
+  stroke-opacity: 0;
+  transition: stroke-opacity 160ms ease-out;
+}
+
+body:has(.head-sling-host[data-head-away="true"]) .head-sling-ring {
+  stroke-opacity: 0.3;
+}
+
+.head-sling-clone {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  z-index: 80;
+  display: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  will-change: transform;
+}
+
+/* The lift lives on an inner node: `scale` on the positioned node would scale its translate. */
+.head-sling-inner {
+  width: 100%;
+  height: 100%;
+  scale: 1;
+  transition: scale 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.head-sling-clone[data-active="true"] {
+  display: block;
+}
+
+.head-sling-clone[data-grab="true"] {
+  cursor: grabbing;
+}
+
+.head-sling-clone[data-grab="true"] .head-sling-inner {
+  scale: 1.1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .head-sling-inner {
+    transition: none;
+  }
+}
