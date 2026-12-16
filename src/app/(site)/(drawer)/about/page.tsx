@@ -15,6 +15,26 @@ const ABOUT_PHOTO = "beautyplus-20260923102451269-save-a01b9d7d40";
 const ABOUT_TITLE =
   "Hi, I’m Dat. I’m a Toronto-based designer, animator, and coder.";
 
+/** Employer link: shares .wd-link (underline darkens on hover), opens in a new tab. */
+function CompanyLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <a
+      href={href}
+      className="wd-link"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {children}
+    </a>
+  );
+}
+
 export default function AboutPage() {
   return (
     <AboutReader
@@ -35,15 +55,27 @@ export default function AboutPage() {
       <>
         <p className="wd-p">
           For the past six-plus years, I’ve worked across 3D, motion design, and
-          code. I build visuals for product launches, brand campaigns, and
-          big screens, usually by wiring up procedural systems so I don’t have
-          to do the tedious stuff by hand. Currently designing and animating at
-          Docebo. Previously, I freelanced and worked at Good Form Studio, Bruce
-          Mau Design, and HUMANCONTACT.
+          code. I build visuals for product launches, brand campaigns, and big
+          screens, usually by wiring up procedural systems so I don’t have to do
+          the tedious stuff by hand. Currently designing and animating at{" "}
+          <CompanyLink href="https://www.docebo.com">Docebo</CompanyLink>.
+          Previously, I freelanced and worked at{" "}
+          <CompanyLink href="https://goodform.studio">
+            Good Form Studio
+          </CompanyLink>
+          ,{" "}
+          <CompanyLink href="https://brucemaudesign.com">
+            Bruce Mau Design
+          </CompanyLink>
+          , and{" "}
+          <CompanyLink href="https://humancontact.com">
+            HUMANCONTACT
+          </CompanyLink>
+          .
         </p>
         <p className="wd-p">
-          Lately, I’ve been leaning back into creative coding and web work.
-          Off the clock, I’m probably creating interactive experiences, breaking
+          Lately, I’ve been leaning back into creative coding and web work. Off
+          the clock, I’m probably creating interactive experiences, breaking
           hardware, or queuing up another ambient song.
         </p>
         <p className="wd-p">
@@ -82,11 +114,11 @@ export default function AboutPage() {
           </p>
           <p className="wd-p">
             That’s a big reason I’m drawn back to interactive web work and
-            creative coding. Stuff you build for the web actually sticks
-            around. People can poke at it, play with it, and experience it over
-            time instead of just watching it fly by. At the end of the day, I
-            just like making things that bring a little delight to whoever
-            stumbles onto them.
+            creative coding. Stuff you build for the web actually sticks around.
+            People can poke at it, play with it, and experience it over time
+            instead of just watching it fly by. At the end of the day, I just
+            like making things that bring a little delight to whoever stumbles
+            onto them.
           </p>
         </ReadMore>
       </>
