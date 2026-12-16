@@ -13,6 +13,8 @@ import "./reader.css";
 import "./entrance.css";
 import "./drawer-grid.css";
 
+import { ReaderStagger } from "./reader-stagger";
+
 export { READER_SCROLL_ID, READER_TITLE_ID } from "./parts";
 
 export type ReaderProps = {
@@ -34,6 +36,7 @@ export function Reader({ meta, children }: ReaderProps) {
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
       <RuleSpotlight />
+      <ReaderStagger slug={meta.slug} />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll">
         <div className="wd-reader-back-row">

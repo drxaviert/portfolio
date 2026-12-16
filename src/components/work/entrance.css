@@ -16,12 +16,12 @@
  *
  *   beat     80ms between consecutive blocks, no sub-steps
  *   order    breadcrumb, title, subtitle, meta, then the body blocks
- *   cap      the first viewport (p1, p2, p3); everything below arrives with the
+ *   cap      9 beats (720ms); everything below the first viewport arrives with the
  *            last visible block
  *   LCP      the first two paragraphs are the largest text above the fold on
  *            a direct load; they fade from 0.01 (not 0) so they count for LCP
  *            at first paint, and otherwise keep the full blur reveal
- *   window   480 + 800 = 1280ms from the reveal
+ *   window   720 + 900 = 1620ms from the reveal
  *   hand-off "Next project" keeps the drawer and runs this same entrance from
  *            its first frame: the outgoing body has already left on the close
  *            fade and nothing here is shortened
@@ -51,6 +51,8 @@
      it (reader.css): one value, so the two leaves of the same entrance melt by
      the same language. */
   --wd-defocus-blur: 10px;
+  /* The stagger cap, in beats (see "One beat" below). Step: --duration-stagger-2. */
+  --wd-enter-cap: 9;
 }
 
 /* The scroll column is invisible for the whole morph, then joins the content
@@ -133,47 +135,56 @@
   animation-delay: 0ms, 0ms;
 }
 
-/* One beat, in reading order: breadcrumb 0, title 80, subtitle 160, meta 240,
-   p1 320, p2 400, p3 and everything below 480. */
-.wd-intro-title {
-  --wd-enter-delay: 80ms;
+/*
+ * One beat, in reading order. The numbers come from ReaderStagger
+ * (reader-stagger.tsx, entrance-stagger.ts): every rendered beat takes the next
+ * whole number in --wd-enter-i (breadcrumb 0, title 1, kickers 2, values 3, then
+ * each visible body block, then the next-study link), so a hidden block leaves
+ * no gap and the order of a study's blocks does not move the rhythm. The delay
+ * is the same step for all of them:
+ *
+ *   delay = min(i, --wd-enter-cap) * --duration-stagger-2
+ *
+ * The cap is a count of beats (on .wd-reader-panel, 9 = 720ms): the header band
+ * and the blocks of a first viewport each get their own beat; blocks below the
+ * fold share the last one. The breadcrumb is beat 0 and keeps its literal 0ms
+ * above. The header rule is numbered with the kickers, so it rides their beat.
+ */
+.wd-expand-layer[data-reveal="on"]
+  :is(
+    .wd-intro-title,
+    .wd-cells,
+    .wd-cell .wd-kicker,
+    .wd-intro-subtitle,
+    .wd-intro-meta,
+    .wd-prose:not(.about-prose) > *,
+    .wd-reader-main > .wd-projnav
+  ) {
+  --wd-enter-delay: calc(
+    min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--duration-stagger-2)
+  );
 }
 
-.wd-intro-subtitle {
-  --wd-enter-delay: 160ms;
-}
-
-.wd-intro-meta {
-  --wd-enter-delay: 240ms;
-}
-
-/* The header band: each label shares the rule's 160ms beat and its value
-   follows on 240ms, so the label leads and the meta lands before the first
-   paragraph (320). */
-.wd-cell .wd-kicker {
-  --wd-enter-delay: 160ms;
-}
-
-.wd-cell .wd-intro-subtitle {
-  --wd-enter-delay: 240ms;
-}
-
-/* The next-study link is the end of the sequence, one beat after the last body
-   block. */
-.wd-reader-main > .wd-projnav {
-  --wd-enter-delay: 560ms;
-}
-
-.wd-prose > *:nth-child(1) {
-  --wd-enter-delay: 320ms;
-}
-
-.wd-prose > *:nth-child(2) {
-  --wd-enter-delay: 400ms;
-}
-
-.wd-prose > *:nth-child(n + 3) {
-  --wd-enter-delay: 480ms;
+/* Server-rendered, not yet numbered: ReaderStagger numbers the beats on mount
+   and sets data-stagger on the column. Until then the blocks are held (a direct
+   load renders with the reveal already on), so no beat plays that the numbers
+   are about to change. Gated on html[data-js] like the work list's hold, and
+   released by data-js-late after 3s when the bundle fails or is late. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-js]:not([data-js-late])
+    .wd-expand-layer[data-reveal="on"]
+    .wd-reader-scroll:not(.about-reader, [data-stagger])
+    :is(
+      .wd-cells,
+      .wd-intro-title,
+      .wd-cell .wd-kicker,
+      .wd-intro-subtitle,
+      .wd-intro-meta,
+      .wd-prose:not(.about-prose) > *,
+      .wd-reader-main > .wd-projnav
+    ) {
+    opacity: 0;
+  }
 }
 
 /*
@@ -244,10 +255,6 @@
   }
 }
 
-.wd-cells {
-  --wd-rule-delay: 160ms;
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .wd-expand-layer[data-reveal="on"] .wd-prose > .wd-h2::before,
   .wd-expand-layer[data-reveal="on"] .wd-prose > .wd-grid-row::before,
@@ -255,7 +262,7 @@
     transform-origin: left center;
     animation: wd-rule-draw var(--wd-enter-duration) var(--wd-enter-ease)
       backwards;
-    animation-delay: var(--wd-rule-delay, var(--wd-enter-delay, 0ms));
+    animation-delay: var(--wd-enter-delay, 0ms);
   }
 
   .wd-expand-layer[data-reveal="on"] .wd-cells::before {
