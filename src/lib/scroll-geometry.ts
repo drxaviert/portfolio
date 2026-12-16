@@ -85,9 +85,34 @@ export function createScrollGeometry(
   // A late image or video changes sizes without resizing an observed box.
   root.addEventListener("load", schedule, true);
   root.addEventListener("loadedmetadata", schedule, true);
+
+  // A match that mounts late (a disclosure's divider after its first open)
+  // changes no observed box's size by itself, so it would never be measured.
+  // Added nodes that are or contain a match queue one batched re-measure; the
+  // observer callback itself touches no layout.
+  const mutations =
+    typeof MutationObserver === "undefined"
+      ? null
+      : new MutationObserver((records) => {
+          for (const record of records) {
+            for (const node of record.addedNodes) {
+              if (
+                node instanceof HTMLElement &&
+                (node.matches(selector) || node.querySelector(selector))
+              ) {
+                schedule();
+
+                return;
+              }
+            }
+          }
+        });
+
+  mutations?.observe(root, { childList: true, subtree: true });
   step.runInitial();
 
   function destroy() {
+    mutations?.disconnect();
     step.destroy();
     root.removeEventListener("load", schedule, true);
     root.removeEventListener("loadedmetadata", schedule, true);
