@@ -10,7 +10,11 @@ import {
   launchSpin,
   launchVelocity,
   pullOffset,
+  isCalm,
+  newBody,
+  shapeMatrix,
   stepFlight,
+  stepSquash,
   stepReturn,
   wrapAngle,
 } from "./head-slingshot";
@@ -57,6 +61,8 @@ export function HeadSlingshot({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const cloneRef = useRef<HTMLDivElement>(null);
+  const shapeRef = useRef<HTMLDivElement>(null);
+  const spinRef = useRef<HTMLDivElement>(null);
   const bandRef = useRef<SVGPathElement>(null);
   const dotRef = useRef<SVGCircleElement>(null);
   const ringRef = useRef<SVGCircleElement>(null);
@@ -81,26 +87,23 @@ export function HeadSlingshot({
     const band = bandRef.current;
     const dot = dotRef.current;
     const ring = ringRef.current;
+    const shape = shapeRef.current;
+    const spin = spinRef.current;
 
-    if (!host || !clone || !band || !dot || !ring) return;
+    if (!host || !clone || !band || !dot || !ring || !shape || !spin) return;
 
-    const body: Body = {
-      x: 0,
-      y: 0,
-      vx: 0,
-      vy: 0,
-      angle: 0,
-      omega: 0,
-      grounded: false,
-    };
+    const body: Body = newBody();
+    let stretchNow = 0;
+    let stretchAxis = 0;
+    let calmTime = 0;
     let phase: Phase = "idle";
     let press: Press | null = null;
     let pointer: Vec = { x: 0, y: 0 };
     let residual: Vec = { x: 0, y: 0 };
     let sinceGrab = 0;
     let flightTime = 0;
-    let restTime = 0;
-    let returnDelay = 0;
+
+
     let reducedRun = false;
     let raf = 0;
     let last = 0;
@@ -133,10 +136,42 @@ export function HeadSlingshot({
       clone.dataset.active = on ? "true" : "false";
     };
 
-    const draw = (drawBand: boolean, home: Vec) => {
-      const r = cfgRef.current.radius;
+    const draw = (drawBand: boolean, home: Vec, dt = 0) => {
+      const cfg = cfgRef.current;
+      const r = cfg.radius;
 
-      clone.style.transform = `translate3d(${body.x - r}px, ${body.y - r}px, 0) rotate(${body.angle}rad)`;
+      // Position only on the clone; spin and shape live on inner nodes so the
+      // rotation and the squash axis (world space) never fight.
+      clone.style.transform = `translate3d(${body.x - r}px, ${body.y - r}px, 0)`;
+      spin.style.transform = `rotate(${body.angle}rad)`;
+
+      if (reducedRun || phase === "idle") {
+        shape.style.transform = "";
+      } else {
+        let target: number;
+
+        if (phase === "drag") {
+          // Pulled back: a gentle stretch toward the slot along the band.
+          const dx = body.x - home.x;
+          const dy = body.y - home.y;
+
+          stretchAxis = Math.atan2(dy, dx);
+          target =
+            0.6 * Math.min(Math.hypot(dx, dy) / (cfg.maxPull + cfg.rubberSoft), 1);
+        } else {
+          const speed = Math.hypot(body.vx, body.vy);
+
+          if (speed > 20) stretchAxis = Math.atan2(body.vy, body.vx);
+          target = Math.min(speed / cfg.stretchRefSpeed, 1);
+        }
+
+        stretchNow += (target - stretchNow) * Math.min(30 * dt, 1);
+
+        const [a, b, c, d] = shapeMatrix(body, stretchAxis, stretchNow, cfg);
+
+        shape.style.transform = `matrix(${a},${b},${c},${d},0,0)`;
+      }
+
       ring.setAttribute("cx", String(home.x));
       ring.setAttribute("cy", String(home.y));
       dot.setAttribute("cx", String(home.x));
@@ -174,14 +209,18 @@ export function HeadSlingshot({
       band.style.opacity = "0";
       dot.style.opacity = "0";
       clone.style.removeProperty("transform");
+      shape.style.transform = "";
+      stretchNow = 0;
+      body.sq = 0;
+      body.sqV = 0;
     };
 
-    const startReturn = (delayS: number) => {
+    // The spring starts from whatever motion the head still has (velocity and
+    // spin are kept), so a return never reads as a freeze.
+    const startReturn = () => {
       body.angle = wrapAngle(body.angle);
       body.grounded = false;
-      returnDelay = delayS;
-      restTime = 0;
-      setPhase(delayS > 0 ? "rest" : "return");
+      setPhase("return");
       startLoop();
     };
 
@@ -213,21 +252,32 @@ export function HeadSlingshot({
         body.y = home.y + shown.y + residual.y * decay;
         body.vx = 0;
         body.vy = 0;
-        draw(!reducedRun, home);
-      } else if (phase === "flight") {
+        stepSquash(body, dt, cfg);
+        draw(!reducedRun, home, dt);
+      } else if (phase === "flight" || phase === "rest") {
+        // "rest" is just flight that has gone calm: physics keeps running, so
+        // the roll tapers naturally while the return timer counts.
         flightTime += dt;
 
-        const resting = stepFlight(body, viewport(), dt, cfg);
+        const asleep = stepFlight(body, viewport(), dt, cfg);
 
-        draw(false, home);
+        draw(false, home, dt);
 
-        if (resting) startReturn(cfg.returnDelay / 1000);
-        else if (flightTime * 1000 > cfg.maxFlightMs) startReturn(0);
-      } else if (phase === "rest") {
-        restTime += dt;
-        draw(false, home);
+        if (isCalm(body, cfg)) {
+          calmTime += dt;
+          if (phase === "flight") setPhase("rest");
+        } else {
+          calmTime = 0;
+          if (phase === "rest") setPhase("flight");
+        }
 
-        if (restTime >= returnDelay) setPhase("return");
+        if (
+          calmTime * 1000 >= cfg.returnDelay ||
+          asleep ||
+          flightTime * 1000 > cfg.maxFlightMs
+        ) {
+          startReturn();
+        }
       } else if (phase === "return") {
         const done = stepReturn(
           body,
@@ -237,7 +287,7 @@ export function HeadSlingshot({
           reducedRun ? 1 : cfg.returnDamping,
         );
 
-        draw(false, home);
+        draw(false, home, dt);
 
         if (done) {
           goIdle();
@@ -265,6 +315,7 @@ export function HeadSlingshot({
       reducedRun = press.reduced;
       sinceGrab = 0;
       flightTime = 0;
+      calmTime = 0;
       body.vx = 0;
       body.vy = 0;
       body.omega = 0;
@@ -321,7 +372,7 @@ export function HeadSlingshot({
         cancelled || reducedRun ? null : launchVelocity(offset, cfg);
 
       if (!velocity) {
-        startReturn(0);
+        startReturn();
 
         return;
       }
@@ -331,6 +382,7 @@ export function HeadSlingshot({
       body.omega = launchSpin(velocity, cfg);
       body.grounded = false;
       flightTime = 0;
+      calmTime = 0;
       band.style.opacity = "0";
       dot.style.opacity = "0";
       setPhase("flight");
@@ -370,7 +422,7 @@ export function HeadSlingshot({
       if (wasPress) {
         // Under the threshold: a click. The real head's own link handles it;
         // an away head goes home.
-        if (fromClone) startReturn(0);
+        if (fromClone) startReturn();
         else goIdle();
 
         return;
@@ -393,7 +445,7 @@ export function HeadSlingshot({
       endPress();
 
       if (wasPress) {
-        if (fromClone) startReturn(0);
+        if (fromClone) startReturn();
         else goIdle();
 
         return;
@@ -471,7 +523,7 @@ export function HeadSlingshot({
         if (phase === "drag") {
           release(true);
         } else {
-          startReturn(0);
+          startReturn();
         }
       }
     };
@@ -523,8 +575,12 @@ export function HeadSlingshot({
                 data-testid="sling-head"
                 aria-hidden="true"
               >
-                <div className="head-sling-inner">
-                  <GazeOrb />
+                <div ref={shapeRef} className="head-sling-shape">
+                  <div className="head-sling-inner">
+                    <div ref={spinRef} className="head-sling-spin">
+                      <GazeOrb />
+                    </div>
+                  </div>
                 </div>
               </div>
             </>,
