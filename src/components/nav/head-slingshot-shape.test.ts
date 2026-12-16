@@ -4,6 +4,8 @@ import {
   newBody,
   shapeAxis,
   shapeMatrix,
+  stretchFraction,
+  stretchRefSpeed,
   stepFlight,
   stepShape,
 } from "./head-slingshot";
@@ -124,30 +126,64 @@ describe("squash and stretch", () => {
     expect(Math.abs(Math.sin(prev))).toBeLessThan(0.35);
   });
 
-  it("stretch grows with speed on a soft tanh curve, and lags then overshoots", () => {
-    const slow = shapeAxis(settled(200, 0)).m;
-    const mid = shapeAxis(settled(900, 0)).m;
-    const fast = shapeAxis(settled(3000, 0)).m;
+  it("the reference speed is derived from maxPull x launchPower, so it follows the knobs", () => {
+    expect(stretchRefSpeed(cfg)).toBe(cfg.maxPull * cfg.launchPower);
+    expect(stretchRefSpeed({ ...cfg, launchPower: 6 })).toBe(cfg.maxPull * 6);
+    expect(stretchFraction(0, cfg)).toBe(0);
+    expect(stretchFraction(stretchRefSpeed(cfg), cfg)).toBe(1);
+  });
 
-    expect(mid).toBeGreaterThan(slow);
-    expect(fast).toBeGreaterThan(mid);
-    expect(fast).toBeLessThanOrEqual(Math.log(1 + cfg.stretchAmount) + 1e-6);
+  it("stretch rises monotonically with speed and is not saturated at mid speeds", () => {
+    const ref = stretchRefSpeed(cfg);
+    const speeds = [0, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1].map((f) => f * ref);
+    const ms = speeds.map((s) => shapeAxis(settled(s, 0)).m);
 
-    const body = newBody({ x: 300, y: 100, vx: 3000 });
-    const target = Math.log(
-      1 + cfg.stretchAmount * Math.tanh(3000 / cfg.stretchRefSpeed),
-    );
-    let first = 0;
-    let peak = 0;
+    for (let i = 1; i < ms.length; i++) expect(ms[i]).toBeGreaterThan(ms[i - 1]);
 
-    for (let i = 0; i < 60; i++) {
-      stepShape(body, 1 / 240, cfg);
-      if (i === 4) first = shapeAxis(body).m;
-      peak = Math.max(peak, shapeAxis(body).m);
+    // Mid speed is well short of the cap, and the top half still moves a lot.
+    const cap = Math.log(1 + cfg.stretchAmount);
+
+    expect(ms[4]).toBeLessThan(cap * 0.8);
+    expect(ms[7] - ms[4]).toBeGreaterThan(cap * 0.25);
+    expect(ms[7]).toBeCloseTo(cap, 3);
+    // Near round at low speed.
+    expect(ms[1]).toBeLessThan(cap * 0.2);
+  });
+
+  it("the stretch tracks speed within a couple of frames (no smoothing-away)", () => {
+    const body = newBody({ x: 300, y: 100, vx: 1800 });
+    const target = Math.log(1 + cfg.stretchAmount);
+
+    for (let i = 0; i < 2; i++) stepShape(body, DT, cfg);
+    expect(shapeAxis(body).m).toBeGreaterThan(target * 0.7);
+
+    // And lets go as quickly when the head slows (e.g. at the apex of an arc).
+    body.vx = 200;
+    for (let i = 0; i < 2; i++) stepShape(body, DT, cfg);
+    expect(shapeAxis(body).m).toBeLessThan(target * 0.5);
+  });
+
+  it("the impact wobble lives on the soft spring: flat at impact, relaxes with overshoot", () => {
+    const body = newBody({ x: 300, y: 380, vx: 0, vy: 1500 });
+
+    stepFlight(body, BOUNDS, 1 / 240, cfg);
+
+    const flat = shapeAxis(body).m;
+
+    expect(flat).toBeGreaterThan(0.1);
+    expect(Math.hypot(body.ip, body.iq)).toBeGreaterThan(0.05);
+
+    let crossed = false;
+    let prevIp = body.ip;
+
+    for (let i = 0; i < 90; i++) {
+      stepShape(body, DT, cfg);
+      if (Math.sign(body.ip) !== Math.sign(prevIp) && body.ip !== 0) crossed = true;
+      prevIp = body.ip;
     }
 
-    expect(first).toBeLessThan(target * 0.6);
-    expect(peak).toBeGreaterThan(target);
+    expect(crossed).toBe(true); // underdamped
+    expect(Math.hypot(body.ip, body.iq)).toBeLessThan(0.02); // and settles
   });
 
   it("an impact flattens along the wall normal, scaled by speed", () => {

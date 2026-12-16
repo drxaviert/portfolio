@@ -49,19 +49,26 @@ export type SlingConfig = {
   spin: number;
   /** Head radius (px). The real orb is 36px. */
   radius: number;
-  /** Max stretch along the velocity: length is 1 + stretchAmount * tanh(speed / ref). */
+  /**
+   * Max stretch along the velocity: length is 1 + stretchAmount * (speed / ref)^curve,
+   * where ref = stretchRefSpeed(cfg) = the typical max launch speed, derived from
+   * maxPull * launchPower (so it follows the knobs). ~0 at rest, the cap at ref.
+   */
   stretchAmount: number;
-  /** Speed (px/s) where the stretch reaches ~76% of its max (tanh(1)). */
-  stretchRefSpeed: number;
+  /** Curve exponent: 1 is linear, below 1 lifts the low speeds a little. */
+  stretchCurve: number;
   /** Max impact squash along the wall normal: normal scale is 1 - squashAmount at full hit. */
   squashAmount: number;
   /** Impact speed (px/s) at which the squash reaches its max. */
   squashRefSpeed: number;
   /** Flattening at floor contact while rolling: extra stretch along the floor. */
   rollFlatten: number;
-  /** The shape's own spring: it lags the target and overshoots (jelly). */
+  /** Speed-stretch spring: tight (~1-2 frames), so the shape tracks the speed. */
   shapeStiffness: number;
   shapeDamping: number;
+  /** Impact squash spring: softer and underdamped, so impacts wobble (jelly). */
+  impactStiffness: number;
+  impactDamping: number;
   /** Frame dt ceiling (s) so a slow CPU or a resumed tab cannot tunnel walls. */
   maxDt: number;
   /** Physics substep (s): integration is fixed-step for refresh-rate independence. */
@@ -93,12 +100,14 @@ export const SLING_DEFAULTS: SlingConfig = {
   spin: 1,
   radius: 18,
   stretchAmount: 0.3,
-  stretchRefSpeed: 1100,
+  stretchCurve: 0.9,
   squashAmount: 0.22,
   squashRefSpeed: 1400,
   rollFlatten: 0.05,
-  shapeStiffness: 700,
-  shapeDamping: 0.42,
+  shapeStiffness: 4500,
+  shapeDamping: 0.95,
+  impactStiffness: 700,
+  impactDamping: 0.4,
   maxDt: 1 / 30,
   step: 1 / 240,
   grabCatchUpMs: 90,
@@ -128,6 +137,11 @@ export type Body = {
   q: number;
   pv: number;
   qv: number;
+  /** Impact wobble: the same kind of vector on its own softer spring, added on top. */
+  ip: number;
+  iq: number;
+  ipv: number;
+  iqv: number;
 };
 
 export const newBody = (over: Partial<Body> = {}): Body => ({
@@ -142,6 +156,10 @@ export const newBody = (over: Partial<Body> = {}): Body => ({
   q: 0,
   pv: 0,
   qv: 0,
+  ip: 0,
+  iq: 0,
+  ipv: 0,
+  iqv: 0,
   ...over,
 });
 
@@ -196,11 +214,24 @@ export function maxLog(cfg: SlingConfig): number {
   return Math.log(1 + Math.max(cfg.stretchAmount, Math.min(squash, 1)));
 }
 
+/** The speed at which the stretch reaches its cap: the typical max launch speed. */
+export function stretchRefSpeed(cfg: SlingConfig): number {
+  return Math.max(Math.min(cfg.maxPull * cfg.launchPower, cfg.maxSpeed), 1);
+}
+
+/** Stretch fraction (0..1) for a speed: ~0 at rest, 1 at the ref speed, a gentle power curve. */
+export function stretchFraction(speed: number, cfg: SlingConfig): number {
+  const f = Math.min(Math.max(speed, 0) / stretchRefSpeed(cfg), 1);
+
+  return Math.pow(f, Math.max(cfg.stretchCurve, 0.05));
+}
+
 /**
  * Register an impact: flatten against the wall along its normal, scaled by
- * impact speed. A squash along the normal is a stretch along the tangent, so it
- * is written straight into the shape state; the shape spring then rebounds it
- * into the stretch of the outgoing velocity, overshooting a little.
+ * impact speed. A squash along the normal is a stretch along the tangent. It
+ * goes into the separate, softer impact spring, set so the total shape at the
+ * instant of impact is exactly the flat squash; that spring then relaxes (with
+ * a wobble) while the tight speed spring takes the head to the outgoing stretch.
  */
 function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingConfig) {
   const s = cfg.squashAmount * Math.min(speed / cfg.squashRefSpeed, 1);
@@ -210,16 +241,16 @@ function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingCon
 
   const v = stretchVector(Math.atan2(ny, nx) + Math.PI / 2, m);
 
-  body.p = v.x;
-  body.q = v.y;
-  body.pv = 0;
-  body.qv = 0;
+  body.ip = v.x - body.p;
+  body.iq = v.y - body.q;
+  body.ipv = 0;
+  body.iqv = 0;
 }
 
-/** The stretch the velocity asks for: 1 + k tanh(speed / ref), plus floor flattening. */
+/** The stretch the velocity asks for: 1 + k f(speed), plus floor flattening. */
 export function shapeTarget(body: Body, cfg: SlingConfig): Vec {
   const speed = Math.hypot(body.vx, body.vy);
-  const m = Math.log(1 + cfg.stretchAmount * Math.tanh(speed / cfg.stretchRefSpeed));
+  const m = Math.log(1 + cfg.stretchAmount * stretchFraction(speed, cfg));
   const t =
     speed > 1e-3
       ? stretchVector(Math.atan2(body.vy, body.vx), m)
@@ -232,9 +263,11 @@ export function shapeTarget(body: Body, cfg: SlingConfig): Vec {
 }
 
 /**
- * Advance the shape spring in fixed substeps toward `target` (default: what the
- * velocity asks for; the slingshot pull passes its own). Underdamped, so the
- * head lags its motion and wobbles a little after an impact.
+ * Advance both shape springs in fixed substeps. The speed spring is tight and
+ * chases `target` (default: what the velocity asks for; the slingshot pull
+ * passes its own), so the stretch tracks the speed within a frame or two. The
+ * impact spring is softer and underdamped and relaxes toward zero: that is
+ * where the wobble lives.
  */
 export function stepShape(
   body: Body,
@@ -244,6 +277,7 @@ export function stepShape(
 ): void {
   let remaining = clampDt(dt, cfg);
   const c = 2 * cfg.shapeDamping * Math.sqrt(cfg.shapeStiffness);
+  const ci = 2 * cfg.impactDamping * Math.sqrt(cfg.impactStiffness);
 
   while (remaining > 1e-6) {
     const slice = Math.min(cfg.step, remaining);
@@ -253,6 +287,11 @@ export function stepShape(
     body.qv += (cfg.shapeStiffness * (t.y - body.q) - c * body.qv) * slice;
     body.p += body.pv * slice;
     body.q += body.qv * slice;
+
+    body.ipv += (-cfg.impactStiffness * body.ip - ci * body.ipv) * slice;
+    body.iqv += (-cfg.impactStiffness * body.iq - ci * body.iqv) * slice;
+    body.ip += body.ipv * slice;
+    body.iq += body.iqv * slice;
     remaining -= slice;
   }
 }
@@ -426,7 +465,10 @@ function axisScale(theta: number, s: number): [number, number, number, number] {
 
 /** The shape's current axis (rad, follows the velocity every frame) and log-length. */
 export function shapeAxis(body: Body): { axis: number; m: number } {
-  return { axis: Math.atan2(body.q, body.p) / 2, m: Math.hypot(body.p, body.q) };
+  const p = body.p + body.ip;
+  const q = body.q + body.iq;
+
+  return { axis: Math.atan2(q, p) / 2, m: Math.hypot(p, q) };
 }
 
 /**

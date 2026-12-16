@@ -11,7 +11,9 @@ import {
   launchVelocity,
   pullOffset,
   stretchVector,
+  maxLog,
   newBody,
+  shapeAxis,
   shapeMatrix,
   stepFlight,
   stepShape,
@@ -150,6 +152,14 @@ export function HeadSlingshot({
         shape.style.transform = `matrix(${a},${b},${c},${d},0,0)`;
       }
 
+      // Live readout for the prototype panel: speed and the stretch it shows.
+      const m = reducedRun || phase === "idle" ? 0 : shapeAxis(body).m;
+
+      host.dataset.slingSpeed = String(Math.round(Math.hypot(body.vx, body.vy)));
+      host.dataset.slingStretch = String(
+        Math.round((Math.exp(Math.min(m, maxLog(cfg))) - 1) * 100),
+      );
+
       ring.setAttribute("cx", String(home.x));
       ring.setAttribute("cy", String(home.y));
       dot.setAttribute("cx", String(home.x));
@@ -192,6 +202,12 @@ export function HeadSlingshot({
       body.q = 0;
       body.pv = 0;
       body.qv = 0;
+      body.ip = 0;
+      body.iq = 0;
+      body.ipv = 0;
+      body.iqv = 0;
+      host.dataset.slingSpeed = "0";
+      host.dataset.slingStretch = "0";
     };
 
     // The spring starts from whatever motion the head still has (velocity and

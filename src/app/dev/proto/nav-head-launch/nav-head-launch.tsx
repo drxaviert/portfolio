@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HomeNav } from "@/components/home/home-nav";
 import { HeadSlingshot } from "@/components/nav/head-slingshot-host";
 import { SLING_DEFAULTS } from "@/components/nav/head-slingshot";
@@ -25,9 +25,12 @@ const KNOBS: Knob[] = [
   { key: "floorDamping", label: "rolling drag (viscous, /s)", min: 0, max: 3, step: 0.05 },
   { key: "rollFriction", label: "rolling drag (constant, px/s²)", min: 0, max: 400, step: 5 },
   { key: "stretchAmount", label: "stretch amount", min: 0, max: 0.5, step: 0.01 },
-  { key: "shapeStiffness", label: "shape spring stiffness", min: 100, max: 2000, step: 10 },
-  { key: "shapeDamping", label: "shape spring damping", min: 0.15, max: 1.2, step: 0.01 },
+  { key: "stretchCurve", label: "stretch curve (1 = linear)", min: 0.5, max: 1.5, step: 0.05 },
+  { key: "shapeStiffness", label: "stretch spring stiffness", min: 500, max: 9000, step: 100 },
+  { key: "shapeDamping", label: "stretch spring damping", min: 0.3, max: 1.2, step: 0.01 },
   { key: "squashAmount", label: "squash amount", min: 0, max: 0.4, step: 0.01 },
+  { key: "impactStiffness", label: "impact spring stiffness", min: 100, max: 2000, step: 10 },
+  { key: "impactDamping", label: "impact spring damping", min: 0.15, max: 1.2, step: 0.01 },
   { key: "returnStiffness", label: "return spring stiffness", min: 40, max: 600, step: 5 },
   { key: "returnDamping", label: "return spring damping", min: 0.3, max: 1.2, step: 0.01 },
   { key: "minPull", label: "min pull (px)", min: 0, max: 60, step: 1 },
@@ -35,6 +38,7 @@ const KNOBS: Knob[] = [
 
 export function NavHeadLaunch() {
   const [config, setConfig] = useState<SlingConfig>(SLING_DEFAULTS);
+  const [open, setOpen] = useState(false);
 
   return (
     <div className="min-h-[220vh] bg-surface text-on-surface">
@@ -55,38 +59,90 @@ export function NavHeadLaunch() {
       <aside
         aria-label="Slingshot tuning"
         data-sling-panel
-        className="fixed right-3 bottom-3 z-[90] w-60 rounded-lg bg-surface-container-low p-3 text-xs shadow-lg"
+        className="fixed top-3 right-3 z-[70] w-60 rounded-lg bg-surface-container-low p-3 text-xs shadow-lg"
       >
-        <div className="mb-2 flex items-center justify-between font-medium">
-          Slingshot
+        <div className="flex items-center justify-between font-medium">
           <button
             type="button"
-            className="rounded px-2 py-0.5 underline"
-            onClick={() => setConfig(SLING_DEFAULTS)}
+            aria-expanded={open}
+            className="rounded px-1 py-0.5"
+            onClick={() => setOpen(!open)}
           >
-            reset
+            {open ? "▾" : "▸"} Slingshot
           </button>
+          <Readout />
         </div>
-        {KNOBS.map((knob) => (
-          <label key={knob.key} className="mb-1.5 block">
-            <span className="flex justify-between">
-              {knob.label}
-              <output>{config[knob.key]}</output>
-            </span>
-            <input
-              type="range"
-              className="w-full"
-              min={knob.min}
-              max={knob.max}
-              step={knob.step}
-              value={config[knob.key]}
-              onChange={(event) =>
-                setConfig({ ...config, [knob.key]: Number(event.target.value) })
-              }
-            />
-          </label>
-        ))}
+        {open ? (
+          <div className="mt-2 max-h-[70vh] overflow-y-auto pr-1">
+            <button
+              type="button"
+              className="mb-2 rounded px-1 py-0.5 underline"
+              onClick={() => setConfig(SLING_DEFAULTS)}
+            >
+              reset
+            </button>
+            {KNOBS.map((knob) => (
+              <label key={knob.key} className="mb-1.5 block">
+                <span className="flex justify-between">
+                  {knob.label}
+                  <output>{config[knob.key]}</output>
+                </span>
+                <input
+                  type="range"
+                  className="w-full"
+                  min={knob.min}
+                  max={knob.max}
+                  step={knob.step}
+                  value={config[knob.key]}
+                  onChange={(event) =>
+                    setConfig({
+                      ...config,
+                      [knob.key]: Number(event.target.value),
+                    })
+                  }
+                />
+              </label>
+            ))}
+          </div>
+        ) : null}
       </aside>
     </div>
+  );
+}
+
+/** Live speed (px/s) and stretch (%), read from the host's data attributes each frame. */
+function Readout() {
+  const ref = useRef<HTMLOutputElement>(null);
+
+  useEffect(() => {
+    let raf = 0;
+
+    const tick = () => {
+      const host = document.querySelector<HTMLElement>(".head-sling-host");
+      const el = ref.current;
+
+      if (host && el) {
+        const speed = host.dataset.slingSpeed ?? "0";
+        const stretch = host.dataset.slingStretch ?? "0";
+
+        el.textContent = `${speed} px/s · +${stretch}%`;
+      }
+
+      raf = requestAnimationFrame(tick);
+    };
+
+    raf = requestAnimationFrame(tick);
+
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
+  return (
+    <output
+      ref={ref}
+      data-sling-readout
+      className="font-mono tabular-nums text-on-surface-variant"
+    >
+      0 px/s · +0%
+    </output>
   );
 }
