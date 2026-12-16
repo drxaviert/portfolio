@@ -69,7 +69,7 @@ function hold(n: number, k: number, seconds: number) {
     }
     maxEntities = Math.max(maxEntities, drawn.length);
 
-    // The gap between neighbouring drawn cards stays one gap wide (pf-3x9.64:
+    // The gap between neighbouring drawn cards stays one gap wide (pf-3x9.132:
     // cards leaving through the right end used to take equal travel, so a card
     // still narrowing pulled away from the one behind it).
     const inRow = drawn
