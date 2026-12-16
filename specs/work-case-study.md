@@ -30,9 +30,12 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 - Exit snapshots (study → index, Back ghost) freeze each `<video>` on its current frame instead of snapping to frame 0 (pf-3x9.55).
 - Hover (>=768, fine pointer): the header, section, notes and Prev/Next hairlines light under the cursor like the
   homepage frame lines — one primary pool within 80px, 160ms fade; reduced motion fades the whole rule.
-- Open morph targets the panel (`use-morph.ts`); the entrance cascade: breadcrumb 0ms, title 80, header rule and labels 160,
-  values 240, body 320 / 400 / 480 (the first two paragraphs fade from 0.01 for LCP), Prev/Next 560. Every item fades and
-  defocuses; the header rule also draws scaleX 0 to 1 in the same animation, h2 rules draw with their block.
+- Open morph targets the panel (`use-morph.ts`); the entrance cascade is one even 80ms beat
+  (`--duration-stagger-2`) per rendered block, numbered by `ReaderStagger` into `--wd-enter-i`: breadcrumb 0, title,
+  header rule + labels, values, then each visible body block, then Prev/Next; hidden blocks take no beat; beats cap at 9
+  (720ms) so everything below the fold shares the last one. The first two paragraphs fade from 0.01 for LCP. Every item
+  fades and defocuses; the header rule also draws scaleX 0 to 1 in the same animation, h2 rules draw with their block.
+  Until numbered the blocks are held hidden (released after 3s by `data-js-late`).
 - Reduced motion: opacity-only, no cascade, no per-item animation, no line draw.
 
 ## Video controls (pf-2qb.9)
