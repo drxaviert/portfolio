@@ -262,7 +262,9 @@ export function HeadSlingshot({
           cfg,
           stretchVector(
             Math.atan2(dy, dx),
-            Math.log(1 + 0.5 * cfg.stretchAmount * frac),
+            Math.log(
+              1 + 0.5 * cfg.stretchAmount * cfg.deformStrength * frac,
+            ),
           ),
         );
         draw(!reducedRun, home);

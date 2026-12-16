@@ -72,6 +72,28 @@ export function NavHeadLaunch() {
           </button>
           <Readout />
         </div>
+        <label className="mt-2 block">
+          <span className="flex justify-between">
+            Squash &amp; stretch strength
+            <output data-sling-strength>
+              {config.deformStrength.toFixed(2)}×
+            </output>
+          </span>
+          <input
+            type="range"
+            className="w-full"
+            min={0}
+            max={2.5}
+            step={0.05}
+            value={config.deformStrength}
+            onChange={(event) =>
+              setConfig({
+                ...config,
+                deformStrength: Number(event.target.value),
+              })
+            }
+          />
+        </label>
         {open ? (
           <div className="mt-2 max-h-[70vh] overflow-y-auto pr-1">
             <button

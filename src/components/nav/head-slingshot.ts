@@ -63,6 +63,8 @@ export type SlingConfig = {
   squashRefSpeed: number;
   /** Flattening at floor contact while rolling: extra stretch along the floor. */
   rollFlatten: number;
+  /** Master multiplier on stretch, squash and roll flatten (0 = round, 1 = as tuned). */
+  deformStrength: number;
   /** Speed-stretch spring: tight (~1-2 frames), so the shape tracks the speed. */
   shapeStiffness: number;
   shapeDamping: number;
@@ -104,6 +106,7 @@ export const SLING_DEFAULTS: SlingConfig = {
   squashAmount: 0.22,
   squashRefSpeed: 1400,
   rollFlatten: 0.05,
+  deformStrength: 1,
   shapeStiffness: 4500,
   shapeDamping: 0.95,
   impactStiffness: 700,
@@ -209,9 +212,12 @@ export function stretchVector(axis: number, m: number): Vec {
 
 /** Largest log-length the shape may reach (the config's biggest stretch or squash). */
 export function maxLog(cfg: SlingConfig): number {
-  const squash = cfg.squashAmount < 1 ? 1 / (1 - cfg.squashAmount) - 1 : Infinity;
+  // Strength scales stretch and squash before the cap, and the cap with them (max 1.75).
+  const k = cfg.deformStrength;
+  const sq = Math.min(cfg.squashAmount * k, 0.6);
+  const squash = 1 / (1 - sq) - 1;
 
-  return Math.log(1 + Math.max(cfg.stretchAmount, Math.min(squash, 1)));
+  return Math.log(1 + Math.min(Math.max(cfg.stretchAmount * k, squash), 0.75));
 }
 
 /** The speed at which the stretch reaches its cap: the typical max launch speed. */
@@ -234,7 +240,9 @@ export function stretchFraction(speed: number, cfg: SlingConfig): number {
  * a wobble) while the tight speed spring takes the head to the outgoing stretch.
  */
 function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingConfig) {
-  const s = cfg.squashAmount * Math.min(speed / cfg.squashRefSpeed, 1);
+  const s =
+    Math.min(cfg.squashAmount * cfg.deformStrength, 0.6) *
+    Math.min(speed / cfg.squashRefSpeed, 1);
   const m = -Math.log(1 - Math.min(s, 0.95));
 
   if (m < 0.01) return;
@@ -250,14 +258,16 @@ function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingCon
 /** The stretch the velocity asks for: 1 + k f(speed), plus floor flattening. */
 export function shapeTarget(body: Body, cfg: SlingConfig): Vec {
   const speed = Math.hypot(body.vx, body.vy);
-  const m = Math.log(1 + cfg.stretchAmount * stretchFraction(speed, cfg));
+  const m = Math.log(
+    1 + cfg.stretchAmount * cfg.deformStrength * stretchFraction(speed, cfg),
+  );
   const t =
     speed > 1e-3
       ? stretchVector(Math.atan2(body.vy, body.vx), m)
       : { x: 0, y: 0 };
 
   // Rolling on the floor: a slight flattening at the contact (long along the floor).
-  if (body.grounded) t.x += Math.log(1 + cfg.rollFlatten);
+  if (body.grounded) t.x += Math.log(1 + cfg.rollFlatten * cfg.deformStrength);
 
   return t;
 }

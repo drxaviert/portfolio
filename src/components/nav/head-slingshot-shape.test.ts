@@ -223,6 +223,41 @@ describe("squash and stretch", () => {
     expect(along(m, 0)).toBeLessThan(1.1);
   });
 
+  it("master strength: 0x is a round head, 2x roughly doubles mid-speed deformation, volume kept", () => {
+    const mid = stretchRefSpeed(cfg) * 0.5;
+    const at = (deformStrength: number) => {
+      const c = { ...cfg, deformStrength };
+      const body = newBody({ x: 300, y: 100, vx: mid });
+
+      for (let i = 0; i < 120; i++) stepShape(body, DT, c);
+
+      return { m: shapeMatrix(body, c), e: shapeAxis(body).m };
+    };
+    const zero = at(0).m;
+
+    expect(zero[0]).toBeCloseTo(1, 9);
+    expect(zero[3]).toBeCloseTo(1, 9);
+    expect(Math.abs(zero[1])).toBeLessThan(1e-9);
+
+    const one = at(1).e;
+    const two = at(2).e;
+
+    expect(two / one).toBeGreaterThan(1.7);
+    expect(two / one).toBeLessThan(2.3);
+
+    for (const k of [0, 0.5, 1, 1.5, 2, 2.5]) {
+      expect(det(at(k).m)).toBeCloseTo(1, 9);
+    }
+
+    // The cap scales with strength but stays sane (<= 1.75 along the axis).
+    const hot = { ...cfg, deformStrength: 2.5 };
+    const fast = newBody({ x: 300, y: 100, vx: 5000 });
+
+    for (let i = 0; i < 120; i++) stepShape(fast, DT, hot);
+    expect(along(shapeMatrix(fast, hot), 0)).toBeLessThanOrEqual(1.75 + 1e-6);
+    expect(along(shapeMatrix(fast, hot), 0)).toBeGreaterThan(1.5);
+  });
+
   it("amount 0 is the identity", () => {
     const off = { ...cfg, stretchAmount: 0, squashAmount: 0, rollFlatten: 0 };
     const body = newBody({ vx: 900, vy: 300 });
