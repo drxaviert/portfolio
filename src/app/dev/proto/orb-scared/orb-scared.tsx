@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { GazeOrb } from "@/components/home/gaze-orb";
 import { HomeNav } from "@/components/home/home-nav";
 import {
-  createPhaseDriver,
   ORB_EXPRESSIONS,
   ORB_PHASE_MAPS,
   OrbExpressiveContext,
-  setOrbExpression,
 } from "@/components/home/orb-expression";
 import type {
   OrbExpression,
+  PhaseMap,
   PhaseMapId,
 } from "@/components/home/orb-expression";
 import { HeadSlingshot } from "@/components/nav/head-slingshot-host";
@@ -21,6 +20,8 @@ import "@/components/home/orb-expression.css";
 /** How long a trigger holds the scared pose, and how long a loop rests between. */
 const HOLD_MS = 1800;
 const REST_MS = 900;
+
+const NO_EXPRESSIONS: PhaseMap = {};
 
 type Pick = PhaseMapId | "none";
 
@@ -143,60 +144,18 @@ function Card({
 }
 
 /**
- * The real slingshot host. The picked expression plays on the flying head
- * while it is pulled back and in flight, and relaxes once it comes to rest.
- * Phase changes arrive as a data attribute from the host, so this writes one
- * attribute straight to the head's orb: no React state per frame.
+ * The real slingshot host, the same one the nav ships. The picker only swaps
+ * the phase map it is given (the shipped default is the combo).
  */
 function Live() {
-  const hostRef = useRef<HTMLDivElement>(null);
   const [pick, setPick] = useState<Pick>("combo");
-
-  // One driver per pick, fed by the host's phase and speed attributes.
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-
-    const map = pick === "none" ? {} : ORB_PHASE_MAPS[pick];
-    const drive = createPhaseDriver(map);
-    let shown: OrbExpression | undefined;
-
-    const apply = () => {
-      const orb = document.querySelector<HTMLElement>(
-        ".head-sling-clone .gaze-orb",
-      );
-      if (!orb) return;
-
-      const next = drive(
-        host.dataset.slingPhase ?? "idle",
-        Number(host.dataset.slingSpeed ?? 0),
-      );
-      if (next === shown) return;
-
-      shown = next;
-      setOrbExpression(orb, next);
-    };
-
-    const observer = new MutationObserver(apply);
-    observer.observe(host, {
-      attributes: true,
-      attributeFilter: ["data-sling-phase", "data-sling-speed"],
-    });
-    apply();
-
-    return () => {
-      observer.disconnect();
-      const orb = document.querySelector<HTMLElement>(
-        ".head-sling-clone .gaze-orb",
-      );
-      if (orb) setOrbExpression(orb, undefined);
-    };
-  }, [pick]);
 
   return (
     <section className="mx-auto w-full max-w-[720px] px-4">
       <div className="sticky top-4 z-10">
-        <HeadSlingshot hostRef={hostRef}>
+        <HeadSlingshot
+          phaseExpressions={pick === "none" ? NO_EXPRESSIONS : ORB_PHASE_MAPS[pick]}
+        >
           <HomeNav />
         </HeadSlingshot>
       </div>
