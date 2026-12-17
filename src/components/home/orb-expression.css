@@ -1,0 +1,349 @@
+/*
+ * Orb expressions (names and notes: orb-expression.ts).
+ *
+ * The one procedure every emotion runs through:
+ *   1. POSE TOKENS. `[data-expression="x"]` sets unitless custom properties
+ *      (--tx, --ty, --rot, --sx, --sy for the head; --eye-sx, --eye-sy for the
+ *      bars; --face-x, --face-y for the whole face; --pupil-o, --pupil-s,
+ *      --brow-o, --brow-rot, --veil for the parts). The generic rules below
+ *      read them, so a new emotion adds a token block, not new selectors.
+ *   2. ENTER / EXIT. Every pose property transitions with --orb-dur, which is
+ *      the short enter timing while an expression is set and the longer relax
+ *      timing when it is removed, so the same property list eases in and out.
+ *   3. TREMOR. An optional keyframe loop on the head or the pupils.
+ *   4. REDUCED MOTION. The pose stays (static), every transition and loop stops.
+ *
+ * Only transform-family properties (translate, scale, rotate) and opacity move.
+ * They are the individual properties, so they compose with the gaze spring's
+ * inline `transform` on the face and with the nav link's hover "^" bend on the
+ * bars. All lengths are face units (--orb-u = 1px at the 36px head), so the 4x
+ * zoom is the same face.
+ */
+
+.gaze-orb {
+  --orb-enter-dur: 130ms;
+  --orb-exit-dur: 420ms;
+  --orb-dur: var(--orb-exit-dur);
+  --orb-ease: var(--ease-emphasized-decelerate, cubic-bezier(0.23, 1, 0.32, 1));
+
+  --tx: 0;
+  --ty: 0;
+  --rot: 0deg;
+  --sx: 1;
+  --sy: 1;
+  --veil: 0;
+  --face-x: 0;
+  --face-y: 0;
+  --eye-sx: 1;
+  --eye-sy: 1;
+  --pupil-o: 0;
+  --pupil-s: 1.9;
+  --brow-o: 0;
+  --brow-y: 1;
+  --brow-rot: 0deg;
+  --sweat-o: 0;
+
+  /* The pose is `transform`; the loop below is the individual `translate` and
+   * `rotate` properties, which compose with it (pose first, then the loop on
+   * top). The slingshot's squash and stretch sits on an ancestor wrapper
+   * (.head-sling-shape), so the three never fight. */
+  transform: translate(calc(var(--orb-u, 1px) * var(--tx)), calc(var(--orb-u, 1px) * var(--ty)))
+    rotate(var(--rot)) scale(var(--sx), var(--sy));
+  transition:
+    transform var(--orb-dur) var(--orb-ease),
+    --jit-x var(--orb-dur) var(--orb-ease),
+    --jit-y var(--orb-dur) var(--orb-ease),
+    --jit-rot var(--orb-dur) var(--orb-ease),
+    --dart var(--orb-dur) var(--orb-ease);
+}
+
+/*
+ * Loop amplitudes are registered numbers so they transition: entering ramps
+ * them up, leaving ramps them to 0 over the exit duration (the loop keeps
+ * running, scaled down, until data-loop is dropped after the exit), and a
+ * hand-off between two expressions blends one amplitude into the other.
+ */
+@property --jit-x {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --jit-y {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --jit-rot {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --dart {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* One tremor for the head, shaped by the three amplitudes. */
+@keyframes orb-jitter {
+  from {
+    translate: calc(var(--orb-u, 1px) * var(--jit-x) * -1) calc(var(--orb-u, 1px) * var(--jit-y) * -1);
+    rotate: calc(var(--jit-rot) * -1deg);
+  }
+  to {
+    translate: calc(var(--orb-u, 1px) * var(--jit-x)) calc(var(--orb-u, 1px) * var(--jit-y));
+    rotate: calc(var(--jit-rot) * 1deg);
+  }
+}
+
+.gaze-orb[data-loop="scared-wide"] {
+  animation: orb-jitter 85ms ease-in-out infinite alternate;
+}
+
+.gaze-orb[data-loop="scared-wince"] {
+  animation: orb-jitter 120ms ease-in-out infinite alternate;
+}
+
+.gaze-orb[data-loop="scared-cower"] {
+  animation: orb-jitter 520ms ease-in-out infinite alternate;
+}
+
+.gaze-orb[data-expression] {
+  --orb-dur: var(--orb-enter-dur);
+}
+
+/* A pale veil over the gradient (opacity only). */
+.gaze-orb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: var(--veil);
+  transition: opacity var(--orb-dur) var(--orb-ease);
+}
+
+/* The face (the gaze spring owns its inline transform; this is `translate`). */
+.gaze-orb .orb-face {
+  translate: calc(var(--orb-u, 1px) * var(--face-x)) calc(var(--orb-u, 1px) * var(--face-y));
+  transition: translate var(--orb-dur) var(--orb-ease);
+}
+
+/* Bars keep their top origin so the hover "^" bend still composes; scaling
+ * from the top is cancelled by the translate to keep the bar's centre put. */
+.gaze-orb .orb-eye {
+  --m: 1;
+  /* The shipped 1.7px / 4px pill, in face units so the 4x zoom stays a pill. */
+  border-radius: calc(var(--orb-u, 1px) * 1.7) / calc(var(--orb-u, 1px) * 4);
+  scale: var(--eye-sx) var(--eye-sy);
+  translate: 0 calc((1 - var(--eye-sy)) * 50%);
+  transition:
+    transform var(--duration-short-9, 200ms) var(--ease-emphasized-decelerate),
+    translate var(--orb-dur) var(--orb-ease),
+    scale var(--orb-dur) var(--orb-ease),
+    rotate var(--orb-dur) var(--orb-ease);
+}
+
+.gaze-orb .orb-eye:nth-child(2) {
+  --m: -1;
+}
+
+/* Second stroke of the wince chevron; hidden unless an expression wants it. */
+.gaze-orb .orb-eye::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  border-radius: inherit;
+  opacity: 0;
+  transition:
+    opacity var(--orb-dur) var(--orb-ease),
+    translate var(--orb-dur) var(--orb-ease),
+    rotate var(--orb-dur) var(--orb-ease);
+}
+
+.gaze-orb .orb-pupil {
+  position: absolute;
+  top: calc(var(--orb-u, 1px) * 13.5);
+  width: calc(var(--orb-u, 1px) * 2);
+  height: calc(var(--orb-u, 1px) * 2);
+  border-radius: 50%;
+  background: #1c1233;
+  opacity: var(--pupil-o);
+  scale: var(--pupil-s);
+  transition:
+    opacity var(--orb-dur) var(--orb-ease),
+    scale var(--orb-dur) var(--orb-ease);
+}
+
+.gaze-orb .orb-pupil[data-side="l"] {
+  left: calc(var(--orb-u, 1px) * 14.2);
+}
+
+.gaze-orb .orb-pupil[data-side="r"] {
+  left: calc(var(--orb-u, 1px) * 21.3);
+}
+
+.gaze-orb .orb-brow {
+  position: absolute;
+  top: calc(var(--orb-u, 1px) * 6.6);
+  width: calc(var(--orb-u, 1px) * 5);
+  height: calc(var(--orb-u, 1px) * 1.2);
+  border-radius: 999px;
+  background: #fff;
+  opacity: var(--brow-o);
+  translate: 0 calc(var(--orb-u, 1px) * var(--brow-y));
+  transition:
+    opacity var(--orb-dur) var(--orb-ease),
+    translate var(--orb-dur) var(--orb-ease),
+    rotate var(--orb-dur) var(--orb-ease);
+}
+
+.gaze-orb .orb-brow[data-side="l"] {
+  left: calc(var(--orb-u, 1px) * 12.4);
+  rotate: calc(var(--brow-rot) * -1);
+}
+
+.gaze-orb .orb-brow[data-side="r"] {
+  left: calc(var(--orb-u, 1px) * 20.3);
+  rotate: var(--brow-rot);
+}
+
+/* The sweat bead: the outer span fades with the pose, the inner drop loops. */
+.gaze-orb .orb-sweat {
+  position: absolute;
+  left: calc(var(--orb-u, 1px) * 25.4);
+  top: calc(var(--orb-u, 1px) * 5.4);
+  width: calc(var(--orb-u, 1px) * 2.6);
+  height: calc(var(--orb-u, 1px) * 3.6);
+  opacity: var(--sweat-o);
+  transition: opacity var(--orb-dur) var(--orb-ease);
+}
+
+.gaze-orb .orb-sweat::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #bfe6ff;
+  border-radius: 50% 50% 50% 50% / 64% 64% 36% 36%;
+}
+
+/* ---------- A. Wide-eyed: big eyes, pinpoint pupils, quick tremble ---------- */
+
+.gaze-orb[data-expression="scared-wide"] {
+  --eye-sx: 1.55;
+  --eye-sy: 1.2;
+  --pupil-o: 1;
+  --pupil-s: 0.5;
+  --sx: 0.97;
+  --sy: 0.97;
+  --jit-x: 0.4;
+  --jit-y: 0.3;
+}
+
+/* ---------- B. Wince: "> <" eyes, squashed down, shivering ---------- */
+
+.gaze-orb[data-expression="scared-wince"] {
+  --sx: 1.05;
+  --sy: 0.9;
+  --ty: 1.8;
+  --face-y: 0.4;
+  --jit-x: 0.4;
+  --jit-rot: 1.6;
+}
+
+/* Each bar becomes one stroke of the chevron (uniform 0.55 scale, tilted 47
+ * degrees); ::after is the other stroke. The translate cancels the rotation
+ * about the bar's top origin so the strokes meet at the tip. */
+.gaze-orb[data-expression="scared-wince"] .orb-eye {
+  scale: 0.55;
+  rotate: calc(var(--m) * -47deg);
+  translate: calc(var(--m) * -1.61 * var(--orb-u, 1px)) calc(var(--orb-u, 1px) * 1);
+}
+
+.gaze-orb[data-expression="scared-wince"] .orb-eye::after {
+  opacity: 1;
+  rotate: calc(var(--m) * 94deg);
+  translate: calc(var(--m) * -3.98 * var(--orb-u, 1px)) calc(var(--orb-u, 1px) * 3.73);
+}
+
+/* ---------- C. Darting: restless pupils, sweat bead, leaning back ---------- */
+
+.gaze-orb[data-expression="scared-dart"] {
+  --eye-sx: 1.3;
+  --eye-sy: 1;
+  --pupil-o: 1;
+  --pupil-s: 0.85;
+  --sweat-o: 1;
+  --rot: -7deg;
+  --sx: 0.95;
+  --sy: 0.95;
+  --tx: -0.7;
+  --ty: 0.4;
+  --dart: 1;
+}
+
+.gaze-orb[data-loop="scared-dart"] .orb-pupil {
+  animation: orb-dart 1.3s infinite;
+}
+
+.gaze-orb[data-loop="scared-dart"] .orb-sweat::after {
+  animation: orb-sweat 1.5s ease-in infinite;
+}
+
+/* Fast darts, then holds; each hop eases out. --dart scales the reach. */
+@keyframes orb-dart {
+  0%, 12% { translate: calc(var(--orb-u, 1px) * var(--dart) * -1) 0; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  16%, 40% { translate: calc(var(--orb-u, 1px) * var(--dart)) calc(var(--orb-u, 1px) * var(--dart) * -0.25); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  44%, 56% { translate: calc(var(--orb-u, 1px) * var(--dart) * -0.3) calc(var(--orb-u, 1px) * var(--dart) * 0.3); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  60%, 84% { translate: calc(var(--orb-u, 1px) * var(--dart)) calc(var(--orb-u, 1px) * var(--dart) * 0.1); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  88%, 100% { translate: calc(var(--orb-u, 1px) * var(--dart) * -1) 0; }
+}
+
+@keyframes orb-sweat {
+  0% { opacity: 0; scale: 0.4; translate: 0 calc(var(--orb-u, 1px) * -0.8); }
+  18% { opacity: 1; scale: 1; translate: 0 0; }
+  62% { opacity: 1; translate: 0 calc(var(--orb-u, 1px) * 2.4); }
+  100% { opacity: 0; translate: 0 calc(var(--orb-u, 1px) * 5); }
+}
+
+/* ---------- D. Cower: worried brows, glancing up, small and pale ---------- */
+
+.gaze-orb[data-expression="scared-cower"] {
+  --orb-enter-dur: 220ms;
+  --eye-sx: 0.95;
+  --eye-sy: 0.92;
+  --face-x: -0.9;
+  --face-y: -1.7;
+  --brow-o: 1;
+  --brow-y: 0;
+  --brow-rot: 20deg;
+  --veil: 0.24;
+  --sx: 0.9;
+  --sy: 0.9;
+  --ty: 1.3;
+  --jit-rot: 1.2;
+}
+
+/* ---------- Reduced motion: the static pose only ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .gaze-orb,
+  .gaze-orb::before,
+  .gaze-orb .orb-face,
+  .gaze-orb .orb-eye,
+  .gaze-orb .orb-eye::after,
+  .gaze-orb .orb-pupil,
+  .gaze-orb .orb-brow,
+  .gaze-orb .orb-sweat {
+    transition: none;
+  }
+
+  .gaze-orb,
+  .gaze-orb .orb-pupil,
+  .gaze-orb .orb-sweat::after {
+    animation: none !important;
+  }
+}

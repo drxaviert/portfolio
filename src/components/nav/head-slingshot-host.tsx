@@ -10,7 +10,15 @@ import type { ComponentPropsWithoutRef, ReactNode, Ref } from "react";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import { GazeOrb } from "@/components/home/gaze-orb";
+import {
+  createPhaseDriver,
+  ORB_PHASE_MAPS,
+  OrbExpressiveContext,
+  setOrbExpression,
+} from "@/components/home/orb-expression";
+import type { PhaseMap } from "@/components/home/orb-expression";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
+import "@/components/home/orb-expression.css";
 import {
   SLING_DEFAULTS,
   launchSpin,
@@ -66,6 +74,8 @@ export const SLOT_AWAY_LABEL = "Bring the head back";
 
 type HostProps = Omit<ComponentPropsWithoutRef<"div">, "children"> & {
   config?: SlingConfig;
+  /** Phase to expression for the flying head (orb-expression.ts). Defaults to the shipped scared combo. */
+  phaseExpressions?: PhaseMap;
   /** The host element, for a parent that also needs it (the nav dock). */
   hostRef?: Ref<HTMLDivElement>;
   children: ReactNode;
@@ -78,6 +88,7 @@ type HostProps = Omit<ComponentPropsWithoutRef<"div">, "children"> & {
  */
 export function HeadSlingshot({
   config = SLING_DEFAULTS,
+  phaseExpressions = ORB_PHASE_MAPS.combo,
   hostRef: externalRef,
   className,
   children,
@@ -99,6 +110,14 @@ export function HeadSlingshot({
   useEffect(() => {
     cfgRef.current = config;
   }, [config]);
+
+  // The head's feelings: phase and speed in, an expression name out. A new map
+  // swaps the driver (the dev prototype's picker); production never changes it.
+  const driveRef = useRef(createPhaseDriver(phaseExpressions));
+
+  useEffect(() => {
+    driveRef.current = createPhaseDriver(phaseExpressions);
+  }, [phaseExpressions]);
 
   // A route change moves the nav between layouts: wake the slot tracker (a
   // no-op while the head is home).
@@ -141,9 +160,27 @@ export function HeadSlingshot({
     let suppressClick = false;
     let suppressTimer = 0;
 
+    // The flying head's orb wears the expression the phase map names. Writes
+    // one attribute only when it changes, so it adds no frame or timer of its
+    // own: it rides the phase changes and the draw the loop already runs.
+    const orb = clone.querySelector<HTMLElement>(".gaze-orb");
+    let shown: ReturnType<ReturnType<typeof createPhaseDriver>> = undefined;
+
+    const feel = () => {
+      if (!orb) return;
+
+      const next = driveRef.current(phase, Math.hypot(body.vx, body.vy));
+
+      if (next === shown) return;
+
+      shown = next;
+      setOrbExpression(orb, next);
+    };
+
     const setPhase = (next: Phase) => {
       phase = next;
       host.dataset.slingPhase = next;
+      feel();
     };
 
     const slot = (): Vec => slotCenter(host) ?? { x: 0, y: 0 };
@@ -232,6 +269,7 @@ export function HeadSlingshot({
       host.dataset.slingStretch = String(
         Math.round((Math.exp(Math.min(m, maxLog(cfg))) - 1) * 100),
       );
+      feel();
 
       ring.setAttribute("cx", String(home.x));
       ring.setAttribute("cy", String(home.y));
@@ -704,6 +742,7 @@ export function HeadSlingshot({
       document.removeEventListener("visibilitychange", onVisibility);
       delete host.dataset.headAway;
       delete host.dataset.slingPhase;
+      if (orb) setOrbExpression(orb, undefined);
     };
   }, [mounted]);
 
@@ -733,7 +772,9 @@ export function HeadSlingshot({
                 <div ref={shapeRef} className="head-sling-shape">
                   <div className="head-sling-inner">
                     <div ref={spinRef} className="head-sling-spin">
-                      <GazeOrb />
+                      <OrbExpressiveContext.Provider value>
+                        <GazeOrb />
+                      </OrbExpressiveContext.Provider>
                     </div>
                   </div>
                 </div>
