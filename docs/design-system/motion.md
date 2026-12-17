@@ -2166,6 +2166,15 @@ While the head is away, the real `.nav-logo` in the slot is the "bring it back" 
 
 Hover tokens (custom properties atop `head-slingshot.css`, the only place the numbers live): ring stroke `--slot-ring-rest` 0.3 to `--slot-ring-hover` 0.75; ghost fill `--slot-ghost-hover` 0.07; `--slot-hover-scale` 1.05 and `--slot-press-scale` 0.95 (press 100ms); `--slot-dash-period` -7px (dasharray 3+4, so one turn lands on identical pixels) over `--slot-turn-ms` 520ms; `--slot-hover-ms` 180ms; ease `--ease-emphasized-decelerate`. Hover is gated `(hover: hover) and (pointer: fine)`, focus-visible shares it, `:active` stays on touch for tap feedback. Reduced motion keeps only the stroke and fill opacity change (linear), no scale or turn.
 
+### Tap vs drag on an away head (pf-5lp.53)
+
+One classifier, `classifyPress(start, now, cfg)` in `head-slingshot.ts`, reads `dragThreshold` (5px) for every press: the home head (`onMove`), the away head (same `onMove`; a caught head waits in phase `press`) and the empty slot (`onSlotMove`, because the browser still fires a click after a drag that ends on the slot). Tap goes home through `sendHome`/`startReturn`; a drag never does, and never turns back into a tap.
+
+- Anchor: an away head is tied where it hangs at the grab (`anchor`, its centre), not at the press point (the press may be 18px off-centre, which would jump the head or root the band off it) and not at the slot (the old model folded the gap into a decaying residual and teleported the head). Pull = pointer travel through `pullOffset`, so it follows the pointer 1:1 and the ring stays at the live slot (route changes mid-drag cannot move it). The home head stays tied to the live slot. `grabCatchUpMs` and the residual are gone.
+- Catch: pressing a flying head stops the loop and zeroes velocity and spin; it holds until release.
+- Release (`release("up" | "esc" | "interrupt")`): launch if the displayed pull is at least `minPull`; otherwise an away head drops in place (`dropInPlace`: falls under gravity and settles, or stays put under reduced motion); a home head still springs back to its slot. Esc mid-pull goes home. pointercancel and a hidden tab are `interrupt`: no launch, no return, the head is let go. Drag back to the start then release is a zero pull: drops in place.
+- Expression: pull = cower, launch hands to wince, a drop falls scared and relaxes once it has been fast and slows (phase driver, unchanged).
+
 ### Orb expressions and the scared combo (pf-5lp.50)
 
 One system for the orb's emotions; the first is "scared". Files: `src/components/home/orb-expression.ts` (names, phase maps, driver, `setOrbExpression`) and `orb-expression.css` (pose tokens). Prototype with all variations and the picker: `/dev/proto/orb-scared`.

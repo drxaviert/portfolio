@@ -77,8 +77,6 @@ export type SlingConfig = {
   maxDt: number;
   /** Physics substep (s): integration is fixed-step for refresh-rate independence. */
   step: number;
-  /** Time constant (ms) for the catch-up when grabbing a head far from the slot. */
-  grabCatchUpMs: number;
   /** Reduced motion: pull cap (px), no launch, critical return. */
   reducedMaxPull: number;
 };
@@ -116,7 +114,6 @@ export const SLING_DEFAULTS: SlingConfig = {
   impactDamping: 0.4,
   maxDt: 1 / 30,
   step: 1 / 240,
-  grabCatchUpMs: 90,
   reducedMaxPull: 14,
 };
 
@@ -525,4 +522,20 @@ export function shapeMatrix(
   const [a, b, c, d] = axisScale(axis, Math.exp(Math.min(m, maxLog(cfg))));
 
   return [a, c, b, d];
+}
+
+/**
+ * The one tap-vs-drag classifier (pf-5lp.53). A press that has moved less than
+ * `dragThreshold` from where it started is a tap; at or past it, a drag. A drag
+ * never turns back into a tap (returning to the start still releases as a
+ * pull). The home head, the away head and the empty slot all ask this.
+ */
+export function classifyPress(
+  start: Vec,
+  now: Vec,
+  cfg: Pick<SlingConfig, "dragThreshold">,
+): "tap" | "drag" {
+  return Math.hypot(now.x - start.x, now.y - start.y) >= cfg.dragThreshold
+    ? "drag"
+    : "tap";
 }

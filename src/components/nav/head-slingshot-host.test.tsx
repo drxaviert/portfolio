@@ -116,6 +116,97 @@ describe("empty slot reset", () => {
     expect(host.dataset.slingPhase).toBe("return");
   });
 
+  it("a tap on the slot (jitter under the threshold) sends the head home", async () => {
+    const { host, link } = setup();
+
+    await launch(link);
+    fireEvent.pointerDown(link, { clientX: 5, clientY: 5, pointerId: 3 });
+    fireEvent.pointerMove(window, { clientX: 7, clientY: 6, pointerId: 3 });
+    fireEvent.pointerUp(window, { clientX: 7, clientY: 6, pointerId: 3 });
+    fireEvent.click(link);
+
+    expect(host.dataset.slingPhase).toBe("return");
+  });
+
+  it("a drag that starts on the slot and ends on it does nothing", async () => {
+    const { host, link } = setup();
+
+    await launch(link);
+    fireEvent.pointerDown(link, { clientX: 5, clientY: 5, pointerId: 3 });
+    fireEvent.pointerMove(window, { clientX: 60, clientY: 5, pointerId: 3 });
+    fireEvent.pointerMove(window, { clientX: 5, clientY: 5, pointerId: 3 });
+    fireEvent.pointerUp(window, { clientX: 5, clientY: 5, pointerId: 3 });
+
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+
+    link.dispatchEvent(click);
+
+    expect(host.dataset.slingPhase).toBe("flight");
+    expect(click.defaultPrevented).toBe(true);
+
+    // The verdict is spent: a later click (keyboard Enter) goes home as before.
+    fireEvent.click(link);
+    expect(host.dataset.slingPhase).toBe("return");
+  });
+});
+
+describe("away head: tap vs drag (pf-5lp.53)", () => {
+  const clone = () => screen.getByTestId("sling-head");
+
+  it("a tap on the away head sends it home", async () => {
+    const { host, link } = setup();
+
+    await launch(link);
+    fireEvent.pointerDown(clone(), { clientX: 50, clientY: 50, pointerId: 4 });
+    // The catch freezes it: held, not flying.
+    expect(host.dataset.slingPhase).toBe("press");
+    fireEvent.pointerMove(window, { clientX: 52, clientY: 51, pointerId: 4 });
+    fireEvent.pointerUp(window, { clientX: 52, clientY: 51, pointerId: 4 });
+
+    expect(host.dataset.slingPhase).toBe("return");
+  });
+
+  it("a press then a drag is a pull, never a return, even with no launch", async () => {
+    const { host, link } = setup();
+
+    await launch(link);
+    fireEvent.pointerDown(clone(), { clientX: 50, clientY: 50, pointerId: 4 });
+    fireEvent.pointerMove(window, { clientX: 58, clientY: 50, pointerId: 4 });
+    expect(host.dataset.slingPhase).toBe("drag");
+
+    // Back to the start and release: still a drag, it drops where it hangs.
+    fireEvent.pointerMove(window, { clientX: 50, clientY: 50, pointerId: 4 });
+    fireEvent.pointerUp(window, { clientX: 50, clientY: 50, pointerId: 4 });
+
+    expect(host.dataset.headAway).toBe("true");
+    expect(host.dataset.slingPhase).toBe("flight");
+  });
+
+  it("pointercancel mid-pull lets go in place, not home", async () => {
+    const { host, link } = setup();
+
+    await launch(link);
+    fireEvent.pointerDown(clone(), { clientX: 50, clientY: 50, pointerId: 4 });
+    fireEvent.pointerMove(window, { clientX: 120, clientY: 50, pointerId: 4 });
+    fireEvent.pointerCancel(window, { pointerId: 4 });
+
+    expect(host.dataset.headAway).toBe("true");
+    expect(host.dataset.slingPhase).toBe("flight");
+  });
+
+  it("Esc during a pull still goes home", async () => {
+    const { host, link } = setup();
+
+    await launch(link);
+    fireEvent.pointerDown(clone(), { clientX: 50, clientY: 50, pointerId: 4 });
+    fireEvent.pointerMove(window, { clientX: 120, clientY: 50, pointerId: 4 });
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(host.dataset.slingPhase).toBe("return");
+  });
+});
+
+describe("home link", () => {
   it("with the head home the link is untouched and a click is not intercepted", async () => {
     const { host, link } = setup();
     const click = new MouseEvent("click", { bubbles: true, cancelable: true });

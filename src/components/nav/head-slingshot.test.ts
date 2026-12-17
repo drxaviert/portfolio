@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SLING_DEFAULTS as cfg,
 
+  classifyPress,
   launchVelocity,
   newBody,
   pullOffset,
@@ -132,5 +133,26 @@ describe("head slingshot physics", () => {
 describe("shipped deform strength", () => {
   it("defaults to 0.4x", () => {
     expect(cfg.deformStrength).toBe(0.4);
+  });
+});
+
+describe("classifyPress (tap vs drag, home and away)", () => {
+  const start = { x: 100, y: 100 };
+
+  it("is a tap under the threshold, a jitter included", () => {
+    expect(classifyPress(start, start, cfg)).toBe("tap");
+    expect(classifyPress(start, { x: 103, y: 103 }, cfg)).toBe("tap");
+  });
+
+  it("is a drag at and past the threshold, in any direction", () => {
+    expect(classifyPress(start, { x: 105, y: 100 }, cfg)).toBe("drag");
+    expect(classifyPress(start, { x: 100, y: 40 }, cfg)).toBe("drag");
+  });
+
+  it("reads the shared config, not a constant", () => {
+    const wide = { dragThreshold: 20 };
+
+    expect(classifyPress(start, { x: 112, y: 100 }, wide)).toBe("tap");
+    expect(classifyPress(start, { x: 120, y: 100 }, wide)).toBe("drag");
   });
 });

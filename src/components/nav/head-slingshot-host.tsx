@@ -21,6 +21,7 @@ import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
 import "@/components/home/orb-expression.css";
 import {
   SLING_DEFAULTS,
+  classifyPress,
   launchSpin,
   launchVelocity,
   pullOffset,
@@ -61,8 +62,6 @@ type Press = {
   id: number;
   /** Pointer at press. */
   start: Vec;
-  /** Where the head was at press (slot for the real head). */
-  headStart: Vec;
   fromClone: boolean;
   reduced: boolean;
 };
@@ -150,9 +149,16 @@ export function HeadSlingshot({
     let phase: Phase = "idle";
     let press: Press | null = null;
     let pointer: Vec = { x: 0, y: 0 };
-    let residual: Vec = { x: 0, y: 0 };
-    let sinceGrab = 0;
-
+    // Where the band is tied while a pull is on. A head grabbed away from its
+    // slot is tied where it hung at the grab (it follows the pointer 1:1 from
+    // there and the slot is not involved); the real head is tied to the live
+    // slot. null = the live slot.
+    let anchor: Vec | null = null;
+    // A press that began on the empty slot: a tap sends the head home, a drag
+    // does nothing. The click that follows is judged by `slotGesture`.
+    let slotPress: { id: number; start: Vec; dragged: boolean } | null = null;
+    let slotGesture: "tap" | "drag" | null = null;
+    let slotGestureTimer = 0;
 
     let reducedRun = false;
     let raf = 0;
@@ -245,7 +251,7 @@ export function HeadSlingshot({
       }
     };
 
-    const draw = (drawBand: boolean, home: Vec) => {
+    const draw = (drawBand: boolean, home: Vec, tie: Vec = home) => {
       const cfg = cfgRef.current;
       const r = cfg.radius;
 
@@ -277,15 +283,17 @@ export function HeadSlingshot({
       dot.setAttribute("cy", String(home.y));
 
       if (drawBand) {
-        const dx = body.x - home.x;
-        const dy = body.y - home.y;
+        const dx = body.x - tie.x;
+        const dy = body.y - tie.y;
         const stretch = Math.min(
           Math.hypot(dx, dy) / (cfgRef.current.maxPull + cfgRef.current.rubberSoft),
           1,
         );
         const width = 5 - 3.4 * stretch;
 
-        band.setAttribute("d", `M${home.x} ${home.y} L${body.x} ${body.y}`);
+        band.setAttribute("d", `M${tie.x} ${tie.y} L${body.x} ${body.y}`);
+        dot.setAttribute("cx", String(tie.x));
+        dot.setAttribute("cy", String(tie.y));
         band.style.strokeWidth = String(width);
         band.style.opacity = "1";
         dot.style.opacity = "1";
@@ -303,6 +311,7 @@ export function HeadSlingshot({
     const goIdle = () => {
       stopLoop();
       press = null;
+      anchor = null;
       setPhase("idle");
       away(false);
       band.style.opacity = "0";
@@ -341,27 +350,26 @@ export function HeadSlingshot({
       const home = slot();
 
       if (phase === "drag") {
-        sinceGrab += dt * 1000;
-
         const run = reducedRun
           ? { ...cfg, maxPull: cfg.reducedMaxPull, rubberSoft: 4 }
           : cfg;
-        const start = press?.headStart ?? home;
-        const raw: Vec = {
-          x: start.x + pointer.x - (press?.start.x ?? pointer.x) - home.x,
-          y: start.y + pointer.y - (press?.start.y ?? pointer.y) - home.y,
-        };
-        const shown = pullOffset(raw, run);
-        const decay = Math.exp(-sinceGrab / Math.max(cfg.grabCatchUpMs, 1));
+        const tie = anchor ?? home;
+        const shown = pullOffset(
+          {
+            x: pointer.x - (press?.start.x ?? pointer.x),
+            y: pointer.y - (press?.start.y ?? pointer.y),
+          },
+          run,
+        );
 
-        body.x = home.x + shown.x + residual.x * decay;
-        body.y = home.y + shown.y + residual.y * decay;
+        body.x = tie.x + shown.x;
+        body.y = tie.y + shown.y;
         body.vx = 0;
         body.vy = 0;
-        // Pulled back: it elongates toward the slot along the band, and the
+        // Pulled back: it elongates toward the tie along the band, and the
         // same spring carries that into the flight stretch on release.
-        const dx = body.x - home.x;
-        const dy = body.y - home.y;
+        const dx = body.x - tie.x;
+        const dy = body.y - tie.y;
         const frac = Math.min(
           Math.hypot(dx, dy) / (cfg.maxPull + cfg.rubberSoft),
           1,
@@ -378,7 +386,7 @@ export function HeadSlingshot({
             ),
           ),
         );
-        draw(!reducedRun, home);
+        draw(!reducedRun, home, tie);
       } else if (phase === "flight") {
         // Nothing sends the head home on its own: it bounces and rolls until
         // physics puts it to sleep, then sits where it lies (phase "rest")
@@ -434,10 +442,8 @@ export function HeadSlingshot({
       if (!press) return;
 
       const home = slot();
-      const cfg = cfgRef.current;
 
       reducedRun = press.reduced;
-      sinceGrab = 0;
       body.vx = 0;
       body.vy = 0;
       body.omega = 0;
@@ -446,21 +452,12 @@ export function HeadSlingshot({
       if (!press.fromClone) {
         body.x = home.x;
         body.y = home.y;
-        residual = { x: 0, y: 0 };
-        press.headStart = home;
+        anchor = null;
       } else {
-        // Grabbing a head that is farther than the band allows: fold the gap
-        // into a residual that decays, so it glides in instead of jumping.
-        const run = reducedRun
-          ? { ...cfg, maxPull: cfg.reducedMaxPull, rubberSoft: 4 }
-          : cfg;
-        const shown = pullOffset(
-          { x: body.x - home.x, y: body.y - home.y },
-          run,
-        );
-
-        residual = { x: body.x - home.x - shown.x, y: body.y - home.y - shown.y };
-        press.headStart = { x: body.x, y: body.y };
+        // Tied where the head hangs at the grab, not at the press point: the
+        // head's centre is the band's root, so there is no jump at the
+        // threshold and the pull is exactly the pointer's travel.
+        anchor = { x: body.x, y: body.y };
       }
 
       away(true);
@@ -476,25 +473,59 @@ export function HeadSlingshot({
       startLoop();
     };
 
-    const release = (cancelled: boolean) => {
+    // An away head that is let go without a launch (a pull under minPull, a
+    // pointercancel, a hidden tab) stays away: it falls from where it hangs
+    // and settles, or, in reduced motion (no flight), just stays there.
+    const dropInPlace = (reduced: boolean) => {
+      body.vx = 0;
+      body.vy = 0;
+      body.omega = 0;
+
+      if (reduced) {
+        setPhase("rest");
+        settleFrames = 900;
+      } else {
+        body.grounded = false;
+        setPhase("flight");
+      }
+
+      startLoop();
+    };
+
+    // How a pull ends. "up" launches (or, under minPull, lets an away head
+    // drop where it hangs); "esc" is the way home; "interrupt" (pointercancel,
+    // a hidden tab) is neither a launch nor a request to go home: it lets go.
+    const release = (how: "up" | "esc" | "interrupt") => {
       const cfg = cfgRef.current;
-      const home = slot();
+      const tie = anchor ?? slot();
+      const grabbedAway = anchor !== null;
 
       clone.dataset.grab = "false";
 
       if (phase !== "drag") return;
 
-      const decay = Math.exp(-sinceGrab / Math.max(cfg.grabCatchUpMs, 1));
-      const offset = {
-        x: body.x - home.x - residual.x * decay,
-        y: body.y - home.y - residual.y * decay,
-      };
-      // Only the displayed pull counts (the residual of a far regrab is not a pull).
+      anchor = null;
+      band.style.opacity = "0";
+      dot.style.opacity = "0";
+
+      if (how === "esc") {
+        startReturn();
+
+        return;
+      }
+
       const velocity =
-        cancelled || reducedRun ? null : launchVelocity(offset, cfg);
+        how === "interrupt" || reducedRun
+          ? null
+          : launchVelocity({ x: body.x - tie.x, y: body.y - tie.y }, cfg);
 
       if (!velocity) {
-        startReturn();
+        if (!grabbedAway) {
+          // Pulled from the slot and not far enough: it is still at the slot.
+          startReturn();
+        } else {
+          dropInPlace(reducedRun);
+        }
 
         return;
       }
@@ -503,8 +534,6 @@ export function HeadSlingshot({
       body.vy = velocity.y;
       body.omega = launchSpin(velocity, cfg);
       body.grounded = false;
-      band.style.opacity = "0";
-      dot.style.opacity = "0";
       setPhase("flight");
       startLoop();
     };
@@ -521,13 +550,11 @@ export function HeadSlingshot({
 
       pointer = { x: event.clientX, y: event.clientY };
 
-      if (phase === "press") {
-        const moved = Math.hypot(
-          pointer.x - press.start.x,
-          pointer.y - press.start.y,
-        );
-
-        if (moved >= cfgRef.current.dragThreshold) beginDrag();
+      if (
+        phase === "press" &&
+        classifyPress(press.start, pointer, cfgRef.current) === "drag"
+      ) {
+        beginDrag();
       }
     }
 
@@ -553,7 +580,7 @@ export function HeadSlingshot({
       suppressTimer = window.setTimeout(() => {
         suppressClick = false;
       }, 80);
-      release(false);
+      release("up");
     }
 
     function onCancel(event: PointerEvent) {
@@ -571,7 +598,7 @@ export function HeadSlingshot({
         return;
       }
 
-      release(true);
+      release("interrupt");
     }
 
     const begin = (event: PointerEvent, fromClone: boolean) => {
@@ -582,14 +609,17 @@ export function HeadSlingshot({
       press = {
         id: event.pointerId,
         start: pointer,
-        headStart: { x: body.x, y: body.y },
         fromClone,
         reduced: prefersReducedMotion(),
       };
 
       if (fromClone) {
-        // Catch it: stop physics, keep its position, and wait for the threshold.
+        // Catch it: stop physics, keep its position, hold it still (velocity
+        // and spin freeze while held), and wait for the threshold.
         stopLoop();
+        body.vx = 0;
+        body.vy = 0;
+        body.omega = 0;
         draw(false, slot());
         clone.dataset.grab = "false";
       }
@@ -613,21 +643,73 @@ export function HeadSlingshot({
     // head already returning (or home, or merely pressed) is left alone, so
     // repeated triggers never restart the spring.
     const sendHome = () => {
-      if (phase === "drag") release(true);
+      if (phase === "drag") release("esc");
       else if (phase === "flight" || phase === "rest") startReturn();
     };
 
+    // The empty slot is a button, not a handle: it is never slung. A press on
+    // it is judged by the same classifier as every other press: a tap (the
+    // click that follows) sends the head home, a drag does nothing.
+    const endSlotPress = () => {
+      window.removeEventListener("pointermove", onSlotMove);
+      window.removeEventListener("pointerup", onSlotUp);
+      window.removeEventListener("pointercancel", onSlotUp);
+    };
+
+    function onSlotMove(event: PointerEvent) {
+      if (!slotPress || event.pointerId !== slotPress.id) return;
+
+      if (
+        classifyPress(
+          slotPress.start,
+          { x: event.clientX, y: event.clientY },
+          cfgRef.current,
+        ) === "drag"
+      ) {
+        slotPress.dragged = true;
+      }
+    }
+
+    function onSlotUp(event: PointerEvent) {
+      if (!slotPress || event.pointerId !== slotPress.id) return;
+
+      slotGesture = slotPress.dragged ? "drag" : "tap";
+      slotPress = null;
+      endSlotPress();
+      // The click (if any) follows the release at once; a drag that ends
+      // elsewhere never clicks, so the verdict must not outlive it.
+      window.clearTimeout(slotGestureTimer);
+      slotGestureTimer = window.setTimeout(() => {
+        slotGesture = null;
+      }, 80);
+    }
+
     const onHostDown = (event: PointerEvent) => {
       const target = event.target;
-
-      // The empty slot is a button, not a handle: it is never slung.
-      if (host.dataset.headAway === "true") return;
 
       if (!(target instanceof Element) || !host.contains(target)) return;
 
       const link = target.closest(LINK_SELECTOR);
 
       if (!link || !host.contains(link)) return;
+
+      if (host.dataset.headAway === "true") {
+        if (slotPress || press) return;
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+
+        window.clearTimeout(slotGestureTimer);
+        slotGesture = null;
+        slotPress = {
+          id: event.pointerId,
+          start: { x: event.clientX, y: event.clientY },
+          dragged: false,
+        };
+        window.addEventListener("pointermove", onSlotMove);
+        window.addEventListener("pointerup", onSlotUp);
+        window.addEventListener("pointercancel", onSlotUp);
+
+        return;
+      }
 
       begin(event, false);
     };
@@ -661,7 +743,13 @@ export function HeadSlingshot({
 
       event.preventDefault();
       event.stopPropagation();
-      sendHome();
+
+      // A press that moved past the threshold is a drag, not a tap: the click
+      // the browser still fires on release must not send the head home.
+      const verdict = slotGesture;
+
+      slotGesture = null;
+      if (verdict !== "drag") sendHome();
     };
 
     const onDragStart = (event: DragEvent) => {
@@ -694,10 +782,16 @@ export function HeadSlingshot({
     // A hidden tab pauses rAF, so only an interrupted pull is dropped; a head
     // in flight or at rest keeps its place and its dt is clamped on resume.
     const onVisibility = () => {
-      if (document.hidden && (phase === "drag" || phase === "press")) {
-        endPress();
-        goIdle();
-      }
+      if (!document.hidden || (phase !== "drag" && phase !== "press")) return;
+
+      const fromClone = press?.fromClone ?? anchor !== null;
+      const reduced = press?.reduced ?? reducedRun;
+
+      endPress();
+
+      if (!fromClone) goIdle();
+      else if (phase === "drag") release("interrupt");
+      else dropInPlace(reduced);
     };
 
     // A resting head is asleep (no loop). Resize wakes it so gravity and the
@@ -731,6 +825,8 @@ export function HeadSlingshot({
       stopLoop();
       slotTracker.stop();
       window.clearTimeout(suppressTimer);
+      window.clearTimeout(slotGestureTimer);
+      endSlotPress();
       endPress();
       host.removeEventListener("pointerdown", onHostDown, true);
       host.removeEventListener("click", onClick, true);
