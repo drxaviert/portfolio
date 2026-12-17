@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useContext, useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
 import { isPhaseSwitching } from "@/lib/theme";
 import { guardHome } from "./home-cover";
 import { createEdge, isEdgeAtRest, stepEdge } from "./glide-spring";
 import type { GlideSpring } from "./glide-spring";
 import { rectZoom } from "./layout-zoom";
+import { OrbExpressiveContext } from "./orb-expression";
+import type { OrbExpression } from "./orb-expression";
 
 /**
  * The nav's orb head, with eyes that look at the pointer.
@@ -55,6 +57,8 @@ type GazeOrbProps = {
   /** Distance for a full look at 36px; scales with the head. */
   lookDistance?: number;
   className?: string;
+  /** A named emotion (orb-expression.ts); undefined is neutral. */
+  expression?: OrbExpression;
 };
 
 export function GazeOrb({
@@ -62,7 +66,9 @@ export function GazeOrb({
   strength = 1,
   lookDistance = LOOK_DISTANCE,
   className = "",
+  expression,
 }: GazeOrbProps) {
+  const expressive = useContext(OrbExpressiveContext);
   const ballRef = useRef<HTMLDivElement>(null);
   const eyesRef = useRef<HTMLDivElement>(null);
   // Kept outside the effect so a tuning change re-aims the eyes at the last
@@ -267,17 +273,27 @@ export function GazeOrb({
     <div
       ref={ballRef}
       aria-hidden="true"
-      className={`relative shrink-0 overflow-hidden rounded-full ${className}`}
-      style={{
-        width: size,
-        height: size,
-        backgroundImage: "var(--orb-gradient)",
-      }}
+      className={`relative shrink-0 overflow-hidden rounded-full ${expressive ? "gaze-orb " : ""}${className}`}
+      data-expression={expressive ? expression : undefined}
+      style={
+        {
+          width: size,
+          height: size,
+          backgroundImage: "var(--orb-gradient)",
+          // One face unit (1px at 36): expression parts size from it.
+          ...(expressive ? { "--orb-u": `${scale}px` } : null),
+        } as CSSProperties
+      }
     >
-      <div ref={eyesRef} className="absolute inset-0">
+      <div
+        ref={eyesRef}
+        className={expressive ? "orb-face absolute inset-0" : "absolute inset-0"}
+      >
         <Eye style={eye(EYE_LEFT[0])} />
         <Eye style={eye(EYE_LEFT[1])} />
+        {expressive ? <ExpressionParts /> : null}
       </div>
+      {expressive ? <span className="orb-sweat" /> : null}
     </div>
   );
 }
@@ -288,4 +304,20 @@ export function GazeOrb({
  */
 function Eye({ style }: { style: CSSProperties }) {
   return <span className="orb-eye absolute bg-white" style={style} />;
+}
+
+/**
+ * Parts only some expressions show (hidden at neutral): a pupil over each eye
+ * and a brow above each. Placed in face units inside the gaze frame, so they
+ * travel with the eyes.
+ */
+function ExpressionParts() {
+  return (
+    <>
+      <span className="orb-pupil" data-side="l" />
+      <span className="orb-pupil" data-side="r" />
+      <span className="orb-brow" data-side="l" />
+      <span className="orb-brow" data-side="r" />
+    </>
+  );
 }
