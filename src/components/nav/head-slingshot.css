@@ -49,7 +49,98 @@
 }
 
 body:has(.head-sling-host[data-head-away="true"]) .head-sling-ring {
-  stroke-opacity: 0.3;
+  stroke-opacity: var(--slot-ring-rest);
+}
+
+/*
+ * The empty slot is a button while the head is away (the real link keeps its
+ * place, so Tab order and focus never move). Its look is the ring above:
+ * hover and keyboard focus firm it up, a faint ghost of the head fills it, one
+ * dash-period turn reads as a gentle pull, and it grows 5%; press sinks it to
+ * 95%. All numbers live here, in one place.
+ */
+:root {
+  --slot-ring-rest: 0.3;
+  --slot-ring-hover: 0.75;
+  --slot-ghost-hover: 0.07;
+  --slot-hover-scale: 1.05;
+  --slot-press-scale: 0.95;
+  --slot-dash-period: -7px; /* dasharray 3 + 4: one turn lands on identical pixels */
+  --slot-hover-ms: 180ms;
+  --slot-turn-ms: 520ms;
+  --slot-press-ms: 100ms;
+  --slot-ease: var(--ease-emphasized-decelerate, cubic-bezier(0.23, 1, 0.32, 1));
+}
+
+.head-sling-ring {
+  fill: var(--on-surface);
+  fill-opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    stroke-opacity var(--slot-hover-ms) ease-out,
+    fill-opacity var(--slot-hover-ms) ease-out,
+    scale var(--slot-hover-ms) var(--slot-ease),
+    stroke-dashoffset var(--slot-turn-ms) var(--slot-ease);
+}
+
+.head-sling-host[data-head-away="true"] .orb-shell > .nav-logo {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* The ghost of the head is a cue only while the head is away. */
+@media (hover: hover) and (pointer: fine) {
+  body:has(.head-sling-host[data-head-away="true"] .nav-logo:hover)
+    .head-sling-ring {
+    stroke-opacity: var(--slot-ring-hover);
+    fill-opacity: var(--slot-ghost-hover);
+  }
+}
+
+body:has(.head-sling-host[data-head-away="true"] .nav-logo:focus-visible)
+  .head-sling-ring {
+  stroke-opacity: var(--slot-ring-hover);
+  fill-opacity: var(--slot-ghost-hover);
+}
+
+/* Press feedback stays on touch: a tap shows the same firm ring for its length. */
+body:has(.head-sling-host[data-head-away="true"] .nav-logo:active)
+  .head-sling-ring {
+  stroke-opacity: var(--slot-ring-hover);
+  fill-opacity: var(--slot-ghost-hover);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (hover: hover) and (pointer: fine) {
+    body:has(.head-sling-host[data-head-away="true"] .nav-logo:hover)
+      .head-sling-ring {
+      scale: var(--slot-hover-scale);
+      stroke-dashoffset: var(--slot-dash-period);
+    }
+  }
+
+  body:has(.head-sling-host[data-head-away="true"] .nav-logo:focus-visible)
+    .head-sling-ring {
+    scale: var(--slot-hover-scale);
+    stroke-dashoffset: var(--slot-dash-period);
+  }
+
+  body:has(.head-sling-host[data-head-away="true"] .nav-logo:active)
+    .head-sling-ring {
+    scale: var(--slot-press-scale);
+    transition-duration:
+      var(--slot-hover-ms), var(--slot-hover-ms), var(--slot-press-ms),
+      var(--slot-turn-ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .head-sling-ring {
+    transition:
+      stroke-opacity var(--slot-hover-ms) linear,
+      fill-opacity var(--slot-hover-ms) linear;
+  }
 }
 
 .head-sling-clone {
