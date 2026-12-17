@@ -2144,3 +2144,17 @@ paint the panel unposed for one frame (a flash), and below-fold
 `content-visibility` does not apply: About is one prose column with no heavy
 below-fold sections. Remaining style is the nav dock state flip (~148 elements)
 and the reader's data attrs (~211 elements), ~8ms each at 1x.
+
+## Nav head slingshot (pf-5lp.47)
+
+The nav head can be pulled and fired. Spec: specs/nav-head-launch.md. One config source: `SLING_DEFAULTS` in `src/components/nav/head-slingshot.ts`; the host (`head-slingshot-host.tsx`) and the prototype knobs read it, nothing is hard-coded elsewhere. Production ships the defaults only; the knob/readout panel exists only on `/dev/proto/nav-head-launch`.
+
+- Thresholds: drag starts past 5px (`dragThreshold`); a pull under 14px (`minPull`) cancels and springs back. Click or Enter under the threshold is the link's own navigation.
+- Pull: 1:1 up to `maxPull` 150px, then a rubber band (`rubberSoft` 60). Launch velocity = pull x `launchPower` 12/s, opposite the pull, capped at `maxSpeed` 3200px/s.
+- Flight: gravity 1800px/s2, wall restitution 0.72 with `wallFriction` 0.06 per impact, air drag 0.15/s, rolling drag 0.45/s viscous plus 70px/s2 constant (never reverses), bounce cutoff 26px/s, sleep under 1.5px/s. Fixed 240Hz substeps, dt clamped to 1/30s, so it is frame-rate independent and slows with the time-scale panel. No auto-return.
+- Return (click or Esc): spring stiffness 180, damping ratio 0.78, starting from the head's current velocity and spin.
+- Stretch: along the velocity angle, 1 + `stretchAmount` 0.3 x strength x (speed / ref)^0.9, ref = min(maxPull x launchPower, maxSpeed) = 1800px/s; tight spring (stiffness 4500, damping 0.95, about 1-2 frames) so it tracks speed.
+- Squash: on a wall hit, along the normal, up to `squashAmount` 0.22 x strength at `squashRefSpeed` 1400px/s, on a softer underdamped spring (stiffness 700, damping 0.4) so it wobbles and relaxes into the outgoing stretch. Rolling flattens 5% x strength. The shape is one volume-preserving matrix (determinant 1).
+- Strength: `deformStrength` multiplies stretch, squash and flatten before the caps. Shipped at 0.4x per Dat; the prototype slider spans 0-2.5x from the same default.
+- Reduced motion: pull capped at `reducedMaxPull` 14px, no band, no launch, critically damped return, no deformation.
+- Mounting: `HeadSlingshot` is the nav dock element (`.wd-nav-dock > nav` CSS still holds). The flying head is a fixed, portaled clone (z-index 79) and the real orb dims in its 36px slot. Below 768 the clone is hidden under the mobile gate.

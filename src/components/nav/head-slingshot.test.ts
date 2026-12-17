@@ -128,3 +128,9 @@ describe("head slingshot physics", () => {
   });
 });
 
+
+describe("shipped deform strength", () => {
+  it("defaults to 0.4x", () => {
+    expect(cfg.deformStrength).toBe(0.4);
+  });
+});

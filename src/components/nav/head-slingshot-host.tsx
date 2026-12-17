@@ -1,7 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { ReactNode } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useSyncExternalStore,
+} from "react";
+import type { ComponentPropsWithoutRef, ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
 import { GazeOrb } from "@/components/home/gaze-orb";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
@@ -54,14 +59,28 @@ const noopSubscribe = () => () => {};
 const SLOT_SELECTOR =".orb-shell";
 const LINK_SELECTOR = ".nav-logo";
 
+type HostProps = Omit<ComponentPropsWithoutRef<"div">, "children"> & {
+  config?: SlingConfig;
+  /** The host element, for a parent that also needs it (the nav dock). */
+  hostRef?: Ref<HTMLDivElement>;
+  children: ReactNode;
+};
+
+/**
+ * The host is one div: the live site passes the nav dock's own className, data
+ * attributes and handlers so the dock stays the nav's direct parent (its CSS
+ * uses `.wd-nav-dock > nav`); the prototype passes none.
+ */
 export function HeadSlingshot({
   config = SLING_DEFAULTS,
+  hostRef: externalRef,
+  className,
   children,
-}: {
-  config?: SlingConfig;
-  children: ReactNode;
-}) {
+  ...rest
+}: HostProps) {
   const hostRef = useRef<HTMLDivElement>(null);
+
+  useImperativeHandle(externalRef, () => hostRef.current as HTMLDivElement, []);
   const cloneRef = useRef<HTMLDivElement>(null);
   const shapeRef = useRef<HTMLDivElement>(null);
   const spinRef = useRef<HTMLDivElement>(null);
@@ -582,7 +601,12 @@ export function HeadSlingshot({
   }, [mounted]);
 
   return (
-    <div ref={hostRef} className="head-sling-host" data-sling-phase="idle">
+    <div
+      {...rest}
+      ref={hostRef}
+      className={className ? `${className} head-sling-host` : "head-sling-host"}
+      data-sling-phase="idle"
+    >
       {children}
       {mounted
         ? createPortal(

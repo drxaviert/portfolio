@@ -1,4 +1,5 @@
 import {
+  cleanup,
   createEvent,
   fireEvent,
   render,
@@ -66,6 +67,8 @@ afterEach(() => {
   registerReaderClose(null);
   window.history.replaceState({}, "", "/");
   vi.unstubAllGlobals();
+  // Unmount first: the slingshot portals into body, which the wipe below removes.
+  cleanup();
   document.body.innerHTML = "";
 });
 

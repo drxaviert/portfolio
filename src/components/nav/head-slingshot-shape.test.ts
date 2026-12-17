@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  SLING_DEFAULTS as cfg,
+  SLING_DEFAULTS,
   newBody,
   shapeAxis,
   shapeMatrix,
@@ -10,6 +10,8 @@ import {
   stepShape,
 } from "./head-slingshot";
 
+/** These pin the shape maths at full strength; the shipped default is 0.4. */
+const cfg = { ...SLING_DEFAULTS, deformStrength: 1 };
 const BOUNDS = { width: 600, height: 400 };
 const DT = 1 / 60;
 const det = (m: number[]) => m[0] * m[3] - m[1] * m[2];

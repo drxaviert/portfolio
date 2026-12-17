@@ -100,3 +100,13 @@ body:has(.head-sling-host[data-head-away="true"]) .head-sling-ring {
   height: 100%;
   transform-origin: 50% 50%;
 }
+
+/* Below 768 the mobile gate (z-index 70) covers the site and hides the dock;
+   the flying head (z-index 79) must not float over it. Physics keeps its state,
+   so widening the window brings the head back where it was. */
+@media (max-width: 767.98px) {
+  :root:has([data-mobile-gate]) .head-sling-layer,
+  :root:has([data-mobile-gate]) .head-sling-clone {
+    visibility: hidden;
+  }
+}

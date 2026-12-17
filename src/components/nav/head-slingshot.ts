@@ -63,7 +63,7 @@ export type SlingConfig = {
   squashRefSpeed: number;
   /** Flattening at floor contact while rolling: extra stretch along the floor. */
   rollFlatten: number;
-  /** Master multiplier on stretch, squash and roll flatten (0 = round, 1 = as tuned). */
+  /** Master multiplier on stretch, squash and roll flatten (0 = round, 1 = as tuned in the prototype; ships at 0.4). */
   deformStrength: number;
   /** Speed-stretch spring: tight (~1-2 frames), so the shape tracks the speed. */
   shapeStiffness: number;
@@ -106,7 +106,7 @@ export const SLING_DEFAULTS: SlingConfig = {
   squashAmount: 0.22,
   squashRefSpeed: 1400,
   rollFlatten: 0.05,
-  deformStrength: 1,
+  deformStrength: 0.4,
   shapeStiffness: 4500,
   shapeDamping: 0.95,
   impactStiffness: 700,
