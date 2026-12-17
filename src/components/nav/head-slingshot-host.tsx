@@ -26,6 +26,7 @@ import {
   wrapAngle,
 } from "./head-slingshot";
 import type { Body, SlingConfig, Vec } from "./head-slingshot";
+import { createSlotTracker, slotCenter } from "./head-slingshot-slot";
 import "./head-slingshot.css";
 
 /**
@@ -56,7 +57,6 @@ type Press = {
 };
 
 const noopSubscribe = () => () => {};
-const SLOT_SELECTOR =".orb-shell";
 const LINK_SELECTOR = ".nav-logo";
 /** What assistive tech hears for the empty slot while the head is away. */
 export const SLOT_AWAY_LABEL = "Bring the head back";
@@ -135,15 +135,25 @@ export function HeadSlingshot({
       host.dataset.slingPhase = next;
     };
 
-    const slot = (): Vec => {
-      const el = host.querySelector<HTMLElement>(SLOT_SELECTOR);
+    const slot = (): Vec => slotCenter(host) ?? { x: 0, y: 0 };
 
-      if (!el) return { x: 0, y: 0 };
+    // While the head is away, the placeholder ring follows the LIVE slot: the
+    // nav moves between layouts and its DOM can be swapped on a route change,
+    // and the physics loop is asleep at rest, so this is the only thing that
+    // keeps the ring honest. A page with no slot has no ring.
+    const slotTracker = createSlotTracker(host, (center) => {
+      if (!center) {
+        ring.style.visibility = "hidden";
 
-      const rect = el.getBoundingClientRect();
+        return;
+      }
 
-      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-    };
+      ring.style.visibility = "";
+      ring.setAttribute("cx", String(center.x));
+      ring.setAttribute("cy", String(center.y));
+      dot.setAttribute("cx", String(center.x));
+      dot.setAttribute("cy", String(center.y));
+    });
 
     const viewport = () => ({
       width: document.documentElement.clientWidth || window.innerWidth,
@@ -178,6 +188,8 @@ export function HeadSlingshot({
       else delete host.dataset.headAway;
       clone.dataset.active = on ? "true" : "false";
       labelSlot(on);
+      if (on) slotTracker.start();
+      else slotTracker.stop();
     };
 
     const draw = (drawBand: boolean, home: Vec) => {
@@ -657,6 +669,7 @@ export function HeadSlingshot({
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
       stopLoop();
+      slotTracker.stop();
       window.clearTimeout(suppressTimer);
       endPress();
       host.removeEventListener("pointerdown", onHostDown, true);

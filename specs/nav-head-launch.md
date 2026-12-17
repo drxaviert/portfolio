@@ -8,6 +8,7 @@ Where: the nav head (the orb in the site nav dock) on every page with the dock (
 - Send it home: click it (no drag), press Esc, or drag it again to relaunch from where it lies. The real slot dims while it is away and keeps its 36px (no layout shift).
 - Squash and stretch follow speed and impacts; shipped strength 0.4x (`deformStrength`).
 - Route change: the dock lives in the root layout, so one instance persists; a head left away stays where it is on the next page. One clone only.
+- Slot marker: the dashed ring is re-measured from the live `.orb-shell` every frame while the head is away (`head-slingshot-slot.ts`), so it sits in the current page's slot after any route change, back/forward or layout move. Head home: no ring. No slot on a page: no ring, head waits.
 - States: idle, press, drag, flight, rest (loop stopped), return. Reduced motion: pull capped at 14px, no band or flight, critically damped return, no deformation.
 - Resize re-clamps the head inside the window and wakes a resting head. Under 768 the gate hides the clone; it returns on widening. Unmount cleans up the rAF loop and listeners.
 - Touch: `touch-action: none` on the head only; the rest of the page scrolls.
