@@ -11,6 +11,7 @@ import {
 import type { MouseEvent } from "react";
 import type { animate as motionAnimate } from "motion/react";
 import { HomeNav } from "@/components/home/home-nav";
+import { HeadSlingshot } from "@/components/nav/head-slingshot-host";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { carryFromStart } from "@/components/work/rise";
 import { isDrawerPath } from "@/lib/drawer-routes";
@@ -561,15 +562,18 @@ export function NavDock() {
   return (
     <>
       <NavMotionBlur />
-      <div
-        ref={ref}
+      {/* The slingshot host IS the dock element (one div), so `.wd-nav-dock >
+          nav` still matches. The dock persists in the root layout, so one
+          instance serves every route and a head left away stays away. */}
+      <HeadSlingshot
+        hostRef={ref}
         className="wd-nav-dock"
         data-nav-dock=""
         data-nav-state={initial}
         onClickCapture={onClickCapture}
       >
         <HomeNav />
-      </div>
+      </HeadSlingshot>
     </>
   );
 }
