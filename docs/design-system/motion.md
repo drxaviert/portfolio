@@ -2158,7 +2158,7 @@ The nav head can be pulled and fired. Spec: specs/nav-head-launch.md. One config
 - Strength: `deformStrength` multiplies stretch, squash and flatten before the caps. Shipped at 0.4x per Dat; the prototype slider spans 0-2.5x from the same default.
 - Reduced motion: pull capped at `reducedMaxPull` 14px, no band, no launch, critically damped return, no deformation.
 - Mounting: `HeadSlingshot` is the nav dock element (`.wd-nav-dock > nav` CSS still holds). The flying head is a fixed, portaled clone (z-index 79) and the real orb dims in its 36px slot. Below 768 the clone is hidden under the mobile gate.
-- Slot marker (pf-5lp.51): the dashed ring never caches the slot. `createSlotTracker` (`head-slingshot-slot.ts`) re-queries `.orb-shell` in the host each frame while the head is away and moves the ring when the slot moves, is replaced (route change swaps the nav layout) or disappears (ring hidden). Head home: no ring. Head away: ring exactly in the current slot. Head stays away across routes until click, Esc or slot click.
+- Slot marker (pf-5lp.51): the dashed ring never caches the slot. `createSlotTracker` (`head-slingshot-slot.ts`) re-queries `.orb-shell` in the host when woken (route change, resize, scroll, ResizeObserver, MutationObserver on the dock) and each frame only until the slot holds still (zero rAF at rest), and moves the ring when the slot moves, is replaced (route change swaps the nav layout) or disappears (ring hidden). Head home: no ring. Head away: ring exactly in the current slot. Head stays away across routes until click, Esc or slot click.
 
 ### Empty-slot reset and hover (pf-5lp.48)
 
