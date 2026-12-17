@@ -697,11 +697,6 @@
   --orb-2: var(--palette-blue-800);
   --orb-2-at: 100%;
   --orb-3: var(--palette-blue-800);
-  /* Edge of a head that floats free of the nav (the slingshot clone): clear
-     where the stops already stand off the surface (day, night); a deep ring
-     where the pale stops do not (dawn, dusk). Eyes get the same, lighter. */
-  --orb-edge: transparent;
-  --orb-eye-edge: transparent;
 
   /* 1px content-column hairline at ≥1440, shared with the ring line. Day
      tuned to oklch(89% 0.0138 247.97) for more contrast on the bright bg. */
@@ -788,8 +783,6 @@
   --orb-2: var(--palette-violet-550);
   --orb-2-at: 100%;
   --orb-3: var(--palette-violet-550);
-  --orb-edge: rgb(76 40 110 / 0.9);
-  --orb-eye-edge: rgb(76 40 110 / 0.6);
 
   --frame-line: oklch(89% 0.0138 247.97);
 
@@ -871,12 +864,14 @@
     rgb(224 128 48 / 0.6) 100%
   );
 
-  --orb-1: var(--palette-blue-400);
-  --orb-2: var(--palette-rose-50);
+  /* Sunset, deepened in OKLCH (was 0.85/0.85/0.82 lightness, ~1.2:1 on the
+     dusk page): lightness down to 0.52 to 0.60 at the same chroma, hue
+     magenta (355) to coral (25) to burnt amber (55). Each stop >= 3:1 on
+     --surface; the white eyes stay >= 3.5:1 on the fill. */
+  --orb-1: oklch(0.52 0.19 355);
+  --orb-2: oklch(0.58 0.19 25);
   --orb-2-at: 50%;
-  --orb-3: var(--palette-amber-650);
-  --orb-edge: rgb(84 52 66 / 0.9);
-  --orb-eye-edge: rgb(84 52 66 / 0.6);
+  --orb-3: oklch(0.6 0.15 55);
 
   --frame-line: oklch(89% 0.0138 247.97);
 
