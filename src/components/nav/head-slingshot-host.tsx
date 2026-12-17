@@ -21,6 +21,8 @@ import {
   shapeAxis,
   shapeMatrix,
   stepFlight,
+  shapeSettled,
+  snapShape,
   stepShape,
   stepReturn,
   wrapAngle,
@@ -336,12 +338,18 @@ export function HeadSlingshot({
         if (asleep) {
           setPhase("rest");
           // Let the shape spring finish its last wobble before the loop stops.
-          settleFrames = 40;
+          settleFrames = 900;
         }
       } else if (phase === "rest") {
         stepShape(body, dt, cfg);
         draw(false, home);
-        if (--settleFrames <= 0) return;
+        if (shapeSettled(body) || --settleFrames <= 0) {
+          snapShape(body);
+          draw(false, home);
+          shape.style.transform = "";
+
+          return;
+        }
       } else if (phase === "return") {
         const done = stepReturn(
           body,

@@ -63,6 +63,8 @@ export type SlingConfig = {
   squashRefSpeed: number;
   /** Flattening at floor contact while rolling: extra stretch along the floor. */
   rollFlatten: number;
+  /** Rolling speed (px/s) at which the roll flatten is full; it eases to 0 as the head slows, so rest is round. */
+  rollFlattenSpeed: number;
   /** Master multiplier on stretch, squash and roll flatten (0 = round, 1 = as tuned in the prototype; ships at 0.4). */
   deformStrength: number;
   /** Speed-stretch spring: tight (~1-2 frames), so the shape tracks the speed. */
@@ -106,6 +108,7 @@ export const SLING_DEFAULTS: SlingConfig = {
   squashAmount: 0.22,
   squashRefSpeed: 1400,
   rollFlatten: 0.05,
+  rollFlattenSpeed: 200,
   deformStrength: 0.4,
   shapeStiffness: 4500,
   shapeDamping: 0.95,
@@ -267,7 +270,11 @@ export function shapeTarget(body: Body, cfg: SlingConfig): Vec {
       : { x: 0, y: 0 };
 
   // Rolling on the floor: a slight flattening at the contact (long along the floor).
-  if (body.grounded) t.x += Math.log(1 + cfg.rollFlatten * cfg.deformStrength);
+  if (body.grounded) {
+    const roll = Math.min(Math.abs(body.vx) / Math.max(cfg.rollFlattenSpeed, 1), 1);
+
+    t.x += Math.log(1 + cfg.rollFlatten * cfg.deformStrength) * roll;
+  }
 
   return t;
 }
@@ -304,6 +311,29 @@ export function stepShape(
     body.iq += body.iqv * slice;
     remaining -= slice;
   }
+}
+
+const SHAPE_EPS = 0.0005;
+const SHAPE_VEL_EPS = 0.01;
+
+/** True once every shape spring is at rest within an epsilon (shape is the identity). */
+export function shapeSettled(body: Body): boolean {
+  return (
+    Math.abs(body.p) < SHAPE_EPS &&
+    Math.abs(body.q) < SHAPE_EPS &&
+    Math.abs(body.ip) < SHAPE_EPS &&
+    Math.abs(body.iq) < SHAPE_EPS &&
+    Math.abs(body.pv) < SHAPE_VEL_EPS &&
+    Math.abs(body.qv) < SHAPE_VEL_EPS &&
+    Math.abs(body.ipv) < SHAPE_VEL_EPS &&
+    Math.abs(body.iqv) < SHAPE_VEL_EPS
+  );
+}
+
+/** Snap a settled shape to exactly zero so the matrix is the identity. */
+export function snapShape(body: Body): void {
+  body.p = body.q = body.pv = body.qv = 0;
+  body.ip = body.iq = body.ipv = body.iqv = 0;
 }
 
 /** One fixed physics step of the flight. Mutates `body`; true once asleep. */
