@@ -697,6 +697,11 @@
   --orb-2: var(--palette-blue-800);
   --orb-2-at: 100%;
   --orb-3: var(--palette-blue-800);
+  /* Edge of a head that floats free of the nav (the slingshot clone): clear
+     where the stops already stand off the surface (day, night); a deep ring
+     where the pale stops do not (dawn, dusk). Eyes get the same, lighter. */
+  --orb-edge: transparent;
+  --orb-eye-edge: transparent;
 
   /* 1px content-column hairline at ≥1440, shared with the ring line. Day
      tuned to oklch(89% 0.0138 247.97) for more contrast on the bright bg. */
@@ -783,6 +788,8 @@
   --orb-2: var(--palette-violet-550);
   --orb-2-at: 100%;
   --orb-3: var(--palette-violet-550);
+  --orb-edge: rgb(76 40 110 / 0.9);
+  --orb-eye-edge: rgb(76 40 110 / 0.6);
 
   --frame-line: oklch(89% 0.0138 247.97);
 
@@ -868,6 +875,8 @@
   --orb-2: var(--palette-rose-50);
   --orb-2-at: 50%;
   --orb-3: var(--palette-amber-650);
+  --orb-edge: rgb(84 52 66 / 0.9);
+  --orb-eye-edge: rgb(84 52 66 / 0.6);
 
   --frame-line: oklch(89% 0.0138 247.97);
 

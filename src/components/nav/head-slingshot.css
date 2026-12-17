@@ -184,6 +184,16 @@ body:has(.head-sling-host[data-head-away="true"] .nav-logo:active)
   }
 }
 
+/* The flying head floats over the page, not the nav surface, so the pale
+   dawn/dusk stops need an edge (tokens in globals.css; clear in day/night). */
+.head-sling-clone .gaze-orb {
+  box-shadow: 0 0 0 1.5px var(--orb-edge);
+}
+
+.head-sling-clone .orb-eye {
+  box-shadow: 0 0 0 0.75px var(--orb-eye-edge);
+}
+
 /* Shape (stretch + squash, world axes) wraps the lift, which wraps the spin. */
 .head-sling-shape,
 .head-sling-spin {
