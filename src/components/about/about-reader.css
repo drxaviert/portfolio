@@ -94,3 +94,52 @@
 .about-entrance .about-text > :nth-child(n + 4) {
   --work-enter-i: 4;
 }
+
+/* Links in the about copy take the breadcrumb/nav hover: the same neutral pill
+   (--nav-hover-fill at the capsule's 0.55 weight, --radius-md), on the nav's
+   own clock (--duration-short-3, --ease-decelerate; 120ms in reduced motion).
+   Only color, background-color and text-decoration-color transition, all on
+   the same clock, so there is no image swap and no flash: the text lifts from
+   body grey to ink and the underline fades out as the pill fades in. Padding is cancelled by
+   an equal negative margin, so the text never shifts. Hover is fine pointers
+   only; keyboard focus gets the same pill. */
+.about-text .wd-link {
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+  padding: 2px 6px;
+  margin: -2px -6px;
+  border-radius: var(--radius-md, 6px);
+  /* At rest the link wears the body grey, like the breadcrumb's Home; hover
+     lifts it to full ink, as the nav items do. */
+  color: var(--on-surface-variant);
+  background-color: transparent;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition:
+    color var(--duration-short-3) var(--ease-decelerate),
+    background-color var(--duration-short-3) var(--ease-decelerate),
+    text-decoration-color var(--duration-short-3) var(--ease-decelerate);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .about-text .wd-link:hover {
+    color: var(--on-surface);
+    background-color: color-mix(in oklab, var(--nav-hover-fill) 55%, transparent);
+    text-decoration-color: transparent;
+  }
+}
+
+.about-text .wd-link:focus-visible {
+  color: var(--on-surface);
+  background-color: color-mix(in oklab, var(--nav-hover-fill) 55%, transparent);
+  text-decoration-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .about-text .wd-link {
+    transition-duration: var(--duration-short-2);
+  }
+}

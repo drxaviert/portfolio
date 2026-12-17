@@ -216,8 +216,8 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 | Position | index: first child of the 1120px list column, with 16/32px inline padding; reader: a back row on the reading column's own box (582px below 768; the 1024px grid + gutters from 768), no inline padding, so the 8px wrapper margin + 8px item padding land on column 1; both with the same top clearance | `src/components/work/breadcrumb.css`, `work-index.css`, `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--reader-gutter` |
 | Alignment | wrapper `margin-left: 8px` + item `padding-left: 8px`; the first segment's ink lands on the year column's x | `breadcrumb.css`, `work-list.css` | — |
 | Row | `32px` high, no vertical padding; the same row as the nav item | `breadcrumb.css`, `nav-item-class.ts` | — |
-| Item | `32px` high, `0 8px` padding, `8px` radius, `16px` / `500` / `on-surface-variant`; current and hover → `on-surface` | `nav-item-class.ts`, `nav-items.css` | `--text-base`, `--radius-md`, `--on-surface-variant`, `--on-surface` |
-| Current | the `aria-current="page"` segment stays at the links' `500` and is marked by `on-surface` ink plus a `1px` underline in `currentColor`, `4px` below the baseline, with `text-decoration-skip-ink: auto`; it is static, so it has no hover state. Links carry no underline | `breadcrumb.css` | `--text-base`, `--on-surface` |
+| Item | `32px` high, `0 8px` padding, `8px` radius, `16px` / `500` / `on-surface-variant`; hover → `on-surface` (the current segment stays grey) | `nav-item-class.ts`, `nav-items.css` | `--text-base`, `--radius-md`, `--on-surface-variant`, `--on-surface` |
+| Current | the `aria-current="page"` segment stays at the links' `500` and keeps Home's `on-surface-variant` ink and is marked only by a `1px` underline in `currentColor`, `4px` below the baseline, with `text-decoration-skip-ink: auto`; it is static, so it stays grey on hover (`.breadcrumb-list [aria-current="page"]:hover`). Links carry no underline | `breadcrumb.css` | `--text-base`, `--on-surface-variant` |
 | Hover motion | the nav's `GlideCapsule` unchanged: the same two spring edges, leading/trailing timing and `0.55` `--nav-hover-fill` capsule; focus is the nav item's `2px` `primary` ring at offset `0` | `src/components/home/glide-capsule.tsx`, `nav-items.css` | `--nav-hover-fill`, `--primary` |
 | Reduced motion | no capsule travel; the hovered item crossfades the same `--nav-hover-fill` at `0.55` in `120ms` | `nav-items.css` | `--nav-hover-fill`, `--duration-short-2` |
 | Separator | `/` at `16px` / `400` in `on-surface-variant` (the resting "Home" ink; `8.59:1` Day / `8.29:1` Night); the items' own `8px` padding leaves the nav's `16px` gap on either side | `breadcrumb.css` | `--text-base`, `--on-surface-variant` |
@@ -231,9 +231,9 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 | Orb on `/work*` | clicking it runs the drawer close (the dock captures the link) and lands on `/` | `src/components/nav/nav-dock.tsx` | — |
 | Orb on `/` | a no-op link: no history entry and no scroll jump | `nav-dock.tsx` | — |
 
-The current segment is marked by its darker colour and an underline, not by
-weight: it keeps the links' `font-medium` (`500`) and gains a `1px` underline in
-`currentColor` (`on-surface`) at a `4px` offset, with
+The current segment is marked by an underline, not by weight or colour: it
+keeps the links' `font-medium` (`500`) and Home's grey, and gains a `1px`
+underline in `currentColor` (`on-surface-variant`) at a `4px` offset, with
 `text-decoration-skip-ink: auto` so descenders stay clear. It is static, so it
 has no hover response; links carry no underline and keep the glide capsule
 hover unchanged. The underline adds no box, so the row stays `32px` and Home
@@ -285,3 +285,15 @@ inside the card's box.
 | Theme toggle | `--toggle-track`, `--toggle-selected`, `--surface-container-low`, `--surface-container`, `--surface-container-high`, `--on-surface`, `--on-surface-variant`, `--primary`, `--shadow-card`, `--radius-md`, `--radius-lg`, `--text-base`, `--wd-phase-row-gap` |
 | Home cards and tracker | `--surface-container-low`, `--surface-container`, `--surface-container-high`, `--surface-container-highest`, `--surface-dim`, `--tracker-0` … `--tracker-4`, `--text-title`, `--text-title-sm`, `--radius-xs`, `--radius-lg`, `--shadow-card`, `--frame-line` |
 | Work drawer and carousel | `--surface-container-low`, `--surface-container-highest`, `--shadow-card`, `--frame-line`, `--outline-variant`, `--primary`, `--radius-lg`, `--text-xs` … `--text-lg`, `--text-title`, `--text-title-sm`, `--wd-panel-inset`, `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
+
+### Inline text links in the about copy
+
+`.about-text .wd-link` (`about-reader.css`) reuses the nav/breadcrumb pill. Rest:
+`--on-surface-variant` with the existing underline. Hover (fine pointer only) and
+`:focus-visible`: `color-mix(in oklab, var(--nav-hover-fill) 55%, transparent)`
+fill, `--radius-md`, text to `--on-surface`, underline to transparent. Padding
+`2px 6px` is cancelled by margin `-2px -6px`, so text never shifts. Only
+`color`, `background-color` and `text-decoration-color` transition (no image
+swap, so no flash), on `--duration-short-3` + `--ease-decelerate`;
+reduced motion uses `--duration-short-2`. Scoped to about; case-study `.wd-link`
+is unchanged.

@@ -30,7 +30,7 @@ export type BreadcrumbProps = {
  * The segments are the home nav's items down to the class names: the same
  * 32px box, 8px padding, 8px radius, 16px/500 label and `on-surface-variant` →
  * `on-surface` colour. Links keep the nav's 500 and no underline; the current
- * segment keeps that weight too and is marked by its `on-surface` ink plus the
+ * segment keeps that weight and Home's `on-surface-variant` ink, marked only by the
  * 1px underline in breadcrumb.css. The same GlideCapsule runs underneath, so
  * hovering between Home and Work uses the nav's spring pair and the same 0.55 fill;
  * reduced motion drops the travel and crossfades the nav's item fill instead.
@@ -134,7 +134,7 @@ export function Breadcrumb({
               </Link>
             ) : (
               <span
-                className={`${NAV_ITEM_CLASS} text-on-surface`}
+                className={`${NAV_ITEM_CLASS} text-on-surface-variant`}
                 aria-current="page"
               >
                 {section}
@@ -281,7 +281,7 @@ function BreadcrumbTitle({ title }: { title: string }) {
 
   return (
     <span
-      className={`${NAV_ITEM_CLASS} breadcrumb-current text-on-surface`}
+      className={`${NAV_ITEM_CLASS} breadcrumb-current text-on-surface-variant`}
       aria-current="page"
       title={title}
       dir="auto"
