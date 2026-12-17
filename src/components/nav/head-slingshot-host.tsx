@@ -58,6 +58,8 @@ type Press = {
 const noopSubscribe = () => () => {};
 const SLOT_SELECTOR =".orb-shell";
 const LINK_SELECTOR = ".nav-logo";
+/** What assistive tech hears for the empty slot while the head is away. */
+export const SLOT_AWAY_LABEL = "Bring the head back";
 
 type HostProps = Omit<ComponentPropsWithoutRef<"div">, "children"> & {
   config?: SlingConfig;
@@ -148,10 +150,34 @@ export function HeadSlingshot({
       height: window.innerHeight,
     });
 
+    // While the head is away the real link in the slot is the "bring it back"
+    // control, so keyboard order and focus stay put when the head lands.
+    let slotLabelled = false;
+    let savedLabel: string | null = null;
+
+    const labelSlot = (on: boolean) => {
+      const link = host.querySelector<HTMLElement>(LINK_SELECTOR);
+
+      if (!link || on === slotLabelled) return;
+
+      slotLabelled = on;
+
+      if (on) {
+        savedLabel = link.getAttribute("aria-label");
+        link.setAttribute("aria-label", SLOT_AWAY_LABEL);
+        link.setAttribute("role", "button");
+      } else {
+        if (savedLabel === null) link.removeAttribute("aria-label");
+        else link.setAttribute("aria-label", savedLabel);
+        link.removeAttribute("role");
+      }
+    };
+
     const away = (on: boolean) => {
       if (on) host.dataset.headAway = "true";
       else delete host.dataset.headAway;
       clone.dataset.active = on ? "true" : "false";
+      labelSlot(on);
     };
 
     const draw = (drawBand: boolean, home: Vec) => {
@@ -510,8 +536,20 @@ export function HeadSlingshot({
       }
     };
 
+    // The one way home for every trigger (Esc, the empty slot): a pull in
+    // progress is cancelled, a head in flight or at rest springs back, and a
+    // head already returning (or home, or merely pressed) is left alone, so
+    // repeated triggers never restart the spring.
+    const sendHome = () => {
+      if (phase === "drag") release(true);
+      else if (phase === "flight" || phase === "rest") startReturn();
+    };
+
     const onHostDown = (event: PointerEvent) => {
       const target = event.target;
+
+      // The empty slot is a button, not a handle: it is never slung.
+      if (host.dataset.headAway === "true") return;
 
       if (!(target instanceof Element) || !host.contains(target)) return;
 
@@ -534,6 +572,26 @@ export function HeadSlingshot({
       event.stopPropagation();
     };
 
+    // Window capture runs before React's dock handler (Next hydrates the whole
+    // document, so React listens on `document`; a document listener would run
+    // after it, not before). A click on the
+    // empty slot can neither navigate home nor close the reader drawer.
+    const onSlotClick = (event: MouseEvent) => {
+      if (host.dataset.headAway !== "true" || suppressClick) return;
+
+      const target = event.target;
+
+      if (!(target instanceof Element)) return;
+
+      const link = target.closest(LINK_SELECTOR);
+
+      if (!link || !host.contains(link)) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+      sendHome();
+    };
+
     const onDragStart = (event: DragEvent) => {
       // A dragged <a> would start the browser's native link drag.
       if (event.target instanceof Element && event.target.closest(LINK_SELECTOR))
@@ -541,12 +599,23 @@ export function HeadSlingshot({
     };
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && phase !== "idle" && phase !== "press") {
-        if (phase === "drag") {
-          release(true);
-        } else {
-          startReturn();
-        }
+      if (event.key === "Escape") {
+        sendHome();
+
+        return;
+      }
+
+      // Enter already clicks a link; Space does not, and a button answers to it.
+      if (
+        event.key === " " &&
+        !event.repeat &&
+        host.dataset.headAway === "true" &&
+        event.target instanceof Element &&
+        host.contains(event.target) &&
+        event.target.closest(LINK_SELECTOR)
+      ) {
+        event.preventDefault();
+        sendHome();
       }
     };
 
@@ -576,6 +645,7 @@ export function HeadSlingshot({
 
     host.addEventListener("pointerdown", onHostDown, true);
     host.addEventListener("click", onClick, true);
+    window.addEventListener("click", onSlotClick, true);
     host.addEventListener("dragstart", onDragStart, true);
     clone.addEventListener("pointerdown", onCloneDown);
     window.addEventListener("keydown", onKey);
@@ -591,6 +661,8 @@ export function HeadSlingshot({
       endPress();
       host.removeEventListener("pointerdown", onHostDown, true);
       host.removeEventListener("click", onClick, true);
+      window.removeEventListener("click", onSlotClick, true);
+      labelSlot(false);
       host.removeEventListener("dragstart", onDragStart, true);
       clone.removeEventListener("pointerdown", onCloneDown);
       window.removeEventListener("keydown", onKey);
