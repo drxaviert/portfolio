@@ -58,7 +58,7 @@
 
 /*
  * The current segment is a "you are here" label, not a tab: it keeps the links'
- * 500 weight and is marked instead by its on-surface ink and a 1px underline in
+ * 500 weight and Home's on-surface-variant ink, marked only by a 1px underline in
  * currentColor, 4px below the baseline. skip-ink: auto cuts the stroke around
  * descenders (the "y" in a title) so the label stays legible. An underline adds
  * no box, so the 32px row and Home's position do not move; links are never
@@ -71,6 +71,12 @@
   text-underline-offset: 4px;
   text-decoration-skip-ink: auto;
   text-decoration-color: currentColor;
+}
+
+/* The nav items' hover lifts the label to on-surface; the current segment is
+   not a link, so it keeps Home's resting grey under the pointer. */
+.breadcrumb-list [aria-current="page"]:hover {
+  color: var(--on-surface-variant);
 }
 
 .breadcrumb-current {
