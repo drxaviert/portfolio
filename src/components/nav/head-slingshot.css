@@ -201,3 +201,38 @@ body:has(.head-sling-host[data-head-away="true"] .nav-logo:active)
     visibility: hidden;
   }
 }
+
+/*
+ * DEV-ONLY dusk orb treatments (pf-5lp.53). The tokens are set in globals.css
+ * on html[data-dusk-orb]; the nav orb and the flying head read the same ones.
+ * Remove with dusk-orb-switcher.tsx before merge.
+ *
+ * Shadow: box-shadow on the nav orb; on the clone a drop-shadow filter on the
+ * (unrotated) clone box, since the orb inside it spins and its shadow must
+ * stay below. --lift (0 at the floor to 1 high up, written by the host) grows
+ * the offset and blur a little in flight.
+ * Shading: one ::after layer inside the circle, no stroke. On the clone it sits
+ * on .head-sling-inner (outside the spin) so the light stays top-left.
+ */
+html[data-phase="dusk"][data-dusk-orb] .nav-logo > div {
+  box-shadow: 0 var(--orb-drop-y, 0px) var(--orb-drop-blur, 0px)
+    var(--orb-drop-color, transparent);
+}
+
+html[data-phase="dusk"][data-dusk-orb] .head-sling-clone {
+  filter: drop-shadow(
+    0 calc(var(--orb-drop-y, 0px) * (1 + var(--lift, 0)))
+      calc(var(--orb-drop-blur, 0px) * (1 + var(--lift, 0) * 0.6))
+      var(--orb-drop-color, transparent)
+  );
+}
+
+html[data-phase="dusk"][data-dusk-orb] .nav-logo > div::after,
+html[data-phase="dusk"][data-dusk-orb] .head-sling-inner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  background: var(--orb-shade, none);
+}

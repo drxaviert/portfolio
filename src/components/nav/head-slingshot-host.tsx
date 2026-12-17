@@ -258,6 +258,13 @@ export function HeadSlingshot({
       // Position only on the clone; spin and shape live on inner nodes so the
       // rotation and the squash axis (world space) never fight.
       clone.style.transform = `translate3d(${body.x - r}px, ${body.y - r}px, 0)`;
+      // 0 on the floor to 1 high up: the dusk shadow treatment (dev) reads it.
+      const vh = viewport().height;
+
+      clone.style.setProperty(
+        "--lift",
+        String(Math.min(Math.max((vh - r - body.y) / (vh * 0.6), 0), 1)),
+      );
       spin.style.transform = `rotate(${body.angle}rad)`;
 
       if (reducedRun || phase === "idle") {
