@@ -90,7 +90,9 @@ describe("drawer motion values", () => {
     // strength that visibly smears the ticks at the start.
     expect(reader).toMatch(/--wd-ruler-blur: 8px;/);
     // The next 80ms step after the last content block's 480ms beat.
-    expect(reader).toMatch(/--wd-ruler-enter-delay: calc\(480ms \+ 80ms\);/);
+    expect(reader).toMatch(
+      /--wd-ruler-enter-delay: calc\(\s*\(var\(--wd-enter-cap, 9\) \+ 1\) \* var\(--duration-stagger-2, 80ms\)\s*\);/,
+    );
     // In: held invisible until the content is released, then the content's own
     // duration and curve for the move and the defocus alike.
     expect(reader).toMatch(
@@ -154,22 +156,12 @@ describe("drawer motion values", () => {
       /animation:\s*wd-enter-fade var\(--wd-enter-duration\) var\(--wd-enter-ease\)\s*backwards,\s*wd-enter-defocus var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\)\s*backwards;/,
     );
 
-    // One 80ms beat: breadcrumb 0, title 80, subtitle 160, meta 240, p1 320, p2 400,
-    // p3+ 480.
-    expect(entrance).toMatch(/\.wd-intro-title \{\s*--wd-enter-delay: 80ms;/);
+    // One 80ms beat, numbered in reading order (reader-stagger.tsx), capped.
+    expect(entrance).toMatch(/--wd-enter-cap: 9;/);
     expect(entrance).toMatch(
-      /\.wd-intro-subtitle \{\s*--wd-enter-delay: 160ms;/,
+      /min\(\s*var\(--wd-enter-i, 0\),\s*var\(--wd-enter-cap\)\s*\)/,
     );
-    expect(entrance).toMatch(/\.wd-intro-meta \{\s*--wd-enter-delay: 240ms;/);
-    expect(entrance).toMatch(
-      /\.wd-prose > \*:nth-child\(1\) \{\s*--wd-enter-delay: 320ms;/,
-    );
-    expect(entrance).toMatch(
-      /\.wd-prose > \*:nth-child\(2\) \{\s*--wd-enter-delay: 400ms;/,
-    );
-    expect(entrance).toMatch(
-      /\.wd-prose > \*:nth-child\(n \+ 3\) \{\s*--wd-enter-delay: 480ms;/,
-    );
+    expect(entrance).not.toMatch(/--wd-enter-delay: \d+ms/);
     expect(entrance).not.toContain("wd-hero");
   });
 
@@ -204,7 +196,7 @@ describe("drawer motion values", () => {
     expect(list).toMatch(/wd-enter-fade var\(--wd-enter-duration, 900ms\)/);
     expect(list).toMatch(/wd-enter-defocus var\(--wd-enter-duration, 900ms\)/);
     expect(list).toMatch(
-      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*\(var\(--work-enter-i, 0\) \+ 1\) \* 80ms\s*\);/,
+      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*\(var\(--work-enter-i, 0\) \+ 1\) \* var\(--duration-stagger-2, 80ms\)\s*\);/,
     );
     // Armed as the open starts, after a 300ms lead.
     expect(list).toMatch(/\[data-work-lead\] \{\s*--work-enter-lead: 300ms;/);

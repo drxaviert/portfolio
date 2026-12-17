@@ -7,19 +7,6 @@ const css = readFileSync(
   "utf8",
 ).replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
 
-/** A block's own `--wd-enter-delay`, in ms. */
-function blockDelay(selector: string): number {
-  const rule = css.match(
-    new RegExp(
-      `${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")} \\{\\s*--wd-enter-delay: (\\d+)ms`,
-    ),
-  );
-
-  expect(rule, selector).not.toBeNull();
-
-  return Number(rule![1]);
-}
-
 /** The breadcrumb's animation-delay, in ms: the cascade's first beat. */
 function leadDelay(): number {
   const rule = css.match(
@@ -32,23 +19,20 @@ function leadDelay(): number {
 }
 
 describe("entrance cascade", () => {
-  it("starts with the breadcrumb, then title, meta and body on even 80ms beats", () => {
-    const beat = [
-      leadDelay(),
-      blockDelay(".wd-intro-title"),
-      blockDelay(".wd-intro-subtitle"),
-      blockDelay(".wd-intro-meta"),
-      blockDelay(".wd-prose > *:nth-child(1)"),
-      blockDelay(".wd-prose > *:nth-child(2)"),
-      blockDelay(".wd-prose > *:nth-child(n + 3)"),
-    ];
-
-    expect(beat).toEqual([0, 80, 160, 240, 320, 400, 480]);
+  it("derives every block's delay from its beat number, step token and cap", () => {
+    // No hand-written ms per block: min(i, cap) * step, one rule for all.
+    expect(css).toContain(
+      "--wd-enter-delay: calc( min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--duration-stagger-2) );".replace(
+        /\( /g,
+        "(",
+      ).replace(/ \)/g, ")"),
+    );
+    expect(css).toMatch(/--wd-enter-cap: 9;/);
+    expect(css).not.toMatch(/--wd-enter-delay: \d+ms/);
   });
 
-  it("never lets the text overtake the breadcrumb", () => {
-    expect(leadDelay()).toBeLessThanOrEqual(blockDelay(".wd-intro-title"));
-    expect(leadDelay()).toBeLessThan(blockDelay(".wd-intro-subtitle"));
+  it("starts with the breadcrumb on beat 0", () => {
+    expect(leadDelay()).toBe(0);
   });
 });
 
@@ -134,16 +118,19 @@ describe("LCP block", () => {
 });
 
 describe("header band and next-study entrance (pf-3x9.28)", () => {
-  it("puts the header rule on the title's 160ms beat, before the values", () => {
-    // The rule is not inside a fading block, so it carries its own 160ms beat,
-    // sharing it with the labels that sit under it.
-    expect(css).toMatch(/\.wd-cells \{\s*--wd-rule-delay: 160ms;/);
-    expect(blockDelay(".wd-cell .wd-kicker")).toBe(160);
-    expect(blockDelay(".wd-cell .wd-intro-subtitle")).toBe(240);
+  it("numbers the header rule with the labels, before the values", () => {
+    // The rule carries the same beat number as the kickers (reader-stagger.tsx),
+    // and takes its delay from the shared rule like every block.
+    expect(css).toMatch(/:is\(\.wd-intro-title, \.wd-cells, \.wd-cell \.wd-kicker,/);
+    expect(css).toMatch(
+      /\.wd-cells::before \{ transform-origin: left center; animation: wd-rule-draw[^}]*animation-delay: var\(--wd-enter-delay, 0ms\);/,
+    );
   });
 
-  it("closes the cascade with the next-study link on 560ms", () => {
-    expect(blockDelay(".wd-reader-main > .wd-projnav")).toBe(560);
+  it("closes the cascade with the next-study link as the last numbered beat", () => {
+    expect(css).toMatch(
+      /\.wd-reader-main > \.wd-projnav\) \{ --wd-enter-delay: calc\(/,
+    );
   });
 
   it("gives the header rule the fade and defocus as well as the draw", () => {

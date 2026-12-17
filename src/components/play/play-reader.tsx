@@ -5,6 +5,7 @@ import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { Breadcrumb } from "@/components/work/breadcrumb";
 import { IntroBand, READER_SCROLL_ID } from "@/components/work/parts";
 import { RuleSpotlight } from "@/components/work/rule-spotlight";
+import { ReaderStagger } from "@/components/work/reader-stagger";
 import { MediaZoomProvider } from "@/components/work/media-zoom";
 import {
   ReaderMobileActions,
@@ -33,6 +34,7 @@ export function PlayReader({
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
       <RuleSpotlight />
+      <ReaderStagger slug={meta.slug} />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll">
         <div className="wd-reader-back-row">

@@ -90,7 +90,8 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | | | `--duration-extra-long-4` | `8200ms` (`:638`) |
 | | | `--duration-ambient-1` | `16s` (`:639`) |
 | | | `--duration-ambient-2` | `110s` (`:640`) |
-| `--duration-stagger-1` | `40ms` (`:665`, the per-item entrance stagger; defined in the phase-independent block with the card sizes, not the scale block) | | |
+| `--duration-stagger-1` | `40ms` (`globals.css`, the home ring and step stagger; defined in the phase-independent block with the card sizes, not the scale block) | | |
+| `--duration-stagger-2` | `80ms` (`globals.css`, the content entrance beat: case-study and Play reader blocks, work list and About rows) | | |
 
 Main consumers, at token level: `short-1` ring edge fade/z-index, `short-2` warm tooltip/segment 2 and
 reduced motion, `short-3` pointer chrome, `short-4` spotlight opacity, `short-5`/`short-7` entrance
@@ -101,8 +102,8 @@ stagger, `short-6`/`short-8` entrance stagger, `short-9` work-list hover and thu
 work-list filter exit, `medium-8` the canvas chrome rise (`canvas-reader.css:83`) and the work-list
 entrance (`work-list.css:271`), `long-1` phase row and theme crossfade, `long-2` icon settle, `long-3` ring grow,
 `long-4` ring glow follow and work-list row geometry, `extra-long-1` clock-driven crossfade,
-`ambient-1`/`ambient-2` horizon breathe/drift, `stagger-1` ring and step stagger
-(`home-entrance.css:80`, `:99`) and work-list row stagger (`work-list.css:272`, `:447`).
+`ambient-1`/`ambient-2` horizon breathe/drift, `stagger-1` ring and step stagger (40ms)
+(`home-entrance.css:80`, `:99`); `stagger-2` the 80ms content beat (`entrance.css`, `work-list.css` row delay).
 
 ### Calm exception: entrances over 700ms
 
@@ -295,13 +296,38 @@ The TS-owned constants in "Literal curves in TS" above also stay literal; they r
   stay two tokens (`--ease-canvas-chrome` is not `ease-in-out`), so a visual no-op refactor stays a no-op.
 - We chose that hover never restarts an entrance. It replays the icon settle once and ends at rest.
 
+## Entrance stagger (content beat)
+
+One procedure for every content entrance (case studies, Play studies, work index, About, `/play`
+drawer rows). Nothing hand-writes a delay in ms.
+
+- **Step token:** `--duration-stagger-2` (80ms, `globals.css`). `--duration-stagger-1` (40ms) is the
+  home rings and steps only.
+- **Counter:** `tagStagger` (`src/components/work/entrance-stagger.ts`). A *beat* is the elements
+  that land together; beats are numbered 0, 1, 2... in reading order into a custom property, and a
+  beat with no rendered element (`display: none`, opt-in `skipHidden`) takes no number, so hidden
+  blocks leave no gap. `markEntranceRows` (work list, About) and `ReaderStagger`
+  (`reader-stagger.tsx`, case-study and Play readers) both call it.
+- **Delay:** list rows `lead + hold + (--work-enter-i + 1) * step` (`work-list.css`, uncapped:
+  the list is the beat). Reader blocks `min(--wd-enter-i, --wd-enter-cap) * step` (`entrance.css`).
+- **Reader beats:** breadcrumb 0 (literal 0ms), title 1, kickers and header rule 2, values 3, then
+  each visible body block, then the next-study link.
+- **Cap:** `--wd-enter-cap: 9` beats (720ms), on `.wd-reader-panel`. The header band takes beats
+  1-3, so a first viewport (about 3 to 5 blocks) gets one beat each; blocks below the fold share
+  beat 9. Raise it only if a study shows more than about 6 blocks above the fold.
+- **Direct load:** the reveal is already on in the server HTML, so the blocks are held at opacity 0
+  until `ReaderStagger` sets `data-stagger` on `.wd-reader-scroll` (layout effect, before paint;
+  `html[data-js]` gate, released by `data-js-late`). Reduced motion: no stagger, one 120ms fade.
+- **New page or block type:** add its elements to the `ReaderStagger` beat list and to the one
+  `:is(...)` rule in `entrance.css`. Do not add a per-selector delay.
+
 ## Usage
 
 - Name the job first. Then take the curve and duration from the table in "Mental model".
 - Animate `transform` and `opacity`. Do not animate layout.
 - Enter on `--ease-emphasized-decelerate`, exit on `--ease-accelerate` or `--ease-default`, and make
   the exit shorter than the entrance.
-- Stagger entrances with `--duration-stagger-1` (40ms) per item; exits leave together.
+- Stagger content entrances on the 80ms beat (`--duration-stagger-2`, see "Entrance stagger"); the home rings and steps use the tighter `--duration-stagger-1` (40ms). Exits leave together.
 - Wrap movement in `prefers-reduced-motion: no-preference`, or provide a `reduce` block that keeps the
   state change and drops the movement.
 - Ambient: one layer per view, period at or above `--duration-ambient-1`, paused under reduced motion.

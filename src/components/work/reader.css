@@ -309,9 +309,12 @@
 .wd-ruler {
   --wd-ruler-out: var(--duration-short-4) var(--ease-decelerate);
   --wd-ruler-blur: 8px;
-  /* The last block's 480ms beat plus the same 80ms step (entrance.css), so the
-     ruler is the next beat after the content, not a fade of its own. */
-  --wd-ruler-enter-delay: calc(480ms + 80ms);
+  /* One step after the last (capped) beat of the content cascade
+     (entrance.css), so the ruler is the next beat after the content, not a
+     fade of its own. */
+  --wd-ruler-enter-delay: calc(
+    (var(--wd-enter-cap, 9) + 1) * var(--duration-stagger-2, 80ms)
+  );
 }
 
 /*

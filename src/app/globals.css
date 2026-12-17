@@ -588,6 +588,9 @@
   --card-w: 160px;
   --card-h: 160px;
   --duration-stagger-1: 40ms;
+  /* The content entrance beat: reader blocks (entrance.css) and list rows
+     (work-list.css). */
+  --duration-stagger-2: 80ms;
 
   --scrim: rgb(8 8 8 / 0.4);
   --scrim-night: rgb(0 0 0 / 0.62);

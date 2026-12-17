@@ -322,7 +322,7 @@
     ) {
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms) +
-        (var(--work-enter-i, 0) + 1) * 80ms
+        (var(--work-enter-i, 0) + 1) * var(--duration-stagger-2, 80ms)
     );
   }
 

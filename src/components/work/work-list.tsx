@@ -33,6 +33,7 @@ import { BlurStack } from "./blur-stack";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import type { RowMotion } from "./work-filter";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
+import { tagStagger } from "./entrance-stagger";
 import { useDrawerEntrance } from "./use-drawer-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 import { IndexRail } from "./reader-rail";
@@ -212,16 +213,12 @@ function markEntranceRows(
 ): number {
   const live = rows.filter((row): row is HTMLElement => row !== null);
 
+  const beats = live.map((row) => [row]);
+  const tag = { prop: "--work-enter-i", attr: "work-enter" };
+
   // The list is at its top (nothing restored): the first row is index 0, and
   // no rect needs reading, so the entrance forces no layout.
-  if (listScroll === 0) {
-    live.forEach((row, i) => {
-      row.dataset.workEnter = "";
-      row.style.setProperty("--work-enter-i", String(i));
-    });
-
-    return live.length;
-  }
+  if (listScroll === 0) return tagStagger(beats, tag);
 
   const scrollRect = scroll?.getBoundingClientRect();
   const top = scrollRect ? visibleTop(scrollRect) : 0;
@@ -242,16 +239,8 @@ function markEntranceRows(
         NAV_CLEAR
       : row.getBoundingClientRect().bottom > top,
   );
-  const first = found < 0 ? 0 : found;
 
-  live.forEach((row, i) => {
-    if (i < first) return;
-
-    row.dataset.workEnter = "";
-    row.style.setProperty("--work-enter-i", String(i - first));
-  });
-
-  return live.length - first;
+  return tagStagger(beats, { ...tag, from: found < 0 ? 0 : found });
 }
 
 export function WorkList({
