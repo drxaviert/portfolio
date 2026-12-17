@@ -362,8 +362,12 @@ export function HeadSlingshot({
           run,
         );
 
-        body.x = tie.x + shown.x;
-        body.y = tie.y + shown.y;
+        // The pull stays alive past the window edge; the head and band clamp
+        // to the viewport (pointer capture keeps the events coming).
+        const vp = viewport();
+
+        body.x = Math.min(Math.max(tie.x + shown.x, cfg.radius), vp.width - cfg.radius);
+        body.y = Math.min(Math.max(tie.y + shown.y, cfg.radius), vp.height - cfg.radius);
         body.vx = 0;
         body.vy = 0;
         // Pulled back: it elongates toward the tie along the band, and the
@@ -493,9 +497,9 @@ export function HeadSlingshot({
     };
 
     // How a pull ends. "up" launches (or, under minPull, lets an away head
-    // drop where it hangs); "esc" is the way home; "interrupt" (pointercancel,
-    // a hidden tab) is neither a launch nor a request to go home: it lets go.
-    const release = (how: "up" | "esc" | "interrupt") => {
+    // drop where it hangs); "esc" is the way home. A pointercancel, a lost
+    // pointer or a blur release as "up": a pull past minPull is never thrown away.
+    const release = (how: "up" | "esc") => {
       const cfg = cfgRef.current;
       const tie = anchor ?? slot();
       const grabbedAway = anchor !== null;
@@ -515,7 +519,7 @@ export function HeadSlingshot({
       }
 
       const velocity =
-        how === "interrupt" || reducedRun
+        reducedRun
           ? null
           : launchVelocity({ x: body.x - tie.x, y: body.y - tie.y }, cfg);
 
@@ -547,6 +551,14 @@ export function HeadSlingshot({
 
     function onMove(event: PointerEvent) {
       if (!press || event.pointerId !== press.id) return;
+
+      // A mouse move with no button held means the release happened out of
+      // reach (lostpointercapture alone is not a release: we keep listening).
+      if (event.pointerType === "mouse" && event.buttons === 0 && phase !== "press") {
+        finishLost();
+
+        return;
+      }
 
       pointer = { x: event.clientX, y: event.clientY };
 
@@ -598,8 +610,23 @@ export function HeadSlingshot({
         return;
       }
 
-      release("interrupt");
+      // A pointercancel (the browser taking the touch over, a webview losing
+      // the pointer) is not a request to abort a pull: past minPull the shot
+      // still launches with the last pull; under it, the head is let go.
+      release("up");
     }
+
+    // The button came up where no pointerup could reach the page (outside a
+    // webview, or the window lost focus mid-pull): end it as a release.
+    const finishLost = () => {
+      if (!press) return;
+
+      onUp({ pointerId: press.id } as PointerEvent);
+    };
+
+    const onBlur = () => {
+      if (phase === "drag") finishLost();
+    };
 
     const begin = (event: PointerEvent, fromClone: boolean) => {
       if (press) return;
@@ -790,7 +817,7 @@ export function HeadSlingshot({
       endPress();
 
       if (!fromClone) goIdle();
-      else if (phase === "drag") release("interrupt");
+      else if (phase === "drag") release("up");
       else dropInPlace(reduced);
     };
 
@@ -818,8 +845,10 @@ export function HeadSlingshot({
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("blur", onBlur);
 
     return () => {
+      window.removeEventListener("blur", onBlur);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
       stopLoop();
