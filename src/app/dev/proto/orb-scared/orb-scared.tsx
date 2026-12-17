@@ -4,10 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { GazeOrb } from "@/components/home/gaze-orb";
 import { HomeNav } from "@/components/home/home-nav";
 import {
+  createPhaseDriver,
   ORB_EXPRESSIONS,
+  ORB_PHASE_MAPS,
   OrbExpressiveContext,
+  setOrbExpression,
 } from "@/components/home/orb-expression";
-import type { OrbExpression } from "@/components/home/orb-expression";
+import type {
+  OrbExpression,
+  PhaseMapId,
+} from "@/components/home/orb-expression";
 import { HeadSlingshot } from "@/components/nav/head-slingshot-host";
 import { EnableSpeed } from "../carousel-speed/enable-speed";
 import "@/components/home/orb-expression.css";
@@ -16,10 +22,16 @@ import "@/components/home/orb-expression.css";
 const HOLD_MS = 1800;
 const REST_MS = 900;
 
-/** The phases where the head is being pulled back or is in flight. */
-const SCARED_PHASES = new Set(["drag", "flight"]);
+type Pick = PhaseMapId | "none";
 
-type Pick = OrbExpression | "none";
+const PICKS: { id: Pick; label: string }[] = [
+  { id: "combo", label: "Combo (Dat): pull D, flight B" },
+  { id: "none", label: "None" },
+  { id: "wide", label: "A. Wide-eyed" },
+  { id: "wince", label: "B. Wince" },
+  { id: "dart", label: "C. Darting" },
+  { id: "cower", label: "D. Cower" },
+];
 
 export function OrbScared() {
   return (
@@ -138,13 +150,16 @@ function Card({
  */
 function Live() {
   const hostRef = useRef<HTMLDivElement>(null);
-  const [pick, setPick] = useState<Pick>("scared-wide");
-  const pickRef = useRef<Pick>(pick);
-  const applyRef = useRef<() => void>(() => undefined);
+  const [pick, setPick] = useState<Pick>("combo");
 
+  // One driver per pick, fed by the host's phase and speed attributes.
   useEffect(() => {
     const host = hostRef.current;
     if (!host) return;
+
+    const map = pick === "none" ? {} : ORB_PHASE_MAPS[pick];
+    const drive = createPhaseDriver(map);
+    let shown: OrbExpression | undefined;
 
     const apply = () => {
       const orb = document.querySelector<HTMLElement>(
@@ -152,30 +167,30 @@ function Live() {
       );
       if (!orb) return;
 
-      const scared =
-        pickRef.current !== "none" &&
-        SCARED_PHASES.has(host.dataset.slingPhase ?? "idle");
+      const next = drive(
+        host.dataset.slingPhase ?? "idle",
+        Number(host.dataset.slingSpeed ?? 0),
+      );
+      if (next === shown) return;
 
-      if (scared) orb.dataset.expression = pickRef.current;
-      else delete orb.dataset.expression;
+      shown = next;
+      setOrbExpression(orb, next);
     };
-    applyRef.current = apply;
 
     const observer = new MutationObserver(apply);
     observer.observe(host, {
       attributes: true,
-      attributeFilter: ["data-sling-phase"],
+      attributeFilter: ["data-sling-phase", "data-sling-speed"],
     });
+    apply();
 
     return () => {
       observer.disconnect();
-      applyRef.current = () => undefined;
+      const orb = document.querySelector<HTMLElement>(
+        ".head-sling-clone .gaze-orb",
+      );
+      if (orb) setOrbExpression(orb, undefined);
     };
-  }, []);
-
-  useEffect(() => {
-    pickRef.current = pick;
-    applyRef.current();
   }, [pick]);
 
   return (
@@ -188,16 +203,13 @@ function Live() {
       <div className="mt-10 rounded-lg bg-surface-container-low p-4 text-xs">
         <div className="text-sm font-medium">Try it live</div>
         <p className="mt-1 text-on-surface-variant">
-          Pull the head back from its slot and release. The picked expression
-          plays while it is pulled and in flight, and relaxes when it stops.
+          Pull the head back from its slot and release. The combo is the
+          cower look while pulled, hands off to the wince on release, and eases
+          to neutral once the head is rolling slowly or at rest. Singles play
+          the same expression through pull and flight.
         </p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2" role="radiogroup">
-          {(
-            [
-              { id: "none", label: "None" },
-              ...ORB_EXPRESSIONS,
-            ] as { id: Pick; label: string }[]
-          ).map((entry) => (
+          {PICKS.map((entry) => (
             <label key={entry.id} className="flex items-center gap-1">
               <input
                 type="radio"

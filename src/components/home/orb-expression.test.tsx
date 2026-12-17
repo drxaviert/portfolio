@@ -3,7 +3,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GazeOrb } from "./gaze-orb";
-import { ORB_EXPRESSIONS, OrbExpressiveContext } from "./orb-expression";
+import {
+  CALM_SPEED,
+  createPhaseDriver,
+  ORB_EXIT_MS,
+  ORB_EXPRESSIONS,
+  ORB_PHASE_MAPS,
+  OrbExpressiveContext,
+  setOrbExpression,
+  WAKE_SPEED,
+} from "./orb-expression";
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -41,6 +50,64 @@ describe("orb expressions", () => {
     expect(orb.style.getPropertyValue("--orb-u")).toBe("4px");
     expect(container.querySelectorAll(".orb-pupil")).toHaveLength(2);
     expect(container.querySelectorAll(".orb-brow")).toHaveLength(2);
+  });
+
+  it("maps phases to expressions and hands the pull to the flight with no neutral between", () => {
+    const drive = createPhaseDriver(ORB_PHASE_MAPS.combo);
+    const seen = [
+      drive("idle", 0),
+      drive("press", 0),
+      drive("drag", 0),
+      drive("drag", 0),
+      // Release: the host's speed attribute is still stale (0) on the first frames.
+      drive("flight", 0),
+      drive("flight", 0),
+      drive("flight", 900),
+      drive("flight", 300),
+    ];
+
+    expect(seen).toEqual([
+      undefined,
+      undefined,
+      "scared-cower",
+      "scared-cower",
+      "scared-wince",
+      "scared-wince",
+      "scared-wince",
+      "scared-wince",
+    ]);
+  });
+
+  it("relaxes a slow roll, re-scares on a bounce, and is neutral at rest", () => {
+    const drive = createPhaseDriver(ORB_PHASE_MAPS.combo);
+
+    drive("flight", 800);
+    expect(drive("flight", CALM_SPEED - 1)).toBeUndefined();
+    expect(drive("flight", WAKE_SPEED - 1)).toBeUndefined();
+    expect(drive("flight", WAKE_SPEED)).toBe("scared-wince");
+    expect(drive("rest", 0)).toBeUndefined();
+    expect(drive("return", 0)).toBeUndefined();
+  });
+
+  it("keeps the loop attribute through the exit so its amplitude can ease out", () => {
+    vi.useFakeTimers();
+    const orb = document.createElement("div");
+
+    setOrbExpression(orb, "scared-wince");
+    setOrbExpression(orb, undefined);
+    expect(orb.dataset.expression).toBeUndefined();
+    expect(orb.dataset.loop).toBe("scared-wince");
+
+    vi.advanceTimersByTime(ORB_EXIT_MS + 1);
+    expect(orb.dataset.loop).toBeUndefined();
+
+    // Re-entering during an exit cancels the pending drop.
+    setOrbExpression(orb, "scared-cower");
+    setOrbExpression(orb, undefined);
+    setOrbExpression(orb, "scared-wince");
+    vi.advanceTimersByTime(ORB_EXIT_MS + 1);
+    expect(orb.dataset.loop).toBe("scared-wince");
+    vi.useRealTimers();
   });
 
   it("defines a pose block and a reduced-motion stop for every expression", () => {

@@ -43,13 +43,72 @@
   --brow-rot: 0deg;
   --sweat-o: 0;
 
-  translate: calc(var(--orb-u, 1px) * var(--tx)) calc(var(--orb-u, 1px) * var(--ty));
-  scale: var(--sx) var(--sy);
-  rotate: var(--rot);
+  /* The pose is `transform`; the loop below is the individual `translate` and
+   * `rotate` properties, which compose with it (pose first, then the loop on
+   * top). The slingshot's squash and stretch sits on an ancestor wrapper
+   * (.head-sling-shape), so the three never fight. */
+  transform: translate(calc(var(--orb-u, 1px) * var(--tx)), calc(var(--orb-u, 1px) * var(--ty)))
+    rotate(var(--rot)) scale(var(--sx), var(--sy));
   transition:
-    translate var(--orb-dur) var(--orb-ease),
-    scale var(--orb-dur) var(--orb-ease),
-    rotate var(--orb-dur) var(--orb-ease);
+    transform var(--orb-dur) var(--orb-ease),
+    --jit-x var(--orb-dur) var(--orb-ease),
+    --jit-y var(--orb-dur) var(--orb-ease),
+    --jit-rot var(--orb-dur) var(--orb-ease),
+    --dart var(--orb-dur) var(--orb-ease);
+}
+
+/*
+ * Loop amplitudes are registered numbers so they transition: entering ramps
+ * them up, leaving ramps them to 0 over the exit duration (the loop keeps
+ * running, scaled down, until data-loop is dropped after the exit), and a
+ * hand-off between two expressions blends one amplitude into the other.
+ */
+@property --jit-x {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --jit-y {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --jit-rot {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --dart {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+/* One tremor for the head, shaped by the three amplitudes. */
+@keyframes orb-jitter {
+  from {
+    translate: calc(var(--orb-u, 1px) * var(--jit-x) * -1) calc(var(--orb-u, 1px) * var(--jit-y) * -1);
+    rotate: calc(var(--jit-rot) * -1deg);
+  }
+  to {
+    translate: calc(var(--orb-u, 1px) * var(--jit-x)) calc(var(--orb-u, 1px) * var(--jit-y));
+    rotate: calc(var(--jit-rot) * 1deg);
+  }
+}
+
+.gaze-orb[data-loop="scared-wide"] {
+  animation: orb-jitter 85ms ease-in-out infinite alternate;
+}
+
+.gaze-orb[data-loop="scared-wince"] {
+  animation: orb-jitter 120ms ease-in-out infinite alternate;
+}
+
+.gaze-orb[data-loop="scared-cower"] {
+  animation: orb-jitter 520ms ease-in-out infinite alternate;
 }
 
 .gaze-orb[data-expression] {
@@ -180,16 +239,8 @@
   --pupil-s: 0.5;
   --sx: 0.97;
   --sy: 0.97;
-  animation: orb-tremble 170ms linear infinite;
-}
-
-@keyframes orb-tremble {
-  0% { translate: 0 0; }
-  20% { translate: calc(var(--orb-u, 1px) * 0.4) calc(var(--orb-u, 1px) * -0.25); }
-  40% { translate: calc(var(--orb-u, 1px) * -0.35) calc(var(--orb-u, 1px) * 0.3); }
-  60% { translate: calc(var(--orb-u, 1px) * 0.3) calc(var(--orb-u, 1px) * 0.2); }
-  80% { translate: calc(var(--orb-u, 1px) * -0.4) calc(var(--orb-u, 1px) * -0.2); }
-  100% { translate: 0 0; }
+  --jit-x: 0.4;
+  --jit-y: 0.3;
 }
 
 /* ---------- B. Wince: "> <" eyes, squashed down, shivering ---------- */
@@ -199,7 +250,8 @@
   --sy: 0.9;
   --ty: 1.8;
   --face-y: 0.4;
-  animation: orb-shiver 120ms ease-in-out infinite alternate;
+  --jit-x: 0.4;
+  --jit-rot: 1.6;
 }
 
 /* Each bar becomes one stroke of the chevron (uniform 0.55 scale, tilted 47
@@ -217,17 +269,6 @@
   translate: calc(var(--m) * -3.98 * var(--orb-u, 1px)) calc(var(--orb-u, 1px) * 3.73);
 }
 
-@keyframes orb-shiver {
-  from {
-    translate: calc(var(--orb-u, 1px) * -0.4) calc(var(--orb-u, 1px) * 1.8);
-    rotate: -1.6deg;
-  }
-  to {
-    translate: calc(var(--orb-u, 1px) * 0.4) calc(var(--orb-u, 1px) * 1.8);
-    rotate: 1.6deg;
-  }
-}
-
 /* ---------- C. Darting: restless pupils, sweat bead, leaning back ---------- */
 
 .gaze-orb[data-expression="scared-dart"] {
@@ -241,23 +282,24 @@
   --sy: 0.95;
   --tx: -0.7;
   --ty: 0.4;
+  --dart: 1;
 }
 
-.gaze-orb[data-expression="scared-dart"] .orb-pupil {
+.gaze-orb[data-loop="scared-dart"] .orb-pupil {
   animation: orb-dart 1.3s infinite;
 }
 
-.gaze-orb[data-expression="scared-dart"] .orb-sweat::after {
+.gaze-orb[data-loop="scared-dart"] .orb-sweat::after {
   animation: orb-sweat 1.5s ease-in infinite;
 }
 
-/* Fast darts, then holds; each hop eases out. */
+/* Fast darts, then holds; each hop eases out. --dart scales the reach. */
 @keyframes orb-dart {
-  0%, 12% { translate: calc(var(--orb-u, 1px) * -1) 0; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  16%, 40% { translate: calc(var(--orb-u, 1px) * 1) calc(var(--orb-u, 1px) * -0.25); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  44%, 56% { translate: calc(var(--orb-u, 1px) * -0.3) calc(var(--orb-u, 1px) * 0.3); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  60%, 84% { translate: calc(var(--orb-u, 1px) * 1) calc(var(--orb-u, 1px) * 0.1); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  88%, 100% { translate: calc(var(--orb-u, 1px) * -1) 0; }
+  0%, 12% { translate: calc(var(--orb-u, 1px) * var(--dart) * -1) 0; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  16%, 40% { translate: calc(var(--orb-u, 1px) * var(--dart)) calc(var(--orb-u, 1px) * var(--dart) * -0.25); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  44%, 56% { translate: calc(var(--orb-u, 1px) * var(--dart) * -0.3) calc(var(--orb-u, 1px) * var(--dart) * 0.3); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  60%, 84% { translate: calc(var(--orb-u, 1px) * var(--dart)) calc(var(--orb-u, 1px) * var(--dart) * 0.1); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
+  88%, 100% { translate: calc(var(--orb-u, 1px) * var(--dart) * -1) 0; }
 }
 
 @keyframes orb-sweat {
@@ -282,12 +324,7 @@
   --sx: 0.9;
   --sy: 0.9;
   --ty: 1.3;
-  animation: orb-cower 520ms ease-in-out infinite alternate;
-}
-
-@keyframes orb-cower {
-  from { scale: 0.9; rotate: -1.2deg; }
-  to { scale: 0.925; rotate: 1.2deg; }
+  --jit-rot: 1.2;
 }
 
 /* ---------- Reduced motion: the static pose only ---------- */
@@ -304,9 +341,9 @@
     transition: none;
   }
 
-  .gaze-orb[data-expression],
-  .gaze-orb[data-expression] .orb-pupil,
-  .gaze-orb[data-expression] .orb-sweat::after {
-    animation: none;
+  .gaze-orb,
+  .gaze-orb .orb-pupil,
+  .gaze-orb .orb-sweat::after {
+    animation: none !important;
   }
 }

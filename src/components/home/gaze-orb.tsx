@@ -7,7 +7,7 @@ import { guardHome } from "./home-cover";
 import { createEdge, isEdgeAtRest, stepEdge } from "./glide-spring";
 import type { GlideSpring } from "./glide-spring";
 import { rectZoom } from "./layout-zoom";
-import { OrbExpressiveContext } from "./orb-expression";
+import { OrbExpressiveContext, setOrbExpression } from "./orb-expression";
 import type { OrbExpression } from "./orb-expression";
 
 /**
@@ -260,6 +260,14 @@ export function GazeOrb({
     if (pointerRef.current) aimRef.current();
   }, [lookDistance, strength]);
 
+  // The pose and its easing-out tremor are written through one helper, shared
+  // with the slingshot host's phase driver (the clone is not a prop target).
+  useEffect(() => {
+    const ball = ballRef.current;
+    if (!ball || !expressive) return;
+    setOrbExpression(ball, expression);
+  }, [expressive, expression]);
+
   const scale = size / BASE;
 
   const eye = (left: number): CSSProperties => ({
@@ -274,7 +282,6 @@ export function GazeOrb({
       ref={ballRef}
       aria-hidden="true"
       className={`relative shrink-0 overflow-hidden rounded-full ${expressive ? "gaze-orb " : ""}${className}`}
-      data-expression={expressive ? expression : undefined}
       style={
         {
           width: size,
