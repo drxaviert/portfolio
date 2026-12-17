@@ -572,7 +572,9 @@ export function HeadSlingshot({
       event.stopPropagation();
     };
 
-    // Document capture runs before React's dock handler, so a click on the
+    // Window capture runs before React's dock handler (Next hydrates the whole
+    // document, so React listens on `document`; a document listener would run
+    // after it, not before). A click on the
     // empty slot can neither navigate home nor close the reader drawer.
     const onSlotClick = (event: MouseEvent) => {
       if (host.dataset.headAway !== "true" || suppressClick) return;
@@ -643,7 +645,7 @@ export function HeadSlingshot({
 
     host.addEventListener("pointerdown", onHostDown, true);
     host.addEventListener("click", onClick, true);
-    document.addEventListener("click", onSlotClick, true);
+    window.addEventListener("click", onSlotClick, true);
     host.addEventListener("dragstart", onDragStart, true);
     clone.addEventListener("pointerdown", onCloneDown);
     window.addEventListener("keydown", onKey);
@@ -659,7 +661,7 @@ export function HeadSlingshot({
       endPress();
       host.removeEventListener("pointerdown", onHostDown, true);
       host.removeEventListener("click", onClick, true);
-      document.removeEventListener("click", onSlotClick, true);
+      window.removeEventListener("click", onSlotClick, true);
       labelSlot(false);
       host.removeEventListener("dragstart", onDragStart, true);
       clone.removeEventListener("pointerdown", onCloneDown);
