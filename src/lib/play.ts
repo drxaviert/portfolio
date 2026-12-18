@@ -32,7 +32,7 @@ export const PLAY: readonly PlayMeta[] = [
     year: "2026",
     role: "Web Toy",
     summary:
-      "A small toy in the nav bar, for jittery moments.",
+      "A web toy in the nav bar, for when your hands are itching to do something.",
   },
 ];
 
