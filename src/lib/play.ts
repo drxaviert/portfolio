@@ -25,6 +25,15 @@ export const PLAY: readonly PlayMeta[] = [
     summary:
       "A homepage web toy serving a fresh painting from The Metropolitan Museum of Art each day.",
   },
+  {
+    slug: "stressball-orb",
+    title: "Stressball Orb",
+    subtitle: "Personal",
+    year: "2026",
+    role: "Web Toy",
+    summary:
+      "A small toy in the nav bar, for jittery moments.",
+  },
 ];
 
 export const PLAY_BODIES: Record<
@@ -32,6 +41,7 @@ export const PLAY_BODIES: Record<
   () => Promise<{ default: ComponentType<MDXProps> }>
 > = {
   "daily-art": () => import("../../content/play/daily-art.mdx"),
+  "stressball-orb": () => import("../../content/play/stressball-orb.mdx"),
 };
 
 export function listPlay(): readonly PlayMeta[] {

@@ -245,7 +245,7 @@ export function stretchFraction(speed: number, cfg: SlingConfig): number {
  * instant of impact is exactly the flat squash; that spring then relaxes (with
  * a wobble) while the tight speed spring takes the head to the outgoing stretch.
  */
-function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingConfig) {
+export function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingConfig) {
   const s =
     Math.min(cfg.squashAmount * cfg.deformStrength, 0.6) *
     Math.min(speed / cfg.squashRefSpeed, 1);
@@ -355,7 +355,7 @@ export function snapShape(body: Body): void {
 }
 
 /** One fixed physics step of the flight. Mutates `body`; true once asleep. */
-function flightStep(body: Body, bounds: Bounds, dt: number, cfg: SlingConfig): boolean {
+export function flightStep(body: Body, bounds: Bounds, dt: number, cfg: SlingConfig): boolean {
   const r = cfg.radius;
   const left = r;
   const right = Math.max(left, bounds.width - r);

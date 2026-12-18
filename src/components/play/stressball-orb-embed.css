@@ -1,0 +1,19 @@
+/*
+ * The Stressball Orb specimen: a real nav bar, centred. The frame hugs the bar
+ * (no fixed height): the figure's own margin (.wd-fig) and the hairline's
+ * margin are the only vertical spacing, the same tokens daily-art uses. A
+ * card-height frame left ~100px of empty space above and below a 64px bar.
+ * There is no box around the head's flight: it flies the viewport.
+ */
+.sb-nav-stage {
+  display: flex;
+  justify-content: center;
+}
+
+.sb-nav-host {
+  width: min(560px, 100%);
+}
+
+.sb-nav-host > nav {
+  height: var(--wd-nav-height, 4rem);
+}

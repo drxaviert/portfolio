@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useId,
   useImperativeHandle,
   useRef,
   useSyncExternalStore,
@@ -30,7 +31,6 @@ import {
   newBody,
   shapeAxis,
   shapeMatrix,
-  stepFlight,
   shapeSettled,
   snapShape,
   stepShape,
@@ -39,6 +39,7 @@ import {
 } from "./head-slingshot";
 import type { Body, SlingConfig, Vec } from "./head-slingshot";
 import { createSlotTracker, slotCenter } from "./head-slingshot-slot";
+import { advanceOrbs, registerOrb } from "./orb-world";
 import "./head-slingshot.css";
 
 /**
@@ -105,6 +106,8 @@ export function HeadSlingshot({
   const cfgRef = useRef(config);
   const pokeSlotRef = useRef<(() => void) | null>(null);
   const pathname = usePathname();
+  // One host per orb: each instance has its own slot, clone, ring and world body.
+  const uid = useId();
 
   useEffect(() => {
     cfgRef.current = config;
@@ -191,6 +194,31 @@ export function HeadSlingshot({
 
     const slot = (): Vec => slotCenter(host) ?? { x: 0, y: 0 };
 
+    // The orb world (orb-world.ts): while the head is away it is a body that
+    // other orbs can hit. Home in the nav slot, or returning, it does not
+    // collide. Held (press, drag) or in reduced motion it is immovable.
+    const worldEntry = {
+      id: uid,
+      body,
+      get cfg() {
+        return cfgRef.current;
+      },
+      bounds: () => viewport(),
+      origin: () => ({ x: 0, y: 0 }),
+      active: () => host.dataset.headAway === "true" && phase !== "return",
+      immovable: () => phase === "press" || phase === "drag" || prefersReducedMotion(),
+      integrates: () => phase === "flight",
+      wake: () => {
+        if (phase !== "rest") return;
+
+        body.grounded = false;
+        setPhase("flight");
+        startLoop();
+      },
+      asleep: false,
+    };
+    const unregisterWorld = registerOrb(worldEntry);
+
     // While the head is away, the placeholder ring follows the LIVE slot: the
     // nav moves between layouts and its DOM can be swapped on a route change,
     // and the physics loop is asleep at rest, so this is the only thing that
@@ -241,6 +269,7 @@ export function HeadSlingshot({
       if (on) host.dataset.headAway = "true";
       else delete host.dataset.headAway;
       clone.dataset.active = on ? "true" : "false";
+    ring.dataset.away = on ? "true" : "false";
       labelSlot(on);
       if (on) {
         slotTracker.start();
@@ -408,7 +437,9 @@ export function HeadSlingshot({
         // Nothing sends the head home on its own: it bounces and rolls until
         // physics puts it to sleep, then sits where it lies (phase "rest")
         // until a click, Esc, or another slingshot.
-        const asleep = stepFlight(body, viewport(), dt, cfg);
+        advanceOrbs(now, dt);
+
+        const asleep = worldEntry.asleep;
 
         draw(false, home);
 
@@ -856,6 +887,35 @@ export function HeadSlingshot({
       if (phase === "rest") draw(false, slot());
     };
 
+    // The ring's hover, focus and press cues follow THIS host's slot link (the
+    // ring lives in a body-level layer, so a body:has() rule could not tell
+    // two heads apart). Written after the event, once the browser has updated
+    // :hover and :active.
+    let ringTimer = 0;
+    const matches = (link: Element | null, selector: string) => {
+      try {
+        return !!link?.matches(selector);
+      } catch {
+        return false;
+      }
+    };
+    const syncRing = () => {
+      const link = host.querySelector(LINK_SELECTOR);
+
+      ring.dataset.hover = String(matches(link, ":hover"));
+      ring.dataset.focus = String(matches(link, ":focus-visible"));
+      ring.dataset.press = String(matches(link, ":active"));
+    };
+    const queueRing = () => {
+      window.clearTimeout(ringTimer);
+      ringTimer = window.setTimeout(syncRing, 0);
+    };
+    const ringEvents = ["pointerover", "pointerout", "focusin", "focusout"] as const;
+    const pressEvents = ["pointerup", "pointercancel"] as const;
+
+    ringEvents.forEach((name) => host.addEventListener(name, queueRing));
+    pressEvents.forEach((name) => window.addEventListener(name, queueRing));
+    host.addEventListener("pointerdown", queueRing, true);
     host.addEventListener("pointerdown", onHostDown, true);
     host.addEventListener("click", onClick, true);
     window.addEventListener("click", onSlotClick, true);
@@ -868,6 +928,11 @@ export function HeadSlingshot({
     window.addEventListener("blur", onBlur);
 
     return () => {
+      window.clearTimeout(ringTimer);
+      ringEvents.forEach((name) => host.removeEventListener(name, queueRing));
+      pressEvents.forEach((name) => window.removeEventListener(name, queueRing));
+      host.removeEventListener("pointerdown", queueRing, true);
+      unregisterWorld();
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
@@ -889,7 +954,7 @@ export function HeadSlingshot({
       delete host.dataset.slingPhase;
       if (orb) setOrbExpression(orb, undefined);
     };
-  }, [mounted]);
+  }, [mounted, uid]);
 
   return (
     <div
@@ -897,6 +962,7 @@ export function HeadSlingshot({
       ref={hostRef}
       className={className ? `${className} head-sling-host` : "head-sling-host"}
       data-sling-phase="idle"
+      data-sling-id={uid}
     >
       {children}
       {mounted
@@ -912,6 +978,7 @@ export function HeadSlingshot({
                 className="head-sling-clone"
                 data-active="false"
                 data-testid="sling-head"
+                data-sling-id={uid}
                 aria-hidden="true"
               >
                 <div ref={shapeRef} className="head-sling-shape">

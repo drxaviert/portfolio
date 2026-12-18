@@ -49,7 +49,7 @@
   transition: stroke-opacity 160ms ease-out;
 }
 
-body:has(.head-sling-host[data-head-away="true"]) .head-sling-ring {
+.head-sling-ring[data-away="true"] {
   stroke-opacity: var(--slot-ring-rest);
 }
 
@@ -90,45 +90,41 @@ body:has(.head-sling-host[data-head-away="true"]) .head-sling-ring {
   cursor: pointer;
 }
 
-/* The ghost of the head is a cue only while the head is away. */
+/* The ghost of the head is a cue only while the head is away. The ring carries its
+   own host's state (data-away/hover/focus/press, written by the host), so two
+   heads on one page never light each other's ring. */
 @media (hover: hover) and (pointer: fine) {
-  body:has(.head-sling-host[data-head-away="true"] .nav-logo:hover)
-    .head-sling-ring {
+  .head-sling-ring[data-away="true"][data-hover="true"] {
     stroke-opacity: var(--slot-ring-hover);
     fill-opacity: var(--slot-ghost-hover);
   }
 }
 
-body:has(.head-sling-host[data-head-away="true"] .nav-logo:focus-visible)
-  .head-sling-ring {
+.head-sling-ring[data-away="true"][data-focus="true"] {
   stroke-opacity: var(--slot-ring-hover);
   fill-opacity: var(--slot-ghost-hover);
 }
 
 /* Press feedback stays on touch: a tap shows the same firm ring for its length. */
-body:has(.head-sling-host[data-head-away="true"] .nav-logo:active)
-  .head-sling-ring {
+.head-sling-ring[data-away="true"][data-press="true"] {
   stroke-opacity: var(--slot-ring-hover);
   fill-opacity: var(--slot-ghost-hover);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   @media (hover: hover) and (pointer: fine) {
-    body:has(.head-sling-host[data-head-away="true"] .nav-logo:hover)
-      .head-sling-ring {
+    .head-sling-ring[data-away="true"][data-hover="true"] {
       scale: var(--slot-hover-scale);
       stroke-dashoffset: var(--slot-dash-period);
     }
   }
 
-  body:has(.head-sling-host[data-head-away="true"] .nav-logo:focus-visible)
-    .head-sling-ring {
+  .head-sling-ring[data-away="true"][data-focus="true"] {
     scale: var(--slot-hover-scale);
     stroke-dashoffset: var(--slot-dash-period);
   }
 
-  body:has(.head-sling-host[data-head-away="true"] .nav-logo:active)
-    .head-sling-ring {
+  .head-sling-ring[data-away="true"][data-press="true"] {
     scale: var(--slot-press-scale);
     transition-duration:
       var(--slot-hover-ms), var(--slot-hover-ms), var(--slot-press-ms),
