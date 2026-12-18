@@ -23,6 +23,13 @@ describe("head slingshot physics", () => {
     expect(rubber(cfg.maxPull + 50, cfg)).toBeGreaterThan(cfg.maxPull);
   });
 
+  it("v1 launch is locked: 150px down is 1800px/s straight up (pf-5lp.54)", () => {
+    const v = launchVelocity(pullOffset({ x: 0, y: 150 }, cfg), cfg)!;
+
+    expect(v.x).toBeCloseTo(0, 6);
+    expect(v.y).toBeCloseTo(-1800, 6);
+  });
+
   it("a tiny pull cancels; a real pull fires the opposite way, proportionally", () => {
     expect(launchVelocity({ x: 5, y: 0 }, cfg)).toBeNull();
 
