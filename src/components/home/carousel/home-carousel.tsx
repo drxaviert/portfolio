@@ -510,6 +510,7 @@ export function HomeCarousel({
   const tween = useRef<Tween | null>(null);
   const focusFirst = useRef(false);
   const deferredFocus = useRef(false);
+  const sectionRef = useRef<HTMLElement>(null);
   /** A step that could not be planned from the drawn poses: it waits for the run in flight to glide home, then plays from rest. */
   const pendingStep = useRef<{ k: number; viaKeyboard: boolean } | null>(null);
   const latest = useRef({ settings, reduce });
@@ -1699,9 +1700,21 @@ export function HomeCarousel({
       if (tween.current === started) settle(true);
     };
 
+    // Keyboard focus follows the arriving card, but only while that card is
+    // the one on screen. A wrap runs the item twice: a ghost enters slot 0 and
+    // the real card leaves to the parked right-hand pose, so focusing the real
+    // card now would put the ring on a card nobody can see while the visible
+    // one has none. Focus parks on the section, which is stable and still takes
+    // the arrow keys, and lands on the real first card at settle (pf-3x9.136).
+    deferredFocus.current = false;
     if (viaKeyboard) {
-      if (deferKeyFocus()) deferredFocus.current = true;
-      else firstCard(next)?.focus({ preventScroll: true });
+      const ghosted = planned.some((e) => e.ghost && e.item === next);
+      if (ghosted || deferKeyFocus()) {
+        deferredFocus.current = true;
+        const holder = sectionRef.current;
+        if (holder && holder.contains(document.activeElement))
+          holder.focus({ preventScroll: true });
+      } else firstCard(next)?.focus({ preventScroll: true });
     }
   }
 
@@ -2003,6 +2016,9 @@ export function HomeCarousel({
   return (
     <>
       <section
+        ref={sectionRef}
+        tabIndex={-1}
+        style={{ outline: "none" }}
         aria-roledescription="carousel"
         aria-label="Selected work"
         onKeyDown={onKeyDown}
