@@ -30,6 +30,7 @@ import {
   maxLog,
   newBody,
   shapeAxis,
+  shapeFloorOffset,
   shapeMatrix,
   shapeSettled,
   snapShape,
@@ -294,7 +295,10 @@ export function HeadSlingshot({
       } else {
         const [a, b, c, d] = shapeMatrix(body, cfg);
 
-        shape.style.transform = `matrix(${a},${b},${c},${d},0,0)`;
+        // Keep the ellipse's lowest point on the floor (one contact model).
+        const lift = shapeFloorOffset(body, viewport(), cfg);
+
+        shape.style.transform = `matrix(${a},${b},${c},${d},0,${lift})`;
       }
 
       // Live readout for the prototype panel: speed and the stretch it shows.
