@@ -281,6 +281,24 @@ export function HeadSlingshot({
       }
     };
 
+    // The grab lift (CSS `scale` on .head-sling-inner, eased on grab and
+    // release) grows the drawn ball about its centre. Held: assume the full
+    // token (--sling-grab-scale), so the first eased frames can never sink.
+    // Released: read the live eased value, so the release is exact.
+    const inner = shape.firstElementChild;
+    const liftScale = () => {
+      if (!inner) return 1;
+      if (clone.dataset.grab === "true") {
+        return (
+          Number.parseFloat(
+            getComputedStyle(clone).getPropertyValue("--sling-grab-scale"),
+          ) || 1
+        );
+      }
+
+      return Number.parseFloat(getComputedStyle(inner).scale) || 1;
+    };
+
     const draw = (drawBand: boolean, home: Vec, tie: Vec = home) => {
       const cfg = cfgRef.current;
       const r = cfg.radius;
@@ -296,7 +314,7 @@ export function HeadSlingshot({
         const [a, b, c, d] = shapeMatrix(body, cfg);
 
         // Keep the ellipse's lowest point on the floor (one contact model).
-        const lift = shapeFloorOffset(body, viewport(), cfg);
+        const lift = shapeFloorOffset(body, viewport(), cfg, liftScale());
 
         shape.style.transform = `matrix(${a},${b},${c},${d},0,${lift})`;
       }

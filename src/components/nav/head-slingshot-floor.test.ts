@@ -8,7 +8,13 @@ import {
 } from "./head-slingshot";
 
 /** Worst (lowest visual point - floor edge) over a flight, in px. >0 is sinking. */
-function sweep(vx: number, vy: number, width: number, dt: number) {
+function sweep(
+  vx: number,
+  vy: number,
+  width: number,
+  dt: number,
+  grab: number,
+) {
   const cfg = SLING_DEFAULTS;
   const bounds = { width, height: 500 };
   const body = newBody();
@@ -23,7 +29,9 @@ function sweep(vx: number, vy: number, width: number, dt: number) {
     const asleep = stepFlight(body, bounds, dt, cfg);
     const [, b, , d] = shapeMatrix(body, cfg);
     const low =
-      body.y + cfg.radius * Math.hypot(b, d) + shapeFloorOffset(body, bounds, cfg);
+      body.y +
+      cfg.radius * grab * Math.hypot(b, d) +
+      shapeFloorOffset(body, bounds, cfg, grab);
 
     worst = Math.max(worst, low - bounds.height);
     if (asleep && i > 600) break;
@@ -40,7 +48,8 @@ describe("floor contact", () => {
       for (const vy of [-600, 0, 800, 1600])
         for (const w of [360, 800, 1600])
           for (const dt of [1 / 240, 1 / 60, 1 / 30])
-            out.push(sweep(vx, vy, w, dt));
+            for (const grab of [1, 1.05, 1.1])
+              out.push(sweep(vx, vy, w, dt, grab));
 
     expect(Math.max(...out)).toBeLessThanOrEqual(0.5);
   });

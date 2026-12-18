@@ -557,9 +557,11 @@ export function shapeFloorOffset(
   body: Body,
   bounds: Bounds,
   cfg: SlingConfig,
+  scale = 1,
 ): number {
   const [, b, , d] = shapeMatrix(body, cfg);
-  const lowest = body.y + cfg.radius * Math.hypot(b, d);
+  // `scale` is the grab lift (CSS scale on the inner node, about the centre).
+  const lowest = body.y + cfg.radius * scale * Math.hypot(b, d);
 
   return Math.min(bounds.height - lowest, 0);
 }
