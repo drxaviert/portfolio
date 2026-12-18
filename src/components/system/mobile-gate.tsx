@@ -11,27 +11,28 @@ const DESKTOP_VIEWPORT = "width=1280";
 const SMALL_VIEWPORT = "(max-width: 767.98px)";
 
 /**
- * Development only: `?gate=off` takes the gate down for the tab (and `?gate=on`
- * puts it back), so the phone layouts being built under 768 can be previewed on
- * a phone or a narrow window. The NODE_ENV test folds to false in a production
+ * Development only: the gate is down by default, so the phone layouts being
+ * built under 768 can be previewed on a phone or a narrow window without a
+ * query. `?gate=on` puts it back for the tab (kept in sessionStorage) and
+ * `?gate=off` clears that. The NODE_ENV test folds to false in a production
  * build, so nothing here ships: production visitors still get the gate.
  */
-const GATE_OFF_KEY = "mobile-gate:dev-off";
+const GATE_ON_KEY = "mobile-gate:dev-on";
 
 function devGateOff(): boolean {
   if (process.env.NODE_ENV !== "development") return false;
 
   const param = new URLSearchParams(window.location.search).get("gate");
   try {
-    if (param === "off") window.sessionStorage.setItem(GATE_OFF_KEY, "1");
-    if (param === "on") window.sessionStorage.removeItem(GATE_OFF_KEY);
+    if (param === "on") window.sessionStorage.setItem(GATE_ON_KEY, "1");
+    if (param === "off") window.sessionStorage.removeItem(GATE_ON_KEY);
 
     return (
       param === "off" ||
-      (param !== "on" && window.sessionStorage.getItem(GATE_OFF_KEY) === "1")
+      (param !== "on" && window.sessionStorage.getItem(GATE_ON_KEY) !== "1")
     );
   } catch {
-    return param === "off";
+    return param !== "on";
   }
 }
 
