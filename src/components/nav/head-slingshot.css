@@ -192,6 +192,16 @@ body:has(.head-sling-host[data-head-away="true"] .nav-logo:active)
   transform-origin: 50% 50%;
 }
 
+/* The expression pose (wince 1.05 x 0.9, cower 0.97) scales the orb non-uniformly,
+   which smears a spinning or rolling head into an egg (pf-5lp.54). The flying
+   head's only deformation is the physics shape matrix above (pull, impact,
+   speed when not spinning), so the pose here keeps its translate and rotate
+   and drops its scale. The face (eyes, brows, shiver) is untouched. */
+.head-sling-clone .gaze-orb {
+  transform: translate(calc(var(--orb-u, 1px) * var(--tx)), calc(var(--orb-u, 1px) * var(--ty)))
+    rotate(var(--rot));
+}
+
 /* Below 768 the mobile gate (z-index 70) covers the site and hides the dock;
    the flying head (z-index 79) must not float over it. Physics keeps its state,
    so widening the window brings the head back where it was. */

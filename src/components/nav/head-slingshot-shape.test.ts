@@ -4,6 +4,7 @@ import {
   newBody,
   shapeAxis,
   shapeMatrix,
+  spinGate,
   stretchFraction,
   stretchRefSpeed,
   stepFlight,
@@ -270,5 +271,88 @@ describe("squash and stretch", () => {
 
     expect(m[0]).toBeCloseTo(1, 6);
     expect(m[3]).toBeCloseTo(1, 6);
+  });
+});
+
+describe("round while spinning (pf-5lp.54)", () => {
+  const run = (body: ReturnType<typeof newBody>, frames = 120) => {
+    for (let i = 0; i < frames; i++) stepShape(body, DT, cfg);
+
+    return body;
+  };
+
+  it("a spinning head at speed has the identity speed stretch", () => {
+    const body = run(newBody({ x: 300, y: 100, vx: 1800, vy: -300, omega: 20 }));
+
+    expect(Math.hypot(body.p, body.q)).toBeLessThan(1e-9);
+    for (const [i, v] of shapeMatrix(body, cfg).entries()) {
+      expect(v).toBeCloseTo(i === 0 || i === 3 ? 1 : 0, 6);
+    }
+  });
+
+  it("a non-spinning fast head still stretches", () => {
+    const body = run(newBody({ x: 300, y: 100, vx: 1800 }));
+
+    expect(shapeAxis(body).m).toBeGreaterThan(Math.log(1 + cfg.stretchAmount) * 0.9);
+  });
+
+  it("a spinning roller does not flatten; a non-spinning one does", () => {
+    const floor = BOUNDS.height - cfg.radius;
+    const spin = run(newBody({ x: 300, y: floor, vx: 300, grounded: true, omega: 300 / cfg.radius }));
+    const still = run(newBody({ x: 300, y: floor, vx: 300, grounded: true, omega: 0 }));
+
+    expect(Math.hypot(spin.p, spin.q)).toBeLessThan(1e-9);
+    expect(shapeAxis(still).m).toBeGreaterThan(0.01);
+  });
+
+  it("impact squash still lands on a spinning head, along the wall normal", () => {
+    const floor = BOUNDS.height - cfg.radius;
+    const body = newBody({ x: 300, y: floor - 1, vx: 300, vy: 1600, omega: 25 });
+
+    stepFlight(body, BOUNDS, 1 / 240, cfg);
+
+    const m = shapeMatrix(body, cfg);
+
+    expect(along(m, Math.PI / 2)).toBeLessThan(0.9);
+    expect(along(m, 0)).toBeGreaterThan(1);
+  });
+
+  it("the gate is smooth: no jump across the ramp, 1 below start, 0 above full", () => {
+    expect(spinGate(0, cfg)).toBe(1);
+    expect(spinGate(cfg.spinStart, cfg)).toBe(1);
+    expect(spinGate(cfg.spinFull, cfg)).toBe(0);
+    expect(spinGate(-cfg.spinFull * 3, cfg)).toBe(0);
+
+    let prev = spinGate(0, cfg);
+    let maxStep = 0;
+
+    for (let w = 0; w <= cfg.spinFull + 2; w += 0.01) {
+      const g = spinGate(w, cfg);
+
+      expect(g).toBeLessThanOrEqual(prev + 1e-12); // monotone
+      maxStep = Math.max(maxStep, prev - g);
+      prev = g;
+    }
+
+    expect(maxStep).toBeLessThan(0.01);
+  });
+
+  it("spin starting mid-flight eases the stretch out through the spring (no pop)", () => {
+    const body = run(newBody({ x: 300, y: 100, vx: 1800 }));
+    let last = shapeAxis(body).m;
+    let worst = 0;
+
+    for (let i = 0; i < 120; i++) {
+      body.omega = Math.min(i * 0.2, cfg.spinFull + 2);
+      stepShape(body, DT, cfg);
+
+      const m = shapeAxis(body).m;
+
+      worst = Math.max(worst, Math.abs(m - last));
+      last = m;
+    }
+
+    expect(worst).toBeLessThan(0.02);
+    expect(last).toBeLessThan(1e-6);
   });
 });

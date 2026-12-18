@@ -342,6 +342,18 @@ export function HeadSlingshot({
       startLoop();
     };
 
+    // The displayed pull (rubber-banded) for the pointer, before any viewport
+    // clamp. The launch is thrown from this, not from the clamped head: the
+    // dock sits at the bottom of the window, so a clamp on the head would
+    // shorten every downward pull and weaken the shot (pf-5lp.54).
+    let pressStart: Vec | null = null;
+
+    const pullNow = (run: SlingConfig): Vec => {
+      const from = press?.start ?? pressStart ?? pointer;
+
+      return pullOffset({ x: pointer.x - from.x, y: pointer.y - from.y }, run);
+    };
+
     const tick = (now: number) => {
       raf = 0;
 
@@ -357,13 +369,7 @@ export function HeadSlingshot({
           ? { ...cfg, maxPull: cfg.reducedMaxPull, rubberSoft: 4 }
           : cfg;
         const tie = anchor ?? home;
-        const shown = pullOffset(
-          {
-            x: pointer.x - (press?.start.x ?? pointer.x),
-            y: pointer.y - (press?.start.y ?? pointer.y),
-          },
-          run,
-        );
+        const shown = pullNow(run);
 
         // The pull stays alive past the window edge; the head and band clamp
         // to the viewport (pointer capture keeps the events coming).
@@ -508,7 +514,6 @@ export function HeadSlingshot({
     // pointer or a blur release as "up": a pull past minPull is never thrown away.
     const release = (how: "up" | "esc") => {
       const cfg = cfgRef.current;
-      const tie = anchor ?? slot();
       const grabbedAway = anchor !== null;
 
       clone.dataset.grab = "false";
@@ -527,7 +532,7 @@ export function HeadSlingshot({
 
       const velocity = reducedRun
         ? null
-        : launchVelocity({ x: body.x - tie.x, y: body.y - tie.y }, cfg);
+        : launchVelocity(pullNow(cfg), cfg);
 
       if (!velocity) {
         if (!grabbedAway) {
@@ -552,6 +557,8 @@ export function HeadSlingshot({
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       window.removeEventListener("pointercancel", onCancel);
+      // The release that follows still needs where the pull started.
+      pressStart = press?.start ?? pressStart;
       press = null;
     };
 

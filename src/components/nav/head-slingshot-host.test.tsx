@@ -208,6 +208,23 @@ describe("away head: tap vs drag (pf-5lp.53)", () => {
     expect(launched(host)).toBe(true);
   });
 
+  it("a downward pull from a slot at the viewport bottom launches at full v1 power (pf-5lp.54)", async () => {
+    const { host, link } = setup();
+    const shell = host.querySelector(".orb-shell") as HTMLElement;
+    const y = window.innerHeight - 30;
+
+    shell.getBoundingClientRect = () =>
+      ({ x: 100, y: y - 18, left: 100, top: y - 18, width: 36, height: 36, right: 136, bottom: y + 18, toJSON() {} }) as DOMRect;
+    fireEvent.pointerDown(link, { clientX: 118, clientY: y, pointerId: 4 });
+    fireEvent.pointerMove(window, { buttons: 1, clientX: 118, clientY: y + 150, pointerId: 4 });
+    await frame();
+    fireEvent.pointerUp(window, { clientX: 118, clientY: y + 150, pointerId: 4 });
+    await frame();
+
+    expect(host.dataset.slingPhase).toBe("flight");
+    expect(Number(host.dataset.slingSpeed)).toBeGreaterThan(1500);
+  });
+
   it("releasing outside the window launches (pointerup lands on window)", async () => {
     const { host, link } = setup();
 

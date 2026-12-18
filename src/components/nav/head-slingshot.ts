@@ -65,6 +65,10 @@ export type SlingConfig = {
   rollFlatten: number;
   /** Rolling speed (px/s) at which the roll flatten is full; it eases to 0 as the head slows, so rest is round. */
   rollFlattenSpeed: number;
+  /** Spin (|omega|, rad/s) below which the head may smear (speed stretch and roll flatten at full). */
+  spinStart: number;
+  /** Spin (|omega|, rad/s) at which the head is a perfect circle: speed stretch and roll flatten are off. */
+  spinFull: number;
   /** Master multiplier on stretch, squash and roll flatten (0 = round, 1 = as tuned in the prototype; ships at 0.4). */
   deformStrength: number;
   /** Speed-stretch spring: tight (~1-2 frames), so the shape tracks the speed. */
@@ -107,6 +111,8 @@ export const SLING_DEFAULTS: SlingConfig = {
   squashRefSpeed: 1400,
   rollFlatten: 0.05,
   rollFlattenSpeed: 200,
+  spinStart: 2,
+  spinFull: 8,
   deformStrength: 0.4,
   shapeStiffness: 4500,
   shapeDamping: 0.95,
@@ -255,11 +261,26 @@ function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingCon
   body.iqv = 0;
 }
 
-/** The stretch the velocity asks for: 1 + k f(speed), plus floor flattening. */
+/**
+ * 1 when not spinning, 0 when spinning: a spinning ball does not smear, so the
+ * speed stretch and roll flatten fade out over [spinStart, spinFull] of |omega|.
+ * One smooth ramp (smoothstep), never a switch; the shape spring carries it.
+ */
+export function spinGate(omega: number, cfg: SlingConfig): number {
+  const lo = cfg.spinStart;
+  const hi = Math.max(cfg.spinFull, lo + 1e-6);
+  const x = Math.min(Math.max((Math.abs(omega) - lo) / (hi - lo), 0), 1);
+
+  return 1 - x * x * (3 - 2 * x);
+}
+
+/** The stretch the velocity asks for: 1 + k f(speed), plus floor flattening, both gated by spin. */
 export function shapeTarget(body: Body, cfg: SlingConfig): Vec {
   const speed = Math.hypot(body.vx, body.vy);
+  const gate = spinGate(body.omega, cfg);
   const m = Math.log(
-    1 + cfg.stretchAmount * cfg.deformStrength * stretchFraction(speed, cfg),
+    1 +
+      cfg.stretchAmount * cfg.deformStrength * stretchFraction(speed, cfg) * gate,
   );
   const t =
     speed > 1e-3
@@ -270,7 +291,7 @@ export function shapeTarget(body: Body, cfg: SlingConfig): Vec {
   if (body.grounded) {
     const roll = Math.min(Math.abs(body.vx) / Math.max(cfg.rollFlattenSpeed, 1), 1);
 
-    t.x += Math.log(1 + cfg.rollFlatten * cfg.deformStrength) * roll;
+    t.x += Math.log(1 + cfg.rollFlatten * cfg.deformStrength) * roll * gate;
   }
 
   return t;
