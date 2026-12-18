@@ -961,6 +961,7 @@ The persistent player has two surfaces: the top-left card on `/`, and the satell
 - `src/components/home/now-playing-card.tsx` — `NowPlayingCard` (status) and `NowPlayingTimebar` (playhead)
 - `src/components/home/now-playing-card.css` — card press, icon fade, music-mode art dissolve (`--art-fade`), slider track, fill and thumb, hit targets, reduced motion
 - `src/components/player/player.css` — shared orb-gradient button press 0.95
+- `src/components/home/now-playing-card.css` — card play button hover `scale(1.06)` (fine pointer, motion allowed, not while pressed or disabled); same transition as press, glyph and gradient untouched. Chosen over glyph-only, ring and gradient angle/slide variants (gradient stop drift darkened the orb)
 - `src/components/player/orb-player.css` — satellite dot/glyph/grow, pulse, 40px target, fine-pointer gate, reduced motion
 
 ## Music fade on pause and play (2026-12-08, pf-3x9.103)
