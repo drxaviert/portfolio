@@ -1,12 +1,13 @@
 /*
  * The slingshot's flying head and band. The head is a fixed, portaled clone of
- * the orb, so the nav's overflow cannot clip it; the real orb dims in place and
+ * the orb, so the nav's overflow cannot clip it; the real head link dims in place and
  * keeps its 36px slot (no layout shift).
  */
 
-.head-sling-host[data-head-away="true"] .orb-shell {
+/* Only the head link goes clear. The shell also holds the satellite
+   play/pause control, which stays visible and reachable while away. */
+.head-sling-host[data-head-away="true"] .orb-shell > .nav-logo {
   opacity: 0;
-  pointer-events: none;
 }
 
 .head-sling-host .nav-logo {
