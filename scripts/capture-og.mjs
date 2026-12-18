@@ -100,6 +100,8 @@ function startServer(port) {
     cwd: projectRoot,
     env: process.env,
     stdio: ["ignore", "pipe", "pipe"],
+    // Own process group on POSIX so stopServer can end pnpm *and* next.
+    detached: process.platform !== "win32",
   });
 
   child.stdout.setEncoding("utf8");
@@ -142,7 +144,11 @@ async function stopServer(child) {
       stdio: "ignore",
     });
   } else {
-    child.kill("SIGTERM");
+    try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch {
+      child.kill("SIGTERM");
+    }
   }
 
   await new Promise((resolve) => setTimeout(resolve, 500));
@@ -315,3 +321,7 @@ try {
 } finally {
   await stopServer(server);
 }
+
+// The server's stdout/stderr pipes can outlive it and hold the event loop open,
+// which hung the CI step for six hours after the PNG was already written.
+process.exit(process.exitCode ?? 0);

@@ -33,4 +33,4 @@ export const SITE_URL = resolveSiteUrl();
 
 export const SITE_NAME = "Dat Tran";
 
-export const SITE_DESCRIPTION = "Design engineer portfolio.";
+export const SITE_DESCRIPTION = "Designer | Animator | Coder";
