@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useId,
   useImperativeHandle,
   useRef,
   useSyncExternalStore,
@@ -105,6 +106,8 @@ export function HeadSlingshot({
   const cfgRef = useRef(config);
   const pokeSlotRef = useRef<(() => void) | null>(null);
   const pathname = usePathname();
+  // One host per orb: each instance has its own slot, clone, ring and world body.
+  const uid = useId();
 
   useEffect(() => {
     cfgRef.current = config;
@@ -195,7 +198,7 @@ export function HeadSlingshot({
     // other orbs can hit. Home in the nav slot, or returning, it does not
     // collide. Held (press, drag) or in reduced motion it is immovable.
     const worldEntry = {
-      id: "nav-head",
+      id: uid,
       body,
       get cfg() {
         return cfgRef.current;
@@ -266,6 +269,7 @@ export function HeadSlingshot({
       if (on) host.dataset.headAway = "true";
       else delete host.dataset.headAway;
       clone.dataset.active = on ? "true" : "false";
+    ring.dataset.away = on ? "true" : "false";
       labelSlot(on);
       if (on) {
         slotTracker.start();
@@ -883,6 +887,35 @@ export function HeadSlingshot({
       if (phase === "rest") draw(false, slot());
     };
 
+    // The ring's hover, focus and press cues follow THIS host's slot link (the
+    // ring lives in a body-level layer, so a body:has() rule could not tell
+    // two heads apart). Written after the event, once the browser has updated
+    // :hover and :active.
+    let ringTimer = 0;
+    const matches = (link: Element | null, selector: string) => {
+      try {
+        return !!link?.matches(selector);
+      } catch {
+        return false;
+      }
+    };
+    const syncRing = () => {
+      const link = host.querySelector(LINK_SELECTOR);
+
+      ring.dataset.hover = String(matches(link, ":hover"));
+      ring.dataset.focus = String(matches(link, ":focus-visible"));
+      ring.dataset.press = String(matches(link, ":active"));
+    };
+    const queueRing = () => {
+      window.clearTimeout(ringTimer);
+      ringTimer = window.setTimeout(syncRing, 0);
+    };
+    const ringEvents = ["pointerover", "pointerout", "focusin", "focusout"] as const;
+    const pressEvents = ["pointerup", "pointercancel"] as const;
+
+    ringEvents.forEach((name) => host.addEventListener(name, queueRing));
+    pressEvents.forEach((name) => window.addEventListener(name, queueRing));
+    host.addEventListener("pointerdown", queueRing, true);
     host.addEventListener("pointerdown", onHostDown, true);
     host.addEventListener("click", onClick, true);
     window.addEventListener("click", onSlotClick, true);
@@ -895,6 +928,10 @@ export function HeadSlingshot({
     window.addEventListener("blur", onBlur);
 
     return () => {
+      window.clearTimeout(ringTimer);
+      ringEvents.forEach((name) => host.removeEventListener(name, queueRing));
+      pressEvents.forEach((name) => window.removeEventListener(name, queueRing));
+      host.removeEventListener("pointerdown", queueRing, true);
       unregisterWorld();
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("resize", onResize);
@@ -917,7 +954,7 @@ export function HeadSlingshot({
       delete host.dataset.slingPhase;
       if (orb) setOrbExpression(orb, undefined);
     };
-  }, [mounted]);
+  }, [mounted, uid]);
 
   return (
     <div
@@ -925,6 +962,7 @@ export function HeadSlingshot({
       ref={hostRef}
       className={className ? `${className} head-sling-host` : "head-sling-host"}
       data-sling-phase="idle"
+      data-sling-id={uid}
     >
       {children}
       {mounted
@@ -940,6 +978,7 @@ export function HeadSlingshot({
                 className="head-sling-clone"
                 data-active="false"
                 data-testid="sling-head"
+                data-sling-id={uid}
                 aria-hidden="true"
               >
                 <div ref={shapeRef} className="head-sling-shape">
