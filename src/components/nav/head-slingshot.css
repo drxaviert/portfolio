@@ -152,6 +152,8 @@
   user-select: none;
   -webkit-user-select: none;
   cursor: grab;
+  /* Grab lift: the one value the paint (below) and the floor offset (host) share. */
+  --sling-grab-scale: 1.1;
   will-change: transform;
 }
 
@@ -172,7 +174,7 @@
 }
 
 .head-sling-clone[data-grab="true"] .head-sling-inner {
-  scale: 1.1;
+  scale: var(--sling-grab-scale);
 }
 
 @media (prefers-reduced-motion: reduce) {

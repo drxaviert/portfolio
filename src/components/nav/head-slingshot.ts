@@ -546,6 +546,27 @@ export function shapeMatrix(
 }
 
 /**
+ * Floor contact for the drawn shape (pf-5lp.57). Physics keeps the body's
+ * centre one radius above the floor, but the shape matrix is an ellipse about
+ * that centre: a vertical stretch (bounce rebound, impact wobble overshoot, a
+ * diagonal throw) reaches r * hypot(b, d) below it, past the floor. This is the
+ * one place that says how far to push the drawn shape up so its lowest point
+ * stays on the floor. Returns a y offset <= 0 (px); 0 when nothing penetrates.
+ */
+export function shapeFloorOffset(
+  body: Body,
+  bounds: Bounds,
+  cfg: SlingConfig,
+  scale = 1,
+): number {
+  const [, b, , d] = shapeMatrix(body, cfg);
+  // `scale` is the grab lift (CSS scale on the inner node, about the centre).
+  const lowest = body.y + cfg.radius * scale * Math.hypot(b, d);
+
+  return Math.min(bounds.height - lowest, 0);
+}
+
+/**
  * The one tap-vs-drag classifier (pf-5lp.53). A press that has moved less than
  * `dragThreshold` from where it started is a tap; at or past it, a drag. A drag
  * never turns back into a tap (returning to the start still releases as a
