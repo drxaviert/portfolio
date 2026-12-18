@@ -169,7 +169,19 @@ describe("SmoothScroll", () => {
     expect(lenis.destroy).toHaveBeenCalledTimes(1);
   });
 
-  it("never adopts the index, the canvas or another nested scroller", async () => {
+  it("binds the art dialog's text column", async () => {
+    stubReducedMotion(false);
+    document.body.innerHTML = `<div data-lenis-prevent><div class="art-dialog-copy"></div></div>`;
+
+    await renderSmooth();
+
+    expect(lenis.created).toHaveLength(1);
+    expect(lenis.created[0].wrapper).toBe(
+      document.querySelector(".art-dialog-copy"),
+    );
+  });
+
+  it("binds the index, but never the canvas or another nested scroller", async () => {
     stubReducedMotion(false);
     document.body.innerHTML = `
       <main></main>
@@ -186,7 +198,10 @@ describe("SmoothScroll", () => {
 
     await renderSmooth();
 
-    expect(lenis.created).toHaveLength(0);
+    expect(lenis.created).toHaveLength(1);
+    expect(lenis.created[0].wrapper).toBe(
+      document.getElementById("wd-index-scroll"),
+    );
   });
 
   it("ignores the outgoing copy and a closed shell", async () => {
