@@ -105,6 +105,41 @@ export const FRAMES: readonly HomeFrame[] = [
   },
 ];
 
+/**
+ * The phone stack (below md, pf-3x9.137): the carousel's vertical run. The main
+ * card sits at the bottom with two smaller cards stacked above it, in the same
+ * 753:180:83 ratios as the desktop band's first three columns, scaled to the
+ * stack's length with the same 12px gaps. Unlike the frames above it is not a
+ * scaled artboard: the cards take the container's width, so it only needs a
+ * length, which follows the viewport height and is clamped:
+ *
+ *   length = clamp(minH, 100dvh - reserve, maxH)
+ *
+ * `reserve` is what the rest of a phone page takes: the 16px page padding twice,
+ * the 160px top band, the nav slot (64) and the three 12px gaps. At 390x844 that
+ * leaves the full 560 (main 397, then 95 and 44); at 667 high it is 387; a
+ * landscape phone holds the 360 floor and the page scrolls.
+ */
+export const MOBILE_STACK = {
+  slots: 3,
+  /** Slot weights, bottom (main) first. */
+  cols: [753, 180, 83] as const,
+  minH: 360,
+  maxH: 560,
+  reserve: 280,
+};
+
+/** The stack's custom properties; the carousel's vertical row reads only these. */
+export function mobileStackCss(): string {
+  const { cols, minH, maxH, reserve } = MOBILE_STACK;
+  return `html:root {
+  --home-stack-h: clamp(${px(minH)}, calc(100dvh - ${px(reserve)}), ${px(maxH)});
+  --home-s0: ${cols[0]};
+  --home-s1: ${cols[1]};
+  --home-s2: ${cols[2]};
+}`;
+}
+
 /** Dev compare toggle: `?tier1024=off` sets this attribute on <html>. */
 export const TIER_OFF_ATTR = "data-tier1024";
 /** The frame the toggle turns off (falls back to the one below it). */
@@ -265,14 +300,15 @@ export function homeFramesCss(
   options: { dev?: boolean; frames?: readonly HomeFrame[] } = {},
 ): string {
   const frames = options.frames ?? FRAMES;
-  return frames
-    .map((frame) =>
+  return [
+    mobileStackCss(),
+    ...frames.map((frame) =>
       frameBlock(
         frame,
         options.dev && frame.id === TOGGLED_FRAME_ID
           ? `html[${TIER_OFF_ATTR}="off"]`
           : "",
       ),
-    )
-    .join("\n");
+    ),
+  ].join("\n");
 }

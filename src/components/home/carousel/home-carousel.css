@@ -789,3 +789,183 @@
   border-radius: var(--ring-radius);
   transition: none;
 }
+
+/*
+ * The vertical stack (the phone run, below md). The same engine on the other
+ * axis: a card's pose `{ x, w }` is measured from the stack's BOTTOM edge (x the
+ * distance up, w the card's height), so everything the row does with `left` /
+ * `width` / `translateX` / a crop from the right is `bottom` / `height` /
+ * `translateY(-x)` / a crop from the top here. The main card is slot 0, at the
+ * bottom; the others stack above it and the third is a narrow sliver. Slot
+ * lengths are the same 753:180:83 columns (--home-s0..s2, one table:
+ * src/lib/home-frames.ts) scaled to --home-stack-h with the same 12px gaps.
+ * The row's edge treatments (peek, blur copies, right-edge fade) are the
+ * horizontal row's and do not apply: a card leaving through the bottom is faded
+ * by the step mask below, one entering through the top is cut by the clip.
+ */
+.car-row[data-orientation="vertical"] {
+  --c0: var(--home-s0);
+  --c1: var(--home-s1);
+  --c2: var(--home-s2);
+  --u: calc((100% - var(--spacing) * 6) / (var(--c0) + var(--c1) + var(--c2)));
+
+  height: var(--home-stack-h);
+  clip-path: inset(-6px -12px);
+  /* Gaps between the cards: the page scrolls. */
+  touch-action: pan-y pinch-zoom;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.car-row[data-orientation="vertical"] .car-host {
+  -webkit-user-drag: none;
+}
+
+/* The unseen guide: the slot boxes, main (slot 0) at the bottom. */
+.car-row[data-orientation="vertical"] .car-guide {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3);
+}
+
+.car-row[data-orientation="vertical"] .car-guide > div {
+  flex: none;
+}
+
+.car-row[data-orientation="vertical"] .car-guide > :nth-child(1) {
+  height: calc(var(--u) * var(--c0));
+}
+
+.car-row[data-orientation="vertical"] .car-guide > :nth-child(2) {
+  height: calc(var(--u) * var(--c1));
+}
+
+.car-row[data-orientation="vertical"] .car-guide > :nth-child(3) {
+  height: calc(var(--u) * var(--c2));
+}
+
+/* A short run centres its own slots (slotCount): the same boxes, centred. */
+.car-row[data-orientation="vertical"][data-slots="1"] {
+  --c-off: calc((100% - var(--u) * var(--c0)) / 2);
+}
+
+.car-row[data-orientation="vertical"][data-slots="2"] {
+  --c-off: calc(
+    (100% - (var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 3)) / 2
+  );
+}
+
+.car-row[data-orientation="vertical"] .car-slide {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  transform: translateY(calc(-1 * var(--car-x)));
+}
+
+/* The main card scrolls the page on a vertical drag and steps on a horizontal
+   one; the small cards above it claim every drag (carousel-swipe.ts). */
+.car-row[data-orientation="vertical"] .car-slide[data-slot="0"] {
+  touch-action: pan-y pinch-zoom;
+}
+
+.car-row[data-orientation="vertical"] .car-slide:not([data-slot="0"]) {
+  touch-action: none;
+}
+
+/* Before the client has measured: slot boxes from the ratios. */
+.car-row[data-orientation="vertical"]:not([data-ready]) .car-slide[data-slot] {
+  left: 0;
+  width: 100%;
+}
+
+.car-row[data-orientation="vertical"]:not([data-ready])
+  .car-slide[data-slot="0"] {
+  bottom: var(--c-off);
+  height: calc(var(--u) * var(--c0));
+}
+
+.car-row[data-orientation="vertical"]:not([data-ready])
+  .car-slide[data-slot="1"] {
+  bottom: calc(var(--c-off) + var(--u) * var(--c0) + var(--spacing) * 3);
+  height: calc(var(--u) * var(--c1));
+}
+
+.car-row[data-orientation="vertical"]:not([data-ready])
+  .car-slide[data-slot="2"] {
+  bottom: calc(
+    var(--c-off) + var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 6
+  );
+  height: calc(var(--u) * var(--c2));
+}
+
+/* The crop comes off the top: the card is anchored at the bottom of its box. */
+.car-row[data-orientation="vertical"] .car-slide[data-clipped] .car-host {
+  width: 100%;
+  height: calc(100% - var(--car-r));
+}
+
+.car-row[data-orientation="vertical"] .car-frame {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.car-row[data-orientation="vertical"] .car-frame > .car-host {
+  flex: none;
+  margin-top: auto;
+}
+
+.car-row[data-orientation="vertical"]
+  .car-frame
+  > .car-entrance
+  > .entrance-body {
+  align-items: flex-end;
+}
+
+/* The content is laid out once at the main card's length, anchored at the
+   bottom; a smaller card shows its bottom strip. Labels stay horizontal. */
+.car-row[data-orientation="vertical"] .car-content {
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  height: var(--car-wide, 100%);
+}
+
+.car-row[data-orientation="vertical"] .car-clip .car-content {
+  --se-f: clamp(0px, calc(var(--car-wide, 100cqh) - 100cqh), 28px);
+  mask-image: linear-gradient(
+    to top,
+    #000 calc(100cqh - var(--se-f)),
+    rgb(0 0 0 / 0.942) calc(100cqh - var(--se-f) * 0.857),
+    rgb(0 0 0 / 0.781) calc(100cqh - var(--se-f) * 0.714),
+    rgb(0 0 0 / 0.566) calc(100cqh - var(--se-f) * 0.571),
+    rgb(0 0 0 / 0.344) calc(100cqh - var(--se-f) * 0.429),
+    rgb(0 0 0 / 0.131) calc(100cqh - var(--se-f) * 0.286),
+    rgb(0 0 0 / 0.029) calc(100cqh - var(--se-f) * 0.143),
+    transparent 100cqh
+  );
+}
+
+/* The step mask fades what leaves through the bottom, as the row's fades the
+   left end, and that end is closed to the shadow while it runs. */
+.car-row[data-orientation="vertical"][data-stepping],
+.car-row[data-orientation="vertical"][data-mask] {
+  -webkit-mask-image: linear-gradient(
+    to top,
+    rgb(0 0 0 / calc(1 - var(--car-rm))) 12px,
+    #000 calc(12px + var(--car-edge-w, 28px))
+  );
+  mask-image: linear-gradient(
+    to top,
+    rgb(0 0 0 / calc(1 - var(--car-rm))) 12px,
+    #000 calc(12px + var(--car-edge-w, 28px))
+  );
+}
+
+.car-row[data-orientation="vertical"][data-stepping] {
+  clip-path: inset(-6px -12px 0 -12px);
+}

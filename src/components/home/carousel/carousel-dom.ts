@@ -21,9 +21,22 @@ import type { Entity, Pose } from "./carousel-math";
  * card is moving to.
  */
 
+/** The style property a card's length lives on (AXIS.size in carousel-math). */
+export type AxisSize = "width" | "height";
+
+/** A card's box length along the axis, as written by restStyle / playEntity. */
+export function boxLength(el: HTMLElement, size: AxisSize): number {
+  return Number.parseFloat(el.style[size]);
+}
+
 /** Puts a card at rest: slot box, no clip. */
-export function restStyle(el: HTMLElement, pose: Pose, visible: boolean) {
-  el.style.width = `${pose.w}px`;
+export function restStyle(
+  el: HTMLElement,
+  pose: Pose,
+  visible: boolean,
+  size: AxisSize = "width",
+) {
+  el.style[size] = `${pose.w}px`;
   el.style.setProperty("--car-x", `${pose.x}px`);
   el.style.setProperty("--car-r", "0px");
   el.style.removeProperty("--car-box");
@@ -50,6 +63,7 @@ type PlayOptions = {
   duration: number;
   easing: string;
   blur: PlayBlur;
+  size?: AxisSize;
 };
 
 /**
@@ -61,13 +75,13 @@ type PlayOptions = {
 export function playEntity(
   el: HTMLElement,
   e: Entity,
-  { duration, easing, blur: b }: PlayOptions,
+  { duration, easing, blur: b, size = "width" }: PlayOptions,
 ): Animation[] {
   const box = Math.max(e.from.w, e.to.w);
   const timeline = { duration, easing, fill: "both" as const };
 
   el.style.visibility = "visible";
-  el.style.width = `${box}px`;
+  el.style[size] = `${box}px`;
   el.dataset.clipped = "";
   el.style.setProperty("--car-x", `${e.from.x}px`);
   el.style.setProperty("--car-r", crop(e.from.w, box));
