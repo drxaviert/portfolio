@@ -1,0 +1,96 @@
+/*
+ * The Stressball Orb stage: a bounded box holding a real, working orb. Same
+ * frame height as the daily-art embed (home card row: 220 tablet, then
+ * --card-h), same surface as the art dialog. The orb's own look and the
+ * shape/spin nodes come from head-slingshot.css; only placement is here.
+ */
+.sb-stage {
+  position: relative;
+  height: 220px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--surface-container-low);
+  touch-action: pan-y;
+}
+
+@media (min-width: 768px) {
+  .sb-stage {
+    height: var(--card-h);
+  }
+}
+
+.sb-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.sb-band {
+  fill: none;
+  stroke: var(--on-surface);
+  stroke-linecap: round;
+  stroke-opacity: 0.55;
+  opacity: 0;
+}
+
+.sb-dot {
+  fill: var(--on-surface);
+  opacity: 0;
+}
+
+/* The empty home spot while the orb is away: a dashed ring, a button for pointers. */
+.sb-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 38px;
+  height: 38px;
+  border: 1.5px dashed var(--on-surface);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+}
+
+.sb-stage[data-orb-away="true"] .sb-ring {
+  opacity: var(--slot-ring-rest, 0.3);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.sb-orb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 36px;
+  height: 36px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  cursor: grab;
+  will-change: transform;
+  border-radius: 50%;
+}
+
+.sb-orb:focus-visible {
+  outline: 2px solid var(--on-surface);
+  outline-offset: 3px;
+}
+
+.sb-orb[data-grab="true"] {
+  cursor: grabbing;
+}
+
+.sb-orb[data-grab="true"] .head-sling-inner {
+  scale: 1.1;
+}
+
+/* Same as the flying head: the physics shape is the only deformation. */
+.sb-orb .gaze-orb {
+  transform: translate(calc(var(--orb-u, 1px) * var(--tx)), calc(var(--orb-u, 1px) * var(--ty)))
+    rotate(var(--rot));
+}

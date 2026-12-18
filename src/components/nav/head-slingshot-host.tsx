@@ -30,7 +30,6 @@ import {
   newBody,
   shapeAxis,
   shapeMatrix,
-  stepFlight,
   shapeSettled,
   snapShape,
   stepShape,
@@ -39,6 +38,7 @@ import {
 } from "./head-slingshot";
 import type { Body, SlingConfig, Vec } from "./head-slingshot";
 import { createSlotTracker, slotCenter } from "./head-slingshot-slot";
+import { advanceOrbs, registerOrb } from "./orb-world";
 import "./head-slingshot.css";
 
 /**
@@ -190,6 +190,31 @@ export function HeadSlingshot({
     };
 
     const slot = (): Vec => slotCenter(host) ?? { x: 0, y: 0 };
+
+    // The orb world (orb-world.ts): while the head is away it is a body that
+    // other orbs can hit. Home in the nav slot, or returning, it does not
+    // collide. Held (press, drag) or in reduced motion it is immovable.
+    const worldEntry = {
+      id: "nav-head",
+      body,
+      get cfg() {
+        return cfgRef.current;
+      },
+      bounds: () => viewport(),
+      origin: () => ({ x: 0, y: 0 }),
+      active: () => host.dataset.headAway === "true" && phase !== "return",
+      immovable: () => phase === "press" || phase === "drag" || prefersReducedMotion(),
+      integrates: () => phase === "flight",
+      wake: () => {
+        if (phase !== "rest") return;
+
+        body.grounded = false;
+        setPhase("flight");
+        startLoop();
+      },
+      asleep: false,
+    };
+    const unregisterWorld = registerOrb(worldEntry);
 
     // While the head is away, the placeholder ring follows the LIVE slot: the
     // nav moves between layouts and its DOM can be swapped on a route change,
@@ -408,7 +433,9 @@ export function HeadSlingshot({
         // Nothing sends the head home on its own: it bounces and rolls until
         // physics puts it to sleep, then sits where it lies (phase "rest")
         // until a click, Esc, or another slingshot.
-        const asleep = stepFlight(body, viewport(), dt, cfg);
+        advanceOrbs(now, dt);
+
+        const asleep = worldEntry.asleep;
 
         draw(false, home);
 
@@ -868,6 +895,7 @@ export function HeadSlingshot({
     window.addEventListener("blur", onBlur);
 
     return () => {
+      unregisterWorld();
       window.removeEventListener("blur", onBlur);
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
