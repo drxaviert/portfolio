@@ -28,7 +28,7 @@ export function StressballOrbEmbed() {
     <figure className="wd-fig wd-fig-wide dp-embed">
       <div className="sb-nav-stage">
         <HeadSlingshot className="sb-nav-host" onClickCapture={inertLinks}>
-          <HomeNav />
+          <HomeNav label="Demo navigation" />
         </HeadSlingshot>
       </div>
     </figure>

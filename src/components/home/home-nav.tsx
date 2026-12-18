@@ -29,12 +29,12 @@ import "./ring-hover.css";
  * The bar is one hover host: its own fill moves to the ring surface, and
  * keyboard focus inside it (the theme toggle, the links) opens the ring.
  */
-export function HomeNav() {
+export function HomeNav({ label = "Primary" }: { label?: string }) {
   const tooltips = useTooltipWarm();
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={label}
       className="nav-bar ring-host flex h-16 items-center justify-between rounded-lg px-4"
       data-tooltip-warm={tooltips.warm}
       onPointerEnter={tooltips.onPointerEnter}
