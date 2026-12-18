@@ -32,7 +32,7 @@ export const PLAY: readonly PlayMeta[] = [
     year: "2026",
     role: "Web Toy",
     summary:
-      "The nav head as a throwable stressball: pull it back, let go, and watch it squash, bounce and wince.",
+      "A small toy in the nav bar, for jittery moments.",
   },
 ];
 
