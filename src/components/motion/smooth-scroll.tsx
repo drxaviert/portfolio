@@ -6,34 +6,46 @@ import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import "./smooth-scroll.css";
 
 /**
- * The live case-study scroller. The selector deliberately excludes the
- * outgoing snapshot (`data-leave`), a closed shell and every other scroll box:
- * the index is `#wd-index-scroll`, and the canvas reader has no
- * `#wd-reader-scroll` at all. A route swap replaces the view, so the provider
- * rebinds to the new element.
+ * The live drawer view. The selector deliberately excludes the outgoing
+ * snapshot (`data-leave`) and a closed shell. A route swap replaces the view,
+ * so the provider rebinds to the new element.
  */
-const READER_SELECTOR =
-  '.wd-expand-layer:not([data-phase="closed"]) .wd-drawer-view:not([data-leave]) #wd-reader-scroll';
+const LIVE_VIEW =
+  '.wd-expand-layer:not([data-phase="closed"]) .wd-drawer-view:not([data-leave])';
 
 /**
- * Lenis smooth scrolling, scoped to the work reader.
+ * Every surface that scrolls on the site, and the content box inside it that
+ * Lenis measures. This list is the single source of truth: a new scroller gets
+ * smooth scrolling by being added here, never by a second provider.
+ */
+const TARGETS: { scroller: string; column: string }[] = [
+  // Studies, About and Play.
+  { scroller: `${LIVE_VIEW} #wd-reader-scroll`, column: ".wd-reader-column" },
+  // The Work index and its sections, and the design-system page, which lives
+  // in the same box.
+  { scroller: `${LIVE_VIEW} #wd-index-scroll`, column: ".wd-index-column" },
+  // The painting dialog's text, when it is taller than the dialog.
+  { scroller: ".art-dialog-copy", column: "" },
+];
+
+/**
+ * Lenis smooth scrolling for every scroll box the site has.
  *
  * The shipped routes are fitted to the viewport, so the window itself does not
- * scroll on `/` or `/work*`; the case studies scroll inside the drawer's
- * `.wd-reader-scroll`. Lenis is mounted on that element directly (wrapper,
- * content and event target), not on the window: there is no page-level
- * instance and `allowNestedScroll` stays off, so the index, a dialog, the
- * canvas or any future nested scroller can never be adopted.
+ * scroll on `/` or `/work*`; content scrolls inside the drawer's reader and
+ * index boxes, and inside the art dialog. One Lenis instance is mounted per
+ * box, directly on it (wrapper, content and event target), not on the window,
+ * and `allowNestedScroll` stays off, so a box that is not in `TARGETS` is never
+ * adopted.
  *
  * Surfaces that must keep their own wheel behaviour carry
- * `data-lenis-prevent`: the WebGL canvas (pan and wheel zoom), its focus
- * viewer, and the art dialog. They are outside this scoped instance already;
- * the attributes keep the exclusion explicit and future-proof.
+ * `data-lenis-prevent`: the WebGL canvas (pan and wheel zoom) and its focus
+ * viewer. They are not in `TARGETS`. The art dialog root carries it too, so
+ * wheel over its artwork stays native; only its text column is smoothed.
  *
  * Touch is never smoothed (`syncTouch: false`), so the mobile gate and every
- * touch scroll stay native. Reduced motion is not a softer lerp: the instance
- * is destroyed, the reader loses `.lenis`, and the page falls back to the
- * browser's own scrolling.
+ * touch scroll stay native. Reduced motion is not a softer lerp: every
+ * instance is destroyed and the page falls back to the browser's own scrolling.
  */
 export function SmoothScroll() {
   const reduced = useReducedMotion();
@@ -48,34 +60,20 @@ export function SmoothScroll() {
       return;
     }
 
-    let bound: {
-      reader: HTMLElement;
-      lenis: Lenis;
-      cleanup: () => void;
-    } | null = null;
+    type Binding = { cleanup: () => void };
+    const bound = new Map<HTMLElement, Binding>();
     let frame = 0;
 
-    function unbind() {
-      if (!bound) return;
-      bound.cleanup();
-      bound = null;
+    function unbind(element: HTMLElement) {
+      bound.get(element)?.cleanup();
+      bound.delete(element);
     }
 
-    function bind() {
-      const reader = document.querySelector<HTMLElement>(READER_SELECTOR);
-
-      // Same element: keep the live instance. Route swaps replace the view,
-      // so a new element always goes through the full bind below.
-      if (bound?.reader === reader) return;
-
-      unbind();
-
-      if (!reader) return;
-
-      // Keep the narrowed element; the closures below outlive the check.
-      const element = reader;
+    function bindOne(element: HTMLElement, columnSelector: string) {
       const column =
-        element.querySelector<HTMLElement>(".wd-reader-column") ?? element;
+        (columnSelector &&
+          element.querySelector<HTMLElement>(columnSelector)) ||
+        element;
       const lenis = new Lenis({
         wrapper: element,
         content: column,
@@ -84,11 +82,15 @@ export function SmoothScroll() {
         autoRaf: true,
         wheelMultiplier: 1,
         syncTouch: false,
-        // Explicit: only this wrapper is smoothed. Lenis must not discover and
-        // adopt any other scroll box the way allowNestedScroll: "smooth" did.
+        // Explicit: only the listed wrappers are smoothed. Lenis must not
+        // discover and adopt any other scroll box.
         allowNestedScroll: false,
         respectReducedMotion: true,
       });
+
+      function settle() {
+        lenis.scrollTo(lenis.actualScroll, { immediate: true, force: true });
+      }
 
       /**
        * A native programmatic scroll (`scrollTo({ behavior: "smooth" })`, an
@@ -102,29 +104,21 @@ export function SmoothScroll() {
       function yieldToNativeScroll() {
         if (lenis.isScrolling !== "smooth") return;
         if (Math.abs(lenis.actualScroll - lenis.animatedScroll) < 2) return;
-
-        lenis.scrollTo(lenis.actualScroll, {
-          immediate: true,
-          force: true,
-        });
+        settle();
       }
 
       /**
        * A press or key that will scroll natively must land before Lenis writes
        * its next frame: the write itself would cancel the browser's smooth
        * scroll. Stop the momentum first, but only for events inside this
-       * reader; the canvas, the viewer and the nav are not in scope.
+       * scroller; the canvas, the viewer and the nav are not in scope.
        */
       function stopInertia(event: Event) {
         const target = event.target;
 
         if (!(target instanceof Node) || !element.contains(target)) return;
         if (lenis.isScrolling !== "smooth") return;
-
-        lenis.scrollTo(lenis.actualScroll, {
-          immediate: true,
-          force: true,
-        });
+        settle();
       }
 
       element.addEventListener("scroll", yieldToNativeScroll, {
@@ -136,9 +130,7 @@ export function SmoothScroll() {
       });
       document.addEventListener("keydown", stopInertia, { capture: true });
 
-      bound = {
-        reader: element,
-        lenis,
+      bound.set(element, {
         cleanup: () => {
           element.removeEventListener("scroll", yieldToNativeScroll);
           document.removeEventListener("pointerdown", stopInertia, {
@@ -149,7 +141,29 @@ export function SmoothScroll() {
           });
           lenis.destroy();
         },
-      };
+      });
+    }
+
+    function bind() {
+      const live = new Map<HTMLElement, string>();
+
+      for (const { scroller, column } of TARGETS) {
+        for (const element of document.querySelectorAll<HTMLElement>(
+          scroller,
+        )) {
+          live.set(element, column);
+        }
+      }
+
+      // Gone from the page (route swap, closed shell, closed dialog): destroy.
+      for (const element of [...bound.keys()]) {
+        if (!live.has(element)) unbind(element);
+      }
+
+      // Same element keeps its live instance; a new one is bound.
+      for (const [element, column] of live) {
+        if (!bound.has(element)) bindOne(element, column);
+      }
     }
 
     function schedule() {
@@ -162,13 +176,14 @@ export function SmoothScroll() {
     }
 
     // Delay the first bind by one frame: Lenis adds `.lenis` to the
-    // server-rendered reader, and doing that before React has finished
+    // server-rendered scroller, and doing that before React has finished
     // hydrating the page reads as an attribute mismatch. By the first frame
     // the hydration pass is done.
     schedule();
 
-    // A study swap replaces the view; a close flips the layer's phase. Watch
-    // just those two facts instead of re-reading the DOM on every frame.
+    // A view swap replaces the scroller; a close flips the layer's phase; the
+    // dialog mounts and unmounts. Watch just those facts instead of re-reading
+    // the DOM on every frame.
     const observer = new MutationObserver(schedule);
     observer.observe(document.body, {
       childList: true,
@@ -180,7 +195,7 @@ export function SmoothScroll() {
     return () => {
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
-      unbind();
+      for (const element of [...bound.keys()]) unbind(element);
     };
   }, [reduced]);
 

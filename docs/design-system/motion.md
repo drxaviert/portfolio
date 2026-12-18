@@ -1295,6 +1295,10 @@ Approved 2026-11-27 (bd pf-9cv.18; trial merged in PR #133). The case-study read
 - `src/components/work/drawer-shell.tsx` — the single `SmoothScroll` mount (drawer-scoped; no longer in `src/app/layout.tsx`)
 - `src/components/motion/smooth-scroll.test.tsx` — scope, rebind, reduced-motion, pointer/key stop, native-yield, CSS and exclusion coverage
 
+### Widened to every scroll box (2026-12-18)
+
+Dat asked for Lenis everywhere. The shipped routes never scroll the window, so "everywhere" is every scroll box: `TARGETS` in `smooth-scroll.tsx` lists them, one Lenis instance each, bound and destroyed by the same MutationObserver rebind. Bound: the reader (`#wd-reader-scroll`: studies, About, Play), the Work index (`#wd-index-scroll`, which also carries the design-system page) and the art dialog's text (`.art-dialog-copy`). Same options as above. Still native: the WebGL canvas and focus viewer (`data-lenis-prevent`), the design-system TOC rail and the mobile gate (touch). A new scroller gets smoothing by adding a row to `TARGETS`, not a second provider. Known gap: no window-level instance, because nothing scrolls the window.
+
 ## Horizon listening swell (2026-11-27)
 
 While "Door to the Cosmos" plays, the home horizon swells and the viewport edge blur deepens; pausing settles both back. `ListeningSync` mirrors the player onto `<html data-listening="true">` when `usePlayerStatus()` is `playing`, and both renderers read that attribute. A dev-only `?listen=1` seeds the same force store without playback; the `?tune=1` tuning panel is a dev tool (dev builds show it by default, production opens it only on that query), and production ships the preset below.
