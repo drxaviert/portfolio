@@ -194,16 +194,18 @@ Sources: Day `:403-415`, Dawn `:491-503`, Dusk `:570-582`, Night `:650-662`. Con
 | `--horizon-1-alpha` | `0.06` | `0.06` | `0.06` | `0.06` | `:430` |
 | `--horizon-2` | `blue-800` `#0071c1` | `violet-550` `#cb83ff` | `amber-650` `#ffb451` | `teal-50` `#afffea` | `:431` |
 | `--horizon-2-alpha` | `0.06` | `0.06` | `0.06` | `0.03` | `:432` |
-| `--orb-1` | `blue-600` | `rose-200` | `blue-400` | `amber-750` `#d6b49d` | `:443` |
-| `--orb-2` | `blue-800` | `violet-550` | `rose-50` `#f7c1d9` | `red-50` | `:444` |
+| `--orb-1` | `blue-600` | `rose-200` | `#a2c7f0` (blue-400 nudged, see below) | `amber-750` `#d6b49d` | `:443` |
+| `--orb-2` | `blue-800` | `violet-550` | `#e8afc9` (rose-50 nudged) | `red-50` | `:444` |
 | `--orb-2-at` | `100%` | `100%` | `50%` | `45%` | `:445` |
-| `--orb-3` | `blue-800` | `violet-550` | `amber-650` | `red-50` | `:446` |
+| `--orb-3` | `blue-800` | `violet-550` | `#f1a332` (amber-650 nudged) | `red-50` | `:446` |
 | `--play-bg-top` | `amber-450` `#ffe97a` | `rose-150` `#f2a0c8` | `violet-600` `#9b8be0` | `blue-650` `#7f9bea` | `:462` |
 | `--play-bg-mid` | `green-50` `#a9d98b` | `red-100` `#e9786f` | `violet-500` `#b49ae6` | `violet-650` `#6670e0` | `:463` |
 | `--play-base` | `blue-500` `#8fb0f0` | `amber-600` `#f3c46b` | `teal-100` `#8fc3c9` | `rose-100` `#e7a6e0` | `:464` |
 | `--play-bg-bottom` | `var(--play-base)` | `var(--play-base)` | `var(--play-base)` | `var(--play-base)` | `:466` |
 | `--play-strand` | `amber-50` `#fffdf4` | `amber-100` `#fff8f4` | `violet-50` `#fdfbff` | `violet-150` `#eef0ff` | `:467` |
 | `--play-glow` | `amber-200` `#fff8d4` | `amber-400` `#ffe3d6` | `violet-250` `#efe7ff` | `violet-350` `#c9ccff` | `:468` |
+
+Dusk orb (pf-5lp.53): the original stops (blue-400, rose-50, amber-650) were 1.1 to 1.3:1 against the pale dusk sky, so the orb and the flying head vanished. Each stop is nudged in OKLCH, lightness x0.94 and chroma x1.06 (halfway to a darker x0.88 / x1.12 that Dat judged too dark), baked into `--orb-1/2/3` in the Dusk block. The nav orb and the flying clone read the same tokens. Dawn is unchanged.
 
 `--horizon-ring-glow` is the one role written as a literal `rgb()` per phase (Safari < 18 cannot parse
 `color-mix`), mirroring primitives:

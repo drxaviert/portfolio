@@ -6,7 +6,6 @@ import { NavDock } from "@/components/nav/nav-dock";
 import { PersistentPlayerProvider } from "@/components/player/persistent-player-provider";
 import { MobileGate } from "@/components/system/mobile-gate";
 import { ThemeProvider } from "@/components/theme/theme-provider";
-import { DuskOrbSwitcher } from "@/components/dev/dusk-orb-switcher";
 import { BP, mq } from "@/lib/breakpoints";
 import { homeFramesCss } from "@/lib/home-frames";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -134,7 +133,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <NavDock />
             <MobileGate />
             {MotionDebugLoader && <MotionDebugLoader />}
-            {DEV && <DuskOrbSwitcher />}
           </PersistentPlayerProvider>
         </ThemeProvider>
         <Analytics />

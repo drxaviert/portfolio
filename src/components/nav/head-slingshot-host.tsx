@@ -257,7 +257,8 @@ export function HeadSlingshot({
 
       // Position only on the clone; spin and shape live on inner nodes so the
       // rotation and the squash axis (world space) never fight.
-      clone.style.transform = `translate3d(${body.x - r}px, ${body.y - r}px, 0)`;      spin.style.transform = `rotate(${body.angle}rad)`;
+      clone.style.transform = `translate3d(${body.x - r}px, ${body.y - r}px, 0)`;
+      spin.style.transform = `rotate(${body.angle}rad)`;
 
       if (reducedRun || phase === "idle") {
         shape.style.transform = "";
@@ -270,7 +271,9 @@ export function HeadSlingshot({
       // Live readout for the prototype panel: speed and the stretch it shows.
       const m = reducedRun || phase === "idle" ? 0 : shapeAxis(body).m;
 
-      host.dataset.slingSpeed = String(Math.round(Math.hypot(body.vx, body.vy)));
+      host.dataset.slingSpeed = String(
+        Math.round(Math.hypot(body.vx, body.vy)),
+      );
       host.dataset.slingStretch = String(
         Math.round((Math.exp(Math.min(m, maxLog(cfg))) - 1) * 100),
       );
@@ -285,7 +288,8 @@ export function HeadSlingshot({
         const dx = body.x - tie.x;
         const dy = body.y - tie.y;
         const stretch = Math.min(
-          Math.hypot(dx, dy) / (cfgRef.current.maxPull + cfgRef.current.rubberSoft),
+          Math.hypot(dx, dy) /
+            (cfgRef.current.maxPull + cfgRef.current.rubberSoft),
           1,
         );
         const width = 5 - 3.4 * stretch;
@@ -365,8 +369,14 @@ export function HeadSlingshot({
         // to the viewport (pointer capture keeps the events coming).
         const vp = viewport();
 
-        body.x = Math.min(Math.max(tie.x + shown.x, cfg.radius), vp.width - cfg.radius);
-        body.y = Math.min(Math.max(tie.y + shown.y, cfg.radius), vp.height - cfg.radius);
+        body.x = Math.min(
+          Math.max(tie.x + shown.x, cfg.radius),
+          vp.width - cfg.radius,
+        );
+        body.y = Math.min(
+          Math.max(tie.y + shown.y, cfg.radius),
+          vp.height - cfg.radius,
+        );
         body.vx = 0;
         body.vy = 0;
         // Pulled back: it elongates toward the tie along the band, and the
@@ -384,9 +394,7 @@ export function HeadSlingshot({
           cfg,
           stretchVector(
             Math.atan2(dy, dx),
-            Math.log(
-              1 + 0.5 * cfg.stretchAmount * cfg.deformStrength * frac,
-            ),
+            Math.log(1 + 0.5 * cfg.stretchAmount * cfg.deformStrength * frac),
           ),
         );
         draw(!reducedRun, home, tie);
@@ -517,10 +525,9 @@ export function HeadSlingshot({
         return;
       }
 
-      const velocity =
-        reducedRun
-          ? null
-          : launchVelocity({ x: body.x - tie.x, y: body.y - tie.y }, cfg);
+      const velocity = reducedRun
+        ? null
+        : launchVelocity({ x: body.x - tie.x, y: body.y - tie.y }, cfg);
 
       if (!velocity) {
         if (!grabbedAway) {
@@ -553,7 +560,11 @@ export function HeadSlingshot({
 
       // A mouse move with no button held means the release happened out of
       // reach (lostpointercapture alone is not a release: we keep listening).
-      if (event.pointerType === "mouse" && event.buttons === 0 && phase !== "press") {
+      if (
+        event.pointerType === "mouse" &&
+        event.buttons === 0 &&
+        phase !== "press"
+      ) {
         finishLost();
 
         return;
@@ -780,7 +791,10 @@ export function HeadSlingshot({
 
     const onDragStart = (event: DragEvent) => {
       // A dragged <a> would start the browser's native link drag.
-      if (event.target instanceof Element && event.target.closest(LINK_SELECTOR))
+      if (
+        event.target instanceof Element &&
+        event.target.closest(LINK_SELECTOR)
+      )
         event.preventDefault();
     };
 
