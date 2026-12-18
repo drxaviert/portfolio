@@ -3,65 +3,63 @@
 import { useEffect, useState } from "react";
 
 /**
- * DEV-ONLY (pf-5lp.53, remove before merge): switches the dusk orb treatment
- * live. `?duskOrb=shadow|nudge|shading|original` is read once at load; the
- * picker writes html[data-dusk-orb]. The CSS lives in globals.css and
- * head-slingshot.css. Mounted only when NODE_ENV is "development".
+ * DEV-ONLY (pf-5lp.53, remove before merge): tunes the dusk orb nudge live.
+ * `--dusk-nudge` (0 = original stops, 1 = lightness x0.88 / chroma x1.12) is
+ * the one parameter the dusk orb tokens in globals.css read, so the nav orb and
+ * the flying head change together. `?duskNudge=0.5` is read once at load.
+ * Mounted only when NODE_ENV is "development".
  */
-const OPTIONS = ["original", "shadow", "nudge", "shading"] as const;
+const DEFAULT_T = 0.5;
 
-type Option = (typeof OPTIONS)[number];
+function initial(): number {
+  if (typeof window === "undefined") return DEFAULT_T;
+
+  const asked = Number(new URLSearchParams(window.location.search).get("duskNudge"));
+
+  return Number.isFinite(asked) && asked >= 0 && asked <= 1
+    ? asked
+    : DEFAULT_T;
+}
 
 export function DuskOrbSwitcher() {
-  // Read once. The picker is dev-only and client-rendered after the page, so
-  // a mismatch with the server's "original" only affects its own highlight.
-  const [value, setValue] = useState<Option>(() => {
-    if (typeof window === "undefined") return "original";
-
-    const asked = new URLSearchParams(window.location.search).get("duskOrb");
-
-    return OPTIONS.find((option) => option === asked) ?? "original";
-  });
+  const [t, setT] = useState(initial);
 
   useEffect(() => {
-    document.documentElement.dataset.duskOrb = value;
-  }, [value]);
+    document.documentElement.style.setProperty("--dusk-nudge", String(t));
+
+    return () => {
+      document.documentElement.style.removeProperty("--dusk-nudge");
+    };
+  }, [t]);
 
   return (
-    <div
-      role="group"
-      aria-label="Dusk orb treatment (dev)"
+    <label
       style={{
         position: "fixed",
         right: 8,
         top: "50%",
         zIndex: 200,
         display: "flex",
-        gap: 4,
-        padding: 4,
+        alignItems: "center",
+        gap: 6,
+        padding: "6px 8px",
         borderRadius: 8,
+        color: "#fff",
         background: "rgb(0 0 0 / 0.7)",
         font: "11px/1 system-ui, sans-serif",
       }}
     >
-      {OPTIONS.map((option) => (
-        <button
-          key={option}
-          type="button"
-          onClick={() => setValue(option)}
-          aria-pressed={value === option}
-          style={{
-            padding: "5px 8px",
-            borderRadius: 5,
-            border: 0,
-            color: value === option ? "#000" : "#fff",
-            background: value === option ? "#fff" : "transparent",
-            cursor: "pointer",
-          }}
-        >
-          {option}
-        </button>
-      ))}
-    </div>
+      dusk nudge
+      <input
+        type="range"
+        min={0}
+        max={1}
+        step={0.05}
+        value={t}
+        onChange={(event) => setT(Number(event.target.value))}
+        aria-label="Dusk orb nudge"
+      />
+      <output>{t.toFixed(2)}</output>
+    </label>
   );
 }

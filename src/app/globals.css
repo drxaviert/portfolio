@@ -864,10 +864,23 @@
     rgb(224 128 48 / 0.6) 100%
   );
 
-  --orb-1: var(--palette-blue-400);
-  --orb-2: var(--palette-rose-50);
+  /* The original sunset stops, nudged deeper in OKLCH by one parameter:
+     lightness x(1 - 0.12t), chroma x(1 + 0.12t). t = 0 is the original,
+     1 is the first (too dark) nudge; Dat chose the middle. */
+  --dusk-nudge: 0.5;
+  --orb-1: oklch(
+    from var(--palette-blue-400) calc(l * (1 - 0.12 * var(--dusk-nudge)))
+      calc(c * (1 + 0.12 * var(--dusk-nudge))) h
+  );
+  --orb-2: oklch(
+    from var(--palette-rose-50) calc(l * (1 - 0.12 * var(--dusk-nudge)))
+      calc(c * (1 + 0.12 * var(--dusk-nudge))) h
+  );
   --orb-2-at: 50%;
-  --orb-3: var(--palette-amber-650);
+  --orb-3: oklch(
+    from var(--palette-amber-650) calc(l * (1 - 0.12 * var(--dusk-nudge)))
+      calc(c * (1 + 0.12 * var(--dusk-nudge))) h
+  );
 
   --frame-line: oklch(89% 0.0138 247.97);
 
@@ -886,43 +899,6 @@
   --play-bg-bottom: var(--play-base);
   --play-strand: var(--palette-violet-50);
   --play-glow: var(--palette-violet-250);
-}
-
-/*
- * DEV-ONLY dusk orb treatments (pf-5lp.53), switched by html[data-dusk-orb]
- * from src/components/dev/dusk-orb-switcher.tsx. Remove with it before merge.
- * Tokens only; head-slingshot.css reads them for the nav orb and the flying
- * head alike. "original" (or no attribute) sets nothing.
- */
-html[data-phase="dusk"][data-dusk-orb="nudge"] {
-  /* The original stops, OKLCH lightness x0.88 and chroma x1.12. */
-  --orb-1: oklch(from var(--palette-blue-400) calc(l * 0.88) calc(c * 1.12) h);
-  --orb-2: oklch(from var(--palette-rose-50) calc(l * 0.88) calc(c * 1.12) h);
-  --orb-3: oklch(from var(--palette-amber-650) calc(l * 0.88) calc(c * 1.12) h);
-}
-
-html[data-phase="dusk"][data-dusk-orb="shadow"] {
-  /* Diffuse, tinted to the dusk sky (not black), under the orb. */
-  --orb-drop-y: 5px;
-  --orb-drop-blur: 11px;
-  --orb-drop-color: rgb(120 62 96 / 0.42);
-}
-
-html[data-phase="dusk"][data-dusk-orb="shading"] {
-  /* Inside the circle only: small soft highlight top-left, then a rim that
-     darkens toward the bottom edge. */
-  --orb-shade:
-    radial-gradient(
-      circle at 27% 19%,
-      rgb(255 255 255 / 0.75) 0,
-      rgb(255 255 255 / 0.3) 7%,
-      transparent 17%
-    ),
-    radial-gradient(
-      circle at 38% 30%,
-      transparent 50%,
-      rgb(120 50 80 / 0.38) 100%
-    );
 }
 
 [data-phase="night"] {
