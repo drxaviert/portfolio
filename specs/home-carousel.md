@@ -34,5 +34,5 @@ One engine, orientation-parametrised (`AXIS` in `carousel-math.ts`); the phone u
 - Top edge blur mirrors the desktop right edge (`AXIS.edgeSlot`).
 - Backward steps: focus parks on the section while the ghost card enters, then moves to the real card at settle (every backward step).
 - Reduced motion: crossfade, no finger tracking.
-- Dev only: `?gate=on` restores the mobile gate; the listening tuner is hidden under 768.
-- Known gaps: real phone / iOS Safari unverified. MobileGate still covers <768 in production, so production phones do not see the stack until the gate is lifted.
+- Dev only: `?gate=on` restores the mobile gate (even on `/`); the listening tuner is hidden under 768.
+- Known gaps: real phone / iOS Safari unverified. The MobileGate no longer covers `/` (pf-3x9.138): `PHONE_READY` in `src/components/system/mobile-gate-routes.ts` is the single list of routes phones are served, exact match, currently `["/"]`. Every other route (/about, /music, /work, /work/<slug>) is still gated under 768, so tapping the main card on a phone lands on the gate; browser back returns to the stack. Add a route to `PHONE_READY` when it gets a phone layout.

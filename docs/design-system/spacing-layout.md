@@ -471,7 +471,7 @@ against `BP`; home frames are generated, not written as `@media` here.
 ## Mobile gate
 
 Below `768px` the root layout paints one full-screen dialog instead of the pages while the mobile
-layouts are being built; `/dev/*` is the only exclusion. It reuses the boundary screens' column
+layouts are being built; `/dev/*` and the phone-ready routes (`PHONE_READY`, currently `/` only, exact match) are the exclusions. It reuses the boundary screens' column
 (`MessageColumn`); the gate's block is centered as a whole with an auto margin (not
 `justify-content`, which clips tall content), with its text left-aligned. A wide load never mounts
 its horizon.
@@ -479,7 +479,7 @@ its horizon.
 | Item | Value | Source |
 | --- | --- | --- |
 | Breakpoint | `max-width: 767.98px`; visibility follows the viewport only | `src/components/system/mobile-gate.css` |
-| Exclusion | the component returns `null` when `usePathname()` starts with `/dev` | `src/components/system/mobile-gate.tsx` |
+| Exclusion | the component returns `null` when `usePathname()` starts with `/dev` or is in `PHONE_READY` (exact; dev `?gate=on` forces it back on `/`); the pre-paint bypass script skips those routes too | `src/components/system/mobile-gate-routes.ts`; `mobile-gate.tsx` |
 | Layer | `fixed`, `inset: 0`, `z-index: 70` — above the drawer (`50`) and nav dock (`60`) | `mobile-gate.css` |
 | Lock | `html`/`body` get `overflow: hidden`, `.wd-nav-dock` is hidden; the gate scrolls itself | `mobile-gate.css` |
 | Safe area | `padding: env(safe-area-inset-*)` | `mobile-gate.css` |
