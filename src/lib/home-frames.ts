@@ -118,7 +118,7 @@ export const FRAMES: readonly HomeFrame[] = [
  * `reserve` is what the rest of a phone page takes now that the top band is
  * md and up only: the 16px page padding twice, the nav slot (64) and the one
  * 12px gap above it. The stack fills the rest of the screen, like the desktop
- * band: at 390x844 it is 736 (main 524, then 125 and 58); at 667 high it is
+ * band: at 390x844 it is 736 (main 528, then 126 and 58); at 667 high it is
  * 559; a landscape phone holds the 360 floor and the page scrolls.
  */
 export const MOBILE_STACK = {
