@@ -23,11 +23,14 @@
 export type Orientation = "horizontal" | "vertical";
 
 export const AXIS = {
-  horizontal: { slots: 4, size: "width" },
-  vertical: { slots: 3, size: "height" },
+  // `edgeSlot`: the narrow slot that sets the far end's edge treatment (the
+  // right end of the row, the top of the stack): its length is what the fade and
+  // blur width is a share of, and it is the card that holds the edge layer.
+  horizontal: { slots: 4, size: "width", edgeSlot: 2 },
+  vertical: { slots: 3, size: "height", edgeSlot: 2 },
 } as const satisfies Record<
   Orientation,
-  { slots: number; size: "width" | "height" }
+  { slots: number; size: "width" | "height"; edgeSlot: number }
 >;
 
 export const VISIBLE_SLOTS = AXIS.horizontal.slots;

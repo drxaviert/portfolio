@@ -356,18 +356,15 @@ function Slide({
   // card, its ring and its shadow. The card that held the right edge before a
   // step keeps it while it leaves, so the two hand it over on one run, and a
   // card leaving through the left end takes the peek's left edge for its run.
-  const rightEdge = !ghost && (slot === slots - 2 || peekOut || edgeRight);
+  // The far end is the row's right end and the stack's top: one mechanism, the
+  // axis table says which slot holds it. The near end (left / bottom) is the
+  // row's alone: the stack has no peek and no left-edge card, so only its step
+  // mask fades what leaves through the bottom.
+  const rightEdge =
+    !ghost && (slot === AXIS[orientation].edgeSlot || peekOut || edgeRight);
   // A card leaving through the left end is not the right edge this run, even
   // when its slot after the wrap is the right-most one (a short ring).
-  // The edge treatments are the horizontal row's: the stack has none.
-  const edgeBlur =
-    orientation === "vertical"
-      ? null
-      : peek || edgeLeft
-        ? "left"
-        : rightEdge
-          ? "right"
-          : null;
+  const edgeBlur = peek || edgeLeft ? "left" : rightEdge ? "right" : null;
   // A small card on the stack steps the stack, so it is a button to assistive
   // tech. It stays the one link element the main card is (a role, not a swap):
   // the card keeps its DOM node, so the face mounted in it, focus and the
@@ -1546,19 +1543,18 @@ export function HomeCarousel({
 
     // Every card the step pushes out through the left end takes the peek's
     // left edge for the run (a step of two or three pushes out more than one).
-    // (The stack has none of the row's edge treatments: its step mask, which
-    // fades the cards leaving through the bottom, is all it takes.)
+    // (The stack's bottom end has no such card: its step mask, which fades the
+    // cards leaving through the bottom, is all it takes there.)
     const leaving = vertical
       ? []
       : planned.filter((e) => e.edgeLeft && !e.ghost);
 
-    // Every card whose drawn right end crosses the column's right edge takes
-    // the peek's right edge for the run (the same fade and blur copy the peek
+    // Every card whose drawn far end (right; the stack's top) crosses the
+    // column's far edge takes the peek's right edge for the run (the same fade and blur copy the peek
     // gives its right-most card), unless this run lands in the peek, whose own
     // cards carry it.
     const crossing = planned.filter(
       (e) =>
-        !vertical &&
         !e.ghost &&
         !e.edgeLeft &&
         !peekAfter &&
@@ -1604,8 +1600,9 @@ export function HomeCarousel({
         ...playEntity(element, entity, {
           duration: duration,
           easing,
-          // The edge blur melts a card past the row's ends: the row's own
-          // treatment, not the stack's.
+          // The whole-card filter is for a card past the near end that carries
+          // no edge layer; the stack has none, and its far end is the edge
+          // layer's (crossing, above), same as the row's right end.
           blur: {
             edgeBlur: vertical ? 0 : s.edgeBlur,
             rowWidth: g.rowWidth,
@@ -1718,7 +1715,7 @@ export function HomeCarousel({
     // reaches 0 as the card lands, so nothing is switched at the settle.
     const rightFade = Math.max(
       8,
-      Math.round((Math.round(g.slots[slotsN - 2].w) * s.peekFade) / 100),
+      Math.round((Math.round(g.slots[axis.edgeSlot].w) * s.peekFade) / 100),
     );
     for (const entity of crossing) {
       const el = elements.current.get(`m${entity.item}`);
@@ -2149,7 +2146,7 @@ export function HomeCarousel({
     ...(slotWidths
       ? {
           "--peek-fade-left": `${peekFadeWidth(slotWidths[slotsN - 1])}px`,
-          "--peek-fade-right": `${peekFadeWidth(slotWidths[slotsN - 2])}px`,
+          "--peek-fade-right": `${peekFadeWidth(slotWidths[axis.edgeSlot])}px`,
         }
       : {}),
   } as CSSProperties;
@@ -2192,7 +2189,7 @@ export function HomeCarousel({
                 ghost={false}
                 slots={slotsN}
                 orientation={orientation}
-                peekOut={index === peekOutItem && slot !== slotsN - 2}
+                peekOut={index === peekOutItem && slot !== axis.edgeSlot}
                 edgeLeft={edgeLeft.includes(index)}
                 edgeRight={edgeRight.includes(index)}
                 entrance={

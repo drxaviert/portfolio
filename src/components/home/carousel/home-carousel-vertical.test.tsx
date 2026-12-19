@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeCarousel } from "./home-carousel";
@@ -155,7 +157,10 @@ describe("vertical HomeCarousel markup", () => {
       <HomeCarousel items={ITEMS} orientation="vertical" />,
     );
     expect(container.querySelector(".car-peek")).toBeNull();
-    expect(container.querySelector("[data-peek-blur]")).toBeNull();
+    // No left-edge (peek) layer; the top card's right-edge layer is the stack's own.
+    expect(
+      container.querySelector('[data-peek-blur][data-edge="left"]'),
+    ).toBeNull();
   });
 
   it("leaves the horizontal row as it was", () => {
@@ -263,6 +268,100 @@ describe("vertical stepping", () => {
       "data-stepping",
     );
     expect(frontTitle()).toBe("Titles");
+  });
+});
+
+describe("vertical far-end (top) edge treatment", () => {
+  const layerOf = (el: Element) =>
+    el.querySelector<HTMLElement>("[data-peek-blur]");
+
+  it("puts the row's right-edge blur layer on the top card, decorative, nothing on the others", () => {
+    render(<HomeCarousel items={ITEMS} orientation="vertical" />);
+
+    const top = slides().find((el) => el.dataset.slot === "2")!;
+    const layer = layerOf(top)!;
+    expect(layer).not.toBeNull();
+    expect(layer).toHaveAttribute("data-edge", "right");
+    expect(layer).toHaveAttribute("aria-hidden", "true");
+    // The same layer the row's right end carries: one mechanism.
+    expect(layer.className).toBe("car-peek-blur");
+    for (const slot of ["0", "1", "3", "4"]) {
+      const el = slides().find((s) => s.dataset.slot === slot)!;
+      expect(layerOf(el)).toBeNull();
+    }
+    // Resting: no strength, so no visible edge until a card crosses.
+    expect(top).not.toHaveAttribute("data-edge-right");
+  });
+
+  it("animates the strength and the layer together on every card crossing the top, and never filters the card", () => {
+    const { container } = render(
+      <HomeCarousel items={ITEMS} orientation="vertical" />,
+    );
+    fireEvent.keyDown(screen.getByRole("region"), { key: "ArrowUp" });
+
+    const edgeCards = container.querySelectorAll(
+      ".car-slide[data-edge-right]:not([data-ghost])",
+    );
+    const strength = recorded.filter((r) =>
+      JSON.stringify(r.keyframes).includes("--car-re"),
+    );
+    expect(strength.length).toBe(edgeCards.length);
+    // The whole-card filter is never the stack's edge treatment.
+    expect(JSON.stringify(recorded.map((r) => r.keyframes))).not.toContain(
+      '"filter"',
+    );
+    for (const card of edgeCards) {
+      expect(layerOf(card)).not.toBeNull();
+      expect(card.querySelector("[data-peek-blur]")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+    }
+  });
+
+  it("gives a wrap's seam copy no layer, as in the row", () => {
+    render(<HomeCarousel items={ITEMS} orientation="vertical" />);
+    fireEvent.keyDown(screen.getByRole("region"), { key: "ArrowDown" });
+
+    const ghosts = screen
+      .getAllByRole("group", { hidden: true })
+      .filter((el) => el.hasAttribute("data-ghost"));
+    for (const ghost of ghosts) {
+      expect(layerOf(ghost)).toBeNull();
+      expect(ghost).not.toHaveAttribute("data-edge-right");
+    }
+  });
+
+  it("plays no edge animation under reduced motion", () => {
+    stubMatchMedia({ reduce: true });
+    const { container } = render(
+      <HomeCarousel items={ITEMS} orientation="vertical" />,
+    );
+    fireEvent.keyDown(screen.getByRole("region"), { key: "ArrowUp" });
+
+    expect(container.querySelector("[data-edge-right]")).toBeNull();
+    expect(
+      recorded.some((r) => JSON.stringify(r.keyframes).includes("--car-re")),
+    ).toBe(false);
+  });
+
+  it("is the row's mechanism turned: top, to bottom, the same width tokens", () => {
+    const css = readFileSync(
+      resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
+      "utf8",
+    );
+    const block = css
+      .slice(css.lastIndexOf("The stack's far end"))
+      .split("*/")
+      .slice(1)
+      .join("*/");
+    expect(block).toMatch(
+      /\[data-edge-right\] \.car-frame \{\s*top: var\(--car-r\);/,
+    );
+    expect(block).toMatch(/to bottom/);
+    expect(block).toMatch(/--peek-fade-right/);
+    expect(block).toMatch(/--car-ov/);
+    expect(block).not.toMatch(/to left|to right/);
   });
 });
 

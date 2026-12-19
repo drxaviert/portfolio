@@ -4,6 +4,8 @@ import {
   AXIS,
   GAP,
   advance,
+  crossesRight,
+  edgeRightKeys,
   bezierSpec,
   easeSpec,
   exitLeft,
@@ -60,8 +62,8 @@ function gapDeviation(g: Geometry, drawn: Entity[]): number {
 
 describe("vertical axis table", () => {
   it("is three slots on the height, four on the width", () => {
-    expect(AXIS.vertical).toEqual({ slots: 3, size: "height" });
-    expect(AXIS.horizontal).toEqual({ slots: 4, size: "width" });
+    expect(AXIS.vertical).toEqual({ slots: 3, size: "height", edgeSlot: 2 });
+    expect(AXIS.horizontal).toEqual({ slots: 4, size: "width", edgeSlot: 2 });
   });
 
   it("scales the 753:180:83 columns to the stack with 12px gaps", () => {
@@ -235,6 +237,42 @@ describe("vertical steps", () => {
       offset = advance(offset, k, 9);
       run = planned;
     }
+  });
+});
+
+describe("the stack's top edge is the row's right edge", () => {
+  it("a forward step brings a card in through the top: it crosses, and its strength ramps 1 to 0", () => {
+    const { planned } = planStep(
+      G,
+      9,
+      0,
+      1,
+      restEntities(G, 9, 0),
+      restEntities(G, 9, 1),
+    );
+    const crossing = planned.filter(
+      (e) => !e.ghost && crossesRight(e, G.rowWidth),
+    );
+    expect(crossing.length).toBeGreaterThan(0);
+    const arriving = crossing.find((e) => e.from.x >= G.rowWidth)!;
+    expect(arriving).toBeDefined();
+    const fade = 23;
+    const keys = edgeRightKeys(
+      arriving.from.x + arriving.from.w,
+      arriving.to.x + arriving.to.w,
+      G.rowWidth,
+      fade,
+    );
+    expect(keys[0].value).toBe(1);
+    expect(keys.at(-1)!.value).toBe(0);
+    // Monotone down: the edge melts away as the card lands.
+    for (let i = 1; i < keys.length; i++)
+      expect(keys[i].value).toBeLessThanOrEqual(keys[i - 1].value);
+  });
+
+  it("a card resting in the top slot does not cross, so nothing shows at rest", () => {
+    for (const e of restEntities(G, 9, 0).filter((x) => x.from.x < G.rowWidth))
+      expect(crossesRight(e, G.rowWidth)).toBe(false);
   });
 });
 

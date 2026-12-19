@@ -799,9 +799,9 @@
  * bottom; the others stack above it and the third is a narrow sliver. Slot
  * lengths are the same 753:180:83 columns (--home-s0..s2, one table:
  * src/lib/home-frames.ts) scaled to --home-stack-h with the same 12px gaps.
- * The row's edge treatments (peek, blur copies, right-edge fade) are the
- * horizontal row's and do not apply: a card leaving through the bottom is faded
- * by the step mask below, one entering through the top is cut by the clip.
+ * The row's right-edge fade and blur layer carry over to the stack's TOP (the
+ * block at the end of this file); the peek and the left-edge treatments do
+ * not: a card leaving through the bottom is faded by the step mask below.
  */
 .car-row[data-orientation="vertical"] {
   --c0: var(--home-s0);
@@ -968,4 +968,115 @@
 
 .car-row[data-orientation="vertical"][data-stepping] {
   clip-path: inset(-6px -12px 0 -12px);
+}
+
+/*
+ * The stack's far end (its top) carries the row's right-edge treatment, the same
+ * mechanism turned a quarter: a card whose drawn top crosses the stack's top
+ * edge on a run gets `data-edge-right` (its strength `--car-re`, the distance
+ * past the edge `--car-ov`, both written by the same code as the row's), the
+ * masked frame and the progressive blur layer. Only the direction and the box's
+ * side change: the crop comes off the top (`top` for the row's `right`), the
+ * ramps run `to bottom` for the row's `to left`, and the blur copy's clip keeps
+ * the top strip. The near end (bottom) has no layer: the step mask above fades
+ * what leaves there. The layers are decorative (aria-hidden) and at rest the
+ * layer is transparent, as in the row.
+ */
+.car-row[data-orientation="vertical"] .car-slide[data-edge-right] .car-frame {
+  top: var(--car-r);
+  right: 0;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
+    #000
+      calc(
+        var(--car-shadow-pad) + var(--car-ov, 0px) +
+          var(--peek-fade-right, 33px)
+      )
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
+    #000
+      calc(
+        var(--car-shadow-pad) + var(--car-ov, 0px) +
+          var(--peek-fade-right, 33px)
+      )
+  );
+}
+
+/* The padded frame's padding box is the card plus the pad; the host sits back
+   inside it. This outranks the crop rule above, which sizes the host for a
+   frame that is not padded. */
+.car-row[data-orientation="vertical"] .car-slide[data-edge-right] .car-host {
+  position: absolute;
+  inset: var(--car-shadow-pad);
+  width: auto;
+  height: auto;
+}
+
+.car-row[data-orientation="vertical"] .car-peek-blur[data-edge="right"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    transparent
+      calc(var(--peek-fade-right, 33px) * var(--car-peek-ramp, 100) / 100)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    transparent
+      calc(var(--peek-fade-right, 33px) * var(--car-peek-ramp, 100) / 100)
+  );
+}
+
+.car-row[data-orientation="vertical"]
+  .car-peek-blur[data-edge="right"]
+  > .car-peek-blur-copy {
+  clip-path: inset(
+    0 0
+      calc(
+        100% - var(--peek-fade-right, 33px) * var(--car-peek-ramp, 100) / 100
+      )
+      0
+  );
+}
+
+.car-row[data-orientation="vertical"]
+  .car-slide[data-edge-right]
+  .car-peek-blur[data-edge="right"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 var(--car-ov, 0px),
+    transparent
+      calc(
+        var(--car-ov, 0px) + var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 var(--car-ov, 0px),
+    transparent
+      calc(
+        var(--car-ov, 0px) + var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+  );
+}
+
+.car-row[data-orientation="vertical"]
+  .car-slide[data-edge-right]
+  .car-peek-blur[data-edge="right"]
+  > .car-peek-blur-copy {
+  clip-path: inset(
+    0 0
+      calc(
+        100% - var(--car-ov, 0px) - var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+      0
+  );
 }
