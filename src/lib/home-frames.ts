@@ -115,18 +115,19 @@ export const FRAMES: readonly HomeFrame[] = [
  *
  *   length = clamp(minH, 100dvh - reserve, maxH)
  *
- * `reserve` is what the rest of a phone page takes: the 16px page padding twice,
- * the 160px top band, the nav slot (64) and the three 12px gaps. At 390x844 that
- * leaves the full 560 (main 397, then 95 and 44); at 667 high it is 387; a
- * landscape phone holds the 360 floor and the page scrolls.
+ * `reserve` is what the rest of a phone page takes now that the top band is
+ * md and up only: the 16px page padding twice, the nav slot (64) and the one
+ * 12px gap above it. The stack fills the rest of the screen, like the desktop
+ * band: at 390x844 it is 736 (main 524, then 125 and 58); at 667 high it is
+ * 559; a landscape phone holds the 360 floor and the page scrolls.
  */
 export const MOBILE_STACK = {
   slots: 3,
   /** Slot weights, bottom (main) first. */
   cols: [753, 180, 83] as const,
   minH: 360,
-  maxH: 560,
-  reserve: 280,
+  maxH: 900,
+  reserve: 108,
 };
 
 /** The stack's custom properties; the carousel's vertical row reads only these. */
