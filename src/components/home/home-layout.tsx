@@ -162,11 +162,12 @@ export function HomeLayout({
         />
 
         <div className="relative mx-auto my-auto flex w-full max-w-[1136px] flex-col gap-3">
-          {/* Top band. The xl frame pairs the now-playing card with the Play
+          {/* Top band, md and up only: the phone shows the work stack alone. The
+              xl frame pairs the now-playing card with the Play
               card (275 + 12 + 849 at 1440); the 768 frame pairs the same card
               at 220 with it (220 + 12 + 472). Both are 220/276 tall, so the
               visible card drives the row. */}
-          <div className="flex gap-3">
+          <div className="hidden gap-3 md:flex">
             <EntranceCell
               variant={entrance}
               item={1}
