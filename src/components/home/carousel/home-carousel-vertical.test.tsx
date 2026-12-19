@@ -767,3 +767,120 @@ describe("vertical slide", () => {
     expect(planned()).toHaveLength(0);
   });
 });
+
+describe("vertical stack resize mid-run (pf-3x9.139)", () => {
+  // A phone toolbar sliding changes 100dvh, so the stack's LENGTH changes while
+  // a step plays. The run must play on and the stack be re-measured once it
+  // lands, not cut to rest at the resize.
+  const SLOTS = [
+    { x: 0, h: 300 },
+    { x: 312, h: 140 },
+    { x: 464, h: 60 },
+  ];
+  const rect = (l: number, t: number, w: number, h: number) =>
+    ({
+      left: l,
+      top: t,
+      width: w,
+      height: h,
+      right: l + w,
+      bottom: t + h,
+      x: l,
+      y: t,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  let original: typeof Element.prototype.getBoundingClientRect;
+  let originalObserver: typeof ResizeObserver;
+  let length = 600;
+  let width = 360;
+  let rowCallbacks: (() => void)[] = [];
+
+  beforeEach(() => {
+    length = 600;
+    width = 360;
+    rowCallbacks = [];
+    original = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.classList.contains("car-row")) return rect(0, 0, width, length);
+      if (this.parentElement?.classList.contains("car-guide")) {
+        const slot =
+          SLOTS[Array.from(this.parentElement.children).indexOf(this)];
+        return slot
+          ? rect(0, length - slot.x - slot.h, width, slot.h)
+          : rect(0, 0, 0, 0);
+      }
+      return rect(0, 0, 0, 0);
+    };
+    originalObserver = globalThis.ResizeObserver;
+    globalThis.ResizeObserver = class {
+      constructor(private callback: () => void) {}
+      observe(target: Element) {
+        if (target.classList.contains("car-row"))
+          rowCallbacks.push(this.callback);
+      }
+      unobserve() {}
+      disconnect() {}
+    } as unknown as typeof ResizeObserver;
+  });
+  afterEach(() => {
+    Element.prototype.getBoundingClientRect = original;
+    globalThis.ResizeObserver = originalObserver;
+  });
+
+  const rowOf = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>(".car-row")!;
+
+  it("lets a step play on when only the stack's length changes, and re-measures when it lands", () => {
+    const { container } = render(
+      <HomeCarousel items={ITEMS} orientation="vertical" />,
+    );
+    expect(rowOf(container).style.getPropertyValue("--car-row-w")).toBe(
+      "600px",
+    );
+
+    fireEvent.keyDown(hostOf("Systems"), { key: "ArrowUp" });
+    const run = recorded.slice();
+    expect(run.length).toBeGreaterThan(1);
+    expect(rowOf(container)).toHaveAttribute("data-stepping");
+
+    // The toolbar slides: the stack is 54px shorter in the middle of the run.
+    length = 546;
+    act(() => rowCallbacks.forEach((cb) => cb()));
+    expect(rowOf(container)).toHaveAttribute("data-stepping");
+    expect(
+      run.every(
+        (r) =>
+          (r as unknown as { cancel: { mock: { calls: unknown[] } } }).cancel
+            .mock.calls.length === 0,
+      ),
+    ).toBe(true);
+    expect(rowOf(container).style.getPropertyValue("--car-row-w")).toBe(
+      "600px",
+    );
+
+    // The run lands, then the stack is measured once at its new length.
+    act(() => run[run.length - 1].onfinish?.());
+    expect(rowOf(container)).not.toHaveAttribute("data-stepping");
+    expect(rowOf(container).style.getPropertyValue("--car-row-w")).toBe(
+      "546px",
+    );
+    expect(frontTitle()).toBe("Titles");
+  });
+
+  it("still re-measures at once when the width changes, or when nothing is running", () => {
+    const { container } = render(
+      <HomeCarousel items={ITEMS} orientation="vertical" />,
+    );
+
+    length = 560;
+    act(() => rowCallbacks.forEach((cb) => cb()));
+    expect(rowOf(container).style.getPropertyValue("--car-row-w")).toBe(
+      "560px",
+    );
+
+    fireEvent.keyDown(hostOf("Systems"), { key: "ArrowUp" });
+    width = 400;
+    act(() => rowCallbacks.forEach((cb) => cb()));
+    expect(rowOf(container)).not.toHaveAttribute("data-stepping");
+  });
+});
