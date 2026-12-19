@@ -1167,3 +1167,42 @@
   .car-host {
   box-shadow: none !important;
 }
+
+/*
+ * tapab=touchlite|touchlite2|touchlite3|prewarm (round 6): fewer compositor
+ * layers on touch devices. Only matches in development (data-tap-ab).
+ */
+@media (hover: none), (pointer: coarse) {
+  .car-row:is([data-tap-ab="touchlite"], [data-tap-ab="touchlite2"], [data-tap-ab="touchlite3"])
+    :is(.ring-frame, .ring-glow, .ring-surface) {
+    display: none;
+  }
+  .car-row:is([data-tap-ab="touchlite"], [data-tap-ab="touchlite2"], [data-tap-ab="touchlite3"])
+    .car-host {
+    background-color: var(--surface-container-low);
+  }
+  .car-row:is([data-tap-ab="touchlite"], [data-tap-ab="touchlite2"], [data-tap-ab="touchlite3"])
+    :is(.car-slide, .car-peek-blur-copy, .car-peek-blur) {
+    will-change: auto !important;
+  }
+  .car-row[data-tap-ab="touchlite"]:not([data-stepping]):not([data-dragging])
+    .car-peek-blur {
+    display: none;
+  }
+  .car-row:is([data-tap-ab="touchlite2"], [data-tap-ab="touchlite3"])
+    .car-peek-blur {
+    display: none;
+  }
+  .car-row[data-tap-ab="touchlite3"] .car-host {
+    box-shadow: none;
+  }
+  .car-row[data-tap-ab="prewarm"][data-prewarm] .car-slide {
+    will-change: clip-path;
+  }
+  .car-row[data-tap-ab="prewarm"][data-prewarm] .car-slide[data-edge-blur] {
+    will-change: filter;
+  }
+  .car-row[data-tap-ab="prewarm"][data-prewarm] .car-peek-blur {
+    will-change: opacity;
+  }
+}

@@ -691,8 +691,24 @@ export function HomeCarousel({
   });
 
   useEffect(() => {
-    if (process.env.NODE_ENV === "development")
-      rowRef.current?.setAttribute("data-tap-ab", tapAbVariant());
+    if (process.env.NODE_ENV !== "development") return;
+    const row = rowRef.current;
+    if (!row) return;
+    row.setAttribute("data-tap-ab", tapAbVariant());
+    // tapab=prewarm: promote like a drag start does, one tap-length early.
+    if (tapAbVariant() !== "prewarm") return;
+    let timer = 0;
+    const warm = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") return;
+      row.setAttribute("data-prewarm", "");
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => row.removeAttribute("data-prewarm"), 1400);
+    };
+    row.addEventListener("pointerdown", warm, true);
+    return () => {
+      row.removeEventListener("pointerdown", warm, true);
+      window.clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {

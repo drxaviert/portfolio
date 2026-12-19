@@ -69,6 +69,19 @@ import { useEffect, useState, useSyncExternalStore } from "react";
  *   noshadow     box-shadow none on the card hosts
  *   nomasks      mask-image / clip-path none on row, frame, content and clip
  *   ringtouch    ring layers kept; nohoverfx + noblurfocus + notouchclick
+ *
+ * Round 6 (every single-cause variant flashed; only removing ALL decorations
+ * stopped it, so the theory is total compositing/raster cost at the tap). Pure
+ * CSS under `(hover: none), (pointer: coarse)` (home-carousel.css tail):
+ *
+ *   touchlite   phone stack: no ring frame/glow/surface layers (host gets the
+ *               fill instead; keyboard focus keeps an outline), no will-change at
+ *               rest, the edge-blur layer is only displayed during a step/drag
+ *   touchlite2  touchlite + no edge-blur layer at all (mask fade only)
+ *   touchlite3  touchlite2 + no per-card box-shadow
+ *   prewarm     everything kept; on pointerdown (touch) the row is promoted the
+ *               way a drag start does it (will-change on slides, blur layer) so
+ *               the tap's first step frames find rastered layers
  */
 export const TAP_AB_VARIANTS = [
   "base",
@@ -100,6 +113,10 @@ export const TAP_AB_VARIANTS = [
   "noshadow",
   "nomasks",
   "ringtouch",
+  "touchlite",
+  "touchlite2",
+  "touchlite3",
+  "prewarm",
 ] as const;
 export type TapAbVariant = (typeof TAP_AB_VARIANTS)[number];
 type TapAbFeature =
