@@ -99,3 +99,94 @@ describe("mobile gate in production semantics", () => {
     vi.unstubAllEnvs();
   });
 });
+
+describe("mobile gate review switch (production)", () => {
+  beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "production");
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+    document.documentElement.removeAttribute("data-gate-off");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/");
+    document.documentElement.removeAttribute("data-gate-off");
+  });
+
+  it("?gate=off ungates a gated route without touching the viewport", () => {
+    const meta = document.createElement("meta");
+    meta.name = "viewport";
+    meta.content = "width=device-width, initial-scale=1";
+    document.head.append(meta);
+    window.history.replaceState(null, "", "/about?gate=off");
+    route.current = "/about";
+
+    render(<MobileGate />);
+
+    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
+    expect(document.documentElement.hasAttribute("data-gate-off")).toBe(true);
+    expect(document.documentElement.hasAttribute("data-desktop-view")).toBe(
+      false,
+    );
+    expect(meta.content).toBe("width=device-width, initial-scale=1");
+    meta.remove();
+  });
+
+  it("stays ungated across client navigation and a remount", () => {
+    window.history.replaceState(null, "", "/about?gate=off");
+    route.current = "/about";
+    const { rerender, unmount } = render(<MobileGate />);
+
+    window.history.replaceState(null, "", "/music");
+    route.current = "/music";
+    rerender(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
+
+    unmount();
+    route.current = "/work/x";
+    render(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
+  });
+
+  it("?gate=on restores the gate and clears the marker", () => {
+    window.sessionStorage.setItem("mobile-gate:review-off", "1");
+    window.history.replaceState(null, "", "/about?gate=on");
+    route.current = "/about";
+
+    render(<MobileGate />);
+
+    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
+    expect(document.documentElement.hasAttribute("data-gate-off")).toBe(false);
+  });
+
+  it("without the param the public rule holds, and /dev stays ungated", () => {
+    route.current = "/about";
+    const a = render(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
+    a.unmount();
+
+    window.history.replaceState(null, "", "/dev/x?gate=on");
+    route.current = "/dev/x";
+    render(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
+  });
+});
+
+describe("mobile gate on a preview deployment", () => {
+  it("is ungated on every route", () => {
+    vi.resetModules();
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "preview");
+    window.sessionStorage.clear();
+    window.history.replaceState(null, "", "/about");
+    route.current = "/about";
+
+    return import("./mobile-gate").then(({ MobileGate: Preview }) => {
+      render(<Preview />);
+      expect(document.querySelector("[data-mobile-gate]")).toBeNull();
+      vi.unstubAllEnvs();
+    });
+  });
+});

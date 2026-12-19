@@ -479,7 +479,7 @@ its horizon.
 | Item | Value | Source |
 | --- | --- | --- |
 | Breakpoint | `max-width: 767.98px`; visibility follows the viewport only | `src/components/system/mobile-gate.css` |
-| Exclusion | the component returns `null` when `usePathname()` starts with `/dev` or is in `PHONE_READY` (exact; dev `?gate=on` forces it back on `/`); the pre-paint bypass script skips those routes too | `src/components/system/mobile-gate-routes.ts`; `mobile-gate.tsx` |
+| Exclusion | the component returns `null` when `usePathname()` starts with `/dev` or is in `PHONE_READY` (exact; dev `?gate=on` forces it back on `/`); the pre-paint bypass script skips those routes too. Off everywhere: `next dev`, Vercel non-production deployments (`NEXT_PUBLIC_VERCEL_ENV`), and production with the owner's `?gate=off` tab flag (`GATE_REVIEW_KEY`, `?gate=on` clears). One rule, `resolveGate`, run by the component and serialized into the pre-paint script, which sets `data-gate-off` on `<html>` (CSS hides the gate and drops its lock) | `src/components/system/mobile-gate-routes.ts`; `mobile-gate.tsx` |
 | Layer | `fixed`, `inset: 0`, `z-index: 70` — above the drawer (`50`) and nav dock (`60`) | `mobile-gate.css` |
 | Lock | `html`/`body` get `overflow: hidden`, `.wd-nav-dock` is hidden; the gate scrolls itself | `mobile-gate.css` |
 | Safe area | `padding: env(safe-area-inset-*)` | `mobile-gate.css` |
