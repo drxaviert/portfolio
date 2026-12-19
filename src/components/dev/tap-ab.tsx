@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 /**
  * Dev-only A/B switches for the phone carousel's tap flash (pf-3x9.142).
@@ -47,6 +47,17 @@ import { useEffect, useState } from "react";
  *   notouchclick a tap steps from touchend with preventDefault, so the browser
  *                makes no compat mouse events, no focus and no click
  *   touchall     all four
+ *
+ * Round 4 (owner: "try one version where the content is a plain color"). The
+ * one switch point is Face (feature-cards/face.tsx): a plain face mounts no
+ * <video>, <img> or <canvas> (so the blur copy, ghost and seam copies, and the
+ * server fallback face are all plain too), only a flat colour per title. The
+ * title text overlay is kept.
+ *
+ *   plain       every face is a flat colour block, no media in the carousel
+ *   plainbare   plain + no ring frame/glow/surface layers, no box-shadow, no
+ *               edge-blur layer, no row/frame/content masks: flat rectangles
+ *   plaintouch  plain + notouchclick
  */
 export const TAP_AB_VARIANTS = [
   "base",
@@ -69,6 +80,9 @@ export const TAP_AB_VARIANTS = [
   "noblurfocus",
   "notouchclick",
   "touchall",
+  "plain",
+  "plainbare",
+  "plaintouch",
 ] as const;
 export type TapAbVariant = (typeof TAP_AB_VARIANTS)[number];
 type TapAbFeature =
@@ -85,7 +99,9 @@ type TapAbFeature =
   | "nohoverfx"
   | "noprefetch"
   | "noblurfocus"
-  | "notouchclick";
+  | "notouchclick"
+  | "plain"
+  | "plainbare";
 
 const KEY = "dev:tapab";
 const DEV = process.env.NODE_ENV === "development";
@@ -118,7 +134,52 @@ export function tapAbOn(feature: TapAbFeature): boolean {
     return ["nohoverfx", "noprefetch", "noblurfocus", "notouchclick"].includes(
       feature,
     );
+  if (v === "plainbare") return feature === "plain" || feature === "plainbare";
+  if (v === "plaintouch")
+    return feature === "plain" || feature === "notouchclick";
   return false;
+}
+
+const PALETTE = [
+  "#e63946",
+  "#f4a261",
+  "#e9c46a",
+  "#2a9d8f",
+  "#264653",
+  "#457b9d",
+  "#8338ec",
+  "#ff006e",
+  "#6a994e",
+  "#8d99ae",
+];
+const seen = new Map<string, string>();
+
+/** A fixed flat colour per title (first seen, first colour), for the plain variants. */
+export function plainColor(title: string): string {
+  let c = seen.get(title);
+  if (!c) {
+    c = PALETTE[seen.size % PALETTE.length];
+    seen.set(title, c);
+  }
+  return c;
+}
+
+const noop = () => () => {};
+/** Hydration-safe tapAbOn("plain"): false on the server and the first client render. */
+export function useTapAbPlain(): boolean {
+  return useSyncExternalStore(
+    noop,
+    () => tapAbOn("plain"),
+    () => false,
+  );
+}
+/** Hydration-safe tapAbOn("plainbare"). */
+export function useTapAbPlainBare(): boolean {
+  return useSyncExternalStore(
+    noop,
+    () => tapAbOn("plainbare"),
+    () => false,
+  );
 }
 
 export function TapAbBadge() {

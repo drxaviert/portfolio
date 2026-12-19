@@ -1152,3 +1152,14 @@
 .car-row[data-tap-ab="touchall"] .car-slide:focus-within {
   z-index: auto;
 }
+
+/* tapab=plainbare: no masks, no shadow (the layers themselves are not rendered). */
+.car-row[data-tap-ab="plainbare"],
+.car-row[data-tap-ab="plainbare"] :is(.car-frame, .car-content, .car-clip) {
+  -webkit-mask-image: none !important;
+  mask-image: none !important;
+  clip-path: none !important;
+}
+.car-row[data-tap-ab="plainbare"] .car-host {
+  box-shadow: none !important;
+}

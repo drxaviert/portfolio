@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import "./feature-cards.css";
+import { plainColor, useTapAbPlain } from "@/components/dev/tap-ab";
 
 /**
  * A card's cover: a flat placeholder, or a poster with an optional video.
@@ -451,6 +452,8 @@ export function Face({
 }) {
   // The clip has painted its first frame since it mounted.
   const [shown, setShown] = useState(false);
+  // Dev A/B tapab=plain*: no media at all, a flat colour per title (pf-3x9.142).
+  const plain = useTapAbPlain();
   const faceRef = useRef<HTMLSpanElement>(null);
   const [entered, setEntered] = useState(!enter);
   useLayoutEffect(() => {
@@ -473,8 +476,12 @@ export function Face({
       aria-hidden="true"
       data-main={(main && entered) || undefined}
     >
-      <span className="fc-frame" data-placeholder={cover.placeholder}>
-        {cover.placeholder === undefined ? (
+      <span
+        className="fc-frame"
+        data-placeholder={cover.placeholder}
+        style={plain ? { background: plainColor(title) } : undefined}
+      >
+        {cover.placeholder === undefined && !plain ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="fc-media" src={cover.poster} alt="" />
