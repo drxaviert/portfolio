@@ -368,7 +368,7 @@ describe("vertical far-end (top) edge treatment", () => {
       /@media \(max-height: 467\.98px\) \{[^@]*pan-y pinch-zoom/,
     );
     expect(css).toMatch(
-      /@media \(max-width: 767\.98px\) \{\s*:root:has\(\[data-home-root\]\),\s*:root:has\(\[data-home-root\]\) body \{\s*overscroll-behavior: none;/,
+      /@media \(max-width: 767\.98px\) \{\s*:root:not\(\[data-home-covered\]\):has\(\[data-home-root\]\),\s*:root:not\(\[data-home-covered\]\):has\(\[data-home-root\]\) body \{\s*overscroll-behavior: none;/,
     );
   });
 

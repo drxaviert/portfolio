@@ -897,10 +897,12 @@
 
 /* Phone home page: no pull-to-refresh or rubber-band from any residual drag
    (nav, padding, gaps). Scoped to the home page below md; html owns the
-   viewport scroll. */
+   viewport scroll. HomeLayout is mounted under every route, so "home page"
+   means the home root uncovered: a drawer at rest sets data-home-covered and
+   the route keeps normal overscroll (pf-3x9.141). */
 @media (max-width: 767.98px) {
-  :root:has([data-home-root]),
-  :root:has([data-home-root]) body {
+  :root:not([data-home-covered]):has([data-home-root]),
+  :root:not([data-home-covered]):has([data-home-root]) body {
     overscroll-behavior: none;
   }
 }

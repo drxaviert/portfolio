@@ -1,8 +1,16 @@
 /**
+ * Master switch (owner decision): the under-768 MobileGate is OFF for every
+ * visitor on every route. Set to true to bring the gate back in production
+ * (PHONE_READY then decides which routes are exempt, and the owner's
+ * `?gate=off` review flag applies again). `?gate=on` forces the gate up in
+ * every environment either way.
+ */
+export const GATE_DEFAULT_ON = false;
+
+/**
  * Routes that already have a phone layout, so the under-768 MobileGate does not
- * cover them. One list, exact match on the pathname (no prefix): adding a route
- * here is the only step to lift the gate for it. Everything else stays gated,
- * including /work/<slug>, /about and /music.
+ * cover them when GATE_DEFAULT_ON is true. One list, exact match on the
+ * pathname (no prefix): adding a route here lifts the gate for it.
  *
  * Plain module, no "use client": the root layout reads it for the pre-paint
  * bypass script as well as the gate component.
@@ -33,11 +41,17 @@ export function isPreviewDeploy(vercelEnv: string | undefined): boolean {
   return !!vercelEnv && vercelEnv !== "production";
 }
 
-/** Whether this build uses the relaxed rule (gate off unless `?gate=on`). */
+/**
+ * Whether this build uses the relaxed rule (gate off unless `?gate=on`):
+ * always while GATE_DEFAULT_ON is false, otherwise dev and preview deploys.
+ */
 export function isRelaxedGate(
   nodeEnv: string | undefined,
   vercelEnv: string | undefined,
+  defaultOn: boolean = GATE_DEFAULT_ON,
 ): boolean {
+  if (!defaultOn) return true;
+
   return nodeEnv === "development" || isPreviewDeploy(vercelEnv);
 }
 
