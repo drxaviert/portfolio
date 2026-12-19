@@ -2070,7 +2070,7 @@ export function HomeCarousel({
       observer.disconnect();
       window.removeEventListener("resize", snap);
     };
-  }, []);
+  }, [orientation]);
 
   // After a step the peek is re-evaluated: if the pointer is still in the zone
   // it comes back, showing the new previous item.
