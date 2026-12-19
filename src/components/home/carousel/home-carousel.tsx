@@ -577,6 +577,11 @@ export function HomeCarousel({
   const [edgeRight, setEdgeRight] = useState<readonly number[]>(NO_ITEMS);
   const [announcement, setAnnouncement] = useState("");
   const [settled, setSettled] = useState(0);
+  // A resize that arrived while a run was playing, held until it lands.
+  const resizePending = useRef(false);
+  // The row's width at the last measure: a stack that only changed LENGTH is a
+  // phone toolbar sliding, not a new layout.
+  const measuredWidth = useRef(0);
   /** Measured slot widths, so the edge-blur layers can size their ramps. */
   const [slotWidths, setSlotWidths] = useState<number[] | null>(null);
 
@@ -1994,6 +1999,8 @@ export function HomeCarousel({
       }
     }
 
+    measuredWidth.current = row.getBoundingClientRect().width;
+
     // A slide in flight is let go first, so the offset it was holding is the
     // one the row lands on.
     swipe.current?.cancel();
@@ -2031,7 +2038,25 @@ export function HomeCarousel({
     if (!row) return;
 
     // Covered, nothing here is seen or measured: the uncover runs both once.
-    const onSize = guardHome(sync);
+    // The stack's length follows 100dvh, so a phone's toolbar sliding in or out
+    // resizes it in the middle of a step or a slide. Re-measuring then cancels
+    // the run and snaps every card to rest at once (pf-3x9.139: a visible cut
+    // of ~240ms of travel on a 54px toolbar change). A length-only change that
+    // arrives mid-run waits for the run to land, then re-measures once; the
+    // cards are anchored to the stack's bottom edge, so they play on undisturbed.
+    const onSize = guardHome(() => {
+      const width = row.getBoundingClientRect().width;
+      if (
+        orientation === "vertical" &&
+        tween.current &&
+        width > 0 &&
+        width === measuredWidth.current
+      ) {
+        resizePending.current = true;
+        return;
+      }
+      sync();
+    });
     const observer = new ResizeObserver(() => onSize());
     observer.observe(row);
     // A centred column can move by half a pixel without changing size (an odd
@@ -2045,12 +2070,19 @@ export function HomeCarousel({
       observer.disconnect();
       window.removeEventListener("resize", snap);
     };
-  }, []);
+  }, [orientation]);
 
   // After a step the peek is re-evaluated: if the pointer is still in the zone
   // it comes back, showing the new previous item.
   useLayoutEffect(() => {
     if (settled === 0) return;
+
+    // The length changed while the run played: measure the stack as it is now,
+    // unless a queued step already started (it lands, and comes back here).
+    if (resizePending.current && !tween.current) {
+      resizePending.current = false;
+      sync();
+    }
 
     if (deferredFocus.current) {
       deferredFocus.current = false;
