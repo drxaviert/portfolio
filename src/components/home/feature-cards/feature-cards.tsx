@@ -18,6 +18,7 @@ import {
 import { WarmReader } from "@/components/work/warm-reader";
 import { mq } from "@/lib/breakpoints";
 import "@/components/home/home-entrance.css";
+import { TapAbBadge, tapAbOn } from "@/components/dev/tap-ab";
 import { clearFrames, Face, FeatureCardsReady, resetClip } from "./face";
 import type { Cover } from "./face";
 import "./feature-cards.css";
@@ -54,6 +55,8 @@ type Target = {
    * peek copy. Its clip is fetched ahead (see the preload effect).
    */
   near: boolean;
+  /** The edge-blur layer's copy of the face (dev A/B tapab=face). */
+  copy: boolean;
   /** The hover peek's copy of the previous card: it plays only while hovered. */
   peek: boolean;
 };
@@ -120,6 +123,7 @@ function findTargets(root: HTMLElement): Target[] {
         eligible,
         front: eligible && slide.dataset.slot === "0",
         peek: !copy && slide.hasAttribute("data-side"),
+        copy: !!copy,
         near:
           !copy &&
           !slide.hasAttribute("data-ghost") &&
@@ -143,6 +147,7 @@ function findTargets(root: HTMLElement): Target[] {
       front: false,
       peek: false,
       near: false,
+      copy: false,
     });
   }
 
@@ -209,6 +214,8 @@ export function FeatureCards({
   const rootRef = useRef<HTMLDivElement>(null);
   const [targets, setTargets] = useState<Target[]>([]);
   const [ready, setReady] = useState(false);
+  // A carousel step is running (dev A/B tapab=face, pf-3x9.142).
+  const [stepping, setStepping] = useState(false);
   // Titles whose clips play now, and the ones that keep a paused element for
   // HOLD_MS (see above).
   const [active, setActive] = useState<ReadonlySet<string>>(() => new Set());
@@ -316,6 +323,10 @@ export function FeatureCards({
     let burst = false;
     let timer: number | undefined;
     let live = false;
+    // A step is running (the row's data-stepping). Dev A/B tapab=video holds new
+    // clips back until it settles, tapab=face the edge-blur copies' faces.
+    let stepping = false;
+    const isStepping = () => !!root.querySelector("[data-stepping]");
 
     const evaluate = () => {
       window.clearTimeout(timer);
@@ -327,13 +338,16 @@ export function FeatureCards({
       const next = new Set<string>();
       const hold = new Set<string>();
       // A new front mounts at once unless the front keeps changing (a held key).
+      const hold0 = tapAbOn("video") && stepping;
       for (const title of front)
-        if (quiet || mounted.has(title)) next.add(title);
+        if ((quiet && !hold0) || mounted.has(title)) next.add(title);
       // A former front keeps its element, paused, while it is within HOLD_MS.
       for (const f of former) if (mounted.has(f.title)) hold.add(f.title);
 
       let wake = Infinity;
       if (!quiet) wake = changedAt + MOUNT_QUIET_MS;
+      // Safety net for the dev video hold: re-check even if no settle is seen.
+      if (hold0) wake = Math.min(wake, now + 1300);
       for (const f of former) wake = Math.min(wake, f.at + HOLD_MS);
       if (Number.isFinite(wake)) {
         timer = window.setTimeout(evaluate, Math.max(wake - now, 0) + 5);
@@ -358,9 +372,16 @@ export function FeatureCards({
     };
 
     const sync = () => {
+      const was = stepping;
+      stepping = isStepping();
+      if (was !== stepping) setStepping(stepping);
       const next = findTargets(root);
       const key = signature(next);
-      if (key === current) return;
+      if (key === current) {
+        // A settle with no layout change still releases what the dev A/B held.
+        if (was && !stepping) evaluate();
+        return;
+      }
       current = key;
       // One commit: the faces mount and the server stand-ins unmount.
       setTargets(next);
@@ -393,7 +414,12 @@ export function FeatureCards({
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ["data-slot", "data-ghost", "aria-label"],
+      attributeFilter: [
+        "data-slot",
+        "data-ghost",
+        "aria-label",
+        "data-stepping",
+      ],
     });
     return () => {
       observer.disconnect();
@@ -468,6 +494,7 @@ export function FeatureCards({
   return (
     <FeatureCardsReady.Provider value={ready}>
       <div ref={rootRef} data-fc="c">
+        <TapAbBadge />
         {/* The same props home-screen.tsx passes; only the cards are filled. */}
         <WarmReader />
         <HomeLayout
@@ -481,6 +508,7 @@ export function FeatureCards({
         {targets.map((target) => {
           const cover = covers[target.title];
           if (!cover) return null;
+          if (target.copy && stepping && tapAbOn("face")) return null;
           // A slide is only a target in the orientation on screen (findTargets).
           const shown = target.kind === "slide" || !wide;
           const face = (

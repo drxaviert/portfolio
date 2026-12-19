@@ -1,4 +1,5 @@
 import { blur } from "./edge-blur";
+import { tapAbOn } from "@/components/dev/tap-ab";
 import { crossesRight } from "./carousel-math";
 import type { Entity, Pose } from "./carousel-math";
 
@@ -82,7 +83,13 @@ export function playEntity(
 
   el.style.visibility = "visible";
   el.style[size] = `${box}px`;
-  el.dataset.clipped = "";
+  // tapab=clip (dev A/B, pf-3x9.142): only a card whose crop changes is clipped.
+  if (
+    !tapAbOn("clip") ||
+    crop(e.from.w, box) !== "0px" ||
+    crop(e.to.w, box) !== "0px"
+  )
+    el.dataset.clipped = "";
   el.style.setProperty("--car-x", `${e.from.x}px`);
   el.style.setProperty("--car-r", crop(e.from.w, box));
 

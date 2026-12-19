@@ -19,6 +19,7 @@ import { RingLayers } from "../ring-hover";
 import { FaceFallback } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
 import { boxLength, restStyle, playEntity } from "./carousel-dom";
+import { tapAbOn } from "@/components/dev/tap-ab";
 import {
   AXIS,
   EMPTY_GEOMETRY,
@@ -2327,7 +2328,13 @@ export function HomeCarousel({
     if (isModified(event)) return;
 
     event.preventDefault();
-    if (action.type === "step") step(action.by, event.detail === 0);
+    if (action.type === "step") {
+      const { by } = action;
+      const viaKeyboard = event.detail === 0;
+      // tapab=defer (dev A/B, pf-3x9.142): step one frame after the click task.
+      if (tapAbOn("defer")) requestAnimationFrame(() => step(by, viaKeyboard));
+      else step(by, viaKeyboard);
+    }
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
