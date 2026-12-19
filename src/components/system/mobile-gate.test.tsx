@@ -31,162 +31,135 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("mobile gate", () => {
-  it("stays out of the dev route", () => {
-    render(<MobileGate />);
+const gate = () => document.querySelector("[data-mobile-gate]");
 
-    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
-  });
+function reset() {
+  window.sessionStorage.clear();
+  window.history.replaceState(null, "", "/");
+  document.documentElement.removeAttribute("data-gate-off");
+  document.documentElement.removeAttribute("data-desktop-view");
+}
 
-  it("still gates the normal site", () => {
-    route.current = "/about";
-    render(<MobileGate />);
-
-    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
-  });
-});
-
-describe("mobile gate phone-ready routes", () => {
-  it("is absent on / and present on a gated route", () => {
-    route.current = "/";
-    const { unmount } = render(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
-    unmount();
-
-    route.current = "/about";
-    render(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
-  });
-
-  it("reacts to client navigation in both directions", () => {
-    route.current = "/about";
-    const { rerender } = render(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
-
-    route.current = "/";
-    rerender(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
-
-    route.current = "/work/x";
-    rerender(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
-  });
-
-  it("does not apply the desktop bypass on /", () => {
-    window.sessionStorage.setItem("mobile-gate:desktop", "1");
-    route.current = "/";
-    render(<MobileGate />);
-    expect(document.documentElement.hasAttribute("data-desktop-view")).toBe(
-      false,
-    );
-    window.sessionStorage.clear();
-  });
-});
-
-describe("mobile gate in production semantics", () => {
-  it("serves / without the dev bypass and gates the rest", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    window.sessionStorage.clear();
-
-    route.current = "/";
-    const a = render(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
-    a.unmount();
-
-    route.current = "/music";
-    render(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
-    vi.unstubAllEnvs();
-  });
-});
-
-describe("mobile gate review switch (production)", () => {
-  beforeEach(() => {
-    vi.stubEnv("NODE_ENV", "production");
-    window.sessionStorage.clear();
-    window.history.replaceState(null, "", "/");
-    document.documentElement.removeAttribute("data-gate-off");
-  });
-
+describe("mobile gate (default: off for everyone)", () => {
+  beforeEach(reset);
   afterEach(() => {
     vi.unstubAllEnvs();
-    window.sessionStorage.clear();
-    window.history.replaceState(null, "", "/");
-    document.documentElement.removeAttribute("data-gate-off");
+    reset();
   });
 
-  it("?gate=off ungates a gated route without touching the viewport", () => {
+  it("is absent on every route in production, including /dev", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "production");
+
+    for (const path of ["/", "/about", "/work/x", "/music", "/dev/example"]) {
+      route.current = path;
+      const { unmount } = render(<MobileGate />);
+      expect(gate()).toBeNull();
+      unmount();
+    }
+  });
+
+  it("does not run its side effects (desktop bypass, viewport meta)", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    window.sessionStorage.setItem("mobile-gate:desktop", "1");
     const meta = document.createElement("meta");
     meta.name = "viewport";
     meta.content = "width=device-width, initial-scale=1";
     document.head.append(meta);
-    window.history.replaceState(null, "", "/about?gate=off");
     route.current = "/about";
 
     render(<MobileGate />);
 
-    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
-    expect(document.documentElement.hasAttribute("data-gate-off")).toBe(true);
     expect(document.documentElement.hasAttribute("data-desktop-view")).toBe(
       false,
     );
     expect(meta.content).toBe("width=device-width, initial-scale=1");
+    expect(document.documentElement.hasAttribute("data-gate-off")).toBe(true);
     meta.remove();
   });
 
-  it("stays ungated across client navigation and a remount", () => {
-    window.history.replaceState(null, "", "/about?gate=off");
-    route.current = "/about";
-    const { rerender, unmount } = render(<MobileGate />);
-
-    window.history.replaceState(null, "", "/music");
-    route.current = "/music";
-    rerender(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
-
-    unmount();
-    route.current = "/work/x";
-    render(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
-  });
-
-  it("?gate=on restores the gate and clears the marker", () => {
-    window.sessionStorage.setItem("mobile-gate:review-off", "1");
+  it("?gate=on forces it back for the tab (even in production); ?gate=off clears", () => {
+    vi.stubEnv("NODE_ENV", "production");
     window.history.replaceState(null, "", "/about?gate=on");
     route.current = "/about";
-
-    render(<MobileGate />);
-
-    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
-    expect(document.documentElement.hasAttribute("data-gate-off")).toBe(false);
-  });
-
-  it("without the param the public rule holds, and /dev stays ungated", () => {
-    route.current = "/about";
     const a = render(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
+    expect(gate()).not.toBeNull();
+    expect(document.documentElement.hasAttribute("data-gate-off")).toBe(false);
     a.unmount();
 
+    window.history.replaceState(null, "", "/work/x");
+    route.current = "/work/x";
+    const b = render(<MobileGate />);
+    expect(gate()).not.toBeNull();
+    b.unmount();
+
+    window.history.replaceState(null, "", "/work/x?gate=off");
+    render(<MobileGate />);
+    expect(gate()).toBeNull();
+    expect(document.documentElement.hasAttribute("data-gate-off")).toBe(true);
+  });
+
+  it("?gate=on never covers /dev", () => {
     window.history.replaceState(null, "", "/dev/x?gate=on");
     route.current = "/dev/x";
     render(<MobileGate />);
-    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
+    expect(gate()).toBeNull();
+  });
+
+  it("is ungated on a preview deployment too", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "preview");
+    route.current = "/about";
+    render(<MobileGate />);
+    expect(gate()).toBeNull();
   });
 });
 
-describe("mobile gate on a preview deployment", () => {
-  it("is ungated on every route", () => {
+describe("mobile gate re-enabled (GATE_DEFAULT_ON = true)", () => {
+  async function load() {
     vi.resetModules();
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("NEXT_PUBLIC_VERCEL_ENV", "preview");
-    window.sessionStorage.clear();
-    window.history.replaceState(null, "", "/about");
-    route.current = "/about";
+    vi.doMock("./mobile-gate-routes", async (importOriginal) => {
+      const orig =
+        await importOriginal<typeof import("./mobile-gate-routes")>();
 
-    return import("./mobile-gate").then(({ MobileGate: Preview }) => {
-      render(<Preview />);
-      expect(document.querySelector("[data-mobile-gate]")).toBeNull();
-      vi.unstubAllEnvs();
+      return {
+        ...orig,
+        isRelaxedGate: (n: string | undefined, v: string | undefined) =>
+          orig.isRelaxedGate(n, v, true),
+      };
     });
+
+    return (await import("./mobile-gate")).MobileGate;
+  }
+
+  beforeEach(() => {
+    reset();
+    vi.stubEnv("NODE_ENV", "production");
+  });
+  afterEach(() => {
+    vi.doUnmock("./mobile-gate-routes");
+    vi.unstubAllEnvs();
+    reset();
+  });
+
+  it("gates every route but / and /dev, and ?gate=off ungates", async () => {
+    const Gate = await load();
+
+    for (const [path, expected] of [
+      ["/", false],
+      ["/about", true],
+      ["/work/x", true],
+      ["/dev/x", false],
+    ] as const) {
+      route.current = path;
+      const { unmount } = render(<Gate />);
+      expect(gate() !== null).toBe(expected);
+      unmount();
+    }
+
+    window.history.replaceState(null, "", "/about?gate=off");
+    route.current = "/about";
+    render(<Gate />);
+    expect(gate()).toBeNull();
   });
 });

@@ -22,10 +22,10 @@ const SMALL_VIEWPORT = "(max-width: 767.98px)";
 
 /**
  * The `?gate=` switch (rule in mobile-gate-routes.ts, shared with the pre-paint
- * script). Dev and Vercel preview deploys: the gate is down by default so the
- * phone layouts being built can be previewed, `?gate=on` puts it back for the
- * tab. Production: public visitors get the PHONE_READY rule; the owner's
- * `?gate=off` ungates every route for the tab, `?gate=on` restores it.
+ * script). The gate is down for everyone on every route (GATE_DEFAULT_ON =
+ * false); `?gate=on` puts it back for the tab, `?gate=off` clears that. With
+ * GATE_DEFAULT_ON true: dev and preview stay ungated, production follows
+ * PHONE_READY and the owner's `?gate=off` review flag.
  */
 const RELAXED = isRelaxedGate(
   process.env.NODE_ENV,
@@ -83,13 +83,12 @@ function clearBypass() {
  */
 export function MobileGate() {
   const pathname = usePathname();
-  const mode = useSyncExternalStore(
-    subscribeGate,
-    gateState,
-    (): GateMode => "default",
+  const mode = useSyncExternalStore(subscribeGate, gateState, (): GateMode =>
+    RELAXED ? "off" : "default",
   );
-  // Server and first client render use "default", so the pathname alone decides
-  // the SSR markup: no gate DOM is ever sent for a phone-ready route.
+  // Server and first client render use that snapshot, so no gate DOM is ever
+  // sent while the gate is off (the default); with GATE_DEFAULT_ON the
+  // pathname alone decides, and no gate DOM is sent for a phone-ready route.
   const active = mode !== "off" && gateApplies(pathname, mode === "on");
   const [narrow, setNarrow] = useState(false);
   const [tooNarrow, setTooNarrow] = useState(false);

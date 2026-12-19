@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  GATE_DEFAULT_ON,
   GATE_DEV_ON_KEY,
   GATE_OFF_ATTR,
   GATE_REVIEW_KEY,
@@ -11,7 +12,7 @@ import {
   resolveGate,
 } from "./mobile-gate-routes";
 
-describe("mobile gate route rule", () => {
+describe("mobile gate route rule (applies only when the gate is on)", () => {
   it("lifts the gate on / only", () => {
     expect(PHONE_READY).toEqual(["/"]);
     expect(gateApplies("/")).toBe(false);
@@ -57,18 +58,26 @@ function memoryStore(initial: Record<string, string> = {}) {
 }
 
 describe("gate environment rule", () => {
-  it("relaxes dev and non-production Vercel deployments only", () => {
+  it("is relaxed everywhere while the master switch is off", () => {
+    expect(GATE_DEFAULT_ON).toBe(false);
+    expect(isRelaxedGate("production", "production")).toBe(true);
+    expect(isRelaxedGate("production", "")).toBe(true);
+    expect(isRelaxedGate("production", undefined)).toBe(true);
     expect(isRelaxedGate("development", undefined)).toBe(true);
     expect(isRelaxedGate("production", "preview")).toBe(true);
-    expect(isRelaxedGate("production", "development")).toBe(true);
-    expect(isRelaxedGate("production", "production")).toBe(false);
-    // A local `next build` + `next start` has no Vercel env: stays production.
-    expect(isRelaxedGate("production", "")).toBe(false);
-    expect(isRelaxedGate("production", undefined)).toBe(false);
+  });
+
+  it("with the switch on, relaxes dev and non-production deploys only", () => {
+    expect(isRelaxedGate("development", undefined, true)).toBe(true);
+    expect(isRelaxedGate("production", "preview", true)).toBe(true);
+    expect(isRelaxedGate("production", "development", true)).toBe(true);
+    expect(isRelaxedGate("production", "production", true)).toBe(false);
+    expect(isRelaxedGate("production", "", true)).toBe(false);
+    expect(isRelaxedGate("production", undefined, true)).toBe(false);
   });
 });
 
-describe("gate review switch (production)", () => {
+describe("gate review switch (production, switch on)", () => {
   const run = (param: string | null, store = memoryStore()) =>
     resolveGate(false, param, store, GATE_DEV_ON_KEY, GATE_REVIEW_KEY);
 
@@ -114,7 +123,7 @@ describe("gate review switch (production)", () => {
   });
 });
 
-describe("gate switch (dev / preview)", () => {
+describe("gate switch (default: production, dev, preview)", () => {
   const run = (param: string | null, store = memoryStore()) =>
     resolveGate(true, param, store, GATE_DEV_ON_KEY, GATE_REVIEW_KEY);
 
@@ -158,6 +167,9 @@ describe("pre-paint script", () => {
     expect(
       runScript(false, "?gate=on", { [GATE_REVIEW_KEY]: "1" }).attrs,
     ).toEqual([]);
+    expect(
+      runScript(isRelaxedGate("production", "production"), "").attrs,
+    ).toEqual([GATE_OFF_ATTR]);
     expect(runScript(true, "").attrs).toEqual([GATE_OFF_ATTR]);
     expect(runScript(true, "?gate=on").attrs).toEqual([]);
   });
