@@ -18,6 +18,7 @@ import {
 import { WarmReader } from "@/components/work/warm-reader";
 import { mq } from "@/lib/breakpoints";
 import "@/components/home/home-entrance.css";
+import { FlashLog } from "@/components/dev/flash-log";
 import { TapAbBadge, tapAbOn } from "@/components/dev/tap-ab";
 import { clearFrames, Face, FeatureCardsReady, resetClip } from "./face";
 import type { Cover } from "./face";
@@ -495,6 +496,7 @@ export function FeatureCards({
     <FeatureCardsReady.Provider value={ready}>
       <div ref={rootRef} data-fc="c">
         <TapAbBadge />
+        <FlashLog />
         {/* The same props home-screen.tsx passes; only the cards are filled. */}
         <WarmReader />
         <HomeLayout
