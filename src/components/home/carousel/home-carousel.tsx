@@ -18,11 +18,11 @@ import type { EntranceVariant } from "../entrance-cell";
 import { RingLayers } from "../ring-hover";
 import { FaceFallback } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
-import { restStyle, playEntity } from "./carousel-dom";
+import { boxLength, restStyle, playEntity } from "./carousel-dom";
 import {
+  AXIS,
   EMPTY_GEOMETRY,
   GAP,
-  VISIBLE_SLOTS,
   advance,
   clickAction,
   bezierSpec,
@@ -47,7 +47,20 @@ import {
   slotPose,
   stepMode,
 } from "./carousel-math";
-import type { Bezier, Ease, Entity, Geometry } from "./carousel-math";
+import type {
+  Bezier,
+  Ease,
+  Entity,
+  Geometry,
+  Orientation,
+} from "./carousel-math";
+import {
+  SHORT_VIEWPORT_QUERY,
+  bindSwipe,
+  claimsAxis,
+  dragEase,
+  dragTravel,
+} from "./carousel-swipe";
 import { DEFAULT_SETTINGS } from "./carousel-settings";
 import {
   cardPoses,
@@ -84,6 +97,17 @@ export type CarouselItem =
       poster?: string;
     }
   | { kind: "placeholder"; title: string };
+
+/** A slide in flight: its paused plan, and where a release continues from. */
+type DragRun = {
+  run: Tween;
+  prev: number;
+  next: number;
+  /** Finger distance (px) that is the whole step. */
+  travel: number;
+  /** The plan began from cards that were already moving (not from rest). */
+  grabbed: boolean;
+};
 
 type Tween = {
   entities: Entity[];
@@ -181,6 +205,13 @@ function overlayPresent(): boolean {
 }
 const CROSSFADE_FROM = 0.6;
 
+/**
+ * Where the reader last left the carousel. The page mounts both orientations
+ * and shows one; when the other one comes into view (the window or a phone's
+ * orientation crosses 768) it adopts this, so the same work is in front.
+ */
+let sharedOffset = 0;
+
 function subscribeToLocation(onChange: () => void) {
   window.addEventListener("popstate", onChange);
   return () => window.removeEventListener("popstate", onChange);
@@ -223,12 +254,21 @@ function snapRow(row: HTMLElement) {
   }
 }
 
+/**
+ * Reads the slot boxes off the unseen guide, as poses along the orientation's
+ * axis: x from the row's left edge and w the width on the horizontal row; x from
+ * the stack's bottom edge and w the height on the vertical one.
+ */
 function measureGeometry(
   row: HTMLElement,
   guide: HTMLElement,
+  orientation: Orientation,
 ): Geometry | null {
   const rowRect = row.getBoundingClientRect();
-  if (rowRect.width === 0) return null;
+  const vertical = orientation === "vertical";
+  const rowLength = vertical ? rowRect.height : rowRect.width;
+  // Not laid out (display: none, or no size yet): nothing to measure.
+  if (rowRect.width === 0 || rowRect.height === 0) return null;
 
   // The home frame is zoomed to fit short viewports; every measured value is
   // painted px, while slot widths and positions are written back inside the
@@ -237,21 +277,23 @@ function measureGeometry(
   const zoom = rectZoom(row, rowRect);
   const cells = Array.from(guide.children).map((cell) => {
     const rect = cell.getBoundingClientRect();
-    return { x: (rect.left - rowRect.left) / zoom, w: rect.width / zoom };
+    return vertical
+      ? { x: (rowRect.bottom - rect.bottom) / zoom, w: rect.height / zoom }
+      : { x: (rect.left - rowRect.left) / zoom, w: rect.width / zoom };
   });
   // A run with fewer items than slots has fewer guide cells. The unused slots
   // wait off the row, where no item is ever placed, so every pose still has a
   // full set and nothing else has to know the run is short.
   const offRow = {
-    x: rowRect.width / zoom + GAP,
+    x: rowLength / zoom + GAP,
     w: cells[cells.length - 1]?.w ?? 0,
   };
   const slots = Array.from(
-    { length: VISIBLE_SLOTS },
+    { length: AXIS[orientation].slots },
     (_, slot) => cells[slot] ?? offRow,
   );
 
-  return { slots, rowWidth: rowRect.width / zoom, gap: GAP };
+  return { slots, rowWidth: rowLength / zoom, gap: GAP };
 }
 
 function isModified(event: MouseEvent<HTMLElement>): boolean {
@@ -270,6 +312,9 @@ type SlideProps = {
   slot: number;
   total: number;
   ghost: boolean;
+  /** The run's slot count and orientation (AXIS in carousel-math). */
+  slots: number;
+  orientation: Orientation;
   /** The hover peek's strip: the previous item, as a plain inert copy. */
   peek?: boolean;
   /**
@@ -306,6 +351,8 @@ function Slide({
   slot,
   total,
   ghost,
+  slots,
+  orientation,
   peek = false,
   peekOut = false,
   edgeLeft = false,
@@ -315,7 +362,7 @@ function Slide({
   onActivate,
 }: SlideProps) {
   const first = slot === 0 && !ghost;
-  const offscreen = slot >= VISIBLE_SLOTS;
+  const offscreen = slot >= slots;
   const key = peek ? "peekL" : `${ghost ? "g" : "m"}${index}`;
   // The featured slot carries `.ring-card` as a marker only; every ring host
   // grows its ring by `inset` (ring-hover.css).
@@ -326,11 +373,20 @@ function Slide({
   // card, its ring and its shadow. The card that held the right edge before a
   // step keeps it while it leaves, so the two hand it over on one run, and a
   // card leaving through the left end takes the peek's left edge for its run.
+  // The far end is the row's right end and the stack's top: one mechanism, the
+  // axis table says which slot holds it. The near end (left / bottom) is the
+  // row's alone: the stack has no peek and no left-edge card, so only its step
+  // mask fades what leaves through the bottom.
   const rightEdge =
-    !ghost && (slot === VISIBLE_SLOTS - 2 || peekOut || edgeRight);
+    !ghost && (slot === AXIS[orientation].edgeSlot || peekOut || edgeRight);
   // A card leaving through the left end is not the right edge this run, even
   // when its slot after the wrap is the right-most one (a short ring).
   const edgeBlur = peek || edgeLeft ? "left" : rightEdge ? "right" : null;
+  // A small card on the stack steps the stack, so it is a button to assistive
+  // tech. It stays the one link element the main card is (a role, not a swap):
+  // the card keeps its DOM node, so the face mounted in it, focus and the
+  // running step are not disturbed when it becomes the main card.
+  const stepper = orientation === "vertical" && !first && !ghost;
 
   // The blurred face an edge-blur layer masks (the filter is on this copy, the
   // mask on its wrapper: Chromium paints neither if one element has both). The
@@ -383,11 +439,22 @@ function Slide({
         href={`/work/${item.slug}`}
         {...DRAWER_NAV}
         prefetch={first ? true : undefined}
-        aria-label={item.title}
+        aria-label={stepper ? `Show ${item.title}` : item.title}
+        role={stepper ? "button" : undefined}
         data-work-card={first ? item.slug : undefined}
         data-work-slug={item.slug}
         className={hostClass}
         onClick={(event) => onActivate(event, index)}
+        onKeyDown={
+          stepper
+            ? (event) => {
+                // A link answers Enter; a button also answers Space.
+                if (event.key !== " ") return;
+                event.preventDefault();
+                event.currentTarget.click();
+              }
+            : undefined
+        }
       >
         {body}
       </Link>
@@ -396,7 +463,7 @@ function Slide({
     host = (
       <button
         type="button"
-        aria-label={item.title}
+        aria-label={stepper ? `Show ${item.title}` : item.title}
         aria-disabled={first || undefined}
         className={hostClass}
         onClick={(event) => onActivate(event, index)}
@@ -464,10 +531,21 @@ function Slide({
 export function HomeCarousel({
   items,
   entrance,
+  orientation = "horizontal",
 }: {
   items: CarouselItem[];
   entrance?: EntranceVariant;
+  /**
+   * horizontal: the four-slot row from md up. vertical: the three-slot phone
+   * stack (main at the bottom). Both are the one engine; the page mounts one of
+   * each and css shows the one that fits, so only that one is laid out,
+   * measured and animated (a hidden row measures nothing and holds still).
+   */
+  orientation?: Orientation;
 }) {
+  const axis = AXIS[orientation];
+  const slotsN: number = axis.slots;
+  const vertical = orientation === "vertical";
   const n = items.length;
   const reduce = useReducedMotion() ?? false;
   const search = useLocationSearch();
@@ -510,6 +588,23 @@ export function HomeCarousel({
   const tween = useRef<Tween | null>(null);
   const focusFirst = useRef(false);
   const deferredFocus = useRef(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  /** True while the row is not laid out (the other orientation is showing). */
+  const hidden = useRef(false);
+  const swipe = useRef<{ cancel: () => void; dispose: () => void } | null>(
+    null,
+  );
+  const stepRef = useRef<(by: -1 | 1) => void>(() => {});
+  const dragRun = useRef<DragRun | null>(null);
+  const dragApi = useRef({
+    begin: (() => null) as (k: -1 | 1) => number | null,
+    scrub: (() => {}) as (p: number) => void,
+    end: (() => {}) as (
+      outcome: "commit" | "cancel",
+      p: number,
+      along: number,
+    ) => void,
+  });
   /** A step that could not be planned from the drawn poses: it waits for the run in flight to glide home, then plays from rest. */
   const pendingStep = useRef<{ k: number; viaKeyboard: boolean } | null>(null);
   const latest = useRef({ settings, reduce });
@@ -545,6 +640,8 @@ export function HomeCarousel({
       letGo: releaseGently,
       click: onRowClick,
     };
+    stepRef.current = (by) => step(by, false);
+    dragApi.current = { begin: dragBegin, scrub: dragScrub, end: dragEnd };
   });
 
   function register(key: string, element: HTMLElement | null) {
@@ -560,7 +657,7 @@ export function HomeCarousel({
       if (!element) return;
 
       const slot = slotOf(index, at, n);
-      restStyle(element, slotPose(g, slot), slot < VISIBLE_SLOTS);
+      restStyle(element, slotPose(g, slot), slot < slotsN, axis.size);
     });
   }
 
@@ -583,6 +680,8 @@ export function HomeCarousel({
     if (tween.current) announce("end");
     tween.current = null;
     delete rowRef.current?.dataset.stepping;
+    delete rowRef.current?.dataset.dragging;
+    dragRun.current = null;
     delete rowRef.current?.dataset.mask;
     rowRef.current?.style.removeProperty("--car-fade");
     rowRef.current?.style.removeProperty("--car-rm");
@@ -692,7 +791,7 @@ export function HomeCarousel({
   function hoverWant(): boolean {
     const row = rowRef.current;
     const at = pointer.current;
-    if (!row || !at || n < VISIBLE_SLOTS) return false;
+    if (!row || !at || n < slotsN) return false;
     if (geometry.current.rowWidth === 0) return false;
 
     const { settings: s } = latest.current;
@@ -810,7 +909,7 @@ export function HomeCarousel({
     const maskNow = read(row, "--car-rm");
     // The right edge's own strength as it is drawn now: a run that turns back
     // to rest carries this on to zero instead of dropping back to full.
-    const rightItem = slotOrder(n, at)[VISIBLE_SLOTS - 2];
+    const rightItem = slotOrder(n, at)[slotsN - 2];
     const rightEl = elements.current.get(`m${rightItem}`);
     const rfNow = rightEl && !peekAfter ? read(rightEl, "--car-rf") : 0;
 
@@ -822,7 +921,7 @@ export function HomeCarousel({
       const element = elements.current.get(entityKey(entity));
       if (!element) continue;
 
-      const box = Number.parseFloat(element.style.width);
+      const box = boxLength(element, axis.size);
       const crop = read(element, "--car-r");
 
       drawnPoses.set(entityKey(entity), {
@@ -835,7 +934,7 @@ export function HomeCarousel({
       const pose = drawnPoses.get(entityKey(entity));
       const slot = slotOf(entity.item, at, n);
       const dest = slotPose(g, slot);
-      const visible = slot < VISIBLE_SLOTS;
+      const visible = slot < slotsN;
       // A card that is already on its way out through an end stays on that
       // course: the row's shift moves the ones on screen, it does not send a
       // card back across the row to a slot it was leaving. Only a wrap has a
@@ -896,6 +995,7 @@ export function HomeCarousel({
           duration: SETTLE_MS,
           easing,
           blur: { edgeBlur: 0, rowWidth: g.rowWidth },
+          size: axis.size,
         }),
       );
     }
@@ -1062,6 +1162,7 @@ export function HomeCarousel({
       setPeekOut(null);
       setEdgeLeft(NO_ITEMS);
       setEdgeRight(NO_ITEMS);
+      sharedOffset = at;
       setDomOffset(at);
       setSettled((count) => count + 1);
 
@@ -1093,12 +1194,12 @@ export function HomeCarousel({
       return {
         ...entity,
         to:
-          peekAfter && slot < VISIBLE_SLOTS
+          peekAfter && slot < slotsN
             ? { x: entity.to.x + shift, w: entity.to.w }
             : entity.to,
         from: {
           x: read(element, "--car-x"),
-          w: Number.parseFloat(element.style.width) || entity.to.w,
+          w: boxLength(element, axis.size) || entity.to.w,
         },
       };
     });
@@ -1145,6 +1246,7 @@ export function HomeCarousel({
           duration: SETTLE_MS,
           easing,
           blur: { edgeBlur: 0, rowWidth: g.rowWidth },
+          size: axis.size,
         }),
       );
     }
@@ -1226,15 +1328,23 @@ export function HomeCarousel({
     step(k, true, true);
   }
 
-  function step(k: number, viaKeyboard = false, held = false) {
+  function step(k: number, viaKeyboard = false, held = false, drag = false) {
     if (n < 2) return;
+    // A slide is only ever planned from a clean slate: not while a press waits
+    // on a glide home, and never as a crossfade (the caller falls back to the
+    // threshold step).
+    if (
+      drag &&
+      (pendingStep.current || stepMode(latest.current.reduce) === "crossfade")
+    )
+      return;
 
     // A press while a queued step waits for the run to glide home joins it, so
     // no press is dropped: two forwards are one step of two.
     const queued = pendingStep.current;
     pendingStep.current = null;
     if (queued && tween.current?.settling) {
-      k = Math.max(-3, Math.min(3, queued.k + k));
+      k = Math.max(1 - slotsN, Math.min(slotsN - 1, queued.k + k));
       viaKeyboard = viaKeyboard || queued.viaKeyboard;
     }
 
@@ -1249,6 +1359,7 @@ export function HomeCarousel({
 
     focusFirst.current = viaKeyboard;
     offsetRef.current = next;
+    sharedOffset = next;
 
     if (stepMode(reduced) === "crossfade") {
       cancelTween();
@@ -1265,7 +1376,7 @@ export function HomeCarousel({
       // what stays put stays put.
       const was = slotOrder(n, prev);
       const now = slotOrder(n, next);
-      for (let slot = 0; slot < VISIBLE_SLOTS; slot++) {
+      for (let slot = 0; slot < slotsN; slot++) {
         if (was[slot] === now[slot]) continue;
 
         const card = elements.current.get(`m${now[slot]}`);
@@ -1314,7 +1425,7 @@ export function HomeCarousel({
     // The card that holds the right edge now (this arrangement's slot 2) is the
     // one that has to hand it over; while a run is in flight its fade and blur
     // are part-way, so their drawn values carry on from there.
-    const outItem = slotOrder(n, prev)[VISIBLE_SLOTS - 2];
+    const outItem = slotOrder(n, prev)[slotsN - 2];
     const outDrawn = (() => {
       const el = elements.current.get(`m${outItem}`);
       if (!el) return null;
@@ -1335,7 +1446,7 @@ export function HomeCarousel({
     // The pointer decides where this step lands. If it is in the hover area the
     // run goes straight to the new arrangement's peek poses, so the peek is
     // part of the glide instead of a second animation after it.
-    const peekAfter = hoverWant();
+    const peekAfter = !drag && hoverWant();
     const now = performance.now();
 
     // An interrupt plans from the cards as they are drawn this instant, so
@@ -1382,6 +1493,12 @@ export function HomeCarousel({
       running && !held ? withPeek(restNow) : null,
     );
     let planned = firstPlan;
+    if (snapped && drag) {
+      // A slide does not queue: it declines and the release steps by threshold.
+      offsetRef.current = prev;
+      sharedOffset = prev;
+      return;
+    }
     if (snapped) {
       // The drawn cards cannot be re-aimed without stacking: let the run in
       // flight glide home from where it is drawn, at the speed it is drawn at,
@@ -1433,7 +1550,7 @@ export function HomeCarousel({
       // run, see drivePeek below).
       const shift = peekLayout(g).shift;
       planned = planned.map((e) =>
-        slotOf(e.item, next, n) < VISIBLE_SLOTS
+        slotOf(e.item, next, n) < slotsN
           ? { ...e, to: { x: e.to.x + shift, w: e.to.w } }
           : e,
       );
@@ -1443,25 +1560,26 @@ export function HomeCarousel({
     // retarget curve at the lead card's drawn speed: no velocity jump at the
     // click (a plan that snapped to rest has nothing moving). A step from rest
     // takes the configured ease, a held key a straight line.
-    const spec = held
-      ? bezierSpec(LINEAR_BEZIER)
-      : running
-        ? retargetSpec(
-            snapped
-              ? 0
-              : leadRate(
-                  {
-                    entities: running.entities,
-                    elapsed: elapsedOf(running, now),
-                    duration: running.duration,
-                    ease: running.ease,
-                  },
-                  planned,
-                  duration,
-                  g.rowWidth,
-                ),
-          )
-        : easeSpec(s.ease, s.custom);
+    const spec =
+      held || drag
+        ? bezierSpec(LINEAR_BEZIER)
+        : running
+          ? retargetSpec(
+              snapped
+                ? 0
+                : leadRate(
+                    {
+                      entities: running.entities,
+                      elapsed: elapsedOf(running, now),
+                      duration: running.duration,
+                      ease: running.ease,
+                    },
+                    planned,
+                    duration,
+                    g.rowWidth,
+                  ),
+            )
+          : easeSpec(s.ease, s.custom);
     const ease = spec.fn;
     const easing =
       spec.css.startsWith("linear(") && !supportsLinearEasing()
@@ -1470,10 +1588,14 @@ export function HomeCarousel({
 
     // Every card the step pushes out through the left end takes the peek's
     // left edge for the run (a step of two or three pushes out more than one).
-    const leaving = planned.filter((e) => e.edgeLeft && !e.ghost);
+    // (The stack's bottom end has no such card: its step mask, which fades the
+    // cards leaving through the bottom, is all it takes there.)
+    const leaving = vertical
+      ? []
+      : planned.filter((e) => e.edgeLeft && !e.ghost);
 
-    // Every card whose drawn right end crosses the column's right edge takes
-    // the peek's right edge for the run (the same fade and blur copy the peek
+    // Every card whose drawn far end (right; the stack's top) crosses the
+    // column's far edge takes the peek's right edge for the run (the same fade and blur copy the peek
     // gives its right-most card), unless this run lands in the peek, whose own
     // cards carry it.
     const crossing = planned.filter(
@@ -1497,7 +1619,9 @@ export function HomeCarousel({
       // for the length of the run, fading out with it (see the peek block below).
       setPeekOut(peekAfter && wasOpen ? outItem : null);
       setEdgeLeft(leaving.map((e) => e.item));
-      if (!viaKeyboard) setAnnouncement(`Showing ${items[next].title}`);
+      // A slide announces when it commits (dragEnd), not while it is held.
+      if (!viaKeyboard && !drag)
+        setAnnouncement(`Showing ${items[next].title}`);
     });
 
     const row = rowRef.current;
@@ -1523,10 +1647,14 @@ export function HomeCarousel({
         ...playEntity(element, entity, {
           duration: duration,
           easing,
+          // The whole-card filter is for a card past the near end that carries
+          // no edge layer; the stack has none, and its far end is the edge
+          // layer's (crossing, above), same as the row's right end.
           blur: {
-            edgeBlur: s.edgeBlur,
+            edgeBlur: vertical ? 0 : s.edgeBlur,
             rowWidth: g.rowWidth,
           },
+          size: axis.size,
         }),
       );
     }
@@ -1543,7 +1671,7 @@ export function HomeCarousel({
       // its fade and blur in from nothing, the leaving one ramps its own out
       // from where it is drawn (a click mid-glide hands over a fade that is
       // already part-way), with the blur copy that stood in for it.
-      const inItem = slotOrder(n, next)[VISIBLE_SLOTS - 2];
+      const inItem = slotOrder(n, next)[slotsN - 2];
       const inEl = elements.current.get(`m${inItem}`);
       if (inEl) {
         animations.push(
@@ -1604,7 +1732,7 @@ export function HomeCarousel({
     // hard cut on the first frames, nor pops at the click.
     const fadeWidth = Math.max(
       8,
-      Math.round((Math.round(g.slots[VISIBLE_SLOTS - 1].w) * s.peekFade) / 100),
+      Math.round((Math.round(g.slots[slotsN - 1].w) * s.peekFade) / 100),
     );
     for (const entity of leaving) {
       const el = elements.current.get(`m${entity.item}`);
@@ -1634,7 +1762,7 @@ export function HomeCarousel({
     // reaches 0 as the card lands, so nothing is switched at the settle.
     const rightFade = Math.max(
       8,
-      Math.round((Math.round(g.slots[VISIBLE_SLOTS - 2].w) * s.peekFade) / 100),
+      Math.round((Math.round(g.slots[axis.edgeSlot].w) * s.peekFade) / 100),
     );
     for (const entity of crossing) {
       const el = elements.current.get(`m${entity.item}`);
@@ -1699,10 +1827,136 @@ export function HomeCarousel({
       if (tween.current === started) settle(true);
     };
 
-    if (viaKeyboard) {
-      if (deferKeyFocus()) deferredFocus.current = true;
-      else firstCard(next)?.focus({ preventScroll: true });
+    if (drag) {
+      // Held at progress 0 for the finger to scrub (dragScrub). Every edge
+      // treatment (the top mask, the blur copies, --car-re) is a keyframe on
+      // these same animations, so they follow the drawn poses for free.
+      for (const animation of started.animations) {
+        animation.pause();
+        animation.currentTime = 0;
+      }
+      row.dataset.dragging = "";
+      dragRun.current = {
+        run: started,
+        prev,
+        next,
+        travel: dragTravel(planned, g.rowWidth),
+        grabbed: !!running,
+      };
     }
+
+    // Keyboard focus follows the arriving card, but only while that card is
+    // the one on screen. A wrap runs the item twice: a ghost enters slot 0 and
+    // the real card leaves to the parked right-hand pose, so focusing the real
+    // card now would put the ring on a card nobody can see while the visible
+    // one has none. Focus parks on the section, which is stable and still takes
+    // the arrow keys, and lands on the real first card at settle (pf-3x9.136).
+    deferredFocus.current = false;
+    if (viaKeyboard) {
+      const ghosted = planned.some((e) => e.ghost && e.item === next);
+      if (ghosted || deferKeyFocus()) {
+        deferredFocus.current = true;
+        const holder = sectionRef.current;
+        if (holder && holder.contains(document.activeElement))
+          holder.focus({ preventScroll: true });
+      } else firstCard(next)?.focus({ preventScroll: true });
+    }
+  }
+
+  /**
+   * Slide (carousel-swipe.ts). The step the finger asks for is planned by
+   * step() like any other, on a straight line, then held paused: the finger
+   * scrubs every animation of it to one shared progress (dragScrub), so the
+   * cards, the top mask and the blur copies all follow the drawn poses. A
+   * release re-times those same animations from where they are drawn
+   * (dragEnd): no second plan, no jump.
+   */
+  function dragBegin(k: -1 | 1): number | null {
+    const old = dragRun.current;
+    // Turning round re-plans from the cards as drawn now, against the offset
+    // the slide started from.
+    if (old) {
+      offsetRef.current = old.prev;
+      sharedOffset = old.prev;
+    }
+    dragRun.current = null;
+    step(k, false, false, true);
+
+    const started = dragRun.current as DragRun | null;
+    if (!started) {
+      if (old) {
+        offsetRef.current = old.next;
+        sharedOffset = old.next;
+        dragRun.current = old;
+      }
+      return null;
+    }
+    // The cards are not at rest after a turn (or after a catch): a cancel ends
+    // by gliding home from where it stops.
+    if (old) started.grabbed = true;
+    return started.travel;
+  }
+
+  function dragScrub(p: number) {
+    const drag = dragRun.current;
+    if (!drag || tween.current !== drag.run) return;
+
+    const time = p * drag.run.duration;
+    for (const animation of drag.run.animations) animation.currentTime = time;
+  }
+
+  function dragEnd(outcome: "commit" | "cancel", p: number, along: number) {
+    const drag = dragRun.current;
+    dragRun.current = null;
+    if (rowRef.current) delete rowRef.current.dataset.dragging;
+    if (!drag || tween.current !== drag.run) return;
+
+    const { run } = drag;
+    const commit = outcome === "commit";
+    const to = commit ? 1 : 0;
+    const landCancel = () => {
+      if (tween.current !== run) return;
+      if (drag.grabbed) settle(false, undefined, true);
+      else settle(true);
+    };
+
+    if (commit) setAnnouncement(`Showing ${items[drag.next].title}`);
+    else {
+      offsetRef.current = drag.prev;
+      sharedOffset = drag.prev;
+      flushSync(() => setOffset(drag.prev));
+    }
+
+    const remaining = Math.abs(to - p);
+    if (remaining < 0.002) {
+      if (commit) settle(true);
+      else landCancel();
+      return;
+    }
+    if (!supportsLinearEasing()) {
+      settle(false, undefined, true);
+      return;
+    }
+
+    // The release speed as the retarget spring wants it: travel per run, the
+    // run being the share of the usual duration that is left to cover.
+    const toward = commit ? along : -along;
+    const curve = dragEase(
+      p,
+      to,
+      (Math.max(toward, 0) / drag.travel) * run.duration,
+    );
+    const clock = run.animations[run.animations.length - 1];
+    const time = curve.start * run.duration;
+
+    for (const animation of run.animations) {
+      if (animation !== clock)
+        animation.effect?.updateTiming({ easing: curve.css });
+      animation.currentTime = time;
+    }
+    run.ease = curve.fn;
+    if (!commit) clock.onfinish = landCancel;
+    for (const animation of run.animations) animation.play();
   }
 
   const sync = useEffectEvent(() => {
@@ -1711,9 +1965,38 @@ export function HomeCarousel({
     if (!row || !guide) return;
 
     snapRow(row);
-    const measured = measureGeometry(row, guide);
-    if (!measured) return;
+    const measured = measureGeometry(row, guide, orientation);
+    if (!measured) {
+      // Not laid out: this is the orientation the page is not showing, or the
+      // row has just been hidden. Nothing is measured; whatever was running
+      // lands where it was heading, unseen, so nothing is left mid-step (a
+      // hidden row has no clock worth waiting for) and the next time the row
+      // is shown it starts from rest.
+      if (!hidden.current) {
+        hidden.current = true;
+        swipe.current?.cancel();
+        pendingStep.current = null;
+        cancelTween();
+        closePeeks();
+        setGhosts([]);
+        setDomOffset(offsetRef.current);
+        if (geometry.current.rowWidth > 0) applyRest(offsetRef.current);
+      }
+      return;
+    }
 
+    if (hidden.current) {
+      // Shown again: take the position the other orientation left.
+      hidden.current = false;
+      if (sharedOffset !== offsetRef.current) {
+        offsetRef.current = sharedOffset;
+        setOffset(sharedOffset);
+      }
+    }
+
+    // A slide in flight is let go first, so the offset it was holding is the
+    // one the row lands on.
+    swipe.current?.cancel();
     // A step waiting on a glide home dies with the run it waited for.
     pendingStep.current = null;
     cancelTween();
@@ -1723,6 +2006,8 @@ export function HomeCarousel({
 
     geometry.current = measured;
     zone.current.dirty = true;
+    // The wide slot's length: the width a card's content is laid out at on the
+    // row, the height on the stack (home-carousel.css).
     row.style.setProperty("--car-wide", `${measured.slots[0].w}px`);
     // The column's width, so a card can find the column's right edge in its own
     // box (`--car-row-w - --car-x`) for the right edge's fade.
@@ -1822,7 +2107,9 @@ export function HomeCarousel({
     [],
   );
 
-  const hoverOn = hoverCapable && n >= VISIBLE_SLOTS;
+  // The hover peek is the pointer's, on the horizontal row; the stack is for
+  // fingers and has none.
+  const hoverOn = hoverCapable && !vertical && n >= slotsN;
 
   useEffect(() => {
     if (!hoverOn) return;
@@ -1864,6 +2151,51 @@ export function HomeCarousel({
       hoverApi.current.close();
     };
   }, [hoverOn]);
+
+  // The stack's swipe (carousel-swipe.ts): the same step() as a tap or a key.
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!vertical || !row) return;
+
+    // A live MediaQueryList, read per gesture: a resize or rotation changes the
+    // rule with no re-bind.
+    const short =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia(SHORT_VIEWPORT_QUERY)
+        : null;
+    const bound = bindSwipe(row, {
+      step: (by) => stepRef.current(by),
+      drag: AXIS[orientation].drag
+        ? {
+            begin: (k) => dragApi.current.begin(k),
+            scrub: (p) => dragApi.current.scrub(p),
+            end: (outcome, p, along) => dragApi.current.end(outcome, p, along),
+          }
+        : undefined,
+      // One rule (claimsAxis), the same query as the css touch-action: the
+      // whole stack claims a vertical drag unless the page really scrolls.
+      claimsVertical: (target) => {
+        const slide =
+          target instanceof Element
+            ? target.closest<HTMLElement>(".car-slide")
+            : null;
+        const slot = slide?.dataset.slot;
+        return claimsAxis(
+          slot === undefined ? null : Number(slot),
+          short?.matches ?? false,
+        );
+      },
+      log: (line) => {
+        if (process.env.NODE_ENV !== "production") row.dataset.swipeLog = line;
+      },
+    });
+    swipe.current = bound;
+
+    return () => {
+      bound.dispose();
+      swipe.current = null;
+    };
+  }, [vertical, orientation]);
 
   /** Stops an animation where it is: its drawn values stay, nothing jumps. */
   function freezeAnimation(animation: Animation) {
@@ -1970,16 +2302,19 @@ export function HomeCarousel({
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
       return;
 
-    const by = keyStep(event.key);
+    const by = keyStep(event.key, orientation);
     if (by === 0) return;
 
     event.preventDefault();
+    // A key during a slide lets the slide go (it springs back) and steps from
+    // wherever the cards are drawn.
+    if (dragRun.current) swipe.current?.cancel();
     if (event.repeat) holdStep(by);
     else step(by, true);
   }
 
   const domOrder = slotOrder(n, domOffset);
-  const usedSlots = slotCount(n);
+  const usedSlots = slotCount(n, slotsN);
   // The card that held the peek's right edge when the running step started
   // keeps the treatment for the run and hands it over (set per step).
   const peekOutItem = peekOut ?? -1;
@@ -1994,8 +2329,8 @@ export function HomeCarousel({
     "--car-peek-ramp": `${settings.peekBlurRamp}`,
     ...(slotWidths
       ? {
-          "--peek-fade-left": `${peekFadeWidth(slotWidths[VISIBLE_SLOTS - 1])}px`,
-          "--peek-fade-right": `${peekFadeWidth(slotWidths[VISIBLE_SLOTS - 2])}px`,
+          "--peek-fade-left": `${peekFadeWidth(slotWidths[slotsN - 1])}px`,
+          "--peek-fade-right": `${peekFadeWidth(slotWidths[axis.edgeSlot])}px`,
         }
       : {}),
   } as CSSProperties;
@@ -2003,16 +2338,21 @@ export function HomeCarousel({
   return (
     <>
       <section
+        ref={sectionRef}
+        tabIndex={-1}
+        style={{ outline: "none" }}
         aria-roledescription="carousel"
         aria-label="Selected work"
         onKeyDown={onKeyDown}
-        className="relative hidden md:block"
+        data-orientation={orientation}
+        className={vertical ? "relative md:hidden" : "relative hidden md:block"}
       >
         <div
           ref={rowRef}
           className="car-row"
           style={rowStyle}
-          data-slots={usedSlots < VISIBLE_SLOTS ? usedSlots : undefined}
+          data-orientation={orientation}
+          data-slots={usedSlots < slotsN ? usedSlots : undefined}
         >
           <div ref={guideRef} aria-hidden="true" className="car-guide">
             {Array.from({ length: usedSlots }, (_, slot) => (
@@ -2031,11 +2371,13 @@ export function HomeCarousel({
                 slot={slot}
                 total={n}
                 ghost={false}
-                peekOut={index === peekOutItem && slot !== VISIBLE_SLOTS - 2}
+                slots={slotsN}
+                orientation={orientation}
+                peekOut={index === peekOutItem && slot !== axis.edgeSlot}
                 edgeLeft={edgeLeft.includes(index)}
                 edgeRight={edgeRight.includes(index)}
                 entrance={
-                  entrance && index < VISIBLE_SLOTS
+                  entrance && index < slotsN
                     ? { variant: entrance, item: 3 + index }
                     : undefined
                 }
@@ -2045,13 +2387,15 @@ export function HomeCarousel({
             );
           })}
 
-          {hoverCapable && n >= VISIBLE_SLOTS ? (
+          {hoverOn ? (
             <Slide
               item={items[peekOf(n, offset)]}
               index={peekOf(n, offset)}
-              slot={VISIBLE_SLOTS}
+              slot={slotsN}
               total={n}
               ghost
+              slots={slotsN}
+              orientation={orientation}
               peek
               register={register}
               onActivate={onActivate}
@@ -2066,6 +2410,8 @@ export function HomeCarousel({
               slot={slotOf(index, offset, n)}
               total={n}
               ghost
+              slots={slotsN}
+              orientation={orientation}
               register={register}
               onActivate={onActivate}
             />
@@ -2077,7 +2423,7 @@ export function HomeCarousel({
         </p>
       </section>
 
-      {tune && CarouselTuner ? (
+      {tune && CarouselTuner && !vertical ? (
         <CarouselTuner
           settings={settings}
           onChange={(patch) =>

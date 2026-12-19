@@ -1,6 +1,6 @@
 # Home carousel
 
-Route `/` (desktop, `md` and up). The Selected work row: one wide featured card and three narrow ones; the rest wait off the right end. Source: `src/components/home/carousel/`.
+Route `/`. Desktop (`md` and up) is a horizontal row; the phone (<768px) section is at the end. The Selected work row: one wide featured card and three narrow ones; the rest wait off the right end. Source: `src/components/home/carousel/`.
 
 ## Inputs (every one goes through `step()` in `home-carousel.tsx`)
 
@@ -21,3 +21,18 @@ Route `/` (desktop, `md` and up). The Selected work row: one wide featured card 
 - Live resize: `sync()` re-measures and lands every card at rest. Returning from the drawer restores the offset (`carousel-memory.ts`).
 - Wrap at both ends uses seam copies (ghosts) that fly in from the far end.
 - A reversal that cannot be re-aimed without stacking cards glides the run home (350ms), then plays the step from rest; further presses join it. Cards never jump.
+
+## Phone (<768px): vertical stack
+
+One engine, orientation-parametrised (`AXIS` in `carousel-math.ts`); the phone uses `AXIS.vertical`. `AXIS.horizontal.drag` is the flag to enable the slide on the horizontal row later.
+
+- Layout: 3 slots stacked, main card at the bottom, two narrow ones above; ratios 753:180:83, 12px gaps, stack length `clamp(360, 100dvh - 108, 900)` (`MOBILE_STACK`, `src/lib/home-frames.ts`). Top band (now-playing + Play) and the viewport edge-blur bands are hidden under `md`. Short lists (n <= 3) fill fewer slots; peek is off on touch.
+- Tap: a small card jumps by its slot distance; the main card opens the work.
+- Keyboard: Up/Right forward, Down/Left back.
+- Slide (`carousel-swipe.ts`): the stack follows the finger on linear progress. Axis lock 8px; click suppression past 6px; commit at progress >= 0.5 or a flick >= 0.5px/ms; release continues on the retarget spring from the drawn poses; a new touch grabs it mid-step.
+- Touch: `claimsAxis` makes the whole stack claim vertical drags (`touch-action: none`) unless the viewport is short (max-height 467.98px), where the page scrolls. `overscroll-behavior: none` on the phone home.
+- Top edge blur mirrors the desktop right edge (`AXIS.edgeSlot`).
+- Backward steps: focus parks on the section while the ghost card enters, then moves to the real card at settle (every backward step).
+- Reduced motion: crossfade, no finger tracking.
+- Dev only: `?gate=on` restores the mobile gate; the listening tuner is hidden under 768.
+- Known gaps: real phone / iOS Safari unverified. MobileGate still covers <768 in production, so production phones do not see the stack until the gate is lifted.

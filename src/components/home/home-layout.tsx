@@ -74,7 +74,7 @@ type HomeLayoutProps = {
   };
   /**
    * The endless carousel items, front first. From md up they replace the
-   * middle row; below md it stays the stacked featured card and slivers.
+   * middle row; below md it is the same carousel run vertically.
    */
   items?: CarouselItem[];
   entrance?: EntranceVariant;
@@ -104,15 +104,6 @@ export function HomeLayout({
   playCard,
   horizon = true,
 }: HomeLayoutProps = {}) {
-  const lead = items?.[0];
-  const stacked =
-    lead?.kind === "work"
-      ? {
-          slug: lead.slug,
-          title: lead.title,
-        }
-      : featured;
-
   return (
     <main
       data-home-root=""
@@ -171,11 +162,12 @@ export function HomeLayout({
         />
 
         <div className="relative mx-auto my-auto flex w-full max-w-[1136px] flex-col gap-3">
-          {/* Top band. The xl frame pairs the now-playing card with the Play
+          {/* Top band, md and up only: the phone shows the work stack alone. The
+              xl frame pairs the now-playing card with the Play
               card (275 + 12 + 849 at 1440); the 768 frame pairs the same card
               at 220 with it (220 + 12 + 472). Both are 220/276 tall, so the
               visible card drives the row. */}
-          <div className="flex gap-3">
+          <div className="hidden gap-3 md:flex">
             <EntranceCell
               variant={entrance}
               item={1}
@@ -204,16 +196,21 @@ export function HomeLayout({
             </div>
           ) : items && !work ? (
             <>
-              {/* Below md the row is the stacked featured card and slivers,
-                  exactly as before; the carousel is md and up. Both carry the
-                  entrance as items 3-6, and CSS shows only one of them. */}
-              <div className="grid gap-3 md:hidden">
-                <EntranceCell variant={entrance} item={3} row={2}>
-                  <ProjectCard title={stacked?.title} slug={stacked?.slug} />
-                </EntranceCell>
-                <WorkSlivers entrance={entrance} />
-              </div>
-              <HomeCarousel items={items} entrance={entrance} />
+              {/* One engine, two orientations (carousel-math.ts AXIS): the
+                  four-slot row from md up and the three-slot vertical stack
+                  below it. Both are in the HTML so the first paint is right at
+                  any width; css shows one, and the one that is hidden is not
+                  laid out, measured or animated. */}
+              <HomeCarousel
+                items={items}
+                entrance={entrance}
+                orientation="horizontal"
+              />
+              <HomeCarousel
+                items={items}
+                entrance={entrance}
+                orientation="vertical"
+              />
             </>
           ) : (
             <div className="grid gap-3 md:h-(--home-band-h) md:grid-cols-(--home-cols)">

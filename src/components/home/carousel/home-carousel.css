@@ -528,6 +528,12 @@
   will-change: filter;
 }
 
+/* While a finger is sliding the stack its cards are re-drawn every frame, so
+   they are promoted for the drag only (data-dragging, home-carousel.tsx). */
+.car-row[data-dragging] .car-slide[data-clipped] {
+  will-change: clip-path;
+}
+
 /* The peek keeps the left outset so the previous card's hover ring is not cut;
    the right stays closed, so the card pushed out never shows past the column. */
 .car-row[data-peeking] {
@@ -788,4 +794,318 @@
   inset: 0;
   border-radius: var(--ring-radius);
   transition: none;
+}
+
+/*
+ * The vertical stack (the phone run, below md). The same engine on the other
+ * axis: a card's pose `{ x, w }` is measured from the stack's BOTTOM edge (x the
+ * distance up, w the card's height), so everything the row does with `left` /
+ * `width` / `translateX` / a crop from the right is `bottom` / `height` /
+ * `translateY(-x)` / a crop from the top here. The main card is slot 0, at the
+ * bottom; the others stack above it and the third is a narrow sliver. Slot
+ * lengths are the same 753:180:83 columns (--home-s0..s2, one table:
+ * src/lib/home-frames.ts) scaled to --home-stack-h with the same 12px gaps.
+ * The row's right-edge fade and blur layer carry over to the stack's TOP (the
+ * block at the end of this file); the peek and the left-edge treatments do
+ * not: a card leaving through the bottom is faded by the step mask below.
+ */
+.car-row[data-orientation="vertical"] {
+  --c0: var(--home-s0);
+  --c1: var(--home-s1);
+  --c2: var(--home-s2);
+  --u: calc((100% - var(--spacing) * 6) / (var(--c0) + var(--c1) + var(--c2)));
+
+  height: var(--home-stack-h);
+  clip-path: inset(-6px -12px);
+  /* The page does not scroll at phone heights, so the whole stack claims the
+     drag: a pan left to the browser is pull-to-refresh. A short viewport
+     (below) hands the main card and the gaps back to the page. Mirrors
+     claimsAxis in carousel-swipe.ts. */
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* -webkit-user-drag is not inherited: reach the links and media inside. */
+.car-row[data-orientation="vertical"] .car-host,
+.car-row[data-orientation="vertical"] .car-host :is(a, img, video, canvas) {
+  -webkit-user-drag: none;
+}
+
+.car-row[data-orientation="vertical"] .car-host a {
+  -webkit-touch-callout: none;
+}
+
+/* The unseen guide: the slot boxes, main (slot 0) at the bottom. */
+.car-row[data-orientation="vertical"] .car-guide {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  gap: calc(var(--spacing) * 3);
+}
+
+.car-row[data-orientation="vertical"] .car-guide > div {
+  flex: none;
+}
+
+.car-row[data-orientation="vertical"] .car-guide > :nth-child(1) {
+  height: calc(var(--u) * var(--c0));
+}
+
+.car-row[data-orientation="vertical"] .car-guide > :nth-child(2) {
+  height: calc(var(--u) * var(--c1));
+}
+
+.car-row[data-orientation="vertical"] .car-guide > :nth-child(3) {
+  height: calc(var(--u) * var(--c2));
+}
+
+/* A short run centres its own slots (slotCount): the same boxes, centred. */
+.car-row[data-orientation="vertical"][data-slots="1"] {
+  --c-off: calc((100% - var(--u) * var(--c0)) / 2);
+}
+
+.car-row[data-orientation="vertical"][data-slots="2"] {
+  --c-off: calc(
+    (100% - (var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 3)) / 2
+  );
+}
+
+.car-row[data-orientation="vertical"] .car-slide {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: auto;
+  transform: translateY(calc(-1 * var(--car-x)));
+}
+
+/* Every card claims every drag (touch-action: none). Only a short viewport,
+   where the page scrolls, gives the main card and the gaps back to it
+   (SHORT_VIEWPORT_QUERY in carousel-swipe.ts). */
+.car-row[data-orientation="vertical"] .car-slide {
+  touch-action: none;
+}
+
+@media (max-height: 467.98px) {
+  .car-row[data-orientation="vertical"],
+  .car-row[data-orientation="vertical"] .car-slide[data-slot="0"] {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+/* Phone home page: no pull-to-refresh or rubber-band from any residual drag
+   (nav, padding, gaps). Scoped to the home page below md; html owns the
+   viewport scroll. */
+@media (max-width: 767.98px) {
+  :root:has([data-home-root]),
+  :root:has([data-home-root]) body {
+    overscroll-behavior: none;
+  }
+}
+
+/* Before the client has measured: slot boxes from the ratios. */
+.car-row[data-orientation="vertical"]:not([data-ready]) .car-slide[data-slot] {
+  left: 0;
+  width: 100%;
+}
+
+.car-row[data-orientation="vertical"]:not([data-ready])
+  .car-slide[data-slot="0"] {
+  bottom: var(--c-off);
+  height: calc(var(--u) * var(--c0));
+}
+
+.car-row[data-orientation="vertical"]:not([data-ready])
+  .car-slide[data-slot="1"] {
+  bottom: calc(var(--c-off) + var(--u) * var(--c0) + var(--spacing) * 3);
+  height: calc(var(--u) * var(--c1));
+}
+
+.car-row[data-orientation="vertical"]:not([data-ready])
+  .car-slide[data-slot="2"] {
+  bottom: calc(
+    var(--c-off) + var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 6
+  );
+  height: calc(var(--u) * var(--c2));
+}
+
+/* The crop comes off the top: the card is anchored at the bottom of its box. */
+.car-row[data-orientation="vertical"] .car-slide[data-clipped] .car-host {
+  width: 100%;
+  height: calc(100% - var(--car-r));
+}
+
+.car-row[data-orientation="vertical"] .car-frame {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.car-row[data-orientation="vertical"] .car-frame > .car-host {
+  flex: none;
+  margin-top: auto;
+}
+
+.car-row[data-orientation="vertical"]
+  .car-frame
+  > .car-entrance
+  > .entrance-body {
+  align-items: flex-end;
+}
+
+/* The content is laid out once at the main card's length, anchored at the
+   bottom; a smaller card shows its bottom strip. Labels stay horizontal. */
+.car-row[data-orientation="vertical"] .car-content {
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  height: var(--car-wide, 100%);
+}
+
+.car-row[data-orientation="vertical"] .car-clip .car-content {
+  --se-f: clamp(0px, calc(var(--car-wide, 100cqh) - 100cqh), 28px);
+  mask-image: linear-gradient(
+    to top,
+    #000 calc(100cqh - var(--se-f)),
+    rgb(0 0 0 / 0.942) calc(100cqh - var(--se-f) * 0.857),
+    rgb(0 0 0 / 0.781) calc(100cqh - var(--se-f) * 0.714),
+    rgb(0 0 0 / 0.566) calc(100cqh - var(--se-f) * 0.571),
+    rgb(0 0 0 / 0.344) calc(100cqh - var(--se-f) * 0.429),
+    rgb(0 0 0 / 0.131) calc(100cqh - var(--se-f) * 0.286),
+    rgb(0 0 0 / 0.029) calc(100cqh - var(--se-f) * 0.143),
+    transparent 100cqh
+  );
+}
+
+/* The step mask fades what leaves through the bottom, as the row's fades the
+   left end, and that end is closed to the shadow while it runs. */
+.car-row[data-orientation="vertical"][data-stepping],
+.car-row[data-orientation="vertical"][data-mask] {
+  -webkit-mask-image: linear-gradient(
+    to top,
+    rgb(0 0 0 / calc(1 - var(--car-rm))) 12px,
+    #000 calc(12px + var(--car-edge-w, 28px))
+  );
+  mask-image: linear-gradient(
+    to top,
+    rgb(0 0 0 / calc(1 - var(--car-rm))) 12px,
+    #000 calc(12px + var(--car-edge-w, 28px))
+  );
+}
+
+.car-row[data-orientation="vertical"][data-stepping] {
+  clip-path: inset(-6px -12px 0 -12px);
+}
+
+/*
+ * The stack's far end (its top) carries the row's right-edge treatment, the same
+ * mechanism turned a quarter: a card whose drawn top crosses the stack's top
+ * edge on a run gets `data-edge-right` (its strength `--car-re`, the distance
+ * past the edge `--car-ov`, both written by the same code as the row's), the
+ * masked frame and the progressive blur layer. Only the direction and the box's
+ * side change: the crop comes off the top (`top` for the row's `right`), the
+ * ramps run `to bottom` for the row's `to left`, and the blur copy's clip keeps
+ * the top strip. The near end (bottom) has no layer: the step mask above fades
+ * what leaves there. The layers are decorative (aria-hidden) and at rest the
+ * layer is transparent, as in the row.
+ */
+.car-row[data-orientation="vertical"] .car-slide[data-edge-right] .car-frame {
+  top: var(--car-r);
+  right: 0;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
+    #000
+      calc(
+        var(--car-shadow-pad) + var(--car-ov, 0px) +
+          var(--peek-fade-right, 33px)
+      )
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
+      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
+    #000
+      calc(
+        var(--car-shadow-pad) + var(--car-ov, 0px) +
+          var(--peek-fade-right, 33px)
+      )
+  );
+}
+
+/* The padded frame's padding box is the card plus the pad; the host sits back
+   inside it. This outranks the crop rule above, which sizes the host for a
+   frame that is not padded. */
+.car-row[data-orientation="vertical"] .car-slide[data-edge-right] .car-host {
+  position: absolute;
+  inset: var(--car-shadow-pad);
+  width: auto;
+  height: auto;
+}
+
+.car-row[data-orientation="vertical"] .car-peek-blur[data-edge="right"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    transparent
+      calc(var(--peek-fade-right, 33px) * var(--car-peek-ramp, 100) / 100)
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    transparent
+      calc(var(--peek-fade-right, 33px) * var(--car-peek-ramp, 100) / 100)
+  );
+}
+
+.car-row[data-orientation="vertical"]
+  .car-peek-blur[data-edge="right"]
+  > .car-peek-blur-copy {
+  clip-path: inset(
+    0 0
+      calc(
+        100% - var(--peek-fade-right, 33px) * var(--car-peek-ramp, 100) / 100
+      )
+      0
+  );
+}
+
+.car-row[data-orientation="vertical"]
+  .car-slide[data-edge-right]
+  .car-peek-blur[data-edge="right"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 var(--car-ov, 0px),
+    transparent
+      calc(
+        var(--car-ov, 0px) + var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 var(--car-ov, 0px),
+    transparent
+      calc(
+        var(--car-ov, 0px) + var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+  );
+}
+
+.car-row[data-orientation="vertical"]
+  .car-slide[data-edge-right]
+  .car-peek-blur[data-edge="right"]
+  > .car-peek-blur-copy {
+  clip-path: inset(
+    0 0
+      calc(
+        100% - var(--car-ov, 0px) - var(--peek-fade-right, 33px) *
+          var(--car-peek-ramp, 100) / 100
+      )
+      0
+  );
 }

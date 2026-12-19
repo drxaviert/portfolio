@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useSyncExternalStore } from "react";
 
 /**
  * The listening and sky tuner, kept out of the shipped bundle: the `NODE_ENV`
@@ -14,6 +15,24 @@ const ListeningTuner =
       )
     : null;
 
+const PHONE = "(max-width: 767.98px)";
+
+function subscribePhone(onChange: () => void) {
+  const query = window.matchMedia(PHONE);
+
+  query.addEventListener("change", onChange);
+
+  return () => query.removeEventListener("change", onChange);
+}
+
 export function ListeningTunerDev() {
-  return ListeningTuner ? <ListeningTuner /> : null;
+  // Under 768 the panel covers the phone layouts being previewed, so it stays
+  // away there.
+  const phone = useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
+
+  return ListeningTuner && !phone ? <ListeningTuner /> : null;
 }

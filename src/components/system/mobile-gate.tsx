@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { HorizonLive } from "@/components/horizon/horizon-live";
 import { MESSAGE_LINK, MessageColumn } from "./message-screen";
 import "./mobile-gate.css";
@@ -9,6 +9,38 @@ import "./mobile-gate.css";
 const DESKTOP_VIEW_KEY = "mobile-gate:desktop";
 const DESKTOP_VIEWPORT = "width=1280";
 const SMALL_VIEWPORT = "(max-width: 767.98px)";
+
+/**
+ * Development only: the gate is down by default, so the phone layouts being
+ * built under 768 can be previewed on a phone or a narrow window without a
+ * query. `?gate=on` puts it back for the tab (kept in sessionStorage) and
+ * `?gate=off` clears that. The NODE_ENV test folds to false in a production
+ * build, so nothing here ships: production visitors still get the gate.
+ */
+const GATE_ON_KEY = "mobile-gate:dev-on";
+
+function devGateOff(): boolean {
+  if (process.env.NODE_ENV !== "development") return false;
+
+  const param = new URLSearchParams(window.location.search).get("gate");
+  try {
+    if (param === "on") window.sessionStorage.setItem(GATE_ON_KEY, "1");
+    if (param === "off") window.sessionStorage.removeItem(GATE_ON_KEY);
+
+    return (
+      param === "off" ||
+      (param !== "on" && window.sessionStorage.getItem(GATE_ON_KEY) !== "1")
+    );
+  } catch {
+    return param !== "on";
+  }
+}
+
+function subscribeDevGate(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+
+  return () => window.removeEventListener("popstate", onChange);
+}
 
 function applyDesktopViewport() {
   document.documentElement.dataset.desktopView = "";
@@ -45,6 +77,11 @@ function clearBypass() {
  */
 export function MobileGate() {
   const pathname = usePathname();
+  const gateOff = useSyncExternalStore(
+    subscribeDevGate,
+    devGateOff,
+    () => false,
+  );
   const [narrow, setNarrow] = useState(false);
   const [tooNarrow, setTooNarrow] = useState(false);
 
@@ -81,7 +118,7 @@ export function MobileGate() {
 
   // The live pieces are full-screen and own their touch interaction; a gate in
   // front of them would hide the work the route exists to show.
-  if (pathname.startsWith("/dev")) return null;
+  if (pathname.startsWith("/dev") || gateOff) return null;
 
   function viewDesktop() {
     try {

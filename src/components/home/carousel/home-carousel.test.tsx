@@ -739,3 +739,47 @@ describe("interrupts", () => {
     for (const record of live) expect(record.cancel).toHaveBeenCalled();
   });
 });
+
+describe("keyboard focus across a wrap (pf-3x9.136)", () => {
+  it("backward wrap: focus stays on a visible card during the run, lands on the real first card at settle", () => {
+    render(<HomeCarousel items={ITEMS} />);
+    const first = host("Systems");
+    first.focus();
+
+    // Back from the first card wraps "More work soon" in: a ghost enters slot 0
+    // while the real card parks off the right end.
+    fireEvent.keyDown(first, { key: "ArrowLeft" });
+    expect(document.querySelector("[data-ghost]")).toBeInTheDocument();
+    const parked = host("More work soon");
+    expect(document.activeElement).not.toBe(parked);
+    // Parked on the stable section, not left on a card that slides away.
+    expect(document.activeElement).toBe(
+      screen.getByRole("region", { name: "Selected work" }),
+    );
+
+    finishStep();
+    expect(document.activeElement).toBe(host("More work soon"));
+    expect(frontTitle()).toBe("More work soon");
+  });
+
+  it("forward wrap and a plain step still focus the arriving card at once", () => {
+    render(<HomeCarousel items={ITEMS} />);
+    const first = host("Systems");
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(host("Titles"));
+    finishStep();
+    expect(document.activeElement).toBe(host("Titles"));
+  });
+
+  it("does not take focus at settle when a pointer step interrupted the keyboard one", () => {
+    render(<HomeCarousel items={ITEMS} />);
+    const first = host("Systems");
+    first.focus();
+    fireEvent.keyDown(first, { key: "ArrowLeft" });
+    fireEvent.click(host("Titles"), { detail: 1 });
+    (document.activeElement as HTMLElement).blur();
+    finishStep();
+    expect(document.activeElement).toBe(document.body);
+  });
+});

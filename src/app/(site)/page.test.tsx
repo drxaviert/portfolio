@@ -41,6 +41,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/**
+ * The page mounts the carousel in both orientations and css shows one (jsdom
+ * has no css), so a test names the one it drives.
+ */
+function region(orientation: "horizontal" | "vertical"): HTMLElement {
+  const found = screen
+    .getAllByRole("region", { name: "Selected work" })
+    .find((el) => el.dataset.orientation === orientation);
+  if (!found) throw new Error(`no ${orientation} carousel`);
+  return found;
+}
+
 describe("home page", () => {
   it("renders the promoted prototype layout", async () => {
     await renderPage();
@@ -87,7 +99,7 @@ describe("home page", () => {
   it("still steps with the arrow keys", async () => {
     await renderPage();
 
-    const carousel = screen.getByRole("region", { name: "Selected work" });
+    const carousel = region("horizontal");
     const slides = carousel.querySelectorAll(".car-slide:not([data-ghost])");
     const front = () =>
       carousel
@@ -115,6 +127,39 @@ describe("home page", () => {
     expect(front()).toBe("AI Agents | Google");
   });
 
+  it("mounts the vertical stack for phones as the same carousel", async () => {
+    await renderPage();
+
+    const stack = region("vertical");
+    // Three visible slots, none of them decorative: the static stack is gone.
+    const visible = Array.from(
+      stack.querySelectorAll<HTMLElement>(".car-slide:not([data-ghost])"),
+    ).filter((slide) => Number(slide.dataset.slot) < 3);
+    expect(visible).toHaveLength(3);
+    expect(stack.className).toContain("md:hidden");
+    expect(region("horizontal").className).toContain("hidden md:block");
+    expect(
+      document.querySelectorAll('[aria-hidden="true"].ring-host'),
+    ).toHaveLength(0);
+
+    // The small cards step the stack, so they are buttons; the main one links.
+    const [main, ...small] = visible.sort(
+      (a, b) => Number(a.dataset.slot) - Number(b.dataset.slot),
+    );
+    expect(main.querySelector(".car-host")).toHaveAttribute("href");
+    expect(main.querySelector(".car-host")).not.toHaveAttribute("role");
+    for (const slide of small) {
+      const host = slide.querySelector(".car-host")!;
+      expect(host).toHaveAttribute("role", "button");
+      expect(host.getAttribute("aria-label")).toMatch(/^Show /);
+    }
+
+    fireEvent.keyDown(stack, { key: "ArrowUp" });
+    expect(
+      stack.querySelector('[data-slot="0"] .car-host')?.getAttribute("href"),
+    ).not.toBe(main.querySelector(".car-host")?.getAttribute("href"));
+  });
+
   it("does not render dev-only tools", async () => {
     await renderPage();
 
@@ -129,7 +174,7 @@ describe("home page", () => {
   it("gives the carousel's four visible cards the entrance as items 3-6", async () => {
     await renderPage();
 
-    const carousel = screen.getByRole("region", { name: "Selected work" });
+    const carousel = region("horizontal");
     const slides = Array.from(
       carousel.querySelectorAll<HTMLElement>(".car-slide:not([data-ghost])"),
     );

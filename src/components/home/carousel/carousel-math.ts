@@ -7,7 +7,36 @@
  * An item that would pass slot 0 wraps to the back of the ring.
  */
 
-export const VISIBLE_SLOTS = 4;
+/**
+ * The one axis table. The carousel is one dimensional: a card is a pose
+ * `{ x, w }` along a single axis, and everything below (planning, retargeting,
+ * seam copies, sampling) works on that pair. The orientation only says which
+ * screen axis the pair lives on and how many slots the run has.
+ *
+ *   horizontal  x from the row's left edge, w the card's width, 4 slots.
+ *   vertical    x from the stack's BOTTOM edge, w the card's height, 3 slots
+ *               (the main card at the bottom, the others stacked above it).
+ *
+ * `size` is the style property a card's length is written to; the DOM layer
+ * (carousel-dom.ts) and the measuring in home-carousel.tsx read nothing else.
+ */
+export type Orientation = "horizontal" | "vertical";
+
+export const AXIS = {
+  // `edgeSlot`: the narrow slot that sets the far end's edge treatment (the
+  // right end of the row, the top of the stack): its length is what the fade and
+  // blur width is a share of, and it is the card that holds the edge layer.
+  // `drag`: the swipe slides (the cards follow the finger, carousel-swipe.ts)
+  // instead of stepping on release. On for the phone stack; the row turns it on
+  // with this one flag.
+  horizontal: { slots: 4, size: "width", edgeSlot: 2, drag: false },
+  vertical: { slots: 3, size: "height", edgeSlot: 2, drag: true },
+} as const satisfies Record<
+  Orientation,
+  { slots: number; size: "width" | "height"; edgeSlot: number; drag: boolean }
+>;
+
+export const VISIBLE_SLOTS = AXIS.horizontal.slots;
 /** Slot gap in px. Mirrors `calc(var(--spacing) * 3)` in home-carousel.css. */
 export const GAP = 12;
 
@@ -26,8 +55,12 @@ export function slotOrder(n: number, offset: number): number[] {
 }
 
 /** The items that fill the visible slots. */
-export function visibleItems(n: number, offset: number): number[] {
-  return slotOrder(n, offset).slice(0, VISIBLE_SLOTS);
+export function visibleItems(
+  n: number,
+  offset: number,
+  slots: number = VISIBLE_SLOTS,
+): number[] {
+  return slotOrder(n, offset).slice(0, slots);
 }
 
 /**
@@ -35,8 +68,8 @@ export function visibleItems(n: number, offset: number): number[] {
  * list with fewer items than slots keeps its cards at the Figma widths and
  * centres them instead of leaving the unused columns empty.
  */
-export function slotCount(n: number): number {
-  return Math.min(Math.max(n, 0), VISIBLE_SLOTS);
+export function slotCount(n: number, slots: number = VISIBLE_SLOTS): number {
+  return Math.min(Math.max(n, 0), slots);
 }
 
 export function advance(offset: number, k: number, n: number): number {
@@ -57,9 +90,21 @@ export function clickAction(slot: number, kind: ItemKind): ClickAction {
   return kind === "work" ? { type: "open" } : { type: "none" };
 }
 
-export function keyStep(key: string): -1 | 0 | 1 {
+/**
+ * Arrow keys: Right steps forward and Left back on both axes. The vertical
+ * stack also answers Up (forward) and Down (back); the horizontal row does not,
+ * so an arrow that scrolls the page there still scrolls it.
+ */
+export function keyStep(
+  key: string,
+  orientation: Orientation = "horizontal",
+): -1 | 0 | 1 {
   if (key === "ArrowRight") return 1;
   if (key === "ArrowLeft") return -1;
+  if (orientation === "vertical") {
+    if (key === "ArrowUp") return 1;
+    if (key === "ArrowDown") return -1;
+  }
   return 0;
 }
 
@@ -273,18 +318,18 @@ export const EMPTY_GEOMETRY: Geometry = {
 export function offRight(g: Geometry): Pose {
   return {
     x: g.rowWidth + g.gap,
-    w: g.slots[VISIBLE_SLOTS - 1].w,
+    w: g.slots[g.slots.length - 1].w,
   };
 }
 
 /** Where a card leaving slot 0 ends up: one narrow slot to the left of it. */
 export function exitLeft(g: Geometry): Pose {
-  const w = g.slots[VISIBLE_SLOTS - 1].w;
+  const w = g.slots[g.slots.length - 1].w;
   return { x: -(w + g.gap), w };
 }
 
 export function slotPose(g: Geometry, slot: number): Pose {
-  return slot < VISIBLE_SLOTS ? g.slots[slot] : offRight(g);
+  return slot < g.slots.length ? g.slots[slot] : offRight(g);
 }
 
 function nearestExit(g: Geometry, pose: Pose): Pose {
@@ -387,6 +432,8 @@ export function retarget(
   current: Entity[],
 ): Entity[] {
   const out: Entity[] = [];
+  /** The run's slot count: 4 on the horizontal row, 3 on the vertical stack. */
+  const slots = g.slots.length;
   const exit = k > 0 ? exitLeft(g) : offRight(g);
   const entry = k > 0 ? offRight(g) : exitLeft(g);
 
@@ -398,10 +445,7 @@ export function retarget(
   // extra travel, so the gap stays 12px on every frame.
   const chainFrom = new Map<number, Pose>();
   if (k > 0) {
-    const slotFrom: (Pose | null)[] = Array.from(
-      { length: VISIBLE_SLOTS },
-      () => null,
-    );
+    const slotFrom: (Pose | null)[] = Array.from({ length: slots }, () => null);
     const slotEntry = new Map<
       number,
       { item: number; w: number; current: Pose | null }
@@ -411,7 +455,7 @@ export function retarget(
       const prevSlot = slotOf(item, prevOffset, n);
       const unwrapped = prevSlot - k;
       const dest = mod(unwrapped, n);
-      if (dest >= VISIBLE_SLOTS) continue;
+      if (dest >= slots) continue;
 
       const ents = current.filter((e) => e.item === item);
       const destPose = slotPose(g, dest);
@@ -444,7 +488,7 @@ export function retarget(
       const wraps = unwrapped < 0 || unwrapped >= n;
 
       if (!wraps) {
-        if (prevSlot < VISIBLE_SLOTS) {
+        if (prevSlot < slots) {
           slotFrom[dest] = main.from;
         } else if (main.edgeLeft || main.from.x < g.rowWidth / 2) {
           // A card already leaving left cannot come back in from the right;
@@ -467,7 +511,7 @@ export function retarget(
     }
 
     let ahead: Pose | null = null;
-    for (let dest = 0; dest < VISIBLE_SLOTS; dest++) {
+    for (let dest = 0; dest < slots; dest++) {
       const entrySlot = slotEntry.get(dest);
       if (entrySlot) {
         const proposed: Pose = ahead
@@ -496,15 +540,12 @@ export function retarget(
   // the one bound for the further slot ran through the other (pf-3x9.54).
   const leftChainFrom = new Map<number, Pose>();
   if (k < 0) {
-    const landing: (Pose | null)[] = Array.from(
-      { length: VISIBLE_SLOTS },
-      () => null,
-    );
+    const landing: (Pose | null)[] = Array.from({ length: slots }, () => null);
     const entrants = new Map<number, { item: number; w: number }>();
 
     for (let item = 0; item < n; item++) {
       const dest = mod(slotOf(item, prevOffset, n) - k, n);
-      if (dest >= VISIBLE_SLOTS) continue;
+      if (dest >= slots) continue;
 
       const ents = current.filter((e) => e.item === item);
       if (ents.length >= 2) {
@@ -531,7 +572,7 @@ export function retarget(
     }
 
     let ahead: Pose | null = null;
-    for (let dest = VISIBLE_SLOTS - 1; dest >= 0; dest--) {
+    for (let dest = slots - 1; dest >= 0; dest--) {
       const entrant = entrants.get(dest);
       if (entrant) {
         // Never inside the row: a brand-new copy starts past the left end.
@@ -566,9 +607,7 @@ export function retarget(
               const unwrapped = slotOf(e.item, prevOffset, n) - k;
               if (current.filter((o) => o.item === e.item).length !== 1)
                 return (
-                  e.ghost &&
-                  drawnInRow(g, e) &&
-                  mod(unwrapped, n) >= VISIBLE_SLOTS
+                  e.ghost && drawnInRow(g, e) && mod(unwrapped, n) >= slots
                 );
               return unwrapped < 0 || unwrapped >= n;
             })
@@ -583,7 +622,7 @@ export function retarget(
     const dest = mod(unwrapped, n);
     const wraps = unwrapped < 0 || unwrapped >= n;
     const destPose = slotPose(g, dest);
-    const visible = dest < VISIBLE_SLOTS;
+    const visible = dest < slots;
 
     if (ents.length >= 2) {
       const [a, b] = ents;
@@ -666,7 +705,7 @@ export function retarget(
       // through the right: it teleports across the row at its old (wide)
       // width, and the queue's narrow entry column puts the next copy inside
       // it. Keep the card leaving and give the slot a fresh seam copy.
-      if (k > 0 && prevSlot >= VISIBLE_SLOTS && main.edgeLeft) {
+      if (k > 0 && prevSlot >= slots && main.edgeLeft) {
         out.push({
           ...retargetTo(main, { x: main.from.x - pushOut, w: main.from.w }),
           edgeLeft: true,
@@ -700,7 +739,7 @@ export function retarget(
       // A main card waiting past the last slot enters from its place in the
       // right-hand chain (see `chainFrom`), not from the raw offRight point.
       const chained = chainFrom.get(item);
-      if (k > 0 && chained && prevSlot >= VISIBLE_SLOTS) {
+      if (k > 0 && chained && prevSlot >= slots) {
         out.push(
           retargetTo({ ...main, edgeLeft: undefined, from: chained }, destPose),
         );

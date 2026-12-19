@@ -5,7 +5,8 @@ import { flushSync } from "react-dom";
 import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
-import { VISIBLE_SLOTS } from "@/components/home/carousel/carousel-math";
+import { AXIS } from "@/components/home/carousel/carousel-math";
+import type { Orientation } from "@/components/home/carousel/carousel-math";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
 import { guardHome } from "@/components/home/home-cover";
 import { HomeLayout } from "@/components/home/home-layout";
@@ -91,9 +92,19 @@ function keyFor(element: HTMLElement) {
 function findTargets(root: HTMLElement): Target[] {
   const targets: Target[] = [];
 
+  // The page mounts the carousel in both orientations and shows one (md).
+  // Only the one on screen is filled: the other is not laid out, so a clip
+  // mounted in it would decode for nothing.
+  const showing: Orientation = window.matchMedia(mq.md).matches
+    ? "horizontal"
+    : "vertical";
+
   for (const slide of root.querySelectorAll<HTMLElement>(
     '[aria-roledescription="slide"]',
   )) {
+    const orientation =
+      slide.closest<HTMLElement>("[data-orientation]")?.dataset.orientation;
+    if (orientation && orientation !== showing) continue;
     const label = slide.getAttribute("aria-label") ?? "";
     const title = label.slice(label.indexOf(": ") + 2);
     for (const element of slide.querySelectorAll<HTMLElement>(".car-content")) {
@@ -113,7 +124,7 @@ function findTargets(root: HTMLElement): Target[] {
           !copy &&
           !slide.hasAttribute("data-ghost") &&
           Number(slide.dataset.slot) >= 1 &&
-          Number(slide.dataset.slot) < VISIBLE_SLOTS,
+          Number(slide.dataset.slot) < AXIS[showing].slots,
       });
     }
   }
@@ -374,6 +385,9 @@ export function FeatureCards({
     };
     sync();
     live = true;
+    // Crossing md swaps which orientation is on screen without touching the DOM.
+    const breakpoint = window.matchMedia(mq.md);
+    breakpoint.addEventListener("change", sync);
     const observer = new MutationObserver(sync);
     observer.observe(root, {
       subtree: true,
@@ -383,6 +397,7 @@ export function FeatureCards({
     });
     return () => {
       observer.disconnect();
+      breakpoint.removeEventListener("change", sync);
       window.clearTimeout(timer);
     };
   }, []);
@@ -466,7 +481,8 @@ export function FeatureCards({
         {targets.map((target) => {
           const cover = covers[target.title];
           if (!cover) return null;
-          const shown = wide === (target.kind === "slide");
+          // A slide is only a target in the orientation on screen (findTargets).
+          const shown = target.kind === "slide" || !wide;
           const face = (
             <Face
               title={target.title}

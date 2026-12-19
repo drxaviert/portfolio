@@ -1892,6 +1892,12 @@ Every path that re-aims a carousel run in flight (arrow, click, held key, the pe
 - **Responsive:** all lengths are local px inside the home frame zoom, so the fade width (a share of slot 2) scales with it. Below `md` (768px) the carousel is `display: none`; there is no peek on touch. Live resize runs `sync()`, which cancels the run and rewrites `--car-row-w`; no `data-edge-right` or `--car-box` survives.
 - **Matrix (pf-3x9.97):** 768, 1024, 1280, 1440, 1920, 2560 at DPR 1; 1440 at DPR 2; reduced motion; light theme; touch at 768; live resize 1440 and 1024 (anchor error 0.01px, row var always equals the row width after the observer).
 
+## Home carousel - phone slide + touch-action (2026-12-19)
+
+- **Slide constants** (`SWIPE`, `carousel-swipe.ts`): `LOCK_PX` 8, `CLICK_PX` 6, `COMMIT_PROGRESS` 0.5 (share of a one-slot step), `FLICK_PX_PER_MS` 0.5, `FLIP_PX` 2 (turn-round past the lock point), `MIN_TRAVEL_PX` 16 (shorter steps are not followed). Progress is linear with the finger; release continues on the retarget spring from the drawn poses.
+- **Top edge blur:** the vertical stack reuses the right-edge primitive (`AXIS.edgeSlot` = 2); fade width is 40% of the top slot (peek fade rule), blur strength from the peek blur setting.
+- **Decision: touch-action.** `claimsAxis` lets the whole stack claim vertical drags (`touch-action: none`) because a stack that only claims on its cards leaves dead strips that scroll the page. A short viewport (`max-height: 467.98px`, landscape phones) opts out so the page can scroll; `overscroll-behavior: none` on the phone home stops pull-to-refresh. Reduced motion: crossfade, no tracking. Known gap: real iOS Safari unverified.
+
 ## Work drawer carries the nav (2026-12-11, pf-3x9.110, pf-3x9.111)
 
 - **Rule:** the nav has no timing of its own while the drawer moves. Open: it stays at its home spot until the opening panel's top edge reaches the settled-open gap G (nav to panel top), then rides the edge up. Exit mirrors it: the nav rides the edge from the first frame down to its home spot, stops dead there, and the panel runs on.

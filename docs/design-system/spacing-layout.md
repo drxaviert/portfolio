@@ -357,6 +357,14 @@ The two cards share `--card-w` / `--card-h`: `160px` / `160px` below 768, then t
 - Slim-card content fade: `28px`, `clamp(0px, var(--car-wide) − 100cqw, 28px)`
   (`home-carousel.css:748-765`).
 
+### Phone stack frame (<768px, vertical carousel)
+
+Source: `MOBILE_STACK` in `src/lib/home-frames.ts`, written to `--home-stack-h`, `--home-s0..2` by `mobileStackCss()`. Spec: `specs/home-carousel.md`.
+
+- Slots 3, bottom (main) first, weights `753 : 180 : 83`, gap `12px` (same `GAP` as the row).
+- Stack length `clamp(360px, 100dvh - 108px, 900px)` (`minH`, `maxH`, `reserve` 108).
+- Top band and viewport edge-blur bands are hidden under `md` on the home page.
+
 ## Reader (drawer)
 
 Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md](./drawer-grid.md): 24px gutter, 1024px at 1440, scaled by `--fit`). The table below records the reader's own geometry and gaps.

@@ -344,3 +344,13 @@ video.fc-media[data-resume="pending"] {
   .ring-surface {
   transition: opacity var(--duration-medium-8) var(--ease-emphasized-decelerate);
 }
+
+/* The phone stack lays a card's face out at the main card's LENGTH (height), so
+   the title keeps the card's own width instead of --car-wide. */
+[data-fc] .car-row[data-orientation="vertical"] .fc-title {
+  width: 100%;
+}
+
+[data-fc] .car-row[data-orientation="vertical"] .car-clip .car-content {
+  mask-image: none;
+}
