@@ -90,7 +90,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-listening-ramp] .wd-edge-blur {
-
     transition-duration: 400ms;
     transition-timing-function: var(--ease-standard);
   }
@@ -140,6 +139,16 @@
 /* No transparency to spend: use the page as it is. */
 @media (prefers-reduced-transparency: reduce) {
   .wd-edge-blur {
+    display: none;
+  }
+}
+
+/* The phone's work stack fills the screen between the page padding and the
+   nav (pf-3x9.137), so the bands would sit on the cards and blur the top
+   sliver and the main card's label. Under md the homepage has no band; every
+   other page keeps its own. */
+@media (max-width: 767.98px) {
+  :root:has([data-home-root]) .wd-edge-blur {
     display: none;
   }
 }
