@@ -24,14 +24,17 @@ type Recorded = {
 };
 let recorded: Recorded[] = [];
 
-function stubMatchMedia(opts: { reduce?: boolean; hover?: boolean } = {}) {
+function stubMatchMedia(
+  opts: { reduce?: boolean; hover?: boolean; short?: boolean } = {},
+) {
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
       matches:
         (!!opts.reduce && query.includes("prefers-reduced-motion")) ||
         (!!opts.hover && query.includes("hover: hover")) ||
-        (!!opts.hover && query.includes("pointer: fine")),
+        (!!opts.hover && query.includes("pointer: fine")) ||
+        (!!opts.short && query.includes("max-height")),
       media: query,
       onchange: null,
       addEventListener: vi.fn(),
@@ -352,6 +355,23 @@ describe("vertical far-end (top) edge treatment", () => {
     ).toBe(false);
   });
 
+  it("claims touch for the stack, and the page only in a short viewport", () => {
+    const css = readFileSync(
+      resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
+      "utf8",
+    );
+    const row = '.car-row[data-orientation="vertical"] {';
+    const at = css.indexOf(row, css.indexOf("The vertical stack"));
+    expect(css.slice(at, css.indexOf("}", at))).toContain("touch-action: none");
+    expect(css).toMatch(/\.car-slide \{\s*touch-action: none;/);
+    expect(css).toMatch(
+      /@media \(max-height: 467\.98px\) \{[^@]*pan-y pinch-zoom/,
+    );
+    expect(css).toMatch(
+      /@media \(max-width: 767\.98px\) \{\s*:root:has\(\[data-home-root\]\),\s*:root:has\(\[data-home-root\]\) body \{\s*overscroll-behavior: none;/,
+    );
+  });
+
   it("is the row's mechanism turned: top, to bottom, the same width tokens", () => {
     const css = readFileSync(
       resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
@@ -427,7 +447,15 @@ describe("vertical swipe", () => {
     expect(frontTitle()).toBe("Systems");
   });
 
-  it("leaves a vertical drag over the main card to the page", () => {
+  it("steps on a vertical drag over the main card (the page does not scroll)", () => {
+    render(<HomeCarousel items={ITEMS} orientation="vertical" />);
+
+    swipe(hostOf("Systems"), [100, 300], [100, 420]);
+    expect(frontTitle()).toBe("Titles");
+  });
+
+  it("leaves a vertical drag over the main card to the page in a short viewport", () => {
+    stubMatchMedia({ short: true });
     render(<HomeCarousel items={ITEMS} orientation="vertical" />);
 
     swipe(hostOf("Systems"), [100, 300], [100, 420]);
@@ -693,7 +721,20 @@ describe("vertical slide", () => {
     expect(row(container)).not.toHaveAttribute("data-dragging");
   });
 
-  it("leaves a vertical drag over the main card to the page: no plan", () => {
+  it("slides on a vertical drag over the main card", () => {
+    mount();
+    const main = hostOf("Systems");
+
+    pointer("pointerdown", main, { x: 100, y: 300, t: 0 });
+    pointer("pointermove", main, { x: 100, y: 312, t: 20 });
+    rafFlush();
+    pointer("pointermove", main, { x: 100, y: 360, t: 60 });
+    rafFlush();
+    expect(planned().length).toBeGreaterThan(1);
+  });
+
+  it("leaves a vertical drag over the main card to the page in a short viewport: no plan", () => {
+    stubMatchMedia({ short: true });
     mount();
     const main = hostOf("Systems");
 

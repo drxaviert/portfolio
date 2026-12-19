@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   SWIPE,
+  claimsAxis,
   bindSwipe,
   dragEase,
   dragProgress,
@@ -152,6 +153,16 @@ describe("swipe gesture", () => {
     expect(log).toHaveBeenCalledWith(
       expect.stringContaining("left to the page"),
     );
+  });
+
+  it("claims the vertical axis everywhere unless the page scrolls", () => {
+    expect(claimsAxis(0, false)).toBe(true);
+    expect(claimsAxis(1, false)).toBe(true);
+    expect(claimsAxis(null, false)).toBe(true);
+    // Short viewport: the main card and the gaps belong to the page.
+    expect(claimsAxis(0, true)).toBe(false);
+    expect(claimsAxis(null, true)).toBe(false);
+    expect(claimsAxis(2, true)).toBe(true);
   });
 
   it("steps once per gesture", () => {

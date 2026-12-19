@@ -54,7 +54,13 @@ import type {
   Geometry,
   Orientation,
 } from "./carousel-math";
-import { bindSwipe, dragEase, dragTravel } from "./carousel-swipe";
+import {
+  SHORT_VIEWPORT_QUERY,
+  bindSwipe,
+  claimsAxis,
+  dragEase,
+  dragTravel,
+} from "./carousel-swipe";
 import { DEFAULT_SETTINGS } from "./carousel-settings";
 import {
   cardPoses,
@@ -2151,6 +2157,12 @@ export function HomeCarousel({
     const row = rowRef.current;
     if (!vertical || !row) return;
 
+    // A live MediaQueryList, read per gesture: a resize or rotation changes the
+    // rule with no re-bind.
+    const short =
+      typeof window.matchMedia === "function"
+        ? window.matchMedia(SHORT_VIEWPORT_QUERY)
+        : null;
     const bound = bindSwipe(row, {
       step: (by) => stepRef.current(by),
       drag: AXIS[orientation].drag
@@ -2160,14 +2172,18 @@ export function HomeCarousel({
             end: (outcome, p, along) => dragApi.current.end(outcome, p, along),
           }
         : undefined,
-      // A drag that starts on the main card is the page's scroll (the css gives
-      // it `touch-action: pan-y`); only the small cards above it claim it.
+      // One rule (claimsAxis), the same query as the css touch-action: the
+      // whole stack claims a vertical drag unless the page really scrolls.
       claimsVertical: (target) => {
         const slide =
           target instanceof Element
             ? target.closest<HTMLElement>(".car-slide")
             : null;
-        return !!slide && slide.dataset.slot !== "0";
+        const slot = slide?.dataset.slot;
+        return claimsAxis(
+          slot === undefined ? null : Number(slot),
+          short?.matches ?? false,
+        );
       },
       log: (line) => {
         if (process.env.NODE_ENV !== "production") row.dataset.swipeLog = line;

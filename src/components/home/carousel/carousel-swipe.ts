@@ -10,10 +10,11 @@ import type { Ease, Entity } from "./carousel-math";
  *   - the axis locks once the finger has travelled LOCK_PX; before that the
  *     gesture is a tap;
  *   - a HORIZONTAL swipe steps from anywhere on the stack;
- *   - a VERTICAL swipe steps only when it STARTED on a stacked small card (the
- *     css gives those cards `touch-action: none`; the main card is `pan-y`, so
- *     a vertical drag over it is the browser's page scroll and arrives here as
- *     a pointercancel);
+ *   - a VERTICAL swipe is claimed by `claimsAxis` below, the one rule the css
+ *     `touch-action` mirrors: the page does not scroll at phone heights, so the
+ *     whole stack claims it (a pan the browser keeps is pull-to-refresh at
+ *     scrollTop 0, and arrives here as a pointercancel); only in a short
+ *     viewport (the page really scrolls) does the main card keep `pan-y`;
  *   - it commits at COMMIT_PX of travel, or a flick of FLICK_PX_PER_MS measured
  *     over the last SAMPLE_MS of events;
  *   - finger DOWN or RIGHT is forward (+1: the cards move toward the main
@@ -53,6 +54,20 @@ export const SWIPE = {
   /** Slide: a step that moves less than this is not worth following. */
   MIN_TRAVEL_PX: 16,
 } as const;
+
+/** The viewport where the page scrolls (landscape phones); css mirrors it. */
+export const SHORT_VIEWPORT_QUERY = "(max-height: 467.98px)";
+
+/**
+ * Whether a gesture that started on slot `slot` (null: not on a card) may claim
+ * the vertical axis. Mirrors home-carousel.css `touch-action`: none on the whole
+ * stack, except in a short viewport where the main card and the gaps are
+ * `pan-y` and only the small cards claim.
+ */
+export function claimsAxis(slot: number | null, shortViewport: boolean) {
+  if (!shortViewport) return true;
+  return slot !== null && slot !== 0;
+}
 
 export type SwipeAxis = "x" | "y";
 export type Sample = { x: number; y: number; t: number };
@@ -322,7 +337,7 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
       g.axis = lockAxis(dx, dy);
       if (!g.axis) return;
       if (g.axis === "y" && !g.claimY) {
-        // Over the main card a vertical drag is the page's scroll.
+        // Short viewport, main card: a vertical drag is the page's scroll.
         g.ignored = true;
         log("vertical drag on the main card: left to the page");
         return;

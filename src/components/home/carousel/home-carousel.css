@@ -817,15 +817,24 @@
 
   height: var(--home-stack-h);
   clip-path: inset(-6px -12px);
-  /* Gaps between the cards: the page scrolls. */
-  touch-action: pan-y pinch-zoom;
+  /* The page does not scroll at phone heights, so the whole stack claims the
+     drag: a pan left to the browser is pull-to-refresh. A short viewport
+     (below) hands the main card and the gaps back to the page. Mirrors
+     claimsAxis in carousel-swipe.ts. */
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   user-select: none;
 }
 
-.car-row[data-orientation="vertical"] .car-host {
+/* -webkit-user-drag is not inherited: reach the links and media inside. */
+.car-row[data-orientation="vertical"] .car-host,
+.car-row[data-orientation="vertical"] .car-host :is(a, img, video, canvas) {
   -webkit-user-drag: none;
+}
+
+.car-row[data-orientation="vertical"] .car-host a {
+  -webkit-touch-callout: none;
 }
 
 /* The unseen guide: the slot boxes, main (slot 0) at the bottom. */
@@ -872,14 +881,28 @@
   transform: translateY(calc(-1 * var(--car-x)));
 }
 
-/* The main card scrolls the page on a vertical drag and steps on a horizontal
-   one; the small cards above it claim every drag (carousel-swipe.ts). */
-.car-row[data-orientation="vertical"] .car-slide[data-slot="0"] {
-  touch-action: pan-y pinch-zoom;
+/* Every card claims every drag (touch-action: none). Only a short viewport,
+   where the page scrolls, gives the main card and the gaps back to it
+   (SHORT_VIEWPORT_QUERY in carousel-swipe.ts). */
+.car-row[data-orientation="vertical"] .car-slide {
+  touch-action: none;
 }
 
-.car-row[data-orientation="vertical"] .car-slide:not([data-slot="0"]) {
-  touch-action: none;
+@media (max-height: 467.98px) {
+  .car-row[data-orientation="vertical"],
+  .car-row[data-orientation="vertical"] .car-slide[data-slot="0"] {
+    touch-action: pan-y pinch-zoom;
+  }
+}
+
+/* Phone home page: no pull-to-refresh or rubber-band from any residual drag
+   (nav, padding, gaps). Scoped to the home page below md; html owns the
+   viewport scroll. */
+@media (max-width: 767.98px) {
+  :root:has([data-home-root]),
+  :root:has([data-home-root]) body {
+    overscroll-behavior: none;
+  }
 }
 
 /* Before the client has measured: slot boxes from the ratios. */
