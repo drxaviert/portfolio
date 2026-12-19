@@ -39,9 +39,63 @@ describe("mobile gate", () => {
   });
 
   it("still gates the normal site", () => {
-    route.current = "/";
+    route.current = "/about";
     render(<MobileGate />);
 
     expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
+  });
+});
+
+describe("mobile gate phone-ready routes", () => {
+  it("is absent on / and present on a gated route", () => {
+    route.current = "/";
+    const { unmount } = render(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
+    unmount();
+
+    route.current = "/about";
+    render(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
+  });
+
+  it("reacts to client navigation in both directions", () => {
+    route.current = "/about";
+    const { rerender } = render(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
+
+    route.current = "/";
+    rerender(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
+
+    route.current = "/work/x";
+    rerender(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
+  });
+
+  it("does not apply the desktop bypass on /", () => {
+    window.sessionStorage.setItem("mobile-gate:desktop", "1");
+    route.current = "/";
+    render(<MobileGate />);
+    expect(document.documentElement.hasAttribute("data-desktop-view")).toBe(
+      false,
+    );
+    window.sessionStorage.clear();
+  });
+});
+
+describe("mobile gate in production semantics", () => {
+  it("serves / without the dev bypass and gates the rest", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    window.sessionStorage.clear();
+
+    route.current = "/";
+    const a = render(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).toBeNull();
+    a.unmount();
+
+    route.current = "/music";
+    render(<MobileGate />);
+    expect(document.querySelector("[data-mobile-gate]")).not.toBeNull();
+    vi.unstubAllEnvs();
   });
 });

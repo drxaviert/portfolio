@@ -3,11 +3,13 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HorizonLive } from "@/components/horizon/horizon-live";
+import { gateApplies } from "./mobile-gate-routes";
 import { MESSAGE_LINK, MessageColumn } from "./message-screen";
 import "./mobile-gate.css";
 
 const DESKTOP_VIEW_KEY = "mobile-gate:desktop";
 const DESKTOP_VIEWPORT = "width=1280";
+const DEVICE_VIEWPORT = "width=device-width, initial-scale=1";
 const SMALL_VIEWPORT = "(max-width: 767.98px)";
 
 /**
@@ -19,20 +21,24 @@ const SMALL_VIEWPORT = "(max-width: 767.98px)";
  */
 const GATE_ON_KEY = "mobile-gate:dev-on";
 
-function devGateOff(): boolean {
-  if (process.env.NODE_ENV !== "development") return false;
+type DevGate = "default" | "off" | "on";
+
+function devGateState(): DevGate {
+  if (process.env.NODE_ENV !== "development") return "default";
 
   const param = new URLSearchParams(window.location.search).get("gate");
   try {
     if (param === "on") window.sessionStorage.setItem(GATE_ON_KEY, "1");
     if (param === "off") window.sessionStorage.removeItem(GATE_ON_KEY);
 
-    return (
-      param === "off" ||
-      (param !== "on" && window.sessionStorage.getItem(GATE_ON_KEY) !== "1")
-    );
+    if (param === "off") return "off";
+    if (param === "on" || window.sessionStorage.getItem(GATE_ON_KEY) === "1") {
+      return "on";
+    }
+
+    return "off";
   } catch {
-    return param !== "on";
+    return param === "on" ? "on" : "off";
   }
 }
 
@@ -77,11 +83,14 @@ function clearBypass() {
  */
 export function MobileGate() {
   const pathname = usePathname();
-  const gateOff = useSyncExternalStore(
+  const devGate = useSyncExternalStore(
     subscribeDevGate,
-    devGateOff,
-    () => false,
+    devGateState,
+    (): DevGate => "default",
   );
+  // Server and first client render use "default", so the pathname alone decides
+  // the SSR markup: no gate DOM is ever sent for a phone-ready route.
+  const active = devGate !== "off" && gateApplies(pathname, devGate === "on");
   const [narrow, setNarrow] = useState(false);
   const [tooNarrow, setTooNarrow] = useState(false);
 
@@ -96,6 +105,20 @@ export function MobileGate() {
   }, []);
 
   useEffect(() => {
+    // The bypass belongs to the gate: on a route the gate does not cover, undo
+    // its viewport and marker (the session flag stays, so a gated route the
+    // visitor goes back to keeps their choice).
+    if (!active) {
+      if (document.documentElement.hasAttribute("data-desktop-view")) {
+        document.documentElement.removeAttribute("data-desktop-view");
+        document
+          .querySelector<HTMLMetaElement>('meta[name="viewport"]')
+          ?.setAttribute("content", DEVICE_VIEWPORT);
+      }
+
+      return;
+    }
+
     let bypassed = false;
 
     try {
@@ -114,11 +137,11 @@ export function MobileGate() {
     });
 
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [active]);
 
-  // The live pieces are full-screen and own their touch interaction; a gate in
-  // front of them would hide the work the route exists to show.
-  if (pathname.startsWith("/dev") || gateOff) return null;
+  // /dev pieces are full-screen and own their touch interaction, and phone-ready
+  // routes (PHONE_READY) have their own layout: no gate DOM, no horizon boot.
+  if (!active) return null;
 
   function viewDesktop() {
     try {
