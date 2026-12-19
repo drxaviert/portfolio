@@ -13,6 +13,12 @@
   display: none;
 }
 
+/* Review switch / non-production: the pre-paint script sets data-gate-off, so
+   the server-rendered gate never shows and never locks the page. */
+:root[data-gate-off] [data-mobile-gate] {
+  display: none;
+}
+
 @media (max-width: 767.98px) {
   [data-mobile-gate] {
     position: fixed;
@@ -25,15 +31,15 @@
       env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
-  :root:has([data-mobile-gate]) {
+  :root:not([data-gate-off]):has([data-mobile-gate]) {
     overflow: hidden;
   }
 
-  :root:has([data-mobile-gate]) body {
+  :root:not([data-gate-off]):has([data-mobile-gate]) body {
     overflow: hidden;
   }
 
-  :root:has([data-mobile-gate]) .wd-nav-dock {
+  :root:not([data-gate-off]):has([data-mobile-gate]) .wd-nav-dock {
     display: none;
   }
 }

@@ -3,7 +3,15 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { HorizonLive } from "@/components/horizon/horizon-live";
-import { gateApplies } from "./mobile-gate-routes";
+import {
+  GATE_DEV_ON_KEY,
+  GATE_OFF_ATTR,
+  GATE_REVIEW_KEY,
+  gateApplies,
+  isRelaxedGate,
+  resolveGate,
+  type GateMode,
+} from "./mobile-gate-routes";
 import { MESSAGE_LINK, MessageColumn } from "./message-screen";
 import "./mobile-gate.css";
 
@@ -13,36 +21,28 @@ const DEVICE_VIEWPORT = "width=device-width, initial-scale=1";
 const SMALL_VIEWPORT = "(max-width: 767.98px)";
 
 /**
- * Development only: the gate is down by default, so the phone layouts being
- * built under 768 can be previewed on a phone or a narrow window without a
- * query. `?gate=on` puts it back for the tab (kept in sessionStorage) and
- * `?gate=off` clears that. The NODE_ENV test folds to false in a production
- * build, so nothing here ships: production visitors still get the gate.
+ * The `?gate=` switch (rule in mobile-gate-routes.ts, shared with the pre-paint
+ * script). Dev and Vercel preview deploys: the gate is down by default so the
+ * phone layouts being built can be previewed, `?gate=on` puts it back for the
+ * tab. Production: public visitors get the PHONE_READY rule; the owner's
+ * `?gate=off` ungates every route for the tab, `?gate=on` restores it.
  */
-const GATE_ON_KEY = "mobile-gate:dev-on";
+const RELAXED = isRelaxedGate(
+  process.env.NODE_ENV,
+  process.env.NEXT_PUBLIC_VERCEL_ENV,
+);
 
-type DevGate = "default" | "off" | "on";
-
-function devGateState(): DevGate {
-  if (process.env.NODE_ENV !== "development") return "default";
-
-  const param = new URLSearchParams(window.location.search).get("gate");
-  try {
-    if (param === "on") window.sessionStorage.setItem(GATE_ON_KEY, "1");
-    if (param === "off") window.sessionStorage.removeItem(GATE_ON_KEY);
-
-    if (param === "off") return "off";
-    if (param === "on" || window.sessionStorage.getItem(GATE_ON_KEY) === "1") {
-      return "on";
-    }
-
-    return "off";
-  } catch {
-    return param === "on" ? "on" : "off";
-  }
+function gateState(): GateMode {
+  return resolveGate(
+    RELAXED,
+    new URLSearchParams(window.location.search).get("gate"),
+    window.sessionStorage,
+    GATE_DEV_ON_KEY,
+    GATE_REVIEW_KEY,
+  );
 }
 
-function subscribeDevGate(onChange: () => void) {
+function subscribeGate(onChange: () => void) {
   window.addEventListener("popstate", onChange);
 
   return () => window.removeEventListener("popstate", onChange);
@@ -83,14 +83,14 @@ function clearBypass() {
  */
 export function MobileGate() {
   const pathname = usePathname();
-  const devGate = useSyncExternalStore(
-    subscribeDevGate,
-    devGateState,
-    (): DevGate => "default",
+  const mode = useSyncExternalStore(
+    subscribeGate,
+    gateState,
+    (): GateMode => "default",
   );
   // Server and first client render use "default", so the pathname alone decides
   // the SSR markup: no gate DOM is ever sent for a phone-ready route.
-  const active = devGate !== "off" && gateApplies(pathname, devGate === "on");
+  const active = mode !== "off" && gateApplies(pathname, mode === "on");
   const [narrow, setNarrow] = useState(false);
   const [tooNarrow, setTooNarrow] = useState(false);
 
@@ -103,6 +103,12 @@ export function MobileGate() {
 
     return () => query.removeEventListener("change", sync);
   }, []);
+
+  useEffect(() => {
+    // Keep the pre-paint marker in step with the state (client navigation,
+    // `?gate=` on a later URL): it hides the SSR gate and releases its lock.
+    document.documentElement.toggleAttribute(GATE_OFF_ATTR, mode === "off");
+  }, [mode]);
 
   useEffect(() => {
     // The bypass belongs to the gate: on a route the gate does not cover, undo
