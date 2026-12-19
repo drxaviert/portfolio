@@ -1148,3 +1148,7 @@
   .car-slide:not([data-tap-skip]) {
   will-change: clip-path;
 }
+.car-row[data-tap-ab="noblurfocus"] .car-slide:focus-within,
+.car-row[data-tap-ab="touchall"] .car-slide:focus-within {
+  z-index: auto;
+}

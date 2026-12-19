@@ -34,6 +34,19 @@ import { useEffect, useState } from "react";
  *   noblur      no edge-blur filter and no blur-copy keyframes on tap steps
  *   noquench    no data-ring-quench on tap steps
  *   bare        nomask + nowill + noblur + noquench
+ *
+ * Round 3 (dragpath flashed too, so the motion is not it; what a TOUCH TAP does
+ * that a slide and a mouse click do not: compat mouse events + focus + click):
+ *
+ *   nohoverfx    RingHoverPointer ignores every pointer that is not a mouse, and
+ *                every compat mouse event within 800ms of a touch is swallowed
+ *                in the capture phase before any listener sees it
+ *   noprefetch   the carousel's work links use prefetch={false}
+ *   noblurfocus  a tap does not focus the card (mousedown default prevented) and
+ *                `.car-slide:focus-within` no longer raises z-index
+ *   notouchclick a tap steps from touchend with preventDefault, so the browser
+ *                makes no compat mouse events, no focus and no click
+ *   touchall     all four
  */
 export const TAP_AB_VARIANTS = [
   "base",
@@ -51,6 +64,11 @@ export const TAP_AB_VARIANTS = [
   "noblur",
   "noquench",
   "bare",
+  "nohoverfx",
+  "noprefetch",
+  "noblurfocus",
+  "notouchclick",
+  "touchall",
 ] as const;
 export type TapAbVariant = (typeof TAP_AB_VARIANTS)[number];
 type TapAbFeature =
@@ -63,7 +81,11 @@ type TapAbFeature =
   | "nomask"
   | "nowill"
   | "noblur"
-  | "noquench";
+  | "noquench"
+  | "nohoverfx"
+  | "noprefetch"
+  | "noblurfocus"
+  | "notouchclick";
 
 const KEY = "dev:tapab";
 const DEV = process.env.NODE_ENV === "development";
@@ -92,6 +114,10 @@ export function tapAbOn(feature: TapAbFeature): boolean {
   if (v === "all") return ["video", "face", "clip", "defer"].includes(feature);
   if (v === "bare")
     return ["nomask", "nowill", "noblur", "noquench"].includes(feature);
+  if (v === "touchall")
+    return ["nohoverfx", "noprefetch", "noblurfocus", "notouchclick"].includes(
+      feature,
+    );
   return false;
 }
 
@@ -135,4 +161,34 @@ export function TapAbBadge() {
       ))}
     </div>
   );
+}
+
+/**
+ * tapab=nohoverfx: swallows compat mouse events that follow a touch (capture,
+ * document level, before every other listener). Returns a disposer.
+ */
+export function installCompatMouseGuard(): () => void {
+  if (!DEV || !tapAbOn("nohoverfx")) return () => {};
+  let lastTouch = -1e9;
+  const touch = () => {
+    lastTouch = performance.now();
+  };
+  const swallow = (event: Event) => {
+    if (performance.now() - lastTouch < 800) event.stopImmediatePropagation();
+  };
+  const types = [
+    "mouseover",
+    "mouseenter",
+    "mousemove",
+    "mousedown",
+    "mouseup",
+  ];
+  document.addEventListener("touchstart", touch, true);
+  document.addEventListener("touchend", touch, true);
+  for (const t of types) document.addEventListener(t, swallow, true);
+  return () => {
+    document.removeEventListener("touchstart", touch, true);
+    document.removeEventListener("touchend", touch, true);
+    for (const t of types) document.removeEventListener(t, swallow, true);
+  };
 }

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { guardHome } from "./home-cover";
 import { CAROUSEL_STEP_END, CAROUSEL_STEP_START } from "./step-events";
 import { rectZoom } from "./layout-zoom";
+import { installCompatMouseGuard, tapAbOn } from "@/components/dev/tap-ab";
 
 const HOST = ".ring-host";
 const GLOW = ".ring-glow";
@@ -46,6 +47,10 @@ function scaleGlow(host: HTMLElement, glow: HTMLElement) {
  */
 export function RingHoverPointer() {
   useEffect(() => {
+    // tapab=nohoverfx (dev A/B, pf-3x9.142): compat mouse events after a touch
+    // never reach this or any other listener, and only a mouse drives the glow.
+    const disposeGuard = installCompatMouseGuard();
+    const mouseOnly = tapAbOn("nohoverfx");
     let host: HTMLElement | null = null;
     let glow: HTMLElement | null = null;
     let rect: DOMRect | null = null;
@@ -111,6 +116,7 @@ export function RingHoverPointer() {
     }
 
     function onStepStart() {
+      if (mouseOnly && !host) return;
       following = true;
       schedule();
     }
@@ -164,6 +170,7 @@ export function RingHoverPointer() {
     }
 
     function onPointerEnter(event: PointerEvent) {
+      if (mouseOnly && event.pointerType !== "mouse") return;
       const target = event.target;
 
       if (!(target instanceof Element)) {
@@ -185,6 +192,7 @@ export function RingHoverPointer() {
     }
 
     function onPointerMove(event: PointerEvent) {
+      if (mouseOnly && event.pointerType !== "mouse") return;
       const target = event.target;
 
       if (!(target instanceof Element)) {
@@ -286,6 +294,7 @@ export function RingHoverPointer() {
     window.addEventListener(CAROUSEL_STEP_END, onStepEnd);
 
     return () => {
+      disposeGuard();
       window.removeEventListener(CAROUSEL_STEP_START, onStepStart);
       window.removeEventListener(CAROUSEL_STEP_END, onStepEnd);
       document.removeEventListener("pointerenter", onPointerEnter, true);

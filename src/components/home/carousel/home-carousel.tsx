@@ -11,7 +11,12 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  MouseEvent,
+  TouchEvent,
+} from "react";
 import { flushSync } from "react-dom";
 import { EntranceCell } from "../entrance-cell";
 import type { EntranceVariant } from "../entrance-cell";
@@ -297,6 +302,9 @@ function measureGeometry(
   return { slots, rowWidth: rowLength / zoom, gap: GAP };
 }
 
+/** tapab=notouchclick: the touch a tap started from. */
+let abTouch: { x: number; y: number; at: number; n: number } | null = null;
+
 function isModified(event: MouseEvent<HTMLElement>): boolean {
   return (
     event.button !== 0 ||
@@ -430,6 +438,46 @@ function Slide({
     </>
   );
 
+  // tapab=noblurfocus|notouchclick (dev A/B, pf-3x9.142): what a touch tap does
+  // that a slide and a mouse click do not.
+  const abProps: Record<string, unknown> = {};
+  if (stepper && tapAbOn("noblurfocus"))
+    abProps.onMouseDown = (event: MouseEvent<HTMLElement>) =>
+      event.preventDefault();
+  if (stepper && tapAbOn("notouchclick")) {
+    abProps.onTouchStart = (event: TouchEvent<HTMLElement>) => {
+      const t = event.touches[0];
+      abTouch = {
+        x: t.clientX,
+        y: t.clientY,
+        at: performance.now(),
+        n: event.touches.length,
+      };
+    };
+    abProps.onTouchEnd = (event: TouchEvent<HTMLElement>) => {
+      const t = event.changedTouches[0];
+      const s = abTouch;
+      abTouch = null;
+      if (!s || s.n !== 1 || !t) return;
+      if (Math.hypot(t.clientX - s.x, t.clientY - s.y) > 10) return;
+      if (performance.now() - s.at > 500) return;
+      // No compat mouse events, no focus, no click: step straight from here.
+      event.preventDefault();
+      onActivate(
+        {
+          detail: 1,
+          button: 0,
+          metaKey: false,
+          ctrlKey: false,
+          shiftKey: false,
+          altKey: false,
+          preventDefault() {},
+        } as unknown as MouseEvent<HTMLElement>,
+        index,
+      );
+    };
+  }
+
   let host;
 
   if (ghost) {
@@ -439,12 +487,13 @@ function Slide({
       <Link
         href={`/work/${item.slug}`}
         {...DRAWER_NAV}
-        prefetch={first ? true : undefined}
+        prefetch={tapAbOn("noprefetch") ? false : first ? true : undefined}
         aria-label={stepper ? `Show ${item.title}` : item.title}
         role={stepper ? "button" : undefined}
         data-work-card={first ? item.slug : undefined}
         data-work-slug={item.slug}
         className={hostClass}
+        {...abProps}
         onClick={(event) => onActivate(event, index)}
         onKeyDown={
           stepper
