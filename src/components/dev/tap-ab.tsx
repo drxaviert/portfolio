@@ -18,6 +18,22 @@ import { useEffect, useState } from "react";
  *   clip   `data-clipped` is only set on cards whose crop actually changes
  *   defer  the tap's step() runs one animation frame after the click
  *   all    video + face + clip + defer
+ *
+ * Round 2 (every variant above still flashed on a tap, a slide did not; the
+ * per-frame diff showed a slide promotes every clipped slide to a layer from
+ * drag start, `will-change: clip-path`, and a tap never promotes anything):
+ *
+ *   dragpath    the tap steps through dragBegin + an immediate dragEnd commit
+ *               (the exact slide path, no finger)
+ *   holdraf     like dragpath, but the release is one frame after the begin
+ *               (the held-then-played shape of a slide)
+ *   nomask      no row mask-image / clip-path for tap steps
+ *   nowill      no will-change anywhere during tap steps
+ *   promote     slides on the phone stack carry will-change at rest too
+ *   promotestep slides carry will-change: clip-path for the length of a tap step
+ *   noblur      no edge-blur filter and no blur-copy keyframes on tap steps
+ *   noquench    no data-ring-quench on tap steps
+ *   bare        nomask + nowill + noblur + noquench
  */
 export const TAP_AB_VARIANTS = [
   "base",
@@ -26,9 +42,28 @@ export const TAP_AB_VARIANTS = [
   "clip",
   "defer",
   "all",
+  "dragpath",
+  "holdraf",
+  "nomask",
+  "nowill",
+  "promote",
+  "promotestep",
+  "noblur",
+  "noquench",
+  "bare",
 ] as const;
 export type TapAbVariant = (typeof TAP_AB_VARIANTS)[number];
-type TapAbFeature = "video" | "face" | "clip" | "defer";
+type TapAbFeature =
+  | "video"
+  | "face"
+  | "clip"
+  | "defer"
+  | "dragpath"
+  | "holdraf"
+  | "nomask"
+  | "nowill"
+  | "noblur"
+  | "noquench";
 
 const KEY = "dev:tapab";
 const DEV = process.env.NODE_ENV === "development";
@@ -53,7 +88,11 @@ export function tapAbVariant(): TapAbVariant {
 export function tapAbOn(feature: TapAbFeature): boolean {
   if (!DEV) return false;
   const v = tapAbVariant();
-  return v === feature || v === "all";
+  if (v === feature) return true;
+  if (v === "all") return ["video", "face", "clip", "defer"].includes(feature);
+  if (v === "bare")
+    return ["nomask", "nowill", "noblur", "noquench"].includes(feature);
+  return false;
 }
 
 export function TapAbBadge() {

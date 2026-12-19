@@ -19,7 +19,7 @@ import { RingLayers } from "../ring-hover";
 import { FaceFallback } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
 import { boxLength, restStyle, playEntity } from "./carousel-dom";
-import { tapAbOn } from "@/components/dev/tap-ab";
+import { tapAbOn, tapAbVariant } from "@/components/dev/tap-ab";
 import {
   AXIS,
   EMPTY_GEOMETRY,
@@ -602,6 +602,8 @@ export function HomeCarousel({
   );
   const stepRef = useRef<(by: -1 | 1) => void>(() => {});
   const dragRun = useRef<DragRun | null>(null);
+  // Dev A/B (pf-3x9.142): true while a tap (not a slide, key or hold) starts a step.
+  const tapStep = useRef(false);
   const dragApi = useRef({
     begin: (() => null) as (k: -1 | 1) => number | null,
     scrub: (() => {}) as (p: number) => void,
@@ -635,6 +637,11 @@ export function HomeCarousel({
     letGo: () => {},
     click: (() => {}) as (event: globalThis.MouseEvent) => void,
   });
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === "development")
+      rowRef.current?.setAttribute("data-tap-ab", tapAbVariant());
+  }, []);
 
   useEffect(() => {
     latest.current = { settings, reduce };
@@ -673,8 +680,14 @@ export function HomeCarousel({
   function announce(kind: "start" | "end") {
     const row = rowRef.current;
     if (row) {
-      if (kind === "start") row.dataset.ringQuench = "";
-      else delete row.dataset.ringQuench;
+      // tapab=noquench (dev A/B): a tap step does not quench the ring.
+      if (kind === "start") {
+        if (!(row.hasAttribute("data-tap-step") && tapAbOn("noquench")))
+          row.dataset.ringQuench = "";
+      } else {
+        delete row.dataset.ringQuench;
+        delete row.dataset.tapStep;
+      }
     }
     announceStep(kind);
   }
@@ -1617,6 +1630,10 @@ export function HomeCarousel({
     closePeeks();
 
     cancelTween();
+    // Dev A/B (pf-3x9.142): mark a tap's step so the variants' css can single it out.
+    const tapFx = tapStep.current && !drag && !held;
+    const skipBlur = tapFx && tapAbOn("noblur");
+    if (tapFx && rowRef.current) rowRef.current.dataset.tapStep = "";
     flushSync(() => {
       setEdgeRight(crossing.map((e) => e.item));
       setOffset(next);
@@ -1700,7 +1717,7 @@ export function HomeCarousel({
           ),
         );
         const layer = outEl.querySelector<HTMLElement>("[data-peek-blur]");
-        if (layer) {
+        if (layer && !skipBlur) {
           animations.push(
             layer.animate(
               { opacity: [outDrawn?.blur ?? 1, 0] },
@@ -1751,7 +1768,7 @@ export function HomeCarousel({
         ),
       );
       const layer = el.querySelector<HTMLElement>("[data-peek-blur]");
-      if (layer) {
+      if (layer && !skipBlur) {
         animations.push(
           layer.animate(
             keys.map((k) => ({ offset: k.offset, opacity: k.value })),
@@ -1792,7 +1809,7 @@ export function HomeCarousel({
         ),
       );
       const layer = el.querySelector<HTMLElement>("[data-peek-blur]");
-      if (layer) {
+      if (layer && !skipBlur) {
         animations.push(
           layer.animate(
             keys.map((k) => ({ offset: k.offset, opacity: k.value })),
@@ -2332,8 +2349,27 @@ export function HomeCarousel({
       const { by } = action;
       const viaKeyboard = event.detail === 0;
       // tapab=defer (dev A/B, pf-3x9.142): step one frame after the click task.
-      if (tapAbOn("defer")) requestAnimationFrame(() => step(by, viaKeyboard));
-      else step(by, viaKeyboard);
+      const go = () => {
+        // tapab=dragpath|holdraf (dev A/B): the slide machinery with no finger.
+        if (!viaKeyboard && (tapAbOn("dragpath") || tapAbOn("holdraf"))) {
+          if (by !== 0 && dragBegin(by < 0 ? -1 : 1) !== null) {
+            if (tapAbOn("holdraf"))
+              requestAnimationFrame(() => dragEnd("commit", 0, 0));
+            else dragEnd("commit", 0, 0);
+            return;
+          }
+        }
+        tapStep.current = !viaKeyboard;
+        try {
+          step(by, viaKeyboard);
+        } finally {
+          tapStep.current = false;
+        }
+        // A step that declined leaves no run to end the mark.
+        if (!tween.current) delete rowRef.current?.dataset.tapStep;
+      };
+      if (tapAbOn("defer")) requestAnimationFrame(go);
+      else go();
     }
   }
 
