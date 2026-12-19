@@ -62,8 +62,18 @@ function gapDeviation(g: Geometry, drawn: Entity[]): number {
 
 describe("vertical axis table", () => {
   it("is three slots on the height, four on the width", () => {
-    expect(AXIS.vertical).toEqual({ slots: 3, size: "height", edgeSlot: 2 });
-    expect(AXIS.horizontal).toEqual({ slots: 4, size: "width", edgeSlot: 2 });
+    expect(AXIS.vertical).toEqual({
+      slots: 3,
+      size: "height",
+      edgeSlot: 2,
+      drag: true,
+    });
+    expect(AXIS.horizontal).toEqual({
+      slots: 4,
+      size: "width",
+      edgeSlot: 2,
+      drag: false,
+    });
   });
 
   it("scales the 753:180:83 columns to the stack with 12px gaps", () => {

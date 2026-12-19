@@ -1,3 +1,6 @@
+import { retargetSpec } from "./carousel-math";
+import type { Ease, Entity } from "./carousel-math";
+
 /**
  * The swipe gesture for the vertical (phone) stack. Pointer Events along the
  * layout axes; a swipe steps by one through the same `step()` a key press and
@@ -17,6 +20,19 @@
  *     card), UP or LEFT is back (-1);
  *   - a drag of more than CLICK_PX swallows the click that follows it, so a
  *     drag never opens the work or jumps to a card.
+ *
+ * SLIDE (the axis table's `drag` flag, on for the stack): the cards follow the
+ * finger. Once the axis locks, the plan for a one-slot step is built paused and
+ * scrubbed by `p = clamp(finger distance from the lock point / travel, 0, 1)`,
+ * a LINEAR map, where `travel` is the furthest any visible card edge moves in
+ * that step (so no card outruns the finger and the lead edge tracks it 1:1).
+ * A drag past one slot holds at p = 1. Turning back through zero re-plans the
+ * step the other way from where the cards are drawn. On release it COMMITS at
+ * p >= COMMIT_PROGRESS or a flick of FLICK_PX_PER_MS in the drag direction,
+ * else cancels; either way the same animations carry on from the drawn state
+ * at the finger's release speed on the engine's retarget spring (dragEase).
+ * Where slide is off (reduced motion, a plan that would stack cards, the
+ * horizontal row) the threshold step above is the whole gesture.
  */
 
 export const SWIPE = {
@@ -30,6 +46,12 @@ export const SWIPE = {
   SAMPLE_MS: 100,
   /** A drag longer than this is not a tap. */
   CLICK_PX: 6,
+  /** Slide: the share of a one-slot step a release commits at. */
+  COMMIT_PROGRESS: 0.5,
+  /** Slide: how far back past the lock point the finger turns the drag round. */
+  FLIP_PX: 2,
+  /** Slide: a step that moves less than this is not worth following. */
+  MIN_TRAVEL_PX: 16,
 } as const;
 
 export type SwipeAxis = "x" | "y";
@@ -73,7 +95,99 @@ export function swipeStep(travel: number, velocity: number): -1 | 0 | 1 {
   return 0;
 }
 
+/** Slide progress for a finger `delta` px along the drag direction (0..1). */
+export function dragProgress(delta: number, travel: number): number {
+  if (!(travel > 0) || !(delta > 0)) return 0;
+  return Math.min(delta / travel, 1);
+}
+
+/**
+ * What a slide release does. `p` is the progress it is released at, `along`
+ * the release speed in px/ms in the direction the drag went (negative: the
+ * finger was coming back). Progress commits on its own; a flick commits from
+ * anywhere.
+ */
+export function releaseDrag(p: number, along: number): "commit" | "cancel" {
+  if (p >= SWIPE.COMMIT_PROGRESS) return "commit";
+  return along >= SWIPE.FLICK_PX_PER_MS ? "commit" : "cancel";
+}
+
+/**
+ * The distance (px) a one-slot step moves the card that goes furthest: the
+ * finger distance that is one whole step. A card is followed by either of its
+ * edges (a card that grows moves them at different speeds), and only cards
+ * with something inside the row count.
+ */
+export function dragTravel(planned: Entity[], rowLength: number): number {
+  const inside = (p: { x: number; w: number }) =>
+    p.x < rowLength && p.x + p.w > 0;
+  let travel = 0;
+
+  for (const e of planned) {
+    if (e.ghost) continue;
+    if (!inside(e.from) && !inside(e.to)) continue;
+    travel = Math.max(
+      travel,
+      Math.abs(e.to.x - e.from.x),
+      Math.abs(e.to.x + e.to.w - (e.from.x + e.from.w)),
+    );
+  }
+
+  return travel;
+}
+
+/**
+ * The curve a released slide plays to finish: progress runs from `from` to
+ * `to` over the last `|to - from|` of the run's clock (so a short remainder
+ * takes proportionally less of the usual duration), on the engine's retarget
+ * spring, entering at `rate` (the release speed as travel per run-duration,
+ * see retargetEase). Before that point it holds `from`. As a function (for
+ * sampling) and as CSS `linear()`; `start` is the clock fraction it begins at.
+ */
+export function dragEase(
+  from: number,
+  to: number,
+  rate: number,
+): { fn: Ease; css: string; start: number } {
+  const q = Math.abs(to - from);
+  const start = 1 - q;
+  const spring = retargetSpec(rate).fn;
+  const fn: Ease = (x) => {
+    if (q === 0) return to;
+    if (x <= start) return from;
+    return from + (to - from) * spring((x - start) / q);
+  };
+  const r = (v: number) => Math.round(v * 1e4) / 1e4;
+  const stops = [`${r(from)} 0%`, `${r(from)} ${r(start * 100)}%`];
+  const points = 48;
+
+  for (let i = 1; i <= points; i++) {
+    const x = start + q * (i / points) ** 1.8;
+    stops.push(`${r(fn(x))} ${r(x * 100)}%`);
+  }
+
+  return { fn, css: `linear(${stops.join(", ")})`, start };
+}
+
+/** What the component does with a slide (home-carousel.tsx). */
+export type DragHandlers = {
+  /**
+   * Plans a one-slot step toward `k`, paused at progress 0, from the cards as
+   * they are drawn. Returns its travel in px, or null when it cannot follow
+   * (reduced motion, a plan that would stack cards): the release then falls
+   * back to the threshold step. Called again with the other sign when the drag
+   * turns round.
+   */
+  begin: (k: -1 | 1) => number | null;
+  /** Draws progress `p` (0..1). Called at most once a frame. */
+  scrub: (p: number) => void;
+  /** Releases at `p` with `along` px/ms (see releaseDrag). */
+  end: (outcome: "commit" | "cancel", p: number, along: number) => void;
+};
+
 export type SwipeHandlers = {
+  /** Slide; absent where the axis table does not turn it on. */
+  drag?: DragHandlers;
   /** Steps the carousel by `by` (1 or -1). */
   step: (by: -1 | 1) => void;
   /** Whether a gesture that started on `target` may claim the vertical axis. */
@@ -93,6 +207,17 @@ type Gesture = {
   samples: Sample[];
   /** The furthest the finger has been from where it landed. */
   far: number;
+  /** Slide: direction (+1 down/right, -1 up/left); 0 until it starts. */
+  k: -1 | 0 | 1;
+  /** Slide: where along the axis the cards started following the finger. */
+  origin: number;
+  travel: number;
+  /** Slide: begin() declined, so the release steps by threshold. */
+  declined: boolean;
+  /** Slide: the finger's latest place along the axis, and progress drawn. */
+  at: number;
+  p: number;
+  frame: number;
 };
 
 /**
@@ -106,11 +231,22 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
 
   const log = (line: string) => handlers.log?.(line);
 
-  function stop() {
+  /** Ends a slide in flight by springing back (a gesture that was dropped). */
+  function dropSlide(g: Gesture) {
+    window.cancelAnimationFrame(g.frame);
+    g.frame = 0;
+    if (g.k !== 0 && !g.declined) handlers.drag?.end("cancel", g.p, 0);
+    g.k = 0;
+  }
+
+  function stop(keepSlide = false) {
+    const g = gesture;
     gesture = null;
+    if (g && !keepSlide) dropSlide(g);
     window.removeEventListener("pointermove", onMove);
     window.removeEventListener("pointerup", onUp);
     window.removeEventListener("pointercancel", onCancel);
+    window.removeEventListener("blur", onBlur);
   }
 
   function onDown(event: PointerEvent) {
@@ -134,10 +270,41 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
       claimY: handlers.claimsVertical(event.target),
       samples: [{ x: event.clientX, y: event.clientY, t: event.timeStamp }],
       far: 0,
+      k: 0,
+      origin: 0,
+      travel: 0,
+      declined: false,
+      at: 0,
+      p: 0,
+      frame: 0,
     };
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
+    window.addEventListener("blur", onBlur);
+  }
+
+  /** Draws the slide for the finger's latest place (once per frame). */
+  function frame(g: Gesture) {
+    g.frame = 0;
+    const drag = handlers.drag;
+    if (!drag || g.k === 0 || g.declined) return;
+
+    let signed = (g.at - g.origin) * g.k;
+    if (signed < -SWIPE.FLIP_PX) {
+      // Back through the lock point and past it: the step the other way, planned
+      // from the cards as they are drawn now (no jump).
+      const k = -g.k as -1 | 1;
+      const travel = drag.begin(k);
+      if (travel !== null) {
+        g.k = k;
+        g.travel = travel;
+        signed = -signed;
+        log(`slide turned ${k > 0 ? "forward" : "back"}`);
+      } else signed = 0;
+    }
+    g.p = dragProgress(signed, g.travel);
+    drag.scrub(g.p);
   }
 
   function onMove(event: PointerEvent) {
@@ -158,14 +325,39 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
         // Over the main card a vertical drag is the page's scroll.
         g.ignored = true;
         log("vertical drag on the main card: left to the page");
+        return;
       }
+      // The cards start following the finger from here, so nothing jumps by
+      // the lock radius.
+      const drag = handlers.drag;
+      if (drag) {
+        const along = g.axis === "x" ? dx : dy;
+        const k = along > 0 ? 1 : -1;
+        const travel = drag.begin(k);
+        g.origin = g.axis === "x" ? event.clientX : event.clientY;
+        if (travel === null || travel < SWIPE.MIN_TRAVEL_PX) {
+          g.declined = true;
+          if (travel !== null) drag.end("cancel", 0, 0);
+        } else {
+          g.k = k;
+          g.travel = travel;
+          log(
+            `slide ${g.axis} ${k > 0 ? "forward" : "back"} travel ${Math.round(travel)}px`,
+          );
+        }
+      }
+      return;
     }
+
+    if (g.ignored || g.k === 0) return;
+    g.at = g.axis === "x" ? event.clientX : event.clientY;
+    if (!g.frame) g.frame = window.requestAnimationFrame(() => frame(g));
   }
 
   function onUp(event: PointerEvent) {
     const g = gesture;
     if (!g || event.pointerId !== g.id) return;
-    stop();
+    stop(true);
 
     // Whoever owns the gesture, a drag is not a tap: a mouse that dragged over
     // the main card must not open it on release (a touch drag sends no click).
@@ -186,6 +378,23 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
 
     const travel = g.axis === "x" ? event.clientX - g.x0 : event.clientY - g.y0;
     const v = releaseVelocity(g.samples, g.axis);
+
+    if (g.k !== 0 && handlers.drag) {
+      // Slide: draw the last place the finger was, then let go from there.
+      window.cancelAnimationFrame(g.frame);
+      g.frame = 0;
+      g.at = g.axis === "x" ? event.clientX : event.clientY;
+      frame(g);
+      const along = v * g.k;
+      const outcome = releaseDrag(g.p, along);
+      log(
+        `slide ${g.axis} p ${g.p.toFixed(2)} v ${along.toFixed(2)}px/ms -> ${outcome}`,
+      );
+      g.k = 0;
+      handlers.drag.end(outcome, g.p, along);
+      return;
+    }
+
     const by = swipeStep(travel, v);
     log(
       `swipe ${g.axis} travel ${Math.round(travel)}px v ${v.toFixed(2)}px/ms -> ${
@@ -200,6 +409,13 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
     if (!g || event.pointerId !== g.id) return;
     stop();
     log("cancelled");
+  }
+
+  // The window lost focus mid-drag: the release will never arrive.
+  function onBlur() {
+    if (!gesture) return;
+    stop();
+    log("cancelled (window blur)");
   }
 
   function onClick(event: MouseEvent) {

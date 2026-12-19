@@ -17,6 +17,10 @@ type Recorded = {
   target: Element;
   keyframes: Record<string, unknown[]>;
   onfinish: (() => void) | null;
+  currentTime?: number;
+  pause: ReturnType<typeof vi.fn>;
+  play: ReturnType<typeof vi.fn>;
+  effect: { updateTiming: ReturnType<typeof vi.fn> };
 };
 let recorded: Recorded[] = [];
 
@@ -52,7 +56,10 @@ beforeEach(() => {
       keyframes,
       onfinish: null,
       cancel: vi.fn(),
-    } as Recorded;
+      pause: vi.fn(),
+      play: vi.fn(),
+      effect: { updateTiming: vi.fn() },
+    } as unknown as Recorded;
     recorded.push(record);
     return record as unknown as Animation;
   } as unknown as typeof Element.prototype.animate;
@@ -443,5 +450,279 @@ describe("vertical swipe", () => {
 
     swipe(hostOf("Titles"), [100, 100], [100, 190]);
     expect(frontTitle()).toBe("Systems");
+  });
+});
+
+describe("vertical slide", () => {
+  // The stack laid out: 360 x 600, slots measured off the guide from the
+  // bottom edge (main 300 tall, then 140 and 60).
+  const SLOTS = [
+    { x: 0, h: 300 },
+    { x: 312, h: 140 },
+    { x: 464, h: 60 },
+  ];
+  const rect = (l: number, t: number, w: number, h: number) =>
+    ({
+      left: l,
+      top: t,
+      width: w,
+      height: h,
+      right: l + w,
+      bottom: t + h,
+      x: l,
+      y: t,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  let original: typeof Element.prototype.getBoundingClientRect;
+
+  beforeEach(() => {
+    original = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this.classList.contains("car-row")) return rect(0, 0, 360, 600);
+      if (this.parentElement?.classList.contains("car-guide")) {
+        const slot =
+          SLOTS[Array.from(this.parentElement.children).indexOf(this)];
+        return slot
+          ? rect(0, 600 - slot.x - slot.h, 360, slot.h)
+          : rect(0, 0, 0, 0);
+      }
+      return rect(0, 0, 0, 0);
+    };
+  });
+  afterEach(() => {
+    Element.prototype.getBoundingClientRect = original;
+  });
+
+  const row = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>(".car-row")!;
+  let frames: (() => void)[] = [];
+  /** Runs the frame the gesture asked for (the scrub is once per frame). */
+  const rafFlush = () =>
+    act(() => {
+      const run = frames;
+      frames = [];
+      run.forEach((cb) => cb());
+    });
+
+  function mount() {
+    frames = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", (id: number) => {
+      frames[id - 1] = () => {};
+    });
+    return render(<HomeCarousel items={ITEMS} orientation="vertical" />);
+  }
+
+  /** The drag's animations: every one the slide planned, paused. */
+  const planned = () => recorded.filter((r) => r.pause.mock.calls.length > 0);
+
+  it("holds the planned step paused and scrubs every animation to the finger", () => {
+    const { container } = mount();
+    const small = hostOf("Titles");
+
+    pointer("pointerdown", small, { x: 100, y: 200, t: 0 });
+    pointer("pointermove", small, { x: 100, y: 212, t: 20 });
+    rafFlush();
+    expect(row(container)).toHaveAttribute("data-dragging");
+    expect(planned().length).toBeGreaterThan(1);
+
+    pointer("pointermove", small, { x: 100, y: 262, t: 60 });
+    rafFlush();
+    rafFlush();
+    // 50px from the lock point over a travel of 312: every animation sits at
+    // the same progress of the run.
+    const times = new Set(planned().map((r) => r.currentTime));
+    expect(times.size).toBe(1);
+    const duration = 900;
+    expect([...times][0]).toBeCloseTo((50 / 312) * duration, 0);
+    // The target arrangement is announced only when it commits.
+    expect(screen.queryByText(/Showing Titles/)).toBeNull();
+  });
+
+  it("commits at p 0.7: re-times the same animations from the drawn poses", () => {
+    const { container } = mount();
+    const small = hostOf("Titles");
+
+    pointer("pointerdown", small, { x: 100, y: 100, t: 0 });
+    pointer("pointermove", small, { x: 100, y: 110, t: 100 });
+    rafFlush();
+    pointer("pointermove", small, { x: 100, y: 330, t: 900 });
+    rafFlush();
+    pointer("pointerup", small, { x: 100, y: 330, t: 1500 });
+
+    const run = planned();
+    expect(frontTitle()).toBe("Titles");
+    expect(row(container)).not.toHaveAttribute("data-dragging");
+    // Every card animation takes the retarget curve from the drawn progress;
+    // the clock (last) keeps its time and only moves on.
+    const cards = run.filter((r) => r.effect.updateTiming.mock.calls.length);
+    expect(cards.length).toBe(run.length - 1);
+    expect(cards[0].effect.updateTiming.mock.calls[0][0].easing).toMatch(
+      /^linear\(0\.7/,
+    );
+    expect(run.every((r) => r.play.mock.calls.length === 1)).toBe(true);
+    expect(screen.getByText("Showing Titles")).toBeInTheDocument();
+
+    // The clock finishing lands the step at rest.
+    act(() => run[run.length - 1].onfinish?.());
+    expect(row(container)).not.toHaveAttribute("data-stepping");
+    expect(frontTitle()).toBe("Titles");
+  });
+
+  it("cancels at p 0.3: back to the same offset, nothing announced", () => {
+    const { container } = mount();
+    const small = hostOf("Titles");
+
+    pointer("pointerdown", small, { x: 100, y: 100, t: 0 });
+    pointer("pointermove", small, { x: 100, y: 110, t: 100 });
+    rafFlush();
+    pointer("pointermove", small, { x: 100, y: 200, t: 900 });
+    rafFlush();
+    pointer("pointerup", small, { x: 100, y: 200, t: 1500 });
+
+    const run = planned();
+    expect(frontTitle()).toBe("Systems");
+    // The cancel runs the last 30% of the clock, down to 0.
+    const clock = run[run.length - 1];
+    expect(clock.currentTime).toBeCloseTo(900 * (1 - 90 / 312), 0);
+    expect(run[0].effect.updateTiming.mock.calls[0][0].easing).toMatch(
+      /^linear\(0\.2885 0%, 0\.2885 71\.1/,
+    );
+    expect(screen.queryByText(/Showing/)).toBeNull();
+
+    act(() => clock.onfinish?.());
+    expect(row(container)).not.toHaveAttribute("data-stepping");
+    expect(frontTitle()).toBe("Systems");
+  });
+
+  it("commits a fast flick from a short drag", () => {
+    mount();
+    const small = hostOf("Titles");
+
+    pointer("pointerdown", small, { x: 100, y: 100, t: 0 });
+    pointer("pointermove", small, { x: 100, y: 110, t: 100 });
+    rafFlush();
+    pointer("pointermove", small, { x: 100, y: 120, t: 120 });
+    rafFlush();
+    pointer("pointermove", small, { x: 100, y: 130, t: 140 });
+    rafFlush();
+    pointer("pointerup", small, { x: 100, y: 130, t: 140 });
+    expect(frontTitle()).toBe("Titles");
+  });
+
+  it("swallows the click after a slide", () => {
+    mount();
+    const small = hostOf("Titles");
+
+    pointer("pointerdown", small, { x: 100, y: 100, t: 0 });
+    pointer("pointermove", small, { x: 100, y: 110, t: 100 });
+    rafFlush();
+    pointer("pointermove", small, { x: 100, y: 140, t: 900 });
+    rafFlush();
+    pointer("pointerup", small, { x: 100, y: 140, t: 1500 });
+    expect(fireEvent.click(small)).toBe(false);
+  });
+
+  it("turning back through the lock point plans the step the other way", () => {
+    mount();
+    const small = hostOf("Titles");
+
+    pointer("pointerdown", small, { x: 100, y: 200, t: 0 });
+    pointer("pointermove", small, { x: 100, y: 212, t: 20 });
+    rafFlush();
+    pointer("pointermove", small, { x: 100, y: 240, t: 40 });
+    rafFlush();
+    expect(frontTitle()).toBe("Titles");
+    pointer("pointermove", small, { x: 100, y: 190, t: 60 });
+    rafFlush();
+    // Now the step back: the item before the first is the last one.
+    expect(frontTitle()).toBe("More work soon");
+    pointer("pointercancel", small, { x: 100, y: 190, t: 70 });
+    expect(frontTitle()).toBe("Systems");
+  });
+
+  it("drops to the same offset on a second finger and on window blur", () => {
+    for (const drop of [
+      (el: Element) => pointer("pointerdown", el, { x: 150, y: 100, t: 60 }),
+      () => window.dispatchEvent(new Event("blur")),
+    ]) {
+      const { unmount } = mount();
+      const small = hostOf("Titles");
+      pointer("pointerdown", small, { x: 100, y: 100, t: 0 });
+      pointer("pointermove", small, { x: 100, y: 110, t: 20 });
+      rafFlush();
+      pointer("pointermove", small, { x: 100, y: 180, t: 40 });
+      rafFlush();
+      expect(frontTitle()).toBe("Titles");
+      if (drop.length) {
+        // A second finger: not primary.
+        const event = new MouseEvent("pointerdown", { bubbles: true });
+        Object.defineProperties(event, {
+          pointerId: { value: 2 },
+          isPrimary: { value: false },
+          pointerType: { value: "touch" },
+        });
+        act(() => void small.dispatchEvent(event));
+      }
+      drop(small);
+      expect(frontTitle()).toBe("Systems");
+      unmount();
+    }
+  });
+
+  it("a key during a slide lets it go and steps from where the cards are", () => {
+    const { container } = mount();
+    const small = hostOf("Titles");
+
+    pointer("pointerdown", small, { x: 100, y: 100, t: 0 });
+    pointer("pointermove", small, { x: 100, y: 110, t: 20 });
+    rafFlush();
+    pointer("pointermove", small, { x: 100, y: 140, t: 40 });
+    rafFlush();
+    expect(frontTitle()).toBe("Titles");
+    act(() => {
+      fireEvent.keyDown(screen.getByRole("region", { name: "Selected work" }), {
+        key: "ArrowLeft",
+      });
+    });
+    // ArrowLeft is back from the arrangement the slide started from.
+    expect(frontTitle()).toBe("More work soon");
+    expect(row(container)).not.toHaveAttribute("data-dragging");
+  });
+
+  it("leaves a vertical drag over the main card to the page: no plan", () => {
+    mount();
+    const main = hostOf("Systems");
+
+    pointer("pointerdown", main, { x: 100, y: 300, t: 0 });
+    pointer("pointermove", main, { x: 100, y: 360, t: 40 });
+    rafFlush();
+    expect(planned()).toHaveLength(0);
+  });
+
+  it("slides on a horizontal drag over the main card", () => {
+    mount();
+    const main = hostOf("Systems");
+
+    pointer("pointerdown", main, { x: 100, y: 300, t: 0 });
+    pointer("pointermove", main, { x: 112, y: 300, t: 20 });
+    rafFlush();
+    pointer("pointermove", main, { x: 150, y: 300, t: 60 });
+    rafFlush();
+    expect(frontTitle()).toBe("Titles");
+    expect(planned().length).toBeGreaterThan(1);
+  });
+
+  it("does not bind a slide on the horizontal row", () => {
+    render(<HomeCarousel items={ITEMS} />);
+    const small = hostOf("Titles");
+
+    pointer("pointerdown", small, { x: 100, y: 100, t: 0 });
+    pointer("pointermove", small, { x: 100, y: 140, t: 40 });
+    rafFlush();
+    expect(planned()).toHaveLength(0);
   });
 });

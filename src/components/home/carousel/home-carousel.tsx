@@ -54,7 +54,7 @@ import type {
   Geometry,
   Orientation,
 } from "./carousel-math";
-import { bindSwipe } from "./carousel-swipe";
+import { bindSwipe, dragEase, dragTravel } from "./carousel-swipe";
 import { DEFAULT_SETTINGS } from "./carousel-settings";
 import {
   cardPoses,
@@ -91,6 +91,17 @@ export type CarouselItem =
       poster?: string;
     }
   | { kind: "placeholder"; title: string };
+
+/** A slide in flight: its paused plan, and where a release continues from. */
+type DragRun = {
+  run: Tween;
+  prev: number;
+  next: number;
+  /** Finger distance (px) that is the whole step. */
+  travel: number;
+  /** The plan began from cards that were already moving (not from rest). */
+  grabbed: boolean;
+};
 
 type Tween = {
   entities: Entity[];
@@ -578,6 +589,16 @@ export function HomeCarousel({
     null,
   );
   const stepRef = useRef<(by: -1 | 1) => void>(() => {});
+  const dragRun = useRef<DragRun | null>(null);
+  const dragApi = useRef({
+    begin: (() => null) as (k: -1 | 1) => number | null,
+    scrub: (() => {}) as (p: number) => void,
+    end: (() => {}) as (
+      outcome: "commit" | "cancel",
+      p: number,
+      along: number,
+    ) => void,
+  });
   /** A step that could not be planned from the drawn poses: it waits for the run in flight to glide home, then plays from rest. */
   const pendingStep = useRef<{ k: number; viaKeyboard: boolean } | null>(null);
   const latest = useRef({ settings, reduce });
@@ -614,6 +635,7 @@ export function HomeCarousel({
       click: onRowClick,
     };
     stepRef.current = (by) => step(by, false);
+    dragApi.current = { begin: dragBegin, scrub: dragScrub, end: dragEnd };
   });
 
   function register(key: string, element: HTMLElement | null) {
@@ -652,6 +674,8 @@ export function HomeCarousel({
     if (tween.current) announce("end");
     tween.current = null;
     delete rowRef.current?.dataset.stepping;
+    delete rowRef.current?.dataset.dragging;
+    dragRun.current = null;
     delete rowRef.current?.dataset.mask;
     rowRef.current?.style.removeProperty("--car-fade");
     rowRef.current?.style.removeProperty("--car-rm");
@@ -1298,8 +1322,16 @@ export function HomeCarousel({
     step(k, true, true);
   }
 
-  function step(k: number, viaKeyboard = false, held = false) {
+  function step(k: number, viaKeyboard = false, held = false, drag = false) {
     if (n < 2) return;
+    // A slide is only ever planned from a clean slate: not while a press waits
+    // on a glide home, and never as a crossfade (the caller falls back to the
+    // threshold step).
+    if (
+      drag &&
+      (pendingStep.current || stepMode(latest.current.reduce) === "crossfade")
+    )
+      return;
 
     // A press while a queued step waits for the run to glide home joins it, so
     // no press is dropped: two forwards are one step of two.
@@ -1408,7 +1440,7 @@ export function HomeCarousel({
     // The pointer decides where this step lands. If it is in the hover area the
     // run goes straight to the new arrangement's peek poses, so the peek is
     // part of the glide instead of a second animation after it.
-    const peekAfter = hoverWant();
+    const peekAfter = !drag && hoverWant();
     const now = performance.now();
 
     // An interrupt plans from the cards as they are drawn this instant, so
@@ -1455,6 +1487,12 @@ export function HomeCarousel({
       running && !held ? withPeek(restNow) : null,
     );
     let planned = firstPlan;
+    if (snapped && drag) {
+      // A slide does not queue: it declines and the release steps by threshold.
+      offsetRef.current = prev;
+      sharedOffset = prev;
+      return;
+    }
     if (snapped) {
       // The drawn cards cannot be re-aimed without stacking: let the run in
       // flight glide home from where it is drawn, at the speed it is drawn at,
@@ -1516,25 +1554,26 @@ export function HomeCarousel({
     // retarget curve at the lead card's drawn speed: no velocity jump at the
     // click (a plan that snapped to rest has nothing moving). A step from rest
     // takes the configured ease, a held key a straight line.
-    const spec = held
-      ? bezierSpec(LINEAR_BEZIER)
-      : running
-        ? retargetSpec(
-            snapped
-              ? 0
-              : leadRate(
-                  {
-                    entities: running.entities,
-                    elapsed: elapsedOf(running, now),
-                    duration: running.duration,
-                    ease: running.ease,
-                  },
-                  planned,
-                  duration,
-                  g.rowWidth,
-                ),
-          )
-        : easeSpec(s.ease, s.custom);
+    const spec =
+      held || drag
+        ? bezierSpec(LINEAR_BEZIER)
+        : running
+          ? retargetSpec(
+              snapped
+                ? 0
+                : leadRate(
+                    {
+                      entities: running.entities,
+                      elapsed: elapsedOf(running, now),
+                      duration: running.duration,
+                      ease: running.ease,
+                    },
+                    planned,
+                    duration,
+                    g.rowWidth,
+                  ),
+            )
+          : easeSpec(s.ease, s.custom);
     const ease = spec.fn;
     const easing =
       spec.css.startsWith("linear(") && !supportsLinearEasing()
@@ -1574,7 +1613,9 @@ export function HomeCarousel({
       // for the length of the run, fading out with it (see the peek block below).
       setPeekOut(peekAfter && wasOpen ? outItem : null);
       setEdgeLeft(leaving.map((e) => e.item));
-      if (!viaKeyboard) setAnnouncement(`Showing ${items[next].title}`);
+      // A slide announces when it commits (dragEnd), not while it is held.
+      if (!viaKeyboard && !drag)
+        setAnnouncement(`Showing ${items[next].title}`);
     });
 
     const row = rowRef.current;
@@ -1780,6 +1821,24 @@ export function HomeCarousel({
       if (tween.current === started) settle(true);
     };
 
+    if (drag) {
+      // Held at progress 0 for the finger to scrub (dragScrub). Every edge
+      // treatment (the top mask, the blur copies, --car-re) is a keyframe on
+      // these same animations, so they follow the drawn poses for free.
+      for (const animation of started.animations) {
+        animation.pause();
+        animation.currentTime = 0;
+      }
+      row.dataset.dragging = "";
+      dragRun.current = {
+        run: started,
+        prev,
+        next,
+        travel: dragTravel(planned, g.rowWidth),
+        grabbed: !!running,
+      };
+    }
+
     // Keyboard focus follows the arriving card, but only while that card is
     // the one on screen. A wrap runs the item twice: a ghost enters slot 0 and
     // the real card leaves to the parked right-hand pose, so focusing the real
@@ -1796,6 +1855,102 @@ export function HomeCarousel({
           holder.focus({ preventScroll: true });
       } else firstCard(next)?.focus({ preventScroll: true });
     }
+  }
+
+  /**
+   * Slide (carousel-swipe.ts). The step the finger asks for is planned by
+   * step() like any other, on a straight line, then held paused: the finger
+   * scrubs every animation of it to one shared progress (dragScrub), so the
+   * cards, the top mask and the blur copies all follow the drawn poses. A
+   * release re-times those same animations from where they are drawn
+   * (dragEnd): no second plan, no jump.
+   */
+  function dragBegin(k: -1 | 1): number | null {
+    const old = dragRun.current;
+    // Turning round re-plans from the cards as drawn now, against the offset
+    // the slide started from.
+    if (old) {
+      offsetRef.current = old.prev;
+      sharedOffset = old.prev;
+    }
+    dragRun.current = null;
+    step(k, false, false, true);
+
+    const started = dragRun.current as DragRun | null;
+    if (!started) {
+      if (old) {
+        offsetRef.current = old.next;
+        sharedOffset = old.next;
+        dragRun.current = old;
+      }
+      return null;
+    }
+    // The cards are not at rest after a turn (or after a catch): a cancel ends
+    // by gliding home from where it stops.
+    if (old) started.grabbed = true;
+    return started.travel;
+  }
+
+  function dragScrub(p: number) {
+    const drag = dragRun.current;
+    if (!drag || tween.current !== drag.run) return;
+
+    const time = p * drag.run.duration;
+    for (const animation of drag.run.animations) animation.currentTime = time;
+  }
+
+  function dragEnd(outcome: "commit" | "cancel", p: number, along: number) {
+    const drag = dragRun.current;
+    dragRun.current = null;
+    if (rowRef.current) delete rowRef.current.dataset.dragging;
+    if (!drag || tween.current !== drag.run) return;
+
+    const { run } = drag;
+    const commit = outcome === "commit";
+    const to = commit ? 1 : 0;
+    const landCancel = () => {
+      if (tween.current !== run) return;
+      if (drag.grabbed) settle(false, undefined, true);
+      else settle(true);
+    };
+
+    if (commit) setAnnouncement(`Showing ${items[drag.next].title}`);
+    else {
+      offsetRef.current = drag.prev;
+      sharedOffset = drag.prev;
+      flushSync(() => setOffset(drag.prev));
+    }
+
+    const remaining = Math.abs(to - p);
+    if (remaining < 0.002) {
+      if (commit) settle(true);
+      else landCancel();
+      return;
+    }
+    if (!supportsLinearEasing()) {
+      settle(false, undefined, true);
+      return;
+    }
+
+    // The release speed as the retarget spring wants it: travel per run, the
+    // run being the share of the usual duration that is left to cover.
+    const toward = commit ? along : -along;
+    const curve = dragEase(
+      p,
+      to,
+      (Math.max(toward, 0) / drag.travel) * run.duration,
+    );
+    const clock = run.animations[run.animations.length - 1];
+    const time = curve.start * run.duration;
+
+    for (const animation of run.animations) {
+      if (animation !== clock)
+        animation.effect?.updateTiming({ easing: curve.css });
+      animation.currentTime = time;
+    }
+    run.ease = curve.fn;
+    if (!commit) clock.onfinish = landCancel;
+    for (const animation of run.animations) animation.play();
   }
 
   const sync = useEffectEvent(() => {
@@ -1833,6 +1988,9 @@ export function HomeCarousel({
       }
     }
 
+    // A slide in flight is let go first, so the offset it was holding is the
+    // one the row lands on.
+    swipe.current?.cancel();
     // A step waiting on a glide home dies with the run it waited for.
     pendingStep.current = null;
     cancelTween();
@@ -1995,6 +2153,13 @@ export function HomeCarousel({
 
     const bound = bindSwipe(row, {
       step: (by) => stepRef.current(by),
+      drag: AXIS[orientation].drag
+        ? {
+            begin: (k) => dragApi.current.begin(k),
+            scrub: (p) => dragApi.current.scrub(p),
+            end: (outcome, p, along) => dragApi.current.end(outcome, p, along),
+          }
+        : undefined,
       // A drag that starts on the main card is the page's scroll (the css gives
       // it `touch-action: pan-y`); only the small cards above it claim it.
       claimsVertical: (target) => {
@@ -2014,7 +2179,7 @@ export function HomeCarousel({
       bound.dispose();
       swipe.current = null;
     };
-  }, [vertical]);
+  }, [vertical, orientation]);
 
   /** Stops an animation where it is: its drawn values stay, nothing jumps. */
   function freezeAnimation(animation: Animation) {
@@ -2125,6 +2290,9 @@ export function HomeCarousel({
     if (by === 0) return;
 
     event.preventDefault();
+    // A key during a slide lets the slide go (it springs back) and steps from
+    // wherever the cards are drawn.
+    if (dragRun.current) swipe.current?.cancel();
     if (event.repeat) holdStep(by);
     else step(by, true);
   }

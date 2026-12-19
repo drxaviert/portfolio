@@ -26,11 +26,14 @@ export const AXIS = {
   // `edgeSlot`: the narrow slot that sets the far end's edge treatment (the
   // right end of the row, the top of the stack): its length is what the fade and
   // blur width is a share of, and it is the card that holds the edge layer.
-  horizontal: { slots: 4, size: "width", edgeSlot: 2 },
-  vertical: { slots: 3, size: "height", edgeSlot: 2 },
+  // `drag`: the swipe slides (the cards follow the finger, carousel-swipe.ts)
+  // instead of stepping on release. On for the phone stack; the row turns it on
+  // with this one flag.
+  horizontal: { slots: 4, size: "width", edgeSlot: 2, drag: false },
+  vertical: { slots: 3, size: "height", edgeSlot: 2, drag: true },
 } as const satisfies Record<
   Orientation,
-  { slots: number; size: "width" | "height"; edgeSlot: number }
+  { slots: number; size: "width" | "height"; edgeSlot: number; drag: boolean }
 >;
 
 export const VISIBLE_SLOTS = AXIS.horizontal.slots;
