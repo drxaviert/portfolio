@@ -24,7 +24,7 @@ import { RingLayers } from "../ring-hover";
 import { FaceFallback } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
 import { boxLength, restStyle, playEntity } from "./carousel-dom";
-import { tapAbOn, tapAbVariant, useTapAbPlainBare } from "@/components/dev/tap-ab";
+import { tapAbOn, tapAbVariant, useTapAbFlag } from "@/components/dev/tap-ab";
 import {
   AXIS,
   EMPTY_GEOMETRY,
@@ -411,11 +411,12 @@ function Slide({
     </span>
   );
 
-  // Dev A/B tapab=plainbare: flat rectangles, no ring layers, no edge blur.
-  const bare = useTapAbPlainBare();
+  // Dev A/B tapab=noring|noblurlayer (also nodeco, plainbare): drop those layers.
+  const noRing = useTapAbFlag("noring");
+  const noBlurLayer = useTapAbFlag("noblurlayer");
   const body = (
     <>
-      {bare ? null : <RingLayers fill="bg-surface-container-low" />}
+      {noRing ? null : <RingLayers fill="bg-surface-container-low" />}
       <div className="car-clip rounded-lg">
         <div className="car-content">
           {item.kind === "work" ? (
@@ -426,7 +427,7 @@ function Slide({
             />
           ) : null}
         </div>
-        {edgeBlur && !bare ? (
+        {edgeBlur && !noBlurLayer ? (
           <span
             aria-hidden="true"
             data-peek-blur=""

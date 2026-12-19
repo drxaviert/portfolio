@@ -58,6 +58,17 @@ import { useEffect, useState, useSyncExternalStore } from "react";
  *   plainbare   plain + no ring frame/glow/surface layers, no box-shadow, no
  *               edge-blur layer, no row/frame/content masks: flat rectangles
  *   plaintouch  plain + notouchclick
+ *
+ * Round 5 (plainbare did not flash, plain and plaintouch did / did not: the
+ * flashing thing is a card decoration). REAL media, normal tap, one decoration
+ * removed per variant. A `no*` below is also a feature of plainbare.
+ *
+ *   nodeco       noring + noblurlayer + noshadow + nomasks (plainbare, real faces)
+ *   noring       no RingLayers (ring frame / glow / surface) on the stack cards
+ *   noblurlayer  no edge-blur layer (nor its copy) element on the stack
+ *   noshadow     box-shadow none on the card hosts
+ *   nomasks      mask-image / clip-path none on row, frame, content and clip
+ *   ringtouch    ring layers kept; nohoverfx + noblurfocus + notouchclick
  */
 export const TAP_AB_VARIANTS = [
   "base",
@@ -83,6 +94,12 @@ export const TAP_AB_VARIANTS = [
   "plain",
   "plainbare",
   "plaintouch",
+  "nodeco",
+  "noring",
+  "noblurlayer",
+  "noshadow",
+  "nomasks",
+  "ringtouch",
 ] as const;
 export type TapAbVariant = (typeof TAP_AB_VARIANTS)[number];
 type TapAbFeature =
@@ -101,7 +118,11 @@ type TapAbFeature =
   | "noblurfocus"
   | "notouchclick"
   | "plain"
-  | "plainbare";
+  | "plainbare"
+  | "noring"
+  | "noblurlayer"
+  | "noshadow"
+  | "nomasks";
 
 const KEY = "dev:tapab";
 const DEV = process.env.NODE_ENV === "development";
@@ -134,7 +155,16 @@ export function tapAbOn(feature: TapAbFeature): boolean {
     return ["nohoverfx", "noprefetch", "noblurfocus", "notouchclick"].includes(
       feature,
     );
-  if (v === "plainbare") return feature === "plain" || feature === "plainbare";
+  if (v === "plainbare")
+    return (
+      feature === "plain" ||
+      feature === "plainbare" ||
+      ["noring", "noblurlayer", "noshadow", "nomasks"].includes(feature)
+    );
+  if (v === "nodeco")
+    return ["noring", "noblurlayer", "noshadow", "nomasks"].includes(feature);
+  if (v === "ringtouch")
+    return ["nohoverfx", "noblurfocus", "notouchclick"].includes(feature);
   if (v === "plaintouch")
     return feature === "plain" || feature === "notouchclick";
   return false;
@@ -173,11 +203,11 @@ export function useTapAbPlain(): boolean {
     () => false,
   );
 }
-/** Hydration-safe tapAbOn("plainbare"). */
-export function useTapAbPlainBare(): boolean {
+/** Hydration-safe tapAbOn(feature): false on the server and the first client render. */
+export function useTapAbFlag(feature: TapAbFeature): boolean {
   return useSyncExternalStore(
     noop,
-    () => tapAbOn("plainbare"),
+    () => tapAbOn(feature),
     () => false,
   );
 }

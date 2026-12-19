@@ -1149,17 +1149,21 @@
   will-change: clip-path;
 }
 .car-row[data-tap-ab="noblurfocus"] .car-slide:focus-within,
-.car-row[data-tap-ab="touchall"] .car-slide:focus-within {
+.car-row[data-tap-ab="touchall"] .car-slide:focus-within,
+.car-row[data-tap-ab="ringtouch"] .car-slide:focus-within {
   z-index: auto;
 }
 
-/* tapab=plainbare: no masks, no shadow (the layers themselves are not rendered). */
-.car-row[data-tap-ab="plainbare"],
-.car-row[data-tap-ab="plainbare"] :is(.car-frame, .car-content, .car-clip) {
+/* tapab=plainbare|nodeco|nomasks: no masks (the layers themselves are not rendered). */
+.car-row:is([data-tap-ab="plainbare"], [data-tap-ab="nodeco"], [data-tap-ab="nomasks"]),
+.car-row:is([data-tap-ab="plainbare"], [data-tap-ab="nodeco"], [data-tap-ab="nomasks"])
+  :is(.car-frame, .car-content, .car-clip) {
   -webkit-mask-image: none !important;
   mask-image: none !important;
   clip-path: none !important;
 }
-.car-row[data-tap-ab="plainbare"] .car-host {
+/* tapab=plainbare|nodeco|noshadow */
+.car-row:is([data-tap-ab="plainbare"], [data-tap-ab="nodeco"], [data-tap-ab="noshadow"])
+  .car-host {
   box-shadow: none !important;
 }
