@@ -98,6 +98,37 @@ describe("shipped home entrance", () => {
     expect(document.documentElement.dataset.entrancePlayed).toBe("true");
   });
 
+  it("joins an element added mid-run to the entrance clock", async () => {
+    placeServerMarkup();
+    document.documentElement.dataset.entranceStart = "0";
+    const late = {
+      animationName: "entrance-hold",
+      playState: "running",
+      startTime: null as number | null,
+      currentTime: 0,
+      finished: Promise.resolve(),
+    };
+    Object.defineProperty(document, "getAnimations", {
+      configurable: true,
+      value: () => [late],
+    });
+    vi.spyOn(performance, "now").mockReturnValue(500);
+
+    try {
+      render(<HomeEntrancePlayed />);
+      late.startTime = null;
+
+      document.body.append(document.createElement("div"));
+      await Promise.resolve();
+
+      expect(late.startTime).toBe(0);
+    } finally {
+      vi.restoreAllMocks();
+      delete (document as { getAnimations?: unknown }).getAnimations;
+      delete document.documentElement.dataset.entranceStart;
+    }
+  });
+
   it("renders resting when home arrives by client navigation", () => {
     // A client-side arrival has no home markup in the document on the first
     // render: the page is created in the commit after it.
