@@ -63,7 +63,7 @@ describe("shipped home entrance", () => {
     expect(CARD_DELAY_MS).toBe(4 * BEAT_MS);
     // The lines run the cards fade and blur (no rise) two beats in.
     const rule = css.match(
-      /\[data-frame-line\] \{\s*animation: entrance-soft-line[^}]*\}/,
+      /\[data-frame-line\] \{\s*animation: entrance-soft-focus[^}]*\}/,
     )?.[0];
     expect(rule).toContain("var(--soft-card-duration)");
     expect(rule).toContain("var(--entrance-ease)");
@@ -123,7 +123,7 @@ describe("shipped home entrance", () => {
       finish = resolve;
     });
     const animation = {
-      animationName: "entrance-soft-card-split",
+      animationName: "entrance-soft-focus",
       playState: "running",
       finished,
     } as unknown as Animation;
@@ -213,7 +213,7 @@ describe("shipped home entrance", () => {
   it("ships a CSS-only start and a reduced-motion fade", () => {
     // The animation, not JS, carries the start pose: SSR markup + backwards fill.
     expect(css).toContain('[data-entrance="soft"] .entrance-body');
-    expect(css).toContain("entrance-soft-card-split");
+    expect(css).toContain("entrance-soft-focus");
     expect(css).toContain("backwards");
     // The veil must not depend on backdrop-filter.
     expect(css).not.toMatch(/\.entrance-soft\s*{[^}]*backdrop-filter/);
@@ -227,6 +227,16 @@ describe("shipped home entrance", () => {
     );
     // One play per document.
     expect(css).toContain(":root[data-entrance-played]");
+  });
+
+  it("cards, nav and lines share one opacity + blur keyframe with no rise (pf-5lp.62)", () => {
+    const frames =
+      css.match(/@keyframes entrance-soft-focus \{([\s\S]*?)\n\}/)?.[1] ?? "";
+
+    expect(frames).toContain("filter: blur(var(--soft-blur");
+    expect(frames).not.toContain("translate");
+    expect(css).not.toContain("entrance-soft-line");
+    expect(css).not.toContain("entrance-soft-card-split");
   });
 
   it("fades the featured card from 0.01, never 0, so its title counts for LCP", () => {
@@ -243,6 +253,7 @@ describe("shipped home entrance", () => {
     expect(frames).toMatch(/opacity: 0\.01/);
     expect(frames).not.toMatch(/opacity: 0;/);
     expect(frames).toContain("filter: blur(var(--soft-blur");
+    expect(frames).not.toContain("translate");
   });
 });
 

@@ -2,7 +2,7 @@
  * Home entrance — Soft focus, split blur. Shipped on `/` 2026-11-14.
  *
  * Dat picked this after tuning twelve variants on /dev/proto/entrance. The glow
- * and the content come into focus together: the cards rise 7px and blur out of
+ * and the content come into focus together: the cards blur out of
  * 8px while a theme veil clears, and the whole sequence settles at 1980ms (nine 220ms beats; see the beat model below). That
  * is deliberately over the usual 700ms budget — the calm/ethereal exception
  * recorded in docs/design-system/motion.md.
@@ -147,10 +147,9 @@
   --soft-duration: 1400ms;
   --soft-card-delay: var(--duration-medium-2);
   --soft-card-duration: 1100ms;
-  --soft-rise: 7px;
   --soft-stagger: 60ms;
 
-  /* Reduced motion: one fade, no rise or blur. */
+  /* Reduced motion: one fade, no blur. */
   --entrance-reduced-duration: var(--duration-short-2);
 }
 
@@ -174,8 +173,7 @@
 /*
  * The shipped entrance runs on ONE beat, --entrance-beat = 220ms (home-entrance.tsx
  * BEAT_MS). Horizon (shared fade, shader softness, CSS floor glow) and veil:
- * start 0, 6 beats (1320ms). Frame lines (entrance-soft-line: the card keyframes
- * minus the rise): start 2 beats (440), 5 beats (1100). Cards and nav: first at
+ * start 0, 6 beats (1320ms). Frame lines (entrance-soft-focus, the same keyframe as the cards): start 2 beats (440), 5 beats (1100). Cards and nav: first at
  * 4 beats (880), then +--soft-stagger per --entrance-h step (0..6; 0 beats by design, so
  * the cards land together; 0.5 beat gave the staggered 2640ms version), 5 beats
  * each. Total = 4 + 5 = 9 beats = 1980ms (SHIPPED_ENTRANCE_TOTAL_MS).
@@ -189,7 +187,7 @@
 /* The lines sit above the veil (z 11 over its 10) while the sequence runs, so
    its wash never dims them. Below md the lines are display:none. */
 [data-entrance="soft"][data-entrance-shipped] [data-frame-line] {
-  animation: entrance-soft-line var(--soft-card-duration) var(--entrance-ease)
+  animation: entrance-soft-focus var(--soft-card-duration) var(--entrance-ease)
     calc(var(--entrance-beat) * 2) backwards;
 }
 
@@ -250,10 +248,10 @@
 [data-entrance] [data-entrance-item="2"] {
   --entrance-h: 6;
 }
-/* Soft focus: the cards rise, fade and sharpen on their own clock. */
+/* Soft focus: the cards fade and sharpen on their own clock. */
 [data-entrance="soft"] .entrance-body {
-  animation: entrance-soft-card-split var(--soft-card-duration)
-    var(--entrance-ease) backwards;
+  animation: entrance-soft-focus var(--soft-card-duration) var(--entrance-ease)
+    backwards;
   animation-delay: calc(
     var(--soft-card-delay) + var(--entrance-h) * var(--soft-stagger)
   );
@@ -261,7 +259,7 @@
 
 /*
  * The featured card carries the largest text on the opening screen, so it is
- * the LCP element on a phone. It plays the same rise, fade and sharpen as the
+ * the LCP element on a phone. It plays the same fade and sharpen as the
  * other cards, but its fade starts at 0.01, not 0: Chrome leaves a fully
  * transparent element out of LCP until it is visible, which held the title
  * back by about 3s. At 1% it is invisible to the eye yet counts from the first
@@ -274,12 +272,10 @@
 @keyframes entrance-soft-card-lcp {
   from {
     opacity: 0.01;
-    translate: 0 var(--soft-rise, 6px);
     filter: blur(var(--soft-blur, 8px));
   }
   to {
     opacity: 1;
-    translate: 0 0;
     filter: blur(0);
   }
 }
@@ -294,8 +290,8 @@
 :root:has([data-entrance="soft"][data-entrance-shipped])
   .wd-nav-dock[data-nav-state="home"]
   > nav {
-  animation: entrance-soft-card-split var(--soft-card-duration)
-    var(--entrance-ease) backwards;
+  animation: entrance-soft-focus var(--soft-card-duration) var(--entrance-ease)
+    backwards;
   animation-delay: var(--soft-card-delay);
 }
 
@@ -361,25 +357,10 @@
   }
 }
 
-/* Split: the card softens and sharpens on its own fade clock, so the blur never
+/* Split: the cards, nav and frame lines share this one keyframe (opacity + blur, no rise: pf-5lp.62). Each softens and sharpens on its own fade clock, so the blur never
    sees a neighbour's edge. `filter` is released with the animation (backwards
    fill only), leaving nothing composited after the card lands. */
-@keyframes entrance-soft-card-split {
-  from {
-    opacity: 0;
-    translate: 0 var(--soft-rise, 6px);
-    filter: blur(var(--soft-blur, 8px));
-  }
-  to {
-    opacity: 1;
-    translate: 0 0;
-    filter: blur(0);
-  }
-}
-
-/* Frame lines: the cards' fade and blur on the same clock, with no rise
-   (pf-5lp.62). */
-@keyframes entrance-soft-line {
+@keyframes entrance-soft-focus {
   from {
     opacity: 0;
     filter: blur(var(--soft-blur, 8px));

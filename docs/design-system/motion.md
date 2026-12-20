@@ -721,19 +721,19 @@ Dawn and Dusk carry permanent `clipPath`s so the sun is masked by the horizon in
 
 ## Home page entrance — Soft focus
 
-Everything on `/` arrives together: a theme-tinted veil clears while each card rises 7px, unblurs from 8px and fades in, together (`--soft-stagger` is 0 beats), and the horizon glow softens on the same clock. The layout itself never blurs — there is no full-viewport `backdrop-filter` — because that averaged cards, gutters and shadows into blotches at 8px (measured on the prototype: the blur dropped the glow's dither energy 15x while the 1–24px residual only fell from 4.19 to 1.08 at 8px versus 2.05 at 4px, and the amplified residual was card edges, not noise).
+Everything on `/` arrives together: a theme-tinted veil clears while each card unblurs from 8px and fades in (no rise), together (`--soft-stagger` is 0 beats), and the horizon glow softens on the same clock. The layout itself never blurs — there is no full-viewport `backdrop-filter` — because that averaged cards, gutters and shadows into blotches at 8px (measured on the prototype: the blur dropped the glow's dither energy 15x while the 1–24px residual only fell from 4.19 to 1.08 at 8px versus 2.05 at 4px, and the amplified residual was card edges, not noise).
 
 | Element | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Frame lines (`[data-frame-line]`, all four) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 2 beats = 440ms (all four together) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | `entrance-soft-line`: 0 / `blur(8px)` → 1 / `blur(0)` (`--soft-blur`), no rise; no `will-change` on the lines (pf-5lp.62) |
+| Frame lines (`[data-frame-line]`, all four) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 2 beats = 440ms (all four together) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | `entrance-soft-focus`: 0 / `blur(8px)` → 1 / `blur(0)` (`--soft-blur`), no rise; no `will-change` on the lines (pf-5lp.62) |
 | Veil (`.entrance-soft`) | `opacity` | 6 beats = 1320ms (`--soft-duration`) | 0 (with the horizon) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 1 → 0, then `visibility: hidden` |
-| Card (nav, item 7) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | 0 / `0 7px` / `blur(8px)` → 1 / `0 0` / `blur(0)` |
-| Card (project, item 3) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
-| Card (sliver 1, item 4) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
-| Card (sliver 2, item 5) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
-| Card (sliver 3, item 6) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
-| Card (tracker, item 1) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
-| Card (play, item 2) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
+| Card (nav, item 7) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | 0 / `blur(8px)` → 1 / `blur(0)` |
+| Card (project, item 3) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
+| Card (sliver 1, item 4) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
+| Card (sliver 2, item 5) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
+| Card (sliver 3, item 6) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
+| Card (tracker, item 1) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
+| Card (play, item 2) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | same |
 | Glow, CSS fallback | `filter` on `.horizon-motion-layer` | 6 beats = 1320ms (`--soft-duration`) | 0 | same | `blur(8px)` → `blur(0)`; its grain sibling stays sharp |
 | Glow, WebGL | `uSoftUv` uniform (four-tap coverage box, dither applied after) | 6 beats = 1320ms (`--soft-duration`) | 0 | same | 8px radius → 0, then pinned at 0 |
 | A return to `/` | the same rules | — | — | — | cancelled once `html[data-entrance-played]` is set: a client-side return does not replay, a hard load does |
@@ -767,7 +767,7 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 - `src/components/home/home-entrance.css:144` — `--soft-stagger: 60ms`
 - `src/components/home/home-entrance.css:151` — the Calm curve, scoped to the shipped entrance
 - `src/components/home/home-entrance.css:214` — card animation and the `250 + --entrance-h * 60` delay (`--soft-card-delay` + n × `--soft-stagger`)
-- `src/components/home/home-entrance.css:235` — `entrance-soft-card-split` keyframes (7px rise, 8px → 0 blur)
+- `src/components/home/home-entrance.css:235` — `entrance-soft-focus` keyframes, shared by cards, nav and frame lines (opacity + 8px → 0 blur, no rise)
 - `src/components/home/home-entrance.css:263` — CSS fallback glow blur
 - `src/components/home/home-entrance.css:273` — registered `--soft-softness` and its animation
 - `src/components/home/home-entrance.css:303` — reduced-motion branch
