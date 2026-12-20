@@ -14,6 +14,8 @@ const DEV = process.env.NODE_ENV === "development";
 /** `?flashlog=1` in the URL, or stored for the tab (session) / device (local). */
 function flashLogOn(): boolean {
   if (!DEV) return false;
+  // Diagnostic build: always on (the URL flag did not survive on the phone).
+  return true;
   const q = new URLSearchParams(location.search).get("flashlog");
   try {
     if (q === "1") {
@@ -118,7 +120,7 @@ export function FlashLog() {
       {btn("noflash-tap", "no flash (tap)")}
       {btn("slide", "slide")}
       <div style={{ flex: "1.2 1 0", minWidth: 0, overflow: "hidden" }}>
-        <div>{status}</div>
+        <div>v4 · {status}</div>
         <div ref={costRef}>rec ...</div>
       </div>
     </div>,
