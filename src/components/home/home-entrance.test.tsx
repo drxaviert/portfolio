@@ -49,9 +49,9 @@ describe("shipped home entrance", () => {
     expect(css).toContain(
       "--soft-card-delay: calc(var(--soft-frame-lead) + var(--duration-medium-2))",
     );
-    // The lines reuse the cards' own keyframes, starting together at 0ms.
+    // The lines run the cards fade and rise (no blur) on the same clock, at 0ms.
     const rule = css.match(
-      /\[data-frame-line\] \{\s*animation: entrance-soft-card-split[^}]*\}/,
+      /\[data-frame-line\] \{\s*animation: entrance-soft-line[^}]*\}/,
     )?.[0];
     expect(rule).toContain("var(--soft-card-duration)");
     expect(rule).toContain("var(--entrance-ease)");
@@ -182,12 +182,13 @@ describe("shipped home entrance", () => {
     // Both animating surfaces (cards and the nav) are covered.
     expect(hint).toContain(".entrance-body");
     expect(hint).toContain(".wd-nav-dock");
-    expect(hint).toContain("[data-frame-line]");
+    // The lines carry no blur, so they get no layer hint (pf-5lp.62).
+    expect(hint).not.toContain("[data-frame-line]");
     // And every selector in it is dropped by the same gate that ends the
     // animations, so no layer outlives the 1710ms sequence.
     expect(
       (hint!.match(/:root:not\(\[data-entrance-played\]\)/g) ?? []).length,
-    ).toBe(3);
+    ).toBe(2);
     // No unconditional will-change anywhere in the entrance stylesheet.
     expect((css.match(/will-change/g) ?? []).length).toBe(1);
   });

@@ -725,7 +725,7 @@ Everything on `/` arrives together: a theme-tinted veil clears while each card r
 
 | Element | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Frame lines (`[data-frame-line]`, all four) | `opacity`, `translate`, `filter` | 1100ms (`--soft-card-duration`) | 0 (all four together) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | the cards' own `entrance-soft-card-split`: 0 / `0 7px` / `blur(8px)` → 1 / `0 0` / `blur(0)` |
+| Frame lines (`[data-frame-line]`, all four) | `opacity`, `translate` | 1100ms (`--soft-card-duration`) | 0 (all four together) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | `entrance-soft-line`, the card keyframes without the blur: 0 / `0 7px` → 1 / `0 0`. A blur on a 1px line reads as a late pop (pf-5lp.62), so it has none |
 | Veil (`.entrance-soft`) | `opacity` | 1400ms (`--soft-duration`) | 440ms (`--soft-frame-lead`) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 1 → 0, then `visibility: hidden` |
 | Card (nav, item 7) | `opacity`, `translate`, `filter` | 1100ms (`--soft-card-duration`) | 250ms (`--soft-card-delay`) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 0 / `0 7px` / `blur(8px)` → 1 / `0 0` / `blur(0)` |
 | Card (project, item 3) | same | 1100ms (`--soft-card-duration`) | 310ms | same | same |

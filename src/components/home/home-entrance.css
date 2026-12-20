@@ -168,8 +168,8 @@
 
 /*
  * Frame lines, then soft focus. The four hairlines play the cards' own
- * animation (entrance-soft-card-split: fade, 7px rise, 8px blur to 0; same
- * duration and curve), all together at 0ms. The rest of the shipped page
+ * fade and rise (entrance-soft-line: the card keyframes minus the blur, which
+ * would smear a 1px line to near-invisible; same duration and curve), all together at 0ms. The rest of the shipped page
  * (cards, nav, veil, shared horizon) starts --soft-frame-lead = 440ms after
  * the lines. Total = max(lines 1100, rest 440 + 1710) = 2150ms
  * (SHIPPED_ENTRANCE_TOTAL_MS). Defined on the root so the shared horizon, the
@@ -183,8 +183,8 @@
 /* The lines sit above the veil (z 11 over its 10) while the sequence runs, so
    its wash never dims them. Below md the lines are display:none. */
 [data-entrance="soft"][data-entrance-shipped] [data-frame-line] {
-  animation: entrance-soft-card-split var(--soft-card-duration)
-    var(--entrance-ease) backwards;
+  animation: entrance-soft-line var(--soft-card-duration) var(--entrance-ease)
+    backwards;
 }
 
 /*
@@ -305,9 +305,6 @@
   :root:not([data-entrance-played])
     [data-entrance="soft"][data-entrance-shipped]
     .entrance-body,
-  :root:not([data-entrance-played])
-    [data-entrance="soft"][data-entrance-shipped]
-    [data-frame-line],
   :root:not([data-entrance-played]):has(
       [data-entrance="soft"][data-entrance-shipped]
     )
@@ -371,6 +368,20 @@
     opacity: 1;
     translate: 0 0;
     filter: blur(0);
+  }
+}
+
+/* Frame lines: the cards' fade and rise on the same clock, without the blur.
+   An 8px blur spreads a 1px line to ~5% peak alpha, so it stays near-invisible
+   until the blur drops below ~1px, then pops in (pf-5lp.62). */
+@keyframes entrance-soft-line {
+  from {
+    opacity: 0;
+    translate: 0 var(--soft-rise, 6px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
   }
 }
 
