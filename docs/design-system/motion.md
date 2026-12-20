@@ -14,7 +14,7 @@ The shipped motion of the theme toggle, the Day phase row, the home nav's Glide 
 - Entrances stagger left to right; exits leave together. Nothing waits on the pointer.
 - Hover never restarts the entrance: it replays the icon settle once from its resting pose and ends at rest.
 - Reduced motion keeps the state change and drops the movement: one opacity fade, no icon motion.
-- Exception, 2026-11-14: the home page entrance settles by 1710ms, over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) and the drawer content entrance (900ms, on the carousel step's own curve); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
+- Exception, 2026-11-14: the home page entrance settles by 2150ms (frame lines draw first, then the 1710ms soft focus), over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) and the drawer content entrance (900ms, on the carousel step's own curve); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
 
 ## Tokens
 
@@ -725,7 +725,9 @@ Everything on `/` arrives together: a theme-tinted veil clears while each card r
 
 | Element | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Veil (`.entrance-soft`) | `opacity` | 1400ms (`--soft-duration`) | 0 | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 1 → 0, then `visibility: hidden` |
+| Frame lines, horizontal (`[data-frame-line="h"]`) | `scale` X | 500ms (`--soft-frame-duration`) | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` (`--soft-frame-ease`) | `0 1` → `1 1`, from the line's centre, crisp (no fade or blur) |
+| Frame lines, vertical (`[data-frame-line="v"]`) | `scale` Y | 500ms | 40ms (`--soft-frame-stagger`) | same | `1 0` → `1 1` |
+| Veil (`.entrance-soft`) | `opacity` | 1400ms (`--soft-duration`) | 440ms (`--soft-frame-lead`) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 1 → 0, then `visibility: hidden` |
 | Card (nav, item 7) | `opacity`, `translate`, `filter` | 1100ms (`--soft-card-duration`) | 250ms (`--soft-card-delay`) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 0 / `0 7px` / `blur(8px)` → 1 / `0 0` / `blur(0)` |
 | Card (project, item 3) | same | 1100ms (`--soft-card-duration`) | 310ms | same | same |
 | Card (sliver 1, item 4) | same | 1100ms (`--soft-card-duration`) | 370ms | same | same |
@@ -736,6 +738,8 @@ Everything on `/` arrives together: a theme-tinted veil clears while each card r
 | Glow, CSS fallback | `filter` on `.horizon-motion-layer` | 1400ms (`--soft-duration`) | 0 | same | `blur(8px)` → `blur(0)`; its grain sibling stays sharp |
 | Glow, WebGL | `uSoftUv` uniform (four-tap coverage box, dither applied after) | 1400ms (`--soft-duration`) | 0 | same | 8px radius → 0, then pinned at 0 |
 | A return to `/` | the same rules | — | — | — | cancelled once `html[data-entrance-played]` is set: a client-side return does not replay, a hard load does |
+
+Frame lines first (pf-5lp.61): the four hairlines draw in over 500ms (horizontals, then verticals 40ms later) while the rest of the page waits `--soft-frame-lead` = 80% of the draw + the stagger = 440ms, the one token the card base delay, the veil and the shared horizon (glow) all derive from. The cards therefore start as the lines are ~80% drawn, and the whole sequence settles at 440 + 1710 = 2150ms (the card and glow delays in the table are 440ms later on the shipped page: nav 690ms through play card 1050ms; veil and glow start at 440ms). The lines are `scale`-only (composite) and sit at z-index 11 over the veil (10) so its wash never dims them while they draw; below md they do not exist. Reduced motion: the lines are simply present. Dev prototypes never match the shipped scope, so their delays stay unchanged.
 
 Per-card delays are `250ms + index × 60ms` (`--soft-card-delay` + index × `--soft-stagger`) in horizon order (nav 0 at the bottom, then the project card, the three slivers, and the top band left to right), so the lowest card arrives first and the last lands at 1710ms. The 310–610ms delays in the table are that sum computed in CSS, so they have no single token; the two base steps do. The start pose is in the server markup and the CSS with `backwards` fill: no JS gate, no sharp-to-blurred pop, and the content rests visible if the animation never runs.
 
@@ -760,7 +764,7 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 - `src/components/home/home-entrance.css:273` — registered `--soft-softness` and its animation
 - `src/components/home/home-entrance.css:303` — reduced-motion branch
 - `src/components/home/home-entrance.css:327` — the one-play-per-document gate
-- `src/components/home/home-entrance.tsx:10` — `SHIPPED_ENTRANCE_TOTAL_MS = 1710`
+- `src/components/home/home-entrance.tsx:10` — `SHIPPED_ENTRANCE_TOTAL_MS = FRAME_LEAD_MS + 1710` (2150; `FRAME_LEAD_MS = 440` mirrors `--soft-frame-lead`, a test keeps them equal)
 - `src/components/home/home-entrance.tsx:27` — marks `html[data-entrance-played]` after the settle
 - `src/components/home/home-layout.tsx:137` — the veil node (server-rendered)
 - `src/components/horizon/horizon-shader.tsx:353` — reads the radius once (`readSoftRadius`)

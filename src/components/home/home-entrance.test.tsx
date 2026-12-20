@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  FRAME_LEAD_MS,
   HomeEntrancePlayed,
   SHIPPED_ENTRANCE_TOTAL_MS,
   syncEntranceClock,
@@ -36,8 +37,24 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 1710ms", () => {
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(1710);
+  it("settles at 2150ms: 440ms frame-line lead + the 1710ms soft focus", () => {
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2150);
+  });
+
+  it("keeps the TS lead in step with the css token (pf-5lp.61)", () => {
+    const num = (name: string) =>
+      Number(css.match(new RegExp(`--soft-frame-${name}: (\\d+)ms`))?.[1]);
+    const duration = num("duration");
+    const stagger = num("stagger");
+
+    expect(duration * 0.8 + stagger).toBe(FRAME_LEAD_MS);
+    // Cards start after the lead, and the lines never fade or blur.
+    expect(css).toContain(
+      "--soft-card-delay: calc(var(--soft-frame-lead) + var(--duration-medium-2))",
+    );
+    const lines = css.match(/entrance-frame-draw-[xy] \{[\s\S]*?\n\}/g) ?? [];
+    expect(lines.length).toBe(2);
+    for (const rule of lines) expect(rule).not.toMatch(/opacity|filter|blur/);
   });
 
   it("marks the document once the sequence has settled", () => {
