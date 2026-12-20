@@ -1139,6 +1139,42 @@ export function HomeCarousel({
    * jumping, and further soft releases while it glides are ignored. Reduced
    * motion lands at once, since it never moves anything.
    */
+  /** A card's face element (the stack only), by entity key. */
+  function faceOf(key: string): HTMLElement | null {
+    return (
+      elements.current.get(key)?.querySelector<HTMLElement>(".fc-face") ?? null
+    );
+  }
+
+  /** Every real card's drawn `--fc-m` (0 small, 1 main) right now. */
+  function drawnFaces(): Map<string, number> {
+    const drawn = new Map<string, number>();
+    for (const key of elements.current.keys()) {
+      if (key.startsWith("g")) continue;
+      const face = faceOf(key);
+      if (face) drawn.set(key, read(face, "--fc-m"));
+    }
+    return drawn;
+  }
+
+  /**
+   * One face's main-ness from `from` to `to` on a run's own timing (see the
+   * phone-stack block in feature-cards.css): every run that moves the cards,
+   * a step or the glide home, moves the faces with them.
+   */
+  function playFace(
+    face: HTMLElement,
+    from: number,
+    to: number,
+    timing: { duration: number; easing: string },
+  ): Animation | null {
+    if (from === to) return null;
+    return face.animate(
+      { "--fc-m": [String(from), String(to)] },
+      { ...timing, fill: "both" },
+    );
+  }
+
   function settle(instant = false, peekTo?: boolean, carry = false) {
     const running = tween.current;
     if (!running) return;
@@ -1211,6 +1247,9 @@ export function HomeCarousel({
     });
 
     const fadeNow = read(row, "--car-fade");
+    // The stack's faces go home with the cards (pf-ay5.26): their drawn
+    // `--fc-m`, read before the run is cancelled.
+    const facesNow = vertical ? drawnFaces() : null;
     cancelTween();
     // The seam copies are stand-ins: the cards they copy glide to rest.
     for (const [key, element] of elements.current) {
@@ -1255,6 +1294,20 @@ export function HomeCarousel({
           size: axis.size,
         }),
       );
+    }
+
+    if (facesNow) {
+      const lead = `m${slotOrder(n, at)[0]}`;
+      for (const [key, from] of facesNow) {
+        const face = faceOf(key);
+        if (face) {
+          const anim = playFace(face, from, key === lead ? 1 : 0, {
+            duration: SETTLE_MS,
+            easing,
+          });
+          if (anim) animations.push(anim);
+        }
+      }
     }
 
     const keepPeek = peekAfter || peek.current.open;
@@ -1619,14 +1672,7 @@ export function HomeCarousel({
     // cancelled so a retarget carries on from what is on screen.
     const leadMain = vertical ? slotOrder(n, next)[0] : -1;
     const leadWas = vertical ? slotOrder(n, prev)[0] : -1;
-    const faceFrom = new Map<string, number>();
-    if (vertical) {
-      for (const entity of planned) {
-        const key = entityKey(entity);
-        const face = elements.current.get(key)?.querySelector(".fc-face");
-        if (face) faceFrom.set(key, read(face as HTMLElement, "--fc-m"));
-      }
-    }
+    const faceFrom = vertical ? drawnFaces() : new Map<string, number>();
 
     closePeeks();
 
@@ -1695,19 +1741,13 @@ export function HomeCarousel({
       };
       for (const entity of planned) {
         const key = entityKey(entity);
-        const face = elements.current.get(key)?.querySelector(".fc-face");
+        const face = faceOf(key);
         if (!face) continue;
         const from =
           faceFrom.get(key) ??
           (!entity.ghost && entity.item === leadWas ? 1 : 0);
-        const to = lands(entity);
-        if (from === to) continue;
-        animations.push(
-          face.animate(
-            { "--fc-m": [String(from), String(to)] },
-            { duration, easing, fill: "both" },
-          ),
-        );
+        const anim = playFace(face, from, lands(entity), { duration, easing });
+        if (anim) animations.push(anim);
       }
     }
 
