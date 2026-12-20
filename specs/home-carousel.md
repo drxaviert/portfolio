@@ -32,6 +32,7 @@ One engine, orientation-parametrised (`AXIS` in `carousel-math.ts`); the phone u
 - Keyboard: Up/Right forward, Down/Left back.
 - Slide (`carousel-swipe.ts`): the stack follows the finger on linear progress. Axis lock 8px; click suppression past 6px; commit at progress >= 0.5 or a flick >= 0.5px/ms; release continues on the retarget spring from the drawn poses; a new touch grabs it mid-step.
 - Touch: `claimsAxis` makes the whole stack claim vertical drags (`touch-action: none`) unless the viewport is short (max-height 467.98px), where the page scrolls. `overscroll-behavior: none` on the phone home.
+- Step fade: the stack's bottom fade while a step runs is a surface-coloured gradient overlay (`.car-row[data-orientation="vertical"]::after`, `--car-rm`), not a `mask-image` on the row, so no mask sits over the playing `<video>` (Android blink, pf-ay5.24; media.md "No masks or clips over video"). Dev probes `?probe=` (flicker-probe.ts) are to be removed before the PR.
 - Top edge blur mirrors the desktop right edge (`AXIS.edgeSlot`).
 - Backward steps: focus parks on the section while the ghost card enters, then moves to the real card at settle (every backward step).
 - Reduced motion: crossfade, no finger tracking.

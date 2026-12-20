@@ -983,10 +983,43 @@
   );
 }
 
-/* The step mask fades what leaves through the bottom, as the row's fades the
-   left end, and that end is closed to the shadow while it runs. */
+/* The step fade: what leaves through the bottom is faded out, as the row's mask
+   fades the left end, and that end is closed to the shadow while it runs.
+   It is a surface-coloured gradient painted ABOVE the cards, not a mask-image on
+   the row: a mask (or clip) on an ancestor of a <video> takes the video off
+   Android Chrome's hardware path and it blinks when the mask lands at step
+   start (pf-ay5.24; docs/design-system/media.md, "No masks or clips over
+   video"). Same ramp as the mask had: alpha rm up to 12px, 0 at 12px + edge. */
+/* The horizontal row's left-end mask (above) matches here too; the stack has none. */
 .car-row[data-orientation="vertical"][data-stepping],
 .car-row[data-orientation="vertical"][data-mask] {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.car-row[data-orientation="vertical"][data-stepping]::after,
+.car-row[data-orientation="vertical"][data-mask]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 3;
+  height: calc(12px + var(--car-edge-w, 28px));
+  pointer-events: none;
+  opacity: var(--car-rm);
+  background: linear-gradient(to top, var(--surface) 12px, transparent);
+}
+
+/* Dev probe `?probe=oldmask`: the row's previous mask-image step fade, to A/B
+   on a phone. Remove with the probes. */
+html[data-probe~="oldmask"]
+  .car-row[data-orientation="vertical"][data-stepping]::after,
+html[data-probe~="oldmask"]
+  .car-row[data-orientation="vertical"][data-mask]::after {
+  content: none;
+}
+
+html[data-probe~="oldmask"] .car-row[data-orientation="vertical"][data-stepping],
+html[data-probe~="oldmask"] .car-row[data-orientation="vertical"][data-mask] {
   -webkit-mask-image: linear-gradient(
     to top,
     rgb(0 0 0 / calc(1 - var(--car-rm))) 12px,

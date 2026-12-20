@@ -124,6 +124,20 @@ inside `@media (hover: hover) and (pointer: fine)`; a tap-focused link must not 
 the tapped carousel card above the main card at step start). A new hover path imports the helper; it does not
 copy the media query string.
 
+### No masks or clips over video (pf-ay5.24)
+
+Android Chrome takes a `<video>` off its hardware path, and blinks it, when a `mask-image` (and
+possibly a rounded or changing `clip-path`) lands on an ancestor, worst when it lands in the same
+frame the clip mounts: the phone carousel's step fade did exactly that at every tap. Rule: **no
+`mask-image` and no `clip-path` on any ancestor of a `<video>` that appears or changes when
+the video mounts or plays.** Fade an edge with a gradient overlay in the surface colour, a sibling or
+pseudo-element painted above the media (`.car-row[data-orientation="vertical"]::after`, opacity
+`--car-rm`, `--surface` ramp, `pointer-events: none`). Round corners with a static
+`border-radius` + `overflow: hidden` on the media wrapper (`.media`). Phone only so far; the
+desktop row keeps its mask (`.car-row[data-stepping]`), and the animated rounded `clip-path` on
+`.fc-frame` (feature-cards.css) is the one remaining clip over the video, kept until the phone
+bisect (`?probe=nomask-row`, `noclip-frame`) says it matters. Audit list: pf-ay5.24 notes.
+
 ### Carousel card still: one poster per card, peek to main (pf-ay5.24)
 
 Every carousel card, peek or main, draws one `<img class="fc-media" src={poster}>` inside its `Face`

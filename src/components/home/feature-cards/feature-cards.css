@@ -371,3 +371,20 @@ html[data-probe~="nomask"] :is(.car-row, .car-row *) {
   -webkit-mask-image: none !important;
   clip-path: none !important;
 }
+
+/* `nomask-row`: only the row element itself (its step clip-path and fade
+   mask/overlay). `noclip-frame`: only the media frame's animated rounded
+   clip-path. `nomask` is both, plus every other descendant. */
+html[data-probe~="nomask-row"] .car-row {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  clip-path: none !important;
+}
+
+html[data-probe~="nomask-row"] .car-row::after {
+  content: none !important;
+}
+
+html[data-probe~="noclip-frame"] .fc-frame {
+  clip-path: none !important;
+}

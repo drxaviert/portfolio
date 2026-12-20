@@ -15,13 +15,19 @@ import { useMemo, useSyncExternalStore } from "react";
  *               flash (grey / first frame) and a decoder black frame differ.
  *  - nomask     the row's step-time mask-image and clip-path are dropped (CSS,
  *               feature-cards.css), so no mask is promoted over the video.
+ *  - nomask-row only the .car-row element: its step clip-path and fade.
+ *  - noclip-frame only .fc-frame's animated rounded clip-path.
+ *  - oldmask    the row's previous mask-image step fade instead of the overlay.
  */
 export type Probe =
   | "clips-off"
   | "premount"
   | "instant"
   | "noposter"
-  | "nomask";
+  | "nomask"
+  | "nomask-row"
+  | "noclip-frame"
+  | "oldmask";
 
 const ALL: readonly Probe[] = [
   "clips-off",
@@ -29,6 +35,9 @@ const ALL: readonly Probe[] = [
   "instant",
   "noposter",
   "nomask",
+  "nomask-row",
+  "noclip-frame",
+  "oldmask",
 ];
 const NONE: ReadonlySet<Probe> = new Set();
 
