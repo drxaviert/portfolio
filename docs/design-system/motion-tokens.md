@@ -110,8 +110,8 @@ entrance (`work-list.css:271`), `long-1` phase row and theme crossfade, `long-2`
 The usual entrance budget is 700ms. Three surfaces run longer on purpose, all on `--ease-calm`
 (`cubic-bezier(0.4, 0, 0.2, 1)`), which leaves at zero velocity so nothing launches:
 
-- The shipped home entrance settles at 1710ms (veil 1400ms `--soft-duration`, cards `250 + item × 60` ms
-  plus 1100ms `--soft-card-duration`; `home-entrance.css:6`, `:24`, `:147-149`). Chosen by Dat on
+- The shipped home entrance settles at 990ms (one 90ms `--entrance-beat`: veil 540ms, cards at 4 beats plus a 630ms
+  `--soft-card-duration`; see motion.md, "Beat model"). Chosen by Dat on
   2026-11-14 after tuning twelve variants.
 - The listening swell runs 3500ms in / 1200ms out (`--horizon-listen-in` / `--horizon-listen-out`;
   `cosmic-sky.css:16`, `horizon-motion.css:203`) and the edge blur radius ramp 1200ms
@@ -287,7 +287,7 @@ The TS-owned constants in "Literal curves in TS" above also stay literal; they r
   node changes on the same frame because it is one image pair.
 - We chose a 700ms entrance budget (`--duration-medium-8`) and recorded the three surfaces that exceed
   it on `--ease-calm`, which leaves at zero velocity so nothing launches. The home entrance settles
-  at 1710ms, chosen by Dat on 2026-11-14 after twelve variants.
+  at 990ms (was 2420ms, shortened in pf-5lp.64), chosen by Dat on 2026-11-14 after twelve variants.
 - We chose to keep close faster than open. The drawer closes in 300ms on `ease`; opening takes
   longer and cascades.
 - We chose to keep the state change under reduced motion and drop the movement: one opacity fade,
