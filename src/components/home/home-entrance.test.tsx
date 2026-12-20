@@ -8,7 +8,6 @@ import {
   DURATION_MS,
   CARD_DELAY_MS,
   FRAME_LEAD_MS,
-  LEAD_BEATS,
   STAGGER_BEATS,
   HomeEntrancePlayed,
   SHIPPED_ENTRANCE_TOTAL_MS,
@@ -43,10 +42,10 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 3960ms: two 6-beat layer steps (sequential variant) + one 6 beat length (220ms beat)", () => {
+  it("settles at 2200ms: 4 beats + 6 steps of STAGGER_BEATS (0) + one 6 beat length (220ms beat)", () => {
     expect(BEAT_MS).toBe(220);
     expect(STAGGER_BEATS).toBe(0);
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(3960);
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2200);
   });
 
   it("keeps the TS beat in step with the css token (pf-5lp.62)", () => {
@@ -60,25 +59,23 @@ describe("shipped home entrance", () => {
     expect(css).toMatch(/--soft-duration: var\(--entrance-duration\)/);
     expect(css).toMatch(/--soft-card-duration: var\(--entrance-duration\)/);
     expect(css).toMatch(
-      /--soft-card-delay: calc\(var\(--soft-frame-lead\) \* 2\)/,
+      /--soft-card-delay: calc\(var\(--entrance-beat\) \* 4\)/,
     );
-    expect(css).toMatch(/--soft-frame-lead: var\(--entrance-duration\)/);
     expect(css).toContain(
       `--soft-stagger: calc(var(--entrance-beat) * ${STAGGER_BEATS})`,
     );
-    expect(LEAD_BEATS).toBe(DURATION_BEATS);
-    expect(FRAME_LEAD_MS).toBe(LEAD_BEATS * BEAT_MS);
-    expect(CARD_DELAY_MS).toBe(2 * FRAME_LEAD_MS);
-    // The lines run the cards fade and blur (no rise) one lead in.
+    expect(FRAME_LEAD_MS).toBe(2 * BEAT_MS);
+    expect(CARD_DELAY_MS).toBe(4 * BEAT_MS);
+    // The lines run the cards fade and blur (no rise) two beats in.
     const rule = css.match(
       /\[data-frame-line\] \{\s*animation: entrance-soft-focus[^}]*\}/,
     )?.[0];
     expect(rule).toContain("var(--soft-card-duration)");
     expect(rule).toContain("var(--entrance-ease)");
-    expect(rule).toContain("var(--soft-frame-lead)");
+    expect(rule).toContain("calc(var(--entrance-beat) * 2)");
     expect(rule).not.toMatch(/\d+ms/);
     // The horizon and the veil start at 0: no delay on their animations.
-    const delayed = css.match(/animation:[^;]*var\(--soft-frame-lead\)[^;]*;/g);
+    const delayed = css.match(/animation:[^;]*var\(--entrance-beat\)[^;]*;/g);
 
     expect(delayed).toHaveLength(1);
   });
