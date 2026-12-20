@@ -167,56 +167,24 @@
 }
 
 /*
- * Frame lines, then soft focus. ONE source of truth for the lead-in: the
- * hairlines draw in over --soft-frame-duration (verticals trail the
- * horizontals by --soft-frame-stagger), and everything else on the shipped page
- * (cards, nav, veil, shared horizon) waits --soft-frame-lead = 80% of the
- * draw + the stagger = 440ms, so the soft-focus entrance starts as the lines
- * land. Total = lead 440 + 1710 = 2150ms (SHIPPED_ENTRANCE_TOTAL_MS). Defined
- * on the root so the shared horizon, the dock and <main> all inherit it; the
- * dev prototypes never match, so their delay stays 0.
+ * Frame lines, then soft focus. The four hairlines play the cards' own
+ * animation (entrance-soft-card-split: fade, 7px rise, 8px blur to 0; same
+ * duration and curve), all together at 0ms. The rest of the shipped page
+ * (cards, nav, veil, shared horizon) starts --soft-frame-lead = 440ms after
+ * the lines. Total = max(lines 1100, rest 440 + 1710) = 2150ms
+ * (SHIPPED_ENTRANCE_TOTAL_MS). Defined on the root so the shared horizon, the
+ * dock and <main> all inherit it; the dev prototypes never match, so their
+ * delay stays 0.
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) {
-  --soft-frame-duration: 500ms;
-  --soft-frame-stagger: 40ms;
-  --soft-frame-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --soft-frame-lead: calc(
-    var(--soft-frame-duration) * 0.8 + var(--soft-frame-stagger)
-  );
+  --soft-frame-lead: 440ms;
 }
 
-/*
- * The hairlines draw crisp: `scale` only (composite-only), from the line's
- * centre, no fade or blur. Horizontals first, verticals one stagger later. They
- * sit above the veil (z 11 over its 10) while the sequence runs so the veil's
- * wash never dims them. Below md the lines are display:none.
- */
-[data-entrance="soft"][data-entrance-shipped] [data-frame-line="h"] {
-  animation: entrance-frame-draw-x var(--soft-frame-duration)
-    var(--soft-frame-ease) backwards;
-}
-
-[data-entrance="soft"][data-entrance-shipped] [data-frame-line="v"] {
-  animation: entrance-frame-draw-y var(--soft-frame-duration)
-    var(--soft-frame-ease) var(--soft-frame-stagger) backwards;
-}
-
-@keyframes entrance-frame-draw-x {
-  from {
-    scale: 0 1;
-  }
-  to {
-    scale: 1 1;
-  }
-}
-
-@keyframes entrance-frame-draw-y {
-  from {
-    scale: 1 0;
-  }
-  to {
-    scale: 1 1;
-  }
+/* The lines sit above the veil (z 11 over its 10) while the sequence runs, so
+   its wash never dims them. Below md the lines are display:none. */
+[data-entrance="soft"][data-entrance-shipped] [data-frame-line] {
+  animation: entrance-soft-card-split var(--soft-card-duration)
+    var(--entrance-ease) backwards;
 }
 
 /*
@@ -337,6 +305,9 @@
   :root:not([data-entrance-played])
     [data-entrance="soft"][data-entrance-shipped]
     .entrance-body,
+  :root:not([data-entrance-played])
+    [data-entrance="soft"][data-entrance-shipped]
+    [data-frame-line],
   :root:not([data-entrance-played]):has(
       [data-entrance="soft"][data-entrance-shipped]
     )
@@ -495,6 +466,7 @@
 /* Reduced motion: one 120ms opacity fade, no blur, no rise, no softness. */
 @media (prefers-reduced-motion: reduce) {
   [data-entrance="soft"] .entrance-body,
+  [data-entrance="soft"][data-entrance-shipped] [data-frame-line],
   :root:has([data-entrance="soft"][data-entrance-shipped])
     .wd-nav-dock[data-nav-state="home"]
     > nav {
@@ -506,11 +478,6 @@
 
   .entrance-soft {
     display: none;
-  }
-
-  /* The frame lines are simply present: no draw. */
-  [data-entrance="soft"][data-entrance-shipped] [data-frame-line] {
-    animation: none;
   }
 
   :root:has([data-entrance="soft"][data-entrance-shipped])

@@ -42,19 +42,20 @@ describe("shipped home entrance", () => {
   });
 
   it("keeps the TS lead in step with the css token (pf-5lp.61)", () => {
-    const num = (name: string) =>
-      Number(css.match(new RegExp(`--soft-frame-${name}: (\\d+)ms`))?.[1]);
-    const duration = num("duration");
-    const stagger = num("stagger");
+    const lead = Number(css.match(/--soft-frame-lead: (\d+)ms/)?.[1]);
 
-    expect(duration * 0.8 + stagger).toBe(FRAME_LEAD_MS);
-    // Cards start after the lead, and the lines never fade or blur.
+    expect(lead).toBe(FRAME_LEAD_MS);
+    // Cards start after the lead.
     expect(css).toContain(
       "--soft-card-delay: calc(var(--soft-frame-lead) + var(--duration-medium-2))",
     );
-    const lines = css.match(/entrance-frame-draw-[xy] \{[\s\S]*?\n\}/g) ?? [];
-    expect(lines.length).toBe(2);
-    for (const rule of lines) expect(rule).not.toMatch(/opacity|filter|blur/);
+    // The lines reuse the cards' own keyframes, starting together at 0ms.
+    const rule = css.match(
+      /\[data-frame-line\] \{\s*animation: entrance-soft-card-split[^}]*\}/,
+    )?.[0];
+    expect(rule).toContain("var(--soft-card-duration)");
+    expect(rule).toContain("var(--entrance-ease)");
+    expect(rule).not.toMatch(/\d+ms/);
   });
 
   it("marks the document once the sequence has settled", () => {
@@ -181,11 +182,12 @@ describe("shipped home entrance", () => {
     // Both animating surfaces (cards and the nav) are covered.
     expect(hint).toContain(".entrance-body");
     expect(hint).toContain(".wd-nav-dock");
+    expect(hint).toContain("[data-frame-line]");
     // And every selector in it is dropped by the same gate that ends the
     // animations, so no layer outlives the 1710ms sequence.
     expect(
       (hint!.match(/:root:not\(\[data-entrance-played\]\)/g) ?? []).length,
-    ).toBe(2);
+    ).toBe(3);
     // No unconditional will-change anywhere in the entrance stylesheet.
     expect((css.match(/will-change/g) ?? []).length).toBe(1);
   });

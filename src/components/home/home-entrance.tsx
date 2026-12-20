@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useState } from "react";
 
-/** The frame lines' lead-in: 0.8 x 500ms draw + 40ms stagger (css --soft-frame-lead). */
+/** The rest of the entrance starts this long after the frame lines (css --soft-frame-lead). */
 export const FRAME_LEAD_MS = 440;
 
 /**
