@@ -27,10 +27,12 @@ Route `/`. Desktop (`md` and up) is a horizontal row; the phone (<768px) section
 One engine, orientation-parametrised (`AXIS` in `carousel-math.ts`); the phone uses `AXIS.vertical`. `AXIS.horizontal.drag` is the flag to enable the slide on the horizontal row later.
 
 - Layout: 3 slots stacked, main card at the bottom, two narrow ones above; ratios 753:180:83, 12px gaps, stack length `clamp(360, 100dvh - 108, 900)` (`MOBILE_STACK`, `src/lib/home-frames.ts`). Top band (now-playing + Play) and the viewport edge-blur bands are hidden under `md`. Short lists (n <= 3) fill fewer slots; peek is off on touch.
-- Tap: a small card jumps by its slot distance; the main card opens the work.
+- Tap: a small card jumps by its slot distance; the main card opens the work. A tap runs no hover logic (no hover-to-play, warm-up or peek; `src/lib/hover-capable.ts`) and does not re-stack the tapped card: the slide raises its z-index on keyboard focus only (`.car-slide:has(:focus-visible)`), not on a tap focus (pf-ay5.24).
+- Peek cards show the work's poster (the clip's first frame) cropped to the card, from the same `<img>` the card keeps as it becomes the main card; no video mounts in a peek, titles stay hidden (opacity 0) on non-main cards. Missing poster: flat placeholder.
 - Keyboard: Up/Right forward, Down/Left back.
 - Slide (`carousel-swipe.ts`): the stack follows the finger on linear progress. Axis lock 8px; click suppression past 6px; commit at progress >= 0.5 or a flick >= 0.5px/ms; release continues on the retarget spring from the drawn poses; a new touch grabs it mid-step.
 - Touch: `claimsAxis` makes the whole stack claim vertical drags (`touch-action: none`) unless the viewport is short (max-height 467.98px), where the page scrolls. `overscroll-behavior: none` on the phone home.
+- Step fade: the stack's bottom fade while a step runs is a surface-coloured gradient overlay (`.car-row[data-orientation="vertical"]::after`, `--car-rm`), not a `mask-image` on the row, so no mask sits over the playing `<video>` (Android blink, pf-ay5.24; media.md "No masks or clips over video").
 - Top edge blur mirrors the desktop right edge (`AXIS.edgeSlot`).
 - Backward steps: focus parks on the section while the ghost card enters, then moves to the real card at settle (every backward step).
 - Reduced motion: crossfade, no finger tracking.

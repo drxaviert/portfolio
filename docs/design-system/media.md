@@ -111,6 +111,45 @@ Progress UI moves on transform only (pf-3x9.115.5): the fill is `scaleX`, the th
 Poster: `<video poster>` always uses `poster.jpg`. `poster.avif` exists for the cover path. There is
 no fade from poster to first frame.
 
+### Hover-to-play is capability-gated (pf-ay5.24)
+
+Anything that plays, warms, pauses or restyles media because a pointer is over a card (feature-card
+hover play, the warm-up of side-card clips, the hover peek) goes through one check,
+`src/lib/hover-capable.ts`: `canHover()` / `useHoverCapable()` (`(hover: hover) and (pointer: fine)`) AND
+`isHoverPointer(event)` (`pointerType !== "touch"`). Touch never runs hover logic, so Android Chrome's
+emulated mouse events after a tap (mouseover/enter, then mouseleave on the next tap) cannot play, pause or
+warm a clip. The CSS counterpart: every `:hover` rule that touches video, poster, clip inset or stacking sits
+inside `@media (hover: hover) and (pointer: fine)`; a tap-focused link must not restyle either, so use
+`:focus-visible` / `:has(:focus-visible)`, never bare `:focus-within` (it matches after a tap and re-stacked
+the tapped carousel card above the main card at step start). A new hover path imports the helper; it does not
+copy the media query string.
+
+### No masks or clips over video (pf-ay5.24)
+
+Android Chrome takes a `<video>` off its hardware path, and blinks it, when a `mask-image` (and
+possibly a rounded or changing `clip-path`) lands on an ancestor, worst when it lands in the same
+frame the clip mounts: the phone carousel's step fade did exactly that at every tap. Rule: **no
+`mask-image` and no `clip-path` on any ancestor of a `<video>` that appears or changes when
+the video mounts or plays.** Fade an edge with a gradient overlay in the surface colour, a sibling or
+pseudo-element painted above the media (`.car-row[data-orientation="vertical"]::after`, opacity
+`--car-rm`, `--surface` ramp, `pointer-events: none`). Round corners with a static
+`border-radius` + `overflow: hidden` on the media wrapper (`.media`). Phone only so far; the
+desktop row keeps its mask (`.car-row[data-stepping]`). Known follow-ups, still clipped over video:
+the row's rectangular step `clip-path`, the animated rounded `clip-path` on `.fc-frame`
+(feature-cards.css), and the phone's top-edge mask on backward steps. Do not add new ones.
+
+### Carousel card still: one poster per card, peek to main (pf-ay5.24)
+
+Every carousel card, peek or main, draws one `<img class="fc-media" src={poster}>` inside its `Face`
+(`feature-cards/face.tsx`), portalled into the slide's `.car-content`. The slide keeps its DOM node across
+a step, so the same `<img>` (same URL, already decoded, no second request) is the peek's picture and then
+the main card's poster; the clip, when it mounts, fades in over it (`data-resume`). The peek is the same
+card cropped by its slot (`--fc-i` / `--fc-bottom`, clip-path `round` radius), so the picture never
+changes crop or element while the window grows. No `<video>` is ever mounted just to get a still. A work
+with no poster uses the flat `cover.placeholder` surface. New card variants reuse `Face`; do not add a
+second still. Local fixtures: regenerate `media/local/**/poster.jpg` from `video.mp4`'s first frame
+(ffmpeg `-frames:v 1`) so a local poster equals the clip's first frame, as in production.
+
 ## Adaptive streaming (HLS)
 
 A clip **longer than 20 s** is encoded as an adaptive ladder instead of one MP4 (`shouldUseHls`
