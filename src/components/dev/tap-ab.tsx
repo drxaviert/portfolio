@@ -231,10 +231,20 @@ export function useTapAbFlag(feature: TapAbFeature): boolean {
 
 export function TapAbBadge() {
   const [variant, setVariant] = useState<TapAbVariant | null>(null);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setVariant(tapAbVariant());
   }, []);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!(e.target as Element | null)?.closest("[data-tap-ab-badge]"))
+        setOpen(false);
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [open]);
   if (!DEV || !variant) return null;
   return (
     <div
@@ -242,31 +252,62 @@ export function TapAbBadge() {
       style={{
         position: "fixed",
         left: 6,
-        bottom: 6,
+        bottom: 4,
         zIndex: 2147483000,
-        display: "flex",
-        gap: 4,
-        flexWrap: "wrap",
-        maxWidth: "calc(100vw - 12px)",
         font: "600 11px/1 system-ui, sans-serif",
         pointerEvents: "auto",
       }}
     >
-      {TAP_AB_VARIANTS.map((name) => (
-        <a
-          key={name}
-          href={`/?tapab=${name === "base" ? "base" : name}`}
+      {open && (
+        <div
           style={{
-            padding: "8px 9px",
-            borderRadius: 6,
-            color: name === variant ? "#000" : "#fff",
-            background: name === variant ? "#ffd400" : "rgba(0,0,0,0.75)",
-            textDecoration: "none",
+            position: "absolute",
+            left: 0,
+            bottom: 34,
+            width: 150,
+            maxHeight: "40vh",
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: 2,
+            padding: 4,
+            borderRadius: 8,
+            background: "rgba(0,0,0,0.9)",
           }}
         >
-          {name}
-        </a>
-      ))}
+          {TAP_AB_VARIANTS.map((name) => (
+            <a
+              key={name}
+              href={`/?tapab=${name}`}
+              onClick={() => setOpen(false)}
+              style={{
+                padding: "10px 8px",
+                borderRadius: 6,
+                color: name === variant ? "#000" : "#fff",
+                background: name === variant ? "#ffd400" : "transparent",
+                textDecoration: "none",
+              }}
+            >
+              {name}
+            </a>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        style={{
+          height: 28,
+          padding: "0 10px",
+          borderRadius: 14,
+          border: "1px solid #fff6",
+          color: "#000",
+          background: "#ffd400",
+          font: "inherit",
+        }}
+      >
+        ab: {variant} {open ? "\u25b4" : "\u25be"}
+      </button>
     </div>
   );
 }
