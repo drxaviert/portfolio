@@ -124,7 +124,7 @@ describe("shipped home entrance", () => {
     placeServerMarkup();
 
     // A hydration recovery replaces <main> and starts the entrance again after
-    // the first mount. The clock reaches 1710ms while that run is still going;
+    // the first mount. The clock reaches the total while that run is still going;
     // the gate must wait for it instead of cancelling its delayed cards.
     let running = true;
     let finish = () => {};
@@ -211,7 +211,7 @@ describe("shipped home entrance", () => {
     // The lines carry no blur, so they get no layer hint (pf-5lp.62).
     expect(hint).not.toContain("[data-frame-line]");
     // And every selector in it is dropped by the same gate that ends the
-    // animations, so no layer outlives the 1710ms sequence.
+    // animations, so no layer outlives the sequence.
     expect(
       (hint!.match(/:root:not\(\[data-entrance-played\]\)/g) ?? []).length,
     ).toBe(2);

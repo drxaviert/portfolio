@@ -304,7 +304,7 @@
  * that promotion behind the first blurred frame costs a re-layerise and a
  * stutter, so ask for the layer up front. The hint lives only while the
  * entrance runs: `data-entrance-played` is the same switch that cancels the
- * animations at 1710ms (home-entrance.tsx), so the layer is dropped then and
+ * animations when the sequence ends (SHIPPED_ENTRANCE_TOTAL_MS), so the layer is dropped then and
  * never outlives the sequence. Reduced motion never blurs, so it gets none.
  */
 @media (prefers-reduced-motion: no-preference) {
