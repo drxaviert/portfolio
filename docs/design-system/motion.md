@@ -2204,3 +2204,14 @@ One system for the orb's emotions; the first is "scared". Files: `src/components
 - Phase map (config, not calls): `ORB_PHASE_MAPS.combo` = pull cower, flight wince, everything else neutral. `createPhaseDriver` turns (phase, speed) into the name; the host calls it from `setPhase` and the draw it already runs (no rAF, timer or React state of its own, one attribute write on change). A flight starts scared whatever the stale speed reads (cower to wince, no neutral frame); wince relaxes under `CALM_SPEED` 60px/s after it has been fast, re-scares over `WAKE_SPEED` 140.
 - Scope: only the flying clone is expressive (`OrbExpressiveContext` inside the host's portal); the slot orb stays neutral and renders no extra parts. Pupils, brows and the sweat bead are hidden at neutral and live inside the fixed clone, so they never touch layout. The host takes an optional `phaseExpressions` prop (default combo) that only the prototype picker overrides.
 - Reduced motion: poses stay (cower on the capped pull), every transition and loop is off.
+
+## Gesture-scrubbed step: one progress value (pf-ay5.26)
+
+A step that a finger can drag (the phone stack, `carousel-swipe.ts`) has ONE clock. Everything that differs between the "from" and "to" state rides it.
+
+- **Rule.** While the finger is down, every changing property is a function of the drag progress `p` (0 to 1). On release the same run carries on from `p` to 1 (commit) or 0 (cancel), on one curve and duration. A cancel therefore returns every property exactly; nothing has a timer of its own.
+- **How.** The step is planned once and held paused. Each property is a keyframe of a WAAPI animation created in the same task with the same `duration`/`easing`; the swipe sets `currentTime = p * duration` on all of them (`dragScrub`), release re-times them (`dragEnd`). Tap and keyboard play the same animations without the pause.
+- **Per-card states go through one registered number.** A card's face (media inset, caption strip, corner radius, title opacity) is derived in css from `--fc-m` (0 small, 1 main; `feature-cards.css`, phone stack block). `--fc-m` is animated on the face in the run (`home-carousel.tsx`, "Every property of a card's face"), seeded from its drawn value so an interrupt carries on. `data-main` only sets the resting value.
+- **No css transition on anything a step touches.** A transition on `data-main` was a second clock: it started when the state flipped at drag start (not when the cards moved), ran 700 ms regardless of the finger, and replayed backwards after a cancel. Transitions out-rank animations in the cascade, so the face and title are `transition: none` on the phone stack.
+- **New per-card property?** Add it to the derivation from `--fc-m` (or add one more number on the same run). Never a class/attribute flip with a transition.
+- Desktop row keeps its time-based face transitions (nothing there is dragged).

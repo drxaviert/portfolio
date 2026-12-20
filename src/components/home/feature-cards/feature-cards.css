@@ -363,3 +363,43 @@ video.fc-media[data-resume="pending"] {
 [data-fc] .car-row[data-orientation="vertical"] .car-clip .car-content {
   mask-image: none;
 }
+
+/*
+ * The phone stack: one progress value per face (pf-ay5.26).
+ *
+ * Everything that differs between a card being the main one and not (the media
+ * inset, the caption strip, the corner radius and the title's opacity) is
+ * derived from one registered number, `--fc-m`: 0 for a small card, 1 for the
+ * main one. At rest it is the card's `data-main`. During a step the carousel
+ * animates it on the same run as the card's pose (home-carousel.tsx), so the
+ * swipe scrubs it with the finger, a release commits or springs back with the
+ * cards, and a cancel returns it exactly. There is no transition on any of it:
+ * a css transition is a clock of its own that a finger cannot scrub or cancel.
+ */
+@property --fc-m {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.car-row[data-orientation="vertical"] .fc-face {
+  --fc-m: 0;
+  --fc-i: calc(var(--fc-feature-inset) * var(--fc-m));
+  --fc-bottom: calc(var(--fc-b) * var(--fc-m));
+  --fc-r: calc(
+    var(--radius-lg) + (var(--fc-feature-radius) - var(--radius-lg)) *
+      var(--fc-m)
+  );
+  transition: none;
+}
+
+.car-row[data-orientation="vertical"] .fc-face[data-main] {
+  --fc-m: 1;
+}
+
+/* The title shows over the second half of the progress; the media grows over
+   it (the frame sits above) while the strip closes. */
+.car-row[data-orientation="vertical"] .fc-face .fc-title {
+  opacity: clamp(0, calc((var(--fc-m) - 0.4) / 0.6), 1);
+  transition: none;
+}
