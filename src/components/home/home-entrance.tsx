@@ -2,16 +2,38 @@
 
 import { useLayoutEffect, useState } from "react";
 
-/** The rest of the entrance starts this long after the frame lines (css --soft-frame-lead). */
-export const FRAME_LEAD_MS = 440;
+/** The one beat every shipped entrance start and duration is built from (css --entrance-beat). */
+export const BEAT_MS = 220;
+
+/** Frame lines start 2 beats in (the horizon and veil start at 0). */
+export const FRAME_LEAD_MS = 2 * BEAT_MS;
+
+/** The first card and the nav start 4 beats in; siblings follow half a beat apart. */
+export const CARD_DELAY_MS = 4 * BEAT_MS;
+
+/** Beats between siblings (css --soft-stagger). 0 by design: the horizon and frame lines already lead, so the cards land together. 0.5 is the staggered version. */
+export const STAGGER_BEATS = 0;
+export const STAGGER_MS = STAGGER_BEATS * BEAT_MS;
+
+/** Beats every layer runs (css --entrance-duration): horizon, veil, frame lines, cards, nav. */
+export const DURATION_BEATS = 6;
+export const DURATION_MS = DURATION_BEATS * BEAT_MS;
+
+/** Cards, nav and the featured LCP animation run one beat longer (css --soft-card-duration). */
+export const CARD_DURATION_BEATS = DURATION_BEATS + 1;
+export const CARD_DURATION_MS = CARD_DURATION_BEATS * BEAT_MS;
+
+/** The last --entrance-h step (css [data-entrance-item] 0..6). */
+const LAST_ENTRANCE_STEP = 6;
 
 /**
- * How long the shipped home entrance runs, in ms: the frame lines draw first
- * (FRAME_LEAD_MS, home-entrance.css --soft-frame-lead), then the veil settles at 1400 and
- * the last card at 250 + 6 x 60 + 1100 = 1710 after it. The gate below uses this as the
- * first check, but the entrance's own animations decide when it lands.
+ * How long the shipped home entrance runs, in ms: the last card starts at
+ * CARD_DELAY_MS + 6 x STAGGER_MS and runs CARD_DURATION_MS (4 + 0 + 7 = 11
+ * beats = 2420; 2640 with a half-beat stagger). The gate below uses this as the first check, but the
+ * entrance's own animations decide when it lands.
  */
-export const SHIPPED_ENTRANCE_TOTAL_MS = FRAME_LEAD_MS + 1710;
+export const SHIPPED_ENTRANCE_TOTAL_MS =
+  CARD_DELAY_MS + LAST_ENTRANCE_STEP * STAGGER_MS + CARD_DURATION_MS;
 
 /** Never leave the gate open longer than this if the animation clock stalls. */
 const ENTRANCE_GATE_CEILING_MS = 10_000;

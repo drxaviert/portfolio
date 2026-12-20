@@ -2,8 +2,8 @@
  * Home entrance — Soft focus, split blur. Shipped on `/` 2026-11-14.
  *
  * Dat picked this after tuning twelve variants on /dev/proto/entrance. The glow
- * and the content come into focus together: the cards rise 7px and blur out of
- * 8px while a theme veil clears, and the whole sequence settles at 2150ms (frame lines draw first: 440ms lead + 1710). That
+ * and the content come into focus together: the cards blur out of
+ * 8px while a theme veil clears, and the whole sequence settles at 2420ms (eleven 220ms beats; see the beat model below). That
  * is deliberately over the usual 700ms budget — the calm/ethereal exception
  * recorded in docs/design-system/motion.md.
  *
@@ -21,7 +21,7 @@
  * while a hard load (a new document) plays again.
  *
  * Variant timings (item = horizon order: nav, project, 3 slivers, top band)
- *   soft   veil 0-1400ms, cards 250 + item*60ms, 1100ms each      → ends 1710ms
+ *   soft   (prototype defaults; the shipped page runs on --entrance-beat, see below)
  *
  * The featured card (item 3) is the LCP element: it fades from 0.01, not 0, so
  * it counts from the first painted frame (see entrance-soft-card-lcp).
@@ -53,7 +53,7 @@
   opacity: 0;
   visibility: hidden;
   animation: entrance-soft-clear var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) forwards;
+    forwards;
 }
 
 .entrance-scope,
@@ -147,10 +147,9 @@
   --soft-duration: 1400ms;
   --soft-card-delay: var(--duration-medium-2);
   --soft-card-duration: 1100ms;
-  --soft-rise: 7px;
   --soft-stagger: 60ms;
 
-  /* Reduced motion: one fade, no rise or blur. */
+  /* Reduced motion: one fade, no blur. */
   --entrance-reduced-duration: var(--duration-short-2);
 }
 
@@ -162,29 +161,38 @@
 :root:has([data-entrance="soft"][data-entrance-shipped])
   .wd-nav-dock[data-nav-state="home"] {
   --entrance-ease: var(--ease-calm);
-  /* The frame lines draw first: the cards start once they are mostly drawn. */
-  --soft-card-delay: calc(var(--soft-frame-lead) + var(--duration-medium-2));
+  /* One beat token: every shipped start and duration is a whole number of
+     beats and siblings stagger by half a beat (docs/design-system/motion.md). */
+  --soft-duration: var(--entrance-duration);
+  --soft-card-delay: calc(var(--entrance-beat) * 4);
+  --soft-card-duration: calc(var(--entrance-duration) + var(--entrance-beat));
+  /* 0 by design (cards land together); 0.5 beat is the staggered version. */
+  --soft-stagger: calc(var(--entrance-beat) * 0);
 }
 
 /*
- * Frame lines, then soft focus. The four hairlines play the cards' own
- * animation (entrance-soft-card-split: fade, 7px rise, 8px blur to 0; same
- * duration and curve), all together at 0ms. The rest of the shipped page
- * (cards, nav, veil, shared horizon) starts --soft-frame-lead = 440ms after
- * the lines. Total = max(lines 1100, rest 440 + 1710) = 2150ms
- * (SHIPPED_ENTRANCE_TOTAL_MS). Defined on the root so the shared horizon, the
- * dock and <main> all inherit it; the dev prototypes never match, so their
- * delay stays 0.
+ * The shipped entrance runs on ONE beat, --entrance-beat = 220ms (home-entrance.tsx
+ * BEAT_MS) and ONE length, --entrance-duration = 6 beats (1320ms), shared by every
+ * layer. Horizon (shared fade, shader softness, CSS floor glow) and veil start
+ * at 0; frame lines (entrance-soft-focus, the same keyframe as the cards) at
+ * 2 beats (440); cards and nav at 4 beats (880), +--soft-stagger per
+ * --entrance-h step (0..6; 0 beats by design, so the cards land together; 0.5
+ * beat gave the staggered version). Total = 4 + 7 = 11 beats = 2420ms
+ * (SHIPPED_ENTRANCE_TOTAL_MS).
+ * Defined on the root so the dock and <main> all inherit it; the dev prototypes
+ * never match, so their tokens and delays are unchanged.
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) {
-  --soft-frame-lead: 440ms;
+  --entrance-beat: 220ms;
+  /* ONE length for every layer: horizon, veil, frame lines, cards, nav. */
+  --entrance-duration: calc(var(--entrance-beat) * 6);
 }
 
 /* The lines sit above the veil (z 11 over its 10) while the sequence runs, so
    its wash never dims them. Below md the lines are display:none. */
 [data-entrance="soft"][data-entrance-shipped] [data-frame-line] {
-  animation: entrance-soft-card-split var(--soft-card-duration)
-    var(--entrance-ease) backwards;
+  animation: entrance-soft-focus var(--entrance-duration) var(--entrance-ease)
+    calc(var(--entrance-beat) * 2) backwards;
 }
 
 /*
@@ -244,10 +252,10 @@
 [data-entrance] [data-entrance-item="2"] {
   --entrance-h: 6;
 }
-/* Soft focus: the cards rise, fade and sharpen on their own clock. */
+/* Soft focus: the cards fade and sharpen on their own clock. */
 [data-entrance="soft"] .entrance-body {
-  animation: entrance-soft-card-split var(--soft-card-duration)
-    var(--entrance-ease) backwards;
+  animation: entrance-soft-focus var(--soft-card-duration) var(--entrance-ease)
+    backwards;
   animation-delay: calc(
     var(--soft-card-delay) + var(--entrance-h) * var(--soft-stagger)
   );
@@ -255,7 +263,7 @@
 
 /*
  * The featured card carries the largest text on the opening screen, so it is
- * the LCP element on a phone. It plays the same rise, fade and sharpen as the
+ * the LCP element on a phone. It plays the same fade and sharpen as the
  * other cards, but its fade starts at 0.01, not 0: Chrome leaves a fully
  * transparent element out of LCP until it is visible, which held the title
  * back by about 3s. At 1% it is invisible to the eye yet counts from the first
@@ -268,12 +276,10 @@
 @keyframes entrance-soft-card-lcp {
   from {
     opacity: 0.01;
-    translate: 0 var(--soft-rise, 6px);
     filter: blur(var(--soft-blur, 8px));
   }
   to {
     opacity: 1;
-    translate: 0 0;
     filter: blur(0);
   }
 }
@@ -288,8 +294,8 @@
 :root:has([data-entrance="soft"][data-entrance-shipped])
   .wd-nav-dock[data-nav-state="home"]
   > nav {
-  animation: entrance-soft-card-split var(--soft-card-duration)
-    var(--entrance-ease) backwards;
+  animation: entrance-soft-focus var(--soft-card-duration) var(--entrance-ease)
+    backwards;
   animation-delay: var(--soft-card-delay);
 }
 
@@ -298,16 +304,13 @@
  * that promotion behind the first blurred frame costs a re-layerise and a
  * stutter, so ask for the layer up front. The hint lives only while the
  * entrance runs: `data-entrance-played` is the same switch that cancels the
- * animations at 1710ms (home-entrance.tsx), so the layer is dropped then and
+ * animations when the sequence ends (SHIPPED_ENTRANCE_TOTAL_MS), so the layer is dropped then and
  * never outlives the sequence. Reduced motion never blurs, so it gets none.
  */
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-entrance-played])
     [data-entrance="soft"][data-entrance-shipped]
     .entrance-body,
-  :root:not([data-entrance-played])
-    [data-entrance="soft"][data-entrance-shipped]
-    [data-frame-line],
   :root:not([data-entrance-played]):has(
       [data-entrance="soft"][data-entrance-shipped]
     )
@@ -358,18 +361,16 @@
   }
 }
 
-/* Split: the card softens and sharpens on its own fade clock, so the blur never
+/* Split: the cards, nav and frame lines share this one keyframe (opacity + blur, no rise: pf-5lp.62). Each softens and sharpens on its own fade clock, so the blur never
    sees a neighbour's edge. `filter` is released with the animation (backwards
    fill only), leaving nothing composited after the card lands. */
-@keyframes entrance-soft-card-split {
+@keyframes entrance-soft-focus {
   from {
     opacity: 0;
-    translate: 0 var(--soft-rise, 6px);
     filter: blur(var(--soft-blur, 8px));
   }
   to {
     opacity: 1;
-    translate: 0 0;
     filter: blur(0);
   }
 }
@@ -390,7 +391,7 @@
    sharp on top of the softened glow. */
 [data-entrance="soft"]:not(:has(.horizon-canvas-layer)) .horizon-motion-layer {
   animation: entrance-soft-glow var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
 /*
@@ -407,7 +408,7 @@
 
 [data-entrance="soft"] .horizon-canvas-layer {
   animation: entrance-soft-softness var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
 /*
@@ -418,7 +419,7 @@
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) [data-horizon-shared] {
   --entrance-ease: var(--ease-calm);
-  --soft-duration: 1400ms;
+  --soft-duration: var(--entrance-duration);
   --soft-blur: 8px;
   --entrance-reduced-duration: var(--duration-short-2);
 }
@@ -428,21 +429,24 @@
      shader, sky) fades 0 -> 1 on the veil's clock and curve, from first paint.
      Opacity only, so it stays on the compositor. */
   animation: entrance-fade-in var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
+/* The CSS floor softens even with a canvas above it: the horizon now starts
+   before the shader's first frame, so the floor is what shows until the canvas
+   fades in, and it must be on the same blur clock the shader follows. */
 :root:has([data-entrance="soft"][data-entrance-shipped])
-  [data-horizon-shared]:not(:has(.horizon-canvas-layer))
+  [data-horizon-shared]
   .horizon-motion-layer {
   animation: entrance-soft-glow var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
 :root:has([data-entrance="soft"][data-entrance-shipped])
   [data-horizon-shared]
   .horizon-canvas-layer {
   animation: entrance-soft-softness var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
 @keyframes entrance-soft-softness {

@@ -3,7 +3,13 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  BEAT_MS,
+  CARD_DURATION_BEATS,
+  DURATION_BEATS,
+  DURATION_MS,
+  CARD_DELAY_MS,
   FRAME_LEAD_MS,
+  STAGGER_BEATS,
   HomeEntrancePlayed,
   SHIPPED_ENTRANCE_TOTAL_MS,
   syncEntranceClock,
@@ -37,25 +43,45 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 2150ms: 440ms frame-line lead + the 1710ms soft focus", () => {
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2150);
+  it("settles at 2420ms: 4 beats + 6 steps of STAGGER_BEATS (0) + a 7 beat card (220ms beat)", () => {
+    expect(BEAT_MS).toBe(220);
+    expect(STAGGER_BEATS).toBe(0);
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2420);
   });
 
-  it("keeps the TS lead in step with the css token (pf-5lp.61)", () => {
-    const lead = Number(css.match(/--soft-frame-lead: (\d+)ms/)?.[1]);
-
-    expect(lead).toBe(FRAME_LEAD_MS);
-    // Cards start after the lead.
-    expect(css).toContain(
-      "--soft-card-delay: calc(var(--soft-frame-lead) + var(--duration-medium-2))",
+  it("keeps the TS beat in step with the css token (pf-5lp.62)", () => {
+    expect(Number(css.match(/--entrance-beat: (\d+)ms/)?.[1])).toBe(BEAT_MS);
+    // Every shipped start and duration is a multiple of the beat.
+    expect(css).toMatch(
+      /--entrance-duration: calc\(var\(--entrance-beat\) \* 6\)/,
     );
-    // The lines reuse the cards' own keyframes, starting together at 0ms.
+    expect(DURATION_MS).toBe(DURATION_BEATS * BEAT_MS);
+    // Horizon, veil, lines and cards all read the one token.
+    expect(css).toMatch(/--soft-duration: var\(--entrance-duration\)/);
+    expect(CARD_DURATION_BEATS).toBe(DURATION_BEATS + 1);
+    expect(css).toMatch(
+      /--soft-card-duration: calc\(var\(--entrance-duration\) \+ var\(--entrance-beat\)\)/,
+    );
+    expect(css).toMatch(
+      /--soft-card-delay: calc\(var\(--entrance-beat\) \* 4\)/,
+    );
+    expect(css).toContain(
+      `--soft-stagger: calc(var(--entrance-beat) * ${STAGGER_BEATS})`,
+    );
+    expect(FRAME_LEAD_MS).toBe(2 * BEAT_MS);
+    expect(CARD_DELAY_MS).toBe(4 * BEAT_MS);
+    // The lines run the cards fade and blur (no rise) two beats in.
     const rule = css.match(
-      /\[data-frame-line\] \{\s*animation: entrance-soft-card-split[^}]*\}/,
+      /\[data-frame-line\] \{\s*animation: entrance-soft-focus[^}]*\}/,
     )?.[0];
-    expect(rule).toContain("var(--soft-card-duration)");
+    expect(rule).toContain("var(--entrance-duration)");
     expect(rule).toContain("var(--entrance-ease)");
+    expect(rule).toContain("calc(var(--entrance-beat) * 2)");
     expect(rule).not.toMatch(/\d+ms/);
+    // The horizon and the veil start at 0: no delay on their animations.
+    const delayed = css.match(/animation:[^;]*var\(--entrance-beat\)[^;]*;/g);
+
+    expect(delayed).toHaveLength(1);
   });
 
   it("marks the document once the sequence has settled", () => {
@@ -98,7 +124,7 @@ describe("shipped home entrance", () => {
     placeServerMarkup();
 
     // A hydration recovery replaces <main> and starts the entrance again after
-    // the first mount. The clock reaches 1710ms while that run is still going;
+    // the first mount. The clock reaches the total while that run is still going;
     // the gate must wait for it instead of cancelling its delayed cards.
     let running = true;
     let finish = () => {};
@@ -106,7 +132,7 @@ describe("shipped home entrance", () => {
       finish = resolve;
     });
     const animation = {
-      animationName: "entrance-soft-card-split",
+      animationName: "entrance-soft-focus",
       playState: "running",
       finished,
     } as unknown as Animation;
@@ -182,12 +208,13 @@ describe("shipped home entrance", () => {
     // Both animating surfaces (cards and the nav) are covered.
     expect(hint).toContain(".entrance-body");
     expect(hint).toContain(".wd-nav-dock");
-    expect(hint).toContain("[data-frame-line]");
+    // The lines carry no blur, so they get no layer hint (pf-5lp.62).
+    expect(hint).not.toContain("[data-frame-line]");
     // And every selector in it is dropped by the same gate that ends the
-    // animations, so no layer outlives the 1710ms sequence.
+    // animations, so no layer outlives the sequence.
     expect(
       (hint!.match(/:root:not\(\[data-entrance-played\]\)/g) ?? []).length,
-    ).toBe(3);
+    ).toBe(2);
     // No unconditional will-change anywhere in the entrance stylesheet.
     expect((css.match(/will-change/g) ?? []).length).toBe(1);
   });
@@ -195,7 +222,7 @@ describe("shipped home entrance", () => {
   it("ships a CSS-only start and a reduced-motion fade", () => {
     // The animation, not JS, carries the start pose: SSR markup + backwards fill.
     expect(css).toContain('[data-entrance="soft"] .entrance-body');
-    expect(css).toContain("entrance-soft-card-split");
+    expect(css).toContain("entrance-soft-focus");
     expect(css).toContain("backwards");
     // The veil must not depend on backdrop-filter.
     expect(css).not.toMatch(/\.entrance-soft\s*{[^}]*backdrop-filter/);
@@ -209,6 +236,16 @@ describe("shipped home entrance", () => {
     );
     // One play per document.
     expect(css).toContain(":root[data-entrance-played]");
+  });
+
+  it("cards, nav and lines share one opacity + blur keyframe with no rise (pf-5lp.62)", () => {
+    const frames =
+      css.match(/@keyframes entrance-soft-focus \{([\s\S]*?)\n\}/)?.[1] ?? "";
+
+    expect(frames).toContain("filter: blur(var(--soft-blur");
+    expect(frames).not.toContain("translate");
+    expect(css).not.toContain("entrance-soft-line");
+    expect(css).not.toContain("entrance-soft-card-split");
   });
 
   it("fades the featured card from 0.01, never 0, so its title counts for LCP", () => {
@@ -225,6 +262,7 @@ describe("shipped home entrance", () => {
     expect(frames).toMatch(/opacity: 0\.01/);
     expect(frames).not.toMatch(/opacity: 0;/);
     expect(frames).toContain("filter: blur(var(--soft-blur");
+    expect(frames).not.toContain("translate");
   });
 });
 
