@@ -15,20 +15,21 @@ export const CARD_DELAY_MS = 4 * BEAT_MS;
 export const STAGGER_BEATS = 0;
 export const STAGGER_MS = STAGGER_BEATS * BEAT_MS;
 
-/** Cards, nav and frame lines each run 5 beats (css --soft-card-duration). */
-export const CARD_DURATION_MS = 5 * BEAT_MS;
+/** Beats every layer runs (css --entrance-duration): horizon, veil, frame lines, cards, nav. */
+export const DURATION_BEATS = 6;
+export const DURATION_MS = DURATION_BEATS * BEAT_MS;
 
 /** The last --entrance-h step (css [data-entrance-item] 0..6). */
 const LAST_ENTRANCE_STEP = 6;
 
 /**
  * How long the shipped home entrance runs, in ms: the last card starts at
- * CARD_DELAY_MS + 6 x STAGGER_MS and runs CARD_DURATION_MS (4 + 0 + 5 = 9
- * beats = 1980; 2640 with a half-beat stagger). The gate below uses this as the first check, but the
+ * CARD_DELAY_MS + 6 x STAGGER_MS and runs DURATION_MS (4 + 0 + 6 = 10
+ * beats = 2200; 2640 with a half-beat stagger). The gate below uses this as the first check, but the
  * entrance's own animations decide when it lands.
  */
 export const SHIPPED_ENTRANCE_TOTAL_MS =
-  CARD_DELAY_MS + LAST_ENTRANCE_STEP * STAGGER_MS + CARD_DURATION_MS;
+  CARD_DELAY_MS + LAST_ENTRANCE_STEP * STAGGER_MS + DURATION_MS;
 
 /** Never leave the gate open longer than this if the animation clock stalls. */
 const ENTRANCE_GATE_CEILING_MS = 10_000;

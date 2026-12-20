@@ -4,6 +4,8 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   BEAT_MS,
+  DURATION_BEATS,
+  DURATION_MS,
   CARD_DELAY_MS,
   FRAME_LEAD_MS,
   STAGGER_BEATS,
@@ -40,21 +42,24 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 1980ms: 4 beats + 6 steps of STAGGER_BEATS (0) + a 5 beat card (220ms beat)", () => {
+  it("settles at 2200ms: 4 beats + 6 steps of STAGGER_BEATS (0) + one 6 beat length (220ms beat)", () => {
     expect(BEAT_MS).toBe(220);
     expect(STAGGER_BEATS).toBe(0);
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(1980);
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2200);
   });
 
   it("keeps the TS beat in step with the css token (pf-5lp.62)", () => {
     expect(Number(css.match(/--entrance-beat: (\d+)ms/)?.[1])).toBe(BEAT_MS);
     // Every shipped start and duration is a multiple of the beat.
-    expect(css).toMatch(/--soft-duration: calc\(var\(--entrance-beat\) \* 6\)/);
+    expect(css).toMatch(
+      /--entrance-duration: calc\(var\(--entrance-beat\) \* 6\)/,
+    );
+    expect(DURATION_MS).toBe(DURATION_BEATS * BEAT_MS);
+    // Horizon, veil, lines and cards all read the one token.
+    expect(css).toMatch(/--soft-duration: var\(--entrance-duration\)/);
+    expect(css).toMatch(/--soft-card-duration: var\(--entrance-duration\)/);
     expect(css).toMatch(
       /--soft-card-delay: calc\(var\(--entrance-beat\) \* 4\)/,
-    );
-    expect(css).toMatch(
-      /--soft-card-duration: calc\(var\(--entrance-beat\) \* 5\)/,
     );
     expect(css).toContain(
       `--soft-stagger: calc(var(--entrance-beat) * ${STAGGER_BEATS})`,
