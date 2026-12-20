@@ -14,7 +14,7 @@ The shipped motion of the theme toggle, the Day phase row, the home nav's Glide 
 - Entrances stagger left to right; exits leave together. Nothing waits on the pointer.
 - Hover never restarts the entrance: it replays the icon settle once from its resting pose and ends at rest.
 - Reduced motion keeps the state change and drops the movement: one opacity fade, no icon motion.
-- Exception, 2026-11-14: the home page entrance settles by 2590ms (horizon first, the frame lines one 440ms step later, the soft focus one step after that and 1710ms long), over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) and the drawer content entrance (900ms, on the carousel step's own curve); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
+- Exception, 2026-11-14: the home page entrance settles by 2640ms (twelve 220ms beats: horizon first, the frame lines at 2 beats, the cards from 4 beats, each 5 beats long), over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) and the drawer content entrance (900ms, on the carousel step's own curve); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
 
 ## Tokens
 
@@ -721,26 +721,35 @@ Dawn and Dusk carry permanent `clipPath`s so the sun is masked by the horizon in
 
 ## Home page entrance — Soft focus
 
-Everything on `/` arrives together: a theme-tinted veil clears while each card rises 7px, unblurs from 8px and fades in, 60ms (`--soft-stagger`) apart from the bottom up, and the horizon glow softens on the same clock. The layout itself never blurs — there is no full-viewport `backdrop-filter` — because that averaged cards, gutters and shadows into blotches at 8px (measured on the prototype: the blur dropped the glow's dither energy 15x while the 1–24px residual only fell from 4.19 to 1.08 at 8px versus 2.05 at 4px, and the amplified residual was card edges, not noise).
+Everything on `/` arrives together: a theme-tinted veil clears while each card rises 7px, unblurs from 8px and fades in, half a beat (110ms, `--soft-stagger`) apart from the bottom up, and the horizon glow softens on the same clock. The layout itself never blurs — there is no full-viewport `backdrop-filter` — because that averaged cards, gutters and shadows into blotches at 8px (measured on the prototype: the blur dropped the glow's dither energy 15x while the 1–24px residual only fell from 4.19 to 1.08 at 8px versus 2.05 at 4px, and the amplified residual was card edges, not noise).
 
 | Element | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Frame lines (`[data-frame-line]`, all four) | `opacity`, `filter` | 1100ms (`--soft-card-duration`) | 440ms (`--soft-frame-lead`, all four together) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | `entrance-soft-line`: 0 / `blur(8px)` → 1 / `blur(0)` (`--soft-blur`), no rise; no `will-change` on the lines (pf-5lp.62) |
-| Veil (`.entrance-soft`) | `opacity` | 1400ms (`--soft-duration`) | 0 (with the horizon) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 1 → 0, then `visibility: hidden` |
-| Card (nav, item 7) | `opacity`, `translate`, `filter` | 1100ms (`--soft-card-duration`) | 2 steps + 250ms = 1130ms (`--soft-card-delay`) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 0 / `0 7px` / `blur(8px)` → 1 / `0 0` / `blur(0)` |
-| Card (project, item 3) | same | 1100ms (`--soft-card-duration`) | 310ms + 880ms | same | same |
-| Card (sliver 1, item 4) | same | 1100ms (`--soft-card-duration`) | 370ms + 880ms | same | same |
-| Card (sliver 2, item 5) | same | 1100ms (`--soft-card-duration`) | 430ms + 880ms | same | same |
-| Card (sliver 3, item 6) | same | 1100ms (`--soft-card-duration`) | 490ms + 880ms | same | same |
-| Card (tracker, item 1) | same | 1100ms (`--soft-card-duration`) | 550ms + 880ms | same | same |
-| Card (play, item 2) | same | 1100ms (`--soft-card-duration`) | 610ms + 880ms | same | same |
-| Glow, CSS fallback | `filter` on `.horizon-motion-layer` | 1400ms (`--soft-duration`) | 0 | same | `blur(8px)` → `blur(0)`; its grain sibling stays sharp |
-| Glow, WebGL | `uSoftUv` uniform (four-tap coverage box, dither applied after) | 1400ms (`--soft-duration`) | 0 | same | 8px radius → 0, then pinned at 0 |
+| Frame lines (`[data-frame-line]`, all four) | `opacity`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 2 beats = 440ms (all four together) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | `entrance-soft-line`: 0 / `blur(8px)` → 1 / `blur(0)` (`--soft-blur`), no rise; no `will-change` on the lines (pf-5lp.62) |
+| Veil (`.entrance-soft`) | `opacity` | 6 beats = 1320ms (`--soft-duration`) | 0 (with the horizon) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 1 → 0, then `visibility: hidden` |
+| Card (nav, item 7) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4 beats = 880ms | same | 0 / `0 7px` / `blur(8px)` → 1 / `0 0` / `blur(0)` |
+| Card (project, item 3) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 4.5 beats = 990ms | same | same |
+| Card (sliver 1, item 4) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 5 beats = 1100ms | same | same |
+| Card (sliver 2, item 5) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 5.5 beats = 1210ms | same | same |
+| Card (sliver 3, item 6) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 6 beats = 1320ms | same | same |
+| Card (tracker, item 1) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 6.5 beats = 1430ms | same | same |
+| Card (play, item 2) | `opacity`, `translate`, `filter` | 5 beats = 1100ms (`--soft-card-duration`) | 7 beats = 1540ms | same | same |
+| Glow, CSS fallback | `filter` on `.horizon-motion-layer` | 6 beats = 1320ms (`--soft-duration`) | 0 | same | `blur(8px)` → `blur(0)`; its grain sibling stays sharp |
+| Glow, WebGL | `uSoftUv` uniform (four-tap coverage box, dither applied after) | 6 beats = 1320ms (`--soft-duration`) | 0 | same | 8px radius → 0, then pinned at 0 |
 | A return to `/` | the same rules | — | — | — | cancelled once `html[data-entrance-played]` is set: a client-side return does not replay, a hard load does |
 
-Horizon, then frame lines, then the cards (pf-5lp.62, after pf-5lp.61): one step token, `--soft-frame-lead` = 440ms. The shared horizon (fade, shader softness, CSS floor blur) and the veil start at 0, the four hairlines (`entrance-soft-line`: fade + blur, no rise, 1100ms, `--ease-calm`) at 1 step, the cards at 2 steps (`--soft-card-delay` = 2 steps + 250ms; per-card delays in the table are 880ms later on the shipped page, nav 1130ms through the play card 1490ms). Total = 2 x 440 + 1710 = 2590ms. Why the horizon is first and the veil goes with it: the veil was `forwards`-only with a 440ms delay, so it sat at opacity 0 and then jumped to 1 when the delay ended (measured: veil 0 at 148ms, 0.995 at 558ms; one frame step of -1.8 luma). A veil only means something over a horizon that is coming into focus, so it now starts with it. The CSS floor blurs on the same clock as the shader because the canvas is not ready until its first frame (about 550ms in a cold load) and the floor is what shows until it fades in. Known gap: in dev the shared horizon animation is re-created about 0.7s in and joins about 170ms behind the original clock (currentTime 584 vs ~757 expected), a small opacity dip not yet traced. The lines sit at z-index 11 over the veil (10) while the sequence runs, so its wash never dims them. Reduced motion is unchanged: everything, horizon included, is one 120ms fade at 0.
+**Beat model (pf-5lp.62, the procedure).** The whole entrance runs on one token, `--entrance-beat` = 220ms (`BEAT_MS` in `home-entrance.tsx`; a test keeps them equal). Every start and duration is a whole number of beats and siblings stagger by half a beat (`--soft-stagger`, 110ms); nothing carries its own millisecond number. A new element joins the sequence by picking a start and a duration in beats.
 
-Per-card delays are `250ms + index × 60ms` (`--soft-card-delay` + index × `--soft-stagger`) in horizon order (nav 0 at the bottom, then the project card, the three slivers, and the top band left to right), so the lowest card arrives first and the last lands at 1710ms. The 310–610ms delays in the table are that sum computed in CSS, so they have no single token; the two base steps do. The start pose is in the server markup and the CSS with `backwards` fill: no JS gate, no sharp-to-blurred pop, and the content rests visible if the animation never runs.
+| Group | Start | Duration | Ends |
+| --- | --- | --- | --- |
+| Horizon (shared fade, shader softness, CSS floor blur) and veil | 0 | 6 beats = 1320ms | 6 beats = 1320ms |
+| Frame lines (fade + blur, no rise) | 2 beats = 440ms | 5 beats = 1100ms | 7 beats = 1540ms |
+| First card and nav (`--entrance-h` 0) | 4 beats = 880ms (`--soft-card-delay`) | 5 beats = 1100ms (`--soft-card-duration`) | 9 beats = 1980ms |
+| Each next card (`--entrance-h` 1..6, bottom up) | previous + half a beat | 5 beats | last (h 6): 7 beats = 1540ms start, 12 beats = 2640ms end |
+
+Total = 4 + 6/2 + 5 = 12 beats = 2640ms (`SHIPPED_ENTRANCE_TOTAL_MS`, derived from `BEAT_MS`, `CARD_DELAY_MS`, `STAGGER_MS`, `CARD_DURATION_MS`). Why the horizon is first and the veil goes with it: the veil was `forwards`-only with a delay, so it sat at opacity 0 and then jumped to 1 when the delay ended. A veil only means something over a horizon that is coming into focus, so it starts with it. The CSS floor blurs on the same clock as the shader because the canvas is not ready until its first frame (about 550ms in a cold load) and the floor is what shows until it fades in. Known gap: in dev the shared horizon animation is re-created about 0.7s in and joins about 170ms behind the original clock, a small opacity dip not yet traced. The lines sit at z-index 11 over the veil (10) while the sequence runs, so its wash never dims them. Verified in headless Chromium on the dev server: `document.getAnimations()` reports horizon and veil 0/1320, lines 440/1100, cards 880, 990, 1100, 1210, 1320, 1430, 1540 each 1100. The dev prototypes keep their own tokens (`proto-variants.css`) and never match the shipped scope. Reduced motion is unchanged: everything, horizon included, is one 120ms fade at 0.
+
+Cards run in horizon order (nav 0 at the bottom, then the project card, the three slivers, and the top band left to right), so the lowest card arrives first. The start pose is in the server markup and the CSS with `backwards` fill: no JS gate, no sharp-to-blurred pop, and the content rests visible if the animation never runs.
 
 | Reduced motion | Behaviour |
 | --- | --- |
@@ -763,7 +772,7 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 - `src/components/home/home-entrance.css:273` — registered `--soft-softness` and its animation
 - `src/components/home/home-entrance.css:303` — reduced-motion branch
 - `src/components/home/home-entrance.css:327` — the one-play-per-document gate
-- `src/components/home/home-entrance.tsx:10` — `SHIPPED_ENTRANCE_TOTAL_MS = 2 * FRAME_LEAD_MS + 1710` (2590; `FRAME_LEAD_MS = 440` mirrors `--soft-frame-lead`, a test keeps them equal)
+- `src/components/home/home-entrance.tsx:10` — `SHIPPED_ENTRANCE_TOTAL_MS` derived from `BEAT_MS = 220` (2640; mirrors `--entrance-beat`, a test keeps them equal)
 - `src/components/home/home-entrance.tsx:27` — marks `html[data-entrance-played]` after the settle
 - `src/components/home/home-layout.tsx:137` — the veil node (server-rendered)
 - `src/components/horizon/horizon-shader.tsx:353` — reads the radius once (`readSoftRadius`)
@@ -775,7 +784,7 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 One source of truth: `html[data-entrance-start]`, the `performance.now()` moment the server markup's entrance began (stamped once by the inline script in `src/lib/entrance-clock-script.ts`, after the page in the root layout). Two switches use it, nothing else decides:
 
 - `html[data-entrance-played]` (existing): the run is over; CSS cancels every entrance animation.
-- `html[data-entrance-start]` (new): when it began. `HomeEntrancePlayed` (`home-entrance.tsx`, `syncEntranceClock`) runs in a layout effect, before the copy's first paint. A copy that mounts mid-run sets each animation's `startTime` to the clock, so it joins at the elapsed time; a copy that mounts after the 1710ms window renders resting. A swap therefore never restarts, whatever caused it.
+- `html[data-entrance-start]` (new): when it began. `HomeEntrancePlayed` (`home-entrance.tsx`, `syncEntranceClock`) runs in a layout effect, before the copy's first paint. A copy that mounts mid-run sets each animation's `startTime` to the clock, so it joins at the elapsed time; a copy that mounts after the entrance window renders resting. A swap therefore never restarts, whatever caused it.
 
 Why: in `next dev` (React dev build, Cache Components) React abandons the dehydrated boundary around the page about 500ms after load and client-renders it with no mismatch error (`clearHydrationBoundary` in the commit stack; the context change that forces it is not pinned down, and the theme provider's `hydrated` flag was ruled out). The server `<main>` is deleted and a new one created, so every CSS animation restarted: the replay at about 850ms. React's own effects never ran for the first copy, so the clock cannot be stamped from an effect; the server markup stamps it. A production build keeps the first copy (one `<main>`, no swap), so the fix only changes dev, and a slow device that hydrates late now renders resting instead of replaying.
 

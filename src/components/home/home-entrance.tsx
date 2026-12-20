@@ -2,16 +2,32 @@
 
 import { useLayoutEffect, useState } from "react";
 
-/** One step of the entrance: horizon at 0, frame lines 1 step in, the rest 2 steps in (css --soft-frame-lead). */
-export const FRAME_LEAD_MS = 440;
+/** The one beat every shipped entrance start and duration is built from (css --entrance-beat). */
+export const BEAT_MS = 220;
+
+/** Frame lines start 2 beats in (the horizon and veil start at 0). */
+export const FRAME_LEAD_MS = 2 * BEAT_MS;
+
+/** The first card and the nav start 4 beats in; siblings follow half a beat apart. */
+export const CARD_DELAY_MS = 4 * BEAT_MS;
+
+/** Siblings stagger by half a beat (css --soft-stagger). */
+export const STAGGER_MS = BEAT_MS / 2;
+
+/** Cards, nav and frame lines each run 5 beats (css --soft-card-duration). */
+export const CARD_DURATION_MS = 5 * BEAT_MS;
+
+/** The last --entrance-h step (css [data-entrance-item] 0..6). */
+const LAST_ENTRANCE_STEP = 6;
 
 /**
- * How long the shipped home entrance runs, in ms: the horizon first, the frame
- * lines one step (FRAME_LEAD_MS, home-entrance.css --soft-frame-lead) later, the
- * cards two steps in, and the last card runs 250 + 6 x 60 + 1100 = 1710. The
- * gate below uses this as the first check, but the entrance's own animations decide when it lands.
+ * How long the shipped home entrance runs, in ms: the last card starts at
+ * CARD_DELAY_MS + 6 x STAGGER_MS and runs CARD_DURATION_MS (4 + 3 + 5 = 12
+ * beats = 2640). The gate below uses this as the first check, but the
+ * entrance's own animations decide when it lands.
  */
-export const SHIPPED_ENTRANCE_TOTAL_MS = 2 * FRAME_LEAD_MS + 1710;
+export const SHIPPED_ENTRANCE_TOTAL_MS =
+  CARD_DELAY_MS + LAST_ENTRANCE_STEP * STAGGER_MS + CARD_DURATION_MS;
 
 /** Never leave the gate open longer than this if the animation clock stalls. */
 const ENTRANCE_GATE_CEILING_MS = 10_000;

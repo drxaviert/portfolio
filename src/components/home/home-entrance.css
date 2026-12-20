@@ -3,7 +3,7 @@
  *
  * Dat picked this after tuning twelve variants on /dev/proto/entrance. The glow
  * and the content come into focus together: the cards rise 7px and blur out of
- * 8px while a theme veil clears, and the whole sequence settles at 2150ms (frame lines draw first: 440ms lead + 1710). That
+ * 8px while a theme veil clears, and the whole sequence settles at 2640ms (twelve 220ms beats; see the beat model below). That
  * is deliberately over the usual 700ms budget — the calm/ethereal exception
  * recorded in docs/design-system/motion.md.
  *
@@ -21,7 +21,7 @@
  * while a hard load (a new document) plays again.
  *
  * Variant timings (item = horizon order: nav, project, 3 slivers, top band)
- *   soft   veil 0-1400ms, cards 250 + item*60ms, 1100ms each      → ends 1710ms
+ *   soft   (prototype defaults; the shipped page runs on --entrance-beat, see below)
  *
  * The featured card (item 3) is the LCP element: it fades from 0.01, not 0, so
  * it counts from the first painted frame (see entrance-soft-card-lcp).
@@ -162,30 +162,33 @@
 :root:has([data-entrance="soft"][data-entrance-shipped])
   .wd-nav-dock[data-nav-state="home"] {
   --entrance-ease: var(--ease-calm);
-  /* Horizon first, then the lines, then the cards: two steps of --soft-frame-lead. */
-  --soft-card-delay: calc(
-    var(--soft-frame-lead) * 2 + var(--duration-medium-2)
-  );
+  /* One beat token: every shipped start and duration is a whole number of
+     beats and siblings stagger by half a beat (docs/design-system/motion.md). */
+  --soft-duration: calc(var(--entrance-beat) * 6);
+  --soft-card-delay: calc(var(--entrance-beat) * 4);
+  --soft-card-duration: calc(var(--entrance-beat) * 5);
+  --soft-stagger: calc(var(--entrance-beat) / 2);
 }
 
 /*
- * Horizon, then frame lines, then soft focus, one step apart. The step is
- * --soft-frame-lead = 440ms: the horizon (shared fade, shader softness, CSS
- * floor glow) and the veil start at 0, the four hairlines (entrance-soft-line:
- * the card keyframes minus the rise; same duration and curve) at 1 step, and
- * the rest (cards, nav) at 2 steps. Total = 2 x 440 + 1710 = 2590ms
- * (SHIPPED_ENTRANCE_TOTAL_MS). Defined on the root so the dock and <main> all
- * inherit it; the dev prototypes never match, so their delays stay 0.
+ * The shipped entrance runs on ONE beat, --entrance-beat = 220ms (home-entrance.tsx
+ * BEAT_MS). Horizon (shared fade, shader softness, CSS floor glow) and veil:
+ * start 0, 6 beats (1320ms). Frame lines (entrance-soft-line: the card keyframes
+ * minus the rise): start 2 beats (440), 5 beats (1100). Cards and nav: first at
+ * 4 beats (880), then +half a beat (110) per --entrance-h step (0..6), 5 beats
+ * each. Total = 4 + 6/2 + 5 = 12 beats = 2640ms (SHIPPED_ENTRANCE_TOTAL_MS).
+ * Defined on the root so the dock and <main> all inherit it; the dev prototypes
+ * never match, so their tokens and delays are unchanged.
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) {
-  --soft-frame-lead: 440ms;
+  --entrance-beat: 220ms;
 }
 
 /* The lines sit above the veil (z 11 over its 10) while the sequence runs, so
    its wash never dims them. Below md the lines are display:none. */
 [data-entrance="soft"][data-entrance-shipped] [data-frame-line] {
   animation: entrance-soft-line var(--soft-card-duration) var(--entrance-ease)
-    var(--soft-frame-lead) backwards;
+    calc(var(--entrance-beat) * 2) backwards;
 }
 
 /*
@@ -429,7 +432,7 @@
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) [data-horizon-shared] {
   --entrance-ease: var(--ease-calm);
-  --soft-duration: 1400ms;
+  --soft-duration: calc(var(--entrance-beat) * 6);
   --soft-blur: 8px;
   --entrance-reduced-duration: var(--duration-short-2);
 }

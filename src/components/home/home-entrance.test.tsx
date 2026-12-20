@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  BEAT_MS,
+  CARD_DELAY_MS,
   FRAME_LEAD_MS,
   HomeEntrancePlayed,
   SHIPPED_ENTRANCE_TOTAL_MS,
@@ -37,28 +39,34 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 2590ms: two 440ms steps (horizon, lines) + the 1710ms soft focus", () => {
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2590);
+  it("settles at 2640ms: 4 beats + 6 half-beat steps + a 5 beat card (220ms beat)", () => {
+    expect(BEAT_MS).toBe(220);
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2640);
   });
 
-  it("keeps the TS lead in step with the css token (pf-5lp.61)", () => {
-    const lead = Number(css.match(/--soft-frame-lead: (\d+)ms/)?.[1]);
-
-    expect(lead).toBe(FRAME_LEAD_MS);
-    // Horizon at 0, lines one step in, cards two steps in.
+  it("keeps the TS beat in step with the css token (pf-5lp.62)", () => {
+    expect(Number(css.match(/--entrance-beat: (\d+)ms/)?.[1])).toBe(BEAT_MS);
+    // Every shipped start and duration is a multiple of the beat.
+    expect(css).toMatch(/--soft-duration: calc\(var\(--entrance-beat\) \* 6\)/);
     expect(css).toMatch(
-      /--soft-card-delay: calc\(\s*var\(--soft-frame-lead\) \* 2 \+ var\(--duration-medium-2\)\s*\)/,
+      /--soft-card-delay: calc\(var\(--entrance-beat\) \* 4\)/,
     );
-    // The lines run the cards fade and blur (no rise) one step in.
+    expect(css).toMatch(
+      /--soft-card-duration: calc\(var\(--entrance-beat\) \* 5\)/,
+    );
+    expect(css).toMatch(/--soft-stagger: calc\(var\(--entrance-beat\) \/ 2\)/);
+    expect(FRAME_LEAD_MS).toBe(2 * BEAT_MS);
+    expect(CARD_DELAY_MS).toBe(4 * BEAT_MS);
+    // The lines run the cards fade and blur (no rise) two beats in.
     const rule = css.match(
       /\[data-frame-line\] \{\s*animation: entrance-soft-line[^}]*\}/,
     )?.[0];
     expect(rule).toContain("var(--soft-card-duration)");
     expect(rule).toContain("var(--entrance-ease)");
-    expect(rule).toContain("var(--soft-frame-lead)");
+    expect(rule).toContain("calc(var(--entrance-beat) * 2)");
     expect(rule).not.toMatch(/\d+ms/);
-    // The horizon and the veil start at 0: no lead on their animations.
-    const delayed = css.match(/animation:[^;]*var\(--soft-frame-lead[^;]*;/g);
+    // The horizon and the veil start at 0: no delay on their animations.
+    const delayed = css.match(/animation:[^;]*var\(--entrance-beat\)[^;]*;/g);
 
     expect(delayed).toHaveLength(1);
   });
