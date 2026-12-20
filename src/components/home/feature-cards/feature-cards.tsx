@@ -17,6 +17,7 @@ import {
 } from "@/components/work/overlay-exit";
 import { WarmReader } from "@/components/work/warm-reader";
 import { mq } from "@/lib/breakpoints";
+import { canHover, isHoverPointer } from "@/lib/hover-capable";
 import "@/components/home/home-entrance.css";
 import { clearFrames, Face, FeatureCardsReady, resetClip } from "./face";
 import type { Cover } from "./face";
@@ -275,9 +276,8 @@ export function FeatureCards({
     const root = rootRef.current;
     if (!root) return;
     // Hover needs a real hover pointer; touch has none.
-    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)");
     const over = (event: PointerEvent) => {
-      if (!canHover.matches || event.pointerType === "touch") return;
+      if (!canHover() || !isHoverPointer(event)) return;
       const slide = (event.target as Element | null)?.closest<HTMLElement>(
         '[aria-roledescription="slide"]',
       );
@@ -445,15 +445,9 @@ export function FeatureCards({
     const conn = (
       navigator as Navigator & { connection?: { saveData?: boolean } }
     ).connection;
-    if (
-      !root ||
-      !wide ||
-      conn?.saveData ||
-      !window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    )
-      return;
+    if (!root || !wide || conn?.saveData || !canHover()) return;
     const over = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
+      if (!isHoverPointer(event)) return;
       if (!(event.target as Element | null)?.closest(".car-row")) return;
       setWarm(true);
     };

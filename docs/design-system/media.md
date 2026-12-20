@@ -111,6 +111,19 @@ Progress UI moves on transform only (pf-3x9.115.5): the fill is `scaleX`, the th
 Poster: `<video poster>` always uses `poster.jpg`. `poster.avif` exists for the cover path. There is
 no fade from poster to first frame.
 
+### Hover-to-play is capability-gated (pf-ay5.24)
+
+Anything that plays, warms, pauses or restyles media because a pointer is over a card (feature-card
+hover play, the warm-up of side-card clips, the hover peek) goes through one check,
+`src/lib/hover-capable.ts`: `canHover()` / `useHoverCapable()` (`(hover: hover) and (pointer: fine)`) AND
+`isHoverPointer(event)` (`pointerType !== "touch"`). Touch never runs hover logic, so Android Chrome's
+emulated mouse events after a tap (mouseover/enter, then mouseleave on the next tap) cannot play, pause or
+warm a clip. The CSS counterpart: every `:hover` rule that touches video, poster, clip inset or stacking sits
+inside `@media (hover: hover) and (pointer: fine)`; a tap-focused link must not restyle either, so use
+`:focus-visible` / `:has(:focus-visible)`, never bare `:focus-within` (it matches after a tap and re-stacked
+the tapped carousel card above the main card at step start). A new hover path imports the helper; it does not
+copy the media query string.
+
 ## Adaptive streaming (HLS)
 
 A clip **longer than 20 s** is encoded as an adaptive ladder instead of one MP4 (`shouldUseHls`

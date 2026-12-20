@@ -117,9 +117,11 @@
   width: calc(100% - var(--car-r));
 }
 
-/* A hovered or focused card's ring grows into the gutters, over its
-   neighbours. */
-.car-slide:focus-within {
+/* A hovered or keyboard-focused card's ring grows into the gutters, over its
+   neighbours. Keyboard focus only (:focus-visible): a tap focuses the link too,
+   and :focus-within re-stacked the tapped card above the main card at the very
+   start of its step, on touch where there is no ring to grow (pf-ay5.24). */
+.car-slide:has(:focus-visible) {
   z-index: 2;
 }
 

@@ -1,4 +1,3 @@
-import { useSyncExternalStore } from "react";
 import { VISIBLE_SLOTS, mod } from "./carousel-math";
 import type { Geometry } from "./carousel-math";
 
@@ -125,23 +124,4 @@ export function peekLayout(g: Geometry): PeekLayout {
   };
 }
 
-const QUERY = "(hover: hover) and (pointer: fine)";
-
-function subscribe(onChange: () => void) {
-  if (typeof window.matchMedia !== "function") return () => {};
-
-  const list = window.matchMedia(QUERY);
-  list.addEventListener?.("change", onChange);
-  return () => list.removeEventListener?.("change", onChange);
-}
-
-/** True for a mouse-like pointer that can really hover (not touch). */
-export function useHoverCapable(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () =>
-      typeof window.matchMedia === "function" &&
-      window.matchMedia(QUERY).matches,
-    () => false,
-  );
-}
+export { useHoverCapable } from "@/lib/hover-capable";

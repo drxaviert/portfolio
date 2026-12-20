@@ -27,7 +27,7 @@ Route `/`. Desktop (`md` and up) is a horizontal row; the phone (<768px) section
 One engine, orientation-parametrised (`AXIS` in `carousel-math.ts`); the phone uses `AXIS.vertical`. `AXIS.horizontal.drag` is the flag to enable the slide on the horizontal row later.
 
 - Layout: 3 slots stacked, main card at the bottom, two narrow ones above; ratios 753:180:83, 12px gaps, stack length `clamp(360, 100dvh - 108, 900)` (`MOBILE_STACK`, `src/lib/home-frames.ts`). Top band (now-playing + Play) and the viewport edge-blur bands are hidden under `md`. Short lists (n <= 3) fill fewer slots; peek is off on touch.
-- Tap: a small card jumps by its slot distance; the main card opens the work.
+- Tap: a small card jumps by its slot distance; the main card opens the work. A tap runs no hover logic (no hover-to-play, warm-up or peek; `src/lib/hover-capable.ts`) and does not re-stack the tapped card: the slide raises its z-index on keyboard focus only (`.car-slide:has(:focus-visible)`), not on a tap focus (pf-ay5.24).
 - Keyboard: Up/Right forward, Down/Left back.
 - Slide (`carousel-swipe.ts`): the stack follows the finger on linear progress. Axis lock 8px; click suppression past 6px; commit at progress >= 0.5 or a flick >= 0.5px/ms; release continues on the retarget spring from the drawn poses; a new touch grabs it mid-step.
 - Touch: `claimsAxis` makes the whole stack claim vertical drags (`touch-action: none`) unless the viewport is short (max-height 467.98px), where the page scrolls. `overscroll-behavior: none` on the phone home.

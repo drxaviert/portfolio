@@ -87,6 +87,7 @@ import { announceStep } from "../step-events";
 import { useReducedMotion } from "../use-reduced-motion";
 import "./home-carousel.css";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
+import { isHoverPointer } from "@/lib/hover-capable";
 
 export type CarouselItem =
   | {
@@ -2148,6 +2149,8 @@ export function HomeCarousel({
 
     const row = rowRef.current;
     const move = (event: PointerEvent) => {
+      // A finger on a hybrid screen is not a hover.
+      if (!isHoverPointer(event)) return;
       pointer.current = { x: event.clientX, y: event.clientY };
       hoverApi.current.evaluate();
     };

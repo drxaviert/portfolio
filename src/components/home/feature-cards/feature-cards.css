@@ -283,7 +283,16 @@ video.fc-media[data-resume="pending"] {
     transition: none;
   }
 
-  .ring-host:is(:hover, :focus-visible) :is(.car-clip, .fc-stacked) {
+  .ring-host:focus-visible :is(.car-clip, .fc-stacked) {
+    inset: 1px;
+    border-radius: var(--ring-inner-radius);
+  }
+}
+
+/* Hover half of the rule above, behind the same capability check as the
+   growing ring: a tap leaves :hover stuck on touch (pf-ay5.24). */
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  .ring-host:hover :is(.car-clip, .fc-stacked) {
     inset: 1px;
     border-radius: var(--ring-inner-radius);
   }
