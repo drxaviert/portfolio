@@ -3,7 +3,7 @@
  *
  * Dat picked this after tuning twelve variants on /dev/proto/entrance. The glow
  * and the content come into focus together: the cards rise 7px and blur out of
- * 8px while a theme veil clears, and the whole sequence settles at 2640ms (twelve 220ms beats; see the beat model below). That
+ * 8px while a theme veil clears, and the whole sequence settles at 1980ms (nine 220ms beats; see the beat model below). That
  * is deliberately over the usual 700ms budget — the calm/ethereal exception
  * recorded in docs/design-system/motion.md.
  *
@@ -167,7 +167,8 @@
   --soft-duration: calc(var(--entrance-beat) * 6);
   --soft-card-delay: calc(var(--entrance-beat) * 4);
   --soft-card-duration: calc(var(--entrance-beat) * 5);
-  --soft-stagger: calc(var(--entrance-beat) / 2);
+  /* 0 by design (cards land together); 0.5 beat is the staggered version. */
+  --soft-stagger: calc(var(--entrance-beat) * 0);
 }
 
 /*
@@ -175,8 +176,9 @@
  * BEAT_MS). Horizon (shared fade, shader softness, CSS floor glow) and veil:
  * start 0, 6 beats (1320ms). Frame lines (entrance-soft-line: the card keyframes
  * minus the rise): start 2 beats (440), 5 beats (1100). Cards and nav: first at
- * 4 beats (880), then +half a beat (110) per --entrance-h step (0..6), 5 beats
- * each. Total = 4 + 6/2 + 5 = 12 beats = 2640ms (SHIPPED_ENTRANCE_TOTAL_MS).
+ * 4 beats (880), then +--soft-stagger per --entrance-h step (0..6; 0 beats by design, so
+ * the cards land together; 0.5 beat gave the staggered 2640ms version), 5 beats
+ * each. Total = 4 + 5 = 9 beats = 1980ms (SHIPPED_ENTRANCE_TOTAL_MS).
  * Defined on the root so the dock and <main> all inherit it; the dev prototypes
  * never match, so their tokens and delays are unchanged.
  */

@@ -11,8 +11,9 @@ export const FRAME_LEAD_MS = 2 * BEAT_MS;
 /** The first card and the nav start 4 beats in; siblings follow half a beat apart. */
 export const CARD_DELAY_MS = 4 * BEAT_MS;
 
-/** Siblings stagger by half a beat (css --soft-stagger). */
-export const STAGGER_MS = BEAT_MS / 2;
+/** Beats between siblings (css --soft-stagger). 0 by design: the horizon and frame lines already lead, so the cards land together. 0.5 is the staggered version. */
+export const STAGGER_BEATS = 0;
+export const STAGGER_MS = STAGGER_BEATS * BEAT_MS;
 
 /** Cards, nav and frame lines each run 5 beats (css --soft-card-duration). */
 export const CARD_DURATION_MS = 5 * BEAT_MS;
@@ -22,8 +23,8 @@ const LAST_ENTRANCE_STEP = 6;
 
 /**
  * How long the shipped home entrance runs, in ms: the last card starts at
- * CARD_DELAY_MS + 6 x STAGGER_MS and runs CARD_DURATION_MS (4 + 3 + 5 = 12
- * beats = 2640). The gate below uses this as the first check, but the
+ * CARD_DELAY_MS + 6 x STAGGER_MS and runs CARD_DURATION_MS (4 + 0 + 5 = 9
+ * beats = 1980; 2640 with a half-beat stagger). The gate below uses this as the first check, but the
  * entrance's own animations decide when it lands.
  */
 export const SHIPPED_ENTRANCE_TOTAL_MS =

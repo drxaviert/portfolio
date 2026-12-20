@@ -6,6 +6,7 @@ import {
   BEAT_MS,
   CARD_DELAY_MS,
   FRAME_LEAD_MS,
+  STAGGER_BEATS,
   HomeEntrancePlayed,
   SHIPPED_ENTRANCE_TOTAL_MS,
   syncEntranceClock,
@@ -39,9 +40,10 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 2640ms: 4 beats + 6 half-beat steps + a 5 beat card (220ms beat)", () => {
+  it("settles at 1980ms: 4 beats + 6 steps of STAGGER_BEATS (0) + a 5 beat card (220ms beat)", () => {
     expect(BEAT_MS).toBe(220);
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2640);
+    expect(STAGGER_BEATS).toBe(0);
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(1980);
   });
 
   it("keeps the TS beat in step with the css token (pf-5lp.62)", () => {
@@ -54,7 +56,9 @@ describe("shipped home entrance", () => {
     expect(css).toMatch(
       /--soft-card-duration: calc\(var\(--entrance-beat\) \* 5\)/,
     );
-    expect(css).toMatch(/--soft-stagger: calc\(var\(--entrance-beat\) \/ 2\)/);
+    expect(css).toContain(
+      `--soft-stagger: calc(var(--entrance-beat) * ${STAGGER_BEATS})`,
+    );
     expect(FRAME_LEAD_MS).toBe(2 * BEAT_MS);
     expect(CARD_DELAY_MS).toBe(4 * BEAT_MS);
     // The lines run the cards fade and blur (no rise) two beats in.
