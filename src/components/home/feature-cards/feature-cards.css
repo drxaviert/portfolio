@@ -363,3 +363,11 @@ video.fc-media[data-resume="pending"] {
 [data-fc] .car-row[data-orientation="vertical"] .car-clip .car-content {
   mask-image: none;
 }
+
+/* Dev probe `?probe=nomask` (src/lib/flicker-probe.ts, pf-ay5.24): drop the
+   row's step-time masks and clip so none is promoted over the video. */
+html[data-probe~="nomask"] :is(.car-row, .car-row *) {
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  clip-path: none !important;
+}

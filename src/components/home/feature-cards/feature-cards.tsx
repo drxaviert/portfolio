@@ -18,6 +18,7 @@ import {
 import { WarmReader } from "@/components/work/warm-reader";
 import { mq } from "@/lib/breakpoints";
 import { canHover, isHoverPointer } from "@/lib/hover-capable";
+import { useProbes } from "@/lib/flicker-probe";
 import "@/components/home/home-entrance.css";
 import { clearFrames, Face, FeatureCardsReady, resetClip } from "./face";
 import type { Cover } from "./face";
@@ -454,7 +455,17 @@ export function FeatureCards({
     root.addEventListener("pointerover", over);
     return () => root.removeEventListener("pointerover", over);
   }, [wide]);
-  const warmOn = warm && wide && !reduced && !covered;
+  const probes = useProbes();
+  // `premount` (dev probe): warm the side cards on any device, touch included.
+  useEffect(() => {
+    const html = document.documentElement;
+    if (probes.size) html.dataset.probe = [...probes].join(" ");
+    return () => {
+      delete html.dataset.probe;
+    };
+  }, [probes]);
+  const warmOn =
+    ((warm && wide) || probes.has("premount")) && !reduced && !covered;
 
   // A hovered card that has a peek copy plays there, not in its offscreen twin.
   const peekTitles = new Set(targets.filter((t) => t.peek).map((t) => t.title));
@@ -484,6 +495,7 @@ export function FeatureCards({
               playing={
                 shown &&
                 !reduced &&
+                !probes.has("clips-off") &&
                 live &&
                 (target.kind === "stacked"
                   ? target.lead

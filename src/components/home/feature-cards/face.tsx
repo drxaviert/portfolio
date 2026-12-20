@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useProbes } from "@/lib/flicker-probe";
 import "./feature-cards.css";
 
 /**
@@ -180,7 +181,7 @@ function Video({
   onShown,
 }: {
   src: string;
-  poster: string;
+  poster?: string;
   /**
    * The element stays mounted but stopped: the card left the main slot and is
    * kept for a moment (feature-cards.tsx HOLD_MS) so a card brought back plays
@@ -449,6 +450,8 @@ export function Face({
   /** Keep the clip's last frame on show while it is not playing. */
   hold?: boolean;
 }) {
+  // Dev probe `noposter`: no poster anywhere, to tell it from a decoder frame.
+  const noPoster = useProbes().has("noposter");
   // The clip has painted its first frame since it mounted.
   const [shown, setShown] = useState(false);
   const faceRef = useRef<HTMLSpanElement>(null);
@@ -477,11 +480,16 @@ export function Face({
         {cover.placeholder === undefined ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="fc-media" src={cover.poster} alt="" />
+            <img
+              className="fc-media"
+              src={cover.poster}
+              alt=""
+              style={noPoster ? { visibility: "hidden" } : undefined}
+            />
             {playing && cover.video ? (
               <Video
                 src={cover.video}
-                poster={cover.poster}
+                poster={noPoster ? undefined : cover.poster}
                 paused={paused}
                 onShown={setShown}
               />
