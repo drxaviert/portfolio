@@ -169,6 +169,7 @@ export function HomeEntrancePlayed() {
     let cancelled = false;
     const mark = () => {
       if (!cancelled) root.dataset.entrancePlayed = "true";
+      joinLate.disconnect();
     };
 
     /*
@@ -194,6 +195,24 @@ export function HomeEntrancePlayed() {
       else void settle();
     };
 
+    /*
+     * A late copy of any entrance element (the feature cards swap their
+     * server poster face for the client one after hydration, which replaces
+     * the featured card's media frame mid-run) starts its own animations at
+     * its mount, not at the clock. Its delayed hold would then outlast the
+     * card's fade and the media would pop in over an already-opaque card.
+     * Every addition during the run joins the clock, whatever element it is.
+     */
+    const joinLate = new MutationObserver(() => {
+      const over = syncEntranceClock(
+        root,
+        runningEntranceAnimations(),
+        performance.now(),
+      );
+      if (over) mark();
+    });
+    joinLate.observe(document.body, { childList: true, subtree: true });
+
     const timer = window.setTimeout(
       () => void settle(),
       SHIPPED_ENTRANCE_TOTAL_MS,
@@ -202,6 +221,7 @@ export function HomeEntrancePlayed() {
 
     return () => {
       cancelled = true;
+      joinLate.disconnect();
       window.clearTimeout(timer);
       window.clearTimeout(ceiling);
     };
