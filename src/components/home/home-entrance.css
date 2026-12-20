@@ -53,7 +53,7 @@
   opacity: 0;
   visibility: hidden;
   animation: entrance-soft-clear var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) forwards;
+    forwards;
 }
 
 .entrance-scope,
@@ -162,19 +162,20 @@
 :root:has([data-entrance="soft"][data-entrance-shipped])
   .wd-nav-dock[data-nav-state="home"] {
   --entrance-ease: var(--ease-calm);
-  /* The frame lines draw first: the cards start once they are mostly drawn. */
-  --soft-card-delay: calc(var(--soft-frame-lead) + var(--duration-medium-2));
+  /* Horizon first, then the lines, then the cards: two steps of --soft-frame-lead. */
+  --soft-card-delay: calc(
+    var(--soft-frame-lead) * 2 + var(--duration-medium-2)
+  );
 }
 
 /*
- * Frame lines, then soft focus. The four hairlines play the cards' own
- * fade and blur (entrance-soft-line: the card keyframes minus the rise; same
- * duration and curve), all together at 0ms. The rest of the shipped page
- * (cards, nav, veil, shared horizon) starts --soft-frame-lead = 440ms after
- * the lines. Total = max(lines 1100, rest 440 + 1710) = 2150ms
- * (SHIPPED_ENTRANCE_TOTAL_MS). Defined on the root so the shared horizon, the
- * dock and <main> all inherit it; the dev prototypes never match, so their
- * delay stays 0.
+ * Horizon, then frame lines, then soft focus, one step apart. The step is
+ * --soft-frame-lead = 440ms: the horizon (shared fade, shader softness, CSS
+ * floor glow) and the veil start at 0, the four hairlines (entrance-soft-line:
+ * the card keyframes minus the rise; same duration and curve) at 1 step, and
+ * the rest (cards, nav) at 2 steps. Total = 2 x 440 + 1710 = 2590ms
+ * (SHIPPED_ENTRANCE_TOTAL_MS). Defined on the root so the dock and <main> all
+ * inherit it; the dev prototypes never match, so their delays stay 0.
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) {
   --soft-frame-lead: 440ms;
@@ -184,7 +185,7 @@
    its wash never dims them. Below md the lines are display:none. */
 [data-entrance="soft"][data-entrance-shipped] [data-frame-line] {
   animation: entrance-soft-line var(--soft-card-duration) var(--entrance-ease)
-    backwards;
+    var(--soft-frame-lead) backwards;
 }
 
 /*
@@ -400,7 +401,7 @@
    sharp on top of the softened glow. */
 [data-entrance="soft"]:not(:has(.horizon-canvas-layer)) .horizon-motion-layer {
   animation: entrance-soft-glow var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
 /*
@@ -417,7 +418,7 @@
 
 [data-entrance="soft"] .horizon-canvas-layer {
   animation: entrance-soft-softness var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
 /*
@@ -438,21 +439,24 @@
      shader, sky) fades 0 -> 1 on the veil's clock and curve, from first paint.
      Opacity only, so it stays on the compositor. */
   animation: entrance-fade-in var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
+/* The CSS floor softens even with a canvas above it: the horizon now starts
+   before the shader's first frame, so the floor is what shows until the canvas
+   fades in, and it must be on the same blur clock the shader follows. */
 :root:has([data-entrance="soft"][data-entrance-shipped])
-  [data-horizon-shared]:not(:has(.horizon-canvas-layer))
+  [data-horizon-shared]
   .horizon-motion-layer {
   animation: entrance-soft-glow var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
 :root:has([data-entrance="soft"][data-entrance-shipped])
   [data-horizon-shared]
   .horizon-canvas-layer {
   animation: entrance-soft-softness var(--soft-duration) var(--entrance-ease)
-    var(--soft-frame-lead, 0ms) backwards;
+    backwards;
 }
 
 @keyframes entrance-soft-softness {

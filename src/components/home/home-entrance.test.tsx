@@ -37,25 +37,30 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 2150ms: 440ms frame-line lead + the 1710ms soft focus", () => {
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2150);
+  it("settles at 2590ms: two 440ms steps (horizon, lines) + the 1710ms soft focus", () => {
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2590);
   });
 
   it("keeps the TS lead in step with the css token (pf-5lp.61)", () => {
     const lead = Number(css.match(/--soft-frame-lead: (\d+)ms/)?.[1]);
 
     expect(lead).toBe(FRAME_LEAD_MS);
-    // Cards start after the lead.
-    expect(css).toContain(
-      "--soft-card-delay: calc(var(--soft-frame-lead) + var(--duration-medium-2))",
+    // Horizon at 0, lines one step in, cards two steps in.
+    expect(css).toMatch(
+      /--soft-card-delay: calc\(\s*var\(--soft-frame-lead\) \* 2 \+ var\(--duration-medium-2\)\s*\)/,
     );
-    // The lines run the cards fade and rise (no blur) on the same clock, at 0ms.
+    // The lines run the cards fade and blur (no rise) one step in.
     const rule = css.match(
       /\[data-frame-line\] \{\s*animation: entrance-soft-line[^}]*\}/,
     )?.[0];
     expect(rule).toContain("var(--soft-card-duration)");
     expect(rule).toContain("var(--entrance-ease)");
+    expect(rule).toContain("var(--soft-frame-lead)");
     expect(rule).not.toMatch(/\d+ms/);
+    // The horizon and the veil start at 0: no lead on their animations.
+    const delayed = css.match(/animation:[^;]*var\(--soft-frame-lead[^;]*;/g);
+
+    expect(delayed).toHaveLength(1);
   });
 
   it("marks the document once the sequence has settled", () => {

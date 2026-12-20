@@ -2,16 +2,16 @@
 
 import { useLayoutEffect, useState } from "react";
 
-/** The rest of the entrance starts this long after the frame lines (css --soft-frame-lead). */
+/** One step of the entrance: horizon at 0, frame lines 1 step in, the rest 2 steps in (css --soft-frame-lead). */
 export const FRAME_LEAD_MS = 440;
 
 /**
- * How long the shipped home entrance runs, in ms: the frame lines draw first
- * (FRAME_LEAD_MS, home-entrance.css --soft-frame-lead), then the veil settles at 1400 and
- * the last card at 250 + 6 x 60 + 1100 = 1710 after it. The gate below uses this as the
- * first check, but the entrance's own animations decide when it lands.
+ * How long the shipped home entrance runs, in ms: the horizon first, the frame
+ * lines one step (FRAME_LEAD_MS, home-entrance.css --soft-frame-lead) later, the
+ * cards two steps in, and the last card runs 250 + 6 x 60 + 1100 = 1710. The
+ * gate below uses this as the first check, but the entrance's own animations decide when it lands.
  */
-export const SHIPPED_ENTRANCE_TOTAL_MS = FRAME_LEAD_MS + 1710;
+export const SHIPPED_ENTRANCE_TOTAL_MS = 2 * FRAME_LEAD_MS + 1710;
 
 /** Never leave the gate open longer than this if the animation clock stalls. */
 const ENTRANCE_GATE_CEILING_MS = 10_000;
