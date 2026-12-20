@@ -725,7 +725,7 @@ Everything on `/` arrives together: a theme-tinted veil clears while each card r
 
 | Element | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Frame lines (`[data-frame-line]`, all four) | `opacity` | 1100ms (`--soft-card-duration`) | 0 (all four together) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | `entrance-soft-line`: opacity 0 → 1 only. A blur on a 1px line reads as a late pop and the rise was dropped (pf-5lp.62) |
+| Frame lines (`[data-frame-line]`, all four) | `opacity`, `filter` | 1100ms (`--soft-card-duration`) | 0 (all four together) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | `entrance-soft-line`: 0 / `blur(8px)` → 1 / `blur(0)` (`--soft-blur`), no rise; no `will-change` on the lines (pf-5lp.62) |
 | Veil (`.entrance-soft`) | `opacity` | 1400ms (`--soft-duration`) | 440ms (`--soft-frame-lead`) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 1 → 0, then `visibility: hidden` |
 | Card (nav, item 7) | `opacity`, `translate`, `filter` | 1100ms (`--soft-card-duration`) | 250ms (`--soft-card-delay`) | `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`) | 0 / `0 7px` / `blur(8px)` → 1 / `0 0` / `blur(0)` |
 | Card (project, item 3) | same | 1100ms (`--soft-card-duration`) | 310ms | same | same |

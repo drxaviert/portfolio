@@ -168,8 +168,8 @@
 
 /*
  * Frame lines, then soft focus. The four hairlines play the cards' own
- * fade only (entrance-soft-line: no rise, and no blur, which
- * would smear a 1px line to near-invisible; same duration and curve), all together at 0ms. The rest of the shipped page
+ * fade and blur (entrance-soft-line: the card keyframes minus the rise; same
+ * duration and curve), all together at 0ms. The rest of the shipped page
  * (cards, nav, veil, shared horizon) starts --soft-frame-lead = 440ms after
  * the lines. Total = max(lines 1100, rest 440 + 1710) = 2150ms
  * (SHIPPED_ENTRANCE_TOTAL_MS). Defined on the root so the shared horizon, the
@@ -371,15 +371,16 @@
   }
 }
 
-/* Frame lines: the cards' fade on the same clock, without blur or rise.
-   An 8px blur spreads a 1px line to ~5% peak alpha, so it stays near-invisible
-   until the blur drops below ~1px, then pops in (pf-5lp.62). */
+/* Frame lines: the cards' fade and blur on the same clock, with no rise
+   (pf-5lp.62). */
 @keyframes entrance-soft-line {
   from {
     opacity: 0;
+    filter: blur(var(--soft-blur, 8px));
   }
   to {
     opacity: 1;
+    filter: blur(0);
   }
 }
 
