@@ -124,6 +124,19 @@ inside `@media (hover: hover) and (pointer: fine)`; a tap-focused link must not 
 the tapped carousel card above the main card at step start). A new hover path imports the helper; it does not
 copy the media query string.
 
+### Carousel card still: one poster per card, peek to main (pf-ay5.24)
+
+Every carousel card, peek or main, draws one `<img class="fc-media" src={poster}>` inside its `Face`
+(`feature-cards/face.tsx`), portalled into the slide's `.car-content`. The slide keeps its DOM node across
+a step, so the same `<img>` (same URL, already decoded, no second request) is the peek's picture and then
+the main card's poster; the clip, when it mounts, fades in over it (`data-resume`). The peek is the same
+card cropped by its slot (`--fc-i` / `--fc-bottom`, clip-path `round` radius), so the picture never
+changes crop or element while the window grows. No `<video>` is ever mounted just to get a still. A work
+with no poster uses the flat `cover.placeholder` surface. New card variants reuse `Face`; do not add a
+second still. Dev probe `?probe=noposter` hides this image on every card (peeks go empty) and strips the
+`<video poster>`. Local fixtures: regenerate `media/local/**/poster.jpg` from `video.mp4`'s first frame
+(ffmpeg `-frames:v 1`) so a local poster equals the clip's first frame, as in production.
+
 ## Adaptive streaming (HLS)
 
 A clip **longer than 20 s** is encoded as an adaptive ladder instead of one MP4 (`shouldUseHls`
