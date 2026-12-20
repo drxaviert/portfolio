@@ -330,9 +330,7 @@ describe("vertical far-end (top) edge treatment", () => {
   });
 
   it("runs every face's main-ness (--fc-m) on the step's own run, so it is scrubbed and cancelled with the cards", () => {
-    const { container } = render(
-      <HomeCarousel items={ITEMS} orientation="vertical" />,
-    );
+    render(<HomeCarousel items={ITEMS} orientation="vertical" />);
     // The faces are portalled in by FeatureCards; stand one in per real card.
     for (const el of slides()) {
       const face = document.createElement("div");
