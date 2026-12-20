@@ -3,7 +3,7 @@
 import { useLayoutEffect, useState } from "react";
 
 /** The one beat every shipped entrance start and duration is built from (css --entrance-beat). */
-export const BEAT_MS = 90;
+export const BEAT_MS = 220;
 
 /** Frame lines start 2 beats in (the horizon and veil start at 0). */
 export const FRAME_LEAD_MS = 2 * BEAT_MS;
@@ -29,7 +29,7 @@ const LAST_ENTRANCE_STEP = 6;
 /**
  * How long the shipped home entrance runs, in ms: the last card starts at
  * CARD_DELAY_MS + 6 x STAGGER_MS and runs CARD_DURATION_MS (4 + 0 + 7 = 11
- * beats = 990; 1080 with a half-beat stagger). The gate below uses this as the first check, but the
+ * beats = 2420; 2640 with a half-beat stagger). The gate below uses this as the first check, but the
  * entrance's own animations decide when it lands.
  */
 export const SHIPPED_ENTRANCE_TOTAL_MS =
@@ -121,7 +121,7 @@ type Mount = {
  *
  * A client-side arrival at `/` has no home to come back to: there is no home
  * markup in the document when React first renders this, so playing the welcome
- * would leave the page blank for its first second. That arrival renders resting — the
+ * would leave the page blank for its 1.7s. That arrival renders resting — the
  * same page a return from a study shows — while a first load still plays, since
  * its markup is already in the document (`[data-entrance-shipped]`) when the
  * first render runs, even when Next streams the page in after the shell.

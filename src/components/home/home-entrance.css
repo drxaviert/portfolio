@@ -3,7 +3,7 @@
  *
  * Dat picked this after tuning twelve variants on /dev/proto/entrance. The glow
  * and the content come into focus together: the cards blur out of
- * 8px while a theme veil clears, and the whole sequence settles at 990ms (eleven 90ms beats; see the beat model below). That
+ * 8px while a theme veil clears, and the whole sequence settles at 2420ms (eleven 220ms beats; see the beat model below). That
  * is deliberately over the usual 700ms budget — the calm/ethereal exception
  * recorded in docs/design-system/motion.md.
  *
@@ -171,19 +171,19 @@
 }
 
 /*
- * The shipped entrance runs on ONE beat, --entrance-beat = 90ms (home-entrance.tsx
- * BEAT_MS) and ONE length, --entrance-duration = 6 beats (540ms), shared by every
+ * The shipped entrance runs on ONE beat, --entrance-beat = 220ms (home-entrance.tsx
+ * BEAT_MS) and ONE length, --entrance-duration = 6 beats (1320ms), shared by every
  * layer. Horizon (shared fade, shader softness, CSS floor glow) and veil start
  * at 0; frame lines (entrance-soft-focus, the same keyframe as the cards) at
- * 2 beats (180); cards and nav at 4 beats (360), +--soft-stagger per
+ * 2 beats (440); cards and nav at 4 beats (880), +--soft-stagger per
  * --entrance-h step (0..6; 0 beats by design, so the cards land together; 0.5
- * beat gave the staggered version). Total = 4 + 7 = 11 beats = 990ms
+ * beat gave the staggered version). Total = 4 + 7 = 11 beats = 2420ms
  * (SHIPPED_ENTRANCE_TOTAL_MS).
  * Defined on the root so the dock and <main> all inherit it; the dev prototypes
  * never match, so their tokens and delays are unchanged.
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) {
-  --entrance-beat: 90ms;
+  --entrance-beat: 220ms;
   /* ONE length for every layer: horizon, veil, frame lines, cards, nav. */
   --entrance-duration: calc(var(--entrance-beat) * 6);
 }

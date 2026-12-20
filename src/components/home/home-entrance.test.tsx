@@ -43,10 +43,10 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 990ms: 4 beats + 6 steps of STAGGER_BEATS (0) + a 7 beat card (90ms beat)", () => {
-    expect(BEAT_MS).toBe(90);
+  it("settles at 2420ms: 4 beats + 6 steps of STAGGER_BEATS (0) + a 7 beat card (220ms beat)", () => {
+    expect(BEAT_MS).toBe(220);
     expect(STAGGER_BEATS).toBe(0);
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(990);
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2420);
   });
 
   it("keeps the TS beat in step with the css token (pf-5lp.62)", () => {
