@@ -3,7 +3,7 @@
  *
  * Dat picked this after tuning twelve variants on /dev/proto/entrance. The glow
  * and the content come into focus together: the cards blur out of
- * 8px while a theme veil clears, and the whole sequence settles at 2200ms (ten 220ms beats; see the beat model below). That
+ * 8px while a theme veil clears, and the whole sequence settles at 3960ms (eighteen 220ms beats; see the beat model below). That
  * is deliberately over the usual 700ms budget — the calm/ethereal exception
  * recorded in docs/design-system/motion.md.
  *
@@ -164,7 +164,7 @@
   /* One beat token: every shipped start and duration is a whole number of
      beats and siblings stagger by half a beat (docs/design-system/motion.md). */
   --soft-duration: var(--entrance-duration);
-  --soft-card-delay: calc(var(--entrance-beat) * 4);
+  --soft-card-delay: calc(var(--soft-frame-lead) * 2);
   --soft-card-duration: var(--entrance-duration);
   /* 0 by design (cards land together); 0.5 beat is the staggered version. */
   --soft-stagger: calc(var(--entrance-beat) * 0);
@@ -173,12 +173,13 @@
 /*
  * The shipped entrance runs on ONE beat, --entrance-beat = 220ms (home-entrance.tsx
  * BEAT_MS) and ONE length, --entrance-duration = 6 beats (1320ms), shared by every
- * layer. Horizon (shared fade, shader softness, CSS floor glow) and veil start
- * at 0; frame lines (entrance-soft-focus, the same keyframe as the cards) at
- * 2 beats (440); cards and nav at 4 beats (880), +--soft-stagger per
- * --entrance-h step (0..6; 0 beats by design, so the cards land together; 0.5
- * beat gave the staggered version). Total = 4 + 6 = 10 beats = 2200ms
- * (SHIPPED_ENTRANCE_TOTAL_MS).
+ * layer. VARIANT UNDER TRIAL (sequential): each layer starts when the previous
+ * one ends, step --soft-frame-lead = 6 beats. Horizon (shared fade, shader
+ * softness, CSS floor glow) and veil start at 0; frame lines (entrance-soft-focus,
+ * the same keyframe as the cards) at 1 step (1320); cards and nav at 2 steps
+ * (2640), +--soft-stagger per --entrance-h step (0..6; 0 beats by design).
+ * Total = 2 x 6 + 6 = 18 beats = 3960ms (SHIPPED_ENTRANCE_TOTAL_MS). Set the
+ * lead to 2 beats for the overlapping 0/440/880 version (2200ms).
  * Defined on the root so the dock and <main> all inherit it; the dev prototypes
  * never match, so their tokens and delays are unchanged.
  */
@@ -186,13 +187,16 @@
   --entrance-beat: 220ms;
   /* ONE length for every layer: horizon, veil, frame lines, cards, nav. */
   --entrance-duration: calc(var(--entrance-beat) * 6);
+  /* The layer step. = the duration is the sequential variant (each layer starts
+     when the previous ends); 2 beats is the overlapping version. */
+  --soft-frame-lead: var(--entrance-duration);
 }
 
 /* The lines sit above the veil (z 11 over its 10) while the sequence runs, so
    its wash never dims them. Below md the lines are display:none. */
 [data-entrance="soft"][data-entrance-shipped] [data-frame-line] {
   animation: entrance-soft-focus var(--soft-card-duration) var(--entrance-ease)
-    calc(var(--entrance-beat) * 2) backwards;
+    var(--soft-frame-lead) backwards;
 }
 
 /*

@@ -5,27 +5,30 @@ import { useLayoutEffect, useState } from "react";
 /** The one beat every shipped entrance start and duration is built from (css --entrance-beat). */
 export const BEAT_MS = 220;
 
-/** Frame lines start 2 beats in (the horizon and veil start at 0). */
-export const FRAME_LEAD_MS = 2 * BEAT_MS;
+/** Beats every layer runs (css --entrance-duration): horizon, veil, frame lines, cards, nav. */
+export const DURATION_BEATS = 6;
+export const DURATION_MS = DURATION_BEATS * BEAT_MS;
 
-/** The first card and the nav start 4 beats in; siblings follow half a beat apart. */
-export const CARD_DELAY_MS = 4 * BEAT_MS;
+/** Beats between layers (css --soft-frame-lead). = DURATION_BEATS is the sequential variant under trial; 2 is the overlapping version. */
+export const LEAD_BEATS = DURATION_BEATS;
+
+/** Frame lines start one lead in (the horizon and veil start at 0). */
+export const FRAME_LEAD_MS = LEAD_BEATS * BEAT_MS;
+
+/** The first card and the nav start two leads in; siblings follow STAGGER_MS apart. */
+export const CARD_DELAY_MS = 2 * FRAME_LEAD_MS;
 
 /** Beats between siblings (css --soft-stagger). 0 by design: the horizon and frame lines already lead, so the cards land together. 0.5 is the staggered version. */
 export const STAGGER_BEATS = 0;
 export const STAGGER_MS = STAGGER_BEATS * BEAT_MS;
-
-/** Beats every layer runs (css --entrance-duration): horizon, veil, frame lines, cards, nav. */
-export const DURATION_BEATS = 6;
-export const DURATION_MS = DURATION_BEATS * BEAT_MS;
 
 /** The last --entrance-h step (css [data-entrance-item] 0..6). */
 const LAST_ENTRANCE_STEP = 6;
 
 /**
  * How long the shipped home entrance runs, in ms: the last card starts at
- * CARD_DELAY_MS + 6 x STAGGER_MS and runs DURATION_MS (4 + 0 + 6 = 10
- * beats = 2200; 2640 with a half-beat stagger). The gate below uses this as the first check, but the
+ * CARD_DELAY_MS + 6 x STAGGER_MS and runs DURATION_MS (12 + 0 + 6 = 18
+ * beats = 3960; 2200 with a 2-beat lead). The gate below uses this as the first check, but the
  * entrance's own animations decide when it lands.
  */
 export const SHIPPED_ENTRANCE_TOTAL_MS =
