@@ -134,9 +134,9 @@ the video mounts or plays.** Fade an edge with a gradient overlay in the surface
 pseudo-element painted above the media (`.car-row[data-orientation="vertical"]::after`, opacity
 `--car-rm`, `--surface` ramp, `pointer-events: none`). Round corners with a static
 `border-radius` + `overflow: hidden` on the media wrapper (`.media`). Phone only so far; the
-desktop row keeps its mask (`.car-row[data-stepping]`), and the animated rounded `clip-path` on
-`.fc-frame` (feature-cards.css) is the one remaining clip over the video, kept until the phone
-bisect (`?probe=nomask-row`, `noclip-frame`) says it matters. Audit list: pf-ay5.24 notes.
+desktop row keeps its mask (`.car-row[data-stepping]`). Known follow-ups, still clipped over video:
+the row's rectangular step `clip-path`, the animated rounded `clip-path` on `.fc-frame`
+(feature-cards.css), and the phone's top-edge mask on backward steps. Do not add new ones.
 
 ### Carousel card still: one poster per card, peek to main (pf-ay5.24)
 
@@ -147,8 +147,7 @@ the main card's poster; the clip, when it mounts, fades in over it (`data-resume
 card cropped by its slot (`--fc-i` / `--fc-bottom`, clip-path `round` radius), so the picture never
 changes crop or element while the window grows. No `<video>` is ever mounted just to get a still. A work
 with no poster uses the flat `cover.placeholder` surface. New card variants reuse `Face`; do not add a
-second still. Dev probe `?probe=noposter` hides this image on every card (peeks go empty) and strips the
-`<video poster>`. Local fixtures: regenerate `media/local/**/poster.jpg` from `video.mp4`'s first frame
+second still. Local fixtures: regenerate `media/local/**/poster.jpg` from `video.mp4`'s first frame
 (ffmpeg `-frames:v 1`) so a local poster equals the clip's first frame, as in production.
 
 ## Adaptive streaming (HLS)

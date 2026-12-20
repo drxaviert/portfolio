@@ -88,7 +88,6 @@ import { useReducedMotion } from "../use-reduced-motion";
 import "./home-carousel.css";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 import { isHoverPointer } from "@/lib/hover-capable";
-import { useProbes } from "@/lib/flicker-probe";
 
 export type CarouselItem =
   | {
@@ -549,10 +548,7 @@ export function HomeCarousel({
   const slotsN: number = axis.slots;
   const vertical = orientation === "vertical";
   const n = items.length;
-  // `instant` (dev probe) takes the reduced-motion path: a crossfade, no tween.
-  const reducedPref = useReducedMotion() ?? false;
-  const instantProbe = useProbes().has("instant");
-  const reduce = reducedPref || instantProbe;
+  const reduce = useReducedMotion() ?? false;
   const search = useLocationSearch();
   const hoverCapable = useHoverCapable();
   const tune =

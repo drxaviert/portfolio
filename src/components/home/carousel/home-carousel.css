@@ -1009,29 +1009,6 @@
   background: linear-gradient(to top, var(--surface) 12px, transparent);
 }
 
-/* Dev probe `?probe=oldmask`: the row's previous mask-image step fade, to A/B
-   on a phone. Remove with the probes. */
-html[data-probe~="oldmask"]
-  .car-row[data-orientation="vertical"][data-stepping]::after,
-html[data-probe~="oldmask"]
-  .car-row[data-orientation="vertical"][data-mask]::after {
-  content: none;
-}
-
-html[data-probe~="oldmask"] .car-row[data-orientation="vertical"][data-stepping],
-html[data-probe~="oldmask"] .car-row[data-orientation="vertical"][data-mask] {
-  -webkit-mask-image: linear-gradient(
-    to top,
-    rgb(0 0 0 / calc(1 - var(--car-rm))) 12px,
-    #000 calc(12px + var(--car-edge-w, 28px))
-  );
-  mask-image: linear-gradient(
-    to top,
-    rgb(0 0 0 / calc(1 - var(--car-rm))) 12px,
-    #000 calc(12px + var(--car-edge-w, 28px))
-  );
-}
-
 .car-row[data-orientation="vertical"][data-stepping] {
   clip-path: inset(-6px -12px 0 -12px);
 }
