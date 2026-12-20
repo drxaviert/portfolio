@@ -1614,6 +1614,20 @@ export function HomeCarousel({
         crossesRight(e, g.rowWidth),
     );
 
+    // The stack's faces (pf-ay5.26): how far each card is drawn into the main
+    // slot right now (`--fc-m`, 0 to 1), read before the run in flight is
+    // cancelled so a retarget carries on from what is on screen.
+    const leadMain = vertical ? slotOrder(n, next)[0] : -1;
+    const leadWas = vertical ? slotOrder(n, prev)[0] : -1;
+    const faceFrom = new Map<string, number>();
+    if (vertical) {
+      for (const entity of planned) {
+        const key = entityKey(entity);
+        const face = elements.current.get(key)?.querySelector(".fc-face");
+        if (face) faceFrom.set(key, read(face as HTMLElement, "--fc-m"));
+      }
+    }
+
     closePeeks();
 
     cancelTween();
@@ -1663,6 +1677,38 @@ export function HomeCarousel({
           size: axis.size,
         }),
       );
+    }
+
+    // Every property of a card's face that differs between the card being the
+    // main one and not (the media inset, the caption strip, the corner radius
+    // and the title's opacity) is derived in css from the one number `--fc-m`
+    // (feature-cards.css). It rides this run like the card's pose: same
+    // duration, same easing, so the finger scrubs it and a cancel returns it.
+    if (vertical) {
+      const lands = (e: Entity) => {
+        if (e.item !== leadMain) return 0;
+        // A wrap runs the card twice: the ghost lands in the main slot, the
+        // real card leaves to the parked pose.
+        return e.ghost || !planned.some((o) => o.ghost && o.item === e.item)
+          ? 1
+          : 0;
+      };
+      for (const entity of planned) {
+        const key = entityKey(entity);
+        const face = elements.current.get(key)?.querySelector(".fc-face");
+        if (!face) continue;
+        const from =
+          faceFrom.get(key) ??
+          (!entity.ghost && entity.item === leadWas ? 1 : 0);
+        const to = lands(entity);
+        if (from === to) continue;
+        animations.push(
+          face.animate(
+            { "--fc-m": [String(from), String(to)] },
+            { duration, easing, fill: "both" },
+          ),
+        );
+      }
     }
 
     if (peekAfter) {

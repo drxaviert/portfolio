@@ -329,6 +329,43 @@ describe("vertical far-end (top) edge treatment", () => {
     }
   });
 
+  it("runs every face's main-ness (--fc-m) on the step's own run, so it is scrubbed and cancelled with the cards", () => {
+    const { container } = render(
+      <HomeCarousel items={ITEMS} orientation="vertical" />,
+    );
+    // The faces are portalled in by FeatureCards; stand one in per real card.
+    for (const el of slides()) {
+      const face = document.createElement("div");
+      face.className = "fc-face";
+      face.style.setProperty("--fc-m", el.dataset.slot === "0" ? "1" : "0");
+      el.querySelector(".car-host")?.appendChild(face);
+    }
+    const faceOf = (name: string) =>
+      slides()
+        .find((el) => title(el) === name)!
+        .querySelector<HTMLElement>(".fc-face")!;
+    const leaving = faceOf(frontTitle());
+    const entering = faceOf(
+      title(slides().find((el) => el.dataset.slot === "1")!),
+    );
+
+    fireEvent.keyDown(screen.getByRole("region"), { key: "ArrowUp" });
+
+    const runs = (el: Element) =>
+      recorded.filter(
+        (r) => r.target === el && "--fc-m" in (r.keyframes as object),
+      );
+    expect(runs(leaving).map((r) => r.keyframes["--fc-m"])).toEqual([
+      ["1", "0"],
+    ]);
+    expect(runs(entering).map((r) => r.keyframes["--fc-m"])).toEqual([
+      ["0", "1"],
+    ]);
+    // Nobody else changes.
+    const moving = recorded.filter((r) => "--fc-m" in (r.keyframes as object));
+    expect(moving).toHaveLength(2);
+  });
+
   it("gives a wrap's seam copy no layer, as in the row", () => {
     render(<HomeCarousel items={ITEMS} orientation="vertical" />);
     fireEvent.keyDown(screen.getByRole("region"), { key: "ArrowDown" });
