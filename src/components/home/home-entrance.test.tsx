@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  FRAME_LEAD_MS,
   HomeEntrancePlayed,
   SHIPPED_ENTRANCE_TOTAL_MS,
   syncEntranceClock,
@@ -36,8 +37,25 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 1710ms", () => {
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(1710);
+  it("settles at 2150ms: 440ms frame-line lead + the 1710ms soft focus", () => {
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2150);
+  });
+
+  it("keeps the TS lead in step with the css token (pf-5lp.61)", () => {
+    const lead = Number(css.match(/--soft-frame-lead: (\d+)ms/)?.[1]);
+
+    expect(lead).toBe(FRAME_LEAD_MS);
+    // Cards start after the lead.
+    expect(css).toContain(
+      "--soft-card-delay: calc(var(--soft-frame-lead) + var(--duration-medium-2))",
+    );
+    // The lines reuse the cards' own keyframes, starting together at 0ms.
+    const rule = css.match(
+      /\[data-frame-line\] \{\s*animation: entrance-soft-card-split[^}]*\}/,
+    )?.[0];
+    expect(rule).toContain("var(--soft-card-duration)");
+    expect(rule).toContain("var(--entrance-ease)");
+    expect(rule).not.toMatch(/\d+ms/);
   });
 
   it("marks the document once the sequence has settled", () => {
@@ -164,11 +182,12 @@ describe("shipped home entrance", () => {
     // Both animating surfaces (cards and the nav) are covered.
     expect(hint).toContain(".entrance-body");
     expect(hint).toContain(".wd-nav-dock");
+    expect(hint).toContain("[data-frame-line]");
     // And every selector in it is dropped by the same gate that ends the
     // animations, so no layer outlives the 1710ms sequence.
     expect(
       (hint!.match(/:root:not\(\[data-entrance-played\]\)/g) ?? []).length,
-    ).toBe(2);
+    ).toBe(3);
     // No unconditional will-change anywhere in the entrance stylesheet.
     expect((css.match(/will-change/g) ?? []).length).toBe(1);
   });

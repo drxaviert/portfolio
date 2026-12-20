@@ -3,7 +3,7 @@
  *
  * Dat picked this after tuning twelve variants on /dev/proto/entrance. The glow
  * and the content come into focus together: the cards rise 7px and blur out of
- * 8px while a theme veil clears, and the whole sequence settles at 1710ms. That
+ * 8px while a theme veil clears, and the whole sequence settles at 2150ms (frame lines draw first: 440ms lead + 1710). That
  * is deliberately over the usual 700ms budget — the calm/ethereal exception
  * recorded in docs/design-system/motion.md.
  *
@@ -53,7 +53,7 @@
   opacity: 0;
   visibility: hidden;
   animation: entrance-soft-clear var(--soft-duration) var(--entrance-ease)
-    forwards;
+    var(--soft-frame-lead, 0ms) forwards;
 }
 
 .entrance-scope,
@@ -162,6 +162,29 @@
 :root:has([data-entrance="soft"][data-entrance-shipped])
   .wd-nav-dock[data-nav-state="home"] {
   --entrance-ease: var(--ease-calm);
+  /* The frame lines draw first: the cards start once they are mostly drawn. */
+  --soft-card-delay: calc(var(--soft-frame-lead) + var(--duration-medium-2));
+}
+
+/*
+ * Frame lines, then soft focus. The four hairlines play the cards' own
+ * animation (entrance-soft-card-split: fade, 7px rise, 8px blur to 0; same
+ * duration and curve), all together at 0ms. The rest of the shipped page
+ * (cards, nav, veil, shared horizon) starts --soft-frame-lead = 440ms after
+ * the lines. Total = max(lines 1100, rest 440 + 1710) = 2150ms
+ * (SHIPPED_ENTRANCE_TOTAL_MS). Defined on the root so the shared horizon, the
+ * dock and <main> all inherit it; the dev prototypes never match, so their
+ * delay stays 0.
+ */
+:root:has([data-entrance="soft"][data-entrance-shipped]) {
+  --soft-frame-lead: 440ms;
+}
+
+/* The lines sit above the veil (z 11 over its 10) while the sequence runs, so
+   its wash never dims them. Below md the lines are display:none. */
+[data-entrance="soft"][data-entrance-shipped] [data-frame-line] {
+  animation: entrance-soft-card-split var(--soft-card-duration)
+    var(--entrance-ease) backwards;
 }
 
 /*
@@ -282,6 +305,9 @@
   :root:not([data-entrance-played])
     [data-entrance="soft"][data-entrance-shipped]
     .entrance-body,
+  :root:not([data-entrance-played])
+    [data-entrance="soft"][data-entrance-shipped]
+    [data-frame-line],
   :root:not([data-entrance-played]):has(
       [data-entrance="soft"][data-entrance-shipped]
     )
@@ -364,7 +390,7 @@
    sharp on top of the softened glow. */
 [data-entrance="soft"]:not(:has(.horizon-canvas-layer)) .horizon-motion-layer {
   animation: entrance-soft-glow var(--soft-duration) var(--entrance-ease)
-    backwards;
+    var(--soft-frame-lead, 0ms) backwards;
 }
 
 /*
@@ -381,7 +407,7 @@
 
 [data-entrance="soft"] .horizon-canvas-layer {
   animation: entrance-soft-softness var(--soft-duration) var(--entrance-ease)
-    backwards;
+    var(--soft-frame-lead, 0ms) backwards;
 }
 
 /*
@@ -402,21 +428,21 @@
      shader, sky) fades 0 -> 1 on the veil's clock and curve, from first paint.
      Opacity only, so it stays on the compositor. */
   animation: entrance-fade-in var(--soft-duration) var(--entrance-ease)
-    backwards;
+    var(--soft-frame-lead, 0ms) backwards;
 }
 
 :root:has([data-entrance="soft"][data-entrance-shipped])
   [data-horizon-shared]:not(:has(.horizon-canvas-layer))
   .horizon-motion-layer {
   animation: entrance-soft-glow var(--soft-duration) var(--entrance-ease)
-    backwards;
+    var(--soft-frame-lead, 0ms) backwards;
 }
 
 :root:has([data-entrance="soft"][data-entrance-shipped])
   [data-horizon-shared]
   .horizon-canvas-layer {
   animation: entrance-soft-softness var(--soft-duration) var(--entrance-ease)
-    backwards;
+    var(--soft-frame-lead, 0ms) backwards;
 }
 
 @keyframes entrance-soft-softness {
@@ -440,6 +466,7 @@
 /* Reduced motion: one 120ms opacity fade, no blur, no rise, no softness. */
 @media (prefers-reduced-motion: reduce) {
   [data-entrance="soft"] .entrance-body,
+  [data-entrance="soft"][data-entrance-shipped] [data-frame-line],
   :root:has([data-entrance="soft"][data-entrance-shipped])
     .wd-nav-dock[data-nav-state="home"]
     > nav {
@@ -481,6 +508,7 @@
 :root[data-entrance-played] [data-entrance-shipped] .entrance-body,
 :root[data-entrance-played] .wd-nav-dock > nav,
 :root[data-entrance-played] [data-entrance-shipped] .entrance-soft,
+:root[data-entrance-played] [data-entrance-shipped] [data-frame-line],
 :root[data-entrance-played] [data-entrance-shipped] .horizon-canvas-layer,
 :root[data-entrance-played]
   [data-entrance-shipped]:not(:has(.horizon-canvas-layer))
@@ -493,3 +521,10 @@
   animation: none !important;
 }
 
+/* The lines sit over the veil only while the sequence runs, so their stacking
+   does not outlive it (the popover layer stays above them at rest). */
+:root:not([data-entrance-played])
+  [data-entrance="soft"][data-entrance-shipped]
+  [data-frame-line] {
+  z-index: 11;
+}
