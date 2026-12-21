@@ -228,14 +228,6 @@ function useLocationSearch(): string {
   );
 }
 
-/** How the phone stack's bottom edge softens (see `bottomFade` in the carousel). */
-export type BottomFade = "blur" | "gradient" | "off";
-
-export function bottomFadeMode(search: string): BottomFade {
-  const value = new URLSearchParams(search).get("carfade");
-  return value === "gradient" || value === "off" ? value : "blur";
-}
-
 function supportsLinearEasing(): boolean {
   return (
     typeof CSS !== "undefined" &&
@@ -560,11 +552,6 @@ export function HomeCarousel({
   const reduce = useReducedMotion() ?? false;
   const search = useLocationSearch();
   const hoverCapable = useHoverCapable();
-  // The phone stack's bottom-edge treatment (pf-ay5.29): `blur` (default, the
-  // desktop edge's own BlurStack), `gradient` (surface-coloured overlay, no
-  // backdrop-filter) or `off`. `?carfade=` flips it on a phone to test Android
-  // video flicker. Client-only, so the page stays static.
-  const bottomFade = bottomFadeMode(search);
   const tune =
     process.env.NODE_ENV !== "production" &&
     new URLSearchParams(search).get("tune") === "1";
@@ -2497,7 +2484,6 @@ export function HomeCarousel({
           style={rowStyle}
           data-orientation={orientation}
           data-slots={usedSlots < slotsN ? usedSlots : undefined}
-          data-bottom-fade={vertical ? bottomFade : undefined}
         >
           <div ref={guideRef} aria-hidden="true" className="car-guide">
             {Array.from({ length: usedSlots }, (_, slot) => (
@@ -2563,7 +2549,7 @@ export function HomeCarousel({
           ))}
         </div>
 
-        {vertical && bottomFade === "blur" ? (
+        {vertical ? (
           <div aria-hidden="true" className="car-bottom-blur">
             <BlurStack edge="bottom" tint={false} />
           </div>

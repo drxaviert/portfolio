@@ -434,8 +434,7 @@ describe("vertical far-end (top) edge treatment", () => {
   });
 
   // pf-ay5.29: the bottom edge is the desktop BlurStack in a sibling box, never
-  // a mask or clip on an ancestor of the video, and the gradient fallback reads
-  // the row's --car-rm (a non-inheriting property a pseudo-element must ask for).
+  // a mask or clip on an ancestor of the video.
   it("softens the bottom edge with a sibling blur box, not a mask over the cards", () => {
     const css = readFileSync(
       resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
@@ -445,10 +444,7 @@ describe("vertical far-end (top) edge treatment", () => {
     expect(flat).toMatch(
       /section\[data-orientation="vertical"\] > \.car-bottom-blur \{ display: block; position: absolute;[^}]*pointer-events: none; visibility: hidden;/,
     );
-    expect(flat).toMatch(
-      /\[data-bottom-fade="gradient"\]\[data-stepping\]::after/,
-    );
-    expect(flat).toMatch(/--car-rm: inherit; opacity: var\(--car-rm\)/);
+    expect(flat).not.toMatch(/data-bottom-fade/);
     // The box carries no mask/clip of its own; only its bands do (a mask on the
     // box would make the bands a backdrop root and empty their backdrop).
     const box = flat.slice(
@@ -457,7 +453,7 @@ describe("vertical far-end (top) edge treatment", () => {
     expect(box.slice(0, box.indexOf("}"))).not.toMatch(/mask|clip-path/);
   });
 
-  it("renders the blur box only on the phone stack, and ?carfade picks the mode", () => {
+  it("renders the blur box only on the phone stack", () => {
     const { container, unmount } = render(
       <HomeCarousel items={ITEMS} orientation="vertical" />,
     );
@@ -465,9 +461,6 @@ describe("vertical far-end (top) edge treatment", () => {
     expect(
       container.querySelector('.car-bottom-blur [data-edge="bottom"]'),
     ).not.toBeNull();
-    expect(
-      container.querySelector(".car-row")?.getAttribute("data-bottom-fade"),
-    ).toBe("blur");
     unmount();
     const horizontal = render(<HomeCarousel items={ITEMS} />);
     expect(horizontal.container.querySelector(".car-bottom-blur")).toBeNull();

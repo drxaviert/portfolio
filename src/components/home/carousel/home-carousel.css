@@ -983,34 +983,16 @@
   );
 }
 
-/* The step fade: what leaves through the bottom is faded out, as the row's mask
-   fades the left end, and that end is closed to the shadow while it runs.
-   It is a surface-coloured gradient painted ABOVE the cards, not a mask-image on
-   the row: a mask (or clip) on an ancestor of a <video> takes the video off
-   Android Chrome's hardware path and it blinks when the mask lands at step
-   start (pf-ay5.24; docs/design-system/media.md, "No masks or clips over
-   video"). Same ramp as the mask had: alpha rm up to 12px, 0 at 12px + edge. */
+/* The step fade for what leaves through the bottom is the blur box below
+   (.car-bottom-blur), never a mask or gradient over the cards: a mask (or clip)
+   on an ancestor of a <video> takes it off Android Chrome's hardware path and
+   it blinks (pf-ay5.24; docs/design-system/media.md, "No masks or clips over
+   video"). */
 /* The horizontal row's left-end mask (above) matches here too; the stack has none. */
 .car-row[data-orientation="vertical"][data-stepping],
 .car-row[data-orientation="vertical"][data-mask] {
   -webkit-mask-image: none;
   mask-image: none;
-}
-
-.car-row[data-orientation="vertical"][data-bottom-fade="gradient"][data-stepping]::after,
-.car-row[data-orientation="vertical"][data-bottom-fade="gradient"][data-mask]::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 3;
-  height: calc(12px + var(--car-edge-w, 28px));
-  pointer-events: none;
-  /* `--car-rm` does not inherit (registered, inherits: false, above), and a
-     pseudo-element only gets the originating element's value by asking for it:
-     without this the fade read 0 and never painted (pf-ay5.29). */
-  --car-rm: inherit;
-  opacity: var(--car-rm);
-  background: linear-gradient(to top, var(--surface) 12px, transparent);
 }
 
 .car-row[data-orientation="vertical"][data-stepping] {
@@ -1032,7 +1014,6 @@
  * of a <video>: the box is a sibling painted above the cards, takes no taps,
  * ends 4px short of the dock gap's end, so it sits above the nav dock and its
  * safe area (the row's bottom is already clear of both).
- * `?carfade=gradient|off` swaps or drops it to test Android flicker.
  */
 @property --car-bm {
   syntax: "<number>";
