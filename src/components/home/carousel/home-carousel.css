@@ -984,7 +984,7 @@
 }
 
 /* The step fade for what leaves through the bottom is the blur box below
-   (.car-bottom-blur), never a mask or gradient over the cards: a mask (or clip)
+   (.car-stack-blur), never a mask or gradient over the cards: a mask (or clip)
    on an ancestor of a <video> takes it off Android Chrome's hardware path and
    it blinks (pf-ay5.24; docs/design-system/media.md, "No masks or clips over
    video"). */
@@ -1000,22 +1000,26 @@
 }
 
 /*
- * The stack's bottom edge, the desktop edge's blur (pf-ay5.29). Desktop softens
- * the viewport's edges with a BlurStack (six `backdrop-filter` bands, the blur
- * builds toward the edge, colourless so the horizon glow keeps its colour). The
- * phone hides those bands (they would sit on the cards), so what left through
- * the stack's bottom was cut hard, and the gradient above could not stand in:
- * it paints the surface colour, which is not the page there (the horizon glow
- * tints it by phase and height), so it drew a visible grey bar. This is the
- * same BlurStack in a sibling box of the section, over the row's last 40px and
- * 8px past its bottom, so the cut itself melts too. It is on while a step runs
- * and hidden at rest (the caption sits there, and a hidden box holds no
- * compositor layer over the playing video). Never a mask or clip on an ancestor
- * of a <video>: the box is a sibling painted above the cards, takes no taps,
- * ends 4px short of the dock gap's end, so it sits above the nav dock and its
- * safe area (the row's bottom is already clear of both).
+ * The stack's edge blur, one primitive for both ends (pf-ay5.29 bottom,
+ * pf-ay5.32 top). Desktop softens the viewport's edges with a BlurStack (six
+ * `backdrop-filter` bands, the blur builds toward the edge, colourless so the
+ * horizon glow keeps its colour). The phone hides those bands (they would sit
+ * on the cards), so what left through an end of the stack was cut hard, and a
+ * gradient could not stand in: it paints the surface colour, which is not the
+ * page there (the horizon glow tints it by phase and height), so it drew a
+ * visible grey bar. `.car-stack-blur[data-edge="top|bottom"]` is the same
+ * BlurStack in a sibling box of the section, over the row's end 40px and a tail
+ * past the cut, so the cut itself melts too. Both boxes are one rule: the side
+ * only changes the direction variable (--car-eb-dir, toward the box's outer
+ * edge) and which end of the section the box is pinned to. It is on while a
+ * step runs and hidden at rest (the caption sits at the bottom, and a hidden
+ * box holds no compositor layer over the playing video). Never a mask or clip
+ * on an ancestor of a <video>: the box is a sibling painted above the cards and
+ * takes no taps. The bottom ends 4px short of the dock gap's end, so it sits
+ * above the nav dock and its safe area; the top's tail is short
+ * (--car-bt-top) so it stays inside the section, never over the page header.
  */
-.car-bottom-blur {
+.car-stack-blur {
   display: none;
 }
 
@@ -1024,10 +1028,10 @@
    finger and a cancel. Hidden at rest (no layer over the playing clip); it turns
    visible with the step and hidden again the moment the run ends, which is when
    the opacity has already reached 0, so neither end pops (pf-ay5.31). */
-section[data-orientation="vertical"] > .car-bottom-blur {
+section[data-orientation="vertical"] > .car-stack-blur {
   display: block;
   position: absolute;
-  inset: auto calc(-1 * var(--car-bs, 16px)) calc(-1 * var(--car-bt, 24px));
+  inset-inline: calc(-1 * var(--car-bs, 16px));
   height: calc(12px + var(--car-edge-w, 28px) + var(--car-bt, 24px));
   z-index: 4;
   pointer-events: none;
@@ -1035,48 +1039,75 @@ section[data-orientation="vertical"] > .car-bottom-blur {
   --car-bb: 8px;
 }
 
+section[data-orientation="vertical"] > .car-stack-blur[data-edge="bottom"] {
+  bottom: calc(-1 * var(--car-bt, 24px));
+  --car-eb-dir: to top;
+}
+
+section[data-orientation="vertical"] > .car-stack-blur[data-edge="top"] {
+  top: calc(-1 * var(--car-bt, 8px));
+  --car-eb-dir: to bottom;
+}
+
 section[data-orientation="vertical"]:has(.car-row[data-stepping])
-  > .car-bottom-blur {
+  > .car-stack-blur {
   visibility: visible;
 }
 
-.car-bottom-blur .wd-blur-band {
+.car-stack-blur .wd-blur-band {
   opacity: 0;
 }
 
-.car-bottom-blur .wd-blur-stack {
-  top: auto;
-  bottom: 0;
+.car-stack-blur .wd-blur-stack {
   height: 100%;
   z-index: auto;
+}
+
+.car-stack-blur[data-edge="bottom"] .wd-blur-stack {
+  top: auto;
+  bottom: 0;
+}
+
+.car-stack-blur[data-edge="top"] .wd-blur-stack {
+  top: 0;
+  bottom: auto;
 }
 
 /*
  * Feathering (pf-ay5.29, round 2). A backdrop-filter paints only inside its own
  * box, and the blur of a card edge reaches a blur radius past it, so a box that
- * was the card's width and ended at the row's bottom clipped that spill into a
- * hard rectangle (hard bottom edge, colour stopping dead at the sides). Now the
- * box is 16px wider than the card each side and 24px (--car-bt) taller below
- * the cut, and every band carries three masks intersected, all on the blur
- * element itself (it is a sibling above the cards, never a video ancestor):
+ * was the card's width and ended at the row's end clipped that spill into a
+ * hard rectangle (hard edge, colour stopping dead at the sides). Now the box is
+ * 16px wider than the card each side and a tail (--car-bt) taller past the cut,
+ * and every band carries three masks intersected, all on the blur element
+ * itself (it is a sibling above the cards, never a video ancestor). The
+ * direction is --car-eb-dir, so the top box is the bottom one mirrored:
  *   1. desktop's ramp, in px from the cut: solid up to its stop, out by its fade;
- *   2. a tail: 0 at the box's bottom to full at the cut, so the bleed past it
- *      fades instead of stopping;
+ *   2. a tail: 0 at the box's outer edge to full at the cut, so the bleed past
+ *      it fades instead of stopping;
  *   3. a side feather: 0 at the box's side to full at the card's edge.
  */
-.car-bottom-blur {
+.car-stack-blur {
   --car-bt: 24px;
   --car-bs: 16px;
 }
 
-.car-bottom-blur .wd-blur-stack[data-edge="bottom"] .wd-blur-band {
+.car-stack-blur[data-edge="top"] {
+  --car-bt: var(--car-bt-top, 8px);
+}
+
+/* Outranks the BlurStack's own bottom-edge mask (.wd-blur-stack[data-edge]). */
+section[data-orientation="vertical"]
+  > .car-stack-blur
+  .wd-blur-stack
+  .wd-blur-band {
   -webkit-mask-image:
     linear-gradient(
-      to top,
+      var(--car-eb-dir),
       #000 calc(var(--car-bt) + var(--car-bp-solid)),
       transparent calc(var(--car-bt) + var(--car-bp-fade))
     ),
-    linear-gradient(to top, transparent 0, #000 var(--car-bt)),
+    linear-gradient(var(--car-eb-dir), transparent 0, #000 var(--car-bt)),
     linear-gradient(
       to right,
       transparent 0,
@@ -1086,11 +1117,11 @@ section[data-orientation="vertical"]:has(.car-row[data-stepping])
     );
   mask-image:
     linear-gradient(
-      to top,
+      var(--car-eb-dir),
       #000 calc(var(--car-bt) + var(--car-bp-solid)),
       transparent calc(var(--car-bt) + var(--car-bp-fade))
     ),
-    linear-gradient(to top, transparent 0, #000 var(--car-bt)),
+    linear-gradient(var(--car-eb-dir), transparent 0, #000 var(--car-bt)),
     linear-gradient(
       to right,
       transparent 0,
@@ -1102,52 +1133,52 @@ section[data-orientation="vertical"]:has(.car-row[data-stepping])
   mask-composite: intersect, intersect;
 }
 
-.car-bottom-blur .wd-blur-band:nth-child(1) {
+.car-stack-blur .wd-blur-band:nth-child(1) {
   --car-bp-solid: 33.3px;
   --car-bp-fade: 40px;
 }
-.car-bottom-blur .wd-blur-band:nth-child(2) {
+.car-stack-blur .wd-blur-band:nth-child(2) {
   --car-bp-solid: 26.7px;
   --car-bp-fade: 33.3px;
 }
-.car-bottom-blur .wd-blur-band:nth-child(3) {
+.car-stack-blur .wd-blur-band:nth-child(3) {
   --car-bp-solid: 20px;
   --car-bp-fade: 26.7px;
 }
-.car-bottom-blur .wd-blur-band:nth-child(4) {
+.car-stack-blur .wd-blur-band:nth-child(4) {
   --car-bp-solid: 13.3px;
   --car-bp-fade: 20px;
 }
-.car-bottom-blur .wd-blur-band:nth-child(5) {
+.car-stack-blur .wd-blur-band:nth-child(5) {
   --car-bp-solid: 6.7px;
   --car-bp-fade: 13.3px;
 }
-.car-bottom-blur .wd-blur-band:nth-child(6) {
+.car-stack-blur .wd-blur-band:nth-child(6) {
   --car-bp-solid: 0px;
   --car-bp-fade: 6.7px;
 }
 
-.car-bottom-blur .wd-blur-band:nth-child(1) {
+.car-stack-blur .wd-blur-band:nth-child(1) {
   --wd-band-blur: calc(var(--car-bb) * 0.0625);
 }
-.car-bottom-blur .wd-blur-band:nth-child(2) {
+.car-stack-blur .wd-blur-band:nth-child(2) {
   --wd-band-blur: calc(var(--car-bb) * 0.125);
 }
-.car-bottom-blur .wd-blur-band:nth-child(3) {
+.car-stack-blur .wd-blur-band:nth-child(3) {
   --wd-band-blur: calc(var(--car-bb) * 0.25);
 }
-.car-bottom-blur .wd-blur-band:nth-child(4) {
+.car-stack-blur .wd-blur-band:nth-child(4) {
   --wd-band-blur: calc(var(--car-bb) * 0.5);
 }
-.car-bottom-blur .wd-blur-band:nth-child(5) {
+.car-stack-blur .wd-blur-band:nth-child(5) {
   --wd-band-blur: calc(var(--car-bb) * 0.75);
 }
-.car-bottom-blur .wd-blur-band:nth-child(6) {
+.car-stack-blur .wd-blur-band:nth-child(6) {
   --wd-band-blur: calc(var(--car-bb));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  section[data-orientation="vertical"] > .car-bottom-blur {
+  section[data-orientation="vertical"] > .car-stack-blur {
     display: none;
   }
 }
@@ -1167,26 +1198,11 @@ section[data-orientation="vertical"]:has(.car-row[data-stepping])
 .car-row[data-orientation="vertical"] .car-slide[data-edge-right] .car-frame {
   top: var(--car-r);
   right: 0;
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
-      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
-    #000
-      calc(
-        var(--car-shadow-pad) + var(--car-ov, 0px) +
-          var(--peek-fade-right, 33px)
-      )
-  );
-  mask-image: linear-gradient(
-    to bottom,
-    rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
-      calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
-    #000
-      calc(
-        var(--car-shadow-pad) + var(--car-ov, 0px) +
-          var(--peek-fade-right, 33px)
-      )
-  );
+  /* No fade mask here (pf-ay5.32, part of pf-ay5.25): the frame is a video
+     ancestor, and the top edge now melts through the sibling .car-stack-blur box
+     instead. This outranks the shared peek rule above (a horizontal fade). */
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* The padded frame's padding box is the card plus the pad; the host sits back

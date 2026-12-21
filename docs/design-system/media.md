@@ -136,9 +136,9 @@ pseudo-element painted above the media (`.car-row[data-orientation="vertical"]::
 `border-radius` + `overflow: hidden` on the media wrapper (`.media`). Phone only so far; the
 desktop row keeps its mask (`.car-row[data-stepping]`). Known follow-ups, still clipped over video:
 the row's rectangular step `clip-path`, the animated rounded `clip-path` on `.fc-frame`
-(feature-cards.css), and the phone's top-edge mask on backward steps. Do not add new ones.
+(feature-cards.css), (the phone top-edge mask on backward steps is gone, replaced by the top blur, pf-ay5.32). Do not add new ones.
 
-**The phone stack's bottom edge (pf-ay5.29).** Desktop softens the viewport edge with a `BlurStack`. The phone's bottom edge uses the same primitive in a sibling box of the carousel section (`.car-bottom-blur`), above the cards and below the dock, wider and taller than the card with its own feather masks on the blur bands (never on a video ancestor): no mask or clip on any ancestor of a `<video>`, `pointer-events: none`, `visibility: hidden` at rest (no layer over the playing clip), visible while `data-stepping`. A surface-coloured gradient is not an equal substitute: the page behind the stack is the horizon glow, tinted by phase and height, so a flat `--surface` ramp draws a visible bar (grey on a pink dusk). Verified on a real Android phone (2026-12-21).
+**The phone stack's edges (pf-ay5.29 bottom, pf-ay5.32 top: same `.car-stack-blur` primitive, `data-edge`; the top replaced the video-ancestor mask on `.car-slide[data-edge-right] .car-frame`).** Desktop softens the viewport edge with a `BlurStack`. The phone's bottom edge uses the same primitive in a sibling box of the carousel section (`.car-stack-blur`), above the cards and below the dock, wider and taller than the card with its own feather masks on the blur bands (never on a video ancestor): no mask or clip on any ancestor of a `<video>`, `pointer-events: none`, `visibility: hidden` at rest (no layer over the playing clip), visible while `data-stepping`. A surface-coloured gradient is not an equal substitute: the page behind the stack is the horizon glow, tinted by phase and height, so a flat `--surface` ramp draws a visible bar (grey on a pink dusk). Verified on a real Android phone (2026-12-21).
 
 ### Carousel card still: one poster per card, peek to main (pf-ay5.24)
 
