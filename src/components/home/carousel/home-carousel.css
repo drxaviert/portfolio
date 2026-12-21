@@ -1015,16 +1015,15 @@
  * ends 4px short of the dock gap's end, so it sits above the nav dock and its
  * safe area (the row's bottom is already clear of both).
  */
-@property --car-bm {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
-}
-
 .car-bottom-blur {
   display: none;
 }
 
+/* Strength is the six bands' own opacity (home-carousel.tsx, playBlur), 0 at
+   rest and carried by the run's animations, so it follows the step's curve, the
+   finger and a cancel. Hidden at rest (no layer over the playing clip); it turns
+   visible with the step and hidden again the moment the run ends, which is when
+   the opacity has already reached 0, so neither end pops (pf-ay5.31). */
 section[data-orientation="vertical"] > .car-bottom-blur {
   display: block;
   position: absolute;
@@ -1033,20 +1032,16 @@ section[data-orientation="vertical"] > .car-bottom-blur {
   z-index: 4;
   pointer-events: none;
   visibility: hidden;
-  --car-bm: 0;
   --car-bb: 8px;
-  transition:
-    --car-bm 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    visibility 0s linear 160ms;
 }
 
 section[data-orientation="vertical"]:has(.car-row[data-stepping])
   > .car-bottom-blur {
   visibility: visible;
-  --car-bm: 1;
-  transition:
-    --car-bm 160ms cubic-bezier(0.23, 1, 0.32, 1),
-    visibility 0s;
+}
+
+.car-bottom-blur .wd-blur-band {
+  opacity: 0;
 }
 
 .car-bottom-blur .wd-blur-stack {
@@ -1133,29 +1128,27 @@ section[data-orientation="vertical"]:has(.car-row[data-stepping])
 }
 
 .car-bottom-blur .wd-blur-band:nth-child(1) {
-  --wd-band-blur: calc(var(--car-bb) * 0.0625 * var(--car-bm));
+  --wd-band-blur: calc(var(--car-bb) * 0.0625);
 }
 .car-bottom-blur .wd-blur-band:nth-child(2) {
-  --wd-band-blur: calc(var(--car-bb) * 0.125 * var(--car-bm));
+  --wd-band-blur: calc(var(--car-bb) * 0.125);
 }
 .car-bottom-blur .wd-blur-band:nth-child(3) {
-  --wd-band-blur: calc(var(--car-bb) * 0.25 * var(--car-bm));
+  --wd-band-blur: calc(var(--car-bb) * 0.25);
 }
 .car-bottom-blur .wd-blur-band:nth-child(4) {
-  --wd-band-blur: calc(var(--car-bb) * 0.5 * var(--car-bm));
+  --wd-band-blur: calc(var(--car-bb) * 0.5);
 }
 .car-bottom-blur .wd-blur-band:nth-child(5) {
-  --wd-band-blur: calc(var(--car-bb) * 0.75 * var(--car-bm));
+  --wd-band-blur: calc(var(--car-bb) * 0.75);
 }
 .car-bottom-blur .wd-blur-band:nth-child(6) {
-  --wd-band-blur: calc(var(--car-bb) * var(--car-bm));
+  --wd-band-blur: calc(var(--car-bb));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  section[data-orientation="vertical"] > .car-bottom-blur,
-  section[data-orientation="vertical"]:has(.car-row[data-stepping])
-    > .car-bottom-blur {
-    transition: none;
+  section[data-orientation="vertical"] > .car-bottom-blur {
+    display: none;
   }
 }
 
