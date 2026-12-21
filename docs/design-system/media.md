@@ -138,6 +138,8 @@ desktop row keeps its mask (`.car-row[data-stepping]`). Known follow-ups, still 
 the row's rectangular step `clip-path`, the animated rounded `clip-path` on `.fc-frame`
 (feature-cards.css), and the phone's top-edge mask on backward steps. Do not add new ones.
 
+**The phone stack's bottom edge (pf-ay5.29).** Desktop softens the viewport edge with a `BlurStack`. The phone's bottom edge uses the same primitive in a sibling box of the carousel section (`.car-bottom-blur`), above the cards and below the dock: no mask or clip on any ancestor of a `<video>`, `pointer-events: none`, `visibility: hidden` at rest (no layer over the playing clip), visible while `data-stepping`. A surface-coloured gradient is not an equal substitute: the page behind the stack is the horizon glow, tinted by phase and height, so a flat `--surface` ramp draws a visible bar (grey on a pink dusk). The gradient (`?carfade=gradient`) stays as the no-`backdrop-filter` fallback. If the blur flickers on a device, `?carfade=off` or `gradient` isolates it; the backdrop-filter sibling over a playing video is the one thing here that is unproven on Android.
+
 ### Carousel card still: one poster per card, peek to main (pf-ay5.24)
 
 Every carousel card, peek or main, draws one `<img class="fc-media" src={poster}>` inside its `Face`

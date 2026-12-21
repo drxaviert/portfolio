@@ -361,6 +361,8 @@ The two cards share `--card-w` / `--card-h`: `160px` / `160px` below 768, then t
 
 Source: `MOBILE_STACK` in `src/lib/home-frames.ts`, written to `--home-stack-h`, `--home-s0..2` by `mobileStackCss()`. Spec: `specs/home-carousel.md`.
 
+Bottom edge (pf-ay5.29): the stack's last 40px plus 16px (a blur band 56px tall, `.car-bottom-blur`) sit at the row's bottom, 8px of it past the row so the cut melts. The row's bottom is already 12px above the nav dock (z 60) and clear of the safe area, so the band never reaches the dock or the home-indicator strip: it is z 4 inside the section, the viewport bands stay hidden under 768. Peak blur 8px (`--car-bb`), the desktop band ramp, on while a step runs only.
+
 - Slots 3, bottom (main) first, weights `753 : 180 : 83`, gap `12px` (same `GAP` as the row).
 - Stack length `clamp(360px, 100dvh - 108px, 900px)` (`minH`, `maxH`, `reserve` 108).
 - Top band and viewport edge-blur bands are hidden under `md` on the home page.

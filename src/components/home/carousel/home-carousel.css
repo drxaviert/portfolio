@@ -997,20 +997,131 @@
   mask-image: none;
 }
 
-.car-row[data-orientation="vertical"][data-stepping]::after,
-.car-row[data-orientation="vertical"][data-mask]::after {
+.car-row[data-orientation="vertical"][data-bottom-fade="gradient"][data-stepping]::after,
+.car-row[data-orientation="vertical"][data-bottom-fade="gradient"][data-mask]::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
   z-index: 3;
   height: calc(12px + var(--car-edge-w, 28px));
   pointer-events: none;
+  /* `--car-rm` does not inherit (registered, inherits: false, above), and a
+     pseudo-element only gets the originating element's value by asking for it:
+     without this the fade read 0 and never painted (pf-ay5.29). */
+  --car-rm: inherit;
   opacity: var(--car-rm);
   background: linear-gradient(to top, var(--surface) 12px, transparent);
 }
 
 .car-row[data-orientation="vertical"][data-stepping] {
   clip-path: inset(-6px -12px 0 -12px);
+}
+
+/*
+ * The stack's bottom edge, the desktop edge's blur (pf-ay5.29). Desktop softens
+ * the viewport's edges with a BlurStack (six `backdrop-filter` bands, the blur
+ * builds toward the edge, colourless so the horizon glow keeps its colour). The
+ * phone hides those bands (they would sit on the cards), so what left through
+ * the stack's bottom was cut hard, and the gradient above could not stand in:
+ * it paints the surface colour, which is not the page there (the horizon glow
+ * tints it by phase and height), so it drew a visible grey bar. This is the
+ * same BlurStack in a sibling box of the section, over the row's last 40px and
+ * 8px past its bottom, so the cut itself melts too. It is on while a step runs
+ * and hidden at rest (the caption sits there, and a hidden box holds no
+ * compositor layer over the playing video). Never a mask or clip on an ancestor
+ * of a <video>: the box is a sibling painted above the cards, takes no taps,
+ * ends 4px short of the dock gap's end, so it sits above the nav dock and its
+ * safe area (the row's bottom is already clear of both).
+ * `?carfade=gradient|off` swaps or drops it to test Android flicker.
+ */
+@property --car-bm {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.car-bottom-blur {
+  display: none;
+}
+
+section[data-orientation="vertical"] > .car-bottom-blur {
+  display: block;
+  position: absolute;
+  inset: auto 0 -8px;
+  height: calc(12px + var(--car-edge-w, 28px) + 16px);
+  z-index: 4;
+  pointer-events: none;
+  visibility: hidden;
+  --car-bm: 0;
+  --car-bb: 8px;
+  transition:
+    --car-bm 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0s linear 160ms;
+}
+
+section[data-orientation="vertical"]:has(.car-row[data-stepping])
+  > .car-bottom-blur {
+  visibility: visible;
+  --car-bm: 1;
+  transition:
+    --car-bm 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0s;
+}
+
+.car-bottom-blur .wd-blur-stack {
+  top: auto;
+  bottom: 0;
+  height: 100%;
+  z-index: auto;
+}
+
+/* Each band keeps desktop's mask (solid up to its stop, then out) and is also
+   tapered over the 8px that run past the row: the blur bleeds past the cut, and
+   must fade out there instead of ending on the box's edge. */
+.car-bottom-blur .wd-blur-stack[data-edge="bottom"] .wd-blur-band {
+  -webkit-mask-image:
+    linear-gradient(
+      to top,
+      #000 var(--wd-band-solid),
+      transparent var(--wd-band-fade)
+    ),
+    linear-gradient(to top, transparent 0, #000 8px);
+  mask-image:
+    linear-gradient(
+      to top,
+      #000 var(--wd-band-solid),
+      transparent var(--wd-band-fade)
+    ),
+    linear-gradient(to top, transparent 0, #000 8px);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+.car-bottom-blur .wd-blur-band:nth-child(1) {
+  --wd-band-blur: calc(var(--car-bb) * 0.0625 * var(--car-bm));
+}
+.car-bottom-blur .wd-blur-band:nth-child(2) {
+  --wd-band-blur: calc(var(--car-bb) * 0.125 * var(--car-bm));
+}
+.car-bottom-blur .wd-blur-band:nth-child(3) {
+  --wd-band-blur: calc(var(--car-bb) * 0.25 * var(--car-bm));
+}
+.car-bottom-blur .wd-blur-band:nth-child(4) {
+  --wd-band-blur: calc(var(--car-bb) * 0.5 * var(--car-bm));
+}
+.car-bottom-blur .wd-blur-band:nth-child(5) {
+  --wd-band-blur: calc(var(--car-bb) * 0.75 * var(--car-bm));
+}
+.car-bottom-blur .wd-blur-band:nth-child(6) {
+  --wd-band-blur: calc(var(--car-bb) * var(--car-bm));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  section[data-orientation="vertical"] > .car-bottom-blur,
+  section[data-orientation="vertical"]:has(.car-row[data-stepping])
+    > .car-bottom-blur {
+    transition: none;
+  }
 }
 
 /*

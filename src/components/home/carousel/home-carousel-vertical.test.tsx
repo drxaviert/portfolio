@@ -364,6 +364,32 @@ describe("vertical far-end (top) edge treatment", () => {
     expect(moving).toHaveLength(2);
   });
 
+  // pf-ay5.28: a backward step brings its card in as a seam copy, and the
+  // copy's face is mounted later by the feature cards, so the step cannot
+  // animate it. Its main-ness is on its slide (--fc-sm), which the face follows.
+  it("runs the entering seam copy's main-ness (--fc-sm, on its slide) on the step's own run", () => {
+    render(<HomeCarousel items={ITEMS} orientation="vertical" />);
+    fireEvent.keyDown(screen.getByRole("region"), { key: "ArrowDown" });
+
+    const ghosts = screen
+      .getAllByRole("group", { hidden: true })
+      .filter((el) => el.hasAttribute("data-ghost"));
+    const entering = ghosts.filter((g) =>
+      recorded.some(
+        (r) => r.target === g && "--fc-sm" in (r.keyframes as object),
+      ),
+    );
+    expect(entering).toHaveLength(1);
+    expect(
+      recorded
+        .filter(
+          (r) =>
+            r.target === entering[0] && "--fc-sm" in (r.keyframes as object),
+        )
+        .map((r) => r.keyframes["--fc-sm"]),
+    ).toEqual([["0", "1"]]);
+  });
+
   it("gives a wrap's seam copy no layer, as in the row", () => {
     render(<HomeCarousel items={ITEMS} orientation="vertical" />);
     fireEvent.keyDown(screen.getByRole("region"), { key: "ArrowDown" });
@@ -405,6 +431,46 @@ describe("vertical far-end (top) edge treatment", () => {
     expect(css).toMatch(
       /@media \(max-width: 767\.98px\) \{\s*:root:not\(\[data-home-covered\]\):has\(\[data-home-root\]\),\s*:root:not\(\[data-home-covered\]\):has\(\[data-home-root\]\) body \{\s*overscroll-behavior: none;/,
     );
+  });
+
+  // pf-ay5.29: the bottom edge is the desktop BlurStack in a sibling box, never
+  // a mask or clip on an ancestor of the video, and the gradient fallback reads
+  // the row's --car-rm (a non-inheriting property a pseudo-element must ask for).
+  it("softens the bottom edge with a sibling blur box, not a mask over the cards", () => {
+    const css = readFileSync(
+      resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
+      "utf8",
+    );
+    const flat = css.replace(/\s+/g, " ");
+    expect(flat).toMatch(
+      /section\[data-orientation="vertical"\] > \.car-bottom-blur \{ display: block; position: absolute;[^}]*pointer-events: none; visibility: hidden;/,
+    );
+    expect(flat).toMatch(
+      /\[data-bottom-fade="gradient"\]\[data-stepping\]::after/,
+    );
+    expect(flat).toMatch(/--car-rm: inherit; opacity: var\(--car-rm\)/);
+    // The box carries no mask/clip of its own; only its bands do (a mask on the
+    // box would make the bands a backdrop root and empty their backdrop).
+    const box = flat.slice(
+      flat.indexOf('section[data-orientation="vertical"] > .car-bottom-blur {'),
+    );
+    expect(box.slice(0, box.indexOf("}"))).not.toMatch(/mask|clip-path/);
+  });
+
+  it("renders the blur box only on the phone stack, and ?carfade picks the mode", () => {
+    const { container, unmount } = render(
+      <HomeCarousel items={ITEMS} orientation="vertical" />,
+    );
+    expect(container.querySelector(".car-bottom-blur")).not.toBeNull();
+    expect(
+      container.querySelector('.car-bottom-blur [data-edge="bottom"]'),
+    ).not.toBeNull();
+    expect(
+      container.querySelector(".car-row")?.getAttribute("data-bottom-fade"),
+    ).toBe("blur");
+    unmount();
+    const horizontal = render(<HomeCarousel items={ITEMS} />);
+    expect(horizontal.container.querySelector(".car-bottom-blur")).toBeNull();
   });
 
   it("is the row's mechanism turned: top, to bottom, the same width tokens", () => {

@@ -16,6 +16,7 @@ import { flushSync } from "react-dom";
 import { EntranceCell } from "../entrance-cell";
 import type { EntranceVariant } from "../entrance-cell";
 import { RingLayers } from "../ring-hover";
+import { BlurStack } from "@/components/work/blur-stack";
 import { FaceFallback } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
 import { boxLength, restStyle, playEntity } from "./carousel-dom";
@@ -225,6 +226,14 @@ function useLocationSearch(): string {
     () => window.location.search,
     () => "",
   );
+}
+
+/** How the phone stack's bottom edge softens (see `bottomFade` in the carousel). */
+export type BottomFade = "blur" | "gradient" | "off";
+
+export function bottomFadeMode(search: string): BottomFade {
+  const value = new URLSearchParams(search).get("carfade");
+  return value === "gradient" || value === "off" ? value : "blur";
 }
 
 function supportsLinearEasing(): boolean {
@@ -551,6 +560,11 @@ export function HomeCarousel({
   const reduce = useReducedMotion() ?? false;
   const search = useLocationSearch();
   const hoverCapable = useHoverCapable();
+  // The phone stack's bottom-edge treatment (pf-ay5.29): `blur` (default, the
+  // desktop edge's own BlurStack), `gradient` (surface-coloured overlay, no
+  // backdrop-filter) or `off`. `?carfade=` flips it on a phone to test Android
+  // video flicker. Client-only, so the page stays static.
+  const bottomFade = bottomFadeMode(search);
   const tune =
     process.env.NODE_ENV !== "production" &&
     new URLSearchParams(search).get("tune") === "1";
@@ -1139,20 +1153,29 @@ export function HomeCarousel({
    * jumping, and further soft releases while it glides are ignored. Reduced
    * motion lands at once, since it never moves anything.
    */
-  /** A card's face element (the stack only), by entity key. */
-  function faceOf(key: string): HTMLElement | null {
-    return (
-      elements.current.get(key)?.querySelector<HTMLElement>(".fc-face") ?? null
-    );
+  /**
+   * Where a card's main-ness (0 small, 1 main) lives, by entity key (the stack
+   * only). A real card's is its face's `--fc-m`. A seam copy (ghost) is the card
+   * that ENTERS on a backward step, and its face is mounted by the feature
+   * cards after the step has started, so there is no face to animate when the
+   * run is built (pf-ay5.28): its main-ness lives on its slide, `--fc-sm`, which
+   * exists from the first commit and which its face follows (feature-cards.css).
+   * One lookup, so every run treats every card the same way.
+   */
+  function mainOf(key: string): { el: HTMLElement; prop: string } | null {
+    const slide = elements.current.get(key);
+    if (!slide) return null;
+    if (key.startsWith("g")) return { el: slide, prop: "--fc-sm" };
+    const face = slide.querySelector<HTMLElement>(".fc-face");
+    return face ? { el: face, prop: "--fc-m" } : null;
   }
 
   /** Every real card's drawn `--fc-m` (0 small, 1 main) right now. */
   function drawnFaces(): Map<string, number> {
     const drawn = new Map<string, number>();
     for (const key of elements.current.keys()) {
-      if (key.startsWith("g")) continue;
-      const face = faceOf(key);
-      if (face) drawn.set(key, read(face, "--fc-m"));
+      const main = mainOf(key);
+      if (main) drawn.set(key, read(main.el, main.prop));
     }
     return drawn;
   }
@@ -1163,14 +1186,14 @@ export function HomeCarousel({
    * a step or the glide home, moves the faces with them.
    */
   function playFace(
-    face: HTMLElement,
+    host: { el: HTMLElement; prop: string },
     from: number,
     to: number,
     timing: { duration: number; easing: string },
   ): Animation | null {
     if (from === to) return null;
-    return face.animate(
-      { "--fc-m": [String(from), String(to)] },
+    return host.el.animate(
+      { [host.prop]: [String(from), String(to)] },
       { ...timing, fill: "both" },
     );
   }
@@ -1299,7 +1322,7 @@ export function HomeCarousel({
     if (facesNow) {
       const lead = `m${slotOrder(n, at)[0]}`;
       for (const [key, from] of facesNow) {
-        const face = faceOf(key);
+        const face = mainOf(key);
         if (face) {
           const anim = playFace(face, from, key === lead ? 1 : 0, {
             duration: SETTLE_MS,
@@ -1741,7 +1764,7 @@ export function HomeCarousel({
       };
       for (const entity of planned) {
         const key = entityKey(entity);
-        const face = faceOf(key);
+        const face = mainOf(key);
         if (!face) continue;
         const from =
           faceFrom.get(key) ??
@@ -2474,6 +2497,7 @@ export function HomeCarousel({
           style={rowStyle}
           data-orientation={orientation}
           data-slots={usedSlots < slotsN ? usedSlots : undefined}
+          data-bottom-fade={vertical ? bottomFade : undefined}
         >
           <div ref={guideRef} aria-hidden="true" className="car-guide">
             {Array.from({ length: usedSlots }, (_, slot) => (
@@ -2538,6 +2562,12 @@ export function HomeCarousel({
             />
           ))}
         </div>
+
+        {vertical && bottomFade === "blur" ? (
+          <div aria-hidden="true" className="car-bottom-blur">
+            <BlurStack edge="bottom" tint={false} />
+          </div>
+        ) : null}
 
         <p className="sr-only" aria-live="polite">
           {announcement}

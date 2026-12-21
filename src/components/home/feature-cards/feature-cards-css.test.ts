@@ -65,4 +65,16 @@ describe("phone stack face progress", () => {
     expect(flat).toContain("clip-path: inset( var(--fc-top) var(--fc-i)");
     expect(flat).toContain("inset: var(--fc-top) var(--fc-i)");
   });
+
+  // pf-ay5.28: the backward step's entering card is a seam copy whose face
+  // mounts after the step starts; its face follows the slide's --fc-sm.
+  it("lets a seam copy's face follow its slide's main-ness, over data-main", () => {
+    const flat = css.replace(/\s+/g, " ");
+    expect(flat).toContain(
+      '.car-row[data-orientation="vertical"] .car-slide[data-ghost] .fc-face { --fc-m: var(--fc-sm); }',
+    );
+    expect(flat).toMatch(
+      /@property --fc-sm \{ syntax: "<number>"; inherits: true;/,
+    );
+  });
 });
