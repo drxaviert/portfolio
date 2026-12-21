@@ -53,4 +53,16 @@ describe("phone stack face progress", () => {
     expect(title).toContain("--fc-m");
     expect(title).toContain("transition: none");
   });
+
+  // pf-ay5.27: the stack crops a card entering main from the top, so the top
+  // inset is measured from the visible edge (crop + --fc-i) like the other three.
+  it("adds the stack's crop to the clip's top cut and the hairline", () => {
+    const flat = css.replace(/\s+/g, " ");
+    expect(flat).toMatch(
+      /--fc-crop: max\(0px, calc\(var\(--car-wide[^;]*100cqh/,
+    );
+    expect(flat).toContain("--fc-top: calc(var(--fc-crop) + var(--fc-i))");
+    expect(flat).toContain("clip-path: inset( var(--fc-top) var(--fc-i)");
+    expect(flat).toContain("inset: var(--fc-top) var(--fc-i)");
+  });
 });

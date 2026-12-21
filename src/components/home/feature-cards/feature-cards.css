@@ -403,3 +403,33 @@ video.fc-media[data-resume="pending"] {
   opacity: clamp(0, calc((var(--fc-m) - 0.4) / 0.6), 1);
   transition: none;
 }
+
+/*
+ * The phone stack reveals a card from its bottom: the face is laid out once at
+ * the main card's length, anchored at the bottom, and a card entering the stack
+ * is cropped from the top (the host shrinks by `--car-r`, home-carousel.css). The face's top inset
+ * is measured from the face's own top, so while the card was cropped it sat in
+ * the cropped part and the media ran flush into the crop line, while the left,
+ * right and bottom insets showed and grew (pf-ay5.27). Every inset is measured
+ * from the card's VISIBLE edges instead: the crop is added to the top cut, so
+ * all four sides open on the same `--fc-i` / `--fc-m` progress. At rest the
+ * crop is 0 and nothing changes. The crop is read from layout (the face's
+ * length `--car-wide` minus the visible slot, the same measure as the step
+ * mask above) because the card's content pins `--car-r` to 0 to spare its
+ * subtree a restyle per frame. The media's own centering shift stays on the
+ * face, so the picture does not slide against the card while it is revealed.
+ */
+.car-row[data-orientation="vertical"] .fc-face {
+  --fc-crop: max(0px, calc(var(--car-wide, 100cqh) - 100cqh));
+  --fc-top: calc(var(--fc-crop) + var(--fc-i));
+}
+
+.car-row[data-orientation="vertical"] .fc-frame {
+  clip-path: inset(
+    var(--fc-top) var(--fc-i) var(--fc-bottom) var(--fc-i) round var(--fc-r)
+  );
+}
+
+.car-row[data-orientation="vertical"] .fc-frame::after {
+  inset: var(--fc-top) var(--fc-i) var(--fc-bottom) var(--fc-i);
+}
