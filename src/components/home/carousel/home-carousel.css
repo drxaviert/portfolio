@@ -1047,8 +1047,8 @@
 section[data-orientation="vertical"] > .car-bottom-blur {
   display: block;
   position: absolute;
-  inset: auto 0 -8px;
-  height: calc(12px + var(--car-edge-w, 28px) + 16px);
+  inset: auto calc(-1 * var(--car-bs, 16px)) calc(-1 * var(--car-bt, 24px));
+  height: calc(12px + var(--car-edge-w, 28px) + var(--car-bt, 24px));
   z-index: 4;
   pointer-events: none;
   visibility: hidden;
@@ -1075,26 +1075,80 @@ section[data-orientation="vertical"]:has(.car-row[data-stepping])
   z-index: auto;
 }
 
-/* Each band keeps desktop's mask (solid up to its stop, then out) and is also
-   tapered over the 8px that run past the row: the blur bleeds past the cut, and
-   must fade out there instead of ending on the box's edge. */
+/*
+ * Feathering (pf-ay5.29, round 2). A backdrop-filter paints only inside its own
+ * box, and the blur of a card edge reaches a blur radius past it, so a box that
+ * was the card's width and ended at the row's bottom clipped that spill into a
+ * hard rectangle (hard bottom edge, colour stopping dead at the sides). Now the
+ * box is 16px wider than the card each side and 24px (--car-bt) taller below
+ * the cut, and every band carries three masks intersected, all on the blur
+ * element itself (it is a sibling above the cards, never a video ancestor):
+ *   1. desktop's ramp, in px from the cut: solid up to its stop, out by its fade;
+ *   2. a tail: 0 at the box's bottom to full at the cut, so the bleed past it
+ *      fades instead of stopping;
+ *   3. a side feather: 0 at the box's side to full at the card's edge.
+ */
+.car-bottom-blur {
+  --car-bt: 24px;
+  --car-bs: 16px;
+}
+
 .car-bottom-blur .wd-blur-stack[data-edge="bottom"] .wd-blur-band {
   -webkit-mask-image:
     linear-gradient(
       to top,
-      #000 var(--wd-band-solid),
-      transparent var(--wd-band-fade)
+      #000 calc(var(--car-bt) + var(--car-bp-solid)),
+      transparent calc(var(--car-bt) + var(--car-bp-fade))
     ),
-    linear-gradient(to top, transparent 0, #000 8px);
+    linear-gradient(to top, transparent 0, #000 var(--car-bt)),
+    linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--car-bs),
+      #000 calc(100% - var(--car-bs)),
+      transparent 100%
+    );
   mask-image:
     linear-gradient(
       to top,
-      #000 var(--wd-band-solid),
-      transparent var(--wd-band-fade)
+      #000 calc(var(--car-bt) + var(--car-bp-solid)),
+      transparent calc(var(--car-bt) + var(--car-bp-fade))
     ),
-    linear-gradient(to top, transparent 0, #000 8px);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
+    linear-gradient(to top, transparent 0, #000 var(--car-bt)),
+    linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--car-bs),
+      #000 calc(100% - var(--car-bs)),
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in, source-in;
+  mask-composite: intersect, intersect;
+}
+
+.car-bottom-blur .wd-blur-band:nth-child(1) {
+  --car-bp-solid: 33.3px;
+  --car-bp-fade: 40px;
+}
+.car-bottom-blur .wd-blur-band:nth-child(2) {
+  --car-bp-solid: 26.7px;
+  --car-bp-fade: 33.3px;
+}
+.car-bottom-blur .wd-blur-band:nth-child(3) {
+  --car-bp-solid: 20px;
+  --car-bp-fade: 26.7px;
+}
+.car-bottom-blur .wd-blur-band:nth-child(4) {
+  --car-bp-solid: 13.3px;
+  --car-bp-fade: 20px;
+}
+.car-bottom-blur .wd-blur-band:nth-child(5) {
+  --car-bp-solid: 6.7px;
+  --car-bp-fade: 13.3px;
+}
+.car-bottom-blur .wd-blur-band:nth-child(6) {
+  --car-bp-solid: 0px;
+  --car-bp-fade: 6.7px;
 }
 
 .car-bottom-blur .wd-blur-band:nth-child(1) {
