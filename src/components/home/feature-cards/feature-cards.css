@@ -397,6 +397,24 @@ video.fc-media[data-resume="pending"] {
   --fc-m: 1;
 }
 
+/*
+ * The seam copy (ghost) is the card that enters on a backward step. Its face is
+ * mounted by the feature cards a beat after the step starts, so the step cannot
+ * animate it; its main-ness is on the slide instead (`--fc-sm`, animated on the
+ * step's run like every other card's `--fc-m`) and the face follows it, whatever
+ * its `data-main` says (pf-ay5.28). Without it the face mounted at 1 and the
+ * card arrived with no inset, strip, radius or title animation.
+ */
+@property --fc-sm {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+.car-row[data-orientation="vertical"] .car-slide[data-ghost] .fc-face {
+  --fc-m: var(--fc-sm);
+}
+
 /* The title shows over the second half of the progress; the media grows over
    it (the frame sits above) while the strip closes. */
 .car-row[data-orientation="vertical"] .fc-face .fc-title {
