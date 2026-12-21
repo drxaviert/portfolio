@@ -1185,6 +1185,47 @@ export function HomeCarousel({
     );
   }
 
+  /**
+   * The phone stack's bottom-edge blur (pf-ay5.31). Its strength is the six
+   * bands' own opacity over a blur radius held at its peak: a radius animated
+   * per frame is costly on Android, and opacity on an ANCESTOR of a
+   * backdrop-filter would switch the blur off. It rides the run like the faces
+   * do: same duration and easing, in the run's `animations`, so the finger
+   * scrubs it, a cancel returns it and a grab carries on from what is drawn. A
+   * distance-from-rest shape, not on/off: 0 at rest, 1 half way through the
+   * run's progress, 0 again exactly where the cards land.
+   */
+  function blurBands(): HTMLElement[] {
+    return Array.from(
+      sectionRef.current?.querySelectorAll<HTMLElement>(
+        ".car-bottom-blur .wd-blur-band",
+      ) ?? [],
+    );
+  }
+
+  /** The blur's drawn strength right now (0 at rest). */
+  function blurNow(): number {
+    const band = blurBands()[0];
+    return band ? Number.parseFloat(getComputedStyle(band).opacity) || 0 : 0;
+  }
+
+  function playBlur(
+    from: number,
+    timing: { duration: number; easing: string },
+    through: boolean,
+  ): Animation[] {
+    const frames = through
+      ? [
+          { opacity: String(from), offset: 0 },
+          { opacity: "1", offset: 0.5 },
+          { opacity: "0", offset: 1 },
+        ]
+      : [{ opacity: String(from) }, { opacity: "0" }];
+    return blurBands().map((band) =>
+      band.animate(frames, { ...timing, fill: "both" }),
+    );
+  }
+
   function settle(instant = false, peekTo?: boolean, carry = false) {
     const running = tween.current;
     if (!running) return;
@@ -1260,6 +1301,7 @@ export function HomeCarousel({
     // The stack's faces go home with the cards (pf-ay5.26): their drawn
     // `--fc-m`, read before the run is cancelled.
     const facesNow = vertical ? drawnFaces() : null;
+    const blurFrom = vertical ? blurNow() : 0;
     cancelTween();
     // The seam copies are stand-ins: the cards they copy glide to rest.
     for (const [key, element] of elements.current) {
@@ -1318,6 +1360,11 @@ export function HomeCarousel({
           if (anim) animations.push(anim);
         }
       }
+    }
+    if (vertical && blurFrom > 0) {
+      animations.push(
+        ...playBlur(blurFrom, { duration: SETTLE_MS, easing }, false),
+      );
     }
 
     const keepPeek = peekAfter || peek.current.open;
@@ -1683,6 +1730,7 @@ export function HomeCarousel({
     const leadMain = vertical ? slotOrder(n, next)[0] : -1;
     const leadWas = vertical ? slotOrder(n, prev)[0] : -1;
     const faceFrom = vertical ? drawnFaces() : new Map<string, number>();
+    const blurFrom = vertical ? blurNow() : 0;
 
     closePeeks();
 
@@ -1759,6 +1807,7 @@ export function HomeCarousel({
         const anim = playFace(face, from, lands(entity), { duration, easing });
         if (anim) animations.push(anim);
       }
+      animations.push(...playBlur(blurFrom, { duration, easing }, true));
     }
 
     if (peekAfter) {

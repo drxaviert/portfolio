@@ -453,6 +453,25 @@ describe("vertical far-end (top) edge treatment", () => {
     expect(box.slice(0, box.indexOf("}"))).not.toMatch(/mask|clip-path/);
   });
 
+  // pf-ay5.31: strength is the bands' own opacity (animated with the run), 0 at
+  // rest; never a per-frame radius, an opacity on the box, or a hard on/off.
+  it("fades the blur on the bands' opacity, not a radius or the box", () => {
+    const css = readFileSync(
+      resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
+      "utf8",
+    );
+    const flat = css.replace(/\s+/g, " ");
+    expect(flat).toMatch(/\.car-bottom-blur \.wd-blur-band \{ opacity: 0; \}/);
+    expect(flat).not.toMatch(/--car-bm/);
+    const box = flat.slice(
+      flat.indexOf('section[data-orientation="vertical"] > .car-bottom-blur {'),
+    );
+    expect(box.slice(0, box.indexOf("}"))).not.toMatch(/opacity|transition/);
+    expect(flat).toMatch(
+      /prefers-reduced-motion: reduce\) \{ section\[data-orientation="vertical"\] > \.car-bottom-blur \{ display: none;/,
+    );
+  });
+
   it("renders the blur box only on the phone stack", () => {
     const { container, unmount } = render(
       <HomeCarousel items={ITEMS} orientation="vertical" />,
