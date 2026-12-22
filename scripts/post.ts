@@ -1511,6 +1511,7 @@ async function run(): Promise<number> {
         if (job.previous) manifest.createdAt = job.previous.createdAt;
         // Hand-set in the manifest; a re-encode has no opinion about framing.
         if (job.previous?.focal) manifest.focal = job.previous.focal;
+        if (job.previous?.thumb) manifest.thumb = job.previous.thumb;
 
         const manifestPath = path.join(MANIFEST_DIR, `${job.id}.json`);
 

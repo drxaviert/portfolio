@@ -25,5 +25,10 @@
   },
   "duration": 37.5,
   "hasAudio": true,
-  "controls": true
+  "controls": true,
+  "thumb": {
+    "url": "/thumbs/11242024-ordinary-growthfactors-16x9-a41566383b.webp",
+    "width": 384,
+    "height": 216
+  }
 }

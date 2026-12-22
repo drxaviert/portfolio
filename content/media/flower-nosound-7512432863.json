@@ -24,5 +24,10 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/flower-nosound-7512432863/poster.jpg"
   },
   "duration": 19.42,
-  "hasAudio": false
+  "hasAudio": false,
+  "thumb": {
+    "url": "/thumbs/flower-nosound-7512432863.webp",
+    "width": 384,
+    "height": 480
+  }
 }

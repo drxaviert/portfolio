@@ -24,5 +24,10 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/google-ai-agents-remake-2k-slowmo-314e33edea/poster.jpg"
   },
   "duration": 9.38,
-  "hasAudio": false
+  "hasAudio": false,
+  "thumb": {
+    "url": "/thumbs/google-ai-agents-remake-2k-slowmo-314e33edea.webp",
+    "width": 384,
+    "height": 216
+  }
 }

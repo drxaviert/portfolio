@@ -24,5 +24,10 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/linksys-logo-animation-original-ed5da7a735/poster.jpg"
   },
   "duration": 6.61,
-  "hasAudio": true
+  "hasAudio": true,
+  "thumb": {
+    "url": "/thumbs/linksys-logo-animation-original-ed5da7a735.webp",
+    "width": 384,
+    "height": 216
+  }
 }

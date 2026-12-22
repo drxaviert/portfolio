@@ -28,5 +28,10 @@
   "focal": {
     "x": 30,
     "y": 50
+  },
+  "thumb": {
+    "url": "/thumbs/isometric-22dc902537.webp",
+    "width": 384,
+    "height": 216
   }
 }

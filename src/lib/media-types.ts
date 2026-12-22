@@ -19,6 +19,16 @@ export interface MediaFocal {
   y: number;
 }
 
+/**
+ * The small still a phone's index row and "Next project" link draw: the whole
+ * frame, about 384px wide. Written by `pnpm media:thumb` into `public/thumbs`.
+ */
+export interface MediaThumb {
+  url: string;
+  width: number;
+  height: number;
+}
+
 /** One encoded image variant, e.g. 1280w WebP. */
 export interface MediaSource {
   format: ImageFormat;
@@ -71,6 +81,8 @@ interface MediaBase {
    * by hand: the ingest never writes it, and a `--force` re-run keeps it.
    */
   focal?: MediaFocal;
+  /** A `--force` re-run keeps it. */
+  thumb?: MediaThumb;
 }
 
 export interface ImageMedia extends MediaBase {

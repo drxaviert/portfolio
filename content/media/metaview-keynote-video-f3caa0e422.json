@@ -25,5 +25,10 @@
   },
   "duration": 67,
   "hasAudio": true,
-  "controls": true
+  "controls": true,
+  "thumb": {
+    "url": "/thumbs/metaview-keynote-video-f3caa0e422.webp",
+    "width": 384,
+    "height": 216
+  }
 }

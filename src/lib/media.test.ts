@@ -207,6 +207,21 @@ describe("validateManifest", () => {
     ).toThrow(message);
   });
 
+  it("reads a thumb from the site or an https host, nothing else", () => {
+    const read = (thumb: unknown) =>
+      validateManifest("test-0000000000", { ...image(), thumb }).thumb;
+    const still = { url: "/thumbs/test.webp", width: 384, height: 216 };
+
+    expect(read(still)).toEqual(still);
+    expect(read({ ...still, url: "https://x/t.webp" })?.url).toBe(
+      "https://x/t.webp",
+    );
+    expect(() => read({ ...still, url: "/media/t.webp" })).toThrow(
+      /thumb\.url/,
+    );
+    expect(() => read({ ...still, height: 0 })).toThrow(/thumb\.height/);
+  });
+
   it("rejects a manifest whose id does not match its filename", () => {
     expect(() => validateManifest("other", image())).toThrow(/id is/);
   });

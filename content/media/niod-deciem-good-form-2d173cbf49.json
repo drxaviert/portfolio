@@ -25,5 +25,10 @@
   },
   "duration": 30.08,
   "hasAudio": true,
-  "controls": true
+  "controls": true,
+  "thumb": {
+    "url": "/thumbs/niod-deciem-good-form-2d173cbf49.webp",
+    "width": 384,
+    "height": 216
+  }
 }

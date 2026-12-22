@@ -24,5 +24,10 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/good-form-reel-3ab73b7312/poster.jpg"
   },
   "duration": 235.88,
-  "hasAudio": false
+  "hasAudio": false,
+  "thumb": {
+    "url": "/thumbs/good-form-reel-3ab73b7312.webp",
+    "width": 384,
+    "height": 216
+  }
 }

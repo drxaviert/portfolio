@@ -5,6 +5,7 @@ import type {
   MediaFocal,
   MediaManifest,
   MediaSource,
+  MediaThumb,
   VideoHls,
 } from "./media-types";
 
@@ -16,6 +17,7 @@ export type {
   MediaManifest,
   MediaPoster,
   MediaSource,
+  MediaThumb,
   VideoFile,
   VideoHls,
   VideoMedia,
@@ -37,6 +39,8 @@ export type CoverImage = {
   lqip?: string;
   /** Which part a crop keeps; absent means the centre. */
   focal?: MediaFocal;
+  /** The small still for a phone row (rowStill, thumb-phase.ts). */
+  thumb?: MediaThumb;
 };
 
 const MEDIA_DIR = path.join(process.cwd(), "content", "media");
@@ -168,6 +172,20 @@ function readFocal(id: string, value: unknown): MediaFocal {
   return { x: axis("x"), y: axis("y") };
 }
 
+/** A still in `public/thumbs`, so a site path; an https URL also reads. */
+function readThumb(id: string, value: unknown): MediaThumb {
+  if (!isRecord(value)) invalid(id, "thumb must be an object");
+  const { url, width, height } = value;
+  if (!isUrl(url) && !(isText(url) && url.startsWith("/thumbs/"))) {
+    invalid(id, "thumb.url must be a /thumbs/ path or an https URL");
+  }
+  if (!isDimension(width) || !isDimension(height)) {
+    invalid(id, "thumb.width and thumb.height must be positive integers");
+  }
+
+  return { url, width, height };
+}
+
 /**
  * Checks the manifest against the shape `scripts/post.ts` writes. Failing here
  * fails the build, which is the point: a typo in an id or a half-finished
@@ -201,6 +219,7 @@ export function validateManifest(id: string, raw: unknown): MediaManifest {
     createdAt: raw.createdAt,
     original: raw.original,
     ...(raw.focal === undefined ? {} : { focal: readFocal(id, raw.focal) }),
+    ...(raw.thumb === undefined ? {} : { thumb: readThumb(id, raw.thumb) }),
   };
 
   if (raw.kind === "image") {
@@ -395,6 +414,7 @@ export function coverImageFor(id: string): CoverImage {
       width: media.width,
       height: media.height,
       ...(media.focal ? { focal: media.focal } : {}),
+      ...(media.thumb ? { thumb: media.thumb } : {}),
     };
   }
 
@@ -409,6 +429,7 @@ export function coverImageFor(id: string): CoverImage {
     height: media.height,
     lqip: media.lqip,
     ...(media.focal ? { focal: media.focal } : {}),
+    ...(media.thumb ? { thumb: media.thumb } : {}),
   };
 }
 
@@ -425,6 +446,8 @@ export type ThumbVideo = {
   full?: string;
   /** Which part a crop keeps; absent means the centre. */
   focal?: MediaFocal;
+  /** The small still for a phone row (rowStill, thumb-phase.ts). */
+  thumb?: MediaThumb;
   /** The same frames at half the rate, for data-saver and weak devices. */
   fallback?: ThumbVideo;
 };
@@ -444,5 +467,6 @@ export function thumbVideoFor(id: string): ThumbVideo {
     height: media.height,
     full: media.mp4.url,
     ...(media.focal ? { focal: media.focal } : {}),
+    ...(media.thumb ? { thumb: media.thumb } : {}),
   };
 }
