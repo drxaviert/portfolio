@@ -16,6 +16,7 @@ import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { carryFromStart } from "@/components/work/rise";
 import { mq } from "@/lib/breakpoints";
 import { isDrawerPath } from "@/lib/drawer-routes";
+import { getDestination } from "@/lib/nav-destination";
 import {
   SLOT_SELECTOR,
   getDockAnimate,
@@ -565,8 +566,11 @@ export function NavDock() {
 
     // On the homepage the logo is the page already on screen. Keep it a no-op
     // link: no new history entry, and no scroll jump for a visitor who clicks
-    // the orb while scrolled down.
+    // the orb while scrolled down. While another page is on its way it is not a
+    // no-op: the router takes it, and the later tap wins.
     if (pathname === "/" && logo) {
+      if ((getDestination() ?? "/") !== "/") return;
+
       event.preventDefault();
       return;
     }
@@ -575,7 +579,9 @@ export function NavDock() {
     // the reverse morph, instead of navigating behind it. "Work" is the drawer's
     // own section: from a study it goes to the index (a normal link, which the
     // shell cross-fades), and on the index it is the page already on screen.
-    if (stateRef.current === "reader") {
+    // A second tap while it closes (the nav is home by then, the route is not)
+    // joins that close.
+    if (stateRef.current === "reader" || readerRoute) {
       if (!logo) return;
       if (!hasReaderClose()) return;
 

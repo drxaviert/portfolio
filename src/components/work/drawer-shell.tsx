@@ -18,6 +18,7 @@ import {
 } from "@/components/nav/nav-flight";
 import { DrawerActionsProvider, useEscToClose } from "./drawer-actions";
 import { DrawerRestoreContext } from "./drawer-restore-context";
+import { CLOSE } from "./close-choreography";
 import { READER_TITLE_ID } from "./parts";
 import {
   capsuleElement,
@@ -113,14 +114,19 @@ export function DrawerShell({
   useEffect(() => {
     navSectionRef.current = drawerSectionOf(pathname) ?? navSectionRef.current;
   }, [pathname]);
-  const { phase, reveal, close, stepBack, restoreToken } = useDrawerMorph(
-    panelRef,
-    {
-      route: pathname,
-      resting,
-      restoreOnShow,
-    },
-  );
+  const {
+    phase,
+    reveal,
+    close,
+    stepBack,
+    isLeaving,
+    closingFor,
+    restoreToken,
+  } = useDrawerMorph(panelRef, {
+    route: pathname,
+    resting,
+    restoreOnShow,
+  });
   const reduce = useReducedMotion() ?? false;
   const titleId = onIndex ? INDEX_TITLE_ID : READER_TITLE_ID;
 
@@ -135,6 +141,8 @@ export function DrawerShell({
   const [enteringKey, setEnteringKey] = useState<string | null>(null);
   /** The incoming view follows a study's exit: its entrance waits for it. */
   const [holdEntrance, setHoldEntrance] = useState(false);
+  /** The view that landed under a close still running: held out of sight. */
+  const [lateKey, setLateKey] = useState<string | null>(null);
   const viewRef = useRef<HTMLDivElement | null>(null);
   const stackRef = useRef<HTMLDivElement | null>(null);
   const exitRef = useRef<{
@@ -155,6 +163,9 @@ export function DrawerShell({
     setView({ key: pathname, node: children });
     setEnteringKey(pathname);
     setHoldEntrance(leavesStudyForIndex(view.key, pathname) && !reduce);
+    setLateKey(phase === "closing" ? pathname : null);
+  } else if (lateKey !== null && phase !== "closing") {
+    setLateKey(null);
   }
 
   // The swap effects below fire on `view.key` alone; the route and the motion
@@ -217,7 +228,18 @@ export function DrawerShell({
     const { pathname, reduce } = latest.current;
     const toIndex = leavesStudyForIndex(exit.key, pathname) && !reduce;
 
-    copy.setAttribute("data-leave", toIndex ? "index" : "");
+    // Under a close the old view is already on its way out: the copy carries
+    // that exit on from the moment it has reached, or there is nothing left of
+    // it to show (reduced motion fades the panel instead).
+    const elapsed = closingFor();
+    if (elapsed !== null && (reduce || elapsed >= CLOSE.contentMs)) return;
+    if (elapsed !== null) {
+      copy.style.setProperty("--wd-exit-delay", `${-Math.round(elapsed)}ms`);
+    }
+
+    const byStylesheet = toIndex || elapsed !== null;
+    const leave = elapsed !== null ? "late" : toIndex ? "index" : "";
+    copy.setAttribute("data-leave", leave);
     stack.append(copy);
     // Only now does the copy have a layout box, so this is the first moment a
     // scroll offset can be written without the browser clamping it to 0. It
@@ -225,7 +247,7 @@ export function DrawerShell({
     // its top for a frame.
     writeScrollOffsets(copy, exit.scroll);
 
-    const fade = toIndex
+    const fade = byStylesheet
       ? null
       : copy.animate([{ opacity: 1 }, { opacity: 0 }], {
           duration: 160,
@@ -246,7 +268,7 @@ export function DrawerShell({
       // No animation engine (a test DOM): nothing will run, nothing to wait for.
       done();
     } else {
-      // The index exit is the stylesheet's animation on the copy itself. Wait
+      // Such an exit is the stylesheet's animation on the copy itself. Wait
       // for its end event: `copy.getAnimations()` would flush style
       // synchronously, in the middle of the commit (about 100ms at 4x CPU). The
       // timer above is the backstop.
@@ -261,7 +283,7 @@ export function DrawerShell({
       for (const animation of running) animation.cancel();
       done();
     };
-  }, [view.key]);
+  }, [closingFor, view.key]);
 
   /**
    * A step-back starts a route change; bursty Esc or backdrop presses during
@@ -283,7 +305,20 @@ export function DrawerShell({
     wasOnIndex.current = onIndex;
   }, [onIndex]);
 
+  // A step-back that a close overtook never lands on the index: let go of its
+  // guard, or Esc stays dead in the next study this shell opens.
+  useEffect(() => {
+    if (phase === "closed") steppingRef.current = false;
+  }, [phase]);
+
   const requestExit = useCallback(() => {
+    // Already on the way out: there is no study left to step back from, only
+    // the close to join.
+    if (isLeaving()) {
+      void close();
+      return;
+    }
+
     if (!onIndex) {
       if (steppingRef.current) return;
 
@@ -298,7 +333,7 @@ export function DrawerShell({
     if (Date.now() - stepLandedAt.current < ESC_BURST_MS) return;
 
     void close();
-  }, [close, onIndex, stepBack]);
+  }, [close, isLeaving, onIndex, stepBack]);
 
   // A link click inside the view starts a swap: release its focus first (see
   // releaseFocusIn).
@@ -452,6 +487,7 @@ export function DrawerShell({
                 ref={viewRef}
                 className="wd-drawer-view"
                 data-enter={enteringKey === view.key ? "" : undefined}
+                data-late={lateKey === view.key ? "" : undefined}
                 data-hold={
                   enteringKey === view.key && holdEntrance ? "" : undefined
                 }
