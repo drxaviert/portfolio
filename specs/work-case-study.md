@@ -18,10 +18,11 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   below 768 it is 32px, figures sit 24px apart (stacked rows too) and the footer keeps 56px (`spacing-layout.md`, Phone reading rhythm).
 
 ## Actions and states
-- Footer: subgrid across 1-12 under one hairline; Previous 1-6, Next 7-12 (right edge on
-  the column 12 line), tracks `minmax(0, 1fr)`. Both wrap (first's Previous is the last study, last's Next the first).
-  Titles only at every width, no arrows and no image in the phone footer (Dat, 2026-12-22). Below 768 (`project-nav.css`): Previous left,
-  Next right, two equal columns; a title wraps to 3 lines and each side's whole cell is its target. Hover (fine pointer) or focus-visible shows the study's thumbnail (`specs/work-list-preview.md`) and draws a 1px underline from the anchored edge (left; Next right from 768). aria-labels "Previous project: X" / "Next project: X".
+- Footer: one row across 1-12 under one hairline, shared by content (pf-h2p.48): a short title keeps its width, two
+  long ones split it, Previous flush left and Next flush right. Titles and labels stay on one line; a title over its
+  share ticks (`Ticker`), and wraps under reduced motion. First's Previous is the last study, last's Next the first.
+  Titles only at every width, no arrows and no image in the phone footer (Dat, 2026-12-22). Below 768 (`project-nav.css`) each side's
+  whole box is its target. Hover (fine pointer) or focus-visible shows the study's thumbnail (`specs/work-list-preview.md`) and draws a 1px underline from the anchored edge (left; Next right from 768). aria-labels "Previous project: X" / "Next project: X".
 - Breadcrumb Home / Work step back; Esc closes; "Top" rail (>=1024) or thumb buttons; scroll ruler beside the column.
 - Case-study media: click an image or video to open the zoom dialog; click it, the × button or Esc to close (the next Esc steps the drawer).
   Open FLIPs 450ms in-out cubic, close 300ms the same curve; the scrim, frame shadow and close button start with the flight, not the decode wait (250ms cap; video keeps its time). Night draws no frame shadow: on the near-black scrim it reads as a halo.

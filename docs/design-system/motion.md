@@ -1584,7 +1584,7 @@ that fits stays still. Approved 2026-11-30.
   over to `data-overflow` with no visual change. Without scroll-driven animations: hard clip until measured.
 - `src/components/work/ticker.tsx` — `Ticker`: measure, ResizeObserver, the WAAPI pair; pauses in a hidden tab (facts also off screen)
 - `src/components/work/ticker.css` — `.wd-ticker-clip` / `-track` / `-text`, the mask and `@property`
-- Users: the breadcrumb title (`breadcrumb.css` adds the underline) and a study's Type / Year / Client (pf-h2p.48,
+- Users: the footer's Previous / Next titles (pf-h2p.48, `project-nav.css`), the breadcrumb title (`breadcrumb.css` adds the underline) and a study's Type / Year / Client (pf-h2p.48,
   `project-nav.css`): same values, only on overflow. The client gives way first; the second copy is positioned so it
   never widens its cell. Reduced motion wraps the value. No hover or focus behaviour beyond the `title` tooltip.
 

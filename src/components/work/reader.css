@@ -1305,35 +1305,11 @@
   outline-offset: 3px;
 }
 
-/* From 768 the nav spans columns 1-12 (hairline included) and subgrids them:
-   Previous in 1-4, Next in 9-12 with its right edge on the column 12 line. The
-   tracks are the main grid's minmax(0, 1fr) ones, so a long title cannot widen
-   a column. */
+/* From 768 the nav spans columns 1-12, hairline included; how its two sides
+   share the row is project-nav.css. */
 @media (min-width: 768px) {
   .wd-projnav {
     grid-column: 1 / -1;
-    grid-template-columns: subgrid;
-    column-gap: var(--wd-col-gap);
-  }
-
-  .wd-projlink-prev {
-    grid-column: 1 / span 4;
-    grid-row: 1;
-  }
-
-  .wd-projlink-next {
-    grid-column: 9 / span 4;
-    grid-row: 1;
-    justify-self: end;
-  }
-
-  .wd-projlink-next .wd-projlink-link {
-    justify-content: flex-end;
-  }
-
-  /* Anchored right here, so the underline roots at the right edge. */
-  .wd-projlink-next .wd-projlink-title::after {
-    transform-origin: right;
   }
 }
 

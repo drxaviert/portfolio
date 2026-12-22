@@ -8,6 +8,7 @@ import { DRAWER_NAV } from "@/lib/drawer-routes";
 import { registerResizeStep } from "@/lib/resize-step";
 import { useHoverThumb } from "./hover-thumb";
 import { PageHeader } from "./page-header";
+import { Ticker } from "./ticker";
 import "./project-nav.css";
 
 /**
@@ -241,41 +242,48 @@ function ProjectLink({
         className="wd-projlink-link"
         aria-label={`${label}: ${work.title}`}
       >
-        <span className="wd-projlink-title">
-          <span className="wd-projlink-text">{work.title}</span>
-        </span>
+        {/* One line; past its share of the row it ticks (ticker.tsx). */}
+        <Ticker
+          as="span"
+          text={work.title}
+          part="wd-projlink"
+          className="wd-projlink-title"
+          restsOffScreen
+        />
       </Link>
     </section>
   );
 }
 
 /**
- * How much of a footer side's box its text leaves empty, in the box's own px.
- * A wrapped title's box is as wide as its column, not its widest line, and CSS
- * cannot shrink it to that; project-nav.css insets the hit area by this much.
- * The rects are painted px (--fit zoom), so they are scaled back.
+ * What CSS cannot know about a footer side, in the box's own px: the label's
+ * one-line width, its floor when the two sides split the row, and how much of
+ * the box the text leaves empty. A wrapped title's box is as wide as its
+ * share, not its widest line; project-nav.css insets the underline and focus
+ * ring by that much. The rects are painted px (--fit zoom), so they are scaled
+ * back.
  */
-function emptyWidth(side: HTMLElement) {
+function measureSide(side: HTMLElement) {
   const range = document.createRange();
-  if (typeof range.getClientRects !== "function") return 0;
-
-  let widest = 0;
-  for (const text of side.querySelectorAll(
-    ".wd-kicker, .wd-projlink-title",
-  )) {
-    range.selectNodeContents(text);
-    for (const line of range.getClientRects()) {
-      widest = Math.max(widest, line.width);
-    }
-  }
-
   const painted = side.getBoundingClientRect().width;
-  if (!widest || !painted) return 0;
+  if (typeof range.getClientRects !== "function" || !painted) return null;
 
-  return Math.max(
-    0,
-    Math.floor(side.offsetWidth * (1 - widest / painted)),
-  );
+  const scale = painted / side.offsetWidth;
+  const widestLine = (selector: string) => {
+    const text = side.querySelector(selector);
+    if (!text) return 0;
+    range.selectNodeContents(text);
+    return Math.max(0, ...Array.from(range.getClientRects(), (r) => r.width));
+  };
+  const label = widestLine(".wd-kicker");
+  const widest = Math.max(label, widestLine(".wd-projlink-text"));
+
+  return {
+    min: Math.ceil(label / scale),
+    empty: widest
+      ? Math.max(0, Math.floor((painted - widest) / scale))
+      : 0,
+  };
 }
 
 /**
@@ -302,11 +310,14 @@ export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
     );
     const step = registerResizeStep({
       targets: sides,
-      read: () => sides.map(emptyWidth),
-      write(widths) {
-        sides.forEach((side, i) =>
-          side.style.setProperty("--wd-projlink-empty", `${widths[i]}px`),
-        );
+      read: () => sides.map(measureSide),
+      write(measures) {
+        sides.forEach((side, i) => {
+          const measure = measures[i];
+          if (!measure) return;
+          side.style.setProperty("--wd-projlink-min", `${measure.min}px`);
+          side.style.setProperty("--wd-projlink-empty", `${measure.empty}px`);
+        });
       },
     });
 

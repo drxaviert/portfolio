@@ -1,8 +1,7 @@
 /*
  * The study's two ends. The header's facts and the footer's Next project share
- * one end edge at every width. On a phone the footer (pf-h2p.46) has Previous
- * on the left, Next on the right, titles only. The rest of the footer, and all
- * of it from 768, is in reader.css.
+ * one end edge at every width. The footer (pf-h2p.46) has Previous on the left,
+ * Next on the right, titles only; its hairline and type are in reader.css.
  */
 /*
  * The study's end edge (pf-h2p.48): Next project at the foot, Year and
@@ -96,16 +95,65 @@
 }
 
 /*
- * Two equal columns, so a long title wraps inside its own half. Each side's
- * target is its whole cell: it does not depend on the title's length, and the
- * two never overlap.
+ * The two sides share the row by content (pf-h2p.48). Both grow evenly from
+ * nothing up to their own text, so a short title keeps its full width and two
+ * long ones split the row; a side never goes under its label
+ * (--wd-projlink-min, parts.tsx). Titles stay on one line, and one wider than
+ * its share ticks (ticker.tsx), Previous flush at the start, Next at the end.
  */
-@media (max-width: 767.98px) {
-  nav.wd-projnav {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
-  }
+nav.wd-projnav {
+  display: flex;
+  justify-content: space-between;
+  column-gap: 16px;
+}
 
+.wd-projlink {
+  flex: 1 1 0;
+  min-width: var(--wd-projlink-min, 0px);
+  max-width: max-content;
+}
+
+.wd-projlink .wd-kicker {
+  white-space: nowrap;
+}
+
+.wd-projlink-next .wd-projlink-link {
+  justify-content: flex-end;
+}
+
+.wd-projlink-title {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.wd-projlink-next .wd-projlink-title::after {
+  transform-origin: right;
+}
+
+/* As the facts above: the margin holds a fitting title at its end and drops
+   when it overflows, and the second copy never widens the box. */
+.wd-projlink-track {
+  position: relative;
+}
+
+.wd-projlink-next .wd-projlink-track {
+  margin-inline-start: auto;
+}
+
+.wd-projlink-text[aria-hidden] {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 32px);
+}
+
+@media (min-width: 768px) {
+  nav.wd-projnav {
+    column-gap: var(--wd-col-gap);
+  }
+}
+
+/* On a phone each side's whole box is its target. */
+@media (max-width: 767.98px) {
   .wd-projlink {
     position: relative;
   }
@@ -118,22 +166,30 @@
     inset: 0;
   }
 
-  .wd-projlink-next .wd-projlink-link {
-    justify-content: flex-end;
+  /* The labels must sit side by side at 320 with a 125% font: the tracking
+     gives way first. rem, so a larger font counts as a narrower screen. */
+  .wd-projlink .wd-kicker {
+    letter-spacing: clamp(0em, calc((100vw - 18rem) / 32), 0.09em);
   }
+}
 
-  .wd-projlink-next .wd-projlink-title::after {
-    transform-origin: right;
-  }
-
+/* Reduced motion: no ticker, clip or fade; a long title wraps. */
+@media (prefers-reduced-motion: reduce) {
   .wd-projlink-title {
-    display: -webkit-box;
-    overflow: hidden;
-    min-width: 0;
+    white-space: normal;
     overflow-wrap: anywhere;
     text-wrap: balance;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+  }
+
+  .wd-projlink-clip,
+  .wd-projlink-track {
+    display: block;
+    overflow: visible;
+    width: auto;
+  }
+
+  .wd-projlink-text {
+    display: inline;
   }
 }
 
@@ -145,23 +201,17 @@
 
 /*
  * With a mouse, only the text itself is the target (pf-h2p.48): the label over
- * its own width and each line of the title over its own, so the empty rest
- * beside a short title does nothing. They are inline boxes, whose hit area is
- * exactly their line fragments; the block padding closes the gap between label
- * and title (and between wrapped lines) so moving down never drops the hover,
- * and costs no layout. --wd-projlink-empty is what a wrapped title leaves
- * unused (parts.tsx), for the underline and focus ring. Touch keeps the large
- * targets above.
+ * its own width and the title over its visible window, so the empty rest beside
+ * a short title does nothing. The window is the ticker's clip, which hugs a
+ * fitting title; a wrapped one (reduced motion) is inline text, whose hit area
+ * is exactly its line fragments. The block padding closes the gap between label
+ * and title so moving down never drops the hover, and costs no layout. Touch
+ * keeps the large targets above.
  */
 @media (hover: hover) and (pointer: fine) {
   .wd-projlink {
     position: relative;
-    justify-self: start;
     pointer-events: none;
-  }
-
-  .wd-projlink-next {
-    justify-self: end;
   }
 
   .wd-projlink .wd-projlink-link {
@@ -182,7 +232,8 @@
     pointer-events: auto;
   }
 
-  .wd-projlink-text {
+  .wd-projlink-clip {
+    margin-block: -6px -3px;
     padding-block: 6px 3px;
     cursor: pointer;
     pointer-events: auto;
@@ -208,5 +259,19 @@
     border-radius: 2px;
     outline: 2px solid var(--primary);
     outline-offset: 3px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .wd-projlink-clip {
+    margin-block: 0;
+    padding-block: 0;
+    pointer-events: none;
+  }
+
+  .wd-projlink-text {
+    padding-block: 6px 3px;
+    cursor: pointer;
+    pointer-events: auto;
   }
 }

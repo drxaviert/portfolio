@@ -24,9 +24,8 @@ describe("the footer's hover box", () => {
 
     expect(mouse).toMatch(/\.wd-projlink \{[^}]*pointer-events: none;/);
     expect(mouse).toMatch(/\.wd-projlink-hit \{[^}]*pointer-events: auto;/);
-    expect(mouse).toMatch(/\.wd-projlink-text \{[^}]*pointer-events: auto;/);
+    expect(mouse).toMatch(/\.wd-projlink-clip \{[^}]*pointer-events: auto;/);
     expect(mouse).not.toMatch(/::after \{[^}]*pointer-events: auto;/);
-    expect(mouse).toMatch(/\.wd-projlink \{[^}]*justify-self: start;/);
   });
 
   it("gives a title shorter than its label its own text as the target", () => {
@@ -41,12 +40,50 @@ describe("the footer's hover box", () => {
       // The title text is its own inline box inside the underlined span, and
       // the label its own mouse-only link: no box as wide as the label covers
       // the title's row.
-      const text = side.querySelector(".wd-projlink-title > .wd-projlink-text");
+      const text = side.querySelector(".wd-projlink-title .wd-projlink-text");
       expect(text).toHaveTextContent("Cellixir");
       const hit = side.querySelector("a.wd-projlink-hit")!;
       expect(hit).toHaveAttribute("tabindex", "-1");
       expect(hit).toHaveAttribute("aria-hidden", "true");
     }
+  });
+
+  it("ticks only a title wider than its share, read out once", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    vi.spyOn(window, "getComputedStyle").mockImplementation(
+      (el: Element) =>
+        ({
+          width:
+            el.textContent === "London Public Library" &&
+            el.classList.contains("wd-projlink-text")
+              ? "300px"
+              : "100px",
+        }) as CSSStyleDeclaration,
+    );
+    const [work] = listWork();
+    render(
+      <ThemeProvider>
+        <ProjectNav
+          prev={{ ...work, title: "London Public Library" }}
+          next={{ ...work, title: "Klaris" }}
+        />
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+
+    const [prev, next] = document.querySelectorAll(".wd-projlink-title");
+    expect(prev).toHaveAttribute("data-overflow", "true");
+    expect(prev.querySelectorAll(".wd-projlink-text")).toHaveLength(2);
+    expect(prev.querySelectorAll("[aria-hidden]")).toHaveLength(1);
+    expect(next).not.toHaveAttribute("data-overflow");
+    expect(prev.closest("a")).toHaveAttribute(
+      "aria-label",
+      "Previous project: London Public Library",
+    );
   });
 
   it("insets the box to a wrapped title's widest line", async () => {

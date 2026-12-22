@@ -268,10 +268,7 @@ describe("reader content", () => {
     // v4 (pf-3x9.18): the nav spans columns 1-12 and subgrids them; Previous
     // takes 1-4 and Next 9-12, so Next's right edge is the column 12 line.
     expect(wide).toMatch(/\.wd-projnav \{[^}]*grid-column: 1 \/ -1;/);
-    expect(wide).toMatch(/\.wd-projnav \{[^}]*grid-template-columns: subgrid;/);
     // pf-7mp: the shared 12 columns; Previous c1-4, Next c9-12.
-    expect(wide).toMatch(/\.wd-projlink-prev \{\s*grid-column: 1 \/ span 4;/);
-    expect(wide).toMatch(/\.wd-projlink-next \{\s*grid-column: 9 \/ span 4;/);
 
     // Never the 6-column span on the nav itself (the prototype's collision that
     // left the hairline over half the width).
