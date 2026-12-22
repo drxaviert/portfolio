@@ -17,6 +17,27 @@
   margin: 0 0 var(--reader-gap-fig);
 }
 
+/* A phone crops the portrait to 4:5, so the intro line starts higher up the
+   first screen (pf-h2p.38). The photo and the annotations drawn over it keep
+   their own 2:3 box and slide as one inside the crop, so the marks stay on the
+   faces; the top/translate pair is object-position's own rule, on the photo's
+   focal point. */
+@media (max-width: 767.98px) {
+  .about-photo-crop {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: var(--radius-lg);
+  }
+
+  .about-photo-crop > .family-annotations {
+    position: absolute;
+    top: var(--about-photo-y);
+    inset-inline: 0;
+    transform: translateY(calc(var(--about-photo-y) * -1));
+  }
+}
+
 /* The intro line is display type. Below 768 it is --text-2xl (24px) at 1.3, so
    a phone gets three lines, not four; from 768 it is --text-title-sm (32px)
    with that token's own leading and -0.01em tracking. The h1 also carries
