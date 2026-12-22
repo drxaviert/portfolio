@@ -1198,7 +1198,7 @@ export function HomeCarousel({
   function blurBands(): HTMLElement[] {
     return Array.from(
       sectionRef.current?.querySelectorAll<HTMLElement>(
-        ".car-bottom-blur .wd-blur-band",
+        ".car-stack-blur .wd-blur-band",
       ) ?? [],
     );
   }
@@ -2599,9 +2599,18 @@ export function HomeCarousel({
         </div>
 
         {vertical ? (
-          <div aria-hidden="true" className="car-bottom-blur">
-            <BlurStack edge="bottom" tint={false} />
-          </div>
+          <>
+            {(["top", "bottom"] as const).map((edge) => (
+              <div
+                key={edge}
+                aria-hidden="true"
+                className="car-stack-blur"
+                data-edge={edge}
+              >
+                <BlurStack edge={edge} tint={false} />
+              </div>
+            ))}
+          </>
         ) : null}
 
         <p className="sr-only" aria-live="polite">
