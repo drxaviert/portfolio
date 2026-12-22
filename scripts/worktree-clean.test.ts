@@ -34,7 +34,7 @@ function commitFile(worktree: string, name: string, message: string) {
 }
 
 describe("worktree-clean safety", () => {
-  it("never lists the main checkout, the current worktree or detached/fresh worktrees", () => {
+  it("never lists the main checkout, the current worktree or fresh worktrees", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "worktree-clean-"));
     const origin = path.join(root, "origin.git");
     const seed = path.join(root, "seed");
@@ -93,7 +93,7 @@ describe("worktree-clean safety", () => {
       }
       expect(stdout).toMatch(/main checkout/);
       expect(stdout).toMatch(/current worktree/);
-      expect(stdout).toMatch(/detached HEAD/);
+      // A detached HEAD exactly at origin/main is fresh, same as a branch.
       expect(stdout).toMatch(/fresh at origin\/main/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
@@ -291,7 +291,9 @@ describe("worktree-clean squash-merge detection", () => {
         env: { ...process.env, WORKTREE_CLEAN_GH_FIXTURE: file },
       });
       expect(out).toMatch(/current worktree/);
-      expect(out).toMatch(/detached HEAD/);
+      // detached at the squash tip: the tip is not in origin/main's history and
+      // there is no branch to look up a PR for, so it stays as unmerged.
+      expect(out).toMatch(/det\b.*\[\(detached\)\] unmerged/);
       expect(out).not.toMatch(/would remove/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
@@ -408,6 +410,138 @@ describe("worktree-clean long paths, junctions and busy folders", () => {
       expect(out).toMatch(/unmerged/);
       expect(fs.existsSync(unmerged)).toBe(true);
       expect(fs.existsSync(dirty)).toBe(true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+});
+
+describe("worktree-clean detached HEAD worktrees (pf-h2p.33)", () => {
+  function setup() {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "worktree-clean-dt-"));
+    const origin = path.join(root, "origin.git");
+    const seed = path.join(root, "seed");
+    const repo = path.join(root, "repo");
+    git(root, "init", "--bare", "--initial-branch=main", origin);
+    git(root, "init", "-b", "main", seed);
+    commitFile(seed, "README.md", "seed");
+    git(seed, "remote", "add", "origin", origin);
+    git(seed, "push", "-u", "origin", "main");
+    git(root, "clone", "-b", "main", origin, repo);
+    return { root, repo, quarantine: path.join(root, "quarantine") };
+  }
+
+  // origin/main moves one commit past the detached worktrees' HEAD, so they are
+  // behind (an ancestor) rather than fresh at origin/main.
+  const advanceMain = (repo: string, name: string) => {
+    commitFile(repo, name, name);
+    git(repo, "push", "origin", "main");
+  };
+  const detach = (repo: string, root: string, name: string) => {
+    const wt = path.join(root, name);
+    git(repo, "worktree", "add", "--detach", wt, "origin/main");
+    return wt;
+  };
+  const run = (cwd: string, quarantine: string, flags: string[]) =>
+    execFileSync(process.execPath, [scriptPath, ...flags], {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, ORCA_QUARANTINE_ROOT: quarantine },
+    });
+
+  it("removes a clean detached worktree already in origin/main; dry run says so", () => {
+    const { root, repo, quarantine } = setup();
+    try {
+      const wt = detach(repo, root, "det-merged");
+      advanceMain(repo, "next.txt");
+      const dry = run(repo, quarantine, ["--dry-run"]);
+      expect(dry).toMatch(/would remove .*det-merged \[\(detached\)\]/);
+      expect(fs.existsSync(wt)).toBe(true);
+      const out = run(repo, quarantine, []);
+      expect(out).toMatch(/removed .*det-merged \[\(detached\)\]/);
+      expect(fs.existsSync(wt)).toBe(false);
+      expect(git(repo, "worktree", "list", "--porcelain")).not.toMatch(/det-merged/);
+      expect(git(repo, "for-each-ref", "refs/heads")).not.toMatch(/det-merged/);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("keeps a detached worktree with a commit that is not in origin/main", () => {
+    const { root, repo, quarantine } = setup();
+    try {
+      const wt = detach(repo, root, "det-unmerged");
+      commitFile(wt, "own.txt", "own work");
+      advanceMain(repo, "next.txt");
+      const out = run(repo, quarantine, []);
+      expect(out).toMatch(/det-unmerged \[\(detached\)\] unmerged/);
+      expect(fs.existsSync(wt)).toBe(true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("keeps a detached worktree with a modified tracked file", () => {
+    const { root, repo, quarantine } = setup();
+    try {
+      const wt = detach(repo, root, "det-dirty");
+      advanceMain(repo, "next.txt");
+      fs.appendFileSync(path.join(wt, "README.md"), "edit");
+      const out = run(repo, quarantine, []);
+      expect(out).toMatch(/det-dirty \[\(detached\)\] 1 modified file/);
+      expect(fs.existsSync(wt)).toBe(true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("quarantines untracked files of a detached worktree, then removes it", () => {
+    const { root, repo, quarantine } = setup();
+    try {
+      const wt = detach(repo, root, "det-untracked");
+      advanceMain(repo, "next.txt");
+      fs.writeFileSync(path.join(wt, "scratch.txt"), "keep me");
+      const dry = run(repo, quarantine, ["--dry-run"]);
+      expect(dry).toMatch(/would quarantine .*scratch\.txt/);
+      expect(fs.existsSync(path.join(wt, "scratch.txt"))).toBe(true);
+      run(repo, quarantine, []);
+      expect(fs.existsSync(wt)).toBe(false);
+      const moved = path.join(quarantine, `portfolio-${new Date().toISOString().slice(0, 10)}`, "artifacts", "det-untracked", "scratch.txt");
+      expect(fs.readFileSync(moved, "utf8")).toBe("keep me");
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("never touches the current worktree when it is detached, or the main checkout", () => {
+    const { root, repo, quarantine } = setup();
+    try {
+      const current = detach(repo, root, "det-current");
+      advanceMain(repo, "next.txt");
+      for (const flags of [["--dry-run"], []]) {
+        const out = run(current, quarantine, flags);
+        expect(out).toMatch(/det-current \[\(detached\)\] current worktree/);
+        expect(out).toMatch(/main checkout/);
+      }
+      expect(fs.existsSync(current)).toBe(true);
+      expect(fs.existsSync(repo)).toBe(true);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("still removes a merged branch worktree and deletes its branch (regression)", () => {
+    const { root, repo, quarantine } = setup();
+    try {
+      const wt = path.join(root, "br-merged");
+      git(repo, "worktree", "add", "-b", "br-merged", wt, "origin/main");
+      commitFile(wt, "b.txt", "b");
+      git(repo, "merge", "--no-ff", "-m", "merge br", "br-merged");
+      git(repo, "push", "origin", "main");
+      const out = run(repo, quarantine, []);
+      expect(out).toMatch(/removed .*br-merged \[br-merged\]/);
+      expect(fs.existsSync(wt)).toBe(false);
+      expect(git(repo, "for-each-ref", "refs/heads")).not.toMatch(/br-merged/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
