@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { HorizonLive } from "@/components/horizon/horizon-live";
+import { SITE_NAME } from "@/lib/site";
+import { HiddenBandImages } from "./band-image-loading";
 import { EntranceCell } from "./entrance-cell";
 import type { EntranceVariant } from "./entrance-cell";
 import { HomeEntrancePlayed } from "./home-entrance";
@@ -113,6 +115,9 @@ export function HomeLayout({
         horizon ? "bg-surface" : "bg-transparent"
       }`}
     >
+      {/* The page's one heading (pf-h2p.32.5): the cards carry their own
+          titles, so it is for screen readers and the document outline only. */}
+      <h1 className="sr-only">{`${SITE_NAME}, selected work`}</h1>
       {horizon ? <HorizonLive /> : null}
       {/* Prototype hook: the grain sits above the glow and under the cards,
           so it can only live between the two. Absent on `/`. */}
@@ -167,24 +172,26 @@ export function HomeLayout({
               card (275 + 12 + 849 at 1440); the 768 frame pairs the same card
               at 220 with it (220 + 12 + 472). Both are 220/276 tall, so the
               visible card drives the row. */}
-          <div className="hidden gap-3 md:flex">
-            <EntranceCell
-              variant={entrance}
-              item={1}
-              row={1}
-              className="shrink-0"
-            >
-              <NowPlayingCard />
-            </EntranceCell>
-            <EntranceCell
-              variant={entrance}
-              item={2}
-              row={1}
-              className="min-w-0 flex-1"
-            >
-              {playCard ?? <PlayCard />}
-            </EntranceCell>
-          </div>
+          <HiddenBandImages>
+            <div className="hidden gap-3 md:flex">
+              <EntranceCell
+                variant={entrance}
+                item={1}
+                row={1}
+                className="shrink-0"
+              >
+                <NowPlayingCard />
+              </EntranceCell>
+              <EntranceCell
+                variant={entrance}
+                item={2}
+                row={1}
+                className="min-w-0 flex-1"
+              >
+                {playCard ?? <PlayCard />}
+              </EntranceCell>
+            </div>
+          </HiddenBandImages>
 
           {items && items.length === 0 ? (
             // No studies yet: one line in the band's own height, in the same

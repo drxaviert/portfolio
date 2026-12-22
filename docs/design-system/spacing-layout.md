@@ -248,11 +248,10 @@ design px, so the dock sits up to 0.5 design px (0.45 painted) off its slot. Inv
 
 | Item | Value | Source |
 | --- | --- | --- |
-| `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
-| `--wd-nav-offset` | `824px` below `md` (literal); from `md` the dock slot is per frame (Home frame set), not this token | `nav-dock.css` |
-| Top | Below `md`: `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))`. From `md` in the home state, per frame: `max(padY + above, 50dvh / var(--home-fit) + above - contentH / 2)` (the dock is absolute, never pinned): 852 / 370 (tablet), 712 / 300 (laptop), 776 / 326 (desktop) | `nav-dock.css`; `homeFramesCss` |
-| Left | Below `md`: `max(var(--wd-frame-pad), calc(50% - 568px))`. Home from `md`: `max(padX, 50% - columnW / 2)`. Reader from `md`: `50% - var(--wd-nav-w) / 2` (centred) | `nav-dock.css`; `homeFramesCss` |
-| Width | Below `md`: `min(1136px, 100% - var(--wd-frame-pad) * 2)`. Home from `md`: `min(columnW, 100% - 2 * padX)`. Reader from `md`: `var(--wd-nav-w)`, the inner pages' shared token (see "Inner-page gutter"). The reader nav is deliberately NOT the home dock's slot: it must stay wider than the list below it (pf-3x9.121, reverting pf-3x9.118) | `nav-dock.css`; `globals.css` |
+| Frame pad (below `md`) | `--wd-frame-pad-top` / `-bottom`: `16px + var(--safe-top / --safe-bottom)` (the home frame's own padding, globals.css) | `nav-dock.css` |
+| Top | Below `md` (pf-h2p.32.2, replaces the 824px literal of pf-h2p.7): `pad-top + max(0, (100dvh - pad-top - pad-bottom - (--home-stack-h + 12px + nav)) / 2) + --home-stack-h + 12px`, the slot's own position, so the nav paints in place without JS. Landscape phone (`(orientation: landscape) and (max-height: 500px)`): home dock `position: fixed; bottom: (12px + --safe-bottom) / --home-fit`. From `md` in the home state, per frame: `max(padY + above, 50dvh / var(--home-fit) + above - contentH / 2)` (the dock is absolute, never pinned): 852 / 370 (tablet), 712 / 300 (laptop), 776 / 326 (desktop) | `nav-dock.css`; `homeFramesCss` |
+| Left | Below `md`: `max(var(--page-gutter), calc(50% - 568px))`. Home from `md`: `max(padX, 50% - columnW / 2)`. Reader from `md`: `50% - var(--wd-nav-w) / 2` (centred) | `nav-dock.css`; `homeFramesCss` |
+| Width | Below `md`: `min(1136px, 100% - var(--page-gutter) * 2)`. Home from `md`: `min(columnW, 100% - 2 * padX)`. Reader from `md`: `var(--wd-nav-w)`, the inner pages' shared token (see "Inner-page gutter"). The reader nav is deliberately NOT the home dock's slot: it must stay wider than the list below it (pf-3x9.121, reverting pf-3x9.118) | `nav-dock.css`; `globals.css` |
 | Zoom | `zoom: var(--fit)` from `md` (reader); the home state `zoom: var(--home-fit)` (generated) | `nav-dock.css`; `homeFramesCss` |
 | Home slot per frame | generated, one rule per frame (see Home frame set) | `homeFramesCss` |
 | z-index | `60` | `nav-dock.css:30` |
@@ -263,8 +262,9 @@ The home slot is derived from the same row that sizes the frame: padding + card 
 height + 12px (`above`), and its centred offset is `above - contentH / 2` (the column is centred in the
 frame, so the slot sits that far below the viewport centre at fit 1). `homeFramesCss` writes it per frame,
 so the dock cannot drift from the cards: measured dock-to-slot 0.03px and band-to-dock 12.00 design px at
-every size (Home frame set). The below-`md` `824px` is left as a literal: it does not equal the same sum
-for the 160px card (160 + 12 + 420 + 12 = 604px) and its derivation is unclear; the dock corrects any
+every size (Home frame set). Below `md` the top is the phone stack's own sum (pf-h2p.32.2), measured
+equal to `[data-nav-slot]` with JS off at 320x640, 375x667, 390x844 and 430x932, and with a simulated
+47/34px safe area. The dock still corrects any
 drift against `[data-nav-slot]` at runtime when it is over `0.5px` (`src/components/nav/nav-dock.tsx`,
 `SNAP_PX`).
 
@@ -463,7 +463,9 @@ stylesheet order; the photo top equals the heading's cap-top.
 | `min-width: 768px` | frame lines (`src/components/home/home-layout.tsx:137-168`) and, with `(hover: hover) and (pointer: fine)`, the spotlight (`src/components/home/frame-line-spotlight.css:25`) |
 | `@container (max-width: 1279.98px)` | the reader's "Top" rail steps out below a 1024 viewport (from 1024 its room is reserved instead; `src/components/work/reader.css`) |
 | `(hover: hover) and (pointer: fine)` | hover states: ring, glide, peek, spotlight, ruler |
-| `(pointer: coarse)` | +6px invisible hit area on the theme segments (`src/components/theme/theme-toggle.css:386-394`). Nav items and the orb get theirs on every pointer (`src/components/home/nav-items.css:204-232`) |
+| `(orientation: landscape) and (max-height: 500px)` | landscape phone: the home nav dock is pinned (`nav-dock.css`, responsive.md) |
+| below 768 | `--page-gutter` (16px or the notch inset) for every phone page; home frame pads by 16px + safe areas (responsive.md) |
+| `(pointer: coarse)` | `.touch-hit` 44px target (`globals.css`); +6px invisible hit area on the theme segments (`src/components/theme/theme-toggle.css:386-394`). Nav items and the orb get theirs on every pointer (`src/components/home/nav-items.css:204-232`) |
 | `height` (`dvh`) | nav top (`50dvh`), `--fit` / `--home-fit` (`100dvh` term), `--edge-blur-height`, panel max height |
 | `prefers-reduced-motion` / `prefers-reduced-transparency` | motion drops / blur-stack fallback |
 
@@ -521,7 +523,6 @@ its horizon.
 
 - The home band heights (`420` below `md`; `560/384/416` per frame) are frame data, not one scale; the nav offset
   below `md` (`824`) is a literal, while from `md` the dock slot is derived per frame.
-- `--wd-nav-offset` below `md` (824px) is the one term that does not equal its own sum; recorded above
   as it is. From `md` the home slot is derived from the frame row.
 - Below 768 the reader is one 582px column (550px of measure plus two 16px gutters); from 768 it is the shared
   12-column drawer grid (1024px at 1440, 24px gutter, scaled by `--fit`) and the 582px cap no longer applies.

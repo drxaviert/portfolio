@@ -48,13 +48,13 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  // --surface in globals.css: neutral-200 (#e5e5e5) in Dawn, Day and Dusk,
-  // neutral-700 (#0d0d0d) in Night. The phase itself follows the clock, so the
-  // media query is the closest the browser gives us.
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#e5e5e5" },
-    { media: "(prefers-color-scheme: dark)", color: "#0d0d0d" },
-  ],
+  // The page paints under the notch and the home indicator; content pads back
+  // out with --safe-* / --page-gutter (globals.css, pf-h2p.32.6). Zoom stays on.
+  viewportFit: "cover",
+  // No themeColor here: it follows the site's phase, not the OS scheme.
+  // THEME_INIT_SCRIPT adds the one <meta name="theme-color"> before paint
+  // (outside React, so hydration never duplicates it) and writeThemeColor
+  // (theme.ts) keeps it on the phase.
 };
 
 /**

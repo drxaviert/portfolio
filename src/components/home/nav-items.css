@@ -8,6 +8,10 @@
 .nav-glyph {
   position: relative;
   z-index: 1;
+  /* Controls, not content: no selection or callout on a long press. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   transition:
     color var(--duration-short-3) var(--ease-decelerate),
     background-color var(--duration-short-3) var(--ease-decelerate),

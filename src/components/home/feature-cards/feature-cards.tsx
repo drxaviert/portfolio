@@ -19,7 +19,13 @@ import { WarmReader } from "@/components/work/warm-reader";
 import { mq } from "@/lib/breakpoints";
 import { canHover, isHoverPointer } from "@/lib/hover-capable";
 import "@/components/home/home-entrance.css";
-import { clearFrames, Face, FeatureCardsReady, resetClip } from "./face";
+import {
+  clearFrames,
+  Face,
+  FeatureCardsReady,
+  posterNear,
+  resetClip,
+} from "./face";
 import type { Cover } from "./face";
 import "./feature-cards.css";
 
@@ -57,6 +63,8 @@ type Target = {
   near: boolean;
   /** The hover peek's copy of the previous card: it plays only while hovered. */
   peek: boolean;
+  /** Its poster is needed soon (posterNear in face.tsx); else it is deferred. */
+  posterNear: boolean;
 };
 
 /**
@@ -100,9 +108,15 @@ function findTargets(root: HTMLElement): Target[] {
     ? "horizontal"
     : "vertical";
 
-  for (const slide of root.querySelectorAll<HTMLElement>(
+  const slides = root.querySelectorAll<HTMLElement>(
     '[aria-roledescription="slide"]',
-  )) {
+  );
+  const total = [...slides].filter(
+    (slide) =>
+      slide.closest<HTMLElement>("[data-orientation]")?.dataset.orientation ===
+        showing && !slide.hasAttribute("data-ghost"),
+  ).length;
+  for (const slide of slides) {
     const orientation =
       slide.closest<HTMLElement>("[data-orientation]")?.dataset.orientation;
     if (orientation && orientation !== showing) continue;
@@ -126,6 +140,9 @@ function findTargets(root: HTMLElement): Target[] {
           !slide.hasAttribute("data-ghost") &&
           Number(slide.dataset.slot) >= 1 &&
           Number(slide.dataset.slot) < AXIS[showing].slots,
+        posterNear:
+          slide.hasAttribute("data-ghost") ||
+          posterNear(Number(slide.dataset.slot), total, AXIS[showing].slots),
       });
     }
   }
@@ -144,6 +161,7 @@ function findTargets(root: HTMLElement): Target[] {
       front: false,
       peek: false,
       near: false,
+      posterNear: true,
     });
   }
 
@@ -154,7 +172,7 @@ function signature(targets: Target[]) {
   return targets
     .map(
       (t) =>
-        `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}:${t.peek}:${t.near}`,
+        `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}:${t.peek}:${t.near}:${t.posterNear}`,
     )
     .join("|");
 }
@@ -508,6 +526,7 @@ export function FeatureCards({
               main={target.lead}
               enter={target.ghost}
               hold={target.eligible || target.peek}
+              near={target.posterNear}
             />
           );
           return createPortal(

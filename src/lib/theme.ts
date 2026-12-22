@@ -254,8 +254,31 @@ export function applyPhase(
 
   commitPhaseSwitch(kind, { phase }, () => {
     root.dataset.phase = phase;
+    writeThemeColor(phase);
     root.classList.toggle("dark", phase === "night");
   });
+}
+
+/**
+ * The browser chrome colour (status bar, Android toolbar) per phase: the page's
+ * --surface, so the bar matches the site's theme, not the OS setting
+ * (pf-h2p.32.6). --surface is neutral-200 in Dawn, Day and Dusk and
+ * neutral-700 in Night (globals.css). THEME_INIT_SCRIPT adds the one
+ * <meta name="theme-color"> before paint from the same table (theme-script.ts);
+ * keep the two in sync.
+ */
+export const THEME_COLOR: Readonly<Record<Phase, string>> = {
+  dawn: "#e5e5e5",
+  day: "#e5e5e5",
+  dusk: "#e5e5e5",
+  night: "#0d0d0d",
+};
+
+/** Points the theme-color meta at the phase's surface. */
+export function writeThemeColor(phase: Phase): void {
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", THEME_COLOR[phase]);
 }
 
 /** Event every theme mutation dispatches; ThemeProvider subscribes to it. */
@@ -643,6 +666,7 @@ export function applyMode(
     root.dataset.mode = mode;
     root.dataset.dayPhase = dayPhase;
     root.dataset.phase = phase;
+    writeThemeColor(phase);
     root.classList.toggle("dark", phase === "night");
   });
 
@@ -678,6 +702,7 @@ export function pinPhase(phase: Phase, kind: PhaseSwitchKind = "click"): void {
   commitPhaseSwitch(kind, { phase }, () => {
     root.dataset.phasePreview = "true";
     root.dataset.phase = phase;
+    writeThemeColor(phase);
     root.dataset.mode = phase === "night" ? "night" : "day";
     root.classList.toggle("dark", phase === "night");
   });

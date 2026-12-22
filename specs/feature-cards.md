@@ -9,7 +9,8 @@ Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature
 - Covers: from `workCardMedia(work, "card")` (src/lib/work.ts), the drawer's rule (thumb clip, else thumb still, else cover still). The poster is the full-size jpg; the main card plays the full `mp4` encode (1920x1080), not the 480p canvas clip the drawer rows use, because the main card is ~745x411 CSS px at 1440 (~1490 wide at DPR 2) and the 480p clip upscaled soft over its sharp poster (pf-3x9.50). Muted, inline; a drawn-scene cover is a flat dark frame.
 - Work Playground and Personal are not cards (`CAROUSEL_HIDDEN` in home-screen.tsx); they stay in the /work drawer. 18 cards, looping.
 - Main card: media inset 12px (7px below 768) on top and sides, plus a 78px caption strip with the title
-  (24px, one line). Media radius 8px at 1440 (5px at 390).
+  (24px). A title that needs two lines at the card's width wraps (balanced) and that card's strip
+  grows by one line (`data-fc-lines`, pf-h2p.32); no ellipsis. Media radius 8px at 1440 (5px at 390).
 - Non-main slim and peek cards: full-bleed media, no title, no ring, glow or shadow.
 - The carousel loops natively; there is no "More work soon" card.
 

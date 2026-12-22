@@ -9,17 +9,40 @@
  * NavDock also corrects any drift from [data-nav-slot] at runtime.
  */
 
+/*
+ * Below 768 (the phone stack) the dock's home is the nav slot under the stack,
+ * computed from the same numbers that lay the stack out, so the server-rendered
+ * page paints the nav in place before any JS runs (pf-h2p.32.2, the root of
+ * pf-h2p.7: the old base rule was a 824px desktop literal that put the nav
+ * below a 667px screen until NavDock corrected it). The home frame pads by
+ * 16px plus the safe area top and bottom (globals.css); its column (the stack,
+ * one 12px gap, the 64px slot) is centred in what is left, and the stack is
+ * --home-stack-h (home-frames.ts, which reserves the same padding). So:
+ *   top = frame top pad + max(0, centring slack) + stack + gap
+ * When the stack fills the screen this is 100dvh - 16px - safe bottom - 64px:
+ * the nav sits 16px above the home indicator. Left and width follow the phone
+ * gutter, which takes the notch inset in landscape.
+ */
 .wd-nav-dock {
-  --wd-frame-pad: 16px;
-  --wd-nav-offset: 824px;
+  --wd-frame-pad-top: calc(16px + var(--safe-top));
+  --wd-frame-pad-bottom: calc(16px + var(--safe-bottom));
+  --wd-home-col-h: calc(var(--home-stack-h) + 12px + var(--wd-nav-height));
 
   position: absolute;
-  top: max(
-    calc(var(--wd-frame-pad) + var(--wd-nav-offset)),
-    calc(50dvh + var(--wd-nav-offset) / 2 - 2rem)
+  top: calc(
+    var(--wd-frame-pad-top) +
+      max(
+        0px,
+        (
+            100dvh - var(--wd-frame-pad-top) - var(--wd-frame-pad-bottom) -
+              var(--wd-home-col-h)
+          ) /
+          2
+      ) +
+      var(--home-stack-h) + 12px
   );
-  left: max(var(--wd-frame-pad), calc(50% - 568px));
-  width: min(1136px, 100% - var(--wd-frame-pad) * 2);
+  left: max(var(--page-gutter), calc(50% - 568px));
+  width: min(1136px, 100% - var(--page-gutter) * 2);
   /* Above the reader's layer (z-index 50) and, on the home page, above the
      cards and their glow. */
   z-index: 60;
@@ -37,6 +60,25 @@
    put it back into the frame's coordinate space. The reader's is --fit, the
    fit-scale rule in globals.css (`scale`, so a width step does not rebuild the
    dock's style); the reader block below lays the box out for it. */
+
+/*
+ * A landscape phone (wider than tall, at most 500 tall: the home frame or the
+ * phone stack cannot shrink to the height, so the page scrolls). Dat's decision (2026-12-12,
+ * pf-ay5; pf-h2p.29.1, pf-h2p.32.7): the nav stays pinned and visible while the
+ * cards scroll under it. The dock keeps its generated zoom, left and width (the
+ * home column, home-frames.ts), so it stays on the cards' grid; only its block
+ * position changes: fixed, 12px above the bottom edge and the home indicator.
+ * `bottom` is in the dock's zoomed px, so it is divided by the fit to paint at
+ * 12px (--home-fit is 1 below 768, where the base rule places the dock). The page's own nav slot stays in flow at the end, so the last row of
+ * cards scrolls clear of the bar. NavDock's slot aligner skips a fixed dock.
+ */
+@media (orientation: landscape) and (max-height: 500px) {
+  html body .wd-nav-dock[data-nav-state="home"] {
+    position: fixed;
+    top: auto;
+    bottom: calc((12px + var(--safe-bottom)) / var(--home-fit));
+  }
+}
 
 /* In the reader the nav is the panel's top row: fixed to the viewport, at the
    panel's inset plus the nav's own inset. */

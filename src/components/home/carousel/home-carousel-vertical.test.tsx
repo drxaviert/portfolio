@@ -423,10 +423,14 @@ describe("vertical far-end (top) edge treatment", () => {
     );
     const row = '.car-row[data-orientation="vertical"] {';
     const at = css.indexOf(row, css.indexOf("The vertical stack"));
-    expect(css.slice(at, css.indexOf("}", at))).toContain("touch-action: none");
-    expect(css).toMatch(/\.car-slide \{\s*touch-action: none;/);
+    // Vertical only (Dat, 2026-12-21): the stack claims the vertical drag
+    // and leaves the sideways pan and pinch zoom to the browser.
+    expect(css.slice(at, css.indexOf("}", at))).toContain(
+      "touch-action: pan-x pinch-zoom",
+    );
+    expect(css).toMatch(/\.car-slide \{\s*touch-action: pan-x pinch-zoom;/);
     expect(css).toMatch(
-      /@media \(max-height: 467\.98px\) \{[^@]*pan-y pinch-zoom/,
+      /@media \(max-height: 467\.98px\) \{[^@]*touch-action: manipulation/,
     );
     expect(css).toMatch(
       /@media \(max-width: 767\.98px\) \{\s*:root:not\(\[data-home-covered\]\):has\(\[data-home-root\]\),\s*:root:not\(\[data-home-covered\]\):has\(\[data-home-root\]\) body \{\s*overscroll-behavior: none;/,
@@ -551,11 +555,12 @@ describe("vertical swipe", () => {
     expect(frontTitle()).toBe("Systems");
   });
 
-  it("steps on a horizontal swipe anywhere, the main card included", () => {
+  // Decision (Dat, 2026-12-21, pf-h2p.32): the stack is vertical only.
+  it("ignores a horizontal swipe anywhere, the main card included", () => {
     render(<HomeCarousel items={ITEMS} orientation="vertical" />);
 
     swipe(hostOf("Systems"), [100, 300], [190, 300]);
-    expect(frontTitle()).toBe("Titles");
+    expect(frontTitle()).toBe("Systems");
     swipe(hostOf("Titles"), [190, 300], [100, 300]);
     expect(frontTitle()).toBe("Systems");
   });
@@ -584,6 +589,27 @@ describe("vertical swipe", () => {
     expect(fireEvent.click(hostOf("Systems"))).toBe(false);
     // The next, plain click opens as before.
     expect(fireEvent.click(hostOf("Systems"))).toBe(true);
+  });
+
+  // pf-h2p.32.1: a tap that catches the stack mid-step must never open a study.
+  it("a tap on the main card while a step runs only catches it", () => {
+    render(<HomeCarousel items={ITEMS} orientation="vertical" />);
+
+    swipe(hostOf("Systems"), [100, 300], [100, 420]);
+    expect(frontTitle()).toBe("Titles");
+    const main = hostOf("Titles");
+    pointer("pointerdown", main, { x: 100, y: 300, t: 400 });
+    expect(fireEvent.click(main, { detail: 1 })).toBe(false);
+    // A keyboard activation (detail 0) is never a catch.
+    expect(fireEvent.click(main, { detail: 0 })).toBe(true);
+  });
+
+  it("a tap on a resting stack opens as before", () => {
+    render(<HomeCarousel items={ITEMS} orientation="vertical" />);
+    const main = hostOf("Systems");
+    pointer("pointerdown", main, { x: 100, y: 300, t: 0 });
+    pointer("pointerup", main, { x: 100, y: 300, t: 40 });
+    expect(fireEvent.click(main, { detail: 1 })).toBe(true);
   });
 
   it("does not bind a swipe on the horizontal row", () => {
@@ -857,7 +883,7 @@ describe("vertical slide", () => {
     expect(planned()).toHaveLength(0);
   });
 
-  it("slides on a horizontal drag over the main card", () => {
+  it("does not slide on a horizontal drag over the main card", () => {
     mount();
     const main = hostOf("Systems");
 
@@ -866,8 +892,8 @@ describe("vertical slide", () => {
     rafFlush();
     pointer("pointermove", main, { x: 150, y: 300, t: 60 });
     rafFlush();
-    expect(frontTitle()).toBe("Titles");
-    expect(planned().length).toBeGreaterThan(1);
+    expect(frontTitle()).toBe("Systems");
+    expect(planned()).toHaveLength(0);
   });
 
   it("does not bind a slide on the horizontal row", () => {

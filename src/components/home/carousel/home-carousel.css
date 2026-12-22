@@ -820,10 +820,12 @@
   height: var(--home-stack-h);
   clip-path: inset(-6px -12px);
   /* The page does not scroll at phone heights, so the whole stack claims the
-     drag: a pan left to the browser is pull-to-refresh. A short viewport
-     (below) hands the main card and the gaps back to the page. Mirrors
-     claimsAxis in carousel-swipe.ts. */
-  touch-action: none;
+     vertical drag: a pan left to the browser is pull-to-refresh. A sideways
+     drag is not a step (Dat, 2026-12-21: the stack is vertical only), so the
+     browser keeps it (pan-x) and pinch zoom stays on. A short viewport (below)
+     hands the main card and the gaps back to the page. Mirrors claimsAxis and
+     stepAxis in carousel-swipe.ts. */
+  touch-action: pan-x pinch-zoom;
   -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   user-select: none;
@@ -883,16 +885,26 @@
   transform: translateY(calc(-1 * var(--car-x)));
 }
 
-/* Every card claims every drag (touch-action: none). Only a short viewport,
-   where the page scrolls, gives the main card and the gaps back to it
-   (SHORT_VIEWPORT_QUERY in carousel-swipe.ts). */
+/* Every card claims the vertical drag (pan-x: sideways is the browser's).
+   Only a short viewport, where the page scrolls, gives the main card and the
+   gaps back to it (SHORT_VIEWPORT_QUERY in carousel-swipe.ts). */
 .car-row[data-orientation="vertical"] .car-slide {
-  touch-action: none;
+  touch-action: pan-x pinch-zoom;
 }
 
 @media (max-height: 467.98px) {
   .car-row[data-orientation="vertical"],
   .car-row[data-orientation="vertical"] .car-slide[data-slot="0"] {
+    touch-action: manipulation;
+  }
+}
+
+/* The row on a touch screen (a landscape phone, pf-h2p.29.4): a sideways swipe
+   steps it (carousel-swipe.ts, stepAxis x), so the row claims the horizontal
+   pan; the page keeps vertical scroll and pinch zoom. */
+@media (pointer: coarse) {
+  .car-row[data-orientation="horizontal"],
+  .car-row[data-orientation="horizontal"] .car-slide {
     touch-action: pan-y pinch-zoom;
   }
 }
