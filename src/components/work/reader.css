@@ -313,7 +313,7 @@
      (entrance.css), so the ruler is the next beat after the content, not a
      fade of its own. */
   --wd-ruler-enter-delay: calc(
-    (var(--wd-enter-cap, 9) + 1) * var(--duration-stagger-2, 80ms)
+    (var(--wd-enter-cap, 9) + 1) * var(--wd-enter-step, 80ms)
   );
 }
 

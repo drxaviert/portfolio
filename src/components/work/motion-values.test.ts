@@ -92,7 +92,7 @@ describe("drawer motion values", () => {
     expect(reader).toMatch(/--wd-ruler-blur: 8px;/);
     // The next 80ms step after the last content block's 480ms beat.
     expect(reader).toMatch(
-      /--wd-ruler-enter-delay: calc\(\s*\(var\(--wd-enter-cap, 9\) \+ 1\) \* var\(--duration-stagger-2, 80ms\)\s*\);/,
+      /--wd-ruler-enter-delay: calc\(\s*\(var\(--wd-enter-cap, 9\) \+ 1\) \* var\(--wd-enter-step, 80ms\)\s*\);/,
     );
     // In: held invisible until the content is released, then the content's own
     // duration and curve for the move and the defocus alike.
@@ -197,10 +197,11 @@ describe("drawer motion values", () => {
     expect(list).toMatch(/wd-enter-fade var\(--wd-enter-duration, 900ms\)/);
     expect(list).toMatch(/wd-enter-defocus var\(--wd-enter-duration, 900ms\)/);
     expect(list).toMatch(
-      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*\(var\(--work-enter-i, 0\) \+ 1\) \* var\(--duration-stagger-2, 80ms\)\s*\);/,
+      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*min\(var\(--work-enter-i, 0\) \+ 1, var\(--wd-enter-list-cap, 999\)\) \*\s*var\(--wd-enter-step, 80ms\)\s*\);/,
     );
     // Armed as the open starts, after a 300ms lead.
-    expect(list).toMatch(/\[data-work-lead\] \{\s*--work-enter-lead: 300ms;/);
+    expect(list).toMatch(/\[data-work-lead\] \{\s*--work-enter-lead: var\(--wd-enter-lead, 300ms\);/);
+    expect(entrance).toMatch(/--wd-enter-lead: var\(--duration-medium-5\);/);
   });
 
   it("runs the content entrance on the carousel's step", () => {

@@ -6,6 +6,7 @@ import {
   matrixOffsetY,
   parseSeconds,
   riseStartOffset,
+  panelOpenSeconds,
   riseTiming,
   startScaleFor,
 } from "./rise";
@@ -137,6 +138,17 @@ describe("timing tokens (B)", () => {
     expect(riseTiming().seconds).toBe(2);
     root.style.removeProperty("--duration-long-4");
     root.style.removeProperty("--ease-emphasized-decelerate");
+  });
+
+  it("takes the panel's own length when the stylesheet sets one (phones)", () => {
+    const panel = document.createElement("div");
+    document.body.append(panel);
+    expect(panelOpenSeconds(panel)).toBeNull();
+    expect(riseTiming(panel).seconds).toBe(1);
+    panel.style.setProperty("--wd-open-duration", "360ms");
+    expect(panelOpenSeconds(panel)).toBe(0.36);
+    expect(riseTiming(panel).seconds).toBe(0.36);
+    panel.remove();
   });
 
   it("falls back to B's values when the tokens are missing", () => {

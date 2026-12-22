@@ -50,6 +50,7 @@ import {
   restoreCards,
   riseFlight,
   riseOffset,
+  panelOpenSeconds,
   riseTiming,
   startGrow,
 } from "./rise";
@@ -116,7 +117,7 @@ type Morph = ReturnType<typeof animate>;
 export const FADE_S = CLOSE.fadeS;
 /**
  * The content entrance starts this long before the panel lands, so reading does
- * not wait for the flight: 300ms into the 900ms open.
+ * not wait for the flight: 600ms into the 900ms open, 60ms into a phone's 360ms.
  */
 /** Links that open a drawer section, one attribute selector per section. */
 const DRAWER_LINK_SELECTOR = DRAWER_SECTIONS.map(
@@ -128,15 +129,23 @@ const REVEAL_LEAD_S = 0.3;
 const DESKTOP_MIN = 768;
 
 /**
- * The fallback open's timing: the panel FLIPs out of the nav's Work capsule on
- * the carousel step's 900ms. Only a page with no home row for the nav takes it;
- * the open on a desktop page is the rise (rise.ts), and under 768 it is instant.
+ * The capsule open's timing: the panel FLIPs out of the nav's Work capsule on
+ * the carousel step's 900ms. Every open under 768 takes it, on the phone's own
+ * length (entrance.css `--wd-open-duration`), and so does a desktop page with no
+ * home row for the nav; every other desktop open is the rise (rise.ts).
  * The capsule open as it shipped is archived at `archive/drawer-capsule-open`.
  */
 const OPEN_TIMING: NavFlightTiming = {
   duration: CAROUSEL_OPEN_S,
   ease: CAROUSEL_EASE,
 };
+
+function capsuleTiming(panel: HTMLElement): NavFlightTiming {
+  return {
+    ...OPEN_TIMING,
+    duration: panelOpenSeconds(panel) ?? OPEN_TIMING.duration,
+  };
+}
 
 /**
  * Whether an element is actually on screen with a box: laid out (not
@@ -568,7 +577,7 @@ export function useDrawerMorph(
         // at RISE_SCALE with the nav in its top row, rises to rest on the
         // chosen tokens, and grows while it rises; the nav is carried by the
         // panel's offset from the first frame, the cards fade out with it.
-        const timing = riseTiming();
+        const timing = riseTiming(panel);
         // The reveal is a Web Animation on the same clock as the flight, not a
         // timer, so a time scale (the speed slider) moves both together.
         m.revealClock?.cancel();
@@ -610,6 +619,8 @@ export function useDrawerMorph(
         return;
       }
 
+      const timing = capsuleTiming(panel);
+
       if (mode === "entry") {
         // The content starts arriving under the landing panel rather than after
         // it, so the drawer is readable at the moment the flight ends.
@@ -619,7 +630,7 @@ export function useDrawerMorph(
               setReveal("on");
             }
           },
-          (OPEN_TIMING.duration - REVEAL_LEAD_S) * 1000,
+          Math.max(timing.duration - REVEAL_LEAD_S, 0) * 1000,
         );
       } else {
         setReveal("on");
@@ -630,7 +641,7 @@ export function useDrawerMorph(
       const flight = animate(
         panel,
         { x: 0, y: 0, scaleX: 1, scaleY: 1 },
-        OPEN_TIMING,
+        timing,
       );
       m.flight = flight;
       void flight.finished.then(() => commitOpen(generation));
@@ -643,7 +654,7 @@ export function useDrawerMorph(
       void moveNav(
         "reader",
         "flip",
-        OPEN_TIMING,
+        timing,
         carryFrom(panel, flight.finished),
       );
     },

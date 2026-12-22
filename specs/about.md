@@ -10,7 +10,7 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 
 ## Entrance
 
-- Rides the /work index entrance clock (`work-list.css`, `SectionEntrance`): armed at `opening`, 300ms lead, 900ms rise + defocus, 80ms slots. Breadcrumb 300ms, headline 380ms, photo, paragraphs. Reduced motion: no animation. Case studies keep the reader cascade.
+- Rides the /work index entrance clock (`work-list.css`, `SectionEntrance`): armed at `opening`, 300ms lead, 900ms rise + defocus, 80ms slots. Breadcrumb 300ms, headline 380ms, photo, paragraphs. Phones: 60ms lead, 40ms slots, 220ms, no blur (`motion-tokens.md` "Phone entrance"). Reduced motion: no animation. Case studies keep the reader cascade.
 
 ## On the page
 

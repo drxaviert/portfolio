@@ -8,7 +8,7 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   accelerate, panel still), then the 300ms flight to the nav's Work capsule (pf-3x9.57).
   Reduced motion: plain 120ms fade.
 - Top row: breadcrumb ("Home / Work") left, filter pills right (wrap under it on a narrow panel).
-  On open both enter (300ms lead), then up to 12 rows 80ms apart (motion.md "Work index").
+  On open both enter (300ms lead), then the rows 80ms apart (motion.md "Work index"); on a phone 60ms, then 40ms apart, 440ms in all, no blur.
 
 ## Filter pills
 

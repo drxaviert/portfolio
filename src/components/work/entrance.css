@@ -34,6 +34,9 @@
  * Reduced motion replaces the entrance with one 120ms ease-out opacity pass on
  * the scroll column, no blur, no delays.
  *
+ * The values here are the desktop's. A phone re-times the same tokens in one
+ * block below ("The phone entrance").
+ *
  * The whole entrance runs on the home carousel's step timing (carousel-step.ts,
  * the values below): 900ms on its curve for the move and the blur, so the
  * content lands with the panel's own flight.
@@ -47,12 +50,58 @@
   --wd-enter-blur-ease: cubic-bezier(0.25, 0.8, 0.25, 1);
   --wd-enter-duration: 900ms;
   --wd-fade-reduced: 120ms ease-out;
-  /* The content's defocus strength. The scroll ruler's own blur is scaled from
-     it (reader.css): one value, so the two leaves of the same entrance melt by
-     the same language. */
-  --wd-defocus-blur: 10px;
-  /* The stagger cap, in beats (see "One beat" below). Step: --duration-stagger-2. */
+  /* One beat, and how many of them a study (cap) and an index list (list-cap)
+     may count before the rest share the last one. The desktop list has no cap
+     (motion-tokens.md): 999 is "never reached". */
+  --wd-enter-step: var(--duration-stagger-2);
   --wd-enter-cap: 9;
+  --wd-enter-list-cap: 999;
+  /* An index page armed as the drawer starts opening waits this long, so the
+     panel is visibly growing first (work-list.css). */
+  --wd-enter-lead: var(--duration-medium-5);
+  /* A study leaving for the index, and the index entrance's wait for it. */
+  --wd-swap-out: var(--duration-short-4);
+  /* The defocus: arriving content, and content that leaves. */
+  --wd-defocus: blur(10px);
+  --wd-defocus-out: blur(8px);
+}
+
+/*
+ * The phone entrance (pf-h2p.35): this block is all of it. Every page's
+ * entrance reads the tokens above, so a phone re-times them here once and no
+ * page has a phone timing of its own.
+ *
+ *   open     360ms, was 900 (1000 in landscape). use-morph.ts reads
+ *            --wd-open-duration; unset, as on the desktop, it keeps its own
+ *   release  60ms after the open starts: the lead here for index pages, the
+ *            open less use-morph.ts's 300ms reveal lead for studies
+ *   beat     40ms, 4 at most (160ms): a phone shows about five blocks
+ *   block    220ms
+ *   window   60 + 160 + 220 = 440ms from the tap; 380 on a direct load
+ *
+ * The second query is the landscape phone: 768 or wider, so it opens with the
+ * rise, but it is the same device.
+ */
+@media (max-width: 767.98px),
+  (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  .wd-reader-panel {
+    --wd-open-duration: var(--duration-medium-7);
+    --wd-enter-lead: 60ms;
+    --wd-enter-duration: var(--duration-short-7);
+    --wd-enter-step: var(--duration-stagger-1);
+    --wd-enter-cap: 4;
+    --wd-enter-list-cap: 4;
+    --wd-swap-out: var(--duration-short-1);
+  }
+}
+
+/* No blur on a phone or any touch screen: a filter over a screen of text is
+   the costly part of the entrance there, and at these lengths it is not seen. */
+@media (max-width: 767.98px), (pointer: coarse) {
+  .wd-reader-panel {
+    --wd-defocus: none;
+    --wd-defocus-out: none;
+  }
 }
 
 /* The scroll column is invisible for the whole morph, then joins the content
@@ -86,7 +135,7 @@
    stop. */
 @keyframes wd-enter-defocus {
   from {
-    filter: blur(var(--wd-defocus-blur, 10px));
+    filter: var(--wd-defocus, blur(10px));
   }
   to {
     filter: none;
@@ -142,7 +191,7 @@
  * no gap and the order of a study's blocks does not move the rhythm. The delay
  * is the same step for all of them:
  *
- *   delay = min(i, --wd-enter-cap) * --duration-stagger-2
+ *   delay = min(i, --wd-enter-cap) * --wd-enter-step
  *
  * The cap is a count of beats (on .wd-reader-panel, 9 = 720ms): the header band
  * and the blocks of a first viewport each get their own beat; blocks below the
@@ -159,7 +208,7 @@
     .wd-reader-main > .wd-projnav
   ) {
   --wd-enter-delay: calc(
-    min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--duration-stagger-2)
+    min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--wd-enter-step)
   );
 }
 
@@ -242,7 +291,7 @@
 @keyframes wd-rule-enter {
   from {
     opacity: 0;
-    filter: blur(var(--wd-defocus-blur, 10px));
+    filter: var(--wd-defocus, blur(10px));
     transform: scaleX(0);
   }
   to {
@@ -309,5 +358,19 @@
     .wd-expand-layer[data-reveal="on"] .wd-reader-scroll {
       opacity: 0;
     }
+  }
+}
+
+/* A phone's study breadcrumb: the reset above is less specific than the rule it
+   resets, so the trail still rose and faded. Phones only for now; the desktop is
+   pf-h2p.41, and this block goes when that lands. */
+@media (prefers-reduced-motion: reduce) and (max-width: 767.98px),
+  (prefers-reduced-motion: reduce) and (orientation: landscape) and
+    (max-height: 500px) and (pointer: coarse) {
+  .wd-expand-layer[data-reveal="on"]
+    .wd-reader-scroll:not(.about-reader)
+    .wd-reader-back-row
+    .wd-breadcrumb {
+    animation: none;
   }
 }
