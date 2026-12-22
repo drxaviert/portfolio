@@ -23,12 +23,12 @@ import {
 import { RowMotionEngine } from "./work-filter-motion";
 import { useRowGlide } from "./use-row-glide";
 import { PageHeader } from "./page-header";
-import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+import { INDEX_SCROLL_ID } from "./work-index-ids";
 import { announceScrollIntent } from "@/components/ui/overlay-scrollbar";
 import { WorkList } from "./work-list";
 import "./work-index.css";
 
-export { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+export { INDEX_SCROLL_ID } from "./work-index-ids";
 
 /**
  * The pill's last state, kept for the session's client navigation: closing the
@@ -194,12 +194,7 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
       topControl={
         <div className="wd-work-controls">
           <Breadcrumb titled />
-          <PageHeader
-            className="wd-index-header"
-            title="Work"
-            titleId={INDEX_TITLE_ID}
-            hiddenFromMd
-          />
+          <PageHeader className="wd-index-header" title="Work" hiddenFromMd />
           <div className="wd-work-pills" role="group" aria-label="Filter work">
             {FILTERS.map((name) => (
               <button

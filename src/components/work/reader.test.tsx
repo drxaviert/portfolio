@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { getWork } from "@/lib/work";
-import { READER_TITLE_ID, Reader } from "./reader";
+import { DRAWER_TITLE_ID } from "./drawer-title";
+import { Reader } from "./reader";
 import { DrawerActionsProvider } from "./drawer-actions";
 
 const { push, replace } = vi.hoisted(() => ({
@@ -92,7 +93,7 @@ describe("reader content", () => {
     // The panel, its role and its label belong to DrawerShell now; a study just
     // fills it.
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(document.getElementById(READER_TITLE_ID)).toBeInTheDocument();
+    expect(document.getElementById(DRAWER_TITLE_ID)).toBeInTheDocument();
   });
 
   it("renders the header band: Type, Year and Client cells under the title", () => {

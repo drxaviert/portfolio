@@ -105,7 +105,7 @@ function placeDock() {
 function Study() {
   return (
     <div>
-      <h1 id="wd-study-title" tabIndex={-1}>
+      <h1 id="wd-drawer-title" tabIndex={-1}>
         Systems in motion
       </h1>
       <a href="/work" className="wd-rail-work">
@@ -118,7 +118,7 @@ function Study() {
 function Index() {
   return (
     <div>
-      <h1 id="wd-index-title" tabIndex={-1}>
+      <h1 id="wd-drawer-title" tabIndex={-1}>
         Work
       </h1>
       <a href="/work/ai-agents-google">Systems in motion</a>
@@ -209,7 +209,7 @@ function modelBrowserScrolling() {
 function ScrolledIndex() {
   return (
     <div>
-      <h1 id="wd-index-title" tabIndex={-1}>
+      <h1 id="wd-drawer-title" tabIndex={-1}>
         Work
       </h1>
       <div className="wd-index-scroll">
@@ -340,7 +340,7 @@ describe("DrawerShell", () => {
     // The nav is the dialog's sibling in the root layout: aria-modal would
     // remove it from the accessibility tree.
     expect(dialog).not.toHaveAttribute("aria-modal");
-    expect(dialog).toHaveAttribute("aria-labelledby", "wd-index-title");
+    expect(dialog).toHaveAccessibleName("Work");
   });
 
   it("relabels the same panel when the content becomes a study", async () => {
@@ -356,9 +356,8 @@ describe("DrawerShell", () => {
     );
 
     await waitFor(() =>
-      expect(screen.getByRole("dialog")).toHaveAttribute(
-        "aria-labelledby",
-        "wd-study-title",
+      expect(screen.getByRole("dialog")).toHaveAccessibleName(
+        "Systems in motion",
       ),
     );
     expect(panelElement()).toBe(panel);
@@ -407,7 +406,7 @@ describe("DrawerShell", () => {
     // The copy is the view that was on screen: the index's own heading, not the
     // new study's.
     expect(outgoing.querySelector("h1")?.textContent).toBe("Work");
-    expect(outgoing.querySelector("#wd-study-title")).toBeNull();
+    expect(outgoing.querySelector("#wd-drawer-title")).toBeNull();
     // It is a picture: hidden from AT, inert, and it takes no clicks.
     expect(outgoing).toHaveAttribute("aria-hidden", "true");
     expect(outgoing).toHaveAttribute("inert");
@@ -765,7 +764,7 @@ describe("DrawerShell", () => {
   it("traps Tab in the panel and the nav, then wraps", async () => {
     await renderOpen();
 
-    document.getElementById("wd-index-title")!.focus();
+    document.getElementById("wd-drawer-title")!.focus();
     fireEvent.keyDown(document, { key: "Tab" });
 
     expect(document.activeElement).toBe(
@@ -1312,7 +1311,7 @@ describe("DrawerShell", () => {
     function Clips() {
       return (
         <div>
-          <h1 id="wd-study-title" tabIndex={-1}>
+          <h1 id="wd-drawer-title" tabIndex={-1}>
             Systems in motion
           </h1>
           <video data-testid="playing" />

@@ -104,8 +104,9 @@ Every page with a title opens the same way below 768, from two shared pieces:
 - Who does not: the canvas draws no title, so its trail keeps its last segment.
 - From 768 each page still places the same markup on its own desktop grid.
 
-New page: `<Breadcrumb section titled />`, then `<PageHeader title titleId meta />`. Pass text, never a
-size or a margin. If the first block has space of its own above it (an index row's padding), cancel it
+New page: `<Breadcrumb section titled />`, then `<PageHeader title meta />`. Pass text, never a
+size or a margin. The title names the drawer and takes focus with no id to pass (`specs/work-drawer.md`,
+"Name and focus"). If the first block has space of its own above it (an index row's padding), cancel it
 there, as `.wd-index-header ~ .wd-work-group` does; never change the header's gap.
 
 ## Long content

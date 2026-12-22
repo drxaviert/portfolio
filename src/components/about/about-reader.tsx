@@ -6,7 +6,8 @@ import { LeadAlign } from "./lead-align";
 import { Breadcrumb } from "@/components/work/breadcrumb";
 import { PageHeader } from "@/components/work/page-header";
 import { SectionEntrance } from "@/components/work/section-entrance";
-import { READER_SCROLL_ID, READER_TITLE_ID } from "@/components/work/parts";
+import { DRAWER_TITLE_ID } from "@/components/work/drawer-title";
+import { READER_SCROLL_ID } from "@/components/work/parts";
 import { ReaderMobileActions, ReaderRail } from "@/components/work/reader-rail";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
@@ -38,7 +39,7 @@ export function AboutReader({
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
       <RuleSpotlight />
-      <LeadAlign targetId={READER_TITLE_ID} />
+      <LeadAlign targetId={DRAWER_TITLE_ID} />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll about-reader">
         <SectionEntrance className="about-entrance">
@@ -59,7 +60,6 @@ export function AboutReader({
                   <PageHeader
                     className="about-header"
                     title={title}
-                    titleId={READER_TITLE_ID}
                     titleClassName="about-lead"
                   />
                   {photo ? (

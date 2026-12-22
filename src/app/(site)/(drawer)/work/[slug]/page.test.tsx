@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
-import { READER_TITLE_ID } from "@/components/work/reader";
+import { DRAWER_TITLE_ID } from "@/components/work/drawer-title";
 import { listWork } from "@/lib/work";
 import WorkPage, { generateStaticParams } from "./page";
 
@@ -83,7 +83,7 @@ describe("work page", () => {
     await renderStudy();
 
     // The homepage card has the same title; the article's is the one by id.
-    const title = document.getElementById(READER_TITLE_ID);
+    const title = document.getElementById(DRAWER_TITLE_ID);
     expect(title).toHaveTextContent("AI Agents | Google");
     expect(screen.getByText("Case-study body")).toBeInTheDocument();
   });

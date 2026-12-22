@@ -21,8 +21,14 @@ Route: the one drawer over every `/work*` URL (`src/components/work/drawer-shell
 ## States
 `closed` -> `opening` -> `open` -> `closing` -> `closed`; every transition goes through `commit` (bumps the generation, stops the flight and the grow). Focus returns to the Work capsule, or to the study's card when the capsule is off screen.
 
+## Name and focus (pf-h2p.40)
+- The dialog is named by the page's h1 and the h1 takes focus (no scroll, no ring) on landing and after every swap. One id for every page, `DRAWER_TITLE_ID` (`drawer-title.ts`); `PageHeader` has it by default, a page drawing its own h1 (the canvas) sets it with `tabIndex={-1}`.
+- `dialog-title.test.tsx` runs every page file under `(drawer)` through the shell; a new page must be added there.
+- Tab cycles panel -> nav -> panel. Not `aria-modal`: the nav has to stay in the accessibility tree.
+
 ## Archived and known gaps
 - The home cards are inert until a close lands (pf-3x9.127), so a card tapped during the flight does nothing. A close always replaces its entry with `/` (nothing sets `workOverlay` any more), so opening and closing a section from home leaves two home entries.
+- Dev server only: a direct load of `/work/work-playground` loses the title's focus when React re-renders that page's streamed boundary. The production build keeps it.
 - The capsule open is archived at tag/branch `archive/drawer-capsule-open`; how to restore it is in `docs/design-system/motion.md`. Its flight remains only as the fallback for a page with no home row for the nav.
 - No Navigation API (Firefox): Back has no exit flight (pf-3x9.53).
 - Safari and real-device jank untested. The carry is a Web Animation on the panel's timeline (nav-dock.tsx startCarry).

@@ -19,7 +19,7 @@ import {
 import { DrawerActionsProvider, useEscToClose } from "./drawer-actions";
 import { DrawerRestoreContext } from "./drawer-restore-context";
 import { CLOSE } from "./close-choreography";
-import { READER_TITLE_ID } from "./parts";
+import { DRAWER_TITLE_ID } from "./drawer-title";
 import {
   capsuleElement,
   drawerSectionOf,
@@ -35,7 +35,6 @@ import {
 } from "./view-snapshot";
 import { useOverlayBehaviour } from "./use-overlay-behaviour";
 import { isDrawerPath } from "@/lib/drawer-routes";
-import { INDEX_TITLE_ID } from "./work-index";
 import "./drawer-shell.css";
 
 /**
@@ -128,7 +127,6 @@ export function DrawerShell({
     restoreOnShow,
   });
   const reduce = useReducedMotion() ?? false;
-  const titleId = onIndex ? INDEX_TITLE_ID : READER_TITLE_ID;
 
   // The view on screen (its route and the children it was rendered with), plus
   // the copy a swap leaves behind. The copy is a DOM snapshot, not a re-render:
@@ -438,10 +436,10 @@ export function DrawerShell({
   const focusTitle = useCallback(() => {
     requestAnimationFrame(() => {
       panelRef.current
-        ?.querySelector<HTMLElement>(`#${titleId}`)
+        ?.querySelector<HTMLElement>(`#${DRAWER_TITLE_ID}`)
         ?.focus({ preventScroll: true });
     });
-  }, [panelRef, titleId]);
+  }, [panelRef]);
 
   useEffect(() => {
     if (phase !== "open") return;
@@ -473,7 +471,7 @@ export function DrawerShell({
           // at this panel's sibling, and must stay in the accessibility tree.
           // The homepage is inert and the focus trap holds, so the dialog is
           // modal in behaviour without telling screen readers to hide it.
-          aria-labelledby={titleId}
+          aria-labelledby={DRAWER_TITLE_ID}
         >
           <DrawerActionsProvider
             close={close}

@@ -2,9 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { READER_SCROLL_ID, READER_TITLE_ID } from "./parts";
+import { DRAWER_TITLE_ID } from "./drawer-title";
+import { READER_SCROLL_ID } from "./parts";
 import { IndexRail, ReaderMobileActions, ReaderRail } from "./reader-rail";
-import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+import { INDEX_SCROLL_ID } from "./work-index-ids";
 
 let scroll: HTMLElement;
 let title: HTMLElement;
@@ -41,7 +42,7 @@ beforeEach(() => {
   scroll.scrollTo = vi.fn();
 
   title = document.createElement("h1");
-  title.id = READER_TITLE_ID;
+  title.id = DRAWER_TITLE_ID;
   title.tabIndex = -1;
 
   document.body.append(scroll, title);
@@ -148,10 +149,7 @@ describe("IndexRail", () => {
       value: 5000,
     });
     indexScroll.scrollTo = vi.fn();
-    const indexTitle = document.createElement("h1");
-    indexTitle.id = INDEX_TITLE_ID;
-    indexTitle.tabIndex = -1;
-    document.body.append(indexScroll, indexTitle);
+    document.body.append(indexScroll);
 
     render(<IndexRail />);
     const button = screen.getByLabelText("Back to top");
@@ -166,9 +164,8 @@ describe("IndexRail", () => {
       timeout: 2000,
     });
     expect(scroll.scrollTo).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(indexTitle);
+    expect(document.activeElement).toBe(title);
 
     indexScroll.remove();
-    indexTitle.remove();
   });
 });

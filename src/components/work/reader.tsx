@@ -15,7 +15,7 @@ import "./drawer-grid.css";
 
 import { ReaderStagger } from "./reader-stagger";
 
-export { READER_SCROLL_ID, READER_TITLE_ID } from "./parts";
+export { READER_SCROLL_ID } from "./parts";
 
 export type ReaderProps = {
   meta: WorkMeta;

@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DRAWER_TITLE_ID } from "./drawer-title";
 import { PageHeader } from "./page-header";
 
 const read = (path: string) =>
@@ -10,13 +11,18 @@ const labels = () =>
   [...document.querySelectorAll(".wd-cell dt")].map((dt) => dt.textContent);
 
 describe("page header", () => {
-  it("is the page's one h1, focusable only when it names a panel", () => {
-    const { rerender } = render(<PageHeader title="Linksys" titleId="t" />);
+  it("is the page's one h1, and the drawer's title unless told otherwise", () => {
+    const { rerender } = render(<PageHeader title="Linksys" />);
     const title = screen.getByRole("heading", { level: 1, name: "Linksys" });
-    expect(title).toHaveAttribute("id", "t");
+    expect(title).toHaveAttribute("id", DRAWER_TITLE_ID);
     expect(title).toHaveAttribute("tabindex", "-1");
 
-    rerender(<PageHeader title="Gone" kicker="404" />);
+    // Another dialog names itself; a page that names nothing opts out.
+    rerender(<PageHeader title="Linksys" titleId="t" />);
+    expect(title).toHaveAttribute("id", "t");
+
+    rerender(<PageHeader title="Gone" kicker="404" titleId={null} />);
+    expect(title).not.toHaveAttribute("id");
     expect(screen.getByRole("heading", { level: 1 })).not.toHaveAttribute(
       "tabindex",
     );

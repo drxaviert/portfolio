@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DRAWER_TITLE_ID } from "./drawer-title";
 import "./page-header.css";
 
 /** One labelled fact in the header's meta row. */
@@ -21,7 +22,7 @@ export type PageMeta = {
  */
 export function PageHeader({
   title,
-  titleId,
+  titleId = DRAWER_TITLE_ID,
   kicker,
   meta = [],
   hiddenFromMd = false,
@@ -29,8 +30,11 @@ export function PageHeader({
   titleClassName = "",
 }: {
   title: string;
-  /** The panel's focus target and accessible name, when the page is one. */
-  titleId?: string;
+  /**
+   * The drawer's name and first focus, by default. A header outside the drawer
+   * passes its own dialog's id, or `null` when it names nothing.
+   */
+  titleId?: string | null;
   /** A short label above the title (the 404's code). */
   kicker?: ReactNode;
   meta?: PageMeta[];
@@ -51,7 +55,7 @@ export function PageHeader({
     >
       {kicker ? <p className="wd-page-kicker">{kicker}</p> : null}
       <h1
-        id={titleId}
+        id={titleId ?? undefined}
         tabIndex={titleId ? -1 : undefined}
         dir="auto"
         className={`wd-page-title text-balance text-title-fluid font-semibold ${titleClassName}`.trim()}
