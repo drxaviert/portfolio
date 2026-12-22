@@ -446,13 +446,13 @@ describe("vertical far-end (top) edge treatment", () => {
     );
     const flat = css.replace(/\s+/g, " ");
     expect(flat).toMatch(
-      /section\[data-orientation="vertical"\] > \.car-bottom-blur \{ display: block; position: absolute;[^}]*pointer-events: none; visibility: hidden;/,
+      /section\[data-orientation="vertical"\] > \.car-stack-blur \{ display: block; position: absolute;[^}]*pointer-events: none; visibility: hidden;/,
     );
     expect(flat).not.toMatch(/data-bottom-fade/);
     // The box carries no mask/clip of its own; only its bands do (a mask on the
     // box would make the bands a backdrop root and empty their backdrop).
     const box = flat.slice(
-      flat.indexOf('section[data-orientation="vertical"] > .car-bottom-blur {'),
+      flat.indexOf('section[data-orientation="vertical"] > .car-stack-blur {'),
     );
     expect(box.slice(0, box.indexOf("}"))).not.toMatch(/mask|clip-path/);
   });
@@ -465,14 +465,14 @@ describe("vertical far-end (top) edge treatment", () => {
       "utf8",
     );
     const flat = css.replace(/\s+/g, " ");
-    expect(flat).toMatch(/\.car-bottom-blur \.wd-blur-band \{ opacity: 0; \}/);
+    expect(flat).toMatch(/\.car-stack-blur \.wd-blur-band \{ opacity: 0; \}/);
     expect(flat).not.toMatch(/--car-bm/);
     const box = flat.slice(
-      flat.indexOf('section[data-orientation="vertical"] > .car-bottom-blur {'),
+      flat.indexOf('section[data-orientation="vertical"] > .car-stack-blur {'),
     );
     expect(box.slice(0, box.indexOf("}"))).not.toMatch(/opacity|transition/);
     expect(flat).toMatch(
-      /prefers-reduced-motion: reduce\) \{ section\[data-orientation="vertical"\] > \.car-bottom-blur \{ display: none;/,
+      /prefers-reduced-motion: reduce\) \{ section\[data-orientation="vertical"\] > \.car-stack-blur \{ display: none;/,
     );
   });
 
@@ -480,13 +480,18 @@ describe("vertical far-end (top) edge treatment", () => {
     const { container, unmount } = render(
       <HomeCarousel items={ITEMS} orientation="vertical" />,
     );
-    expect(container.querySelector(".car-bottom-blur")).not.toBeNull();
-    expect(
-      container.querySelector('.car-bottom-blur [data-edge="bottom"]'),
-    ).not.toBeNull();
+    expect(container.querySelector(".car-stack-blur")).not.toBeNull();
+    for (const edge of ["top", "bottom"]) {
+      expect(
+        container.querySelector(
+          `.car-stack-blur[data-edge="${edge}"] [class*="wd-blur-band"]`,
+        ),
+      ).not.toBeNull();
+    }
+    expect(container.querySelectorAll(".car-stack-blur .wd-blur-band")).toHaveLength(12);
     unmount();
     const horizontal = render(<HomeCarousel items={ITEMS} />);
-    expect(horizontal.container.querySelector(".car-bottom-blur")).toBeNull();
+    expect(horizontal.container.querySelector(".car-stack-blur")).toBeNull();
   });
 
   it("is the row's mechanism turned: top, to bottom, the same width tokens", () => {
@@ -501,6 +506,10 @@ describe("vertical far-end (top) edge treatment", () => {
       .join("*/");
     expect(block).toMatch(
       /\[data-edge-right\] \.car-frame \{\s*top: var\(--car-r\);/,
+    );
+    // The frame is a video ancestor: no mask on it (pf-ay5.32, pf-ay5.25).
+    expect(block).toMatch(
+      /\.car-frame \{\s*top: var\(--car-r\);\s*right: 0;[^}]*mask-image: none;/,
     );
     expect(block).toMatch(/to bottom/);
     expect(block).toMatch(/--peek-fade-right/);
