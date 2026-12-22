@@ -995,8 +995,16 @@
   mask-image: none;
 }
 
+/* How far the row's step clip lets a card's top (and its shadow) past the
+   row's top: the leaving card's drawn content ends here, not at the row's top.
+   The top edge blur reads the same variable (--car-bc), so its full strength
+   always sits over that line (pf-ay5.32). */
+section[data-orientation="vertical"] {
+  --car-step-overhang-top: 6px;
+}
+
 .car-row[data-orientation="vertical"][data-stepping] {
-  clip-path: inset(-6px -12px 0 -12px);
+  clip-path: inset(calc(-1 * var(--car-step-overhang-top, 6px)) -12px 0 -12px);
 }
 
 /*
@@ -1016,8 +1024,8 @@
  * box holds no compositor layer over the playing video). Never a mask or clip
  * on an ancestor of a <video>: the box is a sibling painted above the cards and
  * takes no taps. The bottom ends 4px short of the dock gap's end, so it sits
- * above the nav dock and its safe area; the top's tail is short
- * (--car-bt-top) so it stays inside the section, never over the page header.
+ * above the nav dock and its safe area; the top's tail (--car-bt-top) is the
+ * page's top padding, the room between the viewport's top and the row.
  */
 .car-stack-blur {
   display: none;
@@ -1083,17 +1091,28 @@ section[data-orientation="vertical"]:has(.car-row[data-stepping])
  * itself (it is a sibling above the cards, never a video ancestor). The
  * direction is --car-eb-dir, so the top box is the bottom one mirrored:
  *   1. desktop's ramp, in px from the cut: solid up to its stop, out by its fade;
- *   2. a tail: 0 at the box's outer edge to full at the cut, so the bleed past
- *      it fades instead of stopping;
+ *   2. a tail: 0 at the box's outer edge to full where the cards' drawn content
+ *      ends (the cut, pushed out by --car-bc, the step clip's overhang), so the
+ *      content's own hard edge always sits under the full blur and only the
+ *      bleed past it fades. The top once ramped to full at the row's top while
+ *      the step clip let the leaving card 6px past it, so that clip line sat
+ *      under a quarter-strength blur and read as a flat cut (pf-ay5.32);
  *   3. a side feather: 0 at the box's side to full at the card's edge.
  */
 .car-stack-blur {
   --car-bt: 24px;
   --car-bs: 16px;
+  --car-bc: 0px;
 }
 
+/* The top has only the page's top padding (16px) above the row, so its tail is
+   that room, 6px of it the step clip's overhang: the feather runs over the last
+   10px and ends at the viewport's top. On a taller screen the row sits lower and
+   the box simply ends in the page; on a shorter one it runs off the top, where
+   the page's own overflow clip is the screen's edge. */
 .car-stack-blur[data-edge="top"] {
-  --car-bt: var(--car-bt-top, 8px);
+  --car-bt: var(--car-bt-top, 16px);
+  --car-bc: var(--car-step-overhang-top, 6px);
 }
 
 /* Outranks the BlurStack's own bottom-edge mask (.wd-blur-stack[data-edge]). */
@@ -1107,7 +1126,11 @@ section[data-orientation="vertical"]
       #000 calc(var(--car-bt) + var(--car-bp-solid)),
       transparent calc(var(--car-bt) + var(--car-bp-fade))
     ),
-    linear-gradient(var(--car-eb-dir), transparent 0, #000 var(--car-bt)),
+    linear-gradient(
+      var(--car-eb-dir),
+      transparent 0,
+      #000 calc(var(--car-bt) - var(--car-bc))
+    ),
     linear-gradient(
       to right,
       transparent 0,
@@ -1121,7 +1144,11 @@ section[data-orientation="vertical"]
       #000 calc(var(--car-bt) + var(--car-bp-solid)),
       transparent calc(var(--car-bt) + var(--car-bp-fade))
     ),
-    linear-gradient(var(--car-eb-dir), transparent 0, #000 var(--car-bt)),
+    linear-gradient(
+      var(--car-eb-dir),
+      transparent 0,
+      #000 calc(var(--car-bt) - var(--car-bc))
+    ),
     linear-gradient(
       to right,
       transparent 0,
