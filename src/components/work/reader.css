@@ -549,14 +549,9 @@
   }
 }
 
-/* Below 768 one gap closes the header on every study, Work and Play. The prose
-   is a plain block there, so this margin collapses with the first block's own:
-   the larger one, this, is the gap whatever that block is. */
-@media (max-width: 767.98px) {
-  .wd-band {
-    margin-bottom: var(--gap-section);
-  }
-}
+/* Below 768 the shared header brings the gap (page-header.css). The prose is a
+   plain block there, so that margin collapses with the first block's own: the
+   larger one, the header's, is the gap whatever that block is. */
 
 /* ----------------------------------------------------------------- text ---- */
 

@@ -5,12 +5,16 @@ import { describe, expect, it } from "vitest";
 const read = (path: string) =>
   readFileSync(join(process.cwd(), "src", path), "utf8").replace(/\r\n/g, "\n");
 
+const phoneOf = (css: string) =>
+  [...css.matchAll(/@media \(max-width: 767\.98px\) \{([\s\S]*?)\n\}/g)]
+    .map((match) => match[1])
+    .join("\n");
+
 const reader = read("components/work/reader.css");
-const phone = [
-  ...reader.matchAll(/@media \(max-width: 767\.98px\) \{([\s\S]*?)\n\}/g),
-]
-  .map((match) => match[1])
-  .join("\n");
+const header = read("components/work/page-header.css");
+const phone = phoneOf(reader);
+/** Top-level rules only: what a phone falls back to outside the blocks above. */
+const base = reader.replace(/@media[^{]*\{[\s\S]*?\n\}/g, "");
 
 describe("phone reading rhythm", () => {
   it("has five gaps on the spacing step: 8, 16, 24, 32, 56", () => {
@@ -55,14 +59,31 @@ describe("phone reading rhythm", () => {
     );
   });
 
-  it("closes every header, and hangs the Play hairline, on the section gap", () => {
-    expect(phone).toMatch(
-      /\.wd-band \{\s*margin-bottom: var\(--gap-section\);/,
+  it("closes every header on the section gap, from the shared header alone", () => {
+    expect(phoneOf(header)).toMatch(
+      /\.wd-page-header \{\s*margin-bottom: var\(--gap-section\);/,
     );
+    for (const [path, name] of [
+      ["components/work/reader.css", "wd-band"],
+      ["components/about/about-reader.css", "about-header"],
+      ["components/work/work-index.css", "wd-index-header"],
+      ["components/work/work-list.css", "wd-index-header"],
+      ["components/system/message-screen.css", "wd-page-header"],
+    ]) {
+      expect(phoneOf(read(path)), path).not.toMatch(
+        new RegExp(`\\.${name}\\b[^{}]*\\{[^}]*margin(-bottom|-block)?:`),
+      );
+    }
     expect(phone).toMatch(
       /\.wd-copy-rule \{\s*margin-top: var\(--gap-section\);/,
     );
-    // The header's margin has to collapse with the first block's own.
+  });
+
+  it("keeps the prose a plain block, so the header's gap swallows the first block's", () => {
+    // Any other display stops the two margins collapsing: 32 becomes 56.
+    for (const css of [base, phone]) {
+      expect(css).not.toMatch(/\.wd-prose(-case)? \{[^}]*display:/);
+    }
     expect(reader).not.toContain("flow-root");
   });
 });

@@ -59,6 +59,7 @@ Every page with a title opens the same way below 768, from two shared pieces:
 | Title | `text-title-fluid`: 32px, 28px at 320; 1.25; weight 600; `--title-fluid-tracking` -0.02em (-0.01em from 768) | `globals.css` |
 | Trail to title | `--wd-intro-gap` | `page-header.css`, `reader.css` |
 | Title to facts | 16px; label to value 4px | `page-header.css` |
+| Header to content | `--gap-section`, 32px, on every page | `page-header.css` `.wd-page-header` |
 | Facts | one row, never stacked. Type and Year hug their text (at most 36%); the last cell takes the rest and is the one that wraps. Gap 24px, down to 12px on a narrow row | `page-header.css` `.wd-cells` |
 
 - A fact with no value drops its cell and the others close up; no facts, no row.
@@ -68,7 +69,8 @@ Every page with a title opens the same way below 768, from two shared pieces:
 - From 768 each page still places the same markup on its own desktop grid.
 
 New page: `<Breadcrumb section titled />`, then `<PageHeader title titleId meta />`. Pass text, never a
-size or a margin.
+size or a margin. If the first block has space of its own above it (an index row's padding), cancel it
+there, as `.wd-index-header ~ .wd-work-group` does; never change the header's gap.
 
 ## Long content
 

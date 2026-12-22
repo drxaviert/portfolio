@@ -17,8 +17,8 @@
   margin: 0 0 var(--reader-gap-fig);
 }
 
-/* A phone crops the portrait to 4:5, so the intro line starts higher up the
-   first screen (pf-h2p.38). The photo and the annotations drawn over it keep
+/* A phone crops the portrait to 4:5, so the copy under it starts higher up the
+   page (pf-h2p.38). The photo and the annotations drawn over it keep
    their own 2:3 box and slide as one inside the crop, so the marks stay on the
    faces; the top/translate pair is object-position's own rule, on the photo's
    focal point. */
@@ -38,14 +38,10 @@
   }
 }
 
-/* Below 768 the title is the shared page header's, untouched; the gap to the
-   portrait is the figure gap, and the portrait's own gap below separates it from
-   the copy. */
+/* Below 768 the title, and the gap from it to the portrait, are the shared page
+   header's, untouched; the portrait's own gap below separates it from the
+   copy. */
 @media (max-width: 767.98px) {
-  .about-header {
-    margin-bottom: var(--reader-gap-fig);
-  }
-
   .about-text > :first-child {
     margin-top: 0;
   }

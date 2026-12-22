@@ -38,6 +38,12 @@
 }
 
 @media (max-width: 767.98px) {
+  /* The one gap from a header to what follows it, on every page. No page sets
+     its own; one whose first block carries inner space cancels that instead. */
+  .wd-page-header {
+    margin-bottom: var(--gap-section);
+  }
+
   /*
    * The facts, side by side. Every cell but the last hugs its own text, up to
    * 36% of the row, and the last (the client, the one that runs long) takes
@@ -69,14 +75,21 @@
     line-height: 1.4;
   }
 
-  /* An index page (/play): on the rows' text line, the shared gap under the
-     breadcrumb, 24px above the first row's text. */
+  /* An index page (/work, /play): on the rows' text line, the shared gap under
+     the breadcrumb. */
   .wd-index-header {
-    margin: var(--wd-intro-gap) var(--wd-row-pad) 0;
+    margin-top: var(--wd-intro-gap);
+    margin-inline: var(--wd-row-pad);
   }
 
+  /* A row's own top padding comes out of the gap, so its text starts on it. */
   .wd-index-header ~ .wd-work-group {
-    margin-top: calc(24px - var(--wd-list-row-pad-y));
+    margin-top: calc(-1 * var(--wd-list-row-pad-y));
+  }
+
+  /* A titled section (the design system): the opening row ends at the header. */
+  .wd-section-copy > .wd-grid-row:has(.wd-page-header) {
+    padding-bottom: 0;
   }
 }
 
