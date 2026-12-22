@@ -211,21 +211,24 @@ describe("reader content", () => {
     expect(next.closest(".wd-projlink")).toHaveClass("wd-projlink-next");
   });
 
-  it("gives Next a decorative still and leaves Previous text only", () => {
+  it("puts the next study's still between the two links, for a finger only", () => {
     renderReader(<p>Case-study body</p>);
 
     const next = screen.getByRole("link", { name: "Next project: Klaris" });
     const prev = screen.getByRole("link", { name: /^Previous project: / });
 
-    expect(next.querySelector(".media-thumb img")).toHaveAttribute(
+    const still = document.querySelector<HTMLElement>(".wd-projnav-still")!;
+
+    expect(still.previousElementSibling).toBe(prev.closest("section"));
+    expect(still.nextElementSibling).toBe(next.closest("section"));
+    expect(still).toHaveAttribute("href", next.getAttribute("href"));
+    expect(still.querySelector("img")).toHaveAttribute(
       "src",
       expect.stringMatching(/^\/thumbs\/klaris-main-/),
     );
-    expect(next.querySelector(".media-thumb")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
-    expect(prev.querySelector(".media-thumb")).toBeNull();
+    // The named Next link is the one the keyboard and a screen reader get.
+    expect(still).toHaveAttribute("aria-hidden", "true");
+    expect(still).toHaveAttribute("tabindex", "-1");
   });
 
   it("shares one hairline, stacked below 768px and a 12-column subgrid from it", () => {

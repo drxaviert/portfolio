@@ -100,7 +100,7 @@ needs no upload and shows the real picture under `MEDIA_ORIGIN=local`.
 | Piece | Rule |
 | --- | --- |
 | Which still | `rowStill(work, phase)` in `src/lib/thumb-phase.ts`: the desktop hover's own piece (thumb clip, else thumb still, else cover) |
-| Frame | `MediaThumb` (`src/components/media/media-thumb.tsx`): fixed 4:3 box, `--media-thumb-w` 72px, 8px radius, 1px inner hairline, cropped on the focal point |
+| Frame | `MediaThumb` (`src/components/media/media-thumb.tsx`): fixed 4:3 box, `--media-thumb-w` 72px (72 to 112px in a study's footer, `project-nav.css`), 8px radius, 1px inner hairline, cropped on the focal point |
 | Loading | `loading="lazy"` and `display: none` from 768, so a desktop never fetches one |
 | Missing or failed | the plain surface; the box keeps its size. A manifest with no `thumb` falls back to its poster (heavy), and `row-still.test.ts` fails for a listed study |
 

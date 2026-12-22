@@ -194,8 +194,8 @@ export function DecisionTable({ rows }: { rows: DecisionRow[] }) {
 }
 
 const PROJECT_DIRECTION = {
-  prev: { label: "Previous project" },
-  next: { label: "Next project" },
+  prev: "Previous",
+  next: "Next",
 } as const;
 
 type ProjectDirection = keyof typeof PROJECT_DIRECTION;
@@ -208,11 +208,8 @@ function ProjectLink({
   direction: ProjectDirection;
   work: WorkMeta;
 }) {
-  const { label } = PROJECT_DIRECTION[direction];
+  const label = PROJECT_DIRECTION[direction];
   const titleId = `wd-${direction}link-title`;
-  // Next only, and on a phone only (project-nav.css): it is the way on, where
-  // Previous is a way back.
-  const still = direction === "next" ? rowStill(work) : null;
   // A plain push: the drawer stays and its content cross-fades to the other
   // study (drawer-shell.tsx). Back returns to this one.
   return (
@@ -222,25 +219,44 @@ function ProjectLink({
     >
       <p className="wd-kicker" id={titleId}>
         {label}
+        {/* A phone's column is too narrow for both words (project-nav.css). */}
+        <span className="wd-projlink-noun"> project</span>
       </p>
       <Link
         href={`/work/${work.slug}`}
         {...DRAWER_NAV}
         className="wd-projlink-link"
-        aria-label={`${label}: ${work.title}`}
+        aria-label={`${label} project: ${work.title}`}
       >
         <span className="wd-projlink-title">{work.title}</span>
-        {still ? <MediaThumb still={still} /> : null}
       </Link>
     </section>
   );
 }
 
-/** The footer under a study: Previous on the left, Next on the right, under one hairline. */
+/**
+ * The footer under a study: Previous on the left, Next on the right, under one
+ * hairline. On a phone the next study's still sits centred between them
+ * (project-nav.css). It is a second way into the Next link, for a finger only:
+ * the keyboard and assistive technology already have the named link.
+ */
 export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
+  const still = rowStill(next);
+
   return (
     <nav className="wd-projnav" aria-label="More projects">
       <ProjectLink direction="prev" work={prev} />
+      {still ? (
+        <Link
+          href={`/work/${next.slug}`}
+          {...DRAWER_NAV}
+          className="wd-projnav-still"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <MediaThumb still={still} />
+        </Link>
+      ) : null}
       <ProjectLink direction="next" work={next} />
     </nav>
   );

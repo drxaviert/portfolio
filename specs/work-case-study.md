@@ -19,8 +19,10 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 ## Actions and states
 - Footer: subgrid across 1-12 under one hairline; Previous 1-6, Next 7-12 (right edge on
   the column 12 line), tracks `minmax(0, 1fr)`. Both wrap (first's Previous is the last study, last's Next the first).
-  Titles only from 768, no arrows; below 768 Next also carries the study's still (96 x 72, right, lazy; `project-nav.css`,
-  pf-h2p.38) and its whole block is the target. Previous stays text. Hover (fine pointer) or focus-visible draws a 1px underline from the anchored edge (left; Next right from 768). Below 768 Previous stacks above Next, each row a 44px target. aria-labels "Previous project: X" / "Next project: X".
+  Titles only from 768, no arrows. Below 768 (`project-nav.css`, pf-h2p.46): "Previous" | the next study's still | "Next", the still on the
+  page's centre line and tapping through to Next (hidden from the keyboard and assistive tech, which have the named link). Titles wrap to 3 lines;
+  at 360 and narrower, or with a larger font, the still takes its own row above them. No still: two columns. Failed still: plain surface.
+  Each side's whole cell is its target. Hover (fine pointer) or focus-visible draws a 1px underline from the anchored edge (left; Next right from 768). aria-labels "Previous project: X" / "Next project: X".
 - Breadcrumb Home / Work step back; Esc closes; "Top" rail (>=1024) or thumb buttons; scroll ruler beside the column.
 - Case-study media: click an image or video to open the zoom dialog; click it, the × button or Esc to close (the next Esc steps the drawer).
   Open FLIPs 450ms in-out cubic, close 300ms the same curve; the scrim, frame shadow and close button start with the flight, not the decode wait (250ms cap; video keeps its time). Night draws no frame shadow: on the near-black scrim it reads as a halo.
