@@ -34,6 +34,7 @@ import {
   MORPH_EASE,
   MORPH_OPEN_S,
 } from "@/components/work/morph";
+import { useNavAutohide } from "./nav-autohide";
 import { NavMotionBlur, beginNavBlur, endNavBlur } from "./nav-motion-blur";
 // Starts tracking keyboard navigation before the drawer's code has loaded.
 import "./input-modality";
@@ -583,6 +584,8 @@ export function NavDock() {
       requestReaderClose();
     }
   }
+
+  useNavAutohide(ref, pathname);
 
   // The dock is the site's nav; the /dev prototype routes draw their own
   // chrome, and the dock's reader rules would cover their corners (T16 M3).
