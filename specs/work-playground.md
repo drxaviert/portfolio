@@ -6,7 +6,7 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
 
 ## On the page
 - Full-bleed drag canvas; bottom pill with the breadcrumb (Home / Work / Work Playground) and hint.
-- Focus viewer over the canvas when a tile is open.
+- Focus viewer over the canvas when a tile is open; its frame keeps the 16px page gutter below 768.
 
 ## Actions
 - Breadcrumb Home closes the drawer; Work steps back to `/work`.

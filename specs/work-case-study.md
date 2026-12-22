@@ -13,7 +13,8 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   scaled by `--fit`. Breadcrumb, Year, title, media, body and h2 labels share one left edge. Below 768: one column.
 - Header cells: Year in meta, Type in content, Role in the aside. Prose cols 1-2 (68ch cap), h2 `1 / -1` above its block,
   margin notes and captions in the aside. Figures and contact sheet `1 / -1`. "Top" rail sits in the right margin (44px min).
-- All spacing comes from the `--reader-*` tokens; type from the `--text-*` scale. Header to first figure equals last figure to footer (56px).
+- All spacing comes from the `--reader-*` tokens; type from the `--text-*` scale. Header to first figure equals last figure to footer (56px);
+  below 768 it is 32px, figures sit 24px apart (stacked rows too) and the footer keeps 56px (`spacing-layout.md`, Phone reading rhythm).
 
 ## Actions and states
 - Footer: subgrid across 1-12 under one hairline; Previous 1-6, Next 7-12 (right edge on

@@ -386,9 +386,9 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | Margin note / caption | in the flow | note: c10-12 (`grid-column: 10 / span 3`), top `2px`; caption: the same cells, width `--wd-aside-col` (238px at 1440) at `left: calc(100% + var(--wd-col-gap))`, top `4px` | `reader.css` `.wd-note`, `.wd-caption-margin` |
 | Body / figures | blocks stack in one column | body and plain figures: c3-9; wide figure, media row and contact sheet: 1-12; 2-up row 6+6, 3-up row 4+4+4 (`--wd-col-gap` between) | `reader.css` `.wd-prose > *`, `.wd-fig-*`, `.wd-contact` |
 | Masonry media row (`<Row masonry>`) | one column | 3 columns from 1024, 2 from 768: each figure, in source order, into the currently shortest column at its manifest aspect (no crop); `--wd-col-gap` between columns and between the figures in one column | `masonry.ts`, `masonry-columns.tsx`; `reader.css` `.wd-fig-row[data-masonry]`, `.wd-masonry-col` |
-| Reader gaps | `--reader-gutter`, `--reader-gap-2xs/-meta/-heading/-xs/-sm/-fig/-pre/-contact/-lg/-xl`, `--reader-note-gap` | same | `reader.css` `.wd-reader-column` |
+| Reader gaps | the five `--gap-*` phone gaps, see "Phone reading rhythm" below | `--reader-gap-2xs/-heading/-meta/-xs/-pre/-fig/-sm/-contact/-lg/-xl` (8, 12, 14, 16, 20, 24, 28, 32, 48, 56); `--reader-gutter`, `--reader-note-gap` at every width | `reader.css` `.wd-reader-column`; `globals.css` `:root` |
 | Header band | title, then Year / Client / Type cells stacked | title and hairline across 1-12; Year c1, Client c2-5, Type c11-12 right (tracked uppercase label over its value) | `reader.css` `.wd-band`, `.wd-cells`; `IntroBand` in `parts.tsx` |
-| Case-study header to first figure | `56px` | same; equals figure to Previous / Next (`--reader-gap-xl`): band margin `xl - fig` (32px) + the figure's 24px | `reader.css` `.wd-band:has(+ .wd-prose-case)` |
+| Header to first block | `32px` (`--gap-section`), Work and Play alike: the band's margin collapses with the first block's own | case study `56px`, equal to figure to Previous / Next (`--reader-gap-xl`): band margin `xl - fig` (32px) + the figure's 24px | `reader.css` `.wd-band` |
 | Previous / Next | stacked, one hairline | subgrid across 1-12: Previous c1-4, Next c9-12, Next's right edge on the column 12 line; tracks are the main grid's `minmax(0, 1fr)` | `reader.css` `.wd-projnav` |
 | Contact grid | 4 columns, `--reader-gap-2xs` gap, `4/3` cells | 4 columns, `--wd-col-gap` gap, `4/3` cells | `reader.css` `.wd-contact-grid` |
 | Step media | `16 / 9` | same | `reader.css:1173-1176` |
@@ -399,6 +399,30 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | Blur stack | height `calc(var(--wd-nav-inset) + var(--wd-nav-height))`, six bands 1/2/4/8/16/32px | same | `src/components/work/blur-stack.tsx:8-11`; `src/components/work/reader.tsx:34`; `src/components/work/blur-stack.css:60-95` |
 | Blur band stops | `83.33/100`, `66.67/83.33`, `50/66.67`, `33.33/50`, `16.67/33.33`, `0/16.67` | same | `blur-stack.css:60-95` |
 
+### Phone reading rhythm (pf-h2p.39)
+
+Below 768 the reader (case studies, Play studies, About) has five gaps, named for what they separate.
+They are `calc(var(--spacing) * n)` in `globals.css`, so they grow with the reader's text size.
+
+| Token | Value | Between | Reader steps it stands in for |
+| --- | --- | --- | --- |
+| `--gap-label` | 8px | a caption, label or heading and the thing it names | `2xs`, `heading` |
+| `--gap-text` | 16px | paragraph and paragraph; a rule and its heading | `meta`, `xs` |
+| `--gap-figure` | 24px | figure and figure (alone, or in a stacked row); a quote, table or code block and the copy | `pre`, `fig`, `sm` |
+| `--gap-section` | 32px | the header and the first block; the Play card and its hairline; a section's rule | `contact` |
+| `--gap-page` | 56px | the last block and the end matter (Previous / Next, notes) | `lg`, `xl` |
+
+Procedure for a new block on a phone: ask what the gap separates, use that token, and put it on
+`margin-top`. Never add a number.
+
+- **A stacked row is not a row.** `.wd-fig-row` (two-up, three-up, masonry) takes the figure gap once it
+  is one column, so the source grouping never shows as an uneven rhythm. Its side-by-side gutter from
+  768 is `--wd-col-gap`.
+- **The header gap is one rule.** `.wd-band` has the section gap below it and `.wd-prose` is a plain
+  block, so the margins collapse and the larger wins whatever comes first: a figure, a row, a card, a
+  paragraph, or nothing (the end gap then stands alone, 56px). Do not make `.wd-prose` a `flow-root`
+  or a flex column on a phone; the two would add up again.
+- From 768 the reader keeps its ten steps. `reader-spacing.test.ts` checks the mapping covers them all.
 
 ### Ruler
 
@@ -428,7 +452,7 @@ stylesheet order; the photo top equals the heading's cap-top.
 | Gap under the lead | 24px | `--reader-gap-fig` (`.about-lead + .wd-p`) | `about-reader.css` |
 | Paragraph spacing, bio and long story | 16px | `.wd-p` margin-top (`--reader-gap-xs`) | `reader.css` |
 | Figure spacing in the long story | 24px | `.wd-fig` margin-top (`--reader-gap-fig`) | `reader.css` |
-| Gap above the toggle | 28px | `--reader-gap-sm` | `read-more.css` |
+| Gap above the toggle | 28px, 24px below 768 | `--reader-gap-sm` | `read-more.css` |
 | Toggle box | min-height 44px, padding 8px 0 | the 44px target | `read-more.css` |
 | Toggle label to divider | about 25.7px | 16px `--reader-gap-xs` margin plus the toggle's own padding | `read-more.css` |
 | Divider to first long-story paragraph | about 23.7px | 8px `--reader-gap-2xs` margin plus the 16px paragraph margin | `read-more.css` |

@@ -11,6 +11,7 @@ one module, `src/lib/design-system-content.ts`; it summarises `docs/design-syste
   link carries `aria-current="location"`.
 - Phase preview (Site, Dawn, Day, Dusk, Night, hours from `PHASE_STARTS`) scopes `data-phase` on the specimen
   stage only. "Site theme" is the real `ThemeToggle`.
+  Main column under 34rem: five equal chips on one row, hours under the name (Site over two pairs under 13rem).
 - Specimens read live CSS vars with `getComputedStyle` (colour roles with Tailwind class and resolved value,
   `--text-*` ramp, spacing, radii, motion tokens) and re-read on a preview or site phase change.
 - Motion: one demo per job (feedback, continuity, attention, ambient).
