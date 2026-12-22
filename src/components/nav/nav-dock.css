@@ -50,6 +50,16 @@
     zoom: var(--home-fit);
     scale: none;
   }
+
+  /* The theme menu (below 768) opens upward from the 32px trigger centred in
+     the bar, 8px above it: it may grow to 8px below the top of the screen and
+     scrolls inside past that. */
+  .wd-nav-dock [role="menu"] {
+    max-height: calc(
+      100dvh - var(--safe-top) - var(--nav-dock-bottom) - var(--wd-nav-height) /
+        2 - 2rem
+    );
+  }
 }
 
 /*

@@ -437,6 +437,9 @@
       var(--nav-dock-bottom) / var(--fit) + var(--wd-nav-height) *
         var(--home-fit) / var(--fit) + 24px - var(--wd-panel-inset)
     );
+    /* The document scrolls on home and the message screens: keyboard focus
+       stops above the dock there too (the drawer's boxes set their own). */
+    scroll-padding-bottom: calc(var(--nav-bottom-space) + var(--wd-panel-inset));
   }
 }
 
@@ -445,7 +448,10 @@
    it. Home takes the same number: one place on every page. */
 @media (orientation: landscape) and (max-height: 500px) {
   :root {
-    --nav-dock-gap: max(12px, var(--wd-panel-inset) * var(--fit) + 8px);
+    --nav-dock-gap: max(
+      12px,
+      var(--wd-panel-inset) * var(--fit) + 8px - var(--safe-bottom)
+    );
   }
 }
 
