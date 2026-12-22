@@ -217,7 +217,7 @@ describe("reader content", () => {
     const nav = screen.getByRole("navigation", { name: "More projects" });
 
     expect(nav.querySelector("img, video")).toBeNull();
-    expect(nav.querySelectorAll("a")).toHaveLength(2);
+    expect(nav.querySelectorAll("a:not([aria-hidden])")).toHaveLength(2);
   });
 
   it("shows each side's picture on a mouse hover, never for a finger", () => {

@@ -214,17 +214,26 @@ function ProjectLink({
   index: number;
 }) {
   const { label } = PROJECT_DIRECTION[direction];
-  const titleId = `wd-${direction}link-title`;
   // A plain push: the drawer stays and its content cross-fades to the other
   // study (drawer-shell.tsx). Back returns to this one.
   return (
     <section
       className={`wd-projlink wd-projlink-${direction}`}
-      aria-labelledby={titleId}
+      aria-label={label}
       data-work-index={index}
     >
-      <p className="wd-kicker" id={titleId}>
-        {label}
+      <p className="wd-kicker">
+        {/* A mouse's way to click the label's own text; keyboard and
+            assistive tech have the one link below. */}
+        <Link
+          href={`/work/${work.slug}`}
+          {...DRAWER_NAV}
+          className="wd-projlink-hit"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          {label}
+        </Link>
       </p>
       <Link
         href={`/work/${work.slug}`}
@@ -232,7 +241,9 @@ function ProjectLink({
         className="wd-projlink-link"
         aria-label={`${label}: ${work.title}`}
       >
-        <span className="wd-projlink-title">{work.title}</span>
+        <span className="wd-projlink-title">
+          <span className="wd-projlink-text">{work.title}</span>
+        </span>
       </Link>
     </section>
   );

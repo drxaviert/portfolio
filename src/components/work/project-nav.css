@@ -137,12 +137,21 @@
   }
 }
 
+/* The label's own link inherits the kicker's look. */
+.wd-projlink-hit {
+  color: inherit;
+  text-decoration: none;
+}
+
 /*
- * With a mouse, only the text is the link (pf-h2p.48): the label, the title and
- * the gap between them, as wide as the widest line. Hover, click, thumbnail and
- * focus ring are that one box, the link's ::after; the empty rest of each half
- * does nothing. --wd-projlink-empty is what a wrapped title leaves unused
- * (parts.tsx). Touch keeps the large targets above.
+ * With a mouse, only the text itself is the target (pf-h2p.48): the label over
+ * its own width and each line of the title over its own, so the empty rest
+ * beside a short title does nothing. They are inline boxes, whose hit area is
+ * exactly their line fragments; the block padding closes the gap between label
+ * and title (and between wrapped lines) so moving down never drops the hover,
+ * and costs no layout. --wd-projlink-empty is what a wrapped title leaves
+ * unused (parts.tsx), for the underline and focus ring. Touch keeps the large
+ * targets above.
  */
 @media (hover: hover) and (pointer: fine) {
   .wd-projlink {
@@ -162,11 +171,25 @@
   .wd-projlink .wd-projlink-link::after {
     inset: 0;
     inset-inline-end: var(--wd-projlink-empty, 0px);
-    pointer-events: auto;
   }
 
   .wd-projlink-next .wd-projlink-link::after {
     inset-inline: var(--wd-projlink-empty, 0px) 0;
+  }
+
+  .wd-projlink-hit {
+    padding-block: 2px 8px;
+    pointer-events: auto;
+  }
+
+  .wd-projlink-text {
+    padding-block: 6px 3px;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .wd-projlink:hover .wd-projlink-title::after {
+    transform: scaleX(1);
   }
 
   .wd-projlink .wd-projlink-title::after {

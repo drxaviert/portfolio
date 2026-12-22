@@ -3,7 +3,7 @@
 Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the same frame (`PlayReader`, same header).
 
 ## Content
-- Footer with a mouse (pf-h2p.48): hover, click and focus ring are one box around the label and title, not the half-width cell; phones keep the cell.
+- Footer with a mouse (pf-h2p.48): hover and click are the label text and each title line over its own width (focus ring: one box around both), not the half-width cell; phones keep the cell.
 - Back row: Breadcrumb ("Home / Work / <title>"; "Home / Work" below 768), then the header band (`IntroBand` over the shared
   `PageHeader`: title, hairline, Type / Year / Client; below 768 one row, Type at the start, Year and Client hugging their text at the end edge Next project uses, a missing fact closes up), the MDX body, and a Previous / Next footer (`ProjectNav` in `parts.tsx`; `prevWork` / `nextWork`). No hero image.
 - Body: prose (`.wd-p`, 68ch cap), figures, media rows, contact sheet, notes/footnotes, brief, table. Masonry rows server-render the 3- and 2-column deals (CSS picks one; <768 stacks); hydration keeps only the live deal.
