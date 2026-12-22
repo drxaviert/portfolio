@@ -462,7 +462,27 @@ The open is the home carousel's step, read from its source rather than written d
 - `src/components/work/morph.ts` — `flipFrom`, `CLOSE_SCALE`
 - `src/components/work/drawer-shell.css` — the backdrop and content tokens, the shadow crossfade
 
+## Landscape nav auto-hide
+
+On a landscape phone the bottom dock leaves while reading down and returns on the way up (pf-h2p.36;
+the rules are in responsive.md, "Nav position").
+
+| Part | Property | Duration | Easing | Values |
+| --- | --- | --- | --- | --- |
+| Dock, out and in | `translate` | `--duration-medium-4` (280ms) | `--ease-emphasized-standard` | 0 to past the screen edge plus 16px of shadow |
+| Drawer blur zone | `opacity` | `--duration-medium-4` | `--ease-default` | 1 to 0 |
+| Reduced motion | dock `opacity` | `--duration-short-2` (120ms) | `--ease-linear` | 1 to 0, no travel |
+
+A CSS transition, so a change of direction turns round from the live position. It uses `translate`, not
+`transform`, which belongs to the drawer flight.
+
+- `src/components/nav/nav-dock.css`: the motion
+- `src/components/nav/nav-autohide.ts`: `AUTOHIDE` thresholds, `stepAutohide`
+
 ## Work drawer — nav dock
+
+On a phone (`mq.phoneNav`) none of this section runs: the dock is in one place in both states, so it
+neither flies nor fades. From 768 on its side the drawer still rises, and the dock stands still over it.
 
 The one nav lives in the root layout and never remounts, so opening a study FLIPs it from the home slot to the panel's top row on the panel's own curve. Home is CSS geometry (1200px frame, 1136px bar, `max(pad + offset, 50dvh + offset/2 - 2rem)` with offsets 716px at 1280, 604 at 1024, 804 at 768 and 824 below), corrected at runtime against `[data-nav-slot]` when it drifts by more than 0.5px. The reader position is `--wd-panel-inset + --wd-nav-inset`: 44px from the viewport top at 768 and up, 16px below.
 
