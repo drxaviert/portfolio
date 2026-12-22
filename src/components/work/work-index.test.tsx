@@ -14,6 +14,7 @@ import { ThemeProvider } from "@/components/theme/theme-provider";
 import { listWork } from "@/lib/work";
 import { DrawerActionsProvider } from "./drawer-actions";
 import { WorkIndex } from "./work-index";
+import { INDEX_TITLE_ID } from "./work-index-ids";
 
 const works = listWork();
 
@@ -119,6 +120,23 @@ describe("work index breadcrumb", () => {
     expect(
       home.compareDocumentPosition(rows!) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it("opens with the shared page header, between the trail and the pills", () => {
+    renderIndex();
+
+    const title = screen.getByRole("heading", { level: 1, name: "Work" });
+    const header = title.closest(".wd-page-header")!;
+
+    // The panel's focus target and name; drawn below 768 only, like /play.
+    expect(title).toHaveAttribute("id", INDEX_TITLE_ID);
+    expect(title).toHaveAttribute("tabindex", "-1");
+    expect(header).toHaveAttribute("data-hidden-from-md");
+    expect(document.querySelector(".wd-breadcrumb")).toHaveAttribute(
+      "data-titled",
+    );
+    expect(header.previousElementSibling).toHaveClass("wd-breadcrumb");
+    expect(header.nextElementSibling).toHaveClass("wd-work-pills");
   });
 
   it("closes through the drawer's exit, not by routing", async () => {

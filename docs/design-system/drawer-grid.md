@@ -97,9 +97,9 @@ sits `52px` below the breadcrumb's bottom edge on `/work`, `/play`, `/about` and
 every width (52 design px; `36.97` screen px at fit `0.7111`). The pages remove their own first-block
 space so the token is the only term:
 
-- `/work`: `.wd-work-group` `margin-top: calc(var(--wd-intro-gap) - var(--wd-list-row-pad-y))`; the
+- `/work` from 768: `.wd-work-group` `margin-top: calc(var(--wd-intro-gap) - var(--wd-list-row-pad-y))`; the
   row's 18px top padding completes the 40.
-- `/play` below 768: the shared page header takes the 40 (`page-header.css` `.wd-index-header`).
+- `/work` and `/play` below 768: the shared page header takes the 40 (`page-header.css` `.wd-index-header`).
 - `/play` from 768: `.wd-section-copy` `margin-top: calc(var(--wd-intro-gap) - var(--wd-row-pad-y))`; the
   row's 24px top padding completes it.
 - readers: `.wd-reader-column` `padding-top: var(--wd-intro-gap)`; the page header has no top margin.

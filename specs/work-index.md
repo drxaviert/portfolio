@@ -12,12 +12,14 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 - Close to the homepage (logo, breadcrumb Home, Esc/backdrop, Back): content exits first (160ms
   accelerate, panel still), then the 300ms flight to the nav's Work capsule (pf-3x9.57).
   Reduced motion: plain 120ms fade.
-- Top row: breadcrumb ("Home / Work") left, filter pills right (wrap under it on a narrow panel).
+- Title: the shared `PageHeader` "Work", drawn below 768 and read out only from 768, as on `/play`.
+- Top row from 768: breadcrumb ("Home / Work") left, filter pills right. Below 768: breadcrumb ("Home"),
+  title, pills, list, each on its own line.
   On open both enter (300ms lead), then the rows 80ms apart (motion.md "Work index"); on a phone 60ms, then 40ms apart, 440ms in all, no blur.
 
 ## Filter pills
 
-- Below 768 the pills sit on their own line under the breadcrumb, start on the rows' 16px text
+- Below 768 the pills sit on their own line 32px under the title and 24px above the first row, start on the rows' 16px text
   line and fit on one line from 320 (padding 14 to 12px, gap 8 to 6px); longer labels or a 125% font wrap to a
   second line, never a sideways scroll. 44px touch targets that never overlap (pf-h2p.32, pf-h2p.35).
 - Order: All, Curated, Web, Motion/3D; one selected (`aria-pressed`), All default. The choice

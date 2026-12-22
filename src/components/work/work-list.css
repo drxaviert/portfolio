@@ -16,19 +16,6 @@
  * stacked images. A phone row carries its own small still instead (Narrow).
  */
 
-.wd-work-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-  outline: none;
-}
-
 .wd-work-group {
   position: relative;
   /* The shared breadcrumb-to-content gap, less the first row's own padding. */

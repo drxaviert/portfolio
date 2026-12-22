@@ -36,7 +36,7 @@ import type { RowMotion } from "./work-filter";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
 import { tagStagger } from "./entrance-stagger";
 import { useDrawerEntrance } from "./use-drawer-entrance";
-import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+import { INDEX_SCROLL_ID } from "./work-index-ids";
 import { IndexRail } from "./reader-rail";
 import "./entrance.css";
 import "./reader.css";
@@ -893,10 +893,6 @@ export function WorkList({
           ref={rootRef}
           data-work-pending=""
         >
-          <h1 id={INDEX_TITLE_ID} tabIndex={-1} className="wd-work-sr-only">
-            Work
-          </h1>
-
           {topControl}
 
           <IndexRail />

@@ -26,7 +26,7 @@ export type BreadcrumbProps = {
    * The page draws its own title right under the trail (page-header.tsx). On a
    * phone the trail then stops at the parent: repeating the title above itself
    * cost the row and, for a long one, a ticker. Leave it off where the trail is
-   * the only place the page's name shows (/work, the canvas).
+   * the only place the page's name shows (the canvas).
    */
   titled?: boolean;
 };

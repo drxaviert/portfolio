@@ -63,9 +63,11 @@ Every page with a title opens the same way below 768, from two shared pieces:
 | Facts | one row, never stacked. Type and Year hug their text (at most 36%); the last cell takes the rest and is the one that wraps. Gap 24px, down to 12px on a narrow row | `page-header.css` `.wd-cells` |
 
 - A fact with no value drops its cell and the others close up; no facts, no row.
-- Who uses it: case studies and Play studies (`IntroBand`), `/play` (`hiddenFromMd`: drawn on phones,
-  read out only from 768), `/about`, the design system, 404 and error (`MessageScreen trail`).
-- Who does not: `/work` and the canvas draw no title, so their trail keeps its last segment.
+- Who uses it: case studies and Play studies (`IntroBand`), `/work` and `/play` (`hiddenFromMd`: drawn on
+  phones, read out only from 768), `/about`, the design system, 404 and error (`MessageScreen trail`).
+- On `/work` the filter pills come after the title and belong to the list: 32px under the title, 24px
+  (`--gap-figure`) above the first row's text (`work-index.css`).
+- Who does not: the canvas draws no title, so its trail keeps its last segment.
 - From 768 each page still places the same markup on its own desktop grid.
 
 New page: `<Breadcrumb section titled />`, then `<PageHeader title titleId meta />`. Pass text, never a

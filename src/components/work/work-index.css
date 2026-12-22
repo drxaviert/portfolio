@@ -68,7 +68,20 @@
   margin-inline-start: auto;
 }
 
-/* On a phone the pills always sit on their own line under the breadcrumb, so
+/* On a phone the title takes its own line between the breadcrumb and the pills.
+   The pills belong to the list they filter, so they sit the figure gap above
+   its first row's text, less the row's own padding. */
+@media (max-width: 767.98px) {
+  .wd-work-controls > .wd-index-header {
+    flex: 1 1 100%;
+  }
+
+  .wd-work-controls:has(> .wd-work-pills) ~ .wd-work-group {
+    margin-top: calc(var(--gap-figure) - var(--wd-list-row-pad-y));
+  }
+}
+
+/* On a phone the pills always sit on their own line under the title, so
    they start on the rows' 16px text line and wrap to a second line rather than
    push the index sideways (pf-h2p.32).
 
@@ -80,7 +93,7 @@
   .wd-work-pills {
     justify-content: flex-start;
     gap: 12px clamp(6px, 5vw - 10px, 8px);
-    margin-inline: var(--wd-row-pad) 0;
+    margin: 0 0 0 var(--wd-row-pad);
   }
 
   .wd-work-pills .wd-work-pill {
