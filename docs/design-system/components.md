@@ -140,6 +140,7 @@ Layout rules for the art card (`src/components/home/art-card/art-card.css`). App
 | Title clamp | 3 lines below 460px |
 | Dialog copy (`.art-dialog-*`) | kicker → title → artist `2px` apart; title block → blurb `24px` (wider than the card's 12px: the dialog copy is larger and needs more air) |
 | Artwork | Never cropped or distorted |
+| Phone card on `/play/daily-art` (card under 460px, pf-h2p.39) | the painting sets the height: `clamp(3 title + 2 synopsis lines, painting, 220px)` incl. `10px` padding (`.art-card-fit` shares the card's sizing variables). Text starts at the painting's top edge; the synopsis is a size container and clamps to the whole lines (1 to 10) that fit under the title. `daily-painting-embed.css` |
 
 ## Work drawer and carousel
 

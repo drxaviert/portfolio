@@ -7,13 +7,18 @@
  * right; at 160px card height the text column is the part that clamps.
  */
 
-.art-card {
+/* .art-card-fit is a stage that hugs the card (daily-painting-embed.css): it
+   works out the painting's height from the same numbers the card draws it with. */
+.art-card,
+.art-card-fit {
   --art-card-pad: 10px;
   --art-gap: 10px;
   --art-label-min: 84px;
   --art-frame-max: 44cqw;
   --art-frame-inset: calc(var(--art-card-pad) * 2);
+}
 
+.art-card {
   container-type: size;
   min-width: 0;
   min-height: 0;
@@ -51,7 +56,8 @@
  */
 
 /* Body. One scene: the frame on the left, the text block on the right. */
-.art-card-body {
+.art-card-body,
+.art-card-fit {
   /*
    * The frame takes at most --art-frame-max of the card, and never so much that
    * the text drops below --art-label-min. Width is the frame's only free
@@ -64,7 +70,9 @@
       calc(100cqw - var(--art-card-pad) * 2 - var(--art-gap) - var(--art-label-min))
     )
   );
+}
 
+.art-card-body {
   position: relative;
   z-index: 1;
   display: flex;
@@ -328,6 +336,12 @@
   text-overflow: ellipsis;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* The copy's own box, for a stage that sizes the synopsis (the phone embed,
+   daily-painting-embed.css). Here it is not a box at all. */
+.art-card-synopsis > span {
+  display: contents;
 }
 
 @container (min-width: 460px) {

@@ -6,6 +6,7 @@
  * power3.inOut while the other planes fade over .9s. The grow overlaps the
  * last 150ms of the glide, and the close is faster (0.8x the fade).
  */
+import { BP } from "@/lib/breakpoints";
 import { clamp01, power3InOut, power3Out } from "./intro";
 import { nearestPeriodic } from "./wrap";
 
@@ -144,9 +145,25 @@ export function viewerOpenNeedsFrames(elapsedMs: number): boolean {
 export const FIT = {
   widthRatio: 0.88,
   heightRatio: 0.8,
+  /** The phone page gutter (`--page-gutter` in globals.css), a side. */
+  phoneGutter: 16,
 } as const;
 
-/** Fit a media ratio inside the viewer's allowance, keeping its aspect. */
+/**
+ * The widest a viewer frame may be. Below 768 it keeps the page gutter every
+ * other phone page has; a share of the viewport drew a different inset at every
+ * width.
+ */
+function fitWidth(viewportW: number): number {
+  return viewportW < BP.md
+    ? viewportW - FIT.phoneGutter * 2
+    : viewportW * FIT.widthRatio;
+}
+
+/**
+ * Fit a media ratio inside the viewer's allowance, keeping its aspect. The
+ * canvas flight and the DOM frame both size from here, so they land on one box.
+ */
 export function fitBox(
   width: number,
   height: number,
@@ -154,7 +171,7 @@ export function fitBox(
   viewportH: number,
 ): { width: number; height: number } {
   const scale = Math.min(
-    (viewportW * FIT.widthRatio) / width,
+    fitWidth(viewportW) / width,
     (viewportH * FIT.heightRatio) / height,
   );
 

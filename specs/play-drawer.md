@@ -16,7 +16,8 @@ Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as 
 
 ## Daily Art (`/play/daily-art`)
 
-- Live `ArtCard` on today's painting (`getTodaysArt`), 220px stage (276px from 1024).
+- Live `ArtCard` on today's painting (`getTodaysArt`), `--card-h` stage from 768. On a phone the card is as
+  tall as the painting (220px at most), the text starts at its top edge and the synopsis fills to its bottom.
   A separate instance from the home card: shredding here leaves the home card alone.
 - Behaviour of the card itself: `specs/daily-painting.md`.
 
