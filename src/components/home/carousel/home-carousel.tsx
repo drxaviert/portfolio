@@ -94,6 +94,7 @@ import { useReducedMotion } from "../use-reduced-motion";
 import "./home-carousel.css";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 import { isHoverPointer } from "@/lib/hover-capable";
+import type { MediaFocal } from "@/lib/media-types";
 
 export type CarouselItem =
   | {
@@ -102,6 +103,8 @@ export type CarouselItem =
       title: string;
       /** Poster for the server-rendered face shown until the covers mount. */
       poster?: string;
+      /** Which part of the poster the crop keeps; absent means the centre. */
+      focal?: MediaFocal;
     }
   | { kind: "placeholder"; title: string };
 
@@ -418,6 +421,7 @@ function Slide({
             <FaceFallback
               title={item.title}
               poster={item.poster}
+              focal={item.focal}
               main={first}
               near={ghost || posterNear(slot, total, slots)}
             />

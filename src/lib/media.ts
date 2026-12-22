@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type {
   ImageFormat,
+  MediaFocal,
   MediaManifest,
   MediaSource,
   VideoHls,
@@ -11,6 +12,7 @@ export type {
   HlsLevel,
   ImageFormat,
   ImageMedia,
+  MediaFocal,
   MediaManifest,
   MediaPoster,
   MediaSource,
@@ -33,6 +35,8 @@ export type CoverImage = {
   height: number;
   /** The 16px blur, which only an image manifest has. */
   lqip?: string;
+  /** Which part a crop keeps; absent means the centre. */
+  focal?: MediaFocal;
 };
 
 const MEDIA_DIR = path.join(process.cwd(), "content", "media");
@@ -147,6 +151,23 @@ function readHls(id: string, value: unknown): VideoHls {
   return { url: value.url, bytes: value.bytes, levels };
 }
 
+/** A percentage pair. A third key is a typo (`"z"`, `"left"`), so it fails. */
+function readFocal(id: string, value: unknown): MediaFocal {
+  if (!isRecord(value)) invalid(id, "focal must be an object");
+  const extra = Object.keys(value).find((key) => key !== "x" && key !== "y");
+  if (extra) invalid(id, `focal has an unknown key "${extra}"`);
+
+  const axis = (name: "x" | "y"): number => {
+    const at = value[name];
+    if (typeof at !== "number" || !(at >= 0 && at <= 100)) {
+      invalid(id, `focal.${name} must be a number from 0 to 100`);
+    }
+    return at;
+  };
+
+  return { x: axis("x"), y: axis("y") };
+}
+
 /**
  * Checks the manifest against the shape `scripts/post.ts` writes. Failing here
  * fails the build, which is the point: a typo in an id or a half-finished
@@ -179,6 +200,7 @@ export function validateManifest(id: string, raw: unknown): MediaManifest {
     caption: raw.caption,
     createdAt: raw.createdAt,
     original: raw.original,
+    ...(raw.focal === undefined ? {} : { focal: readFocal(id, raw.focal) }),
   };
 
   if (raw.kind === "image") {
@@ -372,6 +394,7 @@ export function coverImageFor(id: string): CoverImage {
       fallbackType: "image/jpeg",
       width: media.width,
       height: media.height,
+      ...(media.focal ? { focal: media.focal } : {}),
     };
   }
 
@@ -385,6 +408,7 @@ export function coverImageFor(id: string): CoverImage {
     width: media.width,
     height: media.height,
     lqip: media.lqip,
+    ...(media.focal ? { focal: media.focal } : {}),
   };
 }
 
@@ -399,6 +423,8 @@ export type ThumbVideo = {
   height: number;
   /** The full-size encode (`mp4`), for a surface much larger than a row. */
   full?: string;
+  /** Which part a crop keeps; absent means the centre. */
+  focal?: MediaFocal;
   /** The same frames at half the rate, for data-saver and weak devices. */
   fallback?: ThumbVideo;
 };
@@ -417,5 +443,6 @@ export function thumbVideoFor(id: string): ThumbVideo {
     width: media.width,
     height: media.height,
     full: media.mp4.url,
+    ...(media.focal ? { focal: media.focal } : {}),
   };
 }

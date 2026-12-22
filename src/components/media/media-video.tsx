@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { focalStyle } from "@/lib/media-focal";
 import type { VideoMedia } from "@/lib/media-types";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { beginPerf, perfEnabled } from "@/components/canvas/perf";
@@ -331,6 +332,7 @@ export function MediaVideo({
       style={
         {
           "--media-aspect": `${media.width} / ${media.height}`,
+          ...focalStyle(media.focal),
         } as CSSProperties
       }
     >

@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { coverImageFor, getMedia, thumbVideoFor } from "./media";
-import type { CoverImage, ThumbVideo } from "./media";
+import type { CoverImage, MediaFocal, ThumbVideo } from "./media";
 import type { ThumbVideoByPhase } from "./thumb-phase";
 import { FEATURED_SLUG } from "./work-order";
 
@@ -261,7 +261,7 @@ export function getWork(slug: string): WorkMeta | null {
 export function workCardMedia(
   work: Pick<WorkMeta, "thumbVideo" | "thumbImage" | "coverImage">,
   size: "row" | "card" = "row",
-): { poster: string; video?: string } | null {
+): { poster: string; video?: string; focal?: MediaFocal } | null {
   if (work.thumbVideo) {
     return {
       poster: work.thumbVideo.poster,
@@ -269,12 +269,15 @@ export function workCardMedia(
         size === "card"
           ? (work.thumbVideo.full ?? work.thumbVideo.src)
           : work.thumbVideo.src,
+      ...(work.thumbVideo.focal ? { focal: work.thumbVideo.focal } : {}),
     };
   }
 
   const still = work.thumbImage ?? work.coverImage;
 
-  return still ? { poster: still.fallback } : null;
+  return still
+    ? { poster: still.fallback, ...(still.focal ? { focal: still.focal } : {}) }
+    : null;
 }
 
 /** The visible study after `slug`; the last one wraps to the first. */

@@ -180,6 +180,33 @@ describe("validateManifest", () => {
     expect(validateManifest("test-0000000000", image()).kind).toBe("image");
   });
 
+  it("reads a focal point, edges included, and leaves it absent by default", () => {
+    const read = (focal: unknown) =>
+      validateManifest("test-0000000000", { ...image(), focal }).focal;
+
+    expect(
+      "focal" in validateManifest("test-0000000000", image()),
+      "absent means centre",
+    ).toBe(false);
+    expect(read({ x: 0, y: 100 })).toEqual({ x: 0, y: 100 });
+    expect(read({ x: 33.5, y: 50 })).toEqual({ x: 33.5, y: 50 });
+  });
+
+  it.each([
+    ["a string", "30% 50%", /focal must be an object/],
+    ["null", null, /focal must be an object/],
+    ["a missing axis", { x: 30 }, /focal\.y must be a number from 0 to 100/],
+    ["a negative", { x: -1, y: 50 }, /focal\.x must be/],
+    ["past the edge", { x: 50, y: 101 }, /focal\.y must be/],
+    ["NaN", { x: Number.NaN, y: 50 }, /focal\.x must be/],
+    ["a percent string", { x: "30%", y: 50 }, /focal\.x must be/],
+    ["an unknown key", { x: 1, y: 1, zoom: 2 }, /unknown key "zoom"/],
+  ])("rejects a focal point that is %s", (_name, focal, message) => {
+    expect(() =>
+      validateManifest("test-0000000000", { ...image(), focal }),
+    ).toThrow(message);
+  });
+
   it("rejects a manifest whose id does not match its filename", () => {
     expect(() => validateManifest("other", image())).toThrow(/id is/);
   });

@@ -24,5 +24,9 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/infiniti-horizon-4062a00416/poster.jpg"
   },
   "duration": 9.96,
-  "hasAudio": false
+  "hasAudio": false,
+  "focal": {
+    "x": 0,
+    "y": 50
+  }
 }

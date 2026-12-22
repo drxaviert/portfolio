@@ -28,6 +28,7 @@ import {
   shouldDowngrade,
 } from "@/lib/thumb-fps";
 import type { ThumbVideo } from "@/lib/media";
+import { focalStyle } from "@/lib/media-focal";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
@@ -153,10 +154,13 @@ function HoverVideo({
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-[12px] bg-surface-container">
+    <div
+      className="relative h-full w-full overflow-hidden rounded-[12px] bg-surface-container"
+      style={focalStyle(video.focal)}
+    >
       <video
         ref={ref}
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover object-[var(--media-focal,center)]"
         src={clip.src}
         poster={clip.poster}
         onLoadedMetadata={(event) => resume(event.currentTarget)}

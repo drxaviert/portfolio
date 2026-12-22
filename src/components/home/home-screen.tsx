@@ -56,6 +56,7 @@ export function HomeScreen({ playCard }: { playCard: ReactNode }) {
       slug: work.slug,
       title: work.title,
       poster: "poster" in cover ? cover.poster : undefined,
+      focal: "poster" in cover ? cover.focal : undefined,
     };
   });
 

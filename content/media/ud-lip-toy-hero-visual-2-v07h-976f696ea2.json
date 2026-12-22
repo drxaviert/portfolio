@@ -24,5 +24,9 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/ud-lip-toy-hero-visual-2-v07h-976f696ea2/poster.jpg"
   },
   "duration": 7.5,
-  "hasAudio": false
+  "hasAudio": false,
+  "focal": {
+    "x": 38,
+    "y": 50
+  }
 }

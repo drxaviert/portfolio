@@ -102,12 +102,15 @@
   position: absolute;
   inset: 0;
   border-radius: 0;
-  background-position: center;
+  /* The tile's focal point while the still covers a cropped box; contained, it
+     is the whole picture and sits in the middle (media-focal.ts). */
+  background-position: var(--media-focal, center);
   background-repeat: no-repeat;
   background-size: cover;
 }
 
 .cv-viewer:not([data-zooming]) .cv-viewer__poster {
+  background-position: center;
   background-size: contain;
 }
 
@@ -121,12 +124,14 @@
 
 .cv-viewer__media .media-asset {
   object-fit: contain;
+  object-position: center;
 }
 
 /* The FLIP starts at the tile's cropped box; cover keeps that crop until the
    frame reaches the media's own aspect at the focus box. */
 .cv-viewer[data-zooming] .cv-viewer__media .media-asset {
   object-fit: cover;
+  object-position: var(--media-focal, center);
 }
 
 .cv-viewer__caption {

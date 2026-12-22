@@ -1509,6 +1509,8 @@ async function run(): Promise<number> {
             ? await processImage(job, alt, caption, options, store)
             : await processVideo(job, alt, caption, options, workDir, store);
         if (job.previous) manifest.createdAt = job.previous.createdAt;
+        // Hand-set in the manifest; a re-encode has no opinion about framing.
+        if (job.previous?.focal) manifest.focal = job.previous.focal;
 
         const manifestPath = path.join(MANIFEST_DIR, `${job.id}.json`);
 

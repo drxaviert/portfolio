@@ -29,6 +29,16 @@ describe("workCardMedia", () => {
     expect(workCardMedia(work)?.video).toBe(work.thumbVideo?.src);
   });
 
+  it("carries the clip's focal point, and none when the manifest has none", () => {
+    const focal = { x: 30, y: 50 };
+    const clip = { poster: "p.jpg", src: "c.mp4", width: 16, height: 9 };
+
+    expect(workCardMedia({ thumbVideo: { ...clip, focal } })?.focal).toBe(
+      focal,
+    );
+    expect(workCardMedia({ thumbVideo: clip })).not.toHaveProperty("focal");
+  });
+
   it("falls back to the cover still, and null for a drawn scene", () => {
     const still = { fallback: "still.webp" } as never;
 

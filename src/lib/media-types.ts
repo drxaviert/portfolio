@@ -10,6 +10,15 @@
 export type MediaKind = "image" | "video";
 export type ImageFormat = "avif" | "webp";
 
+/**
+ * Which part of the picture a crop keeps, as object-position percentages from
+ * the left and the top (0 to 100). See `media-focal.ts`.
+ */
+export interface MediaFocal {
+  x: number;
+  y: number;
+}
+
 /** One encoded image variant, e.g. 1280w WebP. */
 export interface MediaSource {
   format: ImageFormat;
@@ -57,6 +66,11 @@ interface MediaBase {
    * full-size asset; `sha256` is what R2 verified after the upload.
    */
   source?: { bytes: number; sha256: string };
+  /**
+   * The point a crop keeps in view; absent means the centre. Edit the manifest
+   * by hand: the ingest never writes it, and a `--force` re-run keeps it.
+   */
+  focal?: MediaFocal;
 }
 
 export interface ImageMedia extends MediaBase {
