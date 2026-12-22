@@ -84,7 +84,9 @@ export function pageScroller(target: EventTarget | null): Element | null {
 function navHeld(dock: HTMLElement): boolean {
   return (
     dock.dataset.headAway === "true" ||
-    dock.querySelector(':focus-visible, [aria-expanded="true"]') !== null
+    dock.querySelector(
+      ':focus-visible, [aria-expanded="true"], .phase-row[data-visible="true"]',
+    ) !== null
   );
 }
 
