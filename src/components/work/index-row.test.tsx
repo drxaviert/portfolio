@@ -33,6 +33,15 @@ describe("IndexRow", () => {
     expect(link.querySelector(".wd-work-year, .wd-work-summary")).toBeNull();
   });
 
+  it("keeps the pipe on the line of the word before it", () => {
+    const link = row({ title: "Growth Factors | Deciem" });
+
+    expect(link.querySelector(".wd-work-title")!.textContent).toBe(
+      "Growth Factors\u00a0| Deciem",
+    );
+    expect(link.getAttribute("aria-label")).toContain("Factors | Deciem");
+  });
+
   it("keeps the year out of a column of its own below 768", () => {
     const css = fs
       .readFileSync(path.join(__dirname, "work-list.css"), "utf8")

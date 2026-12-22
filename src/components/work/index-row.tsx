@@ -32,7 +32,8 @@ export function IndexRow({ href, title, year, role, summary }: IndexRowProps) {
       {year ? <span className="wd-work-year">{year}</span> : null}
       <span className="wd-work-main">
         <span className="wd-work-title" dir="auto">
-          {title}
+          {/* A line never starts with the pipe, as on the home cards. */}
+          {title.replaceAll(" |", "\u00a0|")}
         </span>
         {summary ? (
           <span className="wd-work-summary" dir="auto">
