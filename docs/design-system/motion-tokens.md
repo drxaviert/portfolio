@@ -345,7 +345,10 @@ drawer rows). Nothing hand-writes a delay in ms.
   the exit shorter than the entrance.
 - Stagger content entrances on the 80ms beat (`--wd-enter-step`, see "Entrance stagger"); the home rings and steps use the tighter `--duration-stagger-1` (40ms). Exits leave together.
 - Wrap movement in `prefers-reduced-motion: no-preference`, or provide a `reduce` block that keeps the
-  state change and drops the movement.
+  state change and drops the movement. Prefer the wrap: a `reduce` reset must be at least as specific
+  as every rule it undoes, and one that is not fails silently (the study breadcrumb rose and blurred
+  for 900ms, pf-h2p.41). Content entrances (`wd-enter-*`, `wd-rule-*`) must use the wrap;
+  `entrance.test.ts` checks every stylesheet.
 - Ambient: one layer per view, period at or above `--duration-ambient-1`, paused under reduced motion.
 - Record a shipped, approved animation in [motion.md](./motion.md) only (no Figma).
 

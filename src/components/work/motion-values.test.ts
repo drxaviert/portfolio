@@ -225,11 +225,12 @@ describe("drawer motion values", () => {
   it("leaves the reduced-motion entrance untouched", () => {
     const reduced = reducedMotionBlock(entrance);
 
-    // The drawer only sets custom properties, so the reduced rules
-    // (animation: none) still drop every per-block animation.
+    // One opacity pass on the column. The blocks' own animations only exist
+    // under no-preference (entrance.test.ts), so there is nothing to reset.
     expect(reduced).toMatch(
-      /\.wd-expand-layer\[data-reveal="on"\]\s+:is\(\.wd-intro-title, \.wd-intro-subtitle, \.wd-prose:not\(\.about-prose\) > \*\) \{\s*animation: none;/,
+      /\.wd-reader-scroll \{\s*transition: opacity var\(--wd-fade-reduced\);/,
     );
+    expect(reduced).not.toContain("animation");
     expect(reduced).not.toContain("--wd-enter-duration");
   });
 

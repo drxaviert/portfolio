@@ -123,7 +123,7 @@
  * copy plus the gap at a constant speed with the Web Animations API and fades
  * in the left edge (--fade-start) as it starts, since text now enters from the
  * right and leaves on the left. Transform and mask only; no layout. Reduced
- * motion never starts it, so a single text keeps only the right fade.
+ * motion never starts it and shows the whole title instead (end of this file).
  */
 @property --fade-start {
   syntax: "<length>";
@@ -181,7 +181,8 @@
  * not run and --fade-end stays 0 (an invisible mask); an overflowing one runs
  * it, holding --fade-end at 24px. Once measured, data-overflow is the single
  * source and this steps aside, so there is no flash on takeover. Browsers
- * without scroll-driven animations keep a hard clip until measured.
+ * without scroll-driven animations keep a hard clip until measured. Reduced
+ * motion has no clip, so no fade either.
  */
 @keyframes breadcrumb-overflow-fade {
   from,
@@ -191,15 +192,55 @@
 }
 
 @supports (animation-timeline: scroll()) {
-  .breadcrumb-current:not([data-measured]) .breadcrumb-clip {
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      #000 var(--fade-start),
-      #000 calc(100% - var(--fade-end)),
-      transparent
-    );
-    animation: breadcrumb-overflow-fade 1ms linear both;
-    animation-timeline: scroll(self inline);
+  @media (prefers-reduced-motion: no-preference) {
+    .breadcrumb-current:not([data-measured]) .breadcrumb-clip {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade-start),
+        #000 calc(100% - var(--fade-end)),
+        transparent
+      );
+      animation: breadcrumb-overflow-fade 1ms linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+
+/*
+ * Reduced motion: the ticker is how a long title is read in full, so without it
+ * the title must simply fit. The 240px cap and the clip go; a title wider than
+ * what is left of the row drops to a line of its own, and one wider than the
+ * whole trail wraps. Nothing overflows, so breadcrumb.tsx never marks
+ * data-overflow and the fade has nothing to do. A trail that fits is unchanged.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .breadcrumb-list {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 32px;
+  }
+
+  .breadcrumb-current {
+    height: auto;
+    min-height: 32px;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .breadcrumb-clip {
+    overflow: visible;
+  }
+
+  .breadcrumb-track {
+    flex-shrink: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .breadcrumb-text {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 }
