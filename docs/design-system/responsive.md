@@ -73,7 +73,8 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
   own 16px inset puts the text on the same line (`work-index.css`). It was 48px before.
 - Design system: no rows, so `.ds-layout` takes the row inset itself (`design-system.css`).
 - Work Playground viewer: an opened tile is the viewport less 16px a side (`FIT.phoneGutter`,
-  `transition.ts`, the one number the canvas flight and the DOM frame share); 88% of it from 768.
+  `transition.ts`, the one number the canvas flight and the DOM frame share); 88% of it from 768. On its side it also gives up 80px above and below (`FIT.landscapeChrome`),
+  so the picture never runs under the breadcrumb pill or the caption.
 - Home: the frame pads by 16px plus the safe areas (`globals.css`, `[data-home-frame]` below 768);
   the stack length (`--home-stack-h`, `home-frames.ts`) reserves the same.
 - Messages (404, error): the message column's own 16px.

@@ -8,7 +8,8 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
 - Full-bleed drag canvas; bottom pill with the breadcrumb (Home / Work / Work Playground) and hint.
   On a phone (`mq.phoneNav`) the pill is at the top, short of the viewer's close button, and the nav dock
   has the bottom; the caption sits above the dock. In landscape the dock leaves while a tile is open.
-- Focus viewer over the canvas when a tile is open; its frame keeps the 16px page gutter below 768.
+- Focus viewer over the canvas when a tile is open; its frame keeps the 16px page gutter below 768
+  and, on a phone on its side, clears the pill and the caption.
 
 ## Actions
 - Breadcrumb Home closes the drawer; Work steps back to `/work`.

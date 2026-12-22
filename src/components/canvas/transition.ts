@@ -147,6 +147,13 @@ export const FIT = {
   heightRatio: 0.8,
   /** The phone page gutter (`--page-gutter` in globals.css), a side. */
   phoneGutter: 16,
+  /**
+   * A phone on its side (`mq.phoneLandscape`): the room the breadcrumb pill
+   * above and the caption below each take, 8px clear included. The frame is
+   * centred, so the larger of the two (the caption) counts on both sides.
+   */
+  landscapeMaxHeight: 500,
+  landscapeChrome: 80,
 } as const;
 
 /**
@@ -161,6 +168,20 @@ function fitWidth(viewportW: number): number {
 }
 
 /**
+ * The tallest it may be. A fifth of a phone on its side is less than the two
+ * chips need, so there the frame gives up exactly their room instead.
+ */
+function fitHeight(viewportW: number, viewportH: number): number {
+  const share = viewportH * FIT.heightRatio;
+  const onItsSide =
+    viewportW > viewportH && viewportH <= FIT.landscapeMaxHeight;
+
+  return onItsSide
+    ? Math.min(share, viewportH - FIT.landscapeChrome * 2)
+    : share;
+}
+
+/**
  * Fit a media ratio inside the viewer's allowance, keeping its aspect. The
  * canvas flight and the DOM frame both size from here, so they land on one box.
  */
@@ -172,7 +193,7 @@ export function fitBox(
 ): { width: number; height: number } {
   const scale = Math.min(
     fitWidth(viewportW) / width,
-    (viewportH * FIT.heightRatio) / height,
+    fitHeight(viewportW, viewportH) / height,
   );
 
   return {
