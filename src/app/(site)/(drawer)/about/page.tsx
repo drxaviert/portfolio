@@ -14,8 +14,11 @@ export const metadata: Metadata = {
 
 const ABOUT_PHOTO = "beautyplus-20260923102451269-save-a01b9d7d40";
 
+/* The word joiner after the hyphen keeps "Toronto-based" on one line. Not a
+   non-breaking hyphen: Work Sans has no glyph for it, so a fallback font would
+   draw it. A word wider than the column can still break. */
 const ABOUT_TITLE =
-  "Hi, I’m Dat. I’m a Toronto-based designer, animator, and coder.";
+  "Hi, I’m Dat. I’m a Toronto-\u2060based designer, animator, and coder.";
 
 /** Employer link: shares .wd-link (underline darkens on hover), opens in a new tab. */
 function CompanyLink({
