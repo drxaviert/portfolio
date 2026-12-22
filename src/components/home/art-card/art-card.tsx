@@ -532,7 +532,9 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
         </h3>
         <p className="art-card-artist">{art.artist}</p>
         {meta ? <p className="art-card-meta">{meta}</p> : null}
-        <p className="art-card-synopsis">{art.synopsis}</p>
+        <p className="art-card-synopsis">
+          <span>{art.synopsis}</span>
+        </p>
         {imageUnavailable ? (
           <p className="art-card-image-note">Image unavailable</p>
         ) : null}
