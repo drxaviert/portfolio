@@ -3,9 +3,8 @@ import type { Still } from "@/lib/thumb-phase";
 import "./media-thumb.css";
 
 /**
- * A small decorative still beside a link's text on a phone: the index rows and
- * a study's "Next project". The link already names the piece, so it is hidden
- * from assistive technology; an image that fails leaves the plain surface.
+ * A small decorative still beside a link's text on a phone: the index rows.
+ * The link already names the piece, so it is hidden from assistive technology; an image that fails leaves the plain surface.
  */
 export function MediaThumb({ still }: { still: Still | "orb" }) {
   return (

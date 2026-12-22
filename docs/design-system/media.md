@@ -85,7 +85,7 @@ those need a portrait poster, not a focal point.
 
 ## Thumbnails (pf-h2p.38)
 
-A phone's index row and a study's "Next project" link show a small still. Every poster is 1920 wide and is
+A phone's index row shows a small still (a study's footer has none: Dat, 2026-12-22). Every poster is 1920 wide and is
 frame 0, so it is both far too heavy for a 72px box and, for several pieces (Linksys, London Public
 Library, Eroxon, Xylo, the flower), a blank or black frame. The still is its own file:
 
@@ -100,7 +100,7 @@ needs no upload and shows the real picture under `MEDIA_ORIGIN=local`.
 | Piece | Rule |
 | --- | --- |
 | Which still | `rowStill(work, phase)` in `src/lib/thumb-phase.ts`: the desktop hover's own piece (thumb clip, else thumb still, else cover) |
-| Frame | `MediaThumb` (`src/components/media/media-thumb.tsx`): fixed 4:3 box, `--media-thumb-w` 72px (72 to 112px in a study's footer, `project-nav.css`), 8px radius, 1px inner hairline, cropped on the focal point |
+| Frame | `MediaThumb` (`src/components/media/media-thumb.tsx`): fixed 4:3 box, 72px wide, 8px radius, 1px inner hairline, cropped on the focal point |
 | Loading | `loading="lazy"` and `display: none` from 768, so a desktop never fetches one |
 | Missing or failed | the plain surface; the box keeps its size. A manifest with no `thumb` falls back to its poster (heavy), and `row-still.test.ts` fails for a listed study |
 

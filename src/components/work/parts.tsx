@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
-import { MediaThumb } from "@/components/media/media-thumb";
-import { rowStill } from "@/lib/thumb-phase";
 import type { WorkMeta } from "@/lib/work";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 import { useHoverThumb } from "./hover-thumb";
@@ -196,8 +194,8 @@ export function DecisionTable({ rows }: { rows: DecisionRow[] }) {
 }
 
 const PROJECT_DIRECTION = {
-  prev: "Previous",
-  next: "Next",
+  prev: { label: "Previous project" },
+  next: { label: "Next project" },
 } as const;
 
 type ProjectDirection = keyof typeof PROJECT_DIRECTION;
@@ -213,7 +211,7 @@ function ProjectLink({
   /** Its place in the footer's hover thumbnail. */
   index: number;
 }) {
-  const label = PROJECT_DIRECTION[direction];
+  const { label } = PROJECT_DIRECTION[direction];
   const titleId = `wd-${direction}link-title`;
   // A plain push: the drawer stays and its content cross-fades to the other
   // study (drawer-shell.tsx). Back returns to this one.
@@ -225,14 +223,12 @@ function ProjectLink({
     >
       <p className="wd-kicker" id={titleId}>
         {label}
-        {/* A phone's column is too narrow for both words (project-nav.css). */}
-        <span className="wd-projlink-noun"> project</span>
       </p>
       <Link
         href={`/work/${work.slug}`}
         {...DRAWER_NAV}
         className="wd-projlink-link"
-        aria-label={`${label} project: ${work.title}`}
+        aria-label={`${label}: ${work.title}`}
       >
         <span className="wd-projlink-title">{work.title}</span>
       </Link>
@@ -242,16 +238,13 @@ function ProjectLink({
 
 /**
  * The footer under a study: Previous on the left, Next on the right, under one
- * hairline. On a phone the next study's still sits centred between them
- * (project-nav.css). It is a second way into the Next link, for a finger only:
- * the keyboard and assistive technology already have the named link.
+ * hairline, titles only.
  *
  * With a mouse, hovering a side shows that study's picture beside the cursor:
  * the /work rows' own thumbnail (hover-thumb.tsx). A keyboard focus parks it
  * above the link.
  */
 export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
-  const still = rowStill(next);
   const navRef = useRef<HTMLElement | null>(null);
   const works = useMemo(() => [prev, next], [prev, next]);
   const { hostProps, thumb } = useHoverThumb({
@@ -269,17 +262,6 @@ export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
       {...hostProps}
     >
       <ProjectLink direction="prev" work={prev} index={0} />
-      {still ? (
-        <Link
-          href={`/work/${next.slug}`}
-          {...DRAWER_NAV}
-          className="wd-projnav-still"
-          tabIndex={-1}
-          aria-hidden="true"
-        >
-          <MediaThumb still={still} />
-        </Link>
-      ) : null}
       <ProjectLink direction="next" work={next} index={1} />
       {thumb}
     </nav>

@@ -1,47 +1,18 @@
 /*
- * The study footer on a phone: Previous | the next study's still | Next
- * (pf-h2p.46). The rest of the footer, and all of it from 768, is in
- * reader.css; there the still is not drawn, so it is never fetched.
+ * The study footer on a phone (pf-h2p.46): Previous on the left, Next on the
+ * right, titles only. The rest of the footer, and all of it from 768, is in
+ * reader.css.
  *
- * The two sides are equal columns, so the still is on the page's centre line
- * whatever the titles are. A side keeps at least 7.625rem, which holds "Growth
- * Factors" on one line: the still gives up width first (112px down to 72px),
- * and under 23.25rem (360px and narrower, or a larger font) it takes a row of
- * its own above the titles. Widths are those of the reader's scroller
- * (reader.css), the container these queries read.
+ * Two equal columns, so a long title wraps inside its own half. Each side's
+ * target is its whole cell: it does not depend on the title's length, and the
+ * two never overlap.
  */
-.wd-projnav-still {
-  display: none;
-}
-
 @media (max-width: 767.98px) {
-  .wd-projlink-noun {
-    display: none;
-  }
-
   nav.wd-projnav {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 16px;
   }
 
-  .wd-projnav-still {
-    --media-thumb-w: 112px;
-
-    display: block;
-    grid-column: 1 / -1;
-    grid-row: 1;
-    justify-self: center;
-    align-self: start;
-    border-radius: var(--radius-md);
-    transition: transform var(--duration-short-3) var(--ease-standard);
-  }
-
-  .wd-projnav-still:active {
-    transform: scale(0.97);
-  }
-
-  /* Each side's target is its whole cell, so neither depends on the title's
-     length and they never overlap. */
   .wd-projlink {
     position: relative;
   }
@@ -74,28 +45,5 @@
     text-wrap: balance;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
-  }
-}
-
-@container (min-width: 23.25rem) and (max-width: 767.98px) {
-  nav.wd-projnav:has(> .wd-projnav-still) {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    column-gap: 12px;
-  }
-
-  nav.wd-projnav > .wd-projnav-still {
-    --media-thumb-w: clamp(
-      72px,
-      100cqw - 2 * var(--page-gutter) - 24px - 15.25rem,
-      112px
-    );
-
-    grid-column: 2;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wd-projnav-still {
-    transition: none;
   }
 }

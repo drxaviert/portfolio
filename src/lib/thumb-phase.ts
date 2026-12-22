@@ -20,7 +20,7 @@ export function pickThumbVideo(
 export type Still = MediaThumb & { focal?: MediaFocal };
 
 /**
- * The still a study shows in a phone's index row or "Next project" link. It is
+ * The still a study shows in a phone's index row. It is
  * the same piece the desktop hover plays (the thumb clip, else the thumb still,
  * else the cover), drawn from its small `thumb` file. A manifest without one
  * falls back to its poster or cover, which works but costs far more bytes

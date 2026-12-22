@@ -211,24 +211,13 @@ describe("reader content", () => {
     expect(next.closest(".wd-projlink")).toHaveClass("wd-projlink-next");
   });
 
-  it("puts the next study's still between the two links, for a finger only", () => {
+  it("draws no picture in the footer, only on a mouse hover", () => {
     renderReader(<p>Case-study body</p>);
 
-    const next = screen.getByRole("link", { name: "Next project: Klaris" });
-    const prev = screen.getByRole("link", { name: /^Previous project: / });
+    const nav = screen.getByRole("navigation", { name: "More projects" });
 
-    const still = document.querySelector<HTMLElement>(".wd-projnav-still")!;
-
-    expect(still.previousElementSibling).toBe(prev.closest("section"));
-    expect(still.nextElementSibling).toBe(next.closest("section"));
-    expect(still).toHaveAttribute("href", next.getAttribute("href"));
-    expect(still.querySelector("img")).toHaveAttribute(
-      "src",
-      expect.stringMatching(/^\/thumbs\/klaris-main-/),
-    );
-    // The named Next link is the one the keyboard and a screen reader get.
-    expect(still).toHaveAttribute("aria-hidden", "true");
-    expect(still).toHaveAttribute("tabindex", "-1");
+    expect(nav.querySelector("img, video")).toBeNull();
+    expect(nav.querySelectorAll("a")).toHaveLength(2);
   });
 
   it("shows each side's picture on a mouse hover, never for a finger", () => {

@@ -20,7 +20,7 @@ export interface MediaFocal {
 }
 
 /**
- * The small still a phone's index row and "Next project" link draw: the whole
+ * The small still a phone's index row draws: the whole
  * frame, about 384px wide. Written by `pnpm media:thumb` into `public/thumbs`.
  */
 export interface MediaThumb {
