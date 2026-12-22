@@ -1,10 +1,10 @@
 # Work case study
 
-Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the same frame (`PlayReader`, plain `Intro`).
+Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the same frame (`PlayReader`, same header).
 
 ## Content
-- Back row: Breadcrumb ("Home / Work / <title>"), then the header band (`IntroBand`: title, hairline, Type / Year / Client
-  cells), the MDX body, and a Previous / Next footer (`ProjectNav` in `parts.tsx`; `prevWork` / `nextWork`). No hero image.
+- Back row: Breadcrumb ("Home / Work / <title>"; "Home / Work" below 768), then the header band (`IntroBand` over the shared
+  `PageHeader`: title, hairline, Type / Year / Client; below 768 one 3-across row, a missing fact closes up), the MDX body, and a Previous / Next footer (`ProjectNav` in `parts.tsx`; `prevWork` / `nextWork`). No hero image.
 - Body: prose (`.wd-p`, 68ch cap), figures, media rows, contact sheet, notes/footnotes, brief, table. Masonry rows server-render the 3- and 2-column deals (CSS picks one; <768 stacks); hydration keeps only the live deal.
 - Figures, contact-sheet tiles and step-figure slots open the media zoom (`specs/media-zoom.md`); bare MDX `<Media>` tags do not.
 
@@ -36,6 +36,7 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   (720ms) so everything below the fold shares the last one. The first two paragraphs fade from 0.01 for LCP. Every item
   fades and defocuses; the header rule also draws scaleX 0 to 1 in the same animation, h2 rules draw with their block.
   Until numbered the blocks are held hidden (released after 3s by `data-js-late`).
+- Phones: the same cascade in 440ms (40ms beats, 4 at most, no blur); the panel opens in 360ms (`motion-tokens.md` "Phone entrance").
 - Reduced motion: opacity-only, no cascade, no per-item animation, no line draw.
 
 ## Video controls (pf-2qb.9)

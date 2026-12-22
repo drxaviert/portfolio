@@ -59,10 +59,24 @@ export function parseSeconds(raw: string): number | null {
   return raw.trim().endsWith("ms") ? value / 1000 : value;
 }
 
+/**
+ * The open's length when the stylesheet sets one for this viewport, or null: the
+ * phone entrance (entrance.css) shortens the panel's flight and the content's
+ * arrival in one place. Both opens read it, this one and the capsule's.
+ */
+export function panelOpenSeconds(panel: HTMLElement): number | null {
+  return parseSeconds(
+    getComputedStyle(panel).getPropertyValue("--wd-open-duration"),
+  );
+}
+
 /** The open's duration and curve, from the CSS tokens. */
-export function riseTiming(): RiseTiming {
+export function riseTiming(panel?: HTMLElement): RiseTiming {
   return {
-    seconds: parseSeconds(token(OPEN_DURATION_TOKEN)) ?? FALLBACK.seconds,
+    seconds:
+      (panel ? panelOpenSeconds(panel) : null) ??
+      parseSeconds(token(OPEN_DURATION_TOKEN)) ??
+      FALLBACK.seconds,
     ease: parseBezier(token(OPEN_EASE_TOKEN)) ?? FALLBACK.ease,
   };
 }

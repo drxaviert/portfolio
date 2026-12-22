@@ -99,11 +99,11 @@ space so the token is the only term:
 
 - `/work`: `.wd-work-group` `margin-top: calc(var(--wd-intro-gap) - var(--wd-list-row-pad-y))`; the
   row's 18px top padding completes the 40.
-- `/play`: `.wd-section-copy` `margin-top: calc(var(--wd-intro-gap) - var(--wd-row-pad-y))`; the
+- `/play` below 768: the shared page header takes the 40 (`page-header.css` `.wd-index-header`).
+- `/play` from 768: `.wd-section-copy` `margin-top: calc(var(--wd-intro-gap) - var(--wd-row-pad-y))`; the
   row's 24px top padding completes it.
-- readers: `.wd-reader-column` `padding-top: var(--wd-intro-gap)`, and the first `.wd-intro` drops
-  its margin-top.
-- `/about`: the copy/photo grid is the first block, so the column padding is the whole gap.
+- readers: `.wd-reader-column` `padding-top: var(--wd-intro-gap)`; the page header has no top margin.
+- `/about`: the title/photo grid is the first block, so the column padding is the whole gap.
 
 ## When to use (agents)
 

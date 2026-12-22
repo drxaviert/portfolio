@@ -237,10 +237,11 @@
       .wd-work-row-item,
       .wd-section-copy,
       .wd-breadcrumb,
+      .wd-index-header,
       .wd-work-pill,
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     opacity: 0;
@@ -257,16 +258,18 @@
       .wd-work-row-item,
       .wd-section-copy,
       .wd-breadcrumb,
+      .wd-index-header,
       .wd-work-pill,
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     opacity: 0;
   }
 
-  /* The case study's entrance (entrance.css): the rise and the defocus on the
+  /* The case study's entrance (entrance.css, which owns every value and the
+     phone's shorter ones): the rise and the defocus on the
      carousel's 900ms step, 80ms apart in reading order. Armed as the open
      starts, it waits a 300ms lead so the panel is visibly growing first. The
      Breadcrumb and the Motion/3D pill go together on the lead; the rows follow
@@ -274,12 +277,13 @@
   :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
     :is(
       .wd-breadcrumb,
+      .wd-index-header,
       .wd-work-pill,
       .wd-work-row-item[data-work-enter],
       .wd-section-copy[data-work-enter],
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     animation:
@@ -308,7 +312,7 @@
   }
 
   :is(.wd-work-column, .about-entrance)[data-work-lead] {
-    --work-enter-lead: 300ms;
+    --work-enter-lead: var(--wd-enter-lead, 300ms);
   }
 
   :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
@@ -317,20 +321,21 @@
       .wd-section-copy[data-work-enter],
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms) +
-        (var(--work-enter-i, 0) + 1) * var(--duration-stagger-2, 80ms)
+        min(var(--work-enter-i, 0) + 1, var(--wd-enter-list-cap, 999)) *
+        var(--wd-enter-step, 80ms)
     );
   }
 
-  /* A study just left (the drawer-shell exit, 160ms): the entrance waits for
-     it. Set at mount and kept until the drawer closes, so the delay never
+  /* A study just left (the drawer-shell exit, --wd-swap-out): the entrance waits
+     for it. Set at mount and kept until the drawer closes, so the delay never
      changes under a running animation. */
   :is(.wd-work-column, .about-entrance)[data-work-hold] {
-    --work-hold: var(--duration-short-4);
+    --work-hold: var(--wd-swap-out, 160ms);
   }
 }
 

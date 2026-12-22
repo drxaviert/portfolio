@@ -7,7 +7,7 @@ Route: the one drawer over every `/work*` URL (`src/components/work/drawer-shell
 - Timing B, from tokens at run time: `--duration-long-4` (1000ms) on `--ease-emphasized-decelerate`. The home cards fade out on it.
 - The nav waits at home until the panel's top reaches its row, then rides the panel's edge (the drawer carries the nav). Content reveals 300ms before the landing, on the flight's own clock, so the speed slider scales flight and reveal together.
 - A clicked card stays put under the scrim: no press, hold or dissolve.
-- Under 768 the nav is hidden: the open is instant, the close scales to 0.95 and fades. Reduced motion (the OS setting): no rise, 120ms panel and nav fades.
+- Under 768: the panel grows out of the nav's Work capsule in 360ms and its content arrives with it (440ms in all, no blur; `motion-tokens.md` "Phone entrance"); the close with no capsule on screen scales to 0.95 and fades. Reduced motion (the OS setting): no rise, 120ms panel and nav fades.
 
 ## Close paths (all one procedure)
 - Logo / breadcrumb Home, Esc, backdrop click, Work capsule: `close()`. On a study, Esc and backdrop step back to the index first; a second press closes.

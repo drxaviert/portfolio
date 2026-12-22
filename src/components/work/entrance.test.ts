@@ -22,12 +22,13 @@ describe("entrance cascade", () => {
   it("derives every block's delay from its beat number, step token and cap", () => {
     // No hand-written ms per block: min(i, cap) * step, one rule for all.
     expect(css).toContain(
-      "--wd-enter-delay: calc( min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--duration-stagger-2) );".replace(
+      "--wd-enter-delay: calc( min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--wd-enter-step) );".replace(
         /\( /g,
         "(",
       ).replace(/ \)/g, ")"),
     );
     expect(css).toMatch(/--wd-enter-cap: 9;/);
+    expect(css).toMatch(/--wd-enter-step: var\(--duration-stagger-2\);/);
     expect(css).not.toMatch(/--wd-enter-delay: \d+ms/);
   });
 
@@ -65,9 +66,9 @@ describe("blur timing", () => {
 
   it("starts the blur at the panel's defocus strength and resolves it to none", () => {
     // One value for the content and the scroll ruler (reader.css scales it).
-    expect(css).toMatch(/--wd-defocus-blur: 10px;/);
+    expect(css).toMatch(/--wd-defocus: blur\(10px\);/);
     expect(css).toMatch(
-      /@keyframes wd-enter-defocus \{\s*from \{\s*filter: blur\(var\(--wd-defocus-blur, 10px\)\);\s*\}\s*to \{\s*filter: none;/,
+      /@keyframes wd-enter-defocus \{\s*from \{\s*filter: var\(--wd-defocus, blur\(10px\)\);\s*\}\s*to \{\s*filter: none;/,
     );
   });
 
@@ -75,6 +76,94 @@ describe("blur timing", () => {
     expect(textRule()).toMatch(
       /animation-delay:\s*var\(--wd-enter-delay, 0ms\),\s*var\(--wd-enter-delay, 0ms\);/,
     );
+  });
+});
+
+describe("phone entrance (pf-h2p.35)", () => {
+  /** The declarations of the panel rule under the media query, as a map. */
+  function override(query: string): Record<string, string> {
+    const at = css.indexOf(`@media ${query} { .wd-reader-panel {`);
+    expect(at, query).toBeGreaterThan(-1);
+    const body = css.slice(css.indexOf(".wd-reader-panel {", at), css.indexOf("}", at));
+
+    return Object.fromEntries(
+      [...body.matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]),
+    );
+  }
+
+  /** A duration token's value in ms (globals.css). */
+  function ms(value: string): number {
+    const name = value.match(/^var\((--[\w-]+)\)$/)?.[1];
+    if (!name) return parseFloat(value);
+    const globals = readFileSync(
+      join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+
+    return parseFloat(globals.match(new RegExp(`${name}: (\\d+)ms`))![1]);
+  }
+
+  const phone = () =>
+    override(
+      "(max-width: 767.98px), (orientation: landscape) and (max-height: 500px) and (pointer: coarse)",
+    );
+
+  it("re-times the shared tokens once, for about 450ms in all", () => {
+    const t = phone();
+    const beats = Number(t["--wd-enter-cap"]);
+
+    expect(t["--wd-enter-list-cap"]).toBe(t["--wd-enter-cap"]);
+    expect(ms(t["--wd-enter-step"])).toBe(40);
+    expect(
+      ms(t["--wd-enter-lead"]) +
+        beats * ms(t["--wd-enter-step"]) +
+        ms(t["--wd-enter-duration"]),
+    ).toBe(440);
+    // A study to the index: the exit, then the rows.
+    expect(
+      ms(t["--wd-swap-out"]) +
+        beats * ms(t["--wd-enter-step"]) +
+        ms(t["--wd-enter-duration"]),
+    ).toBeLessThanOrEqual(480);
+    // The panel lands before the last block does.
+    expect(ms(t["--wd-open-duration"])).toBeLessThan(440);
+  });
+
+  it("releases a study at the index's lead (use-morph.ts REVEAL_LEAD_S)", () => {
+    const t = phone();
+    const morph = readFileSync(
+      join(process.cwd(), "src", "components", "work", "use-morph.ts"),
+      "utf8",
+    );
+    const lead = parseFloat(morph.match(/REVEAL_LEAD_S = ([\d.]+)/)![1]) * 1000;
+
+    expect(ms(t["--wd-open-duration"]) - lead).toBe(ms(t["--wd-enter-lead"]));
+  });
+
+  it("drops the blur on phones and on any touch screen", () => {
+    expect(override("(max-width: 767.98px), (pointer: coarse)")).toEqual({
+      "--wd-defocus": "none",
+      "--wd-defocus-out": "none",
+    });
+  });
+
+  it("is the only phone timing: no page carries its own", () => {
+    for (const file of [
+      "work/work-list.css",
+      "work/page-header.css",
+      "work/reader.css",
+      "about/about-reader.css",
+      "about/read-more.css",
+    ]) {
+      const source = readFileSync(
+        join(process.cwd(), "src", "components", file),
+        "utf8",
+      );
+
+      expect(source, file).not.toMatch(
+        /--wd-(enter-(step|cap|list-cap|lead|duration)|open-duration|swap-out|defocus[\w-]*):/,
+      );
+    }
   });
 });
 
@@ -137,7 +226,7 @@ describe("header band and next-study entrance (pf-3x9.28)", () => {
     // The draw alone left the case-study hairline sharper than the text it
     // enters with: it now fades, blurs and draws in one animation.
     expect(css).toMatch(
-      /@keyframes wd-rule-enter \{\s*from \{\s*opacity: 0;\s*filter: blur\(var\(--wd-defocus-blur, 10px\)\);\s*transform: scaleX\(0\);/,
+      /@keyframes wd-rule-enter \{\s*from \{\s*opacity: 0;\s*filter: var\(--wd-defocus, blur\(10px\)\);\s*transform: scaleX\(0\);/,
     );
     expect(css).toMatch(
       /\.wd-expand-layer\[data-reveal="on"\] \.wd-cells::before \{\s*animation-name: wd-rule-enter;/,

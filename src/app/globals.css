@@ -316,6 +316,7 @@
    * follows a live resize. From 768 it is the 2.5rem desktop step (below).
    */
   --title-fluid: clamp(1.75rem, 0.15rem + 8vw, 2rem);
+  --title-fluid-tracking: -0.02em;
 
   /* Homepage edge blur (viewport-edge-blur.css): the fixed progressive blur at
      the top and bottom of `/`. The band's height, and the deepest band's blur;
@@ -356,6 +357,7 @@
     --page-pad: 32px;
     --page-gap: 44px;
     --title-fluid: 2.5rem;
+    --title-fluid-tracking: -0.01em;
 
     /*
      * The inner pages' one proportional side gutter (pf-3x9.121): 5% of the
@@ -683,7 +685,10 @@
   --primary: var(--palette-blue-750);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-blue-700);
-  --on-primary: var(--palette-neutral-50);
+  /* Ink, not white, in every phase: white on --primary is 3.73:1 in Day, 2.11 in
+     Dawn and 1.88 in Dusk; ink is 5.21, 9.23 and 10.34 (Night 6.73). The fill
+     stays, so the focus ring and every other --primary use keep their colour. */
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-blue-700);
 
   /* Tracker ramp: 0 is the empty cell and lets the card show through; 1 and 2
@@ -777,7 +782,7 @@
   --primary: var(--palette-violet-450);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-violet-550);
-  --on-primary: var(--palette-neutral-50);
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-violet-300);
 
   --tracker-0: var(--palette-violet-100);
@@ -859,7 +864,7 @@
   --primary: var(--palette-amber-700);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-amber-650);
-  --on-primary: var(--palette-neutral-50);
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-amber-500);
 
   --tracker-0: var(--palette-amber-150);
@@ -949,7 +954,7 @@
   --primary: var(--palette-violet-450);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-violet-550);
-  --on-primary: var(--palette-neutral-50);
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-violet-300);
 
   --tracker-0: var(--palette-violet-100);
@@ -1031,7 +1036,7 @@
   --primary: var(--palette-amber-700);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-amber-650);
-  --on-primary: var(--palette-neutral-50);
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-amber-500);
 
   --tracker-0: var(--palette-amber-150);
@@ -1306,7 +1311,7 @@
 @utility text-title-fluid {
   font-size: var(--title-fluid);
   line-height: var(--leading-display);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--title-fluid-tracking);
 }
 
 /*
@@ -1331,6 +1336,15 @@
   --leading-display: 1.25; /* multi-line titles */
   --leading-display-sm: 1.3; /* small titles, 18-24px */
   --leading-caption: 1.42; /* captions and small notes */
+
+  /*
+   * Body copy, one role at every width (pf-h2p.35): 16px on the prose leading.
+   * Paragraphs, lists and meta values read it (`text-body`, or the variable in
+   * a stylesheet); no page sets its own body size. Static, because the reader's
+   * stylesheets read it without a utility.
+   */
+  --text-body: 1rem;
+  --text-body--line-height: var(--leading-prose);
 }
 
 @theme {

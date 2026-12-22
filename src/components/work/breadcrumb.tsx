@@ -22,6 +22,13 @@ export type BreadcrumbProps = {
    * action, called once the exit has played (each tile fades in place).
    */
   leave?: (go: () => void) => void;
+  /**
+   * The page draws its own title right under the trail (page-header.tsx). On a
+   * phone the trail then stops at the parent: repeating the title above itself
+   * cost the row and, for a long one, a ticker. Leave it off where the trail is
+   * the only place the page's name shows (/work, the canvas).
+   */
+  titled?: boolean;
 };
 
 /**
@@ -44,6 +51,7 @@ export function Breadcrumb({
   title,
   leave,
   section = "Work",
+  titled = false,
 }: BreadcrumbProps) {
   const actions = useDrawerActions();
   const reader = title !== undefined;
@@ -86,7 +94,7 @@ export function Breadcrumb({
   }
 
   return (
-    <div className="wd-breadcrumb">
+    <div className="wd-breadcrumb" data-titled={titled || undefined}>
       <nav
         aria-label="Breadcrumb"
         className="breadcrumb-nav"

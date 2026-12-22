@@ -8,12 +8,13 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   accelerate, panel still), then the 300ms flight to the nav's Work capsule (pf-3x9.57).
   Reduced motion: plain 120ms fade.
 - Top row: breadcrumb ("Home / Work") left, filter pills right (wrap under it on a narrow panel).
-  On open both enter (300ms lead), then up to 12 rows 80ms apart (motion.md "Work index").
+  On open both enter (300ms lead), then the rows 80ms apart (motion.md "Work index"); on a phone 60ms, then 40ms apart, 440ms in all, no blur.
 
 ## Filter pills
 
 - Below 768 the pills sit on their own line under the breadcrumb, start on the rows' 16px text
-  line and wrap to a second line at 320 rather than scroll the page sideways (pf-h2p.32).
+  line and fit on one line from 320 (padding 14 to 12px, gap 8 to 6px); longer labels or a 125% font wrap to a
+  second line, never a sideways scroll. 44px touch targets that never overlap (pf-h2p.32, pf-h2p.35).
 - Order: All, Curated, Web, Motion/3D; one selected (`aria-pressed`), All default. The choice
   survives client navigation; a reload starts on All.
 - Membership is the study's `tags` frontmatter (defaults to `role`). Work Playground: `role: Web`,

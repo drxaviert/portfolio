@@ -100,6 +100,16 @@
   max-width: min(240px, 100%);
 }
 
+/* On a phone, a page that draws its title under the trail does not repeat it
+   here: the last crumb and the slash before it go. Not drawn is also not read
+   out: the h1 right after the trail names the page. */
+@media (max-width: 767.98px) {
+  .wd-breadcrumb[data-titled] .breadcrumb-item:last-child,
+  .wd-breadcrumb[data-titled] .breadcrumb-sep:nth-last-child(2) {
+    display: none;
+  }
+}
+
 /*
  * Long titles. The clip fills the item's 32px height, not just the 20px line:
  * the 1px underline sits 4px below the baseline, outside a line-height box, and

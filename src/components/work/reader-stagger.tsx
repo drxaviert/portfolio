@@ -36,7 +36,6 @@ export function ReaderStagger({ slug }: { slug: string }) {
         all(".wd-intro-title"),
         all(".wd-cells, .wd-cell .wd-kicker"),
         all(".wd-intro-subtitle"),
-        all(".wd-intro-meta"),
         // One beat per body block, in DOM order.
         ...all(".wd-prose:not(.about-prose) > *").map((block) => [block]),
         all(".wd-reader-main > .wd-projnav"),

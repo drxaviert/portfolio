@@ -1,69 +1,78 @@
 /* /about reads the case study's reader frame (reader.css), minus the intro band
    and the row dividers. From 768 it sits on the shared 12 columns
-   (drawer-grid.css): the portrait on columns 1-6, the copy on 7-12, a 24px
-   gutter between (the Paper grid proposal). Below 768 the portrait stacks above
-   the copy, full width. */
+   (drawer-grid.css): the portrait on columns 1-6, the title and the copy on
+   7-12, a 24px gutter between (the Paper grid proposal). Below 768 it is one
+   column in source order: the shared page header, the portrait, the copy. */
 .about-text > *,
 .about-photo {
   min-width: 0;
 }
 
-/* The portrait takes its figure's natural ratio at full column width. Its top
-   meets the intro line cap height (.about-lead trims its line box). The figure
-   also carries .wd-fig (reader.css, margin-top 24px), a single-class rule that
-   ties this one, so the portrait sat 24px low whenever .wd-fig was injected
+/* The portrait takes its figure's natural ratio at full column width. From 768
+   its top meets the title's cap height (.about-lead trims its line box). The
+   figure also carries .wd-fig (reader.css, margin-top 24px), a single-class rule
+   that ties this one, so the portrait sat 24px low whenever .wd-fig was injected
    last. The .about-photo ancestor makes this selector win either way. */
 .about-photo .about-photo-fig {
   margin: 0 0 var(--reader-gap-fig);
 }
 
-/* The intro line is display type. Below 768 it is --text-2xl (24px) at 1.3, so
-   a phone gets three lines, not four; from 768 it is --text-title-sm (32px)
-   with that token's own leading and -0.01em tracking. The h1 also carries
-   .wd-p, so both classes are named: at equal specificity, whichever of
-   reader.css and this file is injected last would win. */
-.wd-p.about-lead {
-  margin-top: 0;
-  /* The portrait and the copy share a grid row top, but the line box carries
-     ~5px of half-leading plus the ascender gap above the cap height, so the
-     text read lower than the image. Trim the first line to cap height so the
-     glyph tops sit on the image's top edge. */
-  text-box-trim: trim-start;
-  text-box-edge: cap alphabetic;
-  color: var(--on-surface);
-  text-wrap: balance;
-  font-size: var(--text-2xl);
-  line-height: var(--leading-display-sm);
-  font-weight: 600;
-}
-
-/* Engines without text-box-trim get the same offset from lead-align.tsx,
-   measured from the drawn font's metrics. */
-
-/* The first paragraph under the lead takes the figure gap, so the display line
-   is not crowded by a body-sized margin. */
-.about-lead + .wd-p {
-  margin-top: var(--reader-gap-fig);
-}
-
-/* Phone body copy (bio and long story) steps down to --text-sm to lengthen the
-   measure on the 16px-gutter column; leading stays the .wd-p one. */
+/* Below 768 the title is the shared page header's, untouched; the gap to the
+   portrait is the figure gap, and the portrait's own gap below separates it from
+   the copy. */
 @media (max-width: 767.98px) {
-  .about-text > .wd-p:not(.about-lead),
-  .read-more__item .wd-p {
-    font-size: var(--text-sm);
+  .about-header {
+    margin-bottom: var(--reader-gap-fig);
+  }
+
+  .about-text > :first-child {
+    margin-top: 0;
   }
 }
 
 @media (min-width: 768px) {
-  .wd-p.about-lead {
+  /* The intro line sits beside the portrait, so it is --text-title-sm (32px)
+     with that token's own leading and tracking, not the page-title step. Two
+     classes, so it wins over the title utility whatever the injection order. */
+  .about-header .about-lead {
+    max-width: 68ch;
     font-size: var(--text-title-sm);
     line-height: var(--text-title-sm--line-height);
     letter-spacing: var(--text-title-sm--letter-spacing);
+    /* The portrait and the title share a grid row top, but the line box carries
+       ~5px of half-leading plus the ascender gap above the cap height, so the
+       text read lower than the image. Trim the first line to cap height so the
+       glyph tops sit on the image's top edge. Engines without text-box-trim get
+       the same offset from lead-align.tsx, measured from the drawn font. */
+    text-box-trim: trim-start;
+    text-box-edge: cap alphabetic;
+  }
+
+  /* The first paragraph under the title takes the figure gap, so the display
+     line is not crowded by a body-sized margin. */
+  .about-text > :first-child {
+    margin-top: var(--reader-gap-fig);
   }
 
   .about-reader .wd-prose > .about-copy {
     grid-column: 1 / -1;
+    /* Title, then copy, beside the portrait. The portrait spans both rows and
+       the second takes all of its extra height, so the title's row stays the
+       height of the title. */
+    grid-template-rows: auto 1fr;
+  }
+
+  .about-header {
+    grid-column: 7 / span 6;
+    grid-row: 1;
+  }
+
+  .about-copy > .about-photo {
+    grid-row: 1 / span 2;
+  }
+
+  .about-copy > .about-text {
+    grid-row: 2;
   }
 
   .about-photo .about-photo-fig {
@@ -83,15 +92,15 @@
   --work-enter-i: 1;
 }
 
-.about-entrance .about-text > :nth-child(2) {
+.about-entrance .about-text > :nth-child(1) {
   --work-enter-i: 2;
 }
 
-.about-entrance .about-text > :nth-child(3) {
+.about-entrance .about-text > :nth-child(2) {
   --work-enter-i: 3;
 }
 
-.about-entrance .about-text > :nth-child(n + 4) {
+.about-entrance .about-text > :nth-child(n + 3) {
   --work-enter-i: 4;
 }
 
