@@ -294,3 +294,141 @@ describe("FocusViewer project chip", () => {
     expect(onProject).not.toHaveBeenCalled();
   });
 });
+
+describe("FocusViewer swipe", () => {
+  const items: CanvasItem[] = ["Google", "NIOD", "Klaris", "Linksys"].map(
+    (project, i) => ({
+      key: `k-${i}`,
+      project,
+      media: { ...media, id: `clip-${i}`, caption: project },
+    }),
+  );
+
+  /** One finger, with real timestamps: velocity is read from the events. */
+  function touch(target: Element) {
+    let t = 1000;
+    const send = (type: string, x: number, y: number, after: number) => {
+      t += after;
+      const event = new MouseEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        clientX: x,
+        clientY: y,
+      });
+      Object.defineProperties(event, {
+        pointerId: { value: 1 },
+        pointerType: { value: "touch" },
+        isPrimary: { value: true },
+        timeStamp: { value: t },
+      });
+      act(() => {
+        target.dispatchEvent(event);
+      });
+    };
+    return {
+      down: (x: number, y = 400) => send("pointerdown", x, y, 0),
+      move: (x: number, y = 400, after = 16) =>
+        send("pointermove", x, y, after),
+      up: (x: number, y = 400, after = 8) => send("pointerup", x, y, after),
+    };
+  }
+
+  function open(index = 1) {
+    const props = { onStep: vi.fn(), takeStill: vi.fn(() => null) };
+    const { container } = render(
+      <FocusViewer
+        items={items}
+        initialIndex={index}
+        canvasOwned
+        onClosed={vi.fn()}
+        {...props}
+      />,
+    );
+    const root = container.querySelector(".cv-viewer")!;
+    const shown = () =>
+      [...root.querySelectorAll(".cv-viewer__slide")].map((slide) =>
+        slide.getAttribute("data-media-id"),
+      );
+    return { root, shown, ...props };
+  }
+
+  it("mounts no neighbour until a finger touches the viewer", () => {
+    const { root, shown } = open();
+    expect(root.querySelectorAll(".cv-viewer__frame")).toHaveLength(1);
+
+    const finger = touch(root.querySelector(".cv-viewer__backdrop")!);
+    finger.down(700);
+    finger.up(700);
+
+    expect(shown()).toEqual(["clip-0", "clip-2"]);
+    expect(root.querySelectorAll("video")).toHaveLength(0);
+  });
+
+  it("commits a flick: name, caption and announcement follow at once", () => {
+    const { root, shown, onStep, takeStill } = open();
+    const finger = touch(root.querySelector(".cv-viewer__backdrop")!);
+    finger.down(700);
+    for (const x of [690, 660, 630, 600]) finger.move(x);
+    finger.up(600);
+
+    // The canvas gave the opened piece up once, after its still was taken.
+    expect(onStep).toHaveBeenCalledTimes(1);
+    expect(takeStill.mock.invocationCallOrder[0]).toBeLessThan(
+      onStep.mock.invocationCallOrder[0],
+    );
+    expect(root).toHaveAttribute("aria-label", "Klaris");
+    expect(root.querySelector(".cv-viewer__chip")).toHaveTextContent("Klaris");
+    expect(root.querySelector(".cv-viewer__live")).toHaveTextContent(
+      "Klaris, 3 of 4",
+    );
+    // Two back stays until the strip stops: a quick second flick can show it.
+    expect(shown()).toEqual(["clip-0", "clip-1", "clip-2", "clip-3"]);
+    // The new clip waits for the strip to stop.
+    expect(
+      root.querySelector('[data-media-id="clip-2"] video'),
+    ).not.toBeInTheDocument();
+  });
+
+  it("springs back from a short, slow drag and from the last item", () => {
+    const { root } = open(3);
+    const finger = touch(root.querySelector(".cv-viewer__backdrop")!);
+    finger.down(700);
+    for (const x of [690, 660, 630, 600]) finger.move(x);
+    finger.up(600);
+    expect(root).toHaveAttribute("aria-label", "Linksys");
+
+    finger.down(300);
+    for (const x of [312, 316, 320]) finger.move(x, 400, 100);
+    finger.up(320, 400, 200);
+    expect(root).toHaveAttribute("aria-label", "Linksys");
+  });
+
+  it("leaves vertical drags, controls and the screen edge alone", () => {
+    const { root, onStep } = open();
+    const drags: [string, number, number][] = [
+      [".cv-viewer__backdrop", 700, 500],
+      [".cv-viewer__close", 700, 0],
+      [".cv-viewer__chip", 700, 0],
+      [".cv-viewer__backdrop", 10, 0],
+    ];
+    for (const [target, x, dy] of drags) {
+      const finger = touch(root.querySelector(target)!);
+      const way = x < 100 ? 1 : -1;
+      finger.down(x, 300);
+      for (const step of [1, 2, 3, 4]) {
+        finger.move(x + way * 25 * step, 300 + (dy / 4) * step);
+      }
+      finger.up(x + way * 100, 300 + dy);
+    }
+    expect(onStep).not.toHaveBeenCalled();
+    expect(root).toHaveAttribute("aria-label", "NIOD");
+  });
+
+  it("steps from the previous and next buttons, wrapping like the arrows", () => {
+    const { root } = open(3);
+    fireEvent.click(root.querySelector('[data-side="next"]')!);
+    expect(root).toHaveAttribute("aria-label", "Google");
+    fireEvent.click(root.querySelector('[data-side="previous"]')!);
+    expect(root).toHaveAttribute("aria-label", "Linksys");
+  });
+});

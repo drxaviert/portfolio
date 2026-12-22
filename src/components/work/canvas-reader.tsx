@@ -188,6 +188,7 @@ export function CanvasReader({
   const reduce = useReducedMotion() ?? false;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const [wasActive, setWasActive] = useState(active);
   const leavingRef = useRef(false);
@@ -296,7 +297,9 @@ export function CanvasReader({
         // while it is the focused plane; after an Arrow step it is the DOM
         // slide. The grid behind stays hidden either way.
         done = canvasRef.current?.fadeOpen() ?? null;
-        const frame = root?.querySelector<HTMLElement>(".cv-viewer__frame");
+        const frame = root?.querySelector<HTMLElement>(
+          ".cv-viewer__frame[data-current]",
+        );
 
         if (!done && frame && animates) {
           const fade = frame.animate(
@@ -503,6 +506,16 @@ export function CanvasReader({
     setViewerClosing(false);
   }, []);
 
+  const takeStill = useCallback(
+    () => canvasRef.current?.openStill() ?? null,
+    [],
+  );
+
+  const measureStage = useCallback(
+    () => stageRef.current?.getBoundingClientRect() ?? null,
+    [],
+  );
+
   const markViewerReady = useCallback(() => {
     canvasRef.current?.handoff();
   }, []);
@@ -521,7 +534,7 @@ export function CanvasReader({
         {meta.title}
       </h1>
 
-      <div className="cv-reader__stage">
+      <div ref={stageRef} className="cv-reader__stage">
         <InfiniteCanvas
           ref={canvasRef}
           items={items}
@@ -569,6 +582,8 @@ export function CanvasReader({
           onReopenLanded={markViewerReopenLanded}
           onClosed={closeViewer}
           onProject={leaveQuick}
+          takeStill={takeStill}
+          measureStage={measureStage}
           onStep={() => {
             setViewerStepped(true);
             canvasRef.current?.releaseOpen();

@@ -8,6 +8,14 @@
   inset: 0;
   z-index: 20;
   overflow: hidden;
+  /* A sideways drag is the swipe (bind-viewer-swipe.ts); vertical pans and
+     pinches stay the browser's. */
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Pinched in, one finger pans the zoomed page in every direction. */
+.cv-viewer[data-page-zoomed] {
+  touch-action: auto;
 }
 
 /* The overlay stays mounted between opens; this removes the layer insertion
@@ -44,7 +52,17 @@
 .cv-viewer__slot {
   position: absolute;
   inset: 0;
+  pointer-events: none;
+}
+
+/* The strip. Every frame shares the one centred cell and is set apart by its
+   own `translate` (viewer-swipe.ts); a swipe moves this layer and nothing
+   inside it. */
+.cv-viewer__track {
+  position: absolute;
+  inset: 0;
   display: grid;
+  grid-template: 100% / 100%;
   padding: 4vh 6vw;
   pointer-events: none;
   place-items: center;
@@ -52,6 +70,7 @@
 
 .cv-viewer__frame {
   position: relative;
+  grid-area: 1 / 1;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--surface-container-highest);
@@ -60,7 +79,7 @@
   pointer-events: auto;
 }
 
-.cv-viewer[data-canvas-owned] .cv-viewer__frame {
+.cv-viewer[data-canvas-owned] .cv-viewer__frame[data-current] {
   background: transparent;
   box-shadow: none;
 }
@@ -73,6 +92,29 @@
   opacity: 0;
   pointer-events: none;
   animation: none;
+}
+
+/* A close mid-swipe takes the open piece home; its neighbours just leave. */
+.cv-viewer[data-closing] .cv-viewer__frame:not([data-current]) {
+  opacity: 0;
+  transition: opacity var(--duration-short-3) var(--ease-decelerate);
+}
+
+.cv-viewer__strip-media,
+.cv-viewer__still {
+  position: absolute;
+  inset: 0;
+}
+
+.cv-viewer__still,
+.cv-viewer__still canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+img.cv-viewer__still {
+  object-fit: contain;
 }
 
 .cv-viewer__content {
@@ -195,11 +237,51 @@
   }
 }
 
+.cv-viewer__step,
+.cv-viewer__live {
+  clip-path: inset(50%);
+}
+
+.cv-viewer__live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Clipped, not transparent: it cannot be tapped by accident, and a screen
+   reader still finds a 44px button at the side it goes to. */
+.cv-viewer__step {
+  position: fixed;
+  top: calc(50% - 22px);
+  z-index: 2;
+}
+
+.cv-viewer__step[data-side="previous"] {
+  left: max(16px, env(safe-area-inset-left));
+}
+
+.cv-viewer__step[data-side="next"] {
+  right: max(16px, env(safe-area-inset-right));
+}
+
+.cv-viewer__step:focus-visible {
+  clip-path: none;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .cv-viewer__close {
   position: fixed;
   top: max(16px, env(safe-area-inset-top));
   right: max(16px, env(safe-area-inset-right));
   z-index: 2;
+}
+
+.cv-viewer__step,
+.cv-viewer__close {
   display: grid;
   width: 44px;
   height: 44px;
@@ -258,12 +340,13 @@
    padding only has to stay out of its way, or a full-width frame sits off
    centre. */
 @media (max-width: 767.98px) {
-  .cv-viewer__slot {
+  .cv-viewer__track {
     padding: 2vh 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .cv-viewer[data-closing] .cv-viewer__frame:not([data-current]),
   .cv-viewer[data-closing] .cv-viewer__caption,
   .cv-viewer[data-closing] .cv-viewer__close {
     transition: none;

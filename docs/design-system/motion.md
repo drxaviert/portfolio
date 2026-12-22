@@ -1145,6 +1145,27 @@ The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro cloc
 - `src/components/work/canvas-reader.tsx` — `markIntroStarted`, `data-chrome` pending/in
 - `src/components/canvas/infinite-canvas.tsx` — `onIntroStart` fires when the intro clock starts
 
+### Viewer swipe on touch (pf-h2p.45, awaiting Dat's approval)
+
+With a tile open, a finger (or pen) drags the open work and the next one comes in beside it. One model: every work has a fixed place on a strip and one number moves it, so a commit only changes which work is current and a drag can catch the strip at any moment.
+
+| Phase | Value |
+| --- | --- |
+| Lock | 8px, sideways only (`SWIPE.LOCK_PX`); vertical pans and pinches stay the browser's (`touch-action: pan-y pinch-zoom`) |
+| Track | 1:1, no easing. Past the first or last work: iOS rubber band, 0.55 and falling |
+| Commit | half the way to the neighbour, or a flick of 0.5px/ms in the drag's own direction (the home carousel's values). Flicking back cancels. A finger still for 90ms before it lifts has no flick |
+| Finish | spring, stiffness 320, damping 36, mass 1 (critically damped, 0.35s response), seeded with the release speed; no bounce |
+| Spacing | half the screen + half the wider of the two frames + 16px, so no neighbour shows at rest at any mix of ratios |
+| Not claimed | 24px at each screen edge (the browser's back swipe), links and buttons, a second finger, a page that is pinch-zoomed in |
+| Clip | the poster stays up; the file loads and plays when the strip stops, and shows on its first presented frame |
+| Reduced motion | nothing follows the finger; 40px or a flick swaps the work in place |
+
+- **Hand-over.** The opened piece is a WebGL plane. When a swipe locks, its frame is copied to a 2D canvas in the DOM slide and the plane is dropped in the same commit; the DOM media loads under that still and carries on from the same time.
+- **Close mid-swipe.** The flight starts where the strip is drawn; the neighbour fades over `--duration-short-3`.
+- **Two pixel spaces.** The drawer is fitted with `zoom` (fit-scale.md): 0.89 on a phone on its side. Pointers and rects are screen px, the strip is layout px; `viewScale()` in `focus-viewer.tsx` is the one crossing.
+- **Cost (Chromium, 4x CPU, 390x844):** swipes 17ms a frame; one 50ms frame at the hand-over, one of 33 to 83ms as the clip mounts after the strip has stopped.
+- Source: `viewer-swipe.ts` (numbers and decisions, unit tested), `bind-viewer-swipe.ts` (gesture), `strip-media.tsx` (what a neighbour loads), `focus-viewer.tsx`.
+
 ### Keyboard (approved 2026-11-27)
 
 The canvas is one focusable region, not one tab stop per tile. A Tab focus, or the focus returned by a keyboard viewer close, selects the centre tile (or the tile the viewer closed on) and gives it the same 1.08x hover lift. While a tile is selected, ArrowLeft/Right/Up/Down glide the selection one grid cell at **700ms power3.inOut** (`cubic-bezier(0.65, 0, 0.35, 1)`), wrapping at both edges and retargeting from the current scroll if another key lands mid-glide. Enter opens the selected tile. Escape clears the selection and returns the surface to continuous pan; a pointer press, wheel or pointer move also clears it. With no tile selected, held arrows keep the existing acceleration/cruise pan (`3.4` px/frame per 60fps frame, cruise `25`). The viewer's own ArrowLeft/ArrowRight slide stepping is unchanged because it runs on the open viewer, not the grid. Reduced motion snaps the scroll and ticks the selection with no glide.

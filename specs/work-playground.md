@@ -16,8 +16,14 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
 - Esc: an open popover (theme row/menu) first, then an open viewer, then a selected tile;
   on the idle grid it leaves like the drawer's own Esc.
 - Browser Back/Forward away from the study.
+- Tile open, touch or pen: swipe left = next work, right = previous. Order: `items` (`CANVAS_MEDIA`, the arrow
+  keys' order). A swipe stops at the first and last with resistance; arrow keys and the Previous / Next work
+  buttons (hidden until focused, always there for a screen reader) wrap. Closing lands on the current work's tile.
 
 ## States
+- Swipe strip (`viewer-swipe.ts`, `bind-viewer-swipe.ts`, `strip-media.tsx`): the current work and one neighbour a
+  side, picture only; a clip loads and plays once its work is current and the strip has stopped. No history entry or
+  URL per work. Not on a mouse-only device. Reduced motion: a swipe swaps the work in place. Values: motion.md.
 - Intro: the grid plays its intro; the chrome enters once the intro clock starts.
 - Leaving (`data-leaving`): Esc and browser Back play the chrome-then-tiles exit (max 670ms);
   with the viewer up only the open tile fades. A plain click on the project chip or a breadcrumb
