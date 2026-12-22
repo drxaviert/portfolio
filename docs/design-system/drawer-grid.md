@@ -73,7 +73,7 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
 | | body | c3-9 |
 | | margin notes | c10-12 |
 | case study | title, hairline, hero and wide figures | c1-12 |
-| | meta: Year / Client / Type | c1 / c2-5 / c11-12 right |
+| | meta: Type / Year + Client | flex across c1-12: Type at the start, Year and Client at the end, `--wd-col-gap` apart (Next project's edge) |
 | | body (prose and plain figures) | c3-9 |
 | | margin notes and captions | c10-12 |
 | | section `h2` label | c1-12 (the hairline spans 1-12; the label starts c1) |

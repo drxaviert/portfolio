@@ -89,7 +89,7 @@ Every page with a title opens the same way below 768, from two shared pieces:
    one h1, then an optional row of facts.
 
 A study's facts (pf-h2p.48): Type stays at the start, Year and Client sit at the end with right-aligned
-labels and values, on the edge of the footer's Next project. One rule serves both (`project-nav.css`).
+labels and values, on the edge of the footer's Next project. One rule serves both (`project-nav.css`), at every width.
 
 | Part | Value | Source |
 | --- | --- | --- |

@@ -495,8 +495,8 @@
 
   .wd-cells {
     grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: subgrid;
+    display: flex;
+    column-gap: var(--wd-col-gap);
     position: relative;
     margin: var(--reader-gap-sm) 0 0;
     padding-top: var(--reader-gap-xs);
@@ -517,24 +517,6 @@
 
   .wd-cell dd {
     margin: var(--reader-gap-2xs) 0 0;
-  }
-
-  /* Year on column 1, Client (the subtitle) on column 2, Type (the role) on
-     columns 11-12. */
-  .wd-cell-year {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .wd-cell-client {
-    grid-column: 2 / span 4;
-    grid-row: 1;
-  }
-
-  .wd-cell-role {
-    grid-column: 11 / span 2;
-    grid-row: 1;
-    text-align: end;
   }
 }
 
@@ -1343,10 +1325,6 @@
     grid-column: 9 / span 4;
     grid-row: 1;
     justify-self: end;
-  }
-
-  .wd-projlink-next {
-    text-align: right;
   }
 
   .wd-projlink-next .wd-projlink-link {

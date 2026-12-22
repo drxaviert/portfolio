@@ -35,8 +35,9 @@ function jumpTo(id: string) {
 
 /**
  * A case study's header: the shared page header with the study's three facts
- * (Type, Year, Client). A fact a study does not have leaves its cell out: on a
- * phone the others close up, from 768 they keep their columns.
+ * (Type, Year, Client). Type sits at the start, Year and Client at the end
+ * (project-nav.css). A fact a study does not have leaves its cell out and the
+ * others close up.
  */
 export function IntroBand({
   meta,
