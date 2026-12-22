@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { ReadMore } from "@/components/about/read-more";
 import { AboutReader } from "@/components/about/about-reader";
 import { FamilyPhotoAnnotations } from "@/components/about/family-photo-annotations";
 import { Media } from "@/components/media/media";
 import { Figure } from "@/components/work/media-parts";
+import { getMedia } from "@/lib/media";
 
 export const metadata: Metadata = {
   title: "About",
@@ -41,14 +43,23 @@ export default function AboutPage() {
       title={ABOUT_TITLE}
       photo={
         <Figure className="about-photo-fig">
-          <FamilyPhotoAnnotations>
-            <Media
-              id={ABOUT_PHOTO}
-              className="wd-media"
-              priority
-              sizes="(min-width: 768px) 50vw, 100vw"
-            />
-          </FamilyPhotoAnnotations>
+          <div
+            className="about-photo-crop"
+            style={
+              {
+                "--about-photo-y": `${getMedia(ABOUT_PHOTO).focal?.y ?? 50}%`,
+              } as CSSProperties
+            }
+          >
+            <FamilyPhotoAnnotations>
+              <Media
+                id={ABOUT_PHOTO}
+                className="wd-media"
+                priority
+                sizes="(min-width: 768px) 50vw, 100vw"
+              />
+            </FamilyPhotoAnnotations>
+          </div>
         </Figure>
       }
     >

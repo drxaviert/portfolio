@@ -20,5 +20,10 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-day-60-aefd5abede/poster.jpg"
   },
   "duration": 10,
-  "hasAudio": false
+  "hasAudio": false,
+  "thumb": {
+    "url": "/thumbs/work-playground-loop-day-60-aefd5abede.webp",
+    "width": 384,
+    "height": 288
+  }
 }

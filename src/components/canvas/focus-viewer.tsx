@@ -13,6 +13,7 @@ import {
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { MediaImage } from "@/components/media/media-image";
 import { MediaVideo } from "@/components/media/media-video";
+import { focalStyle } from "@/lib/media-focal";
 import type { Box } from "@/components/work/morph";
 import type { CanvasItem, CloseTarget } from "./infinite-canvas";
 import { projectHref, projectLabel } from "./items";
@@ -977,6 +978,7 @@ export function FocusViewer({
                         <div
                           className="cv-viewer__poster"
                           style={{
+                            ...focalStyle(media.focal),
                             backgroundImage: `url("${posterSrc ?? media.poster.jpg}")`,
                           }}
                           aria-hidden="true"

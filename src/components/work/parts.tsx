@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { MediaThumb } from "@/components/media/media-thumb";
+import { rowStill } from "@/lib/thumb-phase";
 import type { WorkMeta } from "@/lib/work";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 import { PageHeader } from "./page-header";
+import "./project-nav.css";
 
 /**
  * The Margin layout's parts. The media slots live in `media-parts.tsx`, which
@@ -212,6 +215,9 @@ function ProjectLink({
 }) {
   const { label } = PROJECT_DIRECTION[direction];
   const titleId = `wd-${direction}link-title`;
+  // Next only, and on a phone only (project-nav.css): it is the way on, where
+  // Previous is a way back.
+  const still = direction === "next" ? rowStill(work) : null;
   // A plain push: the drawer stays and its content cross-fades to the other
   // study (drawer-shell.tsx). Back returns to this one.
   return (
@@ -229,6 +235,7 @@ function ProjectLink({
         aria-label={`${label}: ${work.title}`}
       >
         <span className="wd-projlink-title">{work.title}</span>
+        {still ? <MediaThumb still={still} /> : null}
       </Link>
     </section>
   );

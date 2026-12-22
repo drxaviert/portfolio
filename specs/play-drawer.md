@@ -6,7 +6,9 @@ Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as 
 
 - Rows read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`); the title uses `GridRow` and rules draw in with the entrance.
 - `PlayPage` -> `SectionPanel` (no `title`: the list leads straight under the breadcrumb, like /work; sr-only h1 "Play") with one row per entry in `src/lib/play.ts` (`listPlay()`),
-  using the work list's row classes (year, title, summary, role).
+  drawn by the work list's own row, `IndexRow` (`specs/work-index.md`): year, title, summary, role.
+- Phone stills (`thumb` in `src/lib/play.ts`): Daily Art shows one fixed painting from the pool (not
+  today's, which would cost a museum request per visit); Stressball Orb shows the orb in the phase's gradient.
 
 ## Study
 
@@ -29,5 +31,5 @@ Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as 
 
 ## Known gaps
 
-- No hover thumbnail or filter on the Play index; one entry only.
+- No hover thumbnail or filter on the Play index.
 - Copy has a `TODO(Dat)` for the year and role label.

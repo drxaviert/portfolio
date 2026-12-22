@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { focalStyle } from "@/lib/media-focal";
 import { fullResSource, type ImageMedia } from "@/lib/media-types";
 
 import { sourceSet } from "./source-set";
@@ -55,6 +56,7 @@ export function MediaImage({
       style={
         {
           "--media-aspect": `${media.width} / ${media.height}`,
+          ...focalStyle(media.focal),
           ...(media.lqip ? { backgroundImage: `url("${media.lqip}")` } : {}),
         } as CSSProperties
       }

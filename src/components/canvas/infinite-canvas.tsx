@@ -20,6 +20,7 @@ import {
 import * as THREE from "three";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { MediaImage } from "@/components/media/media-image";
+import { focalStyle, focalUv } from "@/lib/media-focal";
 import {
   fullResSource,
   type ImageMedia,
@@ -271,6 +272,8 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uTexture;
   uniform vec2 uImageSizes;
   uniform vec2 uPlaneSizes;
+  /** The point the crop keeps, in uv (media-focal.ts); 0.5, 0.5 is the centre. */
+  uniform vec2 uFocal;
   uniform vec2 uParallax;
   uniform float uZoom;
   uniform float uZoomFactor;
@@ -296,7 +299,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     if (planeAspect > imageAspect) scale.y = imageAspect / planeAspect;
     else scale.x = planeAspect / imageAspect;
 
-    vec2 uv = (vUv - 0.5) * scale + 0.5;
+    vec2 uv = (vUv - 0.5) * scale + 0.5 + (uFocal - 0.5) * (1.0 - scale);
     uv = (uv - 0.5) / (uZoom * uZoomFactor) + 0.5;
     uv += uParallax;
 
@@ -760,6 +763,7 @@ function StaticFallback({ items }: { items: CanvasItem[] }) {
             ) : (
               <img
                 src={item.media.poster.jpg}
+                style={focalStyle(item.media.focal)}
                 alt=""
                 width={item.media.width}
                 height={item.media.height}
@@ -2573,6 +2577,7 @@ export const InfiniteCanvas = forwardRef<
               uPlaneSizes: {
                 value: new THREE.Vector2(planeWidth, planeHeight),
               },
+              uFocal: { value: new THREE.Vector2(...focalUv(media.focal)) },
               uParallax: parallaxUniform,
               uZoom: { value: TEXTURE_ZOOM },
               uZoomFactor: introZoomUniform,

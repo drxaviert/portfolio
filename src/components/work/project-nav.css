@@ -1,0 +1,36 @@
+/*
+ * "Next project" on a phone: the next study's still, right of its label and
+ * title (pf-h2p.38). The rest of the footer, and all of it from 768, is in
+ * reader.css.
+ *
+ * The section is the still's height at least, and the link's hit area is the
+ * whole section, so the picture and the words are one target.
+ */
+@media (max-width: 767.98px) {
+  .wd-projlink-next:has(.media-thumb) {
+    --media-thumb-w: 96px;
+
+    position: relative;
+    min-height: calc(var(--media-thumb-w) * 3 / 4);
+    padding-inline-end: calc(var(--media-thumb-w) + 16px);
+  }
+
+  .wd-projlink-next:has(.media-thumb) .wd-projlink-link {
+    position: static;
+  }
+
+  .wd-projlink-next:has(.media-thumb) .wd-projlink-link::after {
+    inset: 0;
+  }
+
+  .wd-projlink-next .media-thumb {
+    position: absolute;
+    top: 0;
+    inset-inline-end: 0;
+  }
+
+  .wd-projlink-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

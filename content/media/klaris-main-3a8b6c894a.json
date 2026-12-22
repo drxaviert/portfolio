@@ -24,5 +24,10 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/klaris-main-3a8b6c894a/poster.jpg"
   },
   "duration": 12,
-  "hasAudio": false
+  "hasAudio": false,
+  "thumb": {
+    "url": "/thumbs/klaris-main-3a8b6c894a.webp",
+    "width": 384,
+    "height": 216
+  }
 }

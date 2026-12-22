@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { createPortal } from "react-dom";
 import type {
   FocusEvent as ReactFocusEvent,
@@ -17,9 +16,9 @@ import {
 } from "react";
 import { rectZoom } from "@/components/home/layout-zoom";
 import { Cover } from "@/components/work/cover";
-import { DRAWER_NAV, isDrawerPath } from "@/lib/drawer-routes";
+import { isDrawerPath } from "@/lib/drawer-routes";
 import { useTheme } from "@/components/theme/theme-provider";
-import { pickThumbVideo } from "@/lib/thumb-phase";
+import { pickThumbVideo, rowStill } from "@/lib/thumb-phase";
 import {
   clipForFps,
   DROP_CHECK_MS,
@@ -28,8 +27,10 @@ import {
   shouldDowngrade,
 } from "@/lib/thumb-fps";
 import type { ThumbVideo } from "@/lib/media";
+import { focalStyle } from "@/lib/media-focal";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
+import { IndexRow } from "./index-row";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import type { RowMotion } from "./work-filter";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
@@ -153,10 +154,13 @@ function HoverVideo({
   };
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-[12px] bg-surface-container">
+    <div
+      className="relative h-full w-full overflow-hidden rounded-[12px] bg-surface-container"
+      style={focalStyle(video.focal)}
+    >
       <video
         ref={ref}
-        className="absolute inset-0 h-full w-full object-cover"
+        className="absolute inset-0 h-full w-full object-cover object-[var(--media-focal,center)]"
         src={clip.src}
         poster={clip.poster}
         onLoadedMetadata={(event) => resume(event.currentTarget)}
@@ -194,7 +198,7 @@ const getServerSnapshot = () => false;
  * It is the one preview at every width. It lives in a fixed layer portalled to
  * the body, above the nav, clipped only by the viewport. With no pointer (a
  * keyboard focus) it parks at the focused row's right end. Touch has no
- * thumbnail. Scroll tracking finds the row under the stationary pointer. The
+ * follow thumbnail; below 768 each row draws its own small still. Scroll tracking finds the row under the stationary pointer. The
  * media crossfades between rows.
  */
 /** What the nav dock clears off the top of the list, in layout px. */
@@ -927,32 +931,14 @@ export function WorkList({
                       rowMotion?.[work.slug]?.kind === "out" ? true : undefined
                     }
                   >
-                    <Link
+                    <IndexRow
                       href={`/work/${work.slug}`}
-                      {...DRAWER_NAV}
-                      className="wd-work-row"
-                      data-work-no-year={work.year ? undefined : ""}
-                      aria-label={
-                        work.year
-                          ? `${work.title}, ${work.year}, ${work.role}`
-                          : `${work.title}, ${work.role}`
-                      }
-                    >
-                      {work.year ? (
-                        <span className="wd-work-year">{work.year}</span>
-                      ) : null}
-                      <span className="wd-work-main">
-                        <span className="wd-work-title" dir="auto">
-                          {work.title}
-                        </span>
-                        <span className="wd-work-summary" dir="auto">
-                          {work.summary}
-                        </span>
-                      </span>
-                      <span className="wd-work-role" dir="auto">
-                        {work.role}
-                      </span>
-                    </Link>
+                      title={work.title}
+                      year={work.year}
+                      role={work.role}
+                      summary={work.summary}
+                      thumb={rowStill(work, phase)}
+                    />
                   </li>
                 ))}
               </ul>

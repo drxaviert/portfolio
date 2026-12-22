@@ -210,6 +210,23 @@ describe("reader content", () => {
     expect(next.closest(".wd-projlink")).toHaveClass("wd-projlink-next");
   });
 
+  it("gives Next a decorative still and leaves Previous text only", () => {
+    renderReader(<p>Case-study body</p>);
+
+    const next = screen.getByRole("link", { name: "Next project: Klaris" });
+    const prev = screen.getByRole("link", { name: /^Previous project: / });
+
+    expect(next.querySelector(".media-thumb img")).toHaveAttribute(
+      "src",
+      expect.stringMatching(/^\/thumbs\/klaris-main-/),
+    );
+    expect(next.querySelector(".media-thumb")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    expect(prev.querySelector(".media-thumb")).toBeNull();
+  });
+
   it("shares one hairline, stacked below 768px and a 12-column subgrid from it", () => {
     const css = reader();
     const nav = css.match(/\.wd-projnav \{[^}]*\}/)?.[0] ?? "";

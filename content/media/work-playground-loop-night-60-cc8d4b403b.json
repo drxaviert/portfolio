@@ -20,5 +20,10 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/work-playground-loop-night-60-cc8d4b403b/poster.jpg"
   },
   "duration": 10,
-  "hasAudio": false
+  "hasAudio": false,
+  "thumb": {
+    "url": "/thumbs/work-playground-loop-night-60-cc8d4b403b.webp",
+    "width": 384,
+    "height": 288
+  }
 }

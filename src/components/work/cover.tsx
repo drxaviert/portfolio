@@ -11,6 +11,7 @@ import type { Mode } from "@/components/faux-ui/scenes";
 import type { SceneFit } from "@/components/faux-ui/use-scene-fit";
 import { useScenePause } from "@/components/faux-ui/use-scene-pause";
 import type { CoverImage } from "@/lib/media";
+import { focalStyle } from "@/lib/media-focal";
 import type { WorkMeta } from "@/lib/work";
 import "@/components/faux-ui/faux-ui.css";
 
@@ -65,17 +66,18 @@ export function Cover({
         className="relative h-full w-full overflow-hidden rounded-[12px] bg-surface-container"
         data-cover="media"
         aria-hidden="true"
+        style={focalStyle(coverImage.focal)}
       >
         {coverImage.lqip ? (
           <span
-            className="absolute inset-0 bg-cover bg-center"
+            className="absolute inset-0 bg-cover bg-position-[var(--media-focal,center)]"
             style={{ backgroundImage: `url("${coverImage.lqip}")` }}
           />
         ) : null}
         <picture>
           <source type="image/avif" srcSet={coverImage.avif} />
           <img
-            className="absolute inset-0 h-full w-full object-cover"
+            className="absolute inset-0 h-full w-full object-cover object-[var(--media-focal,center)]"
             src={coverImage.fallback}
             width={coverImage.width}
             height={coverImage.height}

@@ -1,0 +1,65 @@
+/*
+ * The small still beside a phone's text (docs/design-system/media.md,
+ * Thumbnails). The box is a fixed 4:3 from its own CSS, so the row is the same
+ * height before, during and without the image. Below 768 only: display: none
+ * plus loading="lazy" means a wider screen never fetches one.
+ */
+.media-thumb {
+  position: relative;
+  display: none;
+  flex: none;
+  /* A place that wants a larger still sets --media-thumb-w around it. */
+  width: var(--media-thumb-w, 72px);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  /* What shows while the still loads, and if it fails. */
+  background: var(--surface-container-high);
+}
+
+@media (max-width: 767.98px) {
+  .media-thumb {
+    display: block;
+  }
+}
+
+/* The home cards' hairline (feature-cards.css), so a white or black still keeps
+   its edge on the page. */
+.media-thumb::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
+}
+
+.dark .media-thumb::after {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+.media-thumb > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--media-focal, center);
+}
+
+/* Stressball Orb has no picture: it is the site's own orb, in the phase's
+   gradient. */
+.media-thumb-orb {
+  position: absolute;
+  inset: 0;
+  width: 50%;
+  aspect-ratio: 1;
+  margin: auto;
+  border-radius: 50%;
+  background-image: var(--orb-gradient);
+}
+
+@media (forced-colors: active) {
+  .media-thumb {
+    border: 1px solid CanvasText;
+  }
+}

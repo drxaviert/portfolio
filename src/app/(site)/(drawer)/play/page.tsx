@@ -1,10 +1,8 @@
 import type { CSSProperties } from "react";
-import Link from "next/link";
-import { DRAWER_NAV } from "@/lib/drawer-routes";
 import type { Metadata } from "next";
 import { SectionPanel } from "@/components/work/section-panel";
+import { IndexRow } from "@/components/work/index-row";
 import { listPlay } from "@/lib/play";
-import "@/components/work/work-list.css";
 
 export const metadata: Metadata = {
   title: "Play",
@@ -22,19 +20,14 @@ export default function PlayPage() {
             data-work-enter=""
             style={{ "--work-enter-i": index } as CSSProperties}
           >
-            <Link
+            <IndexRow
               href={`/play/${entry.slug}`}
-              {...DRAWER_NAV}
-              className="wd-work-row"
-              aria-label={`${entry.title}, ${entry.year}, ${entry.role}`}
-            >
-              <span className="wd-work-year">{entry.year}</span>
-              <span className="wd-work-main">
-                <span className="wd-work-title">{entry.title}</span>
-                <span className="wd-work-summary">{entry.summary}</span>
-              </span>
-              <span className="wd-work-role">{entry.role}</span>
-            </Link>
+              title={entry.title}
+              year={entry.year}
+              role={entry.role}
+              summary={entry.summary}
+              thumb={entry.thumb}
+            />
           </li>
         ))}
       </ul>

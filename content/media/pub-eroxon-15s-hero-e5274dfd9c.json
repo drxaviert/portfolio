@@ -25,5 +25,10 @@
   },
   "duration": 15.04,
   "hasAudio": true,
-  "controls": true
+  "controls": true,
+  "thumb": {
+    "url": "/thumbs/pub-eroxon-15s-hero-e5274dfd9c.webp",
+    "width": 384,
+    "height": 216
+  }
 }
