@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mq } from "@/lib/breakpoints";
 import { MessageScreen } from "./message-screen";
 
 const css = readFileSync(
@@ -45,7 +46,14 @@ describe("message screen", () => {
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 
-  it("hides the root layout's dock on these screens", () => {
+  it("keeps the phone dock, and hides the nav everywhere else", () => {
+    const flat = css.replace(/\s+/g, " ");
+    expect(flat).toContain(
+      `@media ${mq.topNav} { :root:has([data-message-screen]) .wd-nav-dock { display: none;`,
+    );
+    expect(flat).toContain(
+      `@media ${mq.phoneNav} { [data-message-screen] .wd-message-column { padding-bottom: calc(var(--nav-bottom-space)`,
+    );
     expect(css).toMatch(
       /:root:has\(\[data-message-screen\]\) \.wd-nav-dock \{\s*display: none;/,
     );
