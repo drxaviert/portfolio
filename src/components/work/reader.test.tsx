@@ -307,15 +307,14 @@ describe("reader content", () => {
     expect(css).not.toMatch(/^\.wd-prose > \.wd-p \{/m);
   });
 
-  it("puts the grid's display: contents after the prose's base display", () => {
-    // Same specificity, so source order decides: a media rule placed before the
-    // base `display: flow-root` lost, and every block collapsed into column 1.
+  it("lets no base display on the prose compete with the grid's display: contents", () => {
+    // Same specificity, so source order decides: a media rule placed before a
+    // base display lost, and every block collapsed into column 1. The prose has
+    // no base display: a phone needs the plain block (reader-spacing.test.ts).
     const css = reader();
-    const base = css.indexOf(".wd-prose {\n  display: flow-root;");
-    const grid = css.indexOf(".wd-prose {\n    display: contents;");
 
-    expect(base).toBeGreaterThan(-1);
-    expect(grid).toBeGreaterThan(base);
+    expect(css).toContain(".wd-prose {\n    display: contents;");
+    expect(css).not.toMatch(/^\.wd-prose \{[^}]*display:/m);
   });
 
   it("parks the Top rail in the right margin and hugs its label", () => {

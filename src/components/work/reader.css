@@ -74,6 +74,26 @@
   --reader-gap-xl: 56px;
 }
 
+/*
+ * Below 768 the ten steps collapse to the five phone gaps (--gap-*,
+ * globals.css). Each step takes the gap for the relationship it is used for,
+ * so every block on every page reads one rhythm.
+ */
+@media (max-width: 767.98px) {
+  .wd-reader-column {
+    --reader-gap-2xs: var(--gap-label);
+    --reader-gap-heading: var(--gap-label);
+    --reader-gap-meta: var(--gap-text);
+    --reader-gap-xs: var(--gap-text);
+    --reader-gap-pre: var(--gap-figure);
+    --reader-gap-fig: var(--gap-figure);
+    --reader-gap-sm: var(--gap-figure);
+    --reader-gap-contact: var(--gap-section);
+    --reader-gap-lg: var(--gap-page);
+    --reader-gap-xl: var(--gap-page);
+  }
+}
+
 /* Anchors the margin notes without pixel geometry. */
 .wd-reader-main {
   position: relative;
@@ -601,18 +621,26 @@
   }
 }
 
-/* A case study's first figure sits as far under the header as the project
-   footer sits under the last one (--reader-gap-xl). The figure brings its own
-   --reader-gap-fig and .wd-prose is flow-root, so the band adds the rest. */
-.wd-band:has(+ .wd-prose-case) {
-  margin-bottom: calc(var(--reader-gap-xl) - var(--reader-gap-fig));
+/* From 768 a case study's first figure sits as far under the header as the
+   project footer sits under the last one (--reader-gap-xl). The figure brings
+   its own --reader-gap-fig and grid items do not collapse margins, so the band
+   adds the rest. */
+@media (min-width: 768px) {
+  .wd-band:has(+ .wd-prose-case) {
+    margin-bottom: calc(var(--reader-gap-xl) - var(--reader-gap-fig));
+  }
+}
+
+/* Below 768 one gap closes the header on every study, Work and Play. The prose
+   is a plain block there, so this margin collapses with the first block's own:
+   the larger one, this, is the gap whatever that block is. */
+@media (max-width: 767.98px) {
+  .wd-band {
+    margin-bottom: var(--gap-section);
+  }
 }
 
 /* ----------------------------------------------------------------- text ---- */
-
-.wd-prose {
-  display: flow-root;
-}
 
 /* Only the case-study reader gets .wd-prose-case: its MDX paragraphs stay in the
    page but are not displayed, and display: none takes their margins with them,
@@ -668,12 +696,20 @@
   margin-top: var(--reader-gap-sm);
 }
 
+/* Below 768 the card has the same gap under it as over it (.wd-band). */
+@media (max-width: 767.98px) {
+  .wd-copy-rule {
+    margin-top: var(--gap-section);
+  }
+}
+
 /* Sections are rows: the heading becomes the row's label in the meta cell, a
    hairline spans the whole row, and the block after it shares its row. Below
    768 it stays a heading with the same hairline above. */
 @media (max-width: 767.98px) {
   .wd-h2 {
     position: relative;
+    margin-top: var(--gap-section);
     padding-top: var(--reader-gap-xs);
   }
 
@@ -868,6 +904,8 @@
   .wd-fig-row[data-cols="2"],
   .wd-fig-row[data-cols="3"] {
     grid-template-columns: minmax(0, 1fr);
+    /* Stacked, its figures are figures in the column like any other. */
+    gap: var(--reader-gap-fig);
   }
 }
 
@@ -921,6 +959,7 @@
 @media (max-width: 767.98px) {
   .wd-fig-row[data-masonry] {
     flex-direction: column;
+    gap: var(--reader-gap-fig);
     align-items: stretch;
   }
 
