@@ -18,8 +18,9 @@ Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as 
 
 ## Daily Art (`/play/daily-art`)
 
-- Live `ArtCard` on today's painting (`getTodaysArt`), `--card-h` stage from 768. On a phone the card is as
-  tall as the painting (220px at most), the text starts at its top edge and the synopsis fills to its bottom.
+- Live `ArtCard` on today's painting (`getTodaysArt`), `--card-h` stage from 768. On a phone the card
+  stacks: painting centred on top (276px / 34svh high at most), then title, artist and 5 lines of synopsis across
+  the card; a tap opens the full text. The shred's strips hang over the title. No synopsis: the line is left out.
   A separate instance from the home card: shredding here leaves the home card alone.
 - Behaviour of the card itself: `specs/daily-painting.md`.
 
