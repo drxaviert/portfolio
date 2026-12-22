@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { WorkMeta } from "@/lib/work";
 import { Figure } from "./media-parts";
 import { mdxComponents } from "./mdx-components";
-import { Intro } from "./parts";
+import { IntroBand } from "./parts";
 
 /*
  * Worst case for the reader and the home carousel (pf-h2p.4): an RTL title
@@ -34,9 +34,9 @@ describe("RTL titles and long tokens", () => {
       role: RTL,
       year: "2026",
     } as WorkMeta;
-    const { container } = render(<Intro meta={meta} />);
+    const { container } = render(<IntroBand meta={meta} />);
 
-    for (const el of container.querySelectorAll("h1, p")) {
+    for (const el of container.querySelectorAll("h1, dd")) {
       expect(el.getAttribute("dir")).toBe("auto");
     }
 

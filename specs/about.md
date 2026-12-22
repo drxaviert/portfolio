@@ -1,11 +1,11 @@
 # /about
 
-Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src/components/about/about-reader.tsx`), the /work case study frame: BlurStack, scroll container `#wd-reader-scroll`, breadcrumb back row (Home / About), rail, `IntroBand`, `.wd-prose`, mobile reach-to-top. No next-study link.
+Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src/components/about/about-reader.tsx`), the /work case study frame: BlurStack, scroll container `#wd-reader-scroll`, breadcrumb back row (Home / About; just Home below 768), rail, `PageHeader`, `.wd-prose`, mobile reach-to-top. No next-study link.
 
 ## Structure
 
-- Intro band: title (the bio headline) plus Role and Type cells (it overrides the case study labels, which now read Type, Year, Client); no Year.
-- The band, prose and GridRow rules read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`): breadcrumb, title, Year/labels and body copy all start on the same left edge, and the disclosure's sketch and stills run the full row. Below 768 it is the reader's single column.
+- Title: the bio headline in the shared `PageHeader`, no facts row. Below 768 the order is title (32px, 28px at 320), portrait, copy at 16px; from 768 the portrait is on columns 1-6 and the title and copy on 7-12.
+- The title, prose and GridRow rules read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`): breadcrumb, title, Year/labels and body copy all start on the same left edge, and the disclosure's sketch and stills run the full row. Below 768 it is the reader's single column.
 - Sections are `GridRow`s on that grid (`src/components/work/grid-row.tsx`): Bio and Story sit under the intro, their hairlines draw in with the entrance. The breadcrumb uses the reader back row (`.wd-reader-back-row`), so it shares the title's left edge at every width.
 
 ## Entrance

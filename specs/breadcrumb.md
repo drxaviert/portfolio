@@ -6,6 +6,8 @@ the section panels and the play reader.
 
 ## Segments
 - `Home / <Section>` and, when a `title` is passed, `Home / <Section> / <title>`.
+- `titled` (the page draws its own h1): below 768 the current segment is hidden, so the trail is
+  `Home / <Section>` or `Home`; the full trail returns at 768. `/work` and the canvas draw no title and keep it.
 - Home closes the drawer in a reader and exits on the index; the section link steps back to
   its index. Modified clicks follow the href instead of running the drawer action.
 - The current segment is not a link: `aria-current="page"`, `on-surface` ink and a 1px

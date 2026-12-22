@@ -110,7 +110,7 @@ describe("reader content", () => {
     expect(cells[0]).toHaveTextContent(meta.role);
     expect(cells[1]).toHaveClass("wd-cell-year");
     expect(cells[1]).toHaveTextContent(meta.year!);
-    expect(cells[2]).toHaveClass("wd-cell-type");
+    expect(cells[2]).toHaveClass("wd-cell-client");
     expect(cells[2]).toHaveTextContent(meta.subtitle);
     expect(document.querySelector(".wd-intro-meta")).toBeNull();
   });

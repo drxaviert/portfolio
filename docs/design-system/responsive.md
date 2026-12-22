@@ -25,7 +25,7 @@ breakpoints, so a live resize never lands on an unhandled width.
 | `body { overflow-wrap: break-word }` | breaks only a word that would overflow (a URL, a long compound); ordinary text wraps as before. Inherited by every page | `globals.css`, `@layer base` |
 | `:where(h1-h6, p, dt, dd, figcaption, blockquote) { min-width: 0 }` | a text block inside a flex or grid row can shrink below its longest word, so the break above can happen there (the default `min-width: auto` widened the row instead) | `globals.css`, `@layer base` |
 | `:where(h1-h4) { text-wrap: balance }`, `:where(p, li, dd, figcaption, blockquote) { text-wrap: pretty }` | balanced headings, no lone last word. Zero specificity: a component's own `text-wrap` wins | `globals.css`, `@layer base` |
-| `--title-fluid: clamp(1.75rem, 0.15rem + 8vw, 2rem)` below 768 | the display title (`text-title-fluid`: case study, Play, messages) is 32px from 370px up and eases to 28px at 320. 2.5rem from 768 | `globals.css` `:root` |
+| `--title-fluid: clamp(1.75rem, 0.15rem + 8vw, 2rem)` below 768 | the one page title (`text-title-fluid`, drawn by `PageHeader`) is 32px from 370px up and eases to 28px at 320. 2.5rem from 768 | `globals.css` `:root` |
 | `--safe-top/right/bottom/left` | `env(safe-area-inset-*, 0px)`; non-zero only with `viewport-fit=cover` (set in `layout.tsx`) on a notched phone | `globals.css` `:root` |
 | `--page-gutter: max(16px, --safe-left, --safe-right)` | where text starts on every phone page. Equal both sides, so the column stays centred with a notch in landscape. `--reader-gutter` is this token | `globals.css` `:root` |
 | `.touch-hit` | on a coarse pointer a control under 44px gets an invisible 44px `::after` target, centred; nothing moves | `globals.css` |
@@ -43,6 +43,31 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
   the stack length (`--home-stack-h`, `home-frames.ts`) reserves the same.
 - Messages (404, error): the message column's own 16px.
 
+## Phone page header (pf-h2p.35)
+
+Every page with a title opens the same way below 768, from two shared pieces:
+
+1. `<Breadcrumb titled />` (`breadcrumb.tsx`): the trail **without the current page**, because the h1
+   under it already says it ("Home / Work", "Home / Play", "Home"). The full trail returns at 768.
+2. `<PageHeader title meta />` (`src/components/work/page-header.tsx`, `page-header.css`): the page's
+   one h1, then an optional row of facts.
+
+| Part | Value | Source |
+| --- | --- | --- |
+| Title | `text-title-fluid`: 32px, 28px at 320; 1.25; weight 600; `--title-fluid-tracking` -0.02em (-0.01em from 768) | `globals.css` |
+| Trail to title | `--wd-intro-gap` | `page-header.css`, `reader.css` |
+| Title to facts | 16px; label to value 4px | `page-header.css` |
+| Facts | one row, never stacked. Type and Year hug their text (at most 36%); the last cell takes the rest and is the one that wraps. Gap 24px, down to 12px on a narrow row | `page-header.css` `.wd-cells` |
+
+- A fact with no value drops its cell and the others close up; no facts, no row.
+- Who uses it: case studies and Play studies (`IntroBand`), `/play` (`hiddenFromMd`: drawn on phones,
+  read out only from 768), `/about`, the design system, 404 and error (`MessageScreen trail`).
+- Who does not: `/work` and the canvas draw no title, so their trail keeps its last segment.
+- From 768 each page still places the same markup on its own desktop grid.
+
+New page: `<Breadcrumb section titled />`, then `<PageHeader title titleId meta />`. Pass text, never a
+size or a margin.
+
 ## Long content
 
 | Element | Long content | Source |
@@ -50,6 +75,7 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
 | Breadcrumb title | the item shrinks to the room left in the row (at most 240px); past that it becomes the existing ticker | `breadcrumb.css` |
 | Home card title | wraps to a second line; the caption strip grows one line for that card only (`data-fc-lines`, measured by `Face`) | `feature-cards.css`, `face.tsx` |
 | `/work` filter pills | wrap to a second line, left on the text line | `work-index.css` |
+| Page header facts | the last cell wraps to 2-3 lines beside the others; the row never breaks up | `page-header.css` |
 | Headings, prose, captions, definition values | wrap; long words break | the shared rules |
 | Code blocks, the design-system TOC strip | scroll sideways inside their own box (intentional) | `reader.css`, `design-system.css` |
 
@@ -75,7 +101,7 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
 
 1. Put text in normal flow: headings, `p`, lists. The shared rules apply with no class.
 2. Below 768, pad the column with `var(--page-gutter)` (or, if it has 16px rows, the difference).
-3. Display title: `text-title-fluid`. Never a fixed px title size.
+3. Title: `PageHeader` with a `titled` breadcrumb (above). Never a page-private title size.
 4. A control under 44px: add `touch-hit` (or its own `::before`/`::after` hit area).
 5. A sideways scroller (code, chips): `overflow-x: auto` on that box only.
 6. Check it: no horizontal overflow at 320, 360, 375, 390, 430 and 844x390, with a 70-character word

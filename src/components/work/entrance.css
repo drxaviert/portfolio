@@ -99,7 +99,6 @@
   :is(
     .wd-intro-title,
     .wd-intro-subtitle,
-    .wd-intro-meta,
     .wd-prose:not(.about-prose) > *
   ) {
   animation:
@@ -156,7 +155,6 @@
     .wd-cells,
     .wd-cell .wd-kicker,
     .wd-intro-subtitle,
-    .wd-intro-meta,
     .wd-prose:not(.about-prose) > *,
     .wd-reader-main > .wd-projnav
   ) {
@@ -179,7 +177,6 @@
       .wd-intro-title,
       .wd-cell .wd-kicker,
       .wd-intro-subtitle,
-      .wd-intro-meta,
       .wd-prose:not(.about-prose) > *,
       .wd-reader-main > .wd-projnav
     ) {
@@ -277,7 +274,6 @@
     :is(
       .wd-intro-title,
       .wd-intro-subtitle,
-      .wd-intro-meta,
       .wd-prose:not(.about-prose) > *
     ) {
     animation: none;

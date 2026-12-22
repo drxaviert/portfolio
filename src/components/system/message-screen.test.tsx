@@ -42,7 +42,28 @@ describe("message screen", () => {
     expect(main).toHaveClass("min-h-svh");
     expect(main).not.toHaveClass("min-h-screen");
     expect(document.querySelector("[data-nav-slot]")).toBeNull();
-    expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
+    // The one landmark is the phone's breadcrumb, never the site nav.
+    expect(
+      screen.getAllByRole("navigation").map((nav) => nav.ariaLabel ?? nav.getAttribute("aria-label")),
+    ).toEqual(["Breadcrumb"]);
+  });
+
+  it("opens with the shared trail and page header, the trail on phones only", () => {
+    render(
+      <MessageScreen kicker="404" title="This page doesn't exist.">
+        <p>Body</p>
+      </MessageScreen>,
+    );
+
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title).toHaveClass("wd-page-title");
+    expect(title.closest(".wd-page-header")).toHaveTextContent("404");
+    expect(document.querySelector(".wd-breadcrumb")).toHaveAttribute(
+      "data-titled",
+    );
+    expect(css).toMatch(
+      /@media \(min-width: 768px\) \{\s*\.wd-message-trail \{\s*display: none;/,
+    );
   });
 
   it("hides the root layout's dock on these screens", () => {

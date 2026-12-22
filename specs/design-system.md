@@ -6,6 +6,7 @@ one module, `src/lib/design-system-content.ts`; it summarises `docs/design-syste
 
 ## On the page
 
+- Opens with the shared `PageHeader` (h1; phone design in `docs/design-system/responsive.md`).
 - One long page: Intent, Layers, Color & phases, Type, Space & layout, Radius & surfaces, Motion, Craft rubric.
 - Sticky TOC: a right rail from 56rem up (width `clamp(8rem, 15vw, 12rem)`), a chip row below. The active
   link carries `aria-current="location"`.

@@ -237,10 +237,11 @@
       .wd-work-row-item,
       .wd-section-copy,
       .wd-breadcrumb,
+      .wd-index-header,
       .wd-work-pill,
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     opacity: 0;
@@ -257,10 +258,11 @@
       .wd-work-row-item,
       .wd-section-copy,
       .wd-breadcrumb,
+      .wd-index-header,
       .wd-work-pill,
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     opacity: 0;
@@ -274,12 +276,13 @@
   :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
     :is(
       .wd-breadcrumb,
+      .wd-index-header,
       .wd-work-pill,
       .wd-work-row-item[data-work-enter],
       .wd-section-copy[data-work-enter],
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     animation:
@@ -317,7 +320,7 @@
       .wd-section-copy[data-work-enter],
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     --work-enter-delay: calc(

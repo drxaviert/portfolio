@@ -66,6 +66,26 @@ describe("Breadcrumb", () => {
     expect(screen.queryByRole("link", { name: "Work" })).toBeNull();
   });
 
+  it("titled: a phone drops the current page and its slash, never the links", () => {
+    const { rerender } = render(<Breadcrumb title="Linksys" titled />);
+    const trail = () => document.querySelector(".wd-breadcrumb");
+    expect(trail()).toHaveAttribute("data-titled");
+    // The markup is whole (the desktop draws it); the phone rule hides the tail.
+    expect(document.querySelectorAll("ol > li").length).toBe(5);
+    expect(
+      readFileSync(
+        join(process.cwd(), "src/components/work/breadcrumb.css"),
+        "utf8",
+      ),
+    ).toMatch(
+      /@media \(max-width: 767\.98px\) \{\s*\.wd-breadcrumb\[data-titled\] \.breadcrumb-item:last-child,\s*\.wd-breadcrumb\[data-titled\] \.breadcrumb-sep:nth-last-child\(2\) \{\s*display: none;/,
+    );
+
+    // The index and the canvas draw no title, so the trail keeps naming the page.
+    rerender(<Breadcrumb />);
+    expect(trail()).not.toHaveAttribute("data-titled");
+  });
+
   it("reader: Home and Work link, the title is the current static segment", async () => {
     await renderBreadcrumb("Systems in motion");
 

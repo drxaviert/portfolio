@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { WorkMeta } from "@/lib/work";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
+import { PageHeader } from "./page-header";
 
 /**
  * The Margin layout's parts. The media slots live in `media-parts.tsx`, which
@@ -31,88 +32,31 @@ function jumpTo(id: string) {
   target.focus({ preventScroll: true });
 }
 
-export function Intro({
-  meta,
-  titleId = READER_TITLE_ID,
-}: {
-  meta: Pick<WorkMeta, "title" | "subtitle" | "role" | "year">;
-  titleId?: string;
-}) {
-  return (
-    <header className="wd-intro">
-      <h1
-        id={titleId}
-        tabIndex={-1}
-        dir="auto"
-        className="wd-intro-title text-balance text-title-fluid font-semibold"
-      >
-        {meta.title}
-      </h1>
-      <p className="wd-intro-subtitle" dir="auto">
-        {meta.subtitle}
-      </p>
-      <p className="wd-intro-meta" dir="auto">
-        <span className="wd-intro-role">{meta.role}</span>
-        {meta.year ? (
-          <>
-            <span className="wd-intro-dot"> · </span>
-            <span className="wd-intro-year">{meta.year}</span>
-          </>
-        ) : null}
-      </p>
-    </header>
-  );
-}
-
 /**
- * A case study's header: the title, then the meta as labelled cells under one
- * hairline (Type, Year, Client). The cells are named by `labels`, which the
- * About page overrides, since its "Type" and "Client" would read oddly. A
- * study with no year leaves its cell out and the others keep their columns.
+ * A case study's header: the shared page header with the study's three facts
+ * (Type, Year, Client). A fact a study does not have leaves its cell out: on a
+ * phone the others close up, from 768 they keep their columns.
  */
 export function IntroBand({
   meta,
   titleId = READER_TITLE_ID,
-  labels = { role: "Type", subtitle: "Client" },
 }: {
-  meta: Pick<WorkMeta, "title" | "subtitle" | "role" | "year">;
+  meta: Partial<Pick<WorkMeta, "subtitle" | "role" | "year">> &
+    Pick<WorkMeta, "title">;
   titleId?: string;
-  /** Visible names of the `role` cell and the `subtitle` cell. */
-  labels?: { role: string; subtitle: string };
 }) {
   return (
-    <header className="wd-intro wd-band">
-      <h1
-        id={titleId}
-        tabIndex={-1}
-        dir="auto"
-        className="wd-intro-title text-balance text-title-fluid font-semibold wd-band-title"
-      >
-        {meta.title}
-      </h1>
-      <dl className="wd-cells">
-        <div className="wd-cell wd-cell-role">
-          <dt className="wd-kicker">{labels.role}</dt>
-          <dd className="wd-intro-subtitle" dir="auto">
-            {meta.role}
-          </dd>
-        </div>
-        {meta.year ? (
-          <div className="wd-cell wd-cell-year">
-            <dt className="wd-kicker">Year</dt>
-            <dd className="wd-intro-subtitle" dir="auto">
-              {meta.year}
-            </dd>
-          </div>
-        ) : null}
-        <div className="wd-cell wd-cell-type">
-          <dt className="wd-kicker">{labels.subtitle}</dt>
-          <dd className="wd-intro-subtitle" dir="auto">
-            {meta.subtitle}
-          </dd>
-        </div>
-      </dl>
-    </header>
+    <PageHeader
+      className="wd-intro wd-band"
+      titleClassName="wd-intro-title wd-band-title"
+      title={meta.title}
+      titleId={titleId}
+      meta={[
+        { name: "role", label: "Type", value: meta.role },
+        { name: "year", label: "Year", value: meta.year },
+        { name: "client", label: "Client", value: meta.subtitle },
+      ]}
+    />
   );
 }
 

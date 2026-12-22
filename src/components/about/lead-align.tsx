@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { mq } from "@/lib/breakpoints";
 import { registerResizeStep } from "@/lib/resize-step";
 
 /**
@@ -9,7 +10,8 @@ import { registerResizeStep } from "@/lib/resize-step";
  * rest). The line box carries half-leading plus the gap between the font's
  * ascent and its cap height; the right offset depends on the metrics of
  * whatever font the engine actually draws, so it is measured from the element's
- * own computed font on a canvas, not hard-coded.
+ * own computed font on a canvas, not hard-coded. Below 768 the title sits above
+ * the portrait, not beside it, so there is nothing to line up.
  */
 export function LeadAlign({ targetId }: { targetId: string }) {
   useEffect(() => {
@@ -24,6 +26,8 @@ export function LeadAlign({ targetId }: { targetId: string }) {
     const step = registerResizeStep({
       targets: [el],
       read() {
+        if (window.matchMedia(mq.belowMd).matches) return "";
+
         const cs = getComputedStyle(el);
         const lineHeight = parseFloat(cs.lineHeight);
         ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;

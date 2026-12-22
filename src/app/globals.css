@@ -316,6 +316,7 @@
    * follows a live resize. From 768 it is the 2.5rem desktop step (below).
    */
   --title-fluid: clamp(1.75rem, 0.15rem + 8vw, 2rem);
+  --title-fluid-tracking: -0.02em;
 
   /* Homepage edge blur (viewport-edge-blur.css): the fixed progressive blur at
      the top and bottom of `/`. The band's height, and the deepest band's blur;
@@ -356,6 +357,7 @@
     --page-pad: 32px;
     --page-gap: 44px;
     --title-fluid: 2.5rem;
+    --title-fluid-tracking: -0.01em;
 
     /*
      * The inner pages' one proportional side gutter (pf-3x9.121): 5% of the
@@ -1309,7 +1311,7 @@
 @utility text-title-fluid {
   font-size: var(--title-fluid);
   line-height: var(--leading-display);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--title-fluid-tracking);
 }
 
 /*

@@ -159,7 +159,7 @@ The carousel remembers its position in memory for the life of the document (`src
 | Column padding | inline `16px`, top `--wd-intro-gap` (40px; 52px to first content including the breadcrumb's 12px margin), bottom `64px` | `reader.css` | `--wd-intro-gap` |
 | Column bottom, no rail | `88px` below 1024 | `reader.css` | — |
 | Body measure | `68ch` | `reader.css` | `--text-base` |
-| Header band (`IntroBand`) | title, hairline across 1-12; Year c1, Client c2-5, Type c11-12 right (kicker label over value); stacked below 768; `/play` keeps the plain `Intro` | `parts.tsx`; `reader.css` `.wd-band` | `--reader-gap-*` |
+| Header band (`IntroBand`) | title, hairline across 1-12; Year c1, Client c2-5, Type c11-12 right (kicker label over value). A `PageHeader` underneath; below 768 the shared phone header, facts in one row (responsive.md) | `parts.tsx`, `page-header.tsx`; `reader.css` `.wd-band`, `page-header.css` | `--reader-gap-*` |
 | Previous / Next (`ProjectNav`) | subgrid across 1-12, Previous c1-4, Next c9-12 | `parts.tsx`; `reader.css` `.wd-projnav` | `--wd-col-gap` |
 | Rail at `lg`+ | right margin past column 12: `left: calc(100% - 16px + --reader-note-gap)`, gap `64px` (was 20px), token defined once in `globals.css` `:root`, `width: max-content`, `min-width: 44px`, `z-index: 1`; the reach-to-top control only | `reader.css` | — |
 | Reach-to-top thumb below `lg` | `44 × 44px`, `999px` radius, `z-index: 1`, bottom-right | `reader.css` | `--surface-container-low`, `--shadow-card` |
@@ -218,7 +218,8 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 | Reduced motion | no capsule travel; the hovered item crossfades the same `--nav-hover-fill` at `0.55` in `120ms` | `nav-items.css` | `--nav-hover-fill`, `--duration-short-2` |
 | Separator | `/` at `16px` / `400` in `on-surface-variant` (the resting "Home" ink; `8.59:1` Day / `8.29:1` Night); the items' own `8px` padding leaves the nav's `16px` gap on either side | `breadcrumb.css` | `--text-base`, `--on-surface-variant` |
 | Index content | Home / Work; Home is a link, Work is static with `aria-current="page"` | `breadcrumb.tsx` | — |
-| Reader content | Home / Work / the study title; the title is static with `aria-current="page"`; past `240px` it becomes the ticker with the `24px` fade on both edges, a title that fits shows no mask | `breadcrumb.tsx`, `breadcrumb.css` | — |
+| `titled` | the page draws its own title, so below 768 the last segment and its slash are `display: none`; from 768 nothing changes. Not passed by `/work` or the canvas | `breadcrumb.tsx`, `breadcrumb.css` | — |
+| Reader content | Home / Work / the study title (from 768); the title is static with `aria-current="page"`; past `240px` it becomes the ticker with the `24px` fade on both edges, a title that fits shows no mask | `breadcrumb.tsx`, `breadcrumb.css` | — |
 | Index action | Home runs the drawer's `exit` (step-back-or-close, generation + 350ms burst guards); a plain click is prevented, a modified click follows the `/` href | `breadcrumb.tsx`, `drawer-shell.tsx` | — |
 | Reader actions | Home closes the whole drawer to `/`; Work runs `stepBack`: history back when the index is the entry behind, else `/work`, with the panel and the list's scroll kept; modified clicks follow the hrefs | `breadcrumb.tsx`, `use-morph.ts` | — |
 | Index entrance | `opacity: 0` while `data-phase="opening"`, then `wd-enter-fade` + `wd-enter-defocus` (900ms, 10px rise, 10px blur) after a 300ms lead; rows follow an 80ms `--work-enter-i` stagger. Shared by /work, /play, /design-system and /about | `work-list.css` | `cubic-bezier(0.25, 0.8, 0.25, 1)` |

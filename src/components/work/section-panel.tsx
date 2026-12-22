@@ -3,6 +3,7 @@ import { BlurStack } from "./blur-stack";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { Breadcrumb } from "./breadcrumb";
 import { GridRow } from "./grid-row";
+import { PageHeader } from "./page-header";
 import { SectionEntrance } from "./section-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
 import { IndexRail } from "./reader-rail";
@@ -24,12 +25,14 @@ export function SectionPanel({
   aside,
   children,
 }: {
-  /** The section's name, shown in the breadcrumb and as the page's h1. */
+  /** The section's name, shown in the breadcrumb. */
   section: string;
   /**
-   * The line the copy opens with. Omit it for a section that leads straight
-   * with its list, as /work does: `children` then sit in the /work list group
-   * and own their rows' entrance (`data-work-enter` on each row item).
+   * The line the copy opens with, the page's h1. Omit it for a section that
+   * leads straight with its list, as /work does: the h1 is then the section's
+   * name (drawn on a phone, read out only from 768), and `children` sit in the
+   * /work list group and own their rows' entrance (`data-work-enter` on each
+   * row item).
    */
   title?: string;
   /** Lets the body use the full column instead of the reading measure. */
@@ -47,13 +50,18 @@ export function SectionPanel({
 
       <div id={INDEX_SCROLL_ID} className="wd-index-scroll">
         <SectionEntrance className="wd-index-column wd-work-column">
-          <h1 id={INDEX_TITLE_ID} tabIndex={-1} className="wd-work-sr-only">
-            {section}
-          </h1>
-
           <div className="wd-work-controls">
-            <Breadcrumb section={section} />
+            <Breadcrumb section={section} titled />
           </div>
+
+          {title === undefined ? (
+            <PageHeader
+              className="wd-index-header"
+              title={section}
+              titleId={INDEX_TITLE_ID}
+              hiddenFromMd
+            />
+          ) : null}
 
           <IndexRail />
 
@@ -66,9 +74,7 @@ export function SectionPanel({
               style={{ "--work-enter-i": 1 } as CSSProperties}
             >
               <GridRow label={label} aside={aside}>
-                <p className="text-balance text-title-fluid font-semibold">
-                  {title}
-                </p>
+                <PageHeader title={title} titleId={INDEX_TITLE_ID} />
                 {wide ? null : (
                   <div className="mt-5 max-w-prose space-y-4 text-body text-on-surface-variant">
                     {children}
