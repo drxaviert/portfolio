@@ -70,11 +70,21 @@
 
 /* On a phone the pills always sit on their own line under the breadcrumb, so
    they start on the rows' 16px text line and wrap to a second line rather than
-   push the index sideways (pf-h2p.32). */
+   push the index sideways (pf-h2p.32).
+
+   All four fit on one line from 320: the side padding and the gap ease from
+   14px and 8px at 360 to 12px and 6px at 320 (296px of the 304 there). Longer
+   labels or a larger font still wrap; the 12px row gap then keeps the pills'
+   44px touch targets (32px tall, 6px over each edge) from overlapping. */
 @media (max-width: 767.98px) {
   .wd-work-pills {
     justify-content: flex-start;
+    gap: 12px clamp(6px, 5vw - 10px, 8px);
     margin-inline: var(--wd-row-pad) 0;
+  }
+
+  .wd-work-pills .wd-work-pill {
+    padding-inline: clamp(12px, 5vw - 4px, 14px);
   }
 }
 

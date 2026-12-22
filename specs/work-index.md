@@ -13,7 +13,8 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 ## Filter pills
 
 - Below 768 the pills sit on their own line under the breadcrumb, start on the rows' 16px text
-  line and wrap to a second line at 320 rather than scroll the page sideways (pf-h2p.32).
+  line and fit on one line from 320 (padding 14 to 12px, gap 8 to 6px); longer labels or a 125% font wrap to a
+  second line, never a sideways scroll. 44px touch targets that never overlap (pf-h2p.32, pf-h2p.35).
 - Order: All, Curated, Web, Motion/3D; one selected (`aria-pressed`), All default. The choice
   survives client navigation; a reload starts on All.
 - Membership is the study's `tags` frontmatter (defaults to `role`). Work Playground: `role: Web`,

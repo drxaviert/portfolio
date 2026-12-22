@@ -74,7 +74,7 @@ size or a margin.
 | --- | --- | --- |
 | Breadcrumb title | the item shrinks to the room left in the row (at most 240px); past that it becomes the existing ticker | `breadcrumb.css` |
 | Home card title | wraps to a second line; the caption strip grows one line for that card only (`data-fc-lines`, measured by `Face`) | `feature-cards.css`, `face.tsx` |
-| `/work` filter pills | wrap to a second line, left on the text line | `work-index.css` |
+| `/work` filter pills | one line from 320 (side padding 14 to 12px, gap 8 to 6px between 360 and 320); longer labels or a 125% font wrap to a second line, left on the text line, 12px apart so the 44px targets never overlap | `work-index.css` |
 | Page header facts | the last cell wraps to 2-3 lines beside the others; the row never breaks up | `page-header.css` |
 | Headings, prose, captions, definition values | wrap; long words break | the shared rules |
 | Code blocks, the design-system TOC strip | scroll sideways inside their own box (intentional) | `reader.css`, `design-system.css` |
