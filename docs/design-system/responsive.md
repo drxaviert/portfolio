@@ -88,6 +88,9 @@ Every page with a title opens the same way below 768, from two shared pieces:
 2. `<PageHeader title meta />` (`src/components/work/page-header.tsx`, `page-header.css`): the page's
    one h1, then an optional row of facts.
 
+A study's facts (pf-h2p.48): Type stays at the start, Year and Client sit at the end with right-aligned
+labels and values, on the edge of the footer's Next project. One rule serves both (`project-nav.css`).
+
 | Part | Value | Source |
 | --- | --- | --- |
 | Title | `text-title-fluid`: 32px, 28px at 320; 1.25; weight 600; `--title-fluid-tracking` -0.02em (-0.01em from 768) | `globals.css` |

@@ -1,6 +1,6 @@
 /*
- * The study footer on a phone (pf-h2p.46): Previous on the left, Next on the
- * right, titles only. The rest of the footer, and all of it from 768, is in
+ * The study's two ends on a phone: the footer (pf-h2p.46) has Previous on the
+ * left, Next on the right, titles only; the header's facts share that edge. The rest of the footer, and all of it from 768, is in
  * reader.css.
  *
  * Two equal columns, so a long title wraps inside its own half. Each side's
@@ -25,7 +25,12 @@
     inset: 0;
   }
 
-  .wd-projlink-next {
+  /*
+   * The study's end edge (pf-h2p.48): Next project at the foot, Year and
+   * Client in the header. One rule, so the two cannot drift apart.
+   */
+  .wd-projlink-next,
+  .wd-intro .wd-cell:not(.wd-cell-role) {
     text-align: end;
   }
 
@@ -45,5 +50,27 @@
     text-wrap: balance;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+  }
+
+  /*
+   * Type stays at the start; Year and Client hug their text at the end. Type's
+   * auto margin does the pushing, so a missing Year or Client (or both) needs
+   * no rule of its own, and without Type the others still sit at the end. Only
+   * the last fact gives way, so the long one (the client) is what wraps.
+   */
+  .wd-intro .wd-cells {
+    justify-content: flex-end;
+  }
+
+  .wd-intro .wd-cell {
+    flex-shrink: 0;
+  }
+
+  .wd-intro .wd-cell:last-child {
+    flex: 0 1 auto;
+  }
+
+  .wd-intro .wd-cell-role {
+    margin-inline-end: auto;
   }
 }
