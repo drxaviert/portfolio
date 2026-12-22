@@ -611,7 +611,7 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Direct load of `/work`, `/play`, `/about`, `/design-system` | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 + 80ms stagger (copy 80ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no 300ms lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
 
 **Index entrance clock** (desktop values; a phone's are in motion-tokens.md "Phone entrance"). `/work`, `/play`, `/design-system` and `/about` share one clock (`work-list.css`): armed at `data-phase="opening"`, a 300ms lead, then `wd-enter-fade` (10px rise) + `wd-enter-defocus` (10px blur) on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)`, 80ms per `--work-enter-i` slot. The breadcrumb moves at 300ms and slot 0 at 380ms. `/about` (`SectionEntrance` in `about-reader.tsx`, slots in `about-reader.css`) plays breadcrumb 300, headline slot 0 (380), photo 1, paragraphs 2-4 (first viewport; the rest share slot 4). Its scroll column is not held for the study reveal and `.about-prose` is excluded from the case-study reader cascade (`entrance.css`), which is unchanged for studies. The `wd-work-soft` / 700ms / `--ease-calm` values in older rows of this table are superseded by this.
-| Study opened (click-through or direct load) | study breadcrumb (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | the study's own entrance curve | rides the cover's slot on `data-reveal="on"` (entrance.css), in sync with the cascade, so it is not animated twice; the canvas reader's bottom-pill breadcrumb is unchanged |
+| Study opened (click-through or direct load) | study breadcrumb (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | the study's own entrance curve | none under reduced motion (pf-h2p.41); rides the cover's slot on `data-reveal="on"` (entrance.css), in sync with the cascade, so it is not animated twice; the canvas reader's bottom-pill breadcrumb is unchanged |
 | Study → index, reduced motion | leaving study `opacity` | 160ms (`--duration-short-4`) | 0 | `ease-in` | kept as a quick opacity fade (Dat's decision, pf-h2p.13); no transform or blur |
 
 The hand-off is a module flag, not the tree: the flag is set while any drawer is mounted, so the incoming mount knows it is the same drawer even when the route change was the browser's (Back/Forward). "Next project" also announces itself, because its click is where the incoming entry learns its history depth. Next keys the intercepted page by its slug, so the reader remounts either way; nothing else about the drawer does.
@@ -675,8 +675,8 @@ The progressive blur over the reader's top edge is six static `backdrop-filter` 
 
 - `src/components/work/blur-stack.tsx:4` — six bands
 - `src/components/work/blur-stack.css:96` — reduced-transparency / no-support fallback
-- `src/components/work/entrance.css:171` — reduced-motion `animation: none`
-- `src/components/work/entrance.css:184` — the hand-off column's one 120ms opacity pass
+- `src/components/work/entrance.css` — the block animations sit under `no-preference`, so reduced motion has nothing to reset (pf-h2p.41)
+- `src/components/work/entrance.css:332` — the hand-off column's one 120ms opacity pass
 - `src/components/work/reader.css:331` — reach-to-top reduced path
 
 ## Reduced motion
@@ -1551,7 +1551,7 @@ that fits stays still. Approved 2026-11-30.
 | Fade | Mask, both edges 24px; `--fade-end` fixed, `--fade-start` 0 → 24px over 300ms `ease-out` as the run starts |
 | Resize | A text-width change cancels and rebuilds the run (fresh 1.5s hold) |
 | Hidden tab | Both animations pause on `visibilitychange` and resume on return |
-| Reduced motion | No run: one text with the right fade only |
+| Reduced motion | No run, clip or fade: the whole title shows, on its own line and wrapped if it needs to (pf-h2p.41). On the canvas, one line with the right fade while a tile is open |
 
 - Only `transform` and the registered `--fade-start` animate; no layout property moves.
 - The distance is `layoutWidth(text) + 32`: the fractional computed width (`getComputedStyle().width`),

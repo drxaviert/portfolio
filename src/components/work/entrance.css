@@ -144,43 +144,48 @@
 
 /* ------------------------------------------------------ blur, on the beat -- */
 
-.wd-expand-layer[data-reveal="on"]
-  :is(
-    .wd-intro-title,
-    .wd-intro-subtitle,
-    .wd-prose:not(.about-prose) > *
-  ) {
-  animation:
-    wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
-    wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
-      backwards;
-  /* Both animations ride the block's beat; the list pairs with the one above. */
-  animation-delay: var(--wd-enter-delay, 0ms), var(--wd-enter-delay, 0ms);
-}
+/*
+ * Every block's entrance is declared under no-preference, never declared for
+ * all and reset under reduce: a reset has to outrank the rule it undoes, and the
+ * breadcrumb's did not, so it still rose and blurred for 900ms with reduced
+ * motion on (pf-h2p.41). Declared here, there is nothing to undo. A new block
+ * goes in this query (entrance.test.ts checks every stylesheet).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .wd-expand-layer[data-reveal="on"]
+    :is(.wd-intro-title, .wd-intro-subtitle, .wd-prose:not(.about-prose) > *) {
+    animation:
+      wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
+      wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
+        backwards;
+    /* Both animations ride the block's beat; the list pairs with the one above. */
+    animation-delay: var(--wd-enter-delay, 0ms), var(--wd-enter-delay, 0ms);
+  }
 
-/* The header band's labels and the next-study link ride the same two
-   animations (the values and the body blocks are in the list above). */
-.wd-expand-layer[data-reveal="on"]
-  :is(.wd-cell .wd-kicker, .wd-reader-main > .wd-projnav) {
-  animation:
-    wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
-    wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
-      backwards;
-  animation-delay: var(--wd-enter-delay, 0ms), var(--wd-enter-delay, 0ms);
-}
+  /* The header band's labels and the next-study link ride the same two
+     animations (the values and the body blocks are in the list above). */
+  .wd-expand-layer[data-reveal="on"]
+    :is(.wd-cell .wd-kicker, .wd-reader-main > .wd-projnav) {
+    animation:
+      wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
+      wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
+        backwards;
+    animation-delay: var(--wd-enter-delay, 0ms), var(--wd-enter-delay, 0ms);
+  }
 
-/* The study's breadcrumb opens the cascade on beat 0: the same fade
-   and defocus the index's breadcrumb plays, on the study's own reveal, so a
-   click-through and a direct load both bring it in with the content. */
-.wd-expand-layer[data-reveal="on"]
-  .wd-reader-scroll:not(.about-reader)
-  .wd-reader-back-row
-  .wd-breadcrumb {
-  animation:
-    wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
-    wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
-      backwards;
-  animation-delay: 0ms, 0ms;
+  /* The study's breadcrumb opens the cascade on beat 0: the same fade
+     and defocus the index's breadcrumb plays, on the study's own reveal, so a
+     click-through and a direct load both bring it in with the content. */
+  .wd-expand-layer[data-reveal="on"]
+    .wd-reader-scroll:not(.about-reader)
+    .wd-reader-back-row
+    .wd-breadcrumb {
+    animation:
+      wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
+      wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
+        backwards;
+    animation-delay: 0ms, 0ms;
+  }
 }
 
 /*
@@ -253,10 +258,12 @@
   }
 }
 
-.wd-expand-layer[data-reveal="on"]
-  .wd-prose:not(.about-prose)
-  > .wd-p:nth-of-type(-n + 2) {
-  animation-name: wd-enter-fade-lcp, wd-enter-defocus;
+@media (prefers-reduced-motion: no-preference) {
+  .wd-expand-layer[data-reveal="on"]
+    .wd-prose:not(.about-prose)
+    > .wd-p:nth-of-type(-n + 2) {
+    animation-name: wd-enter-fade-lcp, wd-enter-defocus;
+  }
 }
 
 /*
@@ -317,38 +324,9 @@
 }
 
 /* Reduced motion keeps the state change and drops the choreography: one 120ms
-   opacity pass on the scroll column, no per-item animation, no filter. */
+   opacity pass on the scroll column. The blocks need no reset, because their
+   animations only exist under no-preference (above). */
 @media (prefers-reduced-motion: reduce) {
-  .wd-expand-layer[data-reveal="on"]
-    :is(
-      .wd-intro-title,
-      .wd-intro-subtitle,
-      .wd-prose:not(.about-prose) > *
-    ) {
-    animation: none;
-  }
-
-  .wd-expand-layer[data-reveal="on"]
-    :is(.wd-cell .wd-kicker, .wd-reader-main > .wd-projnav) {
-    animation: none;
-  }
-
-  /* The LCP blocks' rise is transform motion, so it is dropped here too. */
-  .wd-expand-layer[data-reveal="on"]
-    .wd-prose:not(.about-prose)
-    > .wd-p:nth-of-type(-n + 2) {
-    animation: none;
-  }
-
-  .wd-expand-layer[data-reveal="on"] .wd-reader-back-row .wd-breadcrumb,
-  .wd-expand-layer[data-reveal="on"] .about-reader .wd-breadcrumb {
-    animation: none;
-  }
-
-  .wd-expand-layer[data-reveal="on"] .wd-ruler {
-    animation: none;
-  }
-
   .wd-expand-layer[data-reveal="on"]:not([data-phase="closing"])
     .wd-reader-scroll {
     transition: opacity var(--wd-fade-reduced);
@@ -358,19 +336,5 @@
     .wd-expand-layer[data-reveal="on"] .wd-reader-scroll {
       opacity: 0;
     }
-  }
-}
-
-/* A phone's study breadcrumb: the reset above is less specific than the rule it
-   resets, so the trail still rose and faded. Phones only for now; the desktop is
-   pf-h2p.41, and this block goes when that lands. */
-@media (prefers-reduced-motion: reduce) and (max-width: 767.98px),
-  (prefers-reduced-motion: reduce) and (orientation: landscape) and
-    (max-height: 500px) and (pointer: coarse) {
-  .wd-expand-layer[data-reveal="on"]
-    .wd-reader-scroll:not(.about-reader)
-    .wd-reader-back-row
-    .wd-breadcrumb {
-    animation: none;
   }
 }

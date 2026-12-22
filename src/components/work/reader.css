@@ -300,9 +300,7 @@
    scroll column (reader.tsx), not inside it, so the column's entrance fade never
    covered it: measured before this fix, the ruler was
    painted at opacity 1 on every frame of the opening (17 of 18) and still at 1
-   through the whole close, from +18ms after Esc until the panel unmounted. A
-   leftover `.wd-ruler { animation: none }` in entrance.css's reduced-motion
-   block is what is left of the rule it used to have in the entrance cascade. */
+   through the whole close, from +18ms after Esc until the panel unmounted. */
 .wd-reader-actions,
 .wd-ruler {
   --wd-actions-in: var(--duration-medium-1) var(--ease-emphasized-decelerate);

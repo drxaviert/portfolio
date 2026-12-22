@@ -312,4 +312,20 @@ describe("Breadcrumb", () => {
     expect(block).toContain("animation-timeline: scroll(self inline);");
     expect(css).toContain("@keyframes breadcrumb-overflow-fade");
   });
+
+  it("shows a long title whole under reduced motion, wrapped and unclipped", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/work/breadcrumb.css"),
+      "utf8",
+    );
+    const reduced = css.slice(
+      css.indexOf("@media (prefers-reduced-motion: reduce)"),
+    );
+
+    expect(reduced).toMatch(/\.breadcrumb-list \{[^}]*flex-wrap: wrap;/);
+    expect(reduced).toMatch(
+      /\.breadcrumb-current \{[^}]*max-width: 100%;[^}]*white-space: normal;/,
+    );
+    expect(reduced).toMatch(/\.breadcrumb-clip \{[^}]*overflow: visible;/);
+  });
 });

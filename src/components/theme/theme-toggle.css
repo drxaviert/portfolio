@@ -646,6 +646,27 @@
     box-shadow var(--surface-fade-duration) var(--surface-fade-ease);
 }
 
+/* The two rules above outrank the row's reduced-motion fade, so a row opened by
+   the switch itself took the full 400ms entrance. Restated here with the
+   surface added. */
+@media (prefers-reduced-motion: reduce) {
+  :root[data-phase-switching] .phase-row[data-visible="true"] {
+    transition:
+      opacity calc(var(--phase-row-exit-ms) * 1ms) var(--ease-decelerate),
+      visibility 0s,
+      background-color var(--surface-fade-duration) var(--surface-fade-ease),
+      box-shadow var(--surface-fade-duration) var(--surface-fade-ease);
+  }
+
+  :root[data-phase-switching] .phase-row[data-visible="false"] {
+    transition:
+      opacity calc(var(--phase-row-exit-ms) * 1ms) var(--ease-decelerate),
+      visibility 0s calc(var(--phase-row-exit-ms) * 1ms),
+      background-color var(--surface-fade-duration) var(--surface-fade-ease),
+      box-shadow var(--surface-fade-duration) var(--surface-fade-ease);
+  }
+}
+
 :root[data-phase-switching] .shape-layer path {
   transition: fill var(--surface-fade-duration) var(--surface-fade-ease);
 }

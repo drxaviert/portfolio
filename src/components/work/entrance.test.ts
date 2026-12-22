@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -193,17 +193,6 @@ describe("LCP block", () => {
     // Beat and curves come from the shared rule; only the name changes.
     expect(rule).not.toMatch(/animation:/);
   });
-
-  it("drops the rise under reduced motion", () => {
-    const reduced =
-      css.match(
-        /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*)$/,
-      )?.[1] ?? "";
-
-    expect(reduced).toMatch(
-      /\.wd-expand-layer\[data-reveal="on"\] \.wd-prose:not\(\.about-prose\) > \.wd-p:nth-of-type\(-n \+ 2\) \{\s*animation: none;/,
-    );
-  });
 });
 
 describe("header band and next-study entrance (pf-3x9.28)", () => {
@@ -232,17 +221,6 @@ describe("header band and next-study entrance (pf-3x9.28)", () => {
       /\.wd-expand-layer\[data-reveal="on"\] \.wd-cells::before \{\s*animation-name: wd-rule-enter;/,
     );
   });
-
-  it("drops the band and next-study items under reduced motion", () => {
-    const reduced =
-      css.match(
-        /@media \(prefers-reduced-motion: reduce\) \{([\s\S]*)$/,
-      )?.[1] ?? "";
-
-    expect(reduced).toMatch(
-      /:is\(\.wd-cell \.wd-kicker, \.wd-reader-main > \.wd-projnav\) \{\s*animation: none;/,
-    );
-  });
 });
 
 describe("study breadcrumb entrance", () => {
@@ -252,11 +230,76 @@ describe("study breadcrumb entrance", () => {
     );
     expect(leadDelay()).toBe(0);
   });
+});
 
-  it("drops with the rest of the cascade under reduced motion", () => {
-    const reduced = css.slice(css.indexOf("prefers-reduced-motion: reduce"));
+/** Every style rule of a stylesheet, with the @media/@supports it sits in. */
+function rules(source: string) {
+  const out: { selector: string; body: string; context: string }[] = [];
+  const stack: string[] = [];
+  let text = "";
 
-    expect(reduced).toContain(".wd-reader-back-row .wd-breadcrumb");
-    expect(reduced).toMatch(/animation: none/);
+  for (const char of source.replace(/\/\*[\s\S]*?\*\//g, "")) {
+    if (char === "{") {
+      stack.push(text.replace(/\s+/g, " ").trim());
+      text = "";
+    } else if (char === "}") {
+      const selector = stack.pop() ?? "";
+      if (!selector.startsWith("@")) {
+        out.push({ selector, body: text, context: stack.join(" ") });
+      }
+      text = "";
+    } else {
+      text += char;
+    }
+  }
+
+  return out;
+}
+
+describe("reduced motion (pf-h2p.41)", () => {
+  const root = join(process.cwd(), "src", "components");
+  const sheets = readdirSync(root, { recursive: true, encoding: "utf8" })
+    .filter((file) => file.endsWith(".css"))
+    .map((file) => ({ file, source: readFileSync(join(root, file), "utf8") }));
+
+  it("declares every content entrance under no-preference", () => {
+    // Not a reset under `reduce`: that has to outrank the rule it undoes, and
+    // the breadcrumb's did not, so it rose and blurred for 900ms regardless.
+    const entrances = sheets.flatMap(({ file, source }) =>
+      rules(source)
+        .filter(({ context }) => !context.includes("@keyframes"))
+        .filter(({ body }) =>
+          /animation(-name)?:[^;]*\bwd-(enter|rule)-/.test(body),
+        )
+        .map((rule) => ({ file, ...rule })),
+    );
+
+    expect(entrances.length).toBeGreaterThan(5);
+    expect(
+      entrances
+        .filter(
+          ({ context }) =>
+            !context.includes("prefers-reduced-motion: no-preference"),
+        )
+        .map(({ file, selector }) => `${file}: ${selector}`),
+    ).toEqual([]);
+  });
+
+  it("keeps the theme switch from outranking the phase row's reduced fade", () => {
+    const toggle = sheets.find(({ file }) => file.endsWith("theme-toggle.css"))!;
+
+    for (const visible of ["true", "false"]) {
+      const last = rules(toggle.source)
+        .filter(
+          ({ selector }) =>
+            selector ===
+            `:root[data-phase-switching] .phase-row[data-visible="${visible}"]`,
+        )
+        .at(-1)!;
+
+      expect(last.context).toContain("prefers-reduced-motion: reduce");
+      expect(last.body).toContain("opacity calc(var(--phase-row-exit-ms) * 1ms)");
+      expect(last.body).not.toContain("transform");
+    }
   });
 });

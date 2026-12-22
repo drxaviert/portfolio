@@ -239,6 +239,32 @@
   .cv-reader[data-chrome="in"] .cv-reader__bottom-bar {
     animation: none;
   }
+
+  /* The trail wraps a long title instead of ticking it (breadcrumb.css), so the
+     pill grows with it. One line is the same height as before. */
+  .cv-reader__bottom-bar {
+    height: auto;
+    min-height: var(--cv-reader-pill-height);
+  }
+
+  /* Except while a tile is open: a tall one reaches up to a one-line pill, so
+     the trail goes back to one line, its title faded at the edge. Closing the
+     tile brings the whole title back. */
+  .cv-reader[data-viewing] .breadcrumb-list {
+    flex-wrap: nowrap;
+  }
+
+  .cv-reader[data-viewing] .breadcrumb-current {
+    white-space: nowrap;
+  }
+
+  .cv-reader[data-viewing] .breadcrumb-clip {
+    overflow: hidden;
+  }
+
+  .cv-reader[data-viewing] :is(.breadcrumb-track, .breadcrumb-text) {
+    flex-shrink: 0;
+  }
 }
 
 /*
