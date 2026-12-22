@@ -18,7 +18,7 @@ import { rectZoom } from "@/components/home/layout-zoom";
 import { Cover } from "@/components/work/cover";
 import { isDrawerPath } from "@/lib/drawer-routes";
 import { useTheme } from "@/components/theme/theme-provider";
-import { pickThumbVideo } from "@/lib/thumb-phase";
+import { pickThumbVideo, rowStill } from "@/lib/thumb-phase";
 import {
   clipForFps,
   DROP_CHECK_MS,
@@ -198,7 +198,7 @@ const getServerSnapshot = () => false;
  * It is the one preview at every width. It lives in a fixed layer portalled to
  * the body, above the nav, clipped only by the viewport. With no pointer (a
  * keyboard focus) it parks at the focused row's right end. Touch has no
- * thumbnail. Scroll tracking finds the row under the stationary pointer. The
+ * follow thumbnail; below 768 each row draws its own small still. Scroll tracking finds the row under the stationary pointer. The
  * media crossfades between rows.
  */
 /** What the nav dock clears off the top of the list, in layout px. */
@@ -937,6 +937,7 @@ export function WorkList({
                       year={work.year}
                       role={work.role}
                       summary={work.summary}
+                      thumb={rowStill(work, phase)}
                     />
                   </li>
                 ))}

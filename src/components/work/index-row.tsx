@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { MediaThumb } from "@/components/media/media-thumb";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
+import type { Still } from "@/lib/thumb-phase";
 import "./work-list.css";
 
 export type IndexRowProps = {
@@ -9,18 +11,28 @@ export type IndexRowProps = {
   year?: string;
   role: string;
   summary?: string;
+  /** The phone's still; a row without one gives its text the whole width. */
+  thumb?: Still | "orb" | null;
 };
 
 /**
  * One row of an index page: the only markup for a /work or /play entry, so both
  * lists read the same at every width (work-list.css). From 768 it is the year,
  * the copy and the role on the drawer grid; on a phone the year is a meta line
- * above the title and the copy takes the full width.
+ * above the title, a small still sits beside the two of them, and the summary
+ * takes the full width below.
  *
  * The list item around it stays with the page: it carries the entrance, the
  * divider and, on /work, the filter motion.
  */
-export function IndexRow({ href, title, year, role, summary }: IndexRowProps) {
+export function IndexRow({
+  href,
+  title,
+  year,
+  role,
+  summary,
+  thumb,
+}: IndexRowProps) {
   return (
     <Link
       href={href}
@@ -41,6 +53,7 @@ export function IndexRow({ href, title, year, role, summary }: IndexRowProps) {
           </span>
         ) : null}
       </span>
+      {thumb ? <MediaThumb still={thumb} /> : null}
       <span className="wd-work-role" dir="auto">
         {role}
       </span>

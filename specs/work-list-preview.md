@@ -27,4 +27,6 @@ row styles, but its one entry has no media, so it has no preview.
 
 ## Reduced motion and touch
 - Reduced motion: the follow snaps; the box is opacity-only over 120ms.
-- Touch, `hover: none` or a coarse pointer: no preview (gated on `(hover: hover) and (pointer: fine)`; clip `display: none`).
+- Touch, `hover: none` or a coarse pointer: no follow preview (gated on `(hover: hover) and (pointer: fine)`; clip `display: none`).
+- Below 768 every row carries its own 72 x 54 still instead (`specs/work-index.md`, pf-h2p.38). This
+  replaces the earlier "touch never sees a thumbnail".

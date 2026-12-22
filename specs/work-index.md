@@ -6,7 +6,9 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   (`PINNED_SLUG`), the featured study (`FEATURED_SLUG`), then `WORK_ORDER`.
 - One row component for /work and /play: `IndexRow` (`src/components/work/index-row.tsx`). Below 768
   the year is a 13px meta line above the title and the copy takes the full row width (pf-h2p.38); a
-  row with no year or no summary leaves no gap. From 768: year, copy, role on the drawer grid.
+  row with no year or no summary leaves no gap. A 72 x 54 still (`MediaThumb`, lazy, fixed box) sits
+  right of the year and title, with the summary full width under both.
+  From 768 there is no still: year, copy, role on the drawer grid.
 - Close to the homepage (logo, breadcrumb Home, Esc/backdrop, Back): content exits first (160ms
   accelerate, panel still), then the 300ms flight to the nav's Work capsule (pf-3x9.57).
   Reduced motion: plain 120ms fade.

@@ -26,6 +26,7 @@ export default function PlayPage() {
               year={entry.year}
               role={entry.role}
               summary={entry.summary}
+              thumb={entry.thumb}
             />
           </li>
         ))}

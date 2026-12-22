@@ -33,6 +33,22 @@ describe("IndexRow", () => {
     expect(link.querySelector(".wd-work-year, .wd-work-summary")).toBeNull();
   });
 
+  it("draws a decorative lazy still on its focal point, or the orb, or nothing", () => {
+    const still = { url: "/thumbs/k.webp", width: 384, height: 216 };
+    const frame = row({
+      thumb: { ...still, focal: { x: 100, y: 0 } },
+    }).querySelector<HTMLElement>(".media-thumb")!;
+    const img = frame.querySelector("img")!;
+
+    expect(frame).toHaveAttribute("aria-hidden", "true");
+    expect(frame.style.getPropertyValue("--media-focal")).toBe("100% 0%");
+    expect(img).toHaveAttribute("loading", "lazy");
+    expect(img).toHaveAttribute("alt", "");
+    expect(img).toHaveAttribute("width", "384");
+    expect(row({ thumb: "orb" }).querySelector(".media-thumb img")).toBeNull();
+    expect(row({ thumb: null }).querySelector(".media-thumb")).toBeNull();
+  });
+
   it("keeps the pipe on the line of the word before it", () => {
     const link = row({ title: "Growth Factors | Deciem" });
 

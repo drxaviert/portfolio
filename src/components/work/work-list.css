@@ -13,7 +13,7 @@
  * is portalled to the body at z-index 70, above the nav, clipped only by the
  * viewport. The inner layer
  * owns the radius, shadow, fade and scale; the crossfade between rows is two
- * stacked images. Touch has no thumbnail.
+ * stacked images. A phone row carries its own small still instead (Narrow).
  */
 
 .wd-work-sr-only {
@@ -211,14 +211,47 @@
  * the title and the summary get the full width of the row (pf-h2p.38). In its
  * own 88px column it took 31% of a 320 screen and sat between the title and
  * the summary, on neither's baseline.
+ *
+ * The still (media-thumb.css) sits right of the year and the title, and the
+ * summary runs the full width under both. The title's row is the flexible one,
+ * so the space a still taller than the text needs goes under the title and
+ * never between the year and the title. The gaps are margins, so a row without
+ * a year, a summary or a still has no empty gap where it would be.
  */
 @media (max-width: 767.98px) {
   .wd-work-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    gap: 0;
+    align-items: start;
+  }
+
+  .wd-work-main {
+    display: contents;
+  }
+
+  .wd-work-title {
+    grid-area: 2 / 1;
+    margin-top: 4px;
+  }
+
+  .wd-work-row[data-work-no-year] .wd-work-title {
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+
+  .wd-work-summary {
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: 4px;
+  }
+
+  .wd-work-row > .media-thumb {
+    grid-area: 1 / 2 / span 2;
+    margin-inline-start: 16px;
   }
 
   .wd-work-year {
+    grid-area: 1 / 1;
     font-size: var(--text-xs-plus);
     line-height: var(--leading-caption);
   }
@@ -451,7 +484,8 @@
   height: 100%;
 }
 
-/* Touch never sees a thumbnail. */
+/* The follow thumbnail needs a pointer to follow; a phone row has its own still
+   (Narrow, above). */
 @media (hover: none) {
   .wd-work-thumb-clip {
     display: none;
