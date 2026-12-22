@@ -117,7 +117,8 @@ export const FRAMES: readonly HomeFrame[] = [
  *
  * `reserve` is what the rest of a phone page takes now that the top band is
  * md and up only: the 16px page padding twice, the nav slot (64) and the one
- * 12px gap above it. The stack fills the rest of the screen, like the desktop
+ * 12px gap above it, plus the safe area top and bottom (viewport-fit=cover:
+ * the frame pads by them, globals.css; 0 off a notched phone). The stack fills the rest of the screen, like the desktop
  * band: at 390x844 it is 736 (main 528, then 126 and 58); at 667 high it is
  * 559; a landscape phone holds the 360 floor and the page scrolls.
  */
@@ -134,7 +135,7 @@ export const MOBILE_STACK = {
 export function mobileStackCss(): string {
   const { cols, minH, maxH, reserve } = MOBILE_STACK;
   return `html:root {
-  --home-stack-h: clamp(${px(minH)}, calc(100dvh - ${px(reserve)}), ${px(maxH)});
+  --home-stack-h: clamp(${px(minH)}, calc(100dvh - ${px(reserve)} - var(--safe-top, 0px) - var(--safe-bottom, 0px)), ${px(maxH)});
   --home-s0: ${cols[0]};
   --home-s1: ${cols[1]};
   --home-s2: ${cols[2]};

@@ -78,7 +78,7 @@ No 700 weight is used in shipped CSS or TSX.
 
 | Value | Where | Source |
 | --- | --- | --- |
-| `--leading-display` (1.25) | title tokens and `text-title-fluid` (case study, Play and message-screen titles) | `src/app/globals.css` |
+| `--leading-display` (1.25) | title tokens and `text-title-fluid` (case study, Play and message-screen titles; size `--title-fluid`: `clamp(1.75rem, 0.15rem + 8vw, 2rem)` below 768, 32px from 370px up, 2.5rem from 768; responsive.md) | `src/app/globals.css` |
 | `--leading-display-sm` (1.3) | small titles, 18-24px: About lead below 768, art dialog title, reader `h2`, work-list title | `about-reader.css`, `art-card.css`, `reader.css`, `work-list.css` |
 | `--leading-caption` (1.42) | captions and small notes: reader rail, captions, margin notes, notes list, focus-viewer caption, art dialog day note, ruler card body | `reader.css`, `focus-viewer.css`, `art-card.css`, `scroll-ruler.css` |
 | `--leading-prose` (1.7) | reader paragraphs, subtitle, lists, quotes; work-list summary; art dialog synopsis and note; credit block; message-screen, section-panel and design-system prose (`leading-prose`) | `reader.css`, `work-list.css`, `art-card.css` |

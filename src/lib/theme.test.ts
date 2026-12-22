@@ -326,6 +326,18 @@ describe("applyMode", () => {
     expect(document.documentElement).toHaveClass("dark");
   });
 
+  it("points the theme-color meta at the phase's surface (pf-h2p.32.6)", () => {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    document.head.append(meta);
+
+    applyMode("night");
+    expect(meta.content).toBe("#0d0d0d");
+    applyMode("day", at(12));
+    expect(meta.content).toBe("#e5e5e5");
+    meta.remove();
+  });
+
   it("keeps light phases out of the dark class", () => {
     const phase = applyMode("day", at(12));
 

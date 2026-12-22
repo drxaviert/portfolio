@@ -2,25 +2,32 @@ import { retargetSpec } from "./carousel-math";
 import type { Ease, Entity } from "./carousel-math";
 
 /**
- * The swipe gesture for the vertical (phone) stack. Pointer Events along the
- * layout axes; a swipe steps by one through the same `step()` a key press and
- * a tap use, so a swipe is just another input to the one engine.
+ * The swipe gesture for the home carousel on touch: the vertical (phone) stack
+ * and the horizontal row of a landscape phone. Pointer Events along the layout
+ * axes; a swipe steps by one through the same `step()` a key press and a tap
+ * use, so a swipe is just another input to the one engine.
  *
  * The rule, in one place:
  *   - the axis locks once the finger has travelled LOCK_PX; before that the
  *     gesture is a tap;
- *   - a HORIZONTAL swipe steps from anywhere on the stack;
- *   - a VERTICAL swipe is claimed by `claimsAxis` below, the one rule the css
+ *   - only a drag along `stepAxis` steps (decision, Dat 2026-12-21,
+ *     pf-h2p.32): the stack steps on UP/DOWN only and a sideways drag is
+ *     ignored, left to the browser (css touch-action pan-x); the landscape row
+ *     steps on LEFT/RIGHT only and leaves vertical drags to the page scroll
+ *     (pan-y, pf-h2p.29.4);
+ *   - on the stack, a VERTICAL swipe is claimed by `claimsAxis` below, the one rule the css
  *     `touch-action` mirrors: the page does not scroll at phone heights, so the
  *     whole stack claims it (a pan the browser keeps is pull-to-refresh at
  *     scrollTop 0, and arrives here as a pointercancel); only in a short
  *     viewport (the page really scrolls) does the main card keep `pan-y`;
  *   - it commits at COMMIT_PX of travel, or a flick of FLICK_PX_PER_MS measured
  *     over the last SAMPLE_MS of events;
- *   - finger DOWN or RIGHT is forward (+1: the cards move toward the main
- *     card), UP or LEFT is back (-1);
+ *   - finger DOWN (stack) or LEFT (row) is forward (+1: the cards move toward
+ *     the main card... on the row, the next card comes in from the right), UP
+ *     or RIGHT is back (-1);
  *   - a drag of more than CLICK_PX swallows the click that follows it, so a
- *     drag never opens the work or jumps to a card.
+ *     drag never opens the work or jumps to a card. (A tap that lands on a
+ *     moving carousel is caught in home-carousel.tsx onActivate, pf-h2p.32.1.)
  *
  * SLIDE (the axis table's `drag` flag, on for the stack): the cards follow the
  * finger. Once the axis locks, the plan for a one-slot step is built paused and
@@ -207,6 +214,15 @@ export type SwipeHandlers = {
   step: (by: -1 | 1) => void;
   /** Whether a gesture that started on `target` may claim the vertical axis. */
   claimsVertical: (target: EventTarget | null) => boolean;
+  /**
+   * The one axis a drag steps on; a drag that locks to the other axis is
+   * ignored and left to the browser. Absent: either axis steps.
+   */
+  stepAxis?: SwipeAxis;
+  /** Row only: finger LEFT is forward (the next card enters from the right). */
+  leftIsForward?: boolean;
+  /** Row only: a mouse drag is not a swipe (the desktop row keeps its clicks). */
+  touchOnly?: boolean;
   /** One line per gesture (the lab's log). */
   log?: (line: string) => void;
 };
@@ -272,6 +288,7 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
       return;
     }
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    if (handlers.touchOnly && event.pointerType === "mouse") return;
 
     window.clearTimeout(swallowTimer);
     swallow = false;
@@ -336,6 +353,13 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
     if (!g.axis) {
       g.axis = lockAxis(dx, dy);
       if (!g.axis) return;
+      if (handlers.stepAxis && g.axis !== handlers.stepAxis) {
+        // Off-axis (a sideways drag on the stack, a vertical one on the row):
+        // not ours, the browser keeps it.
+        g.ignored = true;
+        log(`${g.axis} drag: off the step axis, left to the browser`);
+        return;
+      }
       if (g.axis === "y" && !g.claimY) {
         // Short viewport, main card: a vertical drag is the page's scroll.
         g.ignored = true;
@@ -391,8 +415,11 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
       return;
     }
 
-    const travel = g.axis === "x" ? event.clientX - g.x0 : event.clientY - g.y0;
-    const v = releaseVelocity(g.samples, g.axis);
+    // The row reads a finger moving LEFT as forward; the stack, DOWN.
+    const sign = handlers.leftIsForward && g.axis === "x" ? -1 : 1;
+    const travel =
+      sign * (g.axis === "x" ? event.clientX - g.x0 : event.clientY - g.y0);
+    const v = sign * releaseVelocity(g.samples, g.axis);
 
     if (g.k !== 0 && handlers.drag) {
       // Slide: draw the last place the finger was, then let go from there.

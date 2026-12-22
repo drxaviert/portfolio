@@ -81,7 +81,10 @@ describe("swipe gesture", () => {
   let dispose: (() => void) | undefined;
   afterEach(() => dispose?.());
 
-  function setup(claimsVertical = true) {
+  function setup(
+    claimsVertical = true,
+    axis: { stepAxis?: "x" | "y"; leftIsForward?: boolean } = { stepAxis: "y" },
+  ) {
     const row = document.createElement("div");
     const card = document.createElement("a");
     row.append(card);
@@ -91,6 +94,7 @@ describe("swipe gesture", () => {
     const bound = bindSwipe(row, {
       step,
       claimsVertical: () => claimsVertical,
+      ...axis,
       log,
     });
     dispose = () => {
@@ -126,12 +130,29 @@ describe("swipe gesture", () => {
     expect(step).toHaveBeenCalledTimes(2);
   });
 
-  it("steps forward on a finger moving right, back on left, from anywhere", () => {
-    const { card, step } = setup(false);
+  // Decision (Dat, 2026-12-21, pf-h2p.32): the stack is vertical only.
+  it("ignores a sideways drag on the stack and leaves it to the browser", () => {
+    const { card, step, log } = setup();
     drag(card, [100, 100], [160, 100], 600);
-    expect(step).toHaveBeenLastCalledWith(1);
+    drag(card, [160, 100], [100, 100], 100);
+    expect(step).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledWith(
+      "x drag: off the step axis, left to the browser",
+    );
+  });
+
+  it("steps the landscape row on a sideways swipe: left forward, right back", () => {
+    const { card, step } = setup(false, {
+      stepAxis: "x",
+      leftIsForward: true,
+    });
     drag(card, [160, 100], [100, 100], 600);
+    expect(step).toHaveBeenLastCalledWith(1);
+    drag(card, [100, 100], [160, 100], 600);
     expect(step).toHaveBeenLastCalledWith(-1);
+    // A vertical drag on the row is the page's scroll.
+    drag(card, [100, 100], [100, 170], 300);
+    expect(step).toHaveBeenCalledTimes(2);
   });
 
   it("does not step on a short slow drag", () => {

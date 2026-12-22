@@ -11,13 +11,18 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
+import type {
+  CSSProperties,
+  KeyboardEvent,
+  MouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import { flushSync } from "react-dom";
 import { EntranceCell } from "../entrance-cell";
 import type { EntranceVariant } from "../entrance-cell";
 import { RingLayers } from "../ring-hover";
 import { BlurStack } from "@/components/work/blur-stack";
-import { FaceFallback } from "../feature-cards/face";
+import { FaceFallback, posterNear } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
 import { boxLength, restStyle, playEntity } from "./carousel-dom";
 import {
@@ -414,6 +419,7 @@ function Slide({
               title={item.title}
               poster={item.poster}
               main={first}
+              near={ghost || posterNear(slot, total, slots)}
             />
           ) : null}
         </div>
@@ -603,6 +609,8 @@ export function HomeCarousel({
   );
   const stepRef = useRef<(by: -1 | 1) => void>(() => {});
   const dragRun = useRef<DragRun | null>(null);
+  // A touch landed while a step or a spring-back was in flight (pf-h2p.32.1).
+  const caughtMoving = useRef(false);
   const dragApi = useRef({
     begin: (() => null) as (k: -1 | 1) => number | null,
     scrub: (() => {}) as (p: number) => void,
@@ -2332,10 +2340,12 @@ export function HomeCarousel({
     };
   }, [hoverOn]);
 
-  // The stack's swipe (carousel-swipe.ts): the same step() as a tap or a key.
+  // The swipe (carousel-swipe.ts): the same step() as a tap or a key. The
+  // stack steps on up/down only; the row (a landscape phone, pf-h2p.29.4) on a
+  // sideways touch swipe only, never a mouse drag (pf-h2p.32).
   useEffect(() => {
     const row = rowRef.current;
-    if (!vertical || !row) return;
+    if (!row) return;
 
     // A live MediaQueryList, read per gesture: a resize or rotation changes the
     // rule with no re-bind.
@@ -2345,6 +2355,9 @@ export function HomeCarousel({
         : null;
     const bound = bindSwipe(row, {
       step: (by) => stepRef.current(by),
+      stepAxis: vertical ? "y" : "x",
+      leftIsForward: !vertical,
+      touchOnly: !vertical,
       drag: AXIS[orientation].drag
         ? {
             begin: (k) => dragApi.current.begin(k),
@@ -2462,11 +2475,31 @@ export function HomeCarousel({
     closePeeks();
   }
 
+  /**
+   * Touching a moving carousel catches it (pf-h2p.32.1). Read at the press, not
+   * at the click: by the click the step may have landed. Touch only: a mouse
+   * click mid-step keeps the desktop behaviour.
+   */
+  function onPressCapture(event: ReactPointerEvent<HTMLElement>) {
+    caughtMoving.current =
+      event.pointerType !== "mouse" && tween.current !== null;
+  }
+
   function onActivate(event: MouseEvent<HTMLElement>, index: number) {
     const slot = slotOf(index, offsetRef.current, n);
     const action = clickAction(slot, items[index].kind);
+    const caught = caughtMoving.current && event.detail !== 0;
+    caughtMoving.current = false;
 
     if (action.type === "open") {
+      // A tap that caught the cards moving (a step running, or the spring-back
+      // after a cancelled swipe) only catches them: they land where they were
+      // going and nothing opens. The card under the finger was not the one
+      // the visitor aimed at.
+      if (caught) {
+        event.preventDefault();
+        return;
+      }
       // The morph measures the card where it is drawn, so hold it there.
       if (!isModified(event)) freezeMotion();
       return;
@@ -2529,6 +2562,7 @@ export function HomeCarousel({
       >
         <div
           ref={rowRef}
+          onPointerDownCapture={onPressCapture}
           className="car-row"
           style={rowStyle}
           data-orientation={orientation}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useBandImageLoading } from "../band-image-loading";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DailyArt } from "@/lib/daily-art";
 import { FallbackPainting } from "./fallback-painting";
@@ -40,6 +41,10 @@ export function ArtImage({
   onAvailable?: (src: string) => void;
 }) {
   const src = art.imageId ? artImageSrc(art.imageId, variant) : null;
+  // Lazy in the home band, which phones hide (band-image-loading.tsx); the
+  // full-screen view is always on screen when mounted.
+  const bandLoading = useBandImageLoading();
+  const loading = variant === "full" ? "eager" : bandLoading;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   const mountedRef = useRef(true);
@@ -112,7 +117,7 @@ export function ArtImage({
         alt={art.alt}
         width={art.width}
         height={art.height}
-        loading="eager"
+        loading={loading}
         fetchPriority={variant === "card" ? "high" : "auto"}
         decoding="async"
         draggable={false}

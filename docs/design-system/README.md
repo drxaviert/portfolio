@@ -52,6 +52,7 @@ Every foundation page has the same seven sections, in this order:
 | --- | --- |
 | [color.md](./color.md) | `--palette-*` primitives, per-phase roles, tracker, horizon and orb tokens, colour literals outside the tokens, domain sets (`--art-*`, `--play-*`). |
 | [typography.md](./typography.md) | Work Sans, `--text-*` scale, weights, line-height, tracking, reader role map, canvas and card type. |
+| [responsive.md](./responsive.md) | Phone and responsive layout: the shared wrap rules, fluid display title, `--page-gutter` and safe areas, long-content behaviour, landscape nav, how a new page opts in. |
 | [spacing-layout.md](./spacing-layout.md) | Base unit, home frame and `--fit`, nav dock, layer order, carousel, reader geometry, breakpoints, derived values. |
 | [radii-shadows-borders.md](./radii-shadows-borders.md) | `--radius-*`, `--shadow-card` and other shadows, borders, focus outlines, forced colours. |
 | [fit-scale.md](./fit-scale.md) | How the drawer layer and reader dock scale by `--fit` with `scale`, not `zoom`: the one rule, layout rules, reading the scale back. |

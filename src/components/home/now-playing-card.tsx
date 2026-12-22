@@ -1,5 +1,6 @@
 "use client";
 
+import { useBandImageLoading } from "./band-image-loading";
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
@@ -50,6 +51,8 @@ export function NowPlayingCard({
   const [showSpinner, setShowSpinner] = useState(false);
   const [artVariant, setArtVariant] = useState<ArtVariant>(MAXRES);
   const [artFailed, setArtFailed] = useState(false);
+  // Lazy inside the home band, which phones hide (band-image-loading.tsx).
+  const loading = useBandImageLoading();
 
   const playing = status === "playing" || status === "loading";
   const spinnerVisible = showSpinner && status === "loading";
@@ -105,7 +108,7 @@ export function NowPlayingCard({
                 src={thumbnailUrl(track.videoId, artVariant)}
                 alt=""
                 fill
-                loading="eager"
+                loading={loading}
                 sizes="64px"
                 className="now-playing-art-image"
               />
@@ -118,7 +121,7 @@ export function NowPlayingCard({
                 src={thumbnailUrl(track.videoId, artVariant)}
                 alt=""
                 fill
-                loading="eager"
+                loading={loading}
                 sizes="(min-width: 1280px) 350px, (min-width: 768px) 278px, 202px"
                 className="now-playing-art-image"
                 onError={() => {

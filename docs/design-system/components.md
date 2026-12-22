@@ -33,20 +33,16 @@ The same `HomeNav` is the home bar and the reader's top row; one dock in the roo
 
 | Item | Value | Source |
 | --- | --- | --- |
-| `--wd-frame-pad` | `16px`; from `md` `60px` | `src/components/nav/nav-dock.css:18`, `:41` |
-| `--wd-nav-offset` | `824px` below `md`; from `md` the home slot is generated per frame | `nav-dock.css` |
 | Home slot per frame | generated from `FRAMES` (tablet 852/370, laptop 712/300, desktop 776/326; see spacing-layout.md, Home frame set) | `src/lib/home-frames.ts` |
-| Top | `max(calc(var(--wd-frame-pad) + var(--wd-nav-offset)), calc(50dvh + var(--wd-nav-offset) / 2 - 2rem))` | `nav-dock.css:21-25` |
-| Left | `max(var(--wd-frame-pad), calc(50% - 568px))` | `nav-dock.css:26` |
-| Width | `min(1136px, 100% - var(--wd-frame-pad) * 2)` | `nav-dock.css:27` |
-| z-index | `60` | `nav-dock.css:30` |
-| Reader position | `fixed`, `top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css:82-85` |
+| Top (below `md`) | the phone stack's slot, from CSS alone: 16px + safe top, the centring slack, `--home-stack-h`, 12px (pf-h2p.32.2) | `nav-dock.css` |
+| Landscape phone | home dock `position: fixed`, 12px above the bottom edge + safe area | `nav-dock.css` |
+| Left | `max(var(--page-gutter), calc(50% - 568px))` | `nav-dock.css` |
+| Width | `min(1136px, 100% - var(--page-gutter) * 2)` | `nav-dock.css` |
+| z-index | `60` | `nav-dock.css` |
+| Reader position | `fixed`, `top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css` |
 
-The offset is described in the file as tracker + 12px gap + card band + 12px gap (`nav-dock.css:9-12`);
-from `md` it is derived from the shared `--card-h-xl` token (`276px`, `globals.css:664`). The literal below
-`md` (`824px`) does not equal that sum (`604px`), and the dock corrects against
-`[data-nav-slot]` at runtime when it is off by more than `0.5px`
-(`src/components/nav/nav-dock.tsx:205-220`).
+The dock corrects against `[data-nav-slot]` at runtime when it is off by more than `0.5px`, except
+when pinned (`src/components/nav/nav-dock.tsx`). Geometry: spacing-layout.md, "Nav dock".
 
 ## Theme toggle
 

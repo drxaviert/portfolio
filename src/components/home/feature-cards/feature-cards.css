@@ -116,10 +116,16 @@ video.fc-media[data-resume="pending"] {
   opacity: 0;
 }
 
+/*
+ * Long titles wrap to a second line instead of an ellipsis (pf-h2p.32). Face
+ * counts the lines the title takes at the card's width (data-fc-lines) and the
+ * caption strip grows by one line for that card only; the clamp is a backstop
+ * for a third line, which no current title reaches at 320.
+ */
 .fc-title > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 1;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   text-wrap: balance;
 }
@@ -171,14 +177,21 @@ video.fc-media[data-resume="pending"] {
 }
 
 .fc-face {
+  /* One title line: 1.5rem at the title's 1.25 leading (30px at the default
+     root size; it follows the browser's font setting with the title). */
+  --fc-line: calc(1.5rem * 1.25);
   --fc-i: var(--fc-feature-inset);
-  --fc-b: calc(30px + 4 * var(--fc-feature-inset));
+  --fc-b: calc(var(--fc-line) + 4 * var(--fc-feature-inset));
   --fc-r: var(--fc-feature-radius);
   --fc-bottom: var(--fc-feature-inset);
   transition:
     --fc-i var(--duration-medium-8) var(--ease-emphasized-decelerate),
     --fc-bottom var(--duration-medium-8) var(--ease-emphasized-decelerate),
     --fc-r var(--duration-medium-8) var(--ease-emphasized-decelerate);
+}
+
+.fc-face[data-fc-lines="2"] {
+  --fc-b: calc(2 * var(--fc-line) + 4 * var(--fc-feature-inset));
 }
 
 .fc-face[data-main] {

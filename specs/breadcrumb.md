@@ -12,7 +12,8 @@ the section panels and the play reader.
   underline 4px below the baseline. The ticker copy is `aria-hidden`, so the title reads once.
 
 ## Long titles
-- Box: 240px max in the 32px row. A title that fits stays one text, with no mask and no motion.
+- Box: 240px max in the 32px row, or less: the title is the one item that shrinks, so on a phone
+  it takes what the row has left and ticks instead of running off the screen (pf-h2p.32). A title that fits stays one text, with no mask and no motion.
 - An overflowing title becomes a seamless ticker: two copies 32px apart slide left by one copy
   plus the gap at 30px/s after a 1.5s hold, both edges fading 24px. Motion values: `motion.md`.
 - It rebuilds when the text width changes on resize and pauses while the tab is hidden.

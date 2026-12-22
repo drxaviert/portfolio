@@ -8,6 +8,7 @@ import {
   useReducer,
   useRef,
   useState,
+  type RefObject,
 } from "react";
 import "./feature-cards.css";
 
@@ -36,14 +37,35 @@ export function FaceFallback({
   title,
   poster,
   main,
+  near = true,
 }: {
   title: string;
   poster?: string;
   main: boolean;
+  near?: boolean;
 }) {
   const ready = useContext(FeatureCardsReady);
   if (ready || !poster) return null;
-  return <Face title={title} cover={{ poster }} playing={false} main={main} />;
+  return (
+    <Face
+      title={title}
+      cover={{ poster }}
+      playing={false}
+      main={main}
+      near={near}
+    />
+  );
+}
+
+/**
+ * Whether a card's poster is worth fetching now (pf-h2p.32.3): the visible
+ * slots, the one about to come in on a forward step (slot = slots) and the one
+ * a back step brings round (the last slot). The other parked cards are laid
+ * out under the stack, so `loading="lazy"` would still fetch them; they get
+ * their poster once they come near and keep it (Face).
+ */
+export function posterNear(slot: number, total: number, slots: number) {
+  return slot <= slots || slot >= total - 1;
 }
 
 /**
@@ -172,6 +194,36 @@ const SEEK_READY = ["loadedmetadata", "loadeddata", "canplay", "playing"];
  * already being torn down.
  */
 const SHOW_CAP_MS = 1200;
+
+/**
+ * How many lines (1 or 2) the card title takes at its laid-out width, written
+ * to the face as data-fc-lines so the caption strip grows for a long title
+ * instead of cutting it with an ellipsis (pf-h2p.32). The face is laid out at
+ * the wide card's width (--car-wide), so the count only changes on a resize or
+ * a font swap, which the observer sees. Written to the DOM, not state, so a
+ * resize does not re-render the carousel.
+ */
+function useTitleLines(
+  faceRef: RefObject<HTMLSpanElement | null>,
+  titleRef: RefObject<HTMLSpanElement | null>,
+) {
+  useLayoutEffect(() => {
+    const face = faceRef.current;
+    const text = titleRef.current;
+    if (!face || !text) return;
+    const measure = () => {
+      const lineHeight = parseFloat(getComputedStyle(text).lineHeight);
+      if (!(lineHeight > 0)) return;
+      const lines = text.scrollHeight > lineHeight * 1.5 ? "2" : "1";
+      if (face.dataset.fcLines !== lines) face.dataset.fcLines = lines;
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(text);
+    void document.fonts?.ready.then(measure);
+    return () => observer.disconnect();
+  }, [faceRef, titleRef]);
+}
 
 function Video({
   src,
@@ -431,6 +483,7 @@ export function Face({
   main,
   enter = false,
   hold = false,
+  near = true,
 }: {
   title: string;
   cover: Cover;
@@ -448,10 +501,16 @@ export function Face({
   enter?: boolean;
   /** Keep the clip's last frame on show while it is not playing. */
   hold?: boolean;
+  /** The poster is needed soon (posterNear); false defers its fetch. */
+  near?: boolean;
 }) {
   // The clip has painted its first frame since it mounted.
   const [shown, setShown] = useState(false);
   const faceRef = useRef<HTMLSpanElement>(null);
+  // Sticky: once the card has come near, its poster stays (no refetch, no
+  // blank frame when it parks again).
+  const [posterSeen, setPosterSeen] = useState(near);
+  if (near && !posterSeen) setPosterSeen(true);
   const [entered, setEntered] = useState(!enter);
   useLayoutEffect(() => {
     if (entered) return;
@@ -465,6 +524,8 @@ export function Face({
   }, [entered]);
   // A line never starts with the pipe: it stays with the word before it.
   const label = title.replaceAll(" |", " |");
+  const titleRef = useRef<HTMLSpanElement>(null);
+  useTitleLines(faceRef, titleRef);
 
   return (
     <span
@@ -477,7 +538,15 @@ export function Face({
         {cover.placeholder === undefined ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="fc-media" src={cover.poster} alt="" />
+            <img
+              className="fc-media"
+              src={posterSeen ? cover.poster : undefined}
+              alt=""
+              // Only the main card's poster is the first paint; the rest load
+              // lazily, so the hidden orientation (the row on a phone, the
+              // stack on a desktop) fetches nothing (pf-h2p.32.3).
+              loading={main ? "eager" : "lazy"}
+            />
             {playing && cover.video ? (
               <Video
                 src={cover.video}
@@ -507,7 +576,7 @@ export function Face({
         ) : null}
       </span>
       <span className="fc-title">
-        <span>{label}</span>
+        <span ref={titleRef}>{label}</span>
       </span>
     </span>
   );

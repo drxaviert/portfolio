@@ -469,6 +469,12 @@ export function NavDock() {
     const align = () => {
       const slot = document.querySelector<HTMLElement>(SLOT_SELECTOR);
       if (!slot || stateRef.current !== "home" || flyingRef.current) return;
+      // A landscape phone pins the home dock to the viewport (nav-dock.css):
+      // there is no slot top to follow, and an inline top would unpin it.
+      if (getComputedStyle(el).position === "fixed") {
+        el.style.removeProperty("top");
+        return;
+      }
 
       const slotTop = layoutTop(slot);
       const navTop = layoutTop(el);

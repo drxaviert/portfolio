@@ -30,6 +30,15 @@
     32px calc(96px + env(safe-area-inset-bottom));
 }
 
+/* Below 768 the column pads to the shared phone gutter less the rows' own
+   16px inset, so list text starts on the same 16px line as the reader and
+   About instead of 48px in (pf-h2p.32, responsive.md). */
+@media (max-width: 767.98px) {
+  .wd-index-column {
+    padding-inline: calc(var(--page-gutter) - var(--wd-row-pad));
+  }
+}
+
 /*
  * No container fade on the index: its rows carry their own entrance, armed at
  * the start of the open so they rise inside the scaling panel (work-list.css).
@@ -51,10 +60,22 @@
    panel. The group carries the 8px right / 12px foot the lone pill had. */
 .wd-work-pills {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+  min-width: 0;
   margin: 0 8px 12px 0;
   margin-inline-start: auto;
+}
+
+/* On a phone the pills always sit on their own line under the breadcrumb, so
+   they start on the rows' 16px text line and wrap to a second line rather than
+   push the index sideways (pf-h2p.32). */
+@media (max-width: 767.98px) {
+  .wd-work-pills {
+    justify-content: flex-start;
+    margin-inline: var(--wd-row-pad) 0;
+  }
 }
 
 /*
