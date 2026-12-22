@@ -38,7 +38,7 @@ export function PlayReader({
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll">
         <div className="wd-reader-back-row">
-          <Breadcrumb section="Play" title={meta.title} />
+          <Breadcrumb section="Play" title={meta.title} titled />
         </div>
 
         <div className="wd-reader-column">

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { HorizonLive } from "@/components/horizon/horizon-live";
+import { Breadcrumb } from "@/components/work/breadcrumb";
+import { PageHeader } from "@/components/work/page-header";
 import { MessageColumnFrame } from "./message-column-frame";
 import "./message-screen.css";
 
@@ -17,12 +19,15 @@ export function MessageColumn({
   title,
   titleId,
   centered = false,
+  trail = false,
   children,
 }: {
   kicker: string;
   title: string;
   titleId?: string;
   centered?: boolean;
+  /** A page (not a dialog): on a phone the shared breadcrumb leads home. */
+  trail?: boolean;
   children: ReactNode;
 }) {
   const column = centered
@@ -33,16 +38,13 @@ export function MessageColumn({
   return (
     <MessageColumnFrame className={column}>
       <div className={centered ? `${block} m-auto text-left` : block}>
-        <p className="text-xs font-medium tracking-[0.08em] text-on-surface-variant uppercase">
-          {kicker}
-        </p>
-        <h1
-          id={titleId}
-          className="mt-3 text-balance text-title-fluid font-semibold"
-        >
-          {title}
-        </h1>
-        <div className="mt-5 space-y-4 text-base leading-prose text-on-surface-variant">
+        {trail ? (
+          <div className="wd-message-trail">
+            <Breadcrumb section={kicker} titled />
+          </div>
+        ) : null}
+        <PageHeader kicker={kicker} title={title} titleId={titleId ?? null} />
+        <div className="mt-5 space-y-4 text-body text-on-surface-variant">
           {children}
         </div>
       </div>
@@ -53,8 +55,11 @@ export function MessageColumn({
 /**
  * The shell behind the two boundary screens (`not-found.tsx`, `error.tsx`): the
  * site's frame with one short message in the content column and the home
- * horizon behind it. The screens carry no nav, so the content fills the frame
- * and centres in it; `data-message-screen` is what hides the root layout's dock.
+ * horizon behind it. On a desktop the screens carry no nav, so the content fills
+ * the frame and centres in it; `data-message-screen` is what hides the root
+ * layout's dock. On a phone the dock stays, the column clears it, and the screen
+ * opens like every other page: the shared trail and page header
+ * (page-header.tsx) at the top.
  * Neither screen animates in beyond that horizon — there is nothing to reveal,
  * so nothing is held back.
  */
@@ -74,7 +79,7 @@ export function MessageScreen({
     >
       <HorizonLive />
 
-      <MessageColumn kicker={kicker} title={title}>
+      <MessageColumn kicker={kicker} title={title} trail>
         {children}
       </MessageColumn>
     </main>

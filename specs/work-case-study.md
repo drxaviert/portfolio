@@ -1,10 +1,10 @@
 # Work case study
 
-Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the same frame (`PlayReader`, plain `Intro`).
+Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the same frame (`PlayReader`, same header).
 
 ## Content
-- Back row: Breadcrumb ("Home / Work / <title>"), then the header band (`IntroBand`: title, hairline, Type / Year / Client
-  cells), the MDX body, and a Previous / Next footer (`ProjectNav` in `parts.tsx`; `prevWork` / `nextWork`). No hero image.
+- Back row: Breadcrumb ("Home / Work / <title>"; "Home / Work" below 768), then the header band (`IntroBand` over the shared
+  `PageHeader`: title, hairline, Type / Year / Client; below 768 one 3-across row, a missing fact closes up), the MDX body, and a Previous / Next footer (`ProjectNav` in `parts.tsx`; `prevWork` / `nextWork`). No hero image.
 - Body: prose (`.wd-p`, 68ch cap), figures, media rows, contact sheet, notes/footnotes, brief, table. Masonry rows server-render the 3- and 2-column deals (CSS picks one; <768 stacks); hydration keeps only the live deal.
 - Figures, contact-sheet tiles and step-figure slots open the media zoom (`specs/media-zoom.md`); bare MDX `<Media>` tags do not.
 
@@ -13,12 +13,14 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   scaled by `--fit`. Breadcrumb, Year, title, media, body and h2 labels share one left edge. Below 768: one column.
 - Header cells: Year in meta, Type in content, Role in the aside. Prose cols 1-2 (68ch cap), h2 `1 / -1` above its block,
   margin notes and captions in the aside. Figures and contact sheet `1 / -1`. "Top" rail sits in the right margin (44px min).
-- All spacing comes from the `--reader-*` tokens; type from the `--text-*` scale. Header to first figure equals last figure to footer (56px).
+- All spacing comes from the `--reader-*` tokens; type from the `--text-*` scale. Header to first figure equals last figure to footer (56px);
+  below 768 it is 32px, figures sit 24px apart (stacked rows too) and the footer keeps 56px (`spacing-layout.md`, Phone reading rhythm).
 
 ## Actions and states
 - Footer: subgrid across 1-12 under one hairline; Previous 1-6, Next 7-12 (right edge on
   the column 12 line), tracks `minmax(0, 1fr)`. Both wrap (first's Previous is the last study, last's Next the first).
-  Titles only, no arrows. Hover (fine pointer) or focus-visible draws a 1px underline from the anchored edge (left; Next right from 768). Below 768 Previous stacks above Next, each row a 44px target. aria-labels "Previous project: X" / "Next project: X".
+  Titles only at every width, no arrows and no image in the phone footer (Dat, 2026-12-22). Below 768 (`project-nav.css`): Previous left,
+  Next right, two equal columns; a title wraps to 3 lines and each side's whole cell is its target. Hover (fine pointer) or focus-visible shows the study's thumbnail (`specs/work-list-preview.md`) and draws a 1px underline from the anchored edge (left; Next right from 768). aria-labels "Previous project: X" / "Next project: X".
 - Breadcrumb Home / Work step back; Esc closes; "Top" rail (>=1024) or thumb buttons; scroll ruler beside the column.
 - Case-study media: click an image or video to open the zoom dialog; click it, the × button or Esc to close (the next Esc steps the drawer).
   Open FLIPs 450ms in-out cubic, close 300ms the same curve; the scrim, frame shadow and close button start with the flight, not the decode wait (250ms cap; video keeps its time). Night draws no frame shadow: on the near-black scrim it reads as a halo.
@@ -36,6 +38,7 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   (720ms) so everything below the fold shares the last one. The first two paragraphs fade from 0.01 for LCP. Every item
   fades and defocuses; the header rule also draws scaleX 0 to 1 in the same animation, h2 rules draw with their block.
   Until numbered the blocks are held hidden (released after 3s by `data-js-late`).
+- Phones: the same cascade in 440ms (40ms beats, 4 at most, no blur); the panel opens in 360ms (`motion-tokens.md` "Phone entrance").
 - Reduced motion: opacity-only, no cascade, no per-item animation, no line draw.
 
 ## Video controls (pf-2qb.9)

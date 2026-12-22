@@ -22,12 +22,13 @@ import {
 } from "./work-filter-model";
 import { RowMotionEngine } from "./work-filter-motion";
 import { useRowGlide } from "./use-row-glide";
+import { PageHeader } from "./page-header";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
 import { announceScrollIntent } from "@/components/ui/overlay-scrollbar";
 import { WorkList } from "./work-list";
 import "./work-index.css";
 
-export { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+export { INDEX_SCROLL_ID } from "./work-index-ids";
 
 /**
  * The pill's last state, kept for the session's client navigation: closing the
@@ -80,7 +81,8 @@ const sameSet = (a: Rows, b: Rows) => {
 };
 
 /**
- * Breadcrumb ("Home / Work") and the filter pills at the top of the list.
+ * Breadcrumb ("Home / Work"), the page's title (drawn on a phone, read out only
+ * from 768, as on /play) and the filter pills at the top of the list.
  *
  * One pill is selected at a time (All, Curated, Web, Motion/3D) and reads as
  * filled; each study shows under the pills it is tagged with. The rows' motion
@@ -191,7 +193,8 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
       rowMotion={motion}
       topControl={
         <div className="wd-work-controls">
-          <Breadcrumb />
+          <Breadcrumb titled />
+          <PageHeader className="wd-index-header" title="Work" hiddenFromMd />
           <div className="wd-work-pills" role="group" aria-label="Filter work">
             {FILTERS.map((name) => (
               <button

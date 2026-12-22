@@ -134,6 +134,7 @@
   --wd-nav-inset: 8px;
   --wd-nav-height: 0px;
   --wd-nav-content-gap: 16px;
+  --nav-top-space: 24px;
 
   position: relative;
   display: flex;

@@ -10,6 +10,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-bottom: var(--nav-bottom-space);
   /* Both edges: a right-only gutter pulled the centred column left by half the
      scrollbar's width, off the panel's and the nav's centre. */
   scrollbar-gutter: stable both-edges;
@@ -22,12 +23,10 @@
      column's own 32px padding each side. */
   max-width: calc(var(--wd-grid-w) + 96px);
   margin-inline: auto;
-  /* Clears the header nav: its top inset, its bar and the shared gap. The
-     extra foot gives the last row room above the panel edge. */
-  padding: calc(
-      var(--wd-nav-inset) + var(--wd-nav-height) + var(--wd-nav-content-gap)
-    )
-    32px calc(96px + env(safe-area-inset-bottom));
+  /* Clears the nav, at the top or (phones) at the foot: globals.css. The extra
+     foot gives the last row room above the panel edge. */
+  padding: var(--nav-top-space) 32px
+    max(calc(96px + var(--safe-bottom)), var(--nav-bottom-space));
 }
 
 /* Below 768 the column pads to the shared phone gutter less the rows' own
@@ -68,13 +67,36 @@
   margin-inline-start: auto;
 }
 
-/* On a phone the pills always sit on their own line under the breadcrumb, so
+/* On a phone the title takes its own line between the breadcrumb and the pills.
+   The pills belong to the list they filter, so they sit the figure gap above
+   its first row's text, less the row's own padding. */
+@media (max-width: 767.98px) {
+  .wd-work-controls > .wd-index-header {
+    flex: 1 1 100%;
+  }
+
+  .wd-work-controls:has(> .wd-work-pills) ~ .wd-work-group {
+    margin-top: calc(var(--gap-figure) - var(--wd-list-row-pad-y));
+  }
+}
+
+/* On a phone the pills always sit on their own line under the title, so
    they start on the rows' 16px text line and wrap to a second line rather than
-   push the index sideways (pf-h2p.32). */
+   push the index sideways (pf-h2p.32).
+
+   All four fit on one line from 320: the side padding and the gap ease from
+   14px and 8px at 360 to 12px and 6px at 320 (296px of the 304 there). Longer
+   labels or a larger font still wrap; the 12px row gap then keeps the pills'
+   44px touch targets (32px tall, 6px over each edge) from overlapping. */
 @media (max-width: 767.98px) {
   .wd-work-pills {
     justify-content: flex-start;
-    margin-inline: var(--wd-row-pad) 0;
+    gap: 12px clamp(6px, 5vw - 10px, 8px);
+    margin: 0 0 0 var(--wd-row-pad);
+  }
+
+  .wd-work-pills .wd-work-pill {
+    padding-inline: clamp(12px, 5vw - 4px, 14px);
   }
 }
 

@@ -24,5 +24,10 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/celixir-montage-b6dbcd412e/poster.jpg"
   },
   "duration": 6,
-  "hasAudio": false
+  "hasAudio": false,
+  "thumb": {
+    "url": "/thumbs/celixir-montage-b6dbcd412e.webp",
+    "width": 384,
+    "height": 216
+  }
 }

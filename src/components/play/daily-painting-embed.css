@@ -18,3 +18,79 @@
     height: var(--card-h);
   }
 }
+
+/*
+ * The phone card (narrower than the card's own 460px step). Beside a painting
+ * the copy had 130-240px, about 28 characters a line at 390, so here the card
+ * stacks: the painting centred on top, the label under it across the whole
+ * card. The card's height follows its content, so the painting's own height is
+ * capped (--dp-painting-max) to keep the label on the first screen.
+ */
+@media (max-width: 767.98px) {
+  .dp-embed {
+    container: dp-embed / inline-size;
+  }
+}
+
+@container dp-embed (max-width: 459.98px) {
+  .dp-embed-stage,
+  .dp-embed-stage > .art-card {
+    height: auto;
+    container-type: inline-size;
+  }
+
+  .dp-embed .art-card-body {
+    --dp-painting-max: min(276px, 34svh);
+    --art-card-pad: 16px;
+    --art-frame-inset: 0px;
+    --art-frame-share: calc(100cqw - var(--art-card-pad) * 2);
+
+    height: auto;
+  }
+
+  /* No card height to take a share of, so the frame's edge and mount scale
+     with the height the painting really gets, which a panorama makes small. */
+  .dp-embed .painting-frame {
+    --art-cqh: calc(
+      min(var(--dp-painting-max), var(--art-frame-share) / var(--art-ratio)) /
+        100
+    );
+  }
+
+  .dp-embed .art-card-scene {
+    flex-direction: column;
+    gap: 20px;
+    height: auto;
+  }
+
+  .dp-embed .art-card-label {
+    align-self: stretch;
+    gap: 4px;
+    padding-inline: 0;
+  }
+
+  .dp-embed .art-card-title {
+    -webkit-line-clamp: 2;
+    font-size: var(--text-lg);
+    line-height: 1.3;
+  }
+
+  /* A long attribution wraps once instead of being cut on the first line. */
+  .dp-embed .art-card-artist {
+    display: -webkit-box;
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /* The whole text is one tap away, in the full view. */
+  .dp-embed .art-card-synopsis {
+    margin-top: 8px;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+    -webkit-line-clamp: 5;
+  }
+}

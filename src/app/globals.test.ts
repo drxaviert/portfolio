@@ -61,3 +61,33 @@ describe("global interaction rules", () => {
     expect(ruler).toMatch(/border: 1px solid CanvasText/);
   });
 });
+
+describe("text on the accent", () => {
+  /** WCAG relative luminance of a `#rrggbb` colour. */
+  function luminance(hex: string): number {
+    const [r, g, b] = [1, 3, 5]
+      .map((at) => parseInt(hex.slice(at, at + 2), 16) / 255)
+      .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  it("reads at 4.5:1 or better in every phase (pf-h2p.35)", () => {
+    const hex = (name: string) =>
+      globals.match(new RegExp(`${name}: (#[0-9a-f]{6});`))?.[1] ?? "";
+    // Every block that sets the pair: the :root fallback and each phase rule.
+    const pairs = [
+      ...globals.matchAll(
+        /--primary: var\((--palette-[\w-]+)\);[\s\S]*?--on-primary: var\((--palette-[\w-]+)\);/g,
+      ),
+    ];
+
+    expect(pairs.length).toBeGreaterThanOrEqual(4);
+    for (const [, fill, ink] of pairs) {
+      const [light, dark] = [luminance(hex(fill)), luminance(hex(ink))].sort(
+        (a, b) => b - a,
+      );
+      expect((light + 0.05) / (dark + 0.05), fill).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});

@@ -36,7 +36,7 @@ Figma file `18bX1w3gLtGeKJ2KS2K2BT`. Sampled from the Design page sections: Dawn
 | `outline` | #999999 | #999999 | #999999 | #666666 |
 | `outline-variant` | #000000 @8% | #000000 @8% | #000000 @8% | #FFFFFF @8% |
 | `primary` | #D19EF9 | #3687D9 | #F0B075 | #FD6850 |
-| `on-primary` | #FFFFFF | #FFFFFF | #FFFFFF | #0D0D0D |
+| `on-primary` | #0D0D0D | #0D0D0D | #0D0D0D | #0D0D0D |
 | `secondary` | #EDD8FC | #3093F8 | #F9E0C8 | #F73131 |
 | `tracker/0` | #FBF6FE | #F3F8FC | #FEF8F2 | #241D1C |
 | `tracker/1` | #EEDBFC | #D5E7F6 | #F9DFC7 | #3F2623 |

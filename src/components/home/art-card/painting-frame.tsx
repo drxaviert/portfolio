@@ -2,6 +2,13 @@ import type { CSSProperties, ReactNode } from "react";
 import type { DailyArt } from "@/lib/daily-art";
 import "./painting-frame.css";
 
+/** Width over height; 4:3 when the record has no usable size. */
+export function artRatio(art: Pick<DailyArt, "width" | "height">): number {
+  const ratio = art.width / art.height;
+
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : 4 / 3;
+}
+
 /**
  * The painting's frame. Outer box = the artwork's aspect, so the frame itself
  * never stretches or crops the composition:
@@ -34,18 +41,10 @@ export function PaintingFrame({
   className = "",
   shred,
 }:PaintingFrameProps) {
-  const aspect =
-    Number.isFinite(art.width) &&
-    Number.isFinite(art.height) &&
-    art.width > 0 &&
-    art.height > 0
-      ? art.width / art.height
-      : 4 / 3;
-
   return (
     <div
       className={`painting-frame ${className}`.trim()}
-      style={{ "--art-ratio": aspect } as CSSProperties}
+      style={{ "--art-ratio": artRatio(art) } as CSSProperties}
     >
       <div className="painting-frame-mount">
         <div className="painting-frame-window">{children}</div>

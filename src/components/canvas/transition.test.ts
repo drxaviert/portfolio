@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { mq } from "@/lib/breakpoints";
 import { describe, expect, it } from "vitest";
 import {
   TRANSITION,
@@ -10,6 +13,7 @@ import {
   closeShrinkProgress,
   closeSiblingFadeProgress,
   fadeOutProgress,
+  FIT,
   fitBox,
   glideProgress,
   growProgress,
@@ -276,6 +280,39 @@ describe("fitBox", () => {
       width: 880,
       height: 440,
     });
+  });
+
+  it("keeps the 16px page gutter a side on every phone width", () => {
+    const globals = readFileSync(
+      join(process.cwd(), "src/app/globals.css"),
+      "utf8",
+    );
+    expect(globals).toContain(`--page-gutter: max(${FIT.phoneGutter}px,`);
+
+    for (const width of [320, 390, 430, 767]) {
+      expect(fitBox(1920, 1080, width, 900).width).toBe(width - 32);
+    }
+    // From 768 the share of the viewport is back.
+    expect(fitBox(1920, 1080, 768, 1024).width).toBe(Math.round(768 * 0.88));
+    // Tall media is still bound by the height.
+    expect(fitBox(1080, 1920, 390, 700).height).toBe(Math.round(700 * 0.8));
+  });
+
+  it("leaves the pill and the caption their room on a phone on its side", () => {
+    expect(mq.phoneLandscape).toContain(`${FIT.landscapeMaxHeight}px`);
+
+    for (const [width, height] of [
+      [568, 320],
+      [667, 375],
+      [844, 390],
+      [932, 430],
+    ]) {
+      const tall = fitBox(1080, 1920, width, height).height;
+      expect((height - tall) / 2).toBeGreaterThanOrEqual(FIT.landscapeChrome);
+    }
+    // Upright, and on a desktop, the share of the height is unchanged.
+    expect(fitBox(1080, 1920, 390, 480).height).toBe(Math.round(480 * 0.8));
+    expect(fitBox(1080, 1920, 1440, 900).height).toBe(720);
   });
 });
 

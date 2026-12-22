@@ -10,6 +10,25 @@
 export type MediaKind = "image" | "video";
 export type ImageFormat = "avif" | "webp";
 
+/**
+ * Which part of the picture a crop keeps, as object-position percentages from
+ * the left and the top (0 to 100). See `media-focal.ts`.
+ */
+export interface MediaFocal {
+  x: number;
+  y: number;
+}
+
+/**
+ * The small still a phone's index row draws: the whole
+ * frame, about 384px wide. Written by `pnpm media:thumb` into `public/thumbs`.
+ */
+export interface MediaThumb {
+  url: string;
+  width: number;
+  height: number;
+}
+
 /** One encoded image variant, e.g. 1280w WebP. */
 export interface MediaSource {
   format: ImageFormat;
@@ -57,6 +76,13 @@ interface MediaBase {
    * full-size asset; `sha256` is what R2 verified after the upload.
    */
   source?: { bytes: number; sha256: string };
+  /**
+   * The point a crop keeps in view; absent means the centre. Edit the manifest
+   * by hand: the ingest never writes it, and a `--force` re-run keeps it.
+   */
+  focal?: MediaFocal;
+  /** A `--force` re-run keeps it. */
+  thumb?: MediaThumb;
 }
 
 export interface ImageMedia extends MediaBase {

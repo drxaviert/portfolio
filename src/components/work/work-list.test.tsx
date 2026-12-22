@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listWork } from "@/lib/work";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { WorkList } from "./work-list";
-import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+import { INDEX_SCROLL_ID } from "./work-index-ids";
 
 const works = listWork();
 
@@ -205,15 +205,12 @@ describe("work list", () => {
     expect(link?.querySelector(".wd-work-year")).toHaveTextContent("Current");
   });
 
-  it("keeps the drawer's scroll and title ids on the new list", () => {
+  it("keeps the drawer's scroll id on the new list", () => {
     const { container } = renderList();
     const scroll = container.querySelector<HTMLElement>(`#${INDEX_SCROLL_ID}`);
-    const title = container.querySelector<HTMLElement>(`#${INDEX_TITLE_ID}`);
 
     expect(scroll).toHaveClass("wd-index-scroll");
     expect(scroll?.querySelector(".wd-work-list")).not.toBeNull();
-    expect(title).toHaveTextContent("Work");
-    expect(title).toHaveAttribute("tabindex", "-1");
   });
 
   it("portals the thumbnail above the nav and keeps it hidden until hover", () => {

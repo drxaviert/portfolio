@@ -13,7 +13,7 @@ gets it without writing any.
 | --- | --- | --- |
 | below 768 (`mq.belowMd`) | reflow: one column on the phone gutter | type is rem; display titles clamp (below) |
 | 768 and up | the composition: home frames, the 1440 drawer | `--home-fit` / `--fit` zoom ([fit-scale.md](./fit-scale.md)) |
-| wider than tall and at most 500 tall | a landscape phone: the page scrolls, the home nav is pinned | same as its width |
+| wider than tall and at most 500 tall | a landscape phone: the page scrolls, the nav is the phone dock | same as its width |
 
 Compositions use `--fit` zoom; reading pages below 768 use clamp and reflow. There are no other
 breakpoints, so a live resize never lands on an unhandled width.
@@ -25,11 +25,44 @@ breakpoints, so a live resize never lands on an unhandled width.
 | `body { overflow-wrap: break-word }` | breaks only a word that would overflow (a URL, a long compound); ordinary text wraps as before. Inherited by every page | `globals.css`, `@layer base` |
 | `:where(h1-h6, p, dt, dd, figcaption, blockquote) { min-width: 0 }` | a text block inside a flex or grid row can shrink below its longest word, so the break above can happen there (the default `min-width: auto` widened the row instead) | `globals.css`, `@layer base` |
 | `:where(h1-h4) { text-wrap: balance }`, `:where(p, li, dd, figcaption, blockquote) { text-wrap: pretty }` | balanced headings, no lone last word. Zero specificity: a component's own `text-wrap` wins | `globals.css`, `@layer base` |
-| `--title-fluid: clamp(1.75rem, 0.15rem + 8vw, 2rem)` below 768 | the display title (`text-title-fluid`: case study, Play, messages) is 32px from 370px up and eases to 28px at 320. 2.5rem from 768 | `globals.css` `:root` |
+| `--title-fluid: clamp(1.75rem, 0.15rem + 8vw, 2rem)` below 768 | the one page title (`text-title-fluid`, drawn by `PageHeader`) is 32px from 370px up and eases to 28px at 320. 2.5rem from 768 | `globals.css` `:root` |
 | `--safe-top/right/bottom/left` | `env(safe-area-inset-*, 0px)`; non-zero only with `viewport-fit=cover` (set in `layout.tsx`) on a notched phone | `globals.css` `:root` |
 | `--page-gutter: max(16px, --safe-left, --safe-right)` | where text starts on every phone page. Equal both sides, so the column stays centred with a notch in landscape. `--reader-gutter` is this token | `globals.css` `:root` |
 | `.touch-hit` | on a coarse pointer a control under 44px gets an invisible 44px `::after` target, centred; nothing moves | `globals.css` |
 | `:where(button, [role=button], summary)` and `.nav-item`, `.nav-glyph` | `user-select: none` and no long-press callout on controls; prose and prose links stay selectable | `globals.css`, `nav-items.css` |
+
+## Nav position (pf-h2p.36)
+
+The nav has two layouts and one condition. No page knows which one it is in.
+
+| Condition (`breakpoints.ts`) | Nav | Source |
+| --- | --- | --- |
+| `mq.phoneNav`: below 768, or a landscape phone | one bottom dock on **every** page, 404 included: same box in both dock states, so a navigation cannot move it | `nav-dock.css` |
+| `mq.topNav`: everything else (the exact complement) | home: the slot in the composition. Drawer: the panel's top row. Message screens: none | `home-frames.ts`, `nav-dock.css` |
+
+The dock sits 16px above the bottom edge and the home indicator. On its side it is 12px, or 8px inside
+the inset sheet from 768 (22px at 844). Below 768 it takes the phone gutter; above, the home column.
+
+**What a page reads** (`globals.css`, `:root`; both conditions set all three):
+
+| Token | Meaning | Use it for |
+| --- | --- | --- |
+| `--nav-top-space` | where content starts | a page's top padding |
+| `--nav-top-clear` | bottom edge of a nav at the top | `top` of a sticky header |
+| `--nav-bottom-space` | clears the dock, 24px gap included; 0 with the nav on top | the least bottom padding, `scroll-padding-bottom`, anything pinned to the foot |
+
+They count from the drawer panel's edges, in its zoomed px. Outside the panel (a message screen, a
+fixed layer) add `--wd-panel-inset`.
+
+**A new page:** `padding-top: var(--nav-top-space)`, `padding-bottom: max(<your foot>, var(--nav-bottom-space))`,
+and `scroll-padding-bottom: var(--nav-bottom-space)` on its scroll box. If it brings its own scroll box, add
+that box to `pageScroller` (`nav-autohide.ts`) or the landscape nav will not hide on it.
+
+**Auto-hide, landscape phone only** (`nav-autohide.ts`): hides after 24px down, shows after 12px up, both
+counted from the last turning point. Always shown within 8px of either end (rubber band included), on a
+page with under 120px of scroll, on arrival at a page, on keyboard focus, and while the theme row or menu
+is open or the head is out of its slot. JS only sets `data-nav-hidden` on `<html>`; the look and the landscape
+scope are CSS. An open Work Playground tile hides it the same way. Motion: motion.md, "Landscape nav auto-hide".
 
 ## Phone gutters, page by page
 
@@ -39,9 +72,42 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
 - Index pages (`/work`, `/play`): the column pads by `--page-gutter - --wd-row-pad`, and each row's
   own 16px inset puts the text on the same line (`work-index.css`). It was 48px before.
 - Design system: no rows, so `.ds-layout` takes the row inset itself (`design-system.css`).
+- Work Playground viewer: an opened tile is the viewport less 16px a side (`FIT.phoneGutter`,
+  `transition.ts`, the one number the canvas flight and the DOM frame share); 88% of it from 768. On its side it also gives up 80px above and below (`FIT.landscapeChrome`),
+  so the picture never runs under the breadcrumb pill or the caption.
 - Home: the frame pads by 16px plus the safe areas (`globals.css`, `[data-home-frame]` below 768);
   the stack length (`--home-stack-h`, `home-frames.ts`) reserves the same.
 - Messages (404, error): the message column's own 16px.
+
+## Phone page header (pf-h2p.35)
+
+Every page with a title opens the same way below 768, from two shared pieces:
+
+1. `<Breadcrumb titled />` (`breadcrumb.tsx`): the trail **without the current page**, because the h1
+   under it already says it ("Home / Work", "Home / Play", "Home"). The full trail returns at 768.
+2. `<PageHeader title meta />` (`src/components/work/page-header.tsx`, `page-header.css`): the page's
+   one h1, then an optional row of facts.
+
+| Part | Value | Source |
+| --- | --- | --- |
+| Title | `text-title-fluid`: 32px, 28px at 320; 1.25; weight 600; `--title-fluid-tracking` -0.02em (-0.01em from 768) | `globals.css` |
+| Trail to title | `--wd-intro-gap` | `page-header.css`, `reader.css` |
+| Title to facts | 16px; label to value 4px | `page-header.css` |
+| Header to content | `--gap-section`, 32px, on every page | `page-header.css` `.wd-page-header` |
+| Facts | one row, never stacked. Type and Year hug their text (at most 36%); the last cell takes the rest and is the one that wraps. Gap 24px, down to 12px on a narrow row | `page-header.css` `.wd-cells` |
+
+- A fact with no value drops its cell and the others close up; no facts, no row.
+- Who uses it: case studies and Play studies (`IntroBand`), `/work` and `/play` (`hiddenFromMd`: drawn on
+  phones, read out only from 768), `/about`, the design system, 404 and error (`MessageScreen trail`).
+- On `/work` the filter pills come after the title and belong to the list: 32px under the title, 24px
+  (`--gap-figure`) above the first row's text (`work-index.css`).
+- Who does not: the canvas draws no title, so its trail keeps its last segment.
+- From 768 each page still places the same markup on its own desktop grid.
+
+New page: `<Breadcrumb section titled />`, then `<PageHeader title meta />`. Pass text, never a
+size or a margin. The title names the drawer and takes focus with no id to pass (`specs/work-drawer.md`,
+"Name and focus"). If the first block has space of its own above it (an index row's padding), cancel it
+there, as `.wd-index-header ~ .wd-work-group` does; never change the header's gap.
 
 ## Long content
 
@@ -49,18 +115,18 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
 | --- | --- | --- |
 | Breadcrumb title | the item shrinks to the room left in the row (at most 240px); past that it becomes the existing ticker | `breadcrumb.css` |
 | Home card title | wraps to a second line; the caption strip grows one line for that card only (`data-fc-lines`, measured by `Face`) | `feature-cards.css`, `face.tsx` |
-| `/work` filter pills | wrap to a second line, left on the text line | `work-index.css` |
+| `/work` filter pills | one line from 320 (side padding 14 to 12px, gap 8 to 6px between 360 and 320); longer labels or a 125% font wrap to a second line, left on the text line, 12px apart so the 44px targets never overlap | `work-index.css` |
+| Page header facts | the last cell wraps to 2-3 lines beside the others; the row never breaks up | `page-header.css` |
+| Index rows (`/work`, `/play`) | title wraps in full, summary clamps at 2 lines; the year is a meta line above, never a column | `index-row.tsx`, `work-list.css` |
 | Headings, prose, captions, definition values | wrap; long words break | the shared rules |
 | Code blocks, the design-system TOC strip | scroll sideways inside their own box (intentional) | `reader.css`, `design-system.css` |
 
 ## Phone home
 
-- The nav dock's place below 768 is computed in CSS from the stack's own numbers (16px + safe area,
-  centring slack, `--home-stack-h`, 12px gap), so it paints in place before JS (`nav-dock.css`).
-  NavDock only corrects drift.
-- Landscape phone (`(orientation: landscape) and (max-height: 500px)`): the home dock is
-  `position: fixed`, 12px above the bottom edge and the home indicator, on the cards' column. The
-  in-flow nav slot keeps the last cards clear of it at the end of the scroll.
+- The nav is the phone dock ("Nav position" above). It is placed by CSS alone, so it paints in place
+  before JS. On a screen over ~1008 tall the stack stops growing and the column centres;
+  `--nav-dock-slack` lifts the dock with it, on every page.
+- Landscape phone: the in-flow nav slot keeps the last cards clear of the dock at the end of the scroll.
 - Swipe (decision, Dat 2026-12-21, pf-h2p.32.8): the portrait stack steps on up/down only and leaves
   sideways drags to the browser (`touch-action: pan-x pinch-zoom`). The landscape row steps on a
   sideways touch swipe (left forward, right back) and leaves vertical drags to the page
@@ -75,7 +141,7 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
 
 1. Put text in normal flow: headings, `p`, lists. The shared rules apply with no class.
 2. Below 768, pad the column with `var(--page-gutter)` (or, if it has 16px rows, the difference).
-3. Display title: `text-title-fluid`. Never a fixed px title size.
+3. Title: `PageHeader` with a `titled` breadcrumb (above). Never a page-private title size.
 4. A control under 44px: add `touch-hit` (or its own `::before`/`::after` hit area).
 5. A sideways scroller (code, chips): `overflow-x: auto` on that box only.
 6. Check it: no horizontal overflow at 320, 360, 375, 390, 430 and 844x390, with a 70-character word
@@ -89,12 +155,16 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
 | `-webkit-line-clamp: 1` on a card title | 2 lines and room for them | an ellipsis hides the name of the work |
 | a private `padding: 0 16px` on a phone page | `var(--page-gutter)` | the notch inset and the shared line come for free |
 | `width: 240px` on a row item | `max-width` plus `min-width: 0` in a shrinking flex row | a fixed box cannot give way |
+| a page padding from `--wd-nav-inset` / `--wd-nav-height` | `--nav-top-space`, `--nav-bottom-space` | the nav is not at the top on a phone |
 | `touch-action: none` on a surface with one gesture axis | `pan-x` / `pan-y` for the other axis | the browser keeps the axis you do not use |
 
 ## Known gaps
 
 - Real iOS/Android not tested: safe areas (simulated by overriding `--safe-*`), sticky hover,
   toolbar `dvh`, long-press callout and theme-color were checked in Chromium emulation only.
+- Landscape auto-hide on real iOS (toolbar collapse, momentum bounce) is unverified; the logic clamps
+  overscroll and ignores height-only resizes.
+- Playground, landscape: an open tile runs under the breadcrumb pill (about 30px) and the caption.
 - Landscape small text: kickers and the art/now-playing card paint at about 10.7px (12px x the 0.89
   `--fit-min` floor, a recorded decision).
 - Nav labels truncate at 320 with a 125% browser font (the designed ellipsis fallback).

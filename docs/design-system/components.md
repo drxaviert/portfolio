@@ -140,6 +140,7 @@ Layout rules for the art card (`src/components/home/art-card/art-card.css`). App
 | Title clamp | 3 lines below 460px |
 | Dialog copy (`.art-dialog-*`) | kicker → title → artist `2px` apart; title block → blurb `24px` (wider than the card's 12px: the dialog copy is larger and needs more air) |
 | Artwork | Never cropped or distorted |
+| Phone card on `/play/daily-art` (card under 460px, pf-h2p.46) | stacked: painting centred on top, label under it across the card. Padding `16px`, painting to label `20px`. Painting `min(card width, 276px / 34svh high)`; the frame's edge and mount follow that height through `--art-cqh` (the card has no height of its own). Title `--text-lg` 2 lines, artist `--text-sm` 2 lines, synopsis `--text-sm` / 1.6, 5 lines (the rest is in the full view), about 45 characters a line at 390. `daily-painting-embed.css`; `painting-frame.css` `--frame-cqh` |
 
 ## Work drawer and carousel
 
@@ -159,12 +160,13 @@ The carousel remembers its position in memory for the life of the document (`src
 | Column padding | inline `16px`, top `--wd-intro-gap` (40px; 52px to first content including the breadcrumb's 12px margin), bottom `64px` | `reader.css` | `--wd-intro-gap` |
 | Column bottom, no rail | `88px` below 1024 | `reader.css` | — |
 | Body measure | `68ch` | `reader.css` | `--text-base` |
-| Header band (`IntroBand`) | title, hairline across 1-12; Year c1, Client c2-5, Type c11-12 right (kicker label over value); stacked below 768; `/play` keeps the plain `Intro` | `parts.tsx`; `reader.css` `.wd-band` | `--reader-gap-*` |
-| Previous / Next (`ProjectNav`) | subgrid across 1-12, Previous c1-4, Next c9-12 | `parts.tsx`; `reader.css` `.wd-projnav` | `--wd-col-gap` |
+| Header band (`IntroBand`) | title, hairline across 1-12; Year c1, Client c2-5, Type c11-12 right (kicker label over value). A `PageHeader` underneath; below 768 the shared phone header, facts in one row (responsive.md) | `parts.tsx`, `page-header.tsx`; `reader.css` `.wd-band`, `page-header.css` | `--reader-gap-*` |
+| Previous / Next (`ProjectNav`) | subgrid across 1-12, Previous c1-4, Next c9-12; hover or focus shows the study's thumbnail (`useHoverThumb`) | `parts.tsx`; `reader.css` `.wd-projnav` | `--wd-col-gap` |
 | Rail at `lg`+ | right margin past column 12: `left: calc(100% - 16px + --reader-note-gap)`, gap `64px` (was 20px), token defined once in `globals.css` `:root`, `width: max-content`, `min-width: 44px`, `z-index: 1`; the reach-to-top control only | `reader.css` | — |
 | Reach-to-top thumb below `lg` | `44 × 44px`, `999px` radius, `z-index: 1`, bottom-right | `reader.css` | `--surface-container-low`, `--shadow-card` |
 | Blur stack | height `nav inset + nav height`; six bands `1/2/4/8/16/32px`; `z-index: 1` | `src/components/work/reader.tsx:43`; `src/components/work/blur-stack.css:26`, `:57-92` | `--wd-nav-inset`, `--wd-nav-height` |
 | Blur stack props | `edge="bottom"` sets `data-edge="bottom"` and flips the band masks to build toward the bottom edge (default top); `tint={false}` sets `data-tint="none"` and drops the panel-surface gradient under the bands (the homepage edge bands use it so the glow keeps its colour); `--wd-blur-height` sets the stack height, falling back to `100%` of the containing block | `src/components/work/blur-stack.tsx:12-41`; `blur-stack.css:27`, `:101`, `:116` | `--wd-blur-height` |
+| Drawer name and first focus | the page's h1, `DRAWER_TITLE_ID`; `PageHeader` carries it by default, `titleId={null}` or another id for a header outside the drawer (pf-h2p.40) | `src/components/work/drawer-title.ts`; `drawer-shell.tsx`; `page-header.tsx` | — |
 | Drawer return focus | after the drawer closes, focus returns to the nav item of the section being closed (Work, Play or About; the study card for /work when the nav is off screen), never always Work (pf-3x9.129) and the focus ring shows only if the last input was keyboard navigation (Tab, Enter, Space, arrows, Home/End, PageUp/PageDown); a pointer press, or Esc or modifiers alone, counts as pointer, so a mouse close leaves no ring (PR #78) | `src/components/nav/input-modality.ts:48`; `src/components/work/drawer-shell.tsx:235` | none |
 | Ruler | `18px` wide, `z-index: 2` | `src/components/work/scroll-ruler.css:18`, `:23` | — |
 | Carousel row height | `560px`; `lg` `360px`; `xl` `416px` | `src/components/home/carousel/home-carousel.css:26`, `:40`, `:51` | — |
@@ -194,12 +196,12 @@ The index lives in the drawer panel, under the same nav, in the reader's own col
 | Row | 12-column grid: year c1, title + summary c2-10, tag c11-12 right (`c1-10` without a year); `24px` gutter, `18px 16px` padding, 12px radius; hover fill `--surface-container` over 200ms | `work-list.css`, `work-list.tsx`; `drawer-grid.md` | `--wd-grid-cols`, `--wd-col-gap`, `--wd-list-row-pad-y`, `--text-xl`, `--text-sm`, `--surface-container`, `--on-surface-variant` |
 | Divider | `1px` `--outline-variant`, `16px` in from the row's text edges; none above the first row; the current row and the row after fade theirs over 200ms | `work-list.css` | `--outline-variant` |
 | Row dim | non-current row child `opacity: 0.4`, 200ms with an 80ms grace between rows; the divider stays at full opacity | `work-list.tsx`, `work-list.css` | `--ease-emphasized-decelerate` |
-| Thumbnail | `480 × 360`, `--radius-lg`, `--shadow-card`, no border; the inner layer enters from `opacity: 0.6` and `scale(0.96)` | `work-list.tsx`, `work-list.css` | `--radius-lg`, `--shadow-card` |
+| Thumbnail (shared: /work rows and a study's Previous / Next, `useHoverThumb`) | `480 × 360`, `--radius-lg`, `--shadow-card`, no border; the inner layer enters from `opacity: 0.6` and `scale(0.96)` | `hover-thumb.tsx`, `hover-thumb.css` | `--radius-lg`, `--shadow-card` |
 | Thumbnail layer | fixed `inset: 0`, viewport clip only, `z-index: 70` above the nav, `pointer-events: none`, portalled to `<body>`, follows the cursor 1:1 with one rAF `translate3d` per frame | `work-list.tsx`, `work-list.css` | none |
 | Cursor | `none` only over a hovered row that owns the thumbnail; normal on the nav, the rest of the page and for keyboard focus | `work-list.css` | none |
 | Reduced motion | thumbnail opacity only over 120ms, row dim and divider fades 120ms, no entrance; tracking stays 1:1 | `work-list.css` | none |
-| Touch | no thumbnail | `work-list.css` | none |
-| Forced colours | thumbnail gets a `1px CanvasText` border | `work-list.css` | none |
+| Touch | no thumbnail | `hover-thumb.css` | none |
+| Forced colours | thumbnail gets a `1px CanvasText` border | `hover-thumb.css` | none |
 
 Motion: in `motion.md`, "Work index — hover thumbnail list".
 
@@ -217,11 +219,12 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 | Hover motion | the nav's `GlideCapsule` unchanged: the same two spring edges, leading/trailing timing and `0.55` `--nav-hover-fill` capsule; focus is the nav item's `2px` `primary` ring at offset `0` | `src/components/home/glide-capsule.tsx`, `nav-items.css` | `--nav-hover-fill`, `--primary` |
 | Reduced motion | no capsule travel; the hovered item crossfades the same `--nav-hover-fill` at `0.55` in `120ms` | `nav-items.css` | `--nav-hover-fill`, `--duration-short-2` |
 | Separator | `/` at `16px` / `400` in `on-surface-variant` (the resting "Home" ink; `8.59:1` Day / `8.29:1` Night); the items' own `8px` padding leaves the nav's `16px` gap on either side | `breadcrumb.css` | `--text-base`, `--on-surface-variant` |
-| Index content | Home / Work; Home is a link, Work is static with `aria-current="page"` | `breadcrumb.tsx` | — |
-| Reader content | Home / Work / the study title; the title is static with `aria-current="page"`; past `240px` it becomes the ticker with the `24px` fade on both edges, a title that fits shows no mask | `breadcrumb.tsx`, `breadcrumb.css` | — |
+| Index content | Home / Work (Home alone below 768, where the h1 names the page); Home is a link, Work is static with `aria-current="page"` | `breadcrumb.tsx` | — |
+| `titled` | the page draws its own title, so below 768 the last segment and its slash are `display: none`; from 768 nothing changes. Not passed by the canvas | `breadcrumb.tsx`, `breadcrumb.css` | — |
+| Reader content | Home / Work / the study title (from 768); the title is static with `aria-current="page"`; past `240px` it becomes the ticker with the `24px` fade on both edges, a title that fits shows no mask | `breadcrumb.tsx`, `breadcrumb.css` | — |
 | Index action | Home runs the drawer's `exit` (step-back-or-close, generation + 350ms burst guards); a plain click is prevented, a modified click follows the `/` href | `breadcrumb.tsx`, `drawer-shell.tsx` | — |
 | Reader actions | Home closes the whole drawer to `/`; Work runs `stepBack`: history back when the index is the entry behind, else `/work`, with the panel and the list's scroll kept; modified clicks follow the hrefs | `breadcrumb.tsx`, `use-morph.ts` | — |
-| Index entrance | `opacity: 0` while `data-phase="opening"`, then `wd-enter-fade` + `wd-enter-defocus` (900ms, 10px rise, 10px blur) after a 300ms lead; rows follow an 80ms `--work-enter-i` stagger. Shared by /work, /play, /design-system and /about | `work-list.css` | `cubic-bezier(0.25, 0.8, 0.25, 1)` |
+| Index entrance | `opacity: 0` while `data-phase="opening"`, then `wd-enter-fade` + `wd-enter-defocus` (900ms, 10px rise, 10px blur) after a 300ms lead; rows follow an 80ms `--work-enter-i` stagger; a phone's shorter values are in motion-tokens.md "Phone entrance". Shared by /work, /play, /design-system and /about | `work-list.css` | `cubic-bezier(0.25, 0.8, 0.25, 1)` |
 | Reader entrance | rides the scroll column's reveal; the component has no animation of its own | `entrance.css`, `reader.css` | — |
 | Landmark | `<nav aria-label="Breadcrumb"><ol>`; separators are `aria-hidden`; Home and Work are links, the current segment is not | `breadcrumb.tsx` | — |
 | Orb on `/work*` | clicking it runs the drawer close (the dock captures the link) and lands on `/` | `src/components/nav/nav-dock.tsx` | — |
@@ -266,7 +269,7 @@ host, so they stay under their own card rather than under the page.
 | Entrance veil | `10` | `src/components/home/home-entrance.css:44` |
 | Drawer layer and backdrop | `50` | `src/components/work/drawer-shell.css:31` |
 | Nav dock | `60` | `src/components/nav/nav-dock.css:30` |
-| Work hover thumbnail (above the nav, below nothing) | `70` | `src/components/work/work-list.css` |
+| Work hover thumbnail (above the nav, below nothing) | `70` | `src/components/work/hover-thumb.css` |
 | View-transition old root | `1` | `src/app/globals.css:109` |
 | Faux-UI cursor / panel (inside the 753 × 416 scene) | `6` / `50` | `src/components/faux-ui/faux-ui.css:313`, `:904-912` |
 

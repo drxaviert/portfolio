@@ -6,6 +6,8 @@ the section panels and the play reader.
 
 ## Segments
 - `Home / <Section>` and, when a `title` is passed, `Home / <Section> / <title>`.
+- `titled` (the page draws its own h1): below 768 the current segment is hidden, so the trail is
+  `Home / <Section>` or `Home`; the full trail returns at 768. The canvas draws no title and keeps it.
 - Home closes the drawer in a reader and exits on the index; the section link steps back to
   its index. Modified clicks follow the href instead of running the drawer action.
 - The current segment is not a link: `aria-current="page"`, `on-surface` ink and a 1px
@@ -19,7 +21,9 @@ the section panels and the play reader.
 - It rebuilds when the text width changes on resize and pauses while the tab is hidden.
 - First paint: before JS measures, CSS alone fades the right edge of an overflowing title (scroll
   timeline on the clip); a fitting title is untouched. Loop width is the fractional layout width.
-- Reduced motion: one text, right fade only, no motion.
+- Reduced motion: no ticker, clip or fade. The whole title shows: the 240px cap goes, and a title
+  wider than the rest of the row takes its own line and wraps. The canvas pill grows with it, and
+  goes back to one line (right fade) while a tile is open. Toggling the setting switches at once.
 
 ## States
 - Route change swaps the title and rebuilds the run at the new width.

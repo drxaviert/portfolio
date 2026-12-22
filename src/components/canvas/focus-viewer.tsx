@@ -6,18 +6,32 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import { flushSync } from "react-dom";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { MediaImage } from "@/components/media/media-image";
 import { MediaVideo } from "@/components/media/media-video";
+import { focalStyle } from "@/lib/media-focal";
 import type { Box } from "@/components/work/morph";
-import type { CanvasItem, CloseTarget } from "./infinite-canvas";
+import { bindViewerSwipe } from "./bind-viewer-swipe";
+import type { SwipeHost } from "./bind-viewer-swipe";
+import type { CanvasItem, CanvasStill, CloseTarget } from "./infinite-canvas";
 import { projectHref, projectLabel } from "./items";
+import { StripMedia } from "./strip-media";
 import { TRANSITION, fitBox } from "./transition";
 import { PAN_TUNING } from "./use-pan";
+import {
+  VIEWER_SWIPE,
+  openStrip,
+  stripCentres,
+  swipeRoom,
+  updateStrip,
+} from "./viewer-swipe";
+import type { StripAction } from "./viewer-swipe";
 import "./focus-viewer.css";
 
 const FOCUSABLE =
@@ -50,6 +64,18 @@ function subscribeViewport(onChange: () => void): () => void {
 
 function serverViewport(): { width: number; height: number } {
   return SERVER_VIEWPORT;
+}
+
+const COARSE = "(any-pointer: coarse)";
+
+function subscribeCoarse(onChange: () => void): () => void {
+  const query = window.matchMedia(COARSE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function readCoarse(): boolean {
+  return window.matchMedia(COARSE).matches;
 }
 
 /** The video inside the slide for this media, not an exiting neighbour. */
@@ -151,6 +177,25 @@ function ProjectChip({
   );
 }
 
+function StepIcon({ d }: { d: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d={d} />
+    </svg>
+  );
+}
+
 export function FocusViewer({
   items,
   initialIndex,
@@ -166,6 +211,8 @@ export function FocusViewer({
   onReopenLanded,
   onClosed,
   onStep,
+  takeStill,
+  measureStage,
   onProject,
 }: {
   items: CanvasItem[];
@@ -200,14 +247,26 @@ export function FocusViewer({
   onClosed: () => void;
   /** The reader stepped off the canvas-owned media onto a DOM slide. */
   onStep?: () => void;
+  /** The canvas-owned media as a still, read just before `onStep`. */
+  takeStill?: () => CanvasStill | null;
+  /**
+   * The canvas's box on screen, which its focus box is fitted to. The swipe
+   * strip fits to it too, so a take-over does not change the size.
+   */
+  measureStage?: () => { width: number; height: number } | null;
   /**
    * A plain click on the project chip: play the reader's exit, then run `go`
    * (the navigation to the case study).
    */
   onProject?: (go: () => void) => void;
 }) {
-  const [index, setIndex] = useState(() =>
-    Math.min(Math.max(initialIndex, 0), Math.max(items.length - 1, 0)),
+  const count = items.length;
+  const [strip, setStrip] = useState(() => openStrip(initialIndex, count));
+  const index = strip.current.index;
+  const dispatch = useCallback(
+    (action: StripAction) =>
+      setStrip((current) => updateStrip(current, action, count)),
+    [count],
   );
   const viewport = useSyncExternalStore(
     subscribeViewport,
@@ -229,13 +288,21 @@ export function FocusViewer({
   /** The clip's exact live frame, so the still and playback start together. */
   const [posterSrc, setPosterSrc] = useState<string | null>(null);
   const [wasOpen, setWasOpen] = useState(open);
+  /** The opened piece as the canvas last drew it, once a swipe takes it over. */
+  const [still, setStill] = useState<CanvasStill | null>(null);
+  const [touched, setTouched] = useState(false);
+  const coarse = useSyncExternalStore(
+    subscribeCoarse,
+    readCoarse,
+    () => false,
+  );
 
   if (open !== wasOpen) {
     setWasOpen(open);
 
     if (open) {
-      const last = Math.max(items.length - 1, 0);
-      setIndex(Math.min(Math.max(initialIndex, 0), last));
+      dispatch({ type: "open", index: initialIndex });
+      setStill(null);
       setClosing(false);
       setStepped(false);
       setReady(reduce || canvasOwned);
@@ -247,7 +314,39 @@ export function FocusViewer({
     }
   }
 
+  // Neighbours exist only where a finger can bring them in, and only once the
+  // open has landed, so their posters never compete with it.
+  const landed = !pending && ready && !zooming;
+  const neighbours =
+    open &&
+    !reduce &&
+    (coarse || touched) &&
+    (landed || closing || stepped);
+  if (neighbours !== strip.neighbours) {
+    dispatch({ type: "neighbours", on: neighbours });
+  }
+
+  const [stage, setStage] = useState({ ...SERVER_VIEWPORT, scale: 1 });
+  const centres = useMemo(
+    () =>
+      stripCentres(
+        items.map((entry) => entry.media),
+        stage,
+        viewport.width,
+      ).map((centre) => centre / stage.scale),
+    [items, stage, viewport.width],
+  );
+
   const overlayRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  /** Where the strip is drawn; written by the finger or the spring only. */
+  const stripXRef = useRef(0);
+  const springRef = useRef<ReturnType<typeof animate> | null>(null);
+  const centresRef = useRef(centres);
+  const landedOnRef = useRef({ index: -1, open: false });
+  /** The current item changed under a finger: the spring has the strip. */
+  const committedRef = useRef(false);
+  const swipeRef = useRef<ReturnType<typeof bindViewerSwipe> | null>(null);
   const frameRef = useRef<HTMLDivElement | null>(null);
   const indexRef = useRef(index);
   const closingRef = useRef(false);
@@ -269,11 +368,105 @@ export function FocusViewer({
   const item = items[index];
   const media = item?.media;
   /** The still belongs to the item the viewer opened, not a stepped-to one. */
-  const initialKey = items[initialIndex]?.key;
+  const openedIndex = initialIndex;
+  const initialKey = items[openedIndex]?.key;
 
-  useEffect(() => {
+  /**
+   * Screen px per layout px. The drawer is fitted with css `zoom`
+   * (fit-scale.md), so a finger's px and a transform's differ on a phone on its
+   * side and on most desktops. The strip is laid out in layout px; every rect
+   * and pointer crosses over here.
+   */
+  const viewScale = useCallback(() => {
+    const overlay = overlayRef.current;
+    if (!overlay?.offsetWidth) return 1;
+    return overlay.getBoundingClientRect().width / overlay.offsetWidth || 1;
+  }, []);
+
+  // At the open, not at the first touch: a new measure moves every place on the
+  // strip, and that ends the gesture that asked for it.
+  useLayoutEffect(() => {
+    if (!open) return;
+
+    const box = measureStage?.() ?? viewport;
+    const next = { width: box.width, height: box.height, scale: viewScale() };
+    // Measured layout, corrected before the paint that would show it.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setStage((current) =>
+      current.width === next.width &&
+      current.height === next.height &&
+      current.scale === next.scale
+        ? current
+        : next,
+    );
+  }, [measureStage, open, viewScale, viewport]);
+
+  const placeStrip = useCallback((x: number) => {
+    stripXRef.current = x;
+    const track = trackRef.current;
+    if (track) track.style.transform = `translateX(${x}px)`;
+  }, []);
+
+  /** Freeze the strip where it is drawn. */
+  const holdStrip = useCallback(() => {
+    springRef.current?.stop();
+    springRef.current = null;
+  }, []);
+
+  const stripOffset = useCallback(
+    () => stripXRef.current + (centresRef.current[indexRef.current] ?? 0),
+    [],
+  );
+
+  const settleStrip = useCallback(
+    (velocity: number) => {
+      holdStrip();
+      const target = -(centresRef.current[indexRef.current] ?? 0);
+
+      if (Math.abs(target - stripXRef.current) < 0.5) {
+        placeStrip(target);
+        dispatch({ type: "settle" });
+        return;
+      }
+
+      const spring = animate(stripXRef.current, target, {
+        ...VIEWER_SWIPE.SPRING,
+        velocity,
+        onUpdate: placeStrip,
+        onComplete: () => {
+          if (springRef.current !== spring) return;
+          springRef.current = null;
+          placeStrip(target);
+          dispatch({ type: "settle" });
+        },
+      });
+      springRef.current = spring;
+    },
+    [dispatch, holdStrip, placeStrip],
+  );
+
+  // The current item is in the middle, except while a swipe's spring is on its
+  // way there. An open, an arrow step, a resize or a rotation lands at once.
+  // Before the open effect below, which measures the frame.
+  useLayoutEffect(() => {
+    const before = centresRef.current;
+    const last = landedOnRef.current;
+    const same =
+      last.open === open &&
+      (last.index === index || committedRef.current) &&
+      centres.every((centre, i) => centre === before[i]);
+
+    committedRef.current = false;
+    centresRef.current = centres;
     indexRef.current = index;
-  }, [index]);
+    landedOnRef.current = { index, open };
+    if (same) return;
+
+    swipeRef.current?.drop();
+    holdStrip();
+    placeStrip(-(centres[index] ?? 0));
+    dispatch({ type: "settle" });
+  }, [centres, dispatch, holdStrip, index, open, placeStrip]);
 
   useEffect(() => {
     readyRef.current = ready;
@@ -569,18 +762,19 @@ export function FocusViewer({
     const frame = frameRef.current;
     if (!frame) return null;
 
+    const scale = viewScale();
     const width = frame.offsetWidth || 1;
     const height = frame.offsetHeight || 1;
     const centreX = frame.offsetLeft + width / 2;
     const centreY = frame.offsetTop + height / 2;
 
     return {
-      x: rect.left + rect.width / 2 - centreX,
-      y: rect.top + rect.height / 2 - centreY,
-      scaleX: rect.width / width,
-      scaleY: rect.height / height,
+      x: (rect.left + rect.width / 2) / scale - centreX - stripOffset(),
+      y: (rect.top + rect.height / 2) / scale - centreY,
+      scaleX: rect.width / scale / width,
+      scaleY: rect.height / scale / height,
     };
-  }, []);
+  }, [stripOffset, viewScale]);
 
   // onClosed commits the overlay as aria-hidden + inert, so focus has to leave
   // it first; the refocus effect below then lands on the canvas surface.
@@ -596,6 +790,9 @@ export function FocusViewer({
     if (closingRef.current) return;
     closingRef.current = true;
     setClosing(true);
+    // Mid-swipe, the close leaves from where the strip is drawn.
+    swipeRef.current?.drop();
+    holdStrip();
 
     if (canvasOwned && !stepped) {
       // The WebGL plane owns the shrink. Keep the chrome for the canvas
@@ -702,6 +899,7 @@ export function FocusViewer({
     canvasOwned,
     finishClose,
     flipToRect,
+    holdStrip,
     media,
     onCloseLanded,
     onClosing,
@@ -725,6 +923,7 @@ export function FocusViewer({
     frameFlightRef.current?.cancel();
     frameFlightRef.current = null;
     onReopen?.();
+    settleStrip(0);
 
     if (!frame) return;
 
@@ -773,7 +972,7 @@ export function FocusViewer({
       },
       () => undefined,
     );
-  }, [media, onReopen, onReopenLanded, reduce]);
+  }, [media, onReopen, onReopenLanded, reduce, settleStrip]);
 
   const step = useCallback(
     (direction: number) => {
@@ -788,13 +987,93 @@ export function FocusViewer({
       setVideoVisible(true);
       setPlayback(true);
       setStepped(true);
-      setIndex((current) => {
-        const next = (current + direction) % items.length;
-        return next < 0 ? next + items.length : next;
-      });
+      dispatch({ type: "step", by: direction });
     },
-    [items.length, onStep],
+    [dispatch, items.length, onStep],
   );
+
+  /** The previous / next buttons: the arrow keys for a screen reader. */
+  const stepByButton = (direction: number) => {
+    if (!pending && !closingRef.current) step(direction);
+  };
+
+  // The gesture reads the latest viewer on every event through this ref; the
+  // listeners themselves are bound once per open.
+  const swipeHostRef = useRef<SwipeHost | null>(null);
+  useLayoutEffect(() => {
+    swipeHostRef.current = {
+      state: () => {
+        if (!open || closingRef.current || items.length < 2) return "off";
+        return landed ? "ready" : "wait";
+      },
+      follows: () => !reduce,
+      moving: () => springRef.current !== null,
+      // The gesture speaks screen px.
+      offset: () => stripOffset() * stage.scale,
+      room: () => {
+        const room = swipeRoom(centresRef.current, indexRef.current);
+        return {
+          next: room.next * stage.scale,
+          previous: room.previous * stage.scale,
+        };
+      },
+      touched: () => setTouched(true),
+      start: () => {
+        holdStrip();
+        if (!canvasOwned || stepped) return;
+
+        // The WebGL plane hands the opened piece to the DOM, which can slide.
+        // In one commit, so no frame is painted with neither (or both).
+        const taken = takeStill?.() ?? null;
+        flushSync(() => {
+          onStep?.();
+          setStill(taken);
+          setVideoVisible(true);
+          setPlayback(true);
+          setStepped(true);
+          dispatch({ type: "take" });
+        });
+      },
+      place: (offset) =>
+        placeStrip(
+          offset / stage.scale - (centresRef.current[indexRef.current] ?? 0),
+        ),
+      release: (by, velocity) => {
+        if (by !== 0) {
+          committedRef.current = true;
+          indexRef.current += by;
+          dispatch({ type: "commit", by });
+        }
+        settleStrip(velocity / stage.scale);
+      },
+      step,
+    };
+  });
+
+  useEffect(() => {
+    const root = overlayRef.current;
+    if (!open || !root) return;
+
+    const latest = () => swipeHostRef.current!;
+    const bound = bindViewerSwipe(root, {
+      state: () => latest().state(),
+      follows: () => latest().follows(),
+      moving: () => latest().moving(),
+      offset: () => latest().offset(),
+      room: () => latest().room(),
+      touched: () => latest().touched(),
+      start: () => latest().start(),
+      place: (offset) => latest().place(offset),
+      release: (by, velocity) => latest().release(by, velocity),
+      step: (by) => latest().step(by),
+    });
+    swipeRef.current = bound;
+
+    return () => {
+      swipeRef.current = null;
+      bound.dispose();
+    };
+  }, [open]);
 
   useEffect(() => {
     if (open) overlayRef.current?.focus({ preventScroll: true });
@@ -805,6 +1084,7 @@ export function FocusViewer({
       closeTokenRef.current += 1;
       frameFlightRef.current?.cancel();
       flightRef.current?.stop();
+      springRef.current?.stop();
     };
   }, []);
 
@@ -850,6 +1130,7 @@ export function FocusViewer({
       if (event.shiftKey) {
         if (
           active === first ||
+          active === root ||
           !(active instanceof Node) ||
           !root.contains(active)
         ) {
@@ -859,8 +1140,11 @@ export function FocusViewer({
         return;
       }
 
+      // The dialog itself holds focus after an open. The drawer's trap does not
+      // count it as inside, and would send the first Tab to the breadcrumb.
       if (
         active === last ||
+        active === root ||
         !(active instanceof Node) ||
         !root.contains(active)
       ) {
@@ -894,13 +1178,13 @@ export function FocusViewer({
 
   if (!item || !media) return null;
 
-  const size = fitBox(
-    media.width,
-    media.height,
-    viewport.width,
-    viewport.height,
-  );
   const label = media.caption || media.alt || "Media viewer";
+  const project = projectLabel(item.project);
+  /** What a step announces; most pieces are captioned with the project itself. */
+  const title =
+    label.toLowerCase() === project.toLowerCase()
+      ? project
+      : `${project}, ${label}`;
   const chromeVisible = !pending && (reduce || ready);
   const captionIn = open && !closing && (reduce || ready);
 
@@ -915,6 +1199,7 @@ export function FocusViewer({
       data-zooming={zooming || undefined}
       data-pending={pending || undefined}
       data-canvas-owned={canvasOwned && !domMedia || undefined}
+      data-strip={strip.neighbours || undefined}
       data-start-at={startAt !== undefined ? startAt.toFixed(2) : "none"}
       role="dialog"
       aria-modal={open || undefined}
@@ -927,67 +1212,113 @@ export function FocusViewer({
 
       <div className="cv-viewer__stage">
         <div className="cv-viewer__slot">
-          <div
-            ref={frameRef}
-            className="cv-viewer__frame"
-            style={{ width: size.width, height: size.height }}
-            onClick={closing && domMedia ? reopen : undefined}
-          >
-            {domMedia ? (
-              <div className="cv-viewer__content">
-                <AnimatePresence initial={false}>
-                <motion.div
-                  key={item.key}
-                  className="cv-viewer__slide"
-                  data-media-id={media.id}
-                  data-media-kind={media.kind}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{
-                    duration: reduce ? 0 : 0.18,
-                    ease: "easeOut",
+          {/* The strip: every frame at its own place on it, moved as one. */}
+          <div ref={trackRef} className="cv-viewer__track">
+            {strip.pages.map((page) => {
+              const entry = items[page.index];
+              if (!entry) return null;
+
+              const isCurrent = page.id === strip.current.id;
+              const piece = entry.media;
+              const onStrip = page.kind === "strip";
+              const box = onStrip ? stage : viewport;
+              const fitted = fitBox(
+                piece.width,
+                piece.height,
+                box.width,
+                box.height,
+              );
+              const scale = onStrip ? stage.scale : 1;
+              const size = {
+                width: fitted.width / scale,
+                height: fitted.height / scale,
+              };
+
+              return (
+                <div
+                  key={page.id}
+                  ref={isCurrent ? frameRef : undefined}
+                  className="cv-viewer__frame"
+                  data-current={isCurrent || undefined}
+                  aria-hidden={!isCurrent || undefined}
+                  inert={!isCurrent}
+                  style={{
+                    width: size.width,
+                    height: size.height,
+                    translate: `${centres[page.index]}px 0`,
                   }}
+                  onClick={
+                    isCurrent && closing && domMedia ? reopen : undefined
+                  }
                 >
-                  {media.kind === "image" ? (
-                    <MediaImage
-                      media={media}
-                      alt={media.alt}
-                      priority
-                      fullRes
-                      sizes={`${size.width}px`}
-                      className="cv-viewer__media"
-                    />
-                  ) : (
-                    <>
-                      <div
-                        className="cv-viewer__video"
-                        data-visible={videoVisible || undefined}
-                      >
-                        <MediaVideo
-                          media={media}
-                          alt={media.alt}
-                          className="cv-viewer__media"
-                          viewerOwned
-                          loopMuted
-                          deferPlayback={!playback}
-                        />
-                      </div>
-                      {posterVisible && item.key === initialKey ? (
-                        <div
-                          className="cv-viewer__poster"
-                          style={{
-                            backgroundImage: `url("${posterSrc ?? media.poster.jpg}")`,
+                  {!isCurrent || domMedia ? (
+                    <div className="cv-viewer__content">
+                      <AnimatePresence initial={false}>
+                        <motion.div
+                          key={entry.key}
+                          className="cv-viewer__slide"
+                          data-media-id={piece.id}
+                          data-media-kind={piece.kind}
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          exit={{ opacity: 0 }}
+                          transition={{
+                            duration: reduce ? 0 : 0.18,
+                            ease: "easeOut",
                           }}
-                          aria-hidden="true"
-                        />
-                      ) : null}
-                    </>
-                  )}
-                </motion.div>
-                </AnimatePresence>
-              </div>
-            ) : null}
+                        >
+                          {onStrip ? (
+                            <StripMedia
+                              media={piece}
+                              width={fitted.width}
+                              active={isCurrent && !strip.moving}
+                              still={page.index === openedIndex ? still : null}
+                            />
+                          ) : piece.kind === "image" ? (
+                            <MediaImage
+                              media={piece}
+                              alt={piece.alt}
+                              priority
+                              fullRes
+                              sizes={`${size.width}px`}
+                              className="cv-viewer__media"
+                            />
+                          ) : (
+                            <>
+                              <div
+                                className="cv-viewer__video"
+                                data-visible={videoVisible || undefined}
+                              >
+                                <MediaVideo
+                                  media={piece}
+                                  alt={piece.alt}
+                                  className="cv-viewer__media"
+                                  viewerOwned
+                                  loopMuted
+                                  deferPlayback={
+                                    !playback || !isCurrent || strip.moving
+                                  }
+                                />
+                              </div>
+                              {posterVisible && entry.key === initialKey ? (
+                                <div
+                                  className="cv-viewer__poster"
+                                  style={{
+                                    ...focalStyle(piece.focal),
+                                    backgroundImage: `url("${posterSrc ?? piece.poster.jpg}")`,
+                                  }}
+                                  aria-hidden="true"
+                                />
+                              ) : null}
+                            </>
+                          )}
+                        </motion.div>
+                      </AnimatePresence>
+                    </div>
+                  ) : null}
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -1032,6 +1363,36 @@ export function FocusViewer({
           </p>
         )}
       </div>
+
+      {/* The swipe without a gesture: out of sight until the keyboard reaches
+          them, always there for a screen reader. */}
+      {items.length > 1 ? (
+        <>
+          <button
+            type="button"
+            className="cv-viewer__step"
+            data-side="previous"
+            aria-label="Previous work"
+            onClick={() => stepByButton(-1)}
+          >
+            <StepIcon d="M12 4l-6 6 6 6" />
+          </button>
+          <button
+            type="button"
+            className="cv-viewer__step"
+            data-side="next"
+            aria-label="Next work"
+            onClick={() => stepByButton(1)}
+          >
+            <StepIcon d="M8 4l6 6-6 6" />
+          </button>
+          <p className="cv-viewer__live" aria-live="polite">
+            {strip.visited && !closing
+              ? `${title}, ${index + 1} of ${items.length}`
+              : ""}
+          </p>
+        </>
+      ) : null}
 
       <button
         type="button"

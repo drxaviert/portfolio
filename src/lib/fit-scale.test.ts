@@ -56,7 +56,7 @@ describe("the fit-scale primitive", () => {
 
   it("no fit surface still uses zoom: var(--fit)", () => {
     for (const file of [
-      ["components", "work", "work-list.css"],
+      ["components", "work", "hover-thumb.css"],
       ["components", "play", "play-lab.css"],
       ["components", "system", "message-screen.css"],
     ]) {
@@ -65,7 +65,7 @@ describe("the fit-scale primitive", () => {
   });
 
   it("lays the thumb clip, play lab and message column out 1/--fit as large", () => {
-    expect(read("src", "components", "work", "work-list.css")).toMatch(
+    expect(read("src", "components", "work", "hover-thumb.css")).toMatch(
       /\.wd-work-thumb-clip\s*\{[^}]*width:\s*calc\(100% \/ var\(--fit\)\)[^}]*height:\s*calc\(100% \/ var\(--fit\)\)/,
     );
     expect(read("src", "components", "play", "play-lab.css")).toMatch(

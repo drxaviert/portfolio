@@ -19,16 +19,19 @@
 
 .painting-frame {
   --frame-share: var(--art-frame-share, 58cqw);
+  /* 1% of the height the frame is given: the card's, or --art-cqh where the
+     card's height follows its content (daily-painting-embed.css). */
+  --frame-cqh: var(--art-cqh, 1cqh);
   --frame-h: min(
-    calc(100cqh - var(--art-frame-inset, 0px)),
+    calc(100 * var(--frame-cqh) - var(--art-frame-inset, 0px)),
     calc(var(--frame-share) / var(--art-ratio, 1.333))
   );
 
   /* One frame structure in every phase. The composed tokens resolve their
      var() colours here, on the frame element inside the phase scope, so
      globals.css only overrides colours. */
-  --frame-edge: clamp(5px, 5.6cqh, 16px);
-  --frame-mount-pad: clamp(2px, 1.1cqh, 4px);
+  --frame-edge: clamp(5px, 5.6 * var(--frame-cqh), 16px);
+  --frame-mount-pad: clamp(2px, 1.1 * var(--frame-cqh), 4px);
   --frame-face-shadow:
     inset 0 1px 0 var(--frame-bevel-top),
     inset 0 -2px 3px var(--frame-bevel-bottom), 0 2px 2px var(--art-frame-shadow-near),

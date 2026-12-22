@@ -1,5 +1,6 @@
 import type { MDXProps } from "mdx/types";
 import type { ComponentType } from "react";
+import type { Still } from "./thumb-phase";
 
 /**
  * The Play drawer's studies: small interactive pieces, each opening at
@@ -13,6 +14,8 @@ export type PlayMeta = {
   year: string;
   role: string;
   summary: string;
+  /** What the index row shows on a phone: a still, or the site's own orb. */
+  thumb?: Still | "orb";
 };
 
 export const PLAY: readonly PlayMeta[] = [
@@ -24,6 +27,14 @@ export const PLAY: readonly PlayMeta[] = [
     role: "Web Toy",
     summary:
       "A homepage web toy serving a fresh painting from The Metropolitan Museum of Art each day.",
+    // One painting from the pool, not today's: a live one would add a
+    // museum request to every visit of the index.
+    thumb: {
+      url: "/thumbs/play-daily-art.webp",
+      width: 240,
+      height: 388,
+      focal: { x: 50, y: 12 },
+    },
   },
   {
     slug: "stressball-orb",
@@ -33,6 +44,7 @@ export const PLAY: readonly PlayMeta[] = [
     role: "Web Toy",
     summary:
       "A web toy in the nav bar, for when your hands are itching to do something.",
+    thumb: "orb",
   },
 ];
 

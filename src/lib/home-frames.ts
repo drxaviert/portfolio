@@ -275,6 +275,8 @@ function frameBlock(frame: HomeFrame, gate: string): string {
     --edge-blur-max: calc(8px * ${fit});
     --edge-blur-fit: ${fit};
     --edge-blur-margin: max(0px, ${edge});
+    --home-dock-left: max(${px(g.columnInset)}, calc(50% - ${px(g.columnW / 2)}));
+    --home-dock-width: min(${px(g.columnW)}, 100% - ${px(2 * g.columnInset)});
   }
   ${inside("[data-home-frame]")} {
     ${box.join("\n    ")}
@@ -285,8 +287,8 @@ function frameBlock(frame: HomeFrame, gate: string): string {
   ${inside('.wd-nav-dock[data-nav-state="home"]')} {
     zoom: ${fit};
     top: max(${px(g.slotTop)}, calc(50dvh / ${fit} + ${px(g.slotOffset - g.contentH / 2)}));
-    left: max(${px(g.columnInset)}, calc(50% - ${px(g.columnW / 2)}));
-    width: min(${px(g.columnW)}, 100% - ${px(2 * g.columnInset)});
+    left: var(--home-dock-left);
+    width: var(--home-dock-width);
   }
 }`;
 }

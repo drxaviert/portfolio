@@ -155,7 +155,7 @@ block; the block ranges are Day `379-469`, Dawn `471-548`, Dusk `550-628`, Night
 | `--outline` | `neutral-350` `#999999` | `neutral-350` | `neutral-350` | `neutral-400` `#666666` | `:393` |
 | `--outline-variant` | `black-a8` `rgb(0 0 0 / .08)` | `black-a8` | `black-a8` | `white-a8` `rgb(255 255 255 / .08)` | `:394` |
 | `--primary` | `blue-750` `#3687d9` | `violet-450` `#d19ef9` | `amber-700` `#f0b075` | `red-50` `#fd6850` | `:396` |
-| `--on-primary` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-700` `#0d0d0d` | `:397` |
+| `--on-primary` | `neutral-700` `#0d0d0d` | `neutral-700` | `neutral-700` | `neutral-700` | `:397` |
 | `--secondary` | `blue-700` `#3093f8` | `violet-300` `#edd8fc` | `amber-500` `#f9e0c8` | `red-150` `#f73131` | `:398` |
 | `--toggle-track` | `neutral-200` `#e5e5e5` | `neutral-200` | `neutral-200` | `neutral-700` `#0d0d0d` | `:417` |
 | `--toggle-selected` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-550` `#333333` | `:418` |
@@ -372,7 +372,9 @@ not tokens and need none.
   `bg-surface-container-high` for a control on a card.
 - Text: `text-on-surface` for body, `text-on-surface-variant` for secondary copy.
 - Accent: `text-primary` or `bg-primary` with `text-on-primary` on top. Focus rings use
-  `var(--primary)`.
+  `var(--primary)`. `--on-primary` is ink in every phase (Day 5.21:1, Dawn 9.23, Dusk 10.34, Night
+  6.73; pf-h2p.35): the accents are mid or pastel tones, so white on them fails AA. Do not fade text on
+  a primary fill (`opacity-70` drops Day under 4.5:1).
 - Hairlines: `--outline-variant` for dividers inside a surface, `--frame-line` for the home frame.
 - Edges: `shadow-card` on any card or menu.
 - A colour that has no role (art card, play card) goes in its own domain token set

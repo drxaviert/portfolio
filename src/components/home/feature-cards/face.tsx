@@ -10,6 +10,8 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { focalStyle } from "@/lib/media-focal";
+import type { MediaFocal } from "@/lib/media-types";
 import "./feature-cards.css";
 
 /**
@@ -18,7 +20,13 @@ import "./feature-cards.css";
  */
 export type Cover =
   | { placeholder: "bright" | "dark" }
-  | { poster: string; video?: string; placeholder?: undefined };
+  | {
+      poster: string;
+      video?: string;
+      /** Which part the crop keeps (media-focal.ts); absent means the centre. */
+      focal?: MediaFocal;
+      placeholder?: undefined;
+    };
 
 /**
  * False until the client has filled the cards (feature-cards.tsx). Until then
@@ -36,11 +44,13 @@ export const FeatureCardsReady = createContext(true);
 export function FaceFallback({
   title,
   poster,
+  focal,
   main,
   near = true,
 }: {
   title: string;
   poster?: string;
+  focal?: MediaFocal;
   main: boolean;
   near?: boolean;
 }) {
@@ -49,7 +59,7 @@ export function FaceFallback({
   return (
     <Face
       title={title}
-      cover={{ poster }}
+      cover={{ poster, focal }}
       playing={false}
       main={main}
       near={near}
@@ -534,7 +544,14 @@ export function Face({
       aria-hidden="true"
       data-main={(main && entered) || undefined}
     >
-      <span className="fc-frame" data-placeholder={cover.placeholder}>
+      {/* The poster, the clip and the held frame share the one focal point. */}
+      <span
+        className="fc-frame"
+        data-placeholder={cover.placeholder}
+        style={
+          cover.placeholder === undefined ? focalStyle(cover.focal) : undefined
+        }
+      >
         {cover.placeholder === undefined ? (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}

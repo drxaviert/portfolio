@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { ReadMore } from "@/components/about/read-more";
 import { AboutReader } from "@/components/about/about-reader";
 import { FamilyPhotoAnnotations } from "@/components/about/family-photo-annotations";
 import { Media } from "@/components/media/media";
 import { Figure } from "@/components/work/media-parts";
+import { getMedia } from "@/lib/media";
 
 export const metadata: Metadata = {
   title: "About",
@@ -12,8 +14,11 @@ export const metadata: Metadata = {
 
 const ABOUT_PHOTO = "beautyplus-20260923102451269-save-a01b9d7d40";
 
+/* The word joiner after the hyphen keeps "Toronto-based" on one line. Not a
+   non-breaking hyphen: Work Sans has no glyph for it, so a fallback font would
+   draw it. A word wider than the column can still break. */
 const ABOUT_TITLE =
-  "Hi, I’m Dat. I’m a Toronto-based designer, animator, and coder.";
+  "Hi, I’m Dat. I’m a Toronto-\u2060based designer, animator, and coder.";
 
 /** Employer link: shares .wd-link (underline darkens on hover), opens in a new tab. */
 function CompanyLink({
@@ -41,14 +46,23 @@ export default function AboutPage() {
       title={ABOUT_TITLE}
       photo={
         <Figure className="about-photo-fig">
-          <FamilyPhotoAnnotations>
-            <Media
-              id={ABOUT_PHOTO}
-              className="wd-media"
-              priority
-              sizes="(min-width: 768px) 50vw, 100vw"
-            />
-          </FamilyPhotoAnnotations>
+          <div
+            className="about-photo-crop"
+            style={
+              {
+                "--about-photo-y": `${getMedia(ABOUT_PHOTO).focal?.y ?? 50}%`,
+              } as CSSProperties
+            }
+          >
+            <FamilyPhotoAnnotations>
+              <Media
+                id={ABOUT_PHOTO}
+                className="wd-media"
+                priority
+                sizes="(min-width: 768px) 50vw, 100vw"
+              />
+            </FamilyPhotoAnnotations>
+          </div>
         </Figure>
       }
     >

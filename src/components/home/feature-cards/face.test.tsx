@@ -25,6 +25,25 @@ describe("FaceFallback", () => {
     expect(container.querySelector(".fc-face")).toBeNull();
   });
 
+  it("puts the focal point on the frame, so poster and clip share it", () => {
+    const frame = (focal?: { x: number; y: number }) =>
+      render(
+        <Face
+          title="Klaris"
+          cover={{ poster: "/p.jpg", video: "/v.mp4", focal }}
+          playing
+          main
+          hold
+        />,
+      ).container.querySelector<HTMLElement>(".fc-frame")!;
+
+    const set = frame({ x: 0, y: 100 });
+    expect(set.style.getPropertyValue("--media-focal")).toBe("0% 100%");
+    expect(set.querySelectorAll(".fc-media")).toHaveLength(3);
+    // No value at all without one: the CSS fallback is the centre.
+    expect(frame().getAttribute("style")).toBeNull();
+  });
+
   it("draws nothing outside a provider or without a poster", () => {
     const { container } = render(
       <FaceFallback title="Klaris" poster="/p.jpg" main />,

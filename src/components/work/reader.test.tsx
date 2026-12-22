@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { getWork } from "@/lib/work";
-import { READER_TITLE_ID, Reader } from "./reader";
+import { DRAWER_TITLE_ID } from "./drawer-title";
+import { Reader } from "./reader";
 import { DrawerActionsProvider } from "./drawer-actions";
 
 const { push, replace } = vi.hoisted(() => ({
@@ -92,7 +93,7 @@ describe("reader content", () => {
     // The panel, its role and its label belong to DrawerShell now; a study just
     // fills it.
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(document.getElementById(READER_TITLE_ID)).toBeInTheDocument();
+    expect(document.getElementById(DRAWER_TITLE_ID)).toBeInTheDocument();
   });
 
   it("renders the header band: Type, Year and Client cells under the title", () => {
@@ -110,7 +111,7 @@ describe("reader content", () => {
     expect(cells[0]).toHaveTextContent(meta.role);
     expect(cells[1]).toHaveClass("wd-cell-year");
     expect(cells[1]).toHaveTextContent(meta.year!);
-    expect(cells[2]).toHaveClass("wd-cell-type");
+    expect(cells[2]).toHaveClass("wd-cell-client");
     expect(cells[2]).toHaveTextContent(meta.subtitle);
     expect(document.querySelector(".wd-intro-meta")).toBeNull();
   });
@@ -210,6 +211,50 @@ describe("reader content", () => {
     expect(next.closest(".wd-projlink")).toHaveClass("wd-projlink-next");
   });
 
+  it("draws no picture in the footer, only on a mouse hover", () => {
+    renderReader(<p>Case-study body</p>);
+
+    const nav = screen.getByRole("navigation", { name: "More projects" });
+
+    expect(nav.querySelector("img, video")).toBeNull();
+    expect(nav.querySelectorAll("a")).toHaveLength(2);
+  });
+
+  it("shows each side's picture on a mouse hover, never for a finger", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === "(hover: hover) and (pointer: fine)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    renderReader(<p>Case-study body</p>);
+
+    const clip = document.body.querySelector(".wd-work-thumb-clip")!;
+    const prev = screen.getByRole("link", { name: /^Previous project: / });
+    const next = screen.getByRole("link", { name: "Next project: Klaris" });
+    const touch = createEvent.pointerMove(next);
+    Object.defineProperty(touch, "pointerType", { value: "touch" });
+
+    fireEvent(next, touch);
+    expect(clip).not.toHaveAttribute("data-work-active");
+
+    fireEvent.pointerMove(prev, { clientX: 100, clientY: 500 });
+    expect(clip).toHaveAttribute("data-work-active");
+
+    fireEvent.pointerMove(next, { clientX: 900, clientY: 500 });
+    expect(clip).toHaveAttribute("data-work-active");
+    expect(clip.querySelector("[data-front] video")).toHaveAttribute(
+      "poster",
+      expect.stringContaining("klaris-main"),
+    );
+
+    fireEvent.pointerLeave(next.closest("nav")!);
+    expect(clip).not.toHaveAttribute("data-work-active");
+  });
+
   it("shares one hairline, stacked below 768px and a 12-column subgrid from it", () => {
     const css = reader();
     const nav = css.match(/\.wd-projnav \{[^}]*\}/)?.[0] ?? "";
@@ -307,15 +352,14 @@ describe("reader content", () => {
     expect(css).not.toMatch(/^\.wd-prose > \.wd-p \{/m);
   });
 
-  it("puts the grid's display: contents after the prose's base display", () => {
-    // Same specificity, so source order decides: a media rule placed before the
-    // base `display: flow-root` lost, and every block collapsed into column 1.
+  it("lets no base display on the prose compete with the grid's display: contents", () => {
+    // Same specificity, so source order decides: a media rule placed before a
+    // base display lost, and every block collapsed into column 1. The prose has
+    // no base display: a phone needs the plain block (reader-spacing.test.ts).
     const css = reader();
-    const base = css.indexOf(".wd-prose {\n  display: flow-root;");
-    const grid = css.indexOf(".wd-prose {\n    display: contents;");
 
-    expect(base).toBeGreaterThan(-1);
-    expect(grid).toBeGreaterThan(base);
+    expect(css).toContain(".wd-prose {\n    display: contents;");
+    expect(css).not.toMatch(/^\.wd-prose \{[^}]*display:/m);
   });
 
   it("parks the Top rail in the right margin and hugs its label", () => {

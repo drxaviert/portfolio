@@ -14,7 +14,9 @@ import { HomeNav } from "@/components/home/home-nav";
 import { HeadSlingshot } from "@/components/nav/head-slingshot-host";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { carryFromStart } from "@/components/work/rise";
+import { mq } from "@/lib/breakpoints";
 import { isDrawerPath } from "@/lib/drawer-routes";
+import { getDestination } from "@/lib/nav-destination";
 import {
   SLOT_SELECTOR,
   getDockAnimate,
@@ -33,6 +35,7 @@ import {
   MORPH_EASE,
   MORPH_OPEN_S,
 } from "@/components/work/morph";
+import { useNavAutohide } from "./nav-autohide";
 import { NavMotionBlur, beginNavBlur, endNavBlur } from "./nav-motion-blur";
 // Starts tracking keyboard navigation before the drawer's code has loaded.
 import "./input-modality";
@@ -41,6 +44,8 @@ import "./nav-dock.css";
 /** Half of the 120ms reduced-motion crossfade. */
 const FADE_S = 0.06;
 const SNAP_PX = 0.5;
+/** The satellite's exit after a phone dock's state change (orb-player.css). */
+const LEAVE_MS = 120;
 
 /**
  * A node's top in document space from layout alone. `offsetTop` ignores
@@ -204,7 +209,8 @@ type Flight = Pick<ReturnType<typeof motionAnimate>, "stop" | "complete">;
  *
  * At rest on the home route it is placed absolutely over the empty slot the
  * home layout reserves (`[data-nav-slot]`), so the page looks and scrolls
- * exactly as before. In the reader it is fixed at the panel's nav position. The
+ * exactly as before. In the reader it is fixed at the panel's nav position. On a
+ * phone (`mq.phoneNav`) both are one bottom dock and nothing below runs. The
  * move between the two is a FLIP: measure where it appears, switch state,
  * compensate with a transform, then animate that transform to zero in sync with
  * the panel morph. Nothing here goes through React state per frame.
@@ -258,6 +264,26 @@ export function NavDock() {
         stateRef.current = to;
         if (to === "home") alignHomeRef.current?.();
         delete el.dataset.navLeaving;
+        return;
+      }
+
+      // The phone dock is in one place in both states (nav-dock.css), so there
+      // is nothing to fly and nothing to fade: the state changes under a nav
+      // that stands still. A flight still running (the window was dragged
+      // across the breakpoint) is let go first.
+      if (window.matchMedia(mq.phoneNav).matches) {
+        flyingRef.current?.stop();
+        flyingRef.current = null;
+        endNavBlur();
+        for (const name of ["top", "transform", "transform-origin", "opacity"])
+          el.style.removeProperty(name);
+        el.dataset.navState = to;
+        stateRef.current = to;
+        if (to === "home") {
+          window.setTimeout(() => {
+            if (stateRef.current === "home") delete el.dataset.navLeaving;
+          }, LEAVE_MS);
+        }
         return;
       }
 
@@ -469,8 +495,8 @@ export function NavDock() {
     const align = () => {
       const slot = document.querySelector<HTMLElement>(SLOT_SELECTOR);
       if (!slot || stateRef.current !== "home" || flyingRef.current) return;
-      // A landscape phone pins the home dock to the viewport (nav-dock.css):
-      // there is no slot top to follow, and an inline top would unpin it.
+      // The phone dock is fixed to the viewport (nav-dock.css): there is no slot
+      // top to follow. An inline top from a wider window would move it.
       if (getComputedStyle(el).position === "fixed") {
         el.style.removeProperty("top");
         return;
@@ -540,8 +566,11 @@ export function NavDock() {
 
     // On the homepage the logo is the page already on screen. Keep it a no-op
     // link: no new history entry, and no scroll jump for a visitor who clicks
-    // the orb while scrolled down.
+    // the orb while scrolled down. While another page is on its way it is not a
+    // no-op: the router takes it, and the later tap wins.
     if (pathname === "/" && logo) {
+      if ((getDestination() ?? "/") !== "/") return;
+
       event.preventDefault();
       return;
     }
@@ -550,7 +579,9 @@ export function NavDock() {
     // the reverse morph, instead of navigating behind it. "Work" is the drawer's
     // own section: from a study it goes to the index (a normal link, which the
     // shell cross-fades), and on the index it is the page already on screen.
-    if (stateRef.current === "reader") {
+    // A second tap while it closes (the nav is home by then, the route is not)
+    // joins that close.
+    if (stateRef.current === "reader" || readerRoute) {
       if (!logo) return;
       if (!hasReaderClose()) return;
 
@@ -559,6 +590,8 @@ export function NavDock() {
       requestReaderClose();
     }
   }
+
+  useNavAutohide(ref, pathname);
 
   // The dock is the site's nav; the /dev prototype routes draw their own
   // chrome, and the dock's reader rules would cover their corners (T16 M3).

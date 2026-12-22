@@ -1,6 +1,7 @@
 # Work list preview
 
-Routes: `/work` (`WorkList`) uses the cursor-follow preview. `/play` reuses the
+Routes: `/work` (`WorkList`) and the Previous / Next footer of `/work/<slug>` (`ProjectNav`) use the one
+cursor-follow preview, `useHoverThumb` (`hover-thumb.tsx`, pf-h2p.46). `/play` reuses the
 row styles, but its one entry has no media, so it has no preview.
 
 ## Behavior
@@ -23,8 +24,13 @@ row styles, but its one entry has no media, so it has no preview.
 - Row current: enters at 0.6 -> 1 opacity and 0.96 -> 1 scale over 200ms;
   row changes crossfade the two stacked images.
 - Leave the list: fades over 150ms; the dim clears after an 80ms grace.
-- Keyboard focus with no pointer: parks at the focused row's right end.
+- Keyboard focus with no pointer: parks at the focused row's right end; in the footer, 20px above the link on its
+  text edge (below it when there is no room above).
+- Footer: no dim. The empty middle between the two links hides it; it returns at the cursor on the other side.
+- Scrolling the item from under the cursor hides it; a click or Back starts hidden.
 
 ## Reduced motion and touch
 - Reduced motion: the follow snaps; the box is opacity-only over 120ms.
-- Touch, `hover: none` or a coarse pointer: no preview (gated on `(hover: hover) and (pointer: fine)`; clip `display: none`).
+- Touch, `hover: none` or a coarse pointer: no follow preview (gated on `(hover: hover) and (pointer: fine)`; clip `display: none`), and a finger on a hybrid laptop never opens it.
+- Below 768 every row carries its own 72 x 54 still instead (`specs/work-index.md`, pf-h2p.38). This
+  replaces the earlier "touch never sees a thumbnail".

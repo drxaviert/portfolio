@@ -167,18 +167,37 @@
 }
 
 /*
- * Below 768 the xl composition is no longer zoomed down with --fit, so a
- * page-centred caption and the bottom bar cannot share one row without
- * overlapping. Stack the caption 8px above the bar: still centred, nothing
- * covered, and the bar keeps its own anchor.
+ * On a phone (mq.phoneNav, breakpoints.ts) the bottom of the screen is the
+ * nav's (pf-h2p.36). The breadcrumb goes to the top, where every other page has
+ * it, and stops short of the viewer's close button (44px, 16px in) so neither
+ * covers the other. The caption keeps the bottom, 16px above the dock.
  */
-@media (max-width: 767.98px) {
+@media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
+  .cv-reader__bottom-bar {
+    top: var(--nav-top-space);
+    bottom: auto;
+    max-width: calc(100% - 2 * var(--page-gutter) - 44px - 8px);
+  }
+
   .cv-reader .cv-viewer__caption {
-    bottom: calc(
-      var(--wd-panel-inset) + var(--cv-reader-pill-bottom) +
-        var(--cv-reader-pill-height) + 8px
-    );
+    bottom: calc(var(--wd-panel-inset) + var(--nav-bottom-space) - 8px);
     transform: translate(-50%, 0);
+  }
+}
+
+/* On its side an open tile fills the height, so the dock leaves with the same
+   slide as on scroll (nav-dock.css) and the caption takes its place. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cv-reader .cv-viewer__caption {
+    bottom: calc(var(--wd-panel-inset) + 16px + var(--safe-bottom));
+  }
+}
+
+/* Where the panel is inset, a piece on the swipe strip leaves under the panel's
+   own rounded edge (.wd-reader-panel), not over the page behind it. */
+@media (min-width: 768px) {
+  .cv-reader .cv-viewer[data-strip] .cv-viewer__slot {
+    clip-path: inset(var(--wd-panel-inset) round 12px);
   }
 }
 
@@ -227,6 +246,32 @@
      simply there, like the drawer's rows. */
   .cv-reader[data-chrome="in"] .cv-reader__bottom-bar {
     animation: none;
+  }
+
+  /* The trail wraps a long title instead of ticking it (breadcrumb.css), so the
+     pill grows with it. One line is the same height as before. */
+  .cv-reader__bottom-bar {
+    height: auto;
+    min-height: var(--cv-reader-pill-height);
+  }
+
+  /* Except while a tile is open: a tall one reaches up to a one-line pill, so
+     the trail goes back to one line, its title faded at the edge. Closing the
+     tile brings the whole title back. */
+  .cv-reader[data-viewing] .breadcrumb-list {
+    flex-wrap: nowrap;
+  }
+
+  .cv-reader[data-viewing] .breadcrumb-current {
+    white-space: nowrap;
+  }
+
+  .cv-reader[data-viewing] .breadcrumb-clip {
+    overflow: hidden;
+  }
+
+  .cv-reader[data-viewing] :is(.breadcrumb-track, .breadcrumb-text) {
+    flex-shrink: 0;
   }
 }
 

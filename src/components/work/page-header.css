@@ -1,0 +1,108 @@
+/*
+ * The shared page header (page-header.tsx, docs/design-system/responsive.md
+ * "Phone page header"): title, then an optional row of facts.
+ *
+ * Below 768 this file is the whole design. From 768 it only holds what is the
+ * same on every page; reader.css, about-reader.css and message-screen.css place
+ * the pieces on their own grids.
+ */
+
+.wd-page-title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The drawer focuses the title on open so the panel is announced. WebKit
+ * treats that programmatic focus as `:focus-visible` and paints a UA ring
+ * around a heading nobody tabbed to, so `:not(:focus-visible)` cannot gate it
+ * here. The title is `tabindex="-1"`: Tab cannot reach it, so suppressing its
+ * ring costs no keyboard affordance. Every interactive control keeps its ring.
+ */
+.wd-page-title:focus {
+  outline: none;
+}
+
+.wd-page-kicker {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  line-height: var(--text-xs--line-height);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.wd-page-kicker + .wd-page-title {
+  margin-top: 12px;
+}
+
+@media (max-width: 767.98px) {
+  /* The one gap from a header to what follows it, on every page. No page sets
+     its own; one whose first block carries inner space cancels that instead. */
+  .wd-page-header {
+    margin-bottom: var(--gap-section);
+  }
+
+  /*
+   * The facts, side by side. Every cell but the last hugs its own text, up to
+   * 36% of the row, and the last (the client, the one that runs long) takes
+   * what is left and wraps there. Flex, not fixed thirds: a missing fact closes
+   * up, and "Motion/3D" is never squeezed until it breaks. The gap is
+   * 24px, and gives way (16px at 320, 12px with a 125% font) before a word does.
+   */
+  .wd-cells {
+    display: flex;
+    gap: clamp(12px, 100vw - 19rem, 24px);
+    margin: 16px 0 0;
+  }
+
+  .wd-cell {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 36%;
+    margin: 0;
+  }
+
+  .wd-cell:last-child {
+    flex: 1 1 0;
+    min-width: 26%;
+    max-width: none;
+  }
+
+  .wd-cell dd {
+    margin: 4px 0 0;
+    line-height: 1.4;
+  }
+
+  /* An index page (/work, /play): on the rows' text line, the shared gap under
+     the breadcrumb. */
+  .wd-index-header {
+    margin-top: var(--wd-intro-gap);
+    margin-inline: var(--wd-row-pad);
+  }
+
+  /* A row's own top padding comes out of the gap, so its text starts on it. */
+  .wd-index-header ~ .wd-work-group {
+    margin-top: calc(-1 * var(--wd-list-row-pad-y));
+  }
+
+  /* A titled section (the design system): the opening row ends at the header. */
+  .wd-section-copy > .wd-grid-row:has(.wd-page-header) {
+    padding-bottom: 0;
+  }
+}
+
+/* A title the desktop design does not draw: still the page's h1 and the
+   panel's focus target. */
+@media (min-width: 768px) {
+  .wd-page-header[data-hidden-from-md] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

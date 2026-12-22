@@ -4,16 +4,24 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 
 - Rows: one per study from `listWork()` (year, title, summary, role). Order: Work Playground
   (`PINNED_SLUG`), the featured study (`FEATURED_SLUG`), then `WORK_ORDER`.
+- One row component for /work and /play: `IndexRow` (`src/components/work/index-row.tsx`). Below 768
+  the year is a 13px meta line above the title and the copy takes the full row width (pf-h2p.38); a
+  row with no year or no summary leaves no gap. A 72 x 54 still (`MediaThumb`, lazy, fixed box) sits
+  right of the year and title, with the summary full width under both.
+  From 768 there is no still: year, copy, role on the drawer grid.
 - Close to the homepage (logo, breadcrumb Home, Esc/backdrop, Back): content exits first (160ms
   accelerate, panel still), then the 300ms flight to the nav's Work capsule (pf-3x9.57).
   Reduced motion: plain 120ms fade.
-- Top row: breadcrumb ("Home / Work") left, filter pills right (wrap under it on a narrow panel).
-  On open both enter (300ms lead), then up to 12 rows 80ms apart (motion.md "Work index").
+- Title: the shared `PageHeader` "Work", drawn below 768 and read out only from 768, as on `/play`.
+- Top row from 768: breadcrumb ("Home / Work") left, filter pills right. Below 768: breadcrumb ("Home"),
+  title, pills, list, each on its own line.
+  On open both enter (300ms lead), then the rows 80ms apart (motion.md "Work index"); on a phone 60ms, then 40ms apart, 440ms in all, no blur.
 
 ## Filter pills
 
-- Below 768 the pills sit on their own line under the breadcrumb, start on the rows' 16px text
-  line and wrap to a second line at 320 rather than scroll the page sideways (pf-h2p.32).
+- Below 768 the pills sit on their own line 32px under the title and 24px above the first row, start on the rows' 16px text
+  line and fit on one line from 320 (padding 14 to 12px, gap 8 to 6px); longer labels or a 125% font wrap to a
+  second line, never a sideways scroll. 44px touch targets that never overlap (pf-h2p.32, pf-h2p.35).
 - Order: All, Curated, Web, Motion/3D; one selected (`aria-pressed`), All default. The choice
   survives client navigation; a reload starts on All.
 - Membership is the study's `tags` frontmatter (defaults to `role`). Work Playground: `role: Web`,

@@ -4,8 +4,10 @@ import { RuleSpotlight } from "@/components/work/rule-spotlight";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { LeadAlign } from "./lead-align";
 import { Breadcrumb } from "@/components/work/breadcrumb";
+import { PageHeader } from "@/components/work/page-header";
 import { SectionEntrance } from "@/components/work/section-entrance";
-import { READER_SCROLL_ID, READER_TITLE_ID } from "@/components/work/parts";
+import { DRAWER_TITLE_ID } from "@/components/work/drawer-title";
+import { READER_SCROLL_ID } from "@/components/work/parts";
 import { ReaderMobileActions, ReaderRail } from "@/components/work/reader-rail";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
@@ -17,8 +19,9 @@ import "./about-reader.css";
 /**
  * /about inside the drawer, in the case study's frame: the same breadcrumb row,
  * rail and prose column as `Reader`, minus the intro band and the next-study
- * link. The portrait sits on columns 1-6 of the shared 12-column grid, the copy on 7-12. The
- * breadcrumb stops at the section ("Home / About") because About is a page, not
+ * link. The portrait sits on columns 1-6 of the shared 12-column grid, the title and
+ * the copy on 7-12; on a phone it is the shared page header, the portrait, the
+ * copy. The breadcrumb stops at the section ("Home / About") because About is a page, not
  * a study.
  */
 export function AboutReader({
@@ -36,14 +39,14 @@ export function AboutReader({
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
       <RuleSpotlight />
-      <LeadAlign targetId={READER_TITLE_ID} />
+      <LeadAlign targetId={DRAWER_TITLE_ID} />
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll about-reader">
         <SectionEntrance className="about-entrance">
           {/* The case study's back row: the breadcrumb takes the reading column's
             box, so its first letter lands on the title's left edge. */}
           <div className="wd-reader-back-row">
-            <Breadcrumb section="About" />
+            <Breadcrumb section="About" titled />
           </div>
 
           <div className="wd-reader-column">
@@ -54,20 +57,15 @@ export function AboutReader({
             <div className="wd-reader-main">
               <div className="wd-prose about-prose">
                 <div className="about-copy wd-grid">
+                  <PageHeader
+                    className="about-header"
+                    title={title}
+                    titleClassName="about-lead"
+                  />
                   {photo ? (
                     <div className="about-photo wd-col-1-6">{photo}</div>
                   ) : null}
-                  <div className="about-text wd-col-7-12">
-                    <h1
-                      id={READER_TITLE_ID}
-                      tabIndex={-1}
-                      dir="auto"
-                      className="wd-p about-lead"
-                    >
-                      {title}
-                    </h1>
-                    {children}
-                  </div>
+                  <div className="about-text wd-col-7-12">{children}</div>
                 </div>
               </div>
             </div>

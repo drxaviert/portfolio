@@ -13,21 +13,8 @@
  * is portalled to the body at z-index 70, above the nav, clipped only by the
  * viewport. The inner layer
  * owns the radius, shadow, fade and scale; the crossfade between rows is two
- * stacked images. Touch has no thumbnail.
+ * stacked images. A phone row carries its own small still instead (Narrow).
  */
-
-.wd-work-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
-  outline: none;
-}
 
 .wd-work-group {
   position: relative;
@@ -62,16 +49,29 @@
    c2-10, tag c11-12 right aligned. A study with no year gives its column to
    the title (c1-10) instead of leaving it empty. */
 @media (min-width: 768px) {
+  /* One column is 33px at 768 and passes "Current" (52px) only near 1100, so
+     the word broke in the middle. It stays on one line and runs into the empty
+     gutter; the copy, below, gives way where that is not enough. */
   .wd-work-year {
     grid-column: 1;
+    white-space: nowrap;
   }
 
+  /* The start margin is what a year still needs to end 16px short of the copy:
+     its 3.25rem and the 16px, less column 1 (worked back from this area's nine
+     columns, the 100%) and the gutter. It is 0 from about 900 up. The same on
+     every row, so the titles keep one edge. */
   .wd-work-main {
     grid-column: 2 / span 9;
+    margin-inline-start: max(
+      0px,
+      3.25rem + 16px - var(--wd-col-gap) - (100% - 8 * var(--wd-col-gap)) / 9
+    );
   }
 
   .wd-work-row[data-work-no-year] > .wd-work-main {
     grid-column: 1 / span 10;
+    margin-inline-start: 0;
   }
 
   .wd-work-role {
@@ -206,13 +206,54 @@
 
 /* ---------- Narrow ---------- */
 
+/*
+ * A phone row is one column: the year is a small meta line above the title, so
+ * the title and the summary get the full width of the row (pf-h2p.38). In its
+ * own 88px column it took 31% of a 320 screen and sat between the title and
+ * the summary, on neither's baseline.
+ *
+ * The still (media-thumb.css) sits right of the year and the title, and the
+ * summary runs the full width under both. The title's row is the flexible one,
+ * so the space a still taller than the text needs goes under the title and
+ * never between the year and the title. The gaps are margins, so a row without
+ * a year, a summary or a still has no empty gap where it would be.
+ */
 @media (max-width: 767.98px) {
   .wd-work-row {
-    grid-template-columns: 4rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    gap: 0;
+    align-items: start;
   }
 
-  .wd-work-row[data-work-no-year] {
-    grid-template-columns: minmax(0, 1fr);
+  .wd-work-main {
+    display: contents;
+  }
+
+  .wd-work-title {
+    grid-area: 2 / 1;
+    margin-top: 4px;
+  }
+
+  .wd-work-row[data-work-no-year] .wd-work-title {
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+
+  .wd-work-summary {
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: 4px;
+  }
+
+  .wd-work-row > .media-thumb {
+    grid-area: 1 / 2 / span 2;
+    margin-inline-start: 16px;
+  }
+
+  .wd-work-year {
+    grid-area: 1 / 1;
+    font-size: var(--text-xs-plus);
+    line-height: var(--leading-caption);
   }
 
   .wd-work-role {
@@ -231,16 +272,17 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   /* Held only until the entrance is armed (the first frame of the open). */
-  .wd-expand-layer[data-phase="opening"]
+  .wd-expand-layer[data-phase="opening"]:not([data-reveal="settled"])
     :is(.wd-work-column, .about-entrance):not([data-work-anim="on"])
     :is(
       .wd-work-row-item,
       .wd-section-copy,
       .wd-breadcrumb,
+      .wd-index-header,
       .wd-work-pill,
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     opacity: 0;
@@ -257,16 +299,18 @@
       .wd-work-row-item,
       .wd-section-copy,
       .wd-breadcrumb,
+      .wd-index-header,
       .wd-work-pill,
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     opacity: 0;
   }
 
-  /* The case study's entrance (entrance.css): the rise and the defocus on the
+  /* The case study's entrance (entrance.css, which owns every value and the
+     phone's shorter ones): the rise and the defocus on the
      carousel's 900ms step, 80ms apart in reading order. Armed as the open
      starts, it waits a 300ms lead so the panel is visibly growing first. The
      Breadcrumb and the Motion/3D pill go together on the lead; the rows follow
@@ -274,12 +318,13 @@
   :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
     :is(
       .wd-breadcrumb,
+      .wd-index-header,
       .wd-work-pill,
       .wd-work-row-item[data-work-enter],
       .wd-section-copy[data-work-enter],
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     animation:
@@ -308,7 +353,7 @@
   }
 
   :is(.wd-work-column, .about-entrance)[data-work-lead] {
-    --work-enter-lead: 300ms;
+    --work-enter-lead: var(--wd-enter-lead, 300ms);
   }
 
   :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
@@ -317,20 +362,21 @@
       .wd-section-copy[data-work-enter],
       .about-lead,
       .about-photo,
-      .about-text > .wd-p:not(.about-lead),
+      .about-text > .wd-p,
       .about-text > .read-more
     ) {
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms) +
-        (var(--work-enter-i, 0) + 1) * var(--duration-stagger-2, 80ms)
+        min(var(--work-enter-i, 0) + 1, var(--wd-enter-list-cap, 999)) *
+        var(--wd-enter-step, 80ms)
     );
   }
 
-  /* A study just left (the drawer-shell exit, 160ms): the entrance waits for
-     it. Set at mount and kept until the drawer closes, so the delay never
+  /* A study just left (the drawer-shell exit, --wd-swap-out): the entrance waits
+     for it. Set at mount and kept until the drawer closes, so the delay never
      changes under a running animation. */
   :is(.wd-work-column, .about-entrance)[data-work-hold] {
-    --work-hold: var(--duration-short-4);
+    --work-hold: var(--wd-swap-out, 160ms);
   }
 }
 
@@ -347,109 +393,6 @@
   }
 }
 
-/* ---------- The hover thumbnail ---------- */
-
-.wd-work-thumb-clip {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-/*
- * The clip is portalled to <body>, outside the drawer's scaled layer, so it
- * takes the shared --fit scale itself (the fit-scale rule in globals.css): the
- * thumb's 480px width, radius and shadow scale with the list they sit beside.
- * placeThumb measures in screen px and divides by this scale on write
- * (rectZoom is rect / offset width, which is the scale). The box is the
- * viewport once painted: width/height are divided by --fit from the top-left
- * corner, like the drawer layer.
- */
-@media (min-width: 768px) {
-  .wd-work-thumb-clip {
-    inset: 0 auto auto 0;
-    width: calc(100% / var(--fit));
-    height: calc(100% / var(--fit));
-  }
-}
-
-.wd-work-thumb {
-  position: absolute;
-  top: 0;
-  left: 0;
-  /* 480x360 design px (4:3) until placeThumb writes the live size and the
-     study's own ratio. */
-  width: 480px;
-  height: 360px;
-  pointer-events: none;
-  /* The rAF writes translate3d; no CSS transform transition may fight it. */
-  transition: none;
-}
-
-.wd-work-thumb-in {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-  box-shadow: var(--shadow-card);
-  opacity: 0;
-  transform: scale(0.96);
-  transition:
-    opacity var(--duration-short-3) var(--ease-decelerate),
-    transform var(--duration-short-9) var(--ease-emphasized-decelerate);
-}
-
-/*
- * The entry starts at 0.6, not 0: the first painted frame already carries an
- * image, so a fast hover never shows an empty frame. The scale stays a
- * transition so reduced motion can drop it.
- */
-@keyframes wd-work-thumb-enter {
-  from {
-    opacity: 0.6;
-  }
-}
-
-.wd-work-thumb-clip[data-work-active] .wd-work-thumb-in {
-  opacity: 1;
-  transform: scale(1);
-  animation: wd-work-thumb-enter var(--duration-short-9)
-    var(--ease-emphasized-decelerate);
-  transition:
-    opacity var(--duration-short-9) var(--ease-emphasized-decelerate),
-    transform var(--duration-short-9) var(--ease-emphasized-decelerate);
-}
-
-/* Two stacked images; the front one is the row's cover. Moving rows crossfades
-   them. A fling cuts the crossfade to 120ms so the list is not a slideshow. */
-.wd-work-thumb-img {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity var(--duration-short-9) var(--ease-emphasized-decelerate);
-}
-
-.wd-work-thumb-img[data-front] {
-  opacity: 1;
-}
-
-.wd-work-thumb[data-work-fast] .wd-work-thumb-img {
-  transition-duration: var(--duration-short-2);
-}
-
-.wd-work-thumb-img > * {
-  height: 100%;
-}
-
-/* Touch never sees a thumbnail. */
-@media (hover: none) {
-  .wd-work-thumb-clip {
-    display: none;
-  }
-}
-
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -461,30 +404,6 @@
 
   .wd-work-row-item::before {
     transition: opacity var(--duration-short-2) var(--ease-decelerate);
-  }
-
-  .wd-work-thumb-in,
-  .wd-work-thumb-clip[data-work-active] .wd-work-thumb-in {
-    transform: none;
-    transition: opacity var(--duration-short-2) var(--ease-decelerate);
-  }
-
-  /* The 0.6 start is kept: the first frame already lands on a visible image. */
-  .wd-work-thumb-clip[data-work-active] .wd-work-thumb-in {
-    animation-duration: var(--duration-short-2);
-    animation-timing-function: var(--ease-decelerate);
-  }
-
-  .wd-work-thumb-img {
-    transition-duration: var(--duration-short-2);
-  }
-}
-
-/* ---------- Forced colours ---------- */
-
-@media (forced-colors: active) {
-  .wd-work-thumb-in {
-    border: 1px solid CanvasText;
   }
 }
 

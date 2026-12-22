@@ -442,7 +442,8 @@ A new way into or out of the drawer gets this for free: the open runs through `f
 | Any open (768+) | panel `transform` (y), `scale`, `translate`, `border-radius`; nav `transform`; home cards `opacity` | `--duration-long-4` (1000ms) | 0 | `--ease-emphasized-decelerate` (`0.23, 1, 0.32, 1`) | panel just below the viewport at scale 0.97 → rest at 1; cards 1 → 0; nav carried from the panel's top reaching its row |
 | Content reveal | `data-reveal` flips to `on` | duration − 300ms (`REVEAL_LEAD_S`) | 0 | — | on a Web Animation clock beside the flight, so the speed slider scales it with the flight |
 | Any close (768+) | panel `transform` (y), `scale`; nav `transform`; home cards `opacity` | `DRAWER_CLOSE_S` (300ms) | `CLOSE.leadMs` (100ms) | `DRAWER_CLOSE_EASE` (CSS `ease`) | current pose → below the viewport at the start scale; nav carried home; cards 0 → 1 |
-| Close with no capsule on screen (under 768) | panel `opacity`, `scale` | 300ms | 100ms | `ease` | 1 → 0, `CLOSE_SCALE` (0.95) about the visible centre. The open there has no origin and is instant |
+| Close with no capsule on screen (under 768) | panel `opacity`, `scale` | 300ms | 100ms | `ease` | 1 → 0, `CLOSE_SCALE` (0.95) about the visible centre |
+| Any open (under 768) | panel FLIP out of the nav's Work capsule; nav `transform` | `--wd-open-duration` (360ms, `entrance.css`; was 900ms) | 0 | `CAROUSEL_EASE` | capsule box → rest; content released at 60ms (pf-h2p.35). A landscape phone keeps the rise, on the same 360ms |
 | Close interrupts the open | panel `transform` | 300ms | 0 | `ease` | retargeted from the live pose, never from zero |
 | Study → study | panel, shadow, backdrop, nav | 0 | — | — | stay put; only the article swaps (see "Work drawer — study hand-off") |
 | Resize mid-open | panel | — | — | — | completes the flight |
@@ -462,7 +463,27 @@ The open is the home carousel's step, read from its source rather than written d
 - `src/components/work/morph.ts` — `flipFrom`, `CLOSE_SCALE`
 - `src/components/work/drawer-shell.css` — the backdrop and content tokens, the shadow crossfade
 
+## Landscape nav auto-hide
+
+On a landscape phone the bottom dock leaves while reading down and returns on the way up (pf-h2p.36;
+the rules are in responsive.md, "Nav position").
+
+| Part | Property | Duration | Easing | Values |
+| --- | --- | --- | --- | --- |
+| Dock, out and in | `translate` | `--duration-medium-4` (280ms) | `--ease-emphasized-standard` | 0 to past the screen edge plus 16px of shadow |
+| Drawer blur zone | `opacity` | `--duration-medium-4` | `--ease-default` | 1 to 0 |
+| Reduced motion | dock `opacity` | `--duration-short-2` (120ms) | `--ease-linear` | 1 to 0, no travel |
+
+A CSS transition, so a change of direction turns round from the live position. It uses `translate`, not
+`transform`, which belongs to the drawer flight.
+
+- `src/components/nav/nav-dock.css`: the motion
+- `src/components/nav/nav-autohide.ts`: `AUTOHIDE` thresholds, `stepAutohide`
+
 ## Work drawer — nav dock
+
+On a phone (`mq.phoneNav`) none of this section runs: the dock is in one place in both states, so it
+neither flies nor fades. From 768 on its side the drawer still rises, and the dock stands still over it.
 
 The one nav lives in the root layout and never remounts, so opening a study FLIPs it from the home slot to the panel's top row on the panel's own curve. Home is CSS geometry (1200px frame, 1136px bar, `max(pad + offset, 50dvh + offset/2 - 2rem)` with offsets 716px at 1280, 604 at 1024, 804 at 768 and 824 below), corrected at runtime against `[data-nav-slot]` when it drifts by more than 0.5px. The reader position is `--wd-panel-inset + --wd-nav-inset`: 44px from the viewport top at 768 and up, 16px below.
 
@@ -487,7 +508,9 @@ The one nav lives in the root layout and never remounts, so opening a study FLIP
 
 ## Work drawer — content cascade
 
-The cascade is a handoff from the panel, not a second entrance: it is released at the reveal, 600ms into the 900ms open (300ms before the panel lands). Cover first, then the header, then the body, on one even 80ms beat. The move and the defocus share the drawer's curve and duration; the defocus strength is one token, `--wd-defocus-blur` (10px).
+**Phones** run this cascade and the index entrance on shorter values of the same tokens (440ms in all, 40ms beats, no blur): "Phone entrance" in motion-tokens.md. The numbers below are the desktop's.
+
+The cascade is a handoff from the panel, not a second entrance: it is released at the reveal, 600ms into the 900ms open (300ms before the panel lands). Cover first, then the header, then the body, on one even 80ms beat. The move and the defocus share the drawer's curve and duration; the defocus is one token, `--wd-defocus` (`blur(10px)`).
 
 Delays are not written per block: each rendered block takes the next beat number and waits `min(i, 9) * 80ms` (see "Entrance stagger" in motion-tokens.md). Order: breadcrumb 0, title 1, kickers and header rule 2, values 3, each visible body block, then the next-study link. Each block rises 10px and fades on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` and defocuses from `blur(10px)` on the same curve (the cover has no filter).
 
@@ -496,12 +519,11 @@ Every block holds its start state (`backwards` fill), so nothing paints at its e
 
 - `src/components/work/entrance.css:47` — `--wd-enter-ease` and `--wd-enter-blur-ease`, the drawer's curve for both
 - `src/components/work/entrance.css:49` — 900ms for both
-- `src/components/work/entrance.css:54` — `--wd-defocus-blur: 10px`
-- `src/components/work/entrance.css:81` — `blur(var(--wd-defocus-blur))` start
+- `src/components/work/entrance.css` — `--wd-defocus: blur(10px)`, the keyframe's start
 - `src/components/work/entrance.css:95` — two animations, fade then defocus
 - `src/components/work/entrance.css:103` — both ride the block's beat, no head start
 - `src/components/work/entrance.css:117` — 80ms beat, title
-- `src/components/work/entrance.css` — `min(--wd-enter-i, --wd-enter-cap) * --duration-stagger-2`
+- `src/components/work/entrance.css` — `min(--wd-enter-i, --wd-enter-cap) * --wd-enter-step`; the phone block
 - `src/components/work/use-morph.ts:61` — `REVEAL_LEAD_S = 0.3`, the release 300ms before the panel lands
 - `src/components/work/use-morph.ts:323` — the reveal timer: `CAROUSEL_OPEN_S − REVEAL_LEAD_S` (900 − 300)
 - `src/components/work/use-morph.ts:276` — a study hand-off joins this cascade from its first frame
@@ -588,8 +610,8 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Any section → `/work` | breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
 | Direct load of `/work`, `/play`, `/about`, `/design-system` | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 + 80ms stagger (copy 80ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no 300ms lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
 
-**Index entrance clock.** `/work`, `/play`, `/design-system` and `/about` share one clock (`work-list.css`): armed at `data-phase="opening"`, a 300ms lead, then `wd-enter-fade` (10px rise) + `wd-enter-defocus` (10px blur) on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)`, 80ms per `--work-enter-i` slot. The breadcrumb moves at 300ms and slot 0 at 380ms. `/about` (`SectionEntrance` in `about-reader.tsx`, slots in `about-reader.css`) plays breadcrumb 300, headline slot 0 (380), photo 1, paragraphs 2-4 (first viewport; the rest share slot 4). Its scroll column is not held for the study reveal and `.about-prose` is excluded from the case-study reader cascade (`entrance.css`), which is unchanged for studies. The `wd-work-soft` / 700ms / `--ease-calm` values in older rows of this table are superseded by this.
-| Study opened (click-through or direct load) | study breadcrumb (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | the study's own entrance curve | rides the cover's slot on `data-reveal="on"` (entrance.css), in sync with the cascade, so it is not animated twice; the canvas reader's bottom-pill breadcrumb is unchanged |
+**Index entrance clock** (desktop values; a phone's are in motion-tokens.md "Phone entrance"). `/work`, `/play`, `/design-system` and `/about` share one clock (`work-list.css`): armed at `data-phase="opening"`, a 300ms lead, then `wd-enter-fade` (10px rise) + `wd-enter-defocus` (10px blur) on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)`, 80ms per `--work-enter-i` slot. The breadcrumb moves at 300ms and slot 0 at 380ms. `/about` (`SectionEntrance` in `about-reader.tsx`, slots in `about-reader.css`) plays breadcrumb 300, headline slot 0 (380), photo 1, paragraphs 2-4 (first viewport; the rest share slot 4). Its scroll column is not held for the study reveal and `.about-prose` is excluded from the case-study reader cascade (`entrance.css`), which is unchanged for studies. The `wd-work-soft` / 700ms / `--ease-calm` values in older rows of this table are superseded by this.
+| Study opened (click-through or direct load) | study breadcrumb (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | the study's own entrance curve | none under reduced motion (pf-h2p.41); rides the cover's slot on `data-reveal="on"` (entrance.css), in sync with the cascade, so it is not animated twice; the canvas reader's bottom-pill breadcrumb is unchanged |
 | Study → index, reduced motion | leaving study `opacity` | 160ms (`--duration-short-4`) | 0 | `ease-in` | kept as a quick opacity fade (Dat's decision, pf-h2p.13); no transform or blur |
 
 The hand-off is a module flag, not the tree: the flag is set while any drawer is mounted, so the incoming mount knows it is the same drawer even when the route change was the browser's (Back/Forward). "Next project" also announces itself, because its click is where the incoming entry learns its history depth. Next keys the intercepted page by its slug, so the reader remounts either way; nothing else about the drawer does.
@@ -653,8 +675,8 @@ The progressive blur over the reader's top edge is six static `backdrop-filter` 
 
 - `src/components/work/blur-stack.tsx:4` — six bands
 - `src/components/work/blur-stack.css:96` — reduced-transparency / no-support fallback
-- `src/components/work/entrance.css:171` — reduced-motion `animation: none`
-- `src/components/work/entrance.css:184` — the hand-off column's one 120ms opacity pass
+- `src/components/work/entrance.css` — the block animations sit under `no-preference`, so reduced motion has nothing to reset (pf-h2p.41)
+- `src/components/work/entrance.css:332` — the hand-off column's one 120ms opacity pass
 - `src/components/work/reader.css:331` — reach-to-top reduced path
 
 ## Reduced motion
@@ -844,7 +866,7 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 
 **Esc guard.** One burst of presses cannot step back and then close: Esc is ignored while a step-back transition is in flight, and for `ESC_BURST_MS = 350ms` after the index lands. Auto-repeat from a held key is ignored too (`event.repeat`). A single deliberate press is unchanged: one steps back, a later one closes.
 
-**The lifecycle rule.** One machine owns the drawer: the phase (`closed | opening | open | closing`), one generation, the running flight, the close promise, the reveal timer and the entry. Every transition goes through `commit()` — bump the generation, stop the flight, set the phase — so an async completion commits only while its generation is current. A close always settles `closed` once its flight ends, whether the route exit lands now, later, or never: the shell is off the screen (`visibility: hidden`) and the page lock and homepage inertness are released from the phase. The homepage is inert from the first frame of `opening` until `closed` (`lockHome: phase !== "closed"`), on the one hook `[data-home-root]` (`HOME_ROOT_SELECTOR` in home-cover.ts, shared with the covered CSS), never by tag or tree position; the drawer and the nav are siblings of that root, so they stay live (pf-3x9.127). Only a real re-entry reopens it — a new Work/card click, or the route coming back to `/work*`. A timer never reopens; the old 1.5s fallback was removed because a slow exit was mistaken for a cancelled one and sprang the drawer open.
+**The lifecycle rule.** One machine owns the drawer: the phase (`closed | opening | open | closing`), one generation, the running flight, the close promise, the reveal timer and the entry. Every transition goes through `commit()` — bump the generation, stop the flight, set the phase — so an async completion commits only while its generation is current. A close always settles `closed` once its flight ends, whether the route exit lands now, later, or never: the shell is off the screen (`visibility: hidden`) and the page lock and homepage inertness are released from the phase. The homepage is inert from the first frame of `opening` until `closed` (`lockHome: phase !== "closed"`), on the one hook `[data-home-root]` (`HOME_ROOT_SELECTOR` in home-cover.ts, shared with the covered CSS), never by tag or tree position; the drawer and the nav are siblings of that root, so they stay live (pf-3x9.127). **The last tap wins** (pf-h2p.42): a close is a request for `/`, and it leaves the route only while `/` is still the last navigation asked for (`src/lib/nav-destination.ts`, fed by Next's `onRouterTransitionStart`); the browser's `navigate` event and the URL change only on commit, too late to see a pending tap. A turn-round is continuous in every layer: the panel and nav from their live pose, the scrim from its live opacity (`seedScrim`, both directions), the page that was closing from its live opacity, offset and blur with no second entrance (`data-reveal="settled"`, tied to its route). A page that lands under a close is held at 0 (`data-late`) while the old one carries on its own exit (`data-leave="late"`). Only a real re-entry reopens it — a new Work/card click, or the route coming back to `/work*`. A timer never reopens; the old 1.5s fallback was removed because a slow exit was mistaken for a cancelled one and sprang the drawer open.
 
 - `src/components/work/use-morph.ts:100` — the open/close timing pair handed to the panel and the nav
 - `src/components/work/carousel-step.ts:23` — `CAROUSEL_OPEN_S` (900ms, read from `DEFAULT_SETTINGS.duration`)
@@ -876,7 +898,7 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 
 ## Work index — hover thumbnail list (2026-11-22, follow preview 2026-11-30)
 
-The /work index is one list of case studies inside the drawer panel, under the nav. While a row is current — a pointer hover, or keyboard focus with no pointer — one 480x360 thumbnail sits below-right of the cursor (or parks at the focused row's right end), the other rows drop to 40%, and the fresh divider next to the current row fades away. There is no grid, no layout switch and no per-row preview. The follow preview is the one treatment at every width; the old wide margin panel is gone (pf-3x9.23).
+The /work index is one list of case studies inside the drawer panel, under the nav. While a row is current — a pointer hover, or keyboard focus with no pointer — one 480x360 thumbnail sits below-right of the cursor (or parks at the focused row's right end), the other rows drop to 40%, and the fresh divider next to the current row fades away. There is no grid, no layout switch and no per-row preview. The follow preview is the one treatment at every width; the old wide margin panel is gone (pf-3x9.23). A study's Previous / Next use the same thumbnail and the same values (`useHoverThumb`, `hover-thumb.tsx`, pf-h2p.46); there a keyboard focus parks it above the link.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -917,8 +939,8 @@ The cursor-follow preview replaced both the old cursor-centred thumbnail and the
 - **Keyboard focus.** With no pointer the box parks at the focused row's right end, under the nav, clamped to the scroll area.
 - **Removed.** `PANEL_*`, `measurePanel`, `placePanel`, `reshape`, `.wd-work-panel` and the 1s panel crossfade are gone.
 
-- `src/components/work/work-list.tsx` — `THUMB_WIDTH`, `THUMB_MAX_VW`, `FOLLOW_OFFSET`, `FOLLOW_EDGE`, `FOLLOW_EASE`, `placeThumb`, `scheduleThumb`
-- `src/components/work/work-list.css` — `.wd-work-thumb`, `.wd-work-thumb-clip` (fixed z-70, `pointer-events: none`), reduced motion, touch
+- `src/components/work/hover-thumb.tsx` — `THUMB_WIDTH`, `THUMB_MAX_VW`, `FOLLOW_OFFSET`, `FOLLOW_EDGE`, `FOLLOW_EASE`, `placeThumb`, `scheduleThumb`
+- `src/components/work/hover-thumb.css` — `.wd-work-thumb`, `.wd-work-thumb-clip` (fixed z-70, `pointer-events: none`), reduced motion, touch
 
 ## Work index — entrance (2026-11-28, pf-3x9.12)
 
@@ -929,8 +951,9 @@ The index rows join the drawer's open instead of waiting for it to land. The ent
 | Breadcrumb + Motion/3D pill | 300ms lead | 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` | 900ms, same curve, `blur(10px)` → none |
 | Row *i* (0-based) | 300ms + (*i* + 1) × 80ms | same | same |
 
-- **Lead.** `[data-work-lead]` sets `--work-enter-lead: 300ms`, so the panel is visibly growing first. An open with no `opening` phase arms at `open`, without the lead.
-- **No cap.** Every row staggers by its index (pf-h2p.15). Fill is `backwards`, so the 40% hover dim still applies afterwards.
+- **Phone.** Lead 60ms, 40ms beats capped at 4, 220ms, no blur (motion-tokens.md "Phone entrance").
+- **Lead.** `[data-work-lead]` sets `--work-enter-lead` to `--wd-enter-lead` (300ms), so the panel is visibly growing first. An open with no `opening` phase arms at `open`, without the lead.
+- **No cap on the desktop.** Every row staggers by its index (pf-h2p.15). Fill is `backwards`, so the 40% hover dim still applies afterwards.
 - **Hold.** Rows, Breadcrumb and pill are held at `opacity: 0` during `opening` only until the entrance is armed.
 - **Restore.** A drawer already `open` at mount does not replay.
 - **Filter.** The Motion/3D filter's re-entry keeps `wd-work-soft`; its rules come later in `work-list.css` and win.
@@ -1121,6 +1144,27 @@ The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro cloc
 - `src/components/work/canvas-reader.css` — `cv-chrome-in`, the 700ms rise and defocus (wd-work-soft's values)
 - `src/components/work/canvas-reader.tsx` — `markIntroStarted`, `data-chrome` pending/in
 - `src/components/canvas/infinite-canvas.tsx` — `onIntroStart` fires when the intro clock starts
+
+### Viewer swipe on touch (pf-h2p.45, awaiting Dat's approval)
+
+With a tile open, a finger (or pen) drags the open work and the next one comes in beside it. One model: every work has a fixed place on a strip and one number moves it, so a commit only changes which work is current and a drag can catch the strip at any moment.
+
+| Phase | Value |
+| --- | --- |
+| Lock | 8px, sideways only (`SWIPE.LOCK_PX`); vertical pans and pinches stay the browser's (`touch-action: pan-y pinch-zoom`) |
+| Track | 1:1, no easing. Past the first or last work: iOS rubber band, 0.55 and falling |
+| Commit | half the way to the neighbour, or a flick of 0.5px/ms in the drag's own direction (the home carousel's values). Flicking back cancels. A finger still for 90ms before it lifts has no flick |
+| Finish | spring, stiffness 320, damping 36, mass 1 (critically damped, 0.35s response), seeded with the release speed; no bounce |
+| Spacing | half the screen + half the wider of the two frames + 16px, so no neighbour shows at rest at any mix of ratios |
+| Not claimed | 24px at each screen edge (the browser's back swipe), links and buttons, a second finger, a page that is pinch-zoomed in |
+| Clip | the poster stays up; the file loads and plays when the strip stops, and shows on its first presented frame |
+| Reduced motion | nothing follows the finger; 40px or a flick swaps the work in place |
+
+- **Hand-over.** The opened piece is a WebGL plane. When a swipe locks, its frame is copied to a 2D canvas in the DOM slide and the plane is dropped in the same commit; the DOM media loads under that still and carries on from the same time.
+- **Close mid-swipe.** The flight starts where the strip is drawn; the neighbour fades over `--duration-short-3`.
+- **Two pixel spaces.** The drawer is fitted with `zoom` (fit-scale.md): 0.89 on a phone on its side. Pointers and rects are screen px, the strip is layout px; `viewScale()` in `focus-viewer.tsx` is the one crossing.
+- **Cost (Chromium, 4x CPU, 390x844):** swipes 17ms a frame; one 50ms frame at the hand-over, one of 33 to 83ms as the clip mounts after the strip has stopped.
+- Source: `viewer-swipe.ts` (numbers and decisions, unit tested), `bind-viewer-swipe.ts` (gesture), `strip-media.tsx` (what a neighbour loads), `focus-viewer.tsx`.
 
 ### Keyboard (approved 2026-11-27)
 
@@ -1528,7 +1572,7 @@ that fits stays still. Approved 2026-11-30.
 | Fade | Mask, both edges 24px; `--fade-end` fixed, `--fade-start` 0 → 24px over 300ms `ease-out` as the run starts |
 | Resize | A text-width change cancels and rebuilds the run (fresh 1.5s hold) |
 | Hidden tab | Both animations pause on `visibilitychange` and resume on return |
-| Reduced motion | No run: one text with the right fade only |
+| Reduced motion | No run, clip or fade: the whole title shows, on its own line and wrapped if it needs to (pf-h2p.41). On the canvas, one line with the right fade while a tile is open |
 
 - Only `transform` and the registered `--fade-start` animate; no layout property moves.
 - The distance is `layoutWidth(text) + 32`: the fractional computed width (`getComputedStyle().width`),
@@ -1667,7 +1711,7 @@ list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-
 
 **Blur entrance.** The section, GridRow and list rules are children of a row that already fades and defocuses, so they
 inherit that opacity and blur and only add the `wd-rule-draw` scale. The case-study header rule (`.wd-cells::before`) is
-not inside a cascade block, so it had the draw but no blur. It now runs `wd-rule-enter`: opacity 0 to 1, `blur(--wd-defocus-blur)`
+not inside a cascade block, so it had the draw but no blur. It now runs `wd-rule-enter`: opacity 0 to 1, `--wd-defocus`
 to none and `scaleX(0)` to none in one animation, on `--wd-enter-duration` / `--wd-enter-ease`, at the 160ms beat. Sampled on
 `/work/growth-factors-deciem` at t=460ms, the rule and the YEAR label both read opacity 0.823 and `blur(1.77px)`; the value
 follows one beat behind.
@@ -1778,7 +1822,7 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
   moves, and the overlay scrollbar re-measures and hides). Wheel, touch, key or pointer input, a reopen or unmount
   cancels and releases. Reduced motion has no panel transition, so the clamp is already the instant result and
   nothing runs.
-- Expand (pf-3x9.43): an in-page reveal, not a drawer open, so it is a transition, not the drawer's armed keyframes, but it runs the index entrance's values: 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`, 10px rise, 10px defocus (`--wd-defocus-blur`), 80ms per block capped at 400ms. Only text blocks defocus (`.read-more__item:has(> .wd-p)`). Figures and the p5
+- Expand (pf-3x9.43): an in-page reveal, not a drawer open, so it is a transition, not the drawer's armed keyframes, but it runs the index entrance's values: 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`, 10px rise, 10px defocus (`--wd-defocus`), one beat (80ms) per block, 5 at most; a phone's shorter values reach it through the same tokens. Only text blocks defocus (`.read-more__item:has(> .wd-p)`). Figures and the p5
   canvas fade and rise with no filter, because blurring a canvas repaints it every frame.
 - The body mounts hidden and flips `data-revealed` two frames later, so the first open has a closed style to
   transition from; a click mid-flight reverses from the current values. `data-settled` (the panel's

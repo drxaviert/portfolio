@@ -19,11 +19,12 @@ import {
   stageContent,
   startFlight,
 } from "./close-choreography";
+import { isDrawerPath, isSectionRoot } from "@/lib/drawer-routes";
 import {
-  DRAWER_SECTIONS,
-  isDrawerPath,
-  isSectionRoot,
-} from "@/lib/drawer-routes";
+  getDestination,
+  onDestination,
+  setDestination,
+} from "@/lib/nav-destination";
 import type { Box } from "./morph";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
 import { announceOverlayClosing, announceOverlayOpened } from "./overlay-exit";
@@ -50,6 +51,7 @@ import {
   restoreCards,
   riseFlight,
   riseOffset,
+  panelOpenSeconds,
   riseTiming,
   startGrow,
 } from "./rise";
@@ -107,7 +109,8 @@ type NavigationEvent = {
 
 /**
  * Content entrance: held while the panel morphs, released before it lands.
- * `settled`: already visible, and the entrance must not replay.
+ * `settled`: already visible, and the entrance must not replay. It belongs to
+ * the one route it was said of (`settledRoute`): the next page still enters.
  */
 export type RevealState = "pending" | "on" | "settled";
 
@@ -116,27 +119,30 @@ type Morph = ReturnType<typeof animate>;
 export const FADE_S = CLOSE.fadeS;
 /**
  * The content entrance starts this long before the panel lands, so reading does
- * not wait for the flight: 300ms into the 900ms open.
+ * not wait for the flight: 600ms into the 900ms open, 60ms into a phone's 360ms.
  */
-/** Links that open a drawer section, one attribute selector per section. */
-const DRAWER_LINK_SELECTOR = DRAWER_SECTIONS.map(
-  (section) => `a[href^="${section}"]`,
-).join(",");
-
 const REVEAL_LEAD_S = 0.3;
 /** From this viewport width the drawer is the desktop one: the rise open and close. */
 const DESKTOP_MIN = 768;
 
 /**
- * The fallback open's timing: the panel FLIPs out of the nav's Work capsule on
- * the carousel step's 900ms. Only a page with no home row for the nav takes it;
- * the open on a desktop page is the rise (rise.ts), and under 768 it is instant.
+ * The capsule open's timing: the panel FLIPs out of the nav's Work capsule on
+ * the carousel step's 900ms. Every open under 768 takes it, on the phone's own
+ * length (entrance.css `--wd-open-duration`), and so does a desktop page with no
+ * home row for the nav; every other desktop open is the rise (rise.ts).
  * The capsule open as it shipped is archived at `archive/drawer-capsule-open`.
  */
 const OPEN_TIMING: NavFlightTiming = {
   duration: CAROUSEL_OPEN_S,
   ease: CAROUSEL_EASE,
 };
+
+function capsuleTiming(panel: HTMLElement): NavFlightTiming {
+  return {
+    ...OPEN_TIMING,
+    duration: panelOpenSeconds(panel) ?? OPEN_TIMING.duration,
+  };
+}
 
 /**
  * Whether an element is actually on screen with a box: laid out (not
@@ -294,6 +300,36 @@ function setPose(
   panel.style.transform = `translate(${pose.x}px, ${pose.y}px) scale(${pose.scaleX}, ${pose.scaleY})`;
 }
 
+/**
+ * The content of a close that turns round comes back from what it shows, not
+ * from full: read its live state now, before the close's own styles are
+ * cleared, and play it to rest from there.
+ */
+function holdContent(panel: HTMLElement): ((reduce: boolean) => void) | null {
+  const view = panel.querySelector<HTMLElement>(
+    ".wd-drawer-view:not([data-leave])",
+  );
+  if (!view || typeof view.animate !== "function") return null;
+
+  const { opacity, transform, filter } = getComputedStyle(view);
+  if (parseFloat(opacity) > 0.99) return null;
+
+  return (reduce) => {
+    view.animate(
+      reduce
+        ? [{ opacity }, { opacity: 1 }]
+        : [
+            { opacity, transform, filter },
+            { opacity: 1, transform: "none", filter: "none" },
+          ],
+      {
+        duration: (reduce ? FADE_S : CLOSE.contentMs / 1000) * 1000,
+        easing: "ease-out",
+      },
+    );
+  };
+}
+
 /** The history depth of the drawer's current entry, when it carries one. */
 function readDepth(): number {
   const depth = window.history.state?.workDepth;
@@ -324,6 +360,10 @@ export function useDrawerMorph(
   reveal: RevealState;
   close: () => Promise<void>;
   stepBack: () => void;
+  /** On the way out, or already off the screen: read live, not from a render. */
+  isLeaving: () => boolean;
+  /** How long the running close has been at it, in ms; null without one. */
+  closingFor: () => number | null;
   /** Bumped when a returning full-screen route resumes the drawer at rest. */
   restoreToken: number;
 } {
@@ -362,6 +402,8 @@ export function useDrawerMorph(
     revealTimer: number;
     /** The rise's reveal, on the flight's own clock (follows the speed slider). */
     revealClock: Animation | null;
+    /** When the running close started, on the page's clock; null otherwise. */
+    closingSince: number | null;
     entry: Entry;
   };
 
@@ -376,12 +418,19 @@ export function useDrawerMorph(
     closing: null,
     revealTimer: 0,
     revealClock: null,
+    closingSince: null,
     entry: { inApp: false, depth: 0 },
   });
   /** Clips the close froze: they were playing, and a re-entry plays them on. */
   const heldVideos = useRef<HTMLVideoElement[]>([]);
   const [phase, setPhase] = useState<DrawerPhase>(initialPhase);
   const [reveal, setReveal] = useState<RevealState>(resting ? "on" : "pending");
+  /** The page that is back without having left: it does not enter again. */
+  const [settledRoute, setSettledRoute] = useState<string | null>(null);
+  const arrivedRef = useRef(false);
+  useLayoutEffect(() => {
+    arrivedRef.current = reveal === "on";
+  }, [reveal]);
   const [restoreToken, setRestoreToken] = useState(0);
   const restingRef = useRef(false);
 
@@ -422,6 +471,7 @@ export function useDrawerMorph(
       m.dissolve?.cancel();
       m.dissolve = null;
       m.closing = null;
+      m.closingSince = next === "closing" ? performance.now() : null;
 
       if (m.revealTimer) {
         window.clearTimeout(m.revealTimer);
@@ -444,8 +494,12 @@ export function useDrawerMorph(
           panelRef.current?.closest<HTMLElement>(".wd-expand-layer");
         if (layer) {
           delete layer.dataset.exit;
-          // The scrim's start value belongs to the close that seeded it.
-          clearScrim(layer);
+          // The scrim comes back from where the close left it, or from nothing.
+          if (m.phase === "closing") {
+            seedScrim(layer, layer, "--wd-scrim-in-from");
+          } else {
+            clearScrim(layer);
+          }
         }
         // Resume only clips of the panel that is still on screen. A clip held
         // by a close that went on to settle belongs to a view that has left:
@@ -532,6 +586,7 @@ export function useDrawerMorph(
       box: Box | null,
       mode: "entry" | "resume",
       rise: { y: number; liveY: number; liveScale: number } | null = null,
+      carried = 1,
     ) => {
       const m = machine.current;
       const panel = panelRef.current;
@@ -549,8 +604,10 @@ export function useDrawerMorph(
       releaseElement(panel);
 
       if (reduce) {
-        // A resumed close is already visible; do not blank it to fade it back.
-        if (mode === "entry") panel.style.opacity = "0";
+        // One fade, from what is on screen: nothing for an entry, the opacity
+        // the close had reached for a resume. A second animation on the same
+        // property would replace this one, and the open waits for its end.
+        panel.style.opacity = String(mode === "entry" ? 0 : carried);
 
         const flight = animate(
           panel,
@@ -568,7 +625,7 @@ export function useDrawerMorph(
         // at RISE_SCALE with the nav in its top row, rises to rest on the
         // chosen tokens, and grows while it rises; the nav is carried by the
         // panel's offset from the first frame, the cards fade out with it.
-        const timing = riseTiming();
+        const timing = riseTiming(panel);
         // The reveal is a Web Animation on the same clock as the flight, not a
         // timer, so a time scale (the speed slider) moves both together.
         m.revealClock?.cancel();
@@ -610,6 +667,8 @@ export function useDrawerMorph(
         return;
       }
 
+      const timing = capsuleTiming(panel);
+
       if (mode === "entry") {
         // The content starts arriving under the landing panel rather than after
         // it, so the drawer is readable at the moment the flight ends.
@@ -619,7 +678,7 @@ export function useDrawerMorph(
               setReveal("on");
             }
           },
-          (OPEN_TIMING.duration - REVEAL_LEAD_S) * 1000,
+          Math.max(timing.duration - REVEAL_LEAD_S, 0) * 1000,
         );
       } else {
         setReveal("on");
@@ -630,7 +689,7 @@ export function useDrawerMorph(
       const flight = animate(
         panel,
         { x: 0, y: 0, scaleX: 1, scaleY: 1 },
-        OPEN_TIMING,
+        timing,
       );
       m.flight = flight;
       void flight.finished.then(() => commitOpen(generation));
@@ -640,12 +699,7 @@ export function useDrawerMorph(
       // The panel's live top edge is the nav's one clock: the nav waits for it,
       // then rides it up (nav-dock.tsx startCarry). Read from the animated
       // transform, so a resume, a reversal or a spring needs no case here.
-      void moveNav(
-        "reader",
-        "flip",
-        OPEN_TIMING,
-        carryFrom(panel, flight.finished),
-      );
+      void moveNav("reader", "flip", timing, carryFrom(panel, flight.finished));
     },
     [panelRef, reduce, commitOpen],
   );
@@ -672,6 +726,8 @@ export function useDrawerMorph(
         mode === "resume" && panel
           ? parseFloat(getComputedStyle(panel).opacity)
           : 1;
+      const returnContent =
+        mode === "resume" && panel ? holdContent(panel) : null;
       // The rise decides here, before the abandoned close's pose is cleared: a
       // resume continues from the live pose; a fresh entry starts below the
       // viewport. Reduced motion, a viewport under 768, or a page with no home
@@ -689,6 +745,10 @@ export function useDrawerMorph(
       panel?.style.removeProperty("opacity");
       panel?.style.removeProperty("transform");
 
+      const samePage = historyRef.current.route === route;
+      setSettledRoute(
+        mode === "resume" && samePage && arrivedRef.current ? route : null,
+      );
       historyRef.current.route = route;
       historyRef.current.popped = false;
       historyRef.current.prev = null;
@@ -701,9 +761,10 @@ export function useDrawerMorph(
           ? toBox(capsule.getBoundingClientRect())
           : null);
 
-      flyOpen(generation, box ? drawerBox(box) : null, mode, rise);
+      flyOpen(generation, box ? drawerBox(box) : null, mode, rise, carried);
+      returnContent?.(reduce);
 
-      if (panel && carried < 0.99) {
+      if (panel && !reduce && carried < 0.99) {
         void animate(
           panel,
           { opacity: [carried, 1] },
@@ -723,13 +784,9 @@ export function useDrawerMorph(
   const reenter = useCallback(() => {
     const m = machine.current;
     const panel = panelRef.current;
-    // The content phase of a sequenced close holds the panel at rest: it
-    // resumes from its (full) box like a flight, not from the capsule.
-    const flying =
-      m.phase === "closing" &&
-      (m.flight !== null ||
-        panel?.closest<HTMLElement>(".wd-expand-layer")?.dataset.exit ===
-          "content");
+    // Closing is on screen from its first frame to its landing, content phase
+    // included: it always resumes from the box it shows.
+    const flying = m.phase === "closing";
 
     enter(
       flying ? "resume" : "entry",
@@ -803,7 +860,8 @@ export function useDrawerMorph(
            the route transition captures the new page. A timer or microtask
            would land after the snapshot. */
         setPhase("open");
-        setReveal("settled");
+        setReveal("on");
+        setSettledRoute(route);
         setRestoreToken((token) => token + 1);
         /* eslint-enable react-hooks/set-state-in-effect */
         markResting();
@@ -831,6 +889,7 @@ export function useDrawerMorph(
     readEntry,
     resting,
     restoreOnShow,
+    route,
     watchForHide,
   ]);
 
@@ -847,15 +906,19 @@ export function useDrawerMorph(
 
   // A route change while the drawer is closed or closing is a re-entry that
   // never left `/work*` (the visitor came back before the close landed): the
-  // new entry opens. Otherwise it is a navigation inside the drawer: count its
-  // depth and record what the entry behind it is, for stepBack.
+  // new entry opens. Unless the visitor has asked for home since: that route is
+  // one they already left, so the close keeps going over it. Otherwise it is a
+  // navigation inside the drawer: count its depth and record what the entry
+  // behind it is, for stepBack.
   useEffect(() => {
     const history = historyRef.current;
     if (history.route === route) return;
 
     const m = machine.current;
 
-    if (m.phase === "closing" || m.phase === "closed") {
+    const leaving = m.phase === "closing" || m.phase === "closed";
+
+    if (leaving && getDestination() !== "/") {
       reenter();
       return;
     }
@@ -866,6 +929,8 @@ export function useDrawerMorph(
 
     history.route = route;
     history.prev = previous;
+    // The settled page has been left: coming back to it is an entrance again.
+    setSettledRoute(null);
 
     if (history.popped) {
       history.popped = false;
@@ -940,7 +1005,7 @@ export function useDrawerMorph(
    */
   const playBackExit = useCallback((): Promise<void> => {
     const m = machine.current;
-    if (m.phase !== "open" && m.phase !== "opening") return Promise.resolve();
+    if (m.phase === "closed") return Promise.resolve();
 
     const panel = panelRef.current;
     const layer = panel?.closest<HTMLElement>(".wd-expand-layer");
@@ -958,6 +1023,19 @@ export function useDrawerMorph(
     const copy = snapshotElement(layer);
     const copyPanel = copy.querySelector<HTMLElement>(".wd-reader-panel");
     if (!copyPanel) return Promise.resolve();
+
+    // A Back during a close: the copy carries that close on from where it is,
+    // for the time it had left. The close itself still runs, unseen, and it is
+    // the one that brings the nav home.
+    const generation = m.generation;
+    const closedFor =
+      m.closingSince === null ? null : performance.now() - m.closingSince;
+    if (closedFor !== null) {
+      const { transform, opacity } = getComputedStyle(panel);
+      copyPanel.style.transform = transform;
+      copyPanel.style.opacity = opacity;
+      copy.style.setProperty("--wd-exit-delay", `${-Math.round(closedFor)}ms`);
+    }
     if (rising) {
       copyPanel.style.transformOrigin = "50% 0";
       copyPanel.style.transform = `translate(0px, ${liveY}px)`;
@@ -998,6 +1076,7 @@ export function useDrawerMorph(
       reduce,
       hasLayer: true,
       opening: m.phase === "opening",
+      closedFor: closedFor ?? undefined,
     });
     seedScrim(layer, copy);
     const cap = window.setTimeout(remove, closeCapMs(plan));
@@ -1010,6 +1089,9 @@ export function useDrawerMorph(
         box: reduce || riseY !== null ? null : originBox(),
         layout: layoutBox(copyPanel),
         rise: riseY !== null ? { y: riseY } : undefined,
+        // The nav is not the ghost's once something else has it: the close it
+        // continues, or a drawer opened since.
+        nav: closedFor === null && m.generation === generation,
       });
 
       void flight.finished.then(remove, remove).catch(() => undefined);
@@ -1022,10 +1104,8 @@ export function useDrawerMorph(
     return gone;
   }, [originBox, panelRef, reduce]);
 
-  // Navigation is the route's own signal, and the only one that fires for a
-  // same-URL push (clicking Work while already on /work), which never changes
-  // the pathname. A traversal leaving /work* flies the ghost; a navigation
-  // into /work* while the drawer is not open is the visitor coming back.
+  // A traversal leaving /work* flies the ghost, during a close too: the route
+  // goes at once and would cut the flight that is on its way home.
   useEffect(() => {
     const navigation = (window as unknown as { navigation?: NavigationApi })
       .navigation;
@@ -1035,74 +1115,65 @@ export function useDrawerMorph(
     function onNavigate(event: NavigationEvent) {
       if (event.defaultPrevented) return;
 
-      const destination = new URL(event.destination.url);
-      const m = machine.current;
+      if (isDrawerPath(new URL(event.destination.url).pathname)) return;
+      if (event.navigationType !== "traverse" || !event.canIntercept) return;
 
-      if (!isDrawerPath(destination.pathname)) {
-        if (event.navigationType !== "traverse" || !event.canIntercept) return;
-
-        const exit = playBackExit();
-        event.intercept({ handler: () => exit });
-        return;
-      }
-
-      if (m.phase === "opening" || m.phase === "open") return;
-
-      // A different /work route re-renders the shell and the route effect
-      // opens that entry; a same-URL push fires no route change at all, so it
-      // is handled here. The event runs inside the router's own history write
-      // (Next syncs history from an insertion effect), where a React update is
-      // not allowed: let the commit finish first.
-      if (destination.pathname !== window.location.pathname) return;
-
-      queueMicrotask(() => {
-        const current = machine.current;
-        if (current.phase === "opening" || current.phase === "open") return;
-        if (!isDrawerPath(window.location.pathname)) return;
-
-        reenter();
-      });
+      const exit = playBackExit();
+      event.intercept({ handler: () => exit });
     }
 
     navigation.addEventListener("navigate", onNavigate);
 
     return () => navigation.removeEventListener("navigate", onNavigate);
-  }, [playBackExit, reenter]);
+  }, [playBackExit]);
 
-  // Without the Navigation API there is no event for a same-URL push, so the
-  // click itself is the signal: a link back to this exact entry, while the
-  // drawer is closing, is the visitor reopening it. (A link to a different
-  // /work route re-renders the shell, and the route effect opens that entry.)
-  // The API is left as the only path where it exists.
-  useEffect(() => {
-    if ((window as unknown as { navigation?: unknown }).navigation) return;
+  // A tap on the very page that is closing changes no route, so the route effect
+  // never hears of it: the destination is the signal, and the panel turns round
+  // at once. (A different drawer route re-renders the shell, and the route
+  // effect opens that entry.) The router announces a link from inside its
+  // transition, where a phase change would wait for the navigation: let the
+  // task finish first.
+  useEffect(
+    () =>
+      onDestination((pathname) => {
+        if (!isDrawerPath(pathname)) return;
+        if (pathname !== historyRef.current.route) return;
 
-    function onClick(event: MouseEvent) {
-      if (event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return;
-      }
+        queueMicrotask(() => {
+          const m = machine.current;
+          if (m.hidden || getDestination() !== pathname) return;
+          if (m.phase === "opening" || m.phase === "open") return;
 
-      const target = event.target;
-      if (!(target instanceof Element)) return;
+          reenter();
+        });
+      }),
+    [reenter],
+  );
 
-      const link = target.closest<HTMLAnchorElement>(DRAWER_LINK_SELECTOR);
-      if (!link) return;
+  /**
+   * A close's exit: the one place it touches the route, and only while home is
+   * still where the visitor is going. A link tapped since the close started is
+   * already navigating, and a `replace("/")` here would throw it away
+   * (pf-h2p.42).
+   */
+  const leaveRoute = useCallback(() => {
+    if (!isDrawerPath(window.location.pathname)) return;
+    if (getDestination() !== "/") return;
 
-      const m = machine.current;
-      // Closing, or closed but still on screen while a slow (or lost) route
-      // exit lands: either way this click is the re-entry.
-      const closedOnScreen = m.phase === "closed" && !m.hidden;
-      if (m.phase !== "closing" && !closedOnScreen) return;
-      if (link.getAttribute("href") !== window.location.pathname) return;
+    const { inApp, depth } = machine.current.entry;
 
-      reenter();
+    // The in-app drawer steps back to the homepage entry in one go: every
+    // navigation inside it pushed its own entry above that one. A direct
+    // load is the document's own entry and is replaced instead, so Back
+    // cannot reopen the drawer.
+    if (!inApp) {
+      router.replace("/", DRAWER_NAV);
+    } else if (depth > 0) {
+      window.history.go(-(depth + 1));
+    } else {
+      router.back();
     }
-
-    document.addEventListener("click", onClick, true);
-
-    return () => document.removeEventListener("click", onClick, true);
-  }, [reenter]);
+  }, [router]);
 
   /**
    * Play the reverse morph, then settle closed and ask the route to leave. The
@@ -1113,12 +1184,22 @@ export function useDrawerMorph(
   const close = useCallback(() => {
     const m = machine.current;
 
-    if (m.closing) return m.closing;
     // A hidden shell cannot close: it is not on screen, and the next show opens
     // the new entry. (Its effects are unmounted, so nothing can call this, but
     // the state machine should not depend on that.)
     if (m.hidden) return Promise.resolve();
-    if (m.phase !== "opening" && m.phase !== "open") return Promise.resolve();
+
+    // Every close asks for home, also one that joins a close already running:
+    // a drawer link tapped in between no longer has the last word.
+    setDestination("/");
+
+    if (m.closing) return m.closing;
+    if (m.phase === "closed") {
+      // Closed on screen while a later tap's route is still on its way: this
+      // takes it back.
+      leaveRoute();
+      return Promise.resolve();
+    }
 
     const panel = panelRef.current;
     const layer = panel?.closest<HTMLElement>(".wd-expand-layer") ?? null;
@@ -1152,7 +1233,9 @@ export function useDrawerMorph(
           plan,
           () => m.generation === generation,
         );
-        if (!live) return;
+        // Asked again here: a turn-round can slip in between that answer and
+        // this line, and a flight started now would run over it.
+        if (!live || m.generation !== generation) return;
       }
 
       // Stage 2: the flight. The carousel settles, and the capsule is measured,
@@ -1192,19 +1275,7 @@ export function useDrawerMorph(
 
       // Ask the route to leave. A slow exit lands whenever the router gets
       // there; a cancelled one leaves the route here.
-      if (isDrawerPath(window.location.pathname)) {
-        // The in-app drawer steps back to the homepage entry in one go: every
-        // navigation inside it pushed its own entry above that one. A direct
-        // load is the document's own entry and is replaced instead, so Back
-        // cannot reopen the drawer.
-        if (!m.entry.inApp) {
-          router.replace("/", DRAWER_NAV);
-        } else if (m.entry.depth > 0) {
-          window.history.go(-(m.entry.depth + 1));
-        } else {
-          router.back();
-        }
-      }
+      leaveRoute();
 
       // The close is over on screen, so settle it: closed and off the screen,
       // with the page released, whether the exit lands now, later, or never.
@@ -1218,7 +1289,27 @@ export function useDrawerMorph(
     m.closing = closing;
 
     return closing;
-  }, [commit, originBox, panelRef, reduce, router]);
+  }, [commit, leaveRoute, originBox, panelRef, reduce]);
 
-  return { phase, reveal, close, stepBack, restoreToken };
+  const isLeaving = useCallback(() => {
+    const { phase: live } = machine.current;
+
+    return live === "closing" || live === "closed";
+  }, []);
+
+  const closingFor = useCallback(() => {
+    const { closingSince } = machine.current;
+
+    return closingSince === null ? null : performance.now() - closingSince;
+  }, []);
+
+  return {
+    phase,
+    reveal: reveal === "on" && settledRoute === route ? "settled" : reveal,
+    close,
+    stepBack,
+    isLeaving,
+    closingFor,
+    restoreToken,
+  };
 }

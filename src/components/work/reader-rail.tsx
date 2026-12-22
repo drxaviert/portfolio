@@ -2,9 +2,10 @@
 
 import { useRef, useSyncExternalStore, type RefObject } from "react";
 import { tweenScrollTop } from "@/components/motion/scroll-tween";
-import { READER_SCROLL_ID, READER_TITLE_ID } from "./parts";
+import { DRAWER_TITLE_ID } from "./drawer-title";
+import { READER_SCROLL_ID } from "./parts";
 import { useShowTop } from "./use-show-top";
-import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+import { INDEX_SCROLL_ID } from "./work-index-ids";
 
 /**
  * The reader's reach-to-top controls. The way back to the index is the shared
@@ -54,13 +55,13 @@ function subscribeToMount(onStoreChange: () => void) {
 }
 
 /** Back to the top of the panel, then focus back on its title. */
-function scrollToTop(scrollEl: HTMLElement | null, titleId: string) {
+function scrollToTop(scrollEl: HTMLElement | null) {
   if (!scrollEl) return;
 
   // The site's shared ease-in-out tween (motion/scroll-tween.ts), not the
   // browser's native smooth scroll; reduced motion jumps inside it.
   tweenScrollTop(scrollEl, 0);
-  document.getElementById(titleId)?.focus({ preventScroll: true });
+  document.getElementById(DRAWER_TITLE_ID)?.focus({ preventScroll: true });
 }
 
 function TopButton({
@@ -95,15 +96,13 @@ function TopButton({
 
 /**
  * The desktop rail's "↑ Top", sticky near the foot of the panel. The reader's
- * ids are the default; the index-style panels pass their own.
+ * scroller is the default; the index-style panels pass their own.
  */
 export function ReaderRail({
   scrollId = READER_SCROLL_ID,
-  titleId = READER_TITLE_ID,
   screens = 1,
 }: {
   scrollId?: string;
-  titleId?: string;
   /** How far down, in panel heights, before it shows (useShowTop). */
   screens?: number;
 }) {
@@ -116,7 +115,7 @@ export function ReaderRail({
       buttonRef={buttonRef}
       className="wd-rail-top"
       visible={visible}
-      onClick={() => scrollToTop(scrollEl, titleId)}
+      onClick={() => scrollToTop(scrollEl)}
       text
     />
   );
@@ -130,11 +129,7 @@ export function ReaderRail({
 export function IndexRail() {
   return (
     <div className="wd-rail wd-index-rail">
-      <ReaderRail
-        scrollId={INDEX_SCROLL_ID}
-        titleId={INDEX_TITLE_ID}
-        screens={1}
-      />
+      <ReaderRail scrollId={INDEX_SCROLL_ID} screens={1} />
     </div>
   );
 }
@@ -151,7 +146,7 @@ export function ReaderMobileActions() {
         buttonRef={buttonRef}
         className="wd-reader-action"
         visible={visible}
-        onClick={() => scrollToTop(scrollEl, READER_TITLE_ID)}
+        onClick={() => scrollToTop(scrollEl)}
       />
     </div>
   );

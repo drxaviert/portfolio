@@ -9,13 +9,14 @@
   overflow: hidden;
   border-radius: 12px;
   background-color: var(--surface-container-highest);
-  background-position: center;
+  background-position: var(--media-focal, center);
   background-repeat: no-repeat;
   background-size: cover;
   aspect-ratio: var(--media-aspect, 16 / 9);
 }
 
-/* Covers the frame and crops only when the slot gives it a different ratio. */
+/* Covers the frame and crops only when the slot gives it a different ratio.
+   The crop keeps the manifest's focal point (media-focal.ts). */
 .media > picture,
 .media .media-asset {
   position: absolute;
@@ -27,6 +28,7 @@
 
 .media .media-asset {
   object-fit: cover;
+  object-position: var(--media-focal, center);
 }
 
 /*

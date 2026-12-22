@@ -471,7 +471,11 @@
 @media (prefers-reduced-motion: reduce) {
   [data-entrance="soft"] .entrance-body,
   [data-entrance="soft"][data-entrance-shipped] [data-frame-line],
-  :root:has([data-entrance="soft"][data-entrance-shipped])
+  /* Not on a return to / (pf-h2p.36): the phone dock never left, and this
+     rule's specificity beats the "played" switch below. */
+  :root:not([data-entrance-played]):has(
+      [data-entrance="soft"][data-entrance-shipped]
+    )
     .wd-nav-dock[data-nav-state="home"]
     > nav {
     animation: entrance-fade-in var(--entrance-reduced-duration)

@@ -15,7 +15,7 @@ import "./drawer-grid.css";
 
 import { ReaderStagger } from "./reader-stagger";
 
-export { READER_SCROLL_ID, READER_TITLE_ID } from "./parts";
+export { READER_SCROLL_ID } from "./parts";
 
 export type ReaderProps = {
   meta: WorkMeta;
@@ -40,7 +40,7 @@ export function Reader({ meta, children }: ReaderProps) {
 
       <div id={READER_SCROLL_ID} className="wd-reader-scroll">
         <div className="wd-reader-back-row">
-          <Breadcrumb title={meta.title} />
+          <Breadcrumb title={meta.title} titled />
         </div>
 
         <div className="wd-reader-column">

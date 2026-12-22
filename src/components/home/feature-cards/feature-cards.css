@@ -71,7 +71,8 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: center;
+  /* The manifest's focal point, else the centre (media-focal.ts). */
+  object-position: var(--media-focal, center);
   /* The frame is clipped by --fc-i / --fc-bottom, and the main card's caption
      strip makes the bottom cut far deeper than the top one. The media covers
      the whole frame, so its center sat below the visible window's center and

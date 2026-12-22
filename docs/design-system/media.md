@@ -54,6 +54,58 @@ fallback (`src/components/media/media.css:14`). The picture fills the frame and 
 (`object-fit: cover`), so a slot whose box differs from the manifest crops rather than letterboxes.
 The picture's own ratio is therefore the safe default for new slots.
 
+### Focal point: which part a crop keeps (pf-h2p.38)
+
+Below 768 the home card is portrait, so a 16:9 cover shows only 43% of its width. By default that is the
+middle. A manifest can name another part:
+
+```json
+"focal": { "x": 30, "y": 50 }
+```
+
+**To set one:** open `content/media/<id>.json` (the id is the `thumb:` or `cover:` line in the study's
+MDX), add the line, restart the dev server (manifests are read once per process) and look at the home
+page at 390 wide. `x` and `y` are percentages from the left and the top, CSS `object-position`
+semantics: 0 keeps the left (top) edge, 100 the right (bottom), 50 the middle. To centre a subject that
+sits at `s`% of a 16:9 frame in the phone card, use `x = (s - 21.5) / 0.57`. Both axes are required,
+0 to 100; anything else fails the build. `pnpm post --force` keeps it. It applies wherever that media
+is cropped, desktop slots included; media shown whole ignores it.
+
+**How it travels (one path):** `readFocal` (`src/lib/media.ts`) -> `focalStyle()` in
+`src/lib/media-focal.ts` sets `--media-focal` on the frame -> the poster, clip, held canvas and blur
+inside it read `object-position: var(--media-focal, center)`. The property is absent when no focal point is
+set, so those crops are unchanged. The Work Playground's WebGL tiles crop in their shader, so they take the
+same point as a uniform (`focalUv`). A new cropping surface: put `focalStyle(media.focal)` on the frame and
+that one declaration on the media. Never write a literal `object-position` for one asset.
+
+**Home covers, judged from the real files (2026-12-22):** set on Cash App (62), Infiniti (0), Shapes in
+Motion (30) and Urban Decay (38). The other 14 were looked at and read best from the middle. Two wordmarks
+are wider than the phone crop at any point, Infiniti (49% of the frame against 43%) and Linksys (54%);
+those need a portrait poster, not a focal point.
+
+## Thumbnails (pf-h2p.38)
+
+A phone's index row shows a small still (a study's footer has none: Dat, 2026-12-22). Every poster is 1920 wide and is
+frame 0, so it is both far too heavy for a 72px box and, for several pieces (Linksys, London Public
+Library, Eroxon, Xylo, the flower), a blank or black frame. The still is its own file:
+
+```
+pnpm media:thumb <media-id> <original file> [--at <seconds>]
+```
+
+It writes `public/thumbs/<id>.webp` (384 wide, the whole frame, about 1 to 14 KB) and records
+`"thumb": { "url", "width", "height" }` in the manifest. It is part of the deploy, not the bucket, so it
+needs no upload and shows the real picture under `MEDIA_ORIGIN=local`.
+
+| Piece | Rule |
+| --- | --- |
+| Which still | `rowStill(work, phase)` in `src/lib/thumb-phase.ts`: the desktop hover's own piece (thumb clip, else thumb still, else cover) |
+| Frame | `MediaThumb` (`src/components/media/media-thumb.tsx`): fixed 4:3 box, 72px wide, 8px radius, 1px inner hairline, cropped on the focal point |
+| Loading | `loading="lazy"` and `display: none` from 768, so a desktop never fetches one |
+| Missing or failed | the plain surface; the box keeps its size. A manifest with no `thumb` falls back to its poster (heavy), and `row-still.test.ts` fails for a listed study |
+
+A new study: run the command for its `thumb:` id (or its `cover:` id when it has none).
+
 ## Images
 
 Images are a `<picture>`, not `next/image`: an AVIF `<source>`, then WebP, then an `<img>` whose

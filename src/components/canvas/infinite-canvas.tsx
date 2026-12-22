@@ -20,6 +20,7 @@ import {
 import * as THREE from "three";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { MediaImage } from "@/components/media/media-image";
+import { focalStyle, focalUv } from "@/lib/media-focal";
 import {
   fullResSource,
   type ImageMedia,
@@ -108,6 +109,13 @@ export type CloseTarget = {
   prepared: Promise<void>;
 };
 
+/** What the focused plane shows right now, copied to a 2D canvas. */
+export type CanvasStill = {
+  element: HTMLCanvasElement;
+  /** The clip's time, so the DOM copy can carry on from the same frame. */
+  time?: number;
+};
+
 export type InfiniteCanvasHandle = {
   /** The current screen rect of an item's plane, for the focus viewer's FLIP. */
   rectForIndex: (index: number) => Box | null;
@@ -123,6 +131,12 @@ export type InfiniteCanvasHandle = {
    * item's tile.
    */
   releaseOpen: () => void;
+  /**
+   * The canvas-owned open media as a still, for the DOM slide a swipe puts in
+   * its place. Take it before `releaseOpen`, which drops the source. Null when
+   * no canvas-owned tile is open or nothing has loaded yet.
+   */
+  openStill: () => CanvasStill | null;
   /**
    * Start a close immediately: return the target tile rect synchronously while
    * the tile's texture/frame prepares in parallel. Null means the close was
@@ -271,6 +285,8 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform sampler2D uTexture;
   uniform vec2 uImageSizes;
   uniform vec2 uPlaneSizes;
+  /** The point the crop keeps, in uv (media-focal.ts); 0.5, 0.5 is the centre. */
+  uniform vec2 uFocal;
   uniform vec2 uParallax;
   uniform float uZoom;
   uniform float uZoomFactor;
@@ -296,7 +312,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     if (planeAspect > imageAspect) scale.y = imageAspect / planeAspect;
     else scale.x = planeAspect / imageAspect;
 
-    vec2 uv = (vUv - 0.5) * scale + 0.5;
+    vec2 uv = (vUv - 0.5) * scale + 0.5 + (uFocal - 0.5) * (1.0 - scale);
     uv = (uv - 0.5) / (uZoom * uZoomFactor) + 0.5;
     uv += uParallax;
 
@@ -760,6 +776,7 @@ function StaticFallback({ items }: { items: CanvasItem[] }) {
             ) : (
               <img
                 src={item.media.poster.jpg}
+                style={focalStyle(item.media.focal)}
                 alt=""
                 width={item.media.width}
                 height={item.media.height}
@@ -818,6 +835,7 @@ export const InfiniteCanvas = forwardRef<
     reveal: () => {},
     handoff: () => {},
     releaseOpen: () => {},
+    openStill: () => null,
     closeTo: () => null,
     cancelClose: () => {},
     landClose: () => {},
@@ -2573,6 +2591,7 @@ export const InfiniteCanvas = forwardRef<
               uPlaneSizes: {
                 value: new THREE.Vector2(planeWidth, planeHeight),
               },
+              uFocal: { value: new THREE.Vector2(...focalUv(media.focal)) },
               uParallax: parallaxUniform,
               uZoom: { value: TEXTURE_ZOOM },
               uZoomFactor: introZoomUniform,
@@ -4050,6 +4069,33 @@ export const InfiniteCanvas = forwardRef<
       }
     }
 
+    function openStill(): CanvasStill | null {
+      const t = transition;
+      if (t.phase !== "open" || t.viewerOwned || !t.plane) return null;
+
+      const source = (
+        t.plane.material.uniforms.uTexture.value as THREE.Texture | null
+      )?.image as HTMLImageElement | HTMLVideoElement | undefined;
+      const isVideo = source instanceof HTMLVideoElement;
+      if (!source || (isVideo && source.readyState < 2)) return null;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const element = document.createElement("canvas");
+      element.width = Math.max(1, Math.round(t.focusWidth * dpr));
+      element.height = Math.max(1, Math.round(t.focusHeight * dpr));
+
+      try {
+        const context = element.getContext("2d");
+        if (!context) return null;
+        context.drawImage(source, 0, 0, element.width, element.height);
+      } catch {
+        // A source that failed to decode: the slide falls back to its poster.
+        return null;
+      }
+
+      return { element, time: isVideo ? source.currentTime : undefined };
+    }
+
     function releaseOpen(): void {
       const t = transition;
       if (t.phase !== "open" || t.viewerOwned) return;
@@ -4068,6 +4114,13 @@ export const InfiniteCanvas = forwardRef<
       }
       if (openedIndex >= 0) {
         restoreGridTexture(openedIndex);
+        // The grid clip carried the open when the full-res one was not ready;
+        // nobody sees it now, and only the viewer's own clip may play.
+        const grid = videoEntries.get(openedIndex);
+        if (grid) {
+          grid.element.pause();
+          grid.playing = false;
+        }
         const media = items[openedIndex]?.media;
         if (media?.kind === "video") releaseFocusVideo(openedIndex);
         else disposeFocusTexture(openedIndex);
@@ -5443,6 +5496,7 @@ export const InfiniteCanvas = forwardRef<
     api.reveal = revealPlane;
     api.handoff = handoff;
     api.releaseOpen = releaseOpen;
+    api.openStill = openStill;
     api.closeTo = closeTo;
     api.cancelClose = cancelClose;
     api.landClose = landClose;
@@ -5491,6 +5545,7 @@ export const InfiniteCanvas = forwardRef<
       api.reveal = () => {};
       api.handoff = () => {};
       api.releaseOpen = () => {};
+      api.openStill = () => null;
       api.closeTo = () => null;
       api.cancelClose = () => {};
       api.landClose = () => {};

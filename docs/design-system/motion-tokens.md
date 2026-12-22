@@ -153,7 +153,7 @@ visible; the token is the value.
 | `--soft-card-delay` | `var(--duration-medium-2)` | `:146` |
 | `--entrance-reduced-duration` | `var(--duration-short-2)` | `:152` |
 | `--wd-enter-ease`, `--wd-enter-blur-ease` | `cubic-bezier(0.25, 0.8, 0.25, 1)` (literal, the carousel step's curve) | `src/components/work/entrance.css:47-48` |
-| `--wd-enter-duration` | `900ms` (literal) | `:49` |
+| `--wd-enter-duration` | `900ms` (literal); `var(--duration-short-7)` on a phone ("Entrance stagger") | `entrance.css` `.wd-reader-panel` |
 | `--wd-fade-reduced` | `120ms ease-out` (literal in `entrance.css:50`); `var(--duration-short-2) var(--ease-decelerate)` in `src/components/work/drawer-shell.css:27` | same value, two spellings |
 | `--wd-actions-in` | `var(--duration-medium-1) var(--ease-emphasized-decelerate)` | `src/components/work/reader.css:195` |
 | `--wd-actions-out` | `140ms var(--ease-accelerate)` (literal `140ms`) | `:196` |
@@ -249,7 +249,7 @@ The drawer is two different curves, not one (`motion.md:10` states the same):
 | Part | Duration | Curve | Source |
 | --- | --- | --- | --- |
 | Open (768+): panel rise, grow, nav carry, cards fade | `--duration-long-4` = `1000ms` | `--ease-emphasized-decelerate` = `cubic-bezier(0.23, 1, 0.32, 1)` (timing B, pf-3x9.124); read from the tokens at run time | `src/components/work/rise.ts` (`riseTiming`) |
-| Open fallback (no home row for the nav): panel and nav flight | `DEFAULT_SETTINGS.duration` = `900ms` | `cubic-bezier(0.25, 0.8, 0.25, 1)` (the carousel step's `quick`); this was the capsule open, archived at `archive/drawer-capsule-open` | `src/components/work/carousel-step.ts:26-30`; `carousel-settings.ts:20-22` |
+| Open under 768, and the desktop fallback (no home row for the nav): panel and nav flight out of the capsule | phone `--wd-open-duration` = `360ms`; fallback `DEFAULT_SETTINGS.duration` = `900ms` | `cubic-bezier(0.25, 0.8, 0.25, 1)` (the carousel step's `quick`); this was the capsule open, archived at `archive/drawer-capsule-open` | `src/components/work/carousel-step.ts:26-30`; `carousel-settings.ts:20-22` |
 | Open: content move and defocus | `900ms` (`--wd-enter-duration`) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | `src/components/work/entrance.css:47-49` |
 | Close: panel sink and nav flight (the rise reversed, from the live pose) | `300ms` (`DRAWER_CLOSE_S`) | `ease` = `cubic-bezier(0.25, 0.1, 0.25, 1)` (`DRAWER_CLOSE_EASE`, Stripe's dialog close) | `carousel-step.ts:35-36` |
 | Close: backdrop, shadow | `300ms` | `var(--ease-default)` | `drawer-shell.css:25`, `:94` |
@@ -301,15 +301,15 @@ The TS-owned constants in "Literal curves in TS" above also stay literal; they r
 One procedure for every content entrance (case studies, Play studies, work index, About, `/play`
 drawer rows). Nothing hand-writes a delay in ms.
 
-- **Step token:** `--duration-stagger-2` (80ms, `globals.css`). `--duration-stagger-1` (40ms) is the
-  home rings and steps only.
+- **Step token:** `--wd-enter-step` on `.wd-reader-panel` (`entrance.css`): `--duration-stagger-2`
+  (80ms), or `--duration-stagger-1` (40ms, also the home rings and steps) on a phone.
 - **Counter:** `tagStagger` (`src/components/work/entrance-stagger.ts`). A *beat* is the elements
   that land together; beats are numbered 0, 1, 2... in reading order into a custom property, and a
   beat with no rendered element (`display: none`, opt-in `skipHidden`) takes no number, so hidden
   blocks leave no gap. `markEntranceRows` (work list, About) and `ReaderStagger`
   (`reader-stagger.tsx`, case-study and Play readers) both call it.
-- **Delay:** list rows `lead + hold + (--work-enter-i + 1) * step` (`work-list.css`, uncapped:
-  the list is the beat). Reader blocks `min(--wd-enter-i, --wd-enter-cap) * step` (`entrance.css`).
+- **Delay:** list rows `lead + hold + min(--work-enter-i + 1, --wd-enter-list-cap) * step`
+  (`work-list.css`; on the desktop the cap is 999, never reached: the list is the beat). Reader blocks `min(--wd-enter-i, --wd-enter-cap) * step` (`entrance.css`).
 - **Reader beats:** breadcrumb 0 (literal 0ms), title 1, kickers and header rule 2, values 3, then
   each visible body block, then the next-study link.
 - **Cap:** `--wd-enter-cap: 9` beats (720ms), on `.wd-reader-panel`. The header band takes beats
@@ -318,6 +318,22 @@ drawer rows). Nothing hand-writes a delay in ms.
 - **Direct load:** the reveal is already on in the server HTML, so the blocks are held at opacity 0
   until `ReaderStagger` sets `data-stagger` on `.wd-reader-scroll` (layout effect, before paint;
   `html[data-js]` gate, released by `data-js-late`). Reduced motion: no stagger, one 120ms fade.
+- **Phone entrance (pf-h2p.35):** one block in `entrance.css` re-times the same tokens below 768 and
+  on a landscape phone. No page has a phone timing of its own.
+
+  | Token on `.wd-reader-panel` | Desktop | Phone |
+  | --- | --- | --- |
+  | `--wd-open-duration` (read by `use-morph.ts` and `rise.ts`) | unset: 1000ms rise | `--duration-medium-7` 360ms (was 900ms) |
+  | `--wd-enter-lead` (index pages; studies are released at the open less 300ms) | 300ms | 60ms (studies: 360 - 300 = 60ms) |
+  | `--wd-enter-step` | 80ms | 40ms |
+  | `--wd-enter-cap` / `--wd-enter-list-cap` | 9 / none | 4 / 4 (a phone shows about five blocks) |
+  | `--wd-enter-duration` | 900ms | `--duration-short-7` 220ms |
+  | `--wd-swap-out` (study to index: the exit and the index's hold) | 160ms | `--duration-short-1` 100ms |
+  | `--wd-defocus`, `--wd-defocus-out` | `blur(10px)`, `blur(8px)` | `none`, and `none` on any `(pointer: coarse)` screen |
+
+  Whole window: 60 + 160 + 220 = 440ms from the tap, 380ms on a direct load, 480ms study to index.
+  Curves, the 10px rise, the order and reduced motion are the desktop's. To retune it, edit that block
+  only (`entrance.test.ts` checks the sum and that no page sets its own).
 - **New page or block type:** add its elements to the `ReaderStagger` beat list and to the one
   `:is(...)` rule in `entrance.css`. Do not add a per-selector delay.
 
@@ -327,9 +343,12 @@ drawer rows). Nothing hand-writes a delay in ms.
 - Animate `transform` and `opacity`. Do not animate layout.
 - Enter on `--ease-emphasized-decelerate`, exit on `--ease-accelerate` or `--ease-default`, and make
   the exit shorter than the entrance.
-- Stagger content entrances on the 80ms beat (`--duration-stagger-2`, see "Entrance stagger"); the home rings and steps use the tighter `--duration-stagger-1` (40ms). Exits leave together.
+- Stagger content entrances on the 80ms beat (`--wd-enter-step`, see "Entrance stagger"); the home rings and steps use the tighter `--duration-stagger-1` (40ms). Exits leave together.
 - Wrap movement in `prefers-reduced-motion: no-preference`, or provide a `reduce` block that keeps the
-  state change and drops the movement.
+  state change and drops the movement. Prefer the wrap: a `reduce` reset must be at least as specific
+  as every rule it undoes, and one that is not fails silently (the study breadcrumb rose and blurred
+  for 900ms, pf-h2p.41). Content entrances (`wd-enter-*`, `wd-rule-*`) must use the wrap;
+  `entrance.test.ts` checks every stylesheet.
 - Ambient: one layer per view, period at or above `--duration-ambient-1`, paused under reduced motion.
 - Record a shipped, approved animation in [motion.md](./motion.md) only (no Figma).
 

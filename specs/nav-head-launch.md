@@ -1,6 +1,6 @@
 # Nav head slingshot
 
-Where: the nav head (the orb in the site nav dock) on every page with the dock (home, /work, /about; not /dev, not under 768 where the mobile gate hides the dock). Prototype with tuning panel: `/dev/proto/nav-head-launch` (dev only).
+Where: the nav head (the orb in the site nav dock) on every page with the dock, at every width: the top row, or the bottom dock on a phone (not /dev; the mobile gate, off by default, hides the dock under 768 when it is forced on). Prototype with tuning panel: `/dev/proto/nav-head-launch` (dev only).
 
 - Code: `src/components/nav/head-slingshot.ts` (physics, `SLING_DEFAULTS`, the one config), `head-slingshot-host.tsx` (`HeadSlingshot`, mounted by `NavDock` as the dock element itself), `head-slingshot.css`. Production passes no config: no knobs, readout or panel.
 - Click or Enter on the head goes home (the link's own behavior; on home it is the no-op it always was). A drag starts past 5px and never navigates.

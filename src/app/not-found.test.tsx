@@ -46,7 +46,7 @@ describe("not-found page", () => {
     );
   });
 
-  it("draws no nav and reserves no space for one", () => {
+  it("draws no nav of its own (the root layout's dock is the phone's)", () => {
     render(<NotFound />);
 
     expect(document.querySelector("[data-message-screen]")).toBeInTheDocument();

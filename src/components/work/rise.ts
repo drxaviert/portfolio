@@ -4,6 +4,7 @@ import {
   parseBezier,
 } from "@/components/home/carousel/carousel-math";
 import type { Bezier } from "@/components/home/carousel/carousel-math";
+import { mq } from "@/lib/breakpoints";
 import { DOCK_SELECTOR, SLOT_SELECTOR } from "@/components/nav/nav-flight";
 
 /**
@@ -59,10 +60,24 @@ export function parseSeconds(raw: string): number | null {
   return raw.trim().endsWith("ms") ? value / 1000 : value;
 }
 
+/**
+ * The open's length when the stylesheet sets one for this viewport, or null: the
+ * phone entrance (entrance.css) shortens the panel's flight and the content's
+ * arrival in one place. Both opens read it, this one and the capsule's.
+ */
+export function panelOpenSeconds(panel: HTMLElement): number | null {
+  return parseSeconds(
+    getComputedStyle(panel).getPropertyValue("--wd-open-duration"),
+  );
+}
+
 /** The open's duration and curve, from the CSS tokens. */
-export function riseTiming(): RiseTiming {
+export function riseTiming(panel?: HTMLElement): RiseTiming {
   return {
-    seconds: parseSeconds(token(OPEN_DURATION_TOKEN)) ?? FALLBACK.seconds,
+    seconds:
+      (panel ? panelOpenSeconds(panel) : null) ??
+      parseSeconds(token(OPEN_DURATION_TOKEN)) ??
+      FALLBACK.seconds,
     ease: parseBezier(token(OPEN_EASE_TOKEN)) ?? FALLBACK.ease,
   };
 }
@@ -88,6 +103,12 @@ export function riseOffset(panel: HTMLElement): number | null {
   const dock = document.querySelector<HTMLElement>(DOCK_SELECTOR);
   const slot = document.querySelector<HTMLElement>(SLOT_SELECTOR);
   if (!dock || !slot) return null;
+
+  // The phone dock is in one place on both sides, over the panel (nav-dock.css):
+  // there is nothing to carry. The panel still rises from below the viewport.
+  if (window.matchMedia(mq.phoneNav).matches) {
+    return window.innerHeight / (layerZoom(panel) || 1) + 2;
+  }
 
   // The dock is aligned to its slot at home (nav-dock.tsx), so the slot is the
   // home row whatever the dock is doing right now.

@@ -120,6 +120,13 @@ function disableNativeDialog() {
 }
 
 describe("ArtCard", () => {
+  it("leaves the synopsis out when a painting has none", () => {
+    const { container } = renderCard(art({ synopsis: "" }));
+
+    expect(container.querySelector(".art-card-title")).not.toBeNull();
+    expect(container.querySelector(".art-card-synopsis")).toBeNull();
+  });
+
   it("renders today's label, the painting button and the full-screen trigger", () => {
     renderCard();
 

@@ -62,8 +62,8 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
 
 | Page | Element | Columns |
 | --- | --- | --- |
-| `/work` row | year | c1 |
-| | title + summary | c2-10 (`c1-10` when the study has no year) |
+| `/work` row | year | c1, one line; a longer "Current" runs into the gutter |
+| | title + summary | c2-10 (`c1-10` when the study has no year). Below about 900 it starts up to 11px late, so a year always ends 16px before it (`work-list.css`) |
 | | tag / role | c11-12, right |
 | `/play` heading | opening line | c1-9 |
 | `/play` row | year / title + summary / tag | c1 / c2-10 / c11-12 right |
@@ -97,13 +97,13 @@ sits `52px` below the breadcrumb's bottom edge on `/work`, `/play`, `/about` and
 every width (52 design px; `36.97` screen px at fit `0.7111`). The pages remove their own first-block
 space so the token is the only term:
 
-- `/work`: `.wd-work-group` `margin-top: calc(var(--wd-intro-gap) - var(--wd-list-row-pad-y))`; the
+- `/work` from 768: `.wd-work-group` `margin-top: calc(var(--wd-intro-gap) - var(--wd-list-row-pad-y))`; the
   row's 18px top padding completes the 40.
-- `/play`: `.wd-section-copy` `margin-top: calc(var(--wd-intro-gap) - var(--wd-row-pad-y))`; the
+- `/work` and `/play` below 768: the shared page header takes the 40 (`page-header.css` `.wd-index-header`).
+- `/play` from 768: `.wd-section-copy` `margin-top: calc(var(--wd-intro-gap) - var(--wd-row-pad-y))`; the
   row's 24px top padding completes it.
-- readers: `.wd-reader-column` `padding-top: var(--wd-intro-gap)`, and the first `.wd-intro` drops
-  its margin-top.
-- `/about`: the copy/photo grid is the first block, so the column padding is the whole gap.
+- readers: `.wd-reader-column` `padding-top: var(--wd-intro-gap)`; the page header has no top margin.
+- `/about`: the title/photo grid is the first block, so the column padding is the whole gap.
 
 ## When to use (agents)
 
