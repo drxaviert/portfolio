@@ -50,6 +50,7 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
 | Breadcrumb title | the item shrinks to the room left in the row (at most 240px); past that it becomes the existing ticker | `breadcrumb.css` |
 | Home card title | wraps to a second line; the caption strip grows one line for that card only (`data-fc-lines`, measured by `Face`) | `feature-cards.css`, `face.tsx` |
 | `/work` filter pills | wrap to a second line, left on the text line | `work-index.css` |
+| Index rows (`/work`, `/play`) | title wraps in full, summary clamps at 2 lines; the year is a meta line above, never a column | `index-row.tsx`, `work-list.css` |
 | Headings, prose, captions, definition values | wrap; long words break | the shared rules |
 | Code blocks, the design-system TOC strip | scroll sideways inside their own box (intentional) | `reader.css`, `design-system.css` |
 

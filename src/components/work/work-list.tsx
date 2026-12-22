@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { createPortal } from "react-dom";
 import type {
   FocusEvent as ReactFocusEvent,
@@ -17,7 +16,7 @@ import {
 } from "react";
 import { rectZoom } from "@/components/home/layout-zoom";
 import { Cover } from "@/components/work/cover";
-import { DRAWER_NAV, isDrawerPath } from "@/lib/drawer-routes";
+import { isDrawerPath } from "@/lib/drawer-routes";
 import { useTheme } from "@/components/theme/theme-provider";
 import { pickThumbVideo } from "@/lib/thumb-phase";
 import {
@@ -31,6 +30,7 @@ import type { ThumbVideo } from "@/lib/media";
 import { focalStyle } from "@/lib/media-focal";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
+import { IndexRow } from "./index-row";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import type { RowMotion } from "./work-filter";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
@@ -931,32 +931,13 @@ export function WorkList({
                       rowMotion?.[work.slug]?.kind === "out" ? true : undefined
                     }
                   >
-                    <Link
+                    <IndexRow
                       href={`/work/${work.slug}`}
-                      {...DRAWER_NAV}
-                      className="wd-work-row"
-                      data-work-no-year={work.year ? undefined : ""}
-                      aria-label={
-                        work.year
-                          ? `${work.title}, ${work.year}, ${work.role}`
-                          : `${work.title}, ${work.role}`
-                      }
-                    >
-                      {work.year ? (
-                        <span className="wd-work-year">{work.year}</span>
-                      ) : null}
-                      <span className="wd-work-main">
-                        <span className="wd-work-title" dir="auto">
-                          {work.title}
-                        </span>
-                        <span className="wd-work-summary" dir="auto">
-                          {work.summary}
-                        </span>
-                      </span>
-                      <span className="wd-work-role" dir="auto">
-                        {work.role}
-                      </span>
-                    </Link>
+                      title={work.title}
+                      year={work.year}
+                      role={work.role}
+                      summary={work.summary}
+                    />
                   </li>
                 ))}
               </ul>

@@ -206,13 +206,21 @@
 
 /* ---------- Narrow ---------- */
 
+/*
+ * A phone row is one column: the year is a small meta line above the title, so
+ * the title and the summary get the full width of the row (pf-h2p.38). In its
+ * own 88px column it took 31% of a 320 screen and sat between the title and
+ * the summary, on neither's baseline.
+ */
 @media (max-width: 767.98px) {
   .wd-work-row {
-    grid-template-columns: 4rem minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
   }
 
-  .wd-work-row[data-work-no-year] {
-    grid-template-columns: minmax(0, 1fr);
+  .wd-work-year {
+    font-size: var(--text-xs-plus);
+    line-height: var(--leading-caption);
   }
 
   .wd-work-role {
