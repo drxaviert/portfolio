@@ -35,6 +35,9 @@ import {
 } from "./view-snapshot";
 import { useOverlayBehaviour } from "./use-overlay-behaviour";
 import { isDrawerPath } from "@/lib/drawer-routes";
+// The panel's own timing tokens: every route needs them, not only the pages
+// whose content happens to import this sheet (entrance.test.ts).
+import "./entrance.css";
 import "./drawer-shell.css";
 
 /**

@@ -18,6 +18,19 @@ function leadDelay(): number {
   return Number(rule![1]);
 }
 
+describe("entrance tokens", () => {
+  it("load with the shell, so no page can open without them", () => {
+    // /play imported the sheets that read them and not this one: opened first,
+    // its rows ran on the 900ms desktop fallbacks on a phone (pf-h2p.37).
+    const shell = readFileSync(
+      join(process.cwd(), "src", "components", "work", "drawer-shell.tsx"),
+      "utf8",
+    );
+
+    expect(shell).toContain('import "./entrance.css";');
+  });
+});
+
 describe("entrance cascade", () => {
   it("derives every block's delay from its beat number, step token and cap", () => {
     // No hand-written ms per block: min(i, cap) * step, one rule for all.
