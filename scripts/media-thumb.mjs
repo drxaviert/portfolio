@@ -1,5 +1,5 @@
 /**
- * Writes the small still an index row and the "Next project" link show on a
+ * Writes the small still an index row shows on a
  * phone (docs/design-system/media.md, Thumbnails): 384px wide, whole frame (the
  * crop is CSS, on the manifest's focal point), to `public/thumbs/<id>.webp`,
  * and records it as `thumb` in `content/media/<id>.json`.
