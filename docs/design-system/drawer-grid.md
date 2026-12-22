@@ -62,8 +62,8 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
 
 | Page | Element | Columns |
 | --- | --- | --- |
-| `/work` row | year | c1 |
-| | title + summary | c2-10 (`c1-10` when the study has no year) |
+| `/work` row | year | c1, one line; a longer "Current" runs into the gutter |
+| | title + summary | c2-10 (`c1-10` when the study has no year). Below about 900 it starts up to 11px late, so a year always ends 16px before it (`work-list.css`) |
 | | tag / role | c11-12, right |
 | `/play` heading | opening line | c1-9 |
 | `/play` row | year / title + summary / tag | c1 / c2-10 / c11-12 right |

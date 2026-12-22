@@ -71,4 +71,16 @@ describe("IndexRow", () => {
     );
     expect(narrow).not.toContain("4rem");
   });
+
+  it("keeps the year on one line from 768, with the copy making the room", () => {
+    const css = fs
+      .readFileSync(path.join(__dirname, "work-list.css"), "utf8")
+      .replace(/\r\n/g, "\n");
+    const wide = css.match(/@media \(min-width: 768px\) \{[\s\S]*?\n\}/)![0];
+
+    expect(wide).toMatch(/\.wd-work-year \{[^}]*white-space: nowrap;/);
+    expect(wide).toMatch(
+      /\.wd-work-main \{[^}]*margin-inline-start: max\(\s*0px,\s*3\.25rem \+ 16px/,
+    );
+  });
 });

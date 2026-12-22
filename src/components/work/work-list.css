@@ -49,16 +49,29 @@
    c2-10, tag c11-12 right aligned. A study with no year gives its column to
    the title (c1-10) instead of leaving it empty. */
 @media (min-width: 768px) {
+  /* One column is 33px at 768 and passes "Current" (52px) only near 1100, so
+     the word broke in the middle. It stays on one line and runs into the empty
+     gutter; the copy, below, gives way where that is not enough. */
   .wd-work-year {
     grid-column: 1;
+    white-space: nowrap;
   }
 
+  /* The start margin is what a year still needs to end 16px short of the copy:
+     its 3.25rem and the 16px, less column 1 (worked back from this area's nine
+     columns, the 100%) and the gutter. It is 0 from about 900 up. The same on
+     every row, so the titles keep one edge. */
   .wd-work-main {
     grid-column: 2 / span 9;
+    margin-inline-start: max(
+      0px,
+      3.25rem + 16px - var(--wd-col-gap) - (100% - 8 * var(--wd-col-gap)) / 9
+    );
   }
 
   .wd-work-row[data-work-no-year] > .wd-work-main {
     grid-column: 1 / span 10;
+    margin-inline-start: 0;
   }
 
   .wd-work-role {
