@@ -14,12 +14,10 @@ import "./project-nav.css";
  * is a server component so a `media` id can be resolved before render.
  */
 
-export const READER_TITLE_ID = "wd-study-title";
-
 /**
  * The reader's one scroll container, in the overlay and on a direct load. It
- * lives beside the title id so the client-side ways back (`reader-rail.tsx`)
- * can find the box without importing the server-rendered reader.
+ * lives here so the client-side ways back (`reader-rail.tsx`) can find the box
+ * without importing the server-rendered reader.
  */
 export const READER_SCROLL_ID = "wd-reader-scroll";
 
@@ -42,18 +40,15 @@ function jumpTo(id: string) {
  */
 export function IntroBand({
   meta,
-  titleId = READER_TITLE_ID,
 }: {
   meta: Partial<Pick<WorkMeta, "subtitle" | "role" | "year">> &
     Pick<WorkMeta, "title">;
-  titleId?: string;
 }) {
   return (
     <PageHeader
       className="wd-intro wd-band"
       titleClassName="wd-intro-title wd-band-title"
       title={meta.title}
-      titleId={titleId}
       meta={[
         { name: "role", label: "Type", value: meta.role },
         { name: "year", label: "Year", value: meta.year },

@@ -4,7 +4,7 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 
 ## Structure
 
-- Title: the bio headline in the shared `PageHeader`, no facts row. Below 768 the order is title (32px, 28px at 320), portrait, copy at 16px; from 768 the portrait is on columns 1-6 and the title and copy on 7-12.
+- Title: the bio headline in the shared `PageHeader`, no facts row; it names the dialog and takes focus on open (`work-drawer.md`). Below 768 the order is title (32px, 28px at 320), portrait, copy at 16px; from 768 the portrait is on columns 1-6 and the title and copy on 7-12.
 - The title, prose and GridRow rules read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`): breadcrumb, title, Year/labels and body copy all start on the same left edge, and the disclosure's sketch and stills run the full row. Below 768 it is the reader's single column.
 - Sections are `GridRow`s on that grid (`src/components/work/grid-row.tsx`): Bio and Story sit under the intro, their hairlines draw in with the entrance. The breadcrumb uses the reader back row (`.wd-reader-back-row`), so it shares the title's left edge at every width.
 

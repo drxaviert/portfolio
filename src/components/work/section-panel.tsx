@@ -5,7 +5,7 @@ import { Breadcrumb } from "./breadcrumb";
 import { GridRow } from "./grid-row";
 import { PageHeader } from "./page-header";
 import { SectionEntrance } from "./section-entrance";
-import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
+import { INDEX_SCROLL_ID } from "./work-index-ids";
 import { IndexRail } from "./reader-rail";
 import "./reader.css";
 import "./work-list.css";
@@ -58,7 +58,6 @@ export function SectionPanel({
             <PageHeader
               className="wd-index-header"
               title={section}
-              titleId={INDEX_TITLE_ID}
               hiddenFromMd
             />
           ) : null}
@@ -74,7 +73,7 @@ export function SectionPanel({
               style={{ "--work-enter-i": 1 } as CSSProperties}
             >
               <GridRow label={label} aside={aside}>
-                <PageHeader title={title} titleId={INDEX_TITLE_ID} />
+                <PageHeader title={title} />
                 {wide ? null : (
                   <div className="mt-5 max-w-prose space-y-4 text-body text-on-surface-variant">
                     {children}

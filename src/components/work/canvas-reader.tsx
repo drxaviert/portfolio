@@ -19,7 +19,7 @@ import { RingHoverPointer } from "@/components/home/ring-pointer";
 import { RingLayers } from "@/components/home/ring-hover";
 import { Breadcrumb } from "./breadcrumb";
 import { useDrawerActions } from "./drawer-actions";
-import { READER_TITLE_ID } from "./parts";
+import { DRAWER_TITLE_ID } from "./drawer-title";
 import "@/components/home/ring-hover.css";
 import "./canvas-reader.css";
 
@@ -517,7 +517,7 @@ export function CanvasReader({
       data-closing={viewerClosing || undefined}
       data-chrome={items.length === 0 ? undefined : chromeIn ? "in" : "pending"}
     >
-      <h1 id={READER_TITLE_ID} tabIndex={-1} className="cv-reader__title">
+      <h1 id={DRAWER_TITLE_ID} tabIndex={-1} className="cv-reader__title">
         {meta.title}
       </h1>
 

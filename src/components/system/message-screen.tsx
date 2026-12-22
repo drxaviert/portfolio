@@ -43,7 +43,7 @@ export function MessageColumn({
             <Breadcrumb section={kicker} titled />
           </div>
         ) : null}
-        <PageHeader kicker={kicker} title={title} titleId={titleId} />
+        <PageHeader kicker={kicker} title={title} titleId={titleId ?? null} />
         <div className="mt-5 space-y-4 text-body text-on-surface-variant">
           {children}
         </div>
