@@ -191,7 +191,7 @@ describe("drawer motion values", () => {
     expect(index).not.toMatch(/\.wd-index-scroll \{\s*opacity: 0;/);
     // Rows are held until the entrance is armed on the reveal beat.
     expect(list).toMatch(
-      /\[data-phase="opening"\]\s*:is\(\.wd-work-column, \.about-entrance\):not\(\[data-work-anim="on"\]\)\s*:is\(\.wd-work-row-item, \.wd-section-copy, \.wd-breadcrumb, \.wd-index-header, \.wd-work-pill, .*?\) \{\s*opacity: 0;/,
+      /\[data-phase="opening"\]:not\(\[data-reveal="settled"\]\)\s*:is\(\.wd-work-column, \.about-entrance\):not\(\[data-work-anim="on"\]\)\s*:is\(\.wd-work-row-item, \.wd-section-copy, \.wd-breadcrumb, \.wd-index-header, \.wd-work-pill, .*?\) \{\s*opacity: 0;/,
     );
     // The rows play the case study's entrance: rise + defocus, 80ms apart.
     expect(list).toMatch(/wd-enter-fade var\(--wd-enter-duration, 900ms\)/);

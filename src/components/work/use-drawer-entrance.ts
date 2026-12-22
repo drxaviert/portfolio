@@ -68,6 +68,12 @@ export function useDrawerEntrance(
         delete root.dataset.workPending;
       }
 
+      // A close that turned round on this very page (use-morph.ts): its content
+      // comes back from where it was, and nothing enters a second time.
+      if (layer.dataset.reveal === "settled") {
+        if (phase === "opening" || phase === "open") entered = true;
+      }
+
       if (phase === "opening") {
         if (entered) return;
         entered = true;

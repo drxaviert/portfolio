@@ -227,8 +227,24 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   .wd-expand-layer[data-exit] .wd-drawer-view:not([data-leave]) {
-    animation: wd-view-out var(--duration-short-4) var(--ease-accelerate) both;
+    animation: wd-view-out var(--duration-short-4) var(--ease-accelerate)
+      var(--wd-exit-delay, 0ms) both;
   }
+}
+
+/*
+ * A route that lands while the drawer is closing. The page it leaves carries its
+ * exit on from where it was (drawer-shell.tsx sets the delay); the page it brings
+ * stays out of sight, and comes in only if the drawer turns round for it.
+ */
+.wd-drawer-view[data-leave="late"] {
+  animation: wd-view-out var(--duration-short-4) var(--ease-accelerate)
+    var(--wd-exit-delay, 0ms) both;
+}
+
+.wd-expand-layer[data-phase="closing"] .wd-drawer-view[data-late] {
+  animation: none;
+  opacity: 0;
 }
 
 @keyframes wd-view-out {
@@ -263,9 +279,10 @@
   }
 }
 
+/* From nothing, or from where a close that turned round had left the scrim. */
 @keyframes wd-backdrop-in {
   from {
-    opacity: 0;
+    opacity: var(--wd-scrim-in-from, 0);
   }
   to {
     opacity: 1;

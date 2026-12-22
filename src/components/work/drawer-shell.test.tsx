@@ -20,6 +20,7 @@ import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
 import { flipFrom } from "./morph";
 import type { Box } from "./morph";
 import { requestReaderClose } from "@/components/nav/nav-flight";
+import { onRouterTransitionStart } from "@/instrumentation-client";
 
 const mocks = vi.hoisted(() => ({
   animate: vi.fn(),
@@ -1276,6 +1277,7 @@ describe("DrawerShell", () => {
 
     // The visitor clicks nav Work before the flight lands: the new entry
     // arrives without the tree ever leaving `/work*`.
+    act(() => onRouterTransitionStart("/work"));
     mocks.pathname = "/work";
     window.history.replaceState({}, "", "/work");
     view.rerender(
@@ -1356,6 +1358,7 @@ describe("DrawerShell", () => {
     expect(playing.pause).toHaveBeenCalledTimes(1);
     expect(stopped.pause).not.toHaveBeenCalled();
 
+    act(() => onRouterTransitionStart("/work"));
     mocks.pathname = "/work";
     window.history.replaceState({}, "", "/work");
     view.rerender(
@@ -1385,6 +1388,7 @@ describe("DrawerShell", () => {
     );
 
     holdOpenMorph();
+    act(() => onRouterTransitionStart("/work"));
     mocks.pathname = "/work";
     window.history.replaceState({}, "", "/work");
     view.rerender(
@@ -1450,9 +1454,9 @@ describe("DrawerShell", () => {
   }
 
   /**
-   * One storm run. With the Navigation API, the same-URL push (Work clicked
-   * while already on /work) arrives as a navigate event; without it, the click
-   * is the only signal, so the run dispatches the same click the browser would.
+   * One storm run, with and without the browser's Navigation API (Back's exit
+   * flight needs it). A tap is announced by the router either way, so the same
+   * URL pushed again (Work clicked while already on /work) reads the same.
    */
   async function runStorm(withNavigation: boolean) {
     type NavListener = (event: {
@@ -1487,16 +1491,6 @@ describe("DrawerShell", () => {
           intercept: () => undefined,
         });
       }
-    };
-
-    /** The visitor's click on a link into the drawer, without the API. */
-    const clickLink = (path: string) => {
-      const link = document.createElement("a");
-      link.setAttribute("href", path);
-      link.addEventListener("click", (event) => event.preventDefault());
-      document.body.append(link);
-      fireEvent.click(link);
-      link.remove();
     };
 
     const routes: Record<string, ReactNode> = {
@@ -1601,6 +1595,8 @@ describe("DrawerShell", () => {
     };
 
     const pushTo = (path: string, node: ReactNode) => {
+      // Next announces the navigation first, whatever comes of it.
+      onRouterTransitionStart(path);
       cancelLeave();
 
       if (offScreen()) {
@@ -1614,7 +1610,6 @@ describe("DrawerShell", () => {
       view.rerender(<CachedDrawer control={control}>{node}</CachedDrawer>);
 
       if (withNavigation) fireNavigation(path);
-      else clickLink(path);
     };
 
     const settle = async () => {
@@ -1776,14 +1771,8 @@ describe("DrawerShell", () => {
     expect(document.body.style.overflow).toBe("");
 
     // A real re-entry - the Work link - opens it again.
-    const link = document.createElement("a");
-    link.setAttribute("href", "/work");
-    link.addEventListener("click", (event) => event.preventDefault());
-    document.body.append(link);
-    fireEvent.click(link);
-    link.remove();
-
     await act(async () => {
+      onRouterTransitionStart("/work");
       await vi.advanceTimersByTimeAsync(0);
     });
 
@@ -1897,6 +1886,7 @@ describe("a study closing to the homepage, sequenced", () => {
     act(() => requestReaderClose());
     expect(layerElement()).toHaveAttribute("data-exit", "content");
 
+    act(() => onRouterTransitionStart("/work"));
     mocks.pathname = "/work";
     window.history.replaceState({}, "", "/work");
     view.rerender(
@@ -1972,7 +1962,7 @@ describe("a study closing to the homepage", () => {
 
     // Same keyframes, duration and curve as the study -> index exit.
     expect(css).toMatch(
-      /\.wd-expand-layer\[data-exit\] \.wd-drawer-view:not\(\[data-leave\]\) \{\s*animation: wd-view-out var\(--duration-short-4\) var\(--ease-accelerate\) both;/,
+      /\.wd-expand-layer\[data-exit\] \.wd-drawer-view:not\(\[data-leave\]\) \{\s*animation: wd-view-out var\(--duration-short-4\) var\(--ease-accelerate\)\s*var\(--wd-exit-delay, 0ms\) both;/,
     );
     // The 260ms opacity transition is only for a close with no exit stage
     // (reduced motion): as the underlying value it would hide the content at

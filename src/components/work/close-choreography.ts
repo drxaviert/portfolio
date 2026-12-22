@@ -52,6 +52,8 @@ export const CLOSE = {
     duration: DRAWER_CLOSE_S,
     ease: DRAWER_CLOSE_EASE,
   } as NavFlightTiming,
+  /** The shortest a carried-on flight may be: a few frames, never a cut. */
+  minFlightS: 0.06,
   /** Reduced motion's fade, for the panel and the nav. */
   fadeS: 0.12,
   /** How long past the nominal flight a stalled frame loop may hold a copy. */
@@ -72,6 +74,8 @@ export type ClosePlan = {
   leadMs: number;
   /** Length of the landing dissolve; 0 in reduced motion. */
   dissolveMs: number;
+  /** The flight's timing: whole, or what a close already flying has left. */
+  flight: NavFlightTiming;
 };
 
 /**
@@ -82,14 +86,26 @@ export function planClose(input: {
   reduce: boolean;
   hasLayer: boolean;
   opening: boolean;
+  /** Carries on a close that has already run this long (ms), as Back's copy. */
+  closedFor?: number;
 }): ClosePlan {
   const sequenced = !input.reduce && input.hasLayer;
+  const ran = input.closedFor ?? 0;
+  const flown = Math.max(ran - CLOSE.leadMs, 0) / 1000;
 
   return {
     reduce: input.reduce,
     sequenced,
-    leadMs: input.opening ? 0 : CLOSE.leadMs,
+    leadMs: input.opening ? 0 : Math.max(CLOSE.leadMs - ran, 0),
     dissolveMs: input.reduce ? 0 : CLOSE.dissolveMs,
+    // Mid-flight the panel is already moving: it only has to slow down.
+    flight:
+      flown > 0
+        ? {
+            duration: Math.max(CLOSE.flight.duration - flown, CLOSE.minFlightS),
+            ease: [0, 0, 0.58, 1],
+          }
+        : CLOSE.flight,
   };
 }
 
@@ -104,27 +120,39 @@ export function closeCapMs(plan: ClosePlan): number {
 
 /** The flight's duration, or the reduced-motion fade's: how long to wait on it. */
 export function closeSeconds(plan: ClosePlan): number {
-  return plan.reduce ? CLOSE.fadeS : CLOSE.flight.duration;
+  return plan.reduce ? CLOSE.fadeS : plan.flight.duration;
 }
+
+/**
+ * Where each of the scrim's two fades starts, out and in. Two names, because a
+ * turn-round seeds the next fade while the one it ends is still painting: with
+ * one, that fade would jump for the frame before the phase flips.
+ */
+export type ScrimStart = "--wd-scrim-from" | "--wd-scrim-in-from";
 
 /**
  * The scrim fades from where it is. A close that interrupts the open would
  * otherwise restart it from 1 (`wd-backdrop-out` has no memory of the running
  * `wd-backdrop-in`), a visible jump. Read BEFORE the phase flips to closing.
  */
-export function seedScrim(from: ParentNode, to: HTMLElement): void {
+export function seedScrim(
+  from: ParentNode,
+  to: HTMLElement,
+  start: ScrimStart = "--wd-scrim-from",
+): void {
   const backdrop = from.querySelector<HTMLElement>(".wd-expand-backdrop");
   if (!backdrop) return;
 
   const value = parseFloat(getComputedStyle(backdrop).opacity);
 
   if (Number.isFinite(value)) {
-    to.style.setProperty("--wd-scrim-from", String(value));
+    to.style.setProperty(start, String(value));
   }
 }
 
 export function clearScrim(layer: HTMLElement | null | undefined): void {
   layer?.style.removeProperty("--wd-scrim-from");
+  layer?.style.removeProperty("--wd-scrim-in-from");
 }
 
 /**
@@ -202,8 +230,10 @@ export function startFlight(args: {
   layout: Box;
   /** The rise open's close: sink below the viewport by `y`, carrying the nav. */
   rise?: { y: number };
+  /** False when the nav already belongs to another flight. */
+  nav?: boolean;
 }): CloseFlight {
-  const { panel, plan, box, layout, rise } = args;
+  const { panel, plan, box, layout, rise, nav: movesNav = true } = args;
   const seconds = closeSeconds(plan);
 
   // The nav returns on the same timing as the panel. Both waits are capped at
@@ -212,12 +242,14 @@ export function startFlight(args: {
   // land on, the nav is carried by the panel's top edge (started below, once
   // the panel's flight exists); everywhere else it flies on its own.
   const flyNav = (carry?: NavCarry) =>
-    landWithin(
-      plan.reduce
-        ? moveNav("home", "fade")
-        : moveNav("home", "flip", CLOSE.flight, carry),
-      seconds,
-    );
+    movesNav
+      ? landWithin(
+          plan.reduce
+            ? moveNav("home", "fade")
+            : moveNav("home", "flip", plan.flight, carry),
+          seconds,
+        )
+      : Promise.resolve();
 
   if (plan.reduce) {
     const nav = flyNav();
@@ -238,8 +270,8 @@ export function startFlight(args: {
     // The mirror of the open: one primitive (rise.ts). The panel's offset is the
     // nav's clock, the grow reverses from the live scale, the cards come back.
     const timing = {
-      seconds: CLOSE.flight.duration,
-      ease: CLOSE.flight.ease as Bezier,
+      seconds: plan.flight.duration,
+      ease: plan.flight.ease as Bezier,
     };
     panel.style.transformOrigin = "50% 0";
     const liveY = liveOffset(panel);
@@ -265,7 +297,7 @@ export function startFlight(args: {
     });
 
     return {
-      flight: animate(panel, { opacity: 0, scale: CLOSE_SCALE }, CLOSE.flight),
+      flight: animate(panel, { opacity: 0, scale: CLOSE_SCALE }, plan.flight),
       dissolve: null,
       nav,
       seconds,
@@ -277,16 +309,17 @@ export function startFlight(args: {
   panel.style.transformOrigin = "left top";
 
   // The dissolve is created first so the flight is the panel's last animation.
+  const shown = parseFloat(getComputedStyle(panel).opacity);
   const dissolve = animate(
     panel,
-    { opacity: [1, 0] },
+    { opacity: [Number.isFinite(shown) ? shown : 1, 0] },
     {
-      duration: plan.dissolveMs / 1000,
-      delay: CLOSE.flight.duration - plan.dissolveMs / 1000,
+      duration: Math.min(plan.dissolveMs / 1000, plan.flight.duration),
+      delay: Math.max(plan.flight.duration - plan.dissolveMs / 1000, 0),
       ease: "easeOut",
     },
   );
-  const flight = animate(panel, flipFrom(box, layout), CLOSE.flight);
+  const flight = animate(panel, flipFrom(box, layout), plan.flight);
   const nav = flyNav(carryFrom(panel, flight.finished));
 
   return { flight, dissolve, nav, seconds };

@@ -272,7 +272,7 @@
  */
 @media (prefers-reduced-motion: no-preference) {
   /* Held only until the entrance is armed (the first frame of the open). */
-  .wd-expand-layer[data-phase="opening"]
+  .wd-expand-layer[data-phase="opening"]:not([data-reveal="settled"])
     :is(.wd-work-column, .about-entrance):not([data-work-anim="on"])
     :is(
       .wd-work-row-item,

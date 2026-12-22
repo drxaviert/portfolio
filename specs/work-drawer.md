@@ -14,12 +14,15 @@ Route: the one drawer over every `/work*` URL (`src/components/work/drawer-shell
 - Browser Back/Forward out of the drawer: the Navigation API intercept plays `playBackExit()` on a ghost copy of the layer.
 - Close: the rise reversed from the live pose (300ms, `ease`, nav carried home, cards back). A direct `/work` load closes the same way.
 - Close during the open, rapid presses (one close, shared promise), reopen during close (resumes from the live pose), resize mid-open (the flight completes).
+- **The last tap wins** (pf-h2p.42). A close is a request for `/`, one of many: the drawer has one destination, the last navigation asked for (`src/lib/nav-destination.ts`, written by Next's `onRouterTransitionStart` as each navigation starts and by `close()`). The close touches the route only while `/` is still that destination (`leaveRoute`). A page tapped meanwhile turns the drawer round from its live pose when it lands, or opens it fresh if the close landed first; a page that lands after a later Home tap stays out of sight under the close. Never check this per link.
+- During a close: the page that is closing comes back at once, content from where it was; Home, Esc or the backdrop again joins the close; browser Back carries the close on, on the ghost copy, from its live pose for the time it had left. History reads as if the last tap was made from the open page.
 - All go through `close-choreography.ts`: `planClose` -> `stageContent` -> `startFlight`.
 
 ## States
 `closed` -> `opening` -> `open` -> `closing` -> `closed`; every transition goes through `commit` (bumps the generation, stops the flight and the grow). Focus returns to the Work capsule, or to the study's card when the capsule is off screen.
 
 ## Archived and known gaps
+- The home cards are inert until a close lands (pf-3x9.127), so a card tapped during the flight does nothing. A close always replaces its entry with `/` (nothing sets `workOverlay` any more), so opening and closing a section from home leaves two home entries.
 - The capsule open is archived at tag/branch `archive/drawer-capsule-open`; how to restore it is in `docs/design-system/motion.md`. Its flight remains only as the fallback for a page with no home row for the nav.
 - No Navigation API (Firefox): Back has no exit flight (pf-3x9.53).
 - Safari and real-device jank untested. The carry is a Web Animation on the panel's timeline (nav-dock.tsx startCarry).
