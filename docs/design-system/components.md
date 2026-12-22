@@ -161,7 +161,7 @@ The carousel remembers its position in memory for the life of the document (`src
 | Column bottom, no rail | `88px` below 1024 | `reader.css` | — |
 | Body measure | `68ch` | `reader.css` | `--text-base` |
 | Header band (`IntroBand`) | title, hairline across 1-12; Year c1, Client c2-5, Type c11-12 right (kicker label over value). A `PageHeader` underneath; below 768 the shared phone header, facts in one row (responsive.md) | `parts.tsx`, `page-header.tsx`; `reader.css` `.wd-band`, `page-header.css` | `--reader-gap-*` |
-| Previous / Next (`ProjectNav`) | subgrid across 1-12, Previous c1-4, Next c9-12 | `parts.tsx`; `reader.css` `.wd-projnav` | `--wd-col-gap` |
+| Previous / Next (`ProjectNav`) | subgrid across 1-12, Previous c1-4, Next c9-12; hover or focus shows the study's thumbnail (`useHoverThumb`) | `parts.tsx`; `reader.css` `.wd-projnav` | `--wd-col-gap` |
 | Rail at `lg`+ | right margin past column 12: `left: calc(100% - 16px + --reader-note-gap)`, gap `64px` (was 20px), token defined once in `globals.css` `:root`, `width: max-content`, `min-width: 44px`, `z-index: 1`; the reach-to-top control only | `reader.css` | — |
 | Reach-to-top thumb below `lg` | `44 × 44px`, `999px` radius, `z-index: 1`, bottom-right | `reader.css` | `--surface-container-low`, `--shadow-card` |
 | Blur stack | height `nav inset + nav height`; six bands `1/2/4/8/16/32px`; `z-index: 1` | `src/components/work/reader.tsx:43`; `src/components/work/blur-stack.css:26`, `:57-92` | `--wd-nav-inset`, `--wd-nav-height` |
@@ -196,12 +196,12 @@ The index lives in the drawer panel, under the same nav, in the reader's own col
 | Row | 12-column grid: year c1, title + summary c2-10, tag c11-12 right (`c1-10` without a year); `24px` gutter, `18px 16px` padding, 12px radius; hover fill `--surface-container` over 200ms | `work-list.css`, `work-list.tsx`; `drawer-grid.md` | `--wd-grid-cols`, `--wd-col-gap`, `--wd-list-row-pad-y`, `--text-xl`, `--text-sm`, `--surface-container`, `--on-surface-variant` |
 | Divider | `1px` `--outline-variant`, `16px` in from the row's text edges; none above the first row; the current row and the row after fade theirs over 200ms | `work-list.css` | `--outline-variant` |
 | Row dim | non-current row child `opacity: 0.4`, 200ms with an 80ms grace between rows; the divider stays at full opacity | `work-list.tsx`, `work-list.css` | `--ease-emphasized-decelerate` |
-| Thumbnail | `480 × 360`, `--radius-lg`, `--shadow-card`, no border; the inner layer enters from `opacity: 0.6` and `scale(0.96)` | `work-list.tsx`, `work-list.css` | `--radius-lg`, `--shadow-card` |
+| Thumbnail (shared: /work rows and a study's Previous / Next, `useHoverThumb`) | `480 × 360`, `--radius-lg`, `--shadow-card`, no border; the inner layer enters from `opacity: 0.6` and `scale(0.96)` | `hover-thumb.tsx`, `hover-thumb.css` | `--radius-lg`, `--shadow-card` |
 | Thumbnail layer | fixed `inset: 0`, viewport clip only, `z-index: 70` above the nav, `pointer-events: none`, portalled to `<body>`, follows the cursor 1:1 with one rAF `translate3d` per frame | `work-list.tsx`, `work-list.css` | none |
 | Cursor | `none` only over a hovered row that owns the thumbnail; normal on the nav, the rest of the page and for keyboard focus | `work-list.css` | none |
 | Reduced motion | thumbnail opacity only over 120ms, row dim and divider fades 120ms, no entrance; tracking stays 1:1 | `work-list.css` | none |
-| Touch | no thumbnail | `work-list.css` | none |
-| Forced colours | thumbnail gets a `1px CanvasText` border | `work-list.css` | none |
+| Touch | no thumbnail | `hover-thumb.css` | none |
+| Forced colours | thumbnail gets a `1px CanvasText` border | `hover-thumb.css` | none |
 
 Motion: in `motion.md`, "Work index — hover thumbnail list".
 
@@ -269,7 +269,7 @@ host, so they stay under their own card rather than under the page.
 | Entrance veil | `10` | `src/components/home/home-entrance.css:44` |
 | Drawer layer and backdrop | `50` | `src/components/work/drawer-shell.css:31` |
 | Nav dock | `60` | `src/components/nav/nav-dock.css:30` |
-| Work hover thumbnail (above the nav, below nothing) | `70` | `src/components/work/work-list.css` |
+| Work hover thumbnail (above the nav, below nothing) | `70` | `src/components/work/hover-thumb.css` |
 | View-transition old root | `1` | `src/app/globals.css:109` |
 | Faux-UI cursor / panel (inside the 753 × 416 scene) | `6` / `50` | `src/components/faux-ui/faux-ui.css:313`, `:904-912` |
 

@@ -231,6 +231,41 @@ describe("reader content", () => {
     expect(still).toHaveAttribute("tabindex", "-1");
   });
 
+  it("shows each side's picture on a mouse hover, never for a finger", () => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn((query: string) => ({
+        matches: query === "(hover: hover) and (pointer: fine)",
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    renderReader(<p>Case-study body</p>);
+
+    const clip = document.body.querySelector(".wd-work-thumb-clip")!;
+    const prev = screen.getByRole("link", { name: /^Previous project: / });
+    const next = screen.getByRole("link", { name: "Next project: Klaris" });
+    const touch = createEvent.pointerMove(next);
+    Object.defineProperty(touch, "pointerType", { value: "touch" });
+
+    fireEvent(next, touch);
+    expect(clip).not.toHaveAttribute("data-work-active");
+
+    fireEvent.pointerMove(prev, { clientX: 100, clientY: 500 });
+    expect(clip).toHaveAttribute("data-work-active");
+
+    fireEvent.pointerMove(next, { clientX: 900, clientY: 500 });
+    expect(clip).toHaveAttribute("data-work-active");
+    expect(clip.querySelector("[data-front] video")).toHaveAttribute(
+      "poster",
+      expect.stringContaining("klaris-main"),
+    );
+
+    fireEvent.pointerLeave(next.closest("nav")!);
+    expect(clip).not.toHaveAttribute("data-work-active");
+  });
+
   it("shares one hairline, stacked below 768px and a 12-column subgrid from it", () => {
     const css = reader();
     const nav = css.match(/\.wd-projnav \{[^}]*\}/)?.[0] ?? "";

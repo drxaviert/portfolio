@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { MediaThumb } from "@/components/media/media-thumb";
 import { rowStill } from "@/lib/thumb-phase";
 import type { WorkMeta } from "@/lib/work";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
+import { useHoverThumb } from "./hover-thumb";
 import { PageHeader } from "./page-header";
 import "./project-nav.css";
 
@@ -204,9 +206,12 @@ type ProjectDirection = keyof typeof PROJECT_DIRECTION;
 function ProjectLink({
   direction,
   work,
+  index,
 }: {
   direction: ProjectDirection;
   work: WorkMeta;
+  /** Its place in the footer's hover thumbnail. */
+  index: number;
 }) {
   const label = PROJECT_DIRECTION[direction];
   const titleId = `wd-${direction}link-title`;
@@ -216,6 +221,7 @@ function ProjectLink({
     <section
       className={`wd-projlink wd-projlink-${direction}`}
       aria-labelledby={titleId}
+      data-work-index={index}
     >
       <p className="wd-kicker" id={titleId}>
         {label}
@@ -239,13 +245,30 @@ function ProjectLink({
  * hairline. On a phone the next study's still sits centred between them
  * (project-nav.css). It is a second way into the Next link, for a finger only:
  * the keyboard and assistive technology already have the named link.
+ *
+ * With a mouse, hovering a side shows that study's picture beside the cursor:
+ * the /work rows' own thumbnail (hover-thumb.tsx). A keyboard focus parks it
+ * above the link.
  */
 export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
   const still = rowStill(next);
+  const navRef = useRef<HTMLElement | null>(null);
+  const works = useMemo(() => [prev, next], [prev, next]);
+  const { hostProps, thumb } = useHoverThumb({
+    works,
+    hostRef: navRef,
+    scrollSelector: `#${READER_SCROLL_ID}`,
+    park: "above",
+  });
 
   return (
-    <nav className="wd-projnav" aria-label="More projects">
-      <ProjectLink direction="prev" work={prev} />
+    <nav
+      className="wd-projnav"
+      aria-label="More projects"
+      ref={navRef}
+      {...hostProps}
+    >
+      <ProjectLink direction="prev" work={prev} index={0} />
       {still ? (
         <Link
           href={`/work/${next.slug}`}
@@ -257,7 +280,8 @@ export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
           <MediaThumb still={still} />
         </Link>
       ) : null}
-      <ProjectLink direction="next" work={next} />
+      <ProjectLink direction="next" work={next} index={1} />
+      {thumb}
     </nav>
   );
 }

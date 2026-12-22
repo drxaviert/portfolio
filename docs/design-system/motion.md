@@ -898,7 +898,7 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 
 ## Work index — hover thumbnail list (2026-11-22, follow preview 2026-11-30)
 
-The /work index is one list of case studies inside the drawer panel, under the nav. While a row is current — a pointer hover, or keyboard focus with no pointer — one 480x360 thumbnail sits below-right of the cursor (or parks at the focused row's right end), the other rows drop to 40%, and the fresh divider next to the current row fades away. There is no grid, no layout switch and no per-row preview. The follow preview is the one treatment at every width; the old wide margin panel is gone (pf-3x9.23).
+The /work index is one list of case studies inside the drawer panel, under the nav. While a row is current — a pointer hover, or keyboard focus with no pointer — one 480x360 thumbnail sits below-right of the cursor (or parks at the focused row's right end), the other rows drop to 40%, and the fresh divider next to the current row fades away. There is no grid, no layout switch and no per-row preview. The follow preview is the one treatment at every width; the old wide margin panel is gone (pf-3x9.23). A study's Previous / Next use the same thumbnail and the same values (`useHoverThumb`, `hover-thumb.tsx`, pf-h2p.46); there a keyboard focus parks it above the link.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -939,8 +939,8 @@ The cursor-follow preview replaced both the old cursor-centred thumbnail and the
 - **Keyboard focus.** With no pointer the box parks at the focused row's right end, under the nav, clamped to the scroll area.
 - **Removed.** `PANEL_*`, `measurePanel`, `placePanel`, `reshape`, `.wd-work-panel` and the 1s panel crossfade are gone.
 
-- `src/components/work/work-list.tsx` — `THUMB_WIDTH`, `THUMB_MAX_VW`, `FOLLOW_OFFSET`, `FOLLOW_EDGE`, `FOLLOW_EASE`, `placeThumb`, `scheduleThumb`
-- `src/components/work/work-list.css` — `.wd-work-thumb`, `.wd-work-thumb-clip` (fixed z-70, `pointer-events: none`), reduced motion, touch
+- `src/components/work/hover-thumb.tsx` — `THUMB_WIDTH`, `THUMB_MAX_VW`, `FOLLOW_OFFSET`, `FOLLOW_EDGE`, `FOLLOW_EASE`, `placeThumb`, `scheduleThumb`
+- `src/components/work/hover-thumb.css` — `.wd-work-thumb`, `.wd-work-thumb-clip` (fixed z-70, `pointer-events: none`), reduced motion, touch
 
 ## Work index — entrance (2026-11-28, pf-3x9.12)
 
