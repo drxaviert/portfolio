@@ -23,6 +23,8 @@
      sideways at 375px. */
   overflow-x: hidden;
   overscroll-behavior: contain;
+  /* Keyboard focus never lands under the bottom dock (0 with the nav on top). */
+  scroll-padding-bottom: var(--nav-bottom-space);
   /* Both edges, as the index: a right-only gutter pulls the centred column
      left by half the scrollbar's width, off the panel's and the nav's centre. */
   scrollbar-gutter: stable both-edges;
@@ -40,10 +42,7 @@
   width: 100%;
   max-width: var(--reading-column);
   margin-inline: auto;
-  padding: calc(
-      var(--wd-nav-inset) + var(--wd-nav-height) + var(--wd-nav-content-gap)
-    )
-    0 0;
+  padding: var(--nav-top-space) 0 0;
 }
 
 .wd-reader-column {
@@ -58,7 +57,9 @@
   /* The back row above owns the header nav's clearance; the first block sits
      the shared breadcrumb-to-content gap below it (its own top margin is
      dropped, below). */
-  padding: var(--wd-intro-gap) var(--reader-gutter) 64px;
+  /* The foot: 64px, or the bottom dock's room on a phone (globals.css). */
+  padding: var(--wd-intro-gap) var(--reader-gutter)
+    max(64px, var(--nav-bottom-space));
 
   /* The xl reader rhythm. At >=768 the drawer layer scales the whole design by
      --fit; there is no smaller desktop step. */

@@ -111,6 +111,38 @@
   );
 }
 
+/*
+ * The drawer's blur zone belongs to the nav, so on a phone (mq.phoneNav,
+ * breakpoints.ts) it follows the nav to the foot of the panel: the same stops
+ * read from the bottom up, tall enough to clear the dock. The status bar's
+ * inset at the top keeps no zone: nothing floats there.
+ */
+@media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
+  .wd-drawer-view > .wd-blur-stack {
+    top: auto;
+    bottom: 0;
+    min-height: var(--nav-bottom-space);
+    background-image: linear-gradient(
+      to top,
+      var(--wd-blur-surface),
+      transparent
+    );
+  }
+
+  .wd-drawer-view > .wd-blur-stack .wd-blur-band {
+    -webkit-mask-image: linear-gradient(
+      to top,
+      #000 var(--wd-band-solid),
+      transparent var(--wd-band-fade)
+    );
+    mask-image: linear-gradient(
+      to top,
+      #000 var(--wd-band-solid),
+      transparent var(--wd-band-fade)
+    );
+  }
+}
+
 /* Blur only, no surface: the viewport bands sit over the horizon glow, which
    keeps its colour. */
 .wd-blur-stack[data-tint="none"] {

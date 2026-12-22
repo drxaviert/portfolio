@@ -33,6 +33,7 @@ import { BlurStack } from "./blur-stack";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import type { RowMotion } from "./work-filter";
 import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
+import { mq } from "@/lib/breakpoints";
 import { tagStagger } from "./entrance-stagger";
 import { useDrawerEntrance } from "./use-drawer-entrance";
 import { INDEX_SCROLL_ID, INDEX_TITLE_ID } from "./work-index-ids";
@@ -79,12 +80,18 @@ function canHover(): boolean {
   );
 }
 
+/** The nav is the phone's bottom dock, so it takes nothing off the top. */
+const navAtFoot = () => window.matchMedia(mq.phoneNav).matches;
+
 /**
  * The top of the usable scroll area: below the fixed nav dock, with a small
  * gap. The dock is measured rather than derived from `--wd-nav-height`, which
  * is expressed in `rem` and would read as "4" to parseFloat.
  */
 function visibleTop(scrollRect: DOMRect): number {
+  // The phone dock is at the foot: the scroll box's own top is the edge.
+  if (navAtFoot()) return scrollRect.top + 8;
+
   const dock = document.querySelector<HTMLElement>("[data-nav-dock]");
   const navBottom = dock
     ? dock.getBoundingClientRect().bottom
@@ -233,10 +240,10 @@ function markEntranceRows(
     flying && live[0] && live[0].offsetHeight > 0
       ? live[0].getBoundingClientRect().height / live[0].offsetHeight
       : 0;
+  const clear = navAtFoot() ? 0 : NAV_CLEAR;
   const found = live.findIndex((row) =>
     scale > 0 && scrollRect
-      ? (row.getBoundingClientRect().bottom - scrollRect.top) / scale >
-        NAV_CLEAR
+      ? (row.getBoundingClientRect().bottom - scrollRect.top) / scale > clear
       : row.getBoundingClientRect().bottom > top,
   );
 

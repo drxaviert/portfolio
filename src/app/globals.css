@@ -213,6 +213,27 @@
   --reader-note-gap: 64px;
   --wd-phase-row-gap: 4px;
 
+  /*
+   * The room the nav takes on a page, and the only thing a page may read about
+   * where the nav is (pf-h2p.36, docs/design-system/responsive.md "Nav
+   * position"). In layout px of the drawer panel.
+   *   --nav-top-clear    down to the bottom edge of a nav at the top: where a
+   *                      sticky header parks.
+   *   --nav-top-space    the same plus the shared gap: where content starts.
+   *   --nav-bottom-space from the panel's foot up to clear a nav at the bottom,
+   *                      gap included: the least foot of any scrolling page.
+   * Here the nav is the panel's top row; the phone-nav block below turns the
+   * three over for the bottom dock.
+   */
+  --nav-top-clear: calc(var(--wd-nav-inset) + var(--wd-nav-height));
+  --nav-top-space: calc(var(--nav-top-clear) + var(--wd-nav-content-gap));
+  --nav-bottom-space: 0px;
+
+  /* The home dock's column below 768: the phone gutter. From 768 each home
+     frame writes its own (home-frames.ts). */
+  --home-dock-left: max(var(--page-gutter), calc(50% - 568px));
+  --home-dock-width: min(1136px, 100% - var(--page-gutter) * 2);
+
   /* Home frame fit. Below 768 the mobile gate owns the layout, so the frame is
      never zoomed and this stays 1. The desktop rules below set the real value. */
   --fit: 1;
@@ -382,6 +403,49 @@
     --frame-line-v-height: max(100%, calc(100dvh / var(--home-fit)));
 
     zoom: var(--home-fit);
+  }
+}
+
+/*
+ * The phone nav (pf-h2p.36, `mq.phoneNav` in breakpoints.ts): below 768, or a
+ * phone on its side. The nav is one bottom dock on every page (nav-dock.css),
+ * so pages give back the room at the top and keep it at the foot.
+ *
+ * --nav-dock-bottom is the dock's distance from the viewport's bottom edge: the
+ * gap, the home indicator, and the home column's centring slack (only a screen
+ * over ~1008 tall has any: the stack stops growing at its 900 cap and the
+ * column centres, home-frames.ts MOBILE_STACK). All painted px; the bottom
+ * space is in the drawer layer's zoomed px, hence the divisions by --fit.
+ */
+@media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --nav-dock-gap: 16px;
+    --nav-dock-slack: max(
+      0px,
+      (
+          100dvh - 32px - var(--safe-top) - var(--safe-bottom) -
+            var(--home-stack-h) - 12px - var(--wd-nav-height)
+        ) /
+        2
+    );
+    --nav-dock-bottom: calc(
+      var(--nav-dock-gap) + var(--safe-bottom) + var(--nav-dock-slack)
+    );
+    --nav-top-clear: var(--safe-top);
+    --nav-top-space: calc(var(--nav-top-clear) + 16px);
+    --nav-bottom-space: calc(
+      var(--nav-dock-bottom) / var(--fit) + var(--wd-nav-height) *
+        var(--home-fit) / var(--fit) + 24px - var(--wd-panel-inset)
+    );
+  }
+}
+
+/* On its side the screen is short: 12px, or from 768 (where the drawer is an
+   inset sheet) 8px inside the sheet's painted edge, so the bar never straddles
+   it. Home takes the same number: one place on every page. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --nav-dock-gap: max(12px, var(--wd-panel-inset) * var(--fit) + 8px);
   }
 }
 

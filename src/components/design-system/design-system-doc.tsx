@@ -610,7 +610,7 @@ export function DesignSystemDoc() {
               key={section.id}
               id={`ds-${section.id}`}
               aria-labelledby={`ds-${section.id}-title`}
-              className={`scroll-mt-[calc(var(--wd-nav-inset)+var(--wd-nav-height)+4.5rem)] ds-rail:scroll-mt-[calc(var(--wd-nav-inset)+var(--wd-nav-height)+1.5rem)] ${
+              className={`scroll-mt-[calc(var(--nav-top-clear)+4.5rem)] ds-rail:scroll-mt-[calc(var(--nav-top-clear)+1.5rem)] ${
                 index === 0 ? "" : "mt-14 border-t border-outline-variant pt-10"
               }`}
             >

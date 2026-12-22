@@ -4,6 +4,7 @@ import {
   parseBezier,
 } from "@/components/home/carousel/carousel-math";
 import type { Bezier } from "@/components/home/carousel/carousel-math";
+import { mq } from "@/lib/breakpoints";
 import { DOCK_SELECTOR, SLOT_SELECTOR } from "@/components/nav/nav-flight";
 
 /**
@@ -88,6 +89,12 @@ export function riseOffset(panel: HTMLElement): number | null {
   const dock = document.querySelector<HTMLElement>(DOCK_SELECTOR);
   const slot = document.querySelector<HTMLElement>(SLOT_SELECTOR);
   if (!dock || !slot) return null;
+
+  // The phone dock is in one place on both sides, over the panel (nav-dock.css):
+  // there is nothing to carry. The panel still rises from below the viewport.
+  if (window.matchMedia(mq.phoneNav).matches) {
+    return window.innerHeight / (layerZoom(panel) || 1) + 2;
+  }
 
   // The dock is aligned to its slot at home (nav-dock.tsx), so the slot is the
   // home row whatever the dock is doing right now.

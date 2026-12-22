@@ -15,15 +15,27 @@
  *
  * Below md is "mobile": `max-width: 767.98px`, not 767px, so a fractional
  * viewport (browser zoom, 767.5px) lands on one side in CSS and in JS.
+ *
+ * phoneNav = where the nav is the bottom dock on every page (pf-h2p.36): below
+ *   md, or a phone on its side (wider than tall, at most 500 tall). topNav is
+ *   its exact complement: the drawer's nav is the panel's top row. CSS repeats
+ *   both conditions verbatim (globals.css, nav-dock.css).
  */
 export const BP = { md: 768, lg: 1024, xl: 1280 } as const;
 
+const BELOW_MD = `(max-width: ${BP.md - 0.02}px)`;
+/** A phone on its side: too short for a composition, so the page scrolls. */
+const PHONE_LANDSCAPE = "(orientation: landscape) and (max-height: 500px)";
+
 /** Media queries built from BP. Use these with matchMedia(); never a literal. */
 export const mq = {
-  belowMd: `(max-width: ${BP.md - 0.02}px)`,
+  belowMd: BELOW_MD,
   md: `(min-width: ${BP.md}px)`,
   belowLg: `(max-width: ${BP.lg - 0.02}px)`,
   lg: `(min-width: ${BP.lg}px)`,
   belowXl: `(max-width: ${BP.xl - 0.02}px)`,
   xl: `(min-width: ${BP.xl}px)`,
+  phoneLandscape: PHONE_LANDSCAPE,
+  phoneNav: `${BELOW_MD}, ${PHONE_LANDSCAPE}`,
+  topNav: `(min-width: ${BP.md}px) and (orientation: portrait), (min-width: ${BP.md}px) and (min-height: 500.02px)`,
 } as const;

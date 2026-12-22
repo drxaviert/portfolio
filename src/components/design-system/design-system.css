@@ -28,7 +28,7 @@
 .ds-toc {
   /* Where the sticky panel parks: just under the docked nav. One value feeds
      both `top` and the height cap below, so they cannot drift apart. */
-  --ds-toc-top: calc(var(--wd-nav-inset) + var(--wd-nav-height) + 0.5rem);
+  --ds-toc-top: calc(var(--nav-top-clear) + 0.5rem);
 
   position: sticky;
   z-index: 2;
@@ -95,7 +95,7 @@
   .ds-toc {
     grid-column: 2;
     grid-row: 1;
-    --ds-toc-top: calc(var(--wd-nav-inset) + var(--wd-nav-height) + 1rem);
+    --ds-toc-top: calc(var(--nav-top-clear) + 1rem);
 
     /*
      * Cap the sticky rail to what is left under the nav and scroll inside it,
@@ -110,7 +110,7 @@
     --ds-toc-gap: 1rem;
     max-height: calc(
       100dvh / var(--fit, 1) - 2 * var(--wd-panel-inset) - var(--ds-toc-top) -
-        var(--ds-toc-gap)
+        max(var(--ds-toc-gap), var(--nav-bottom-space))
     );
     overflow-y: auto;
     /* No overscroll-behavior: contain. It also stops the wheel from chaining
