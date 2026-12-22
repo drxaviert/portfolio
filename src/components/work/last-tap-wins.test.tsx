@@ -7,6 +7,7 @@ import {
 import { onRouterTransitionStart } from "@/instrumentation-client";
 import { getDestination, setDestination } from "@/lib/nav-destination";
 import { DrawerShell } from "./drawer-shell";
+import { DRAWER_TITLE_ID } from "./drawer-title";
 
 /**
  * The last navigation asked for wins, whatever the drawer is doing (pf-h2p.42).
@@ -66,7 +67,7 @@ function navigate(path: string) {
 
 const shell = () => (
   <DrawerShell resting>
-    <h1 id="wd-index-title" tabIndex={-1}>
+    <h1 id={DRAWER_TITLE_ID} tabIndex={-1}>
       {mocks.pathname}
     </h1>
   </DrawerShell>
@@ -172,6 +173,14 @@ describe("the last tap wins while the drawer closes", () => {
     await endFlight();
     expect(phase()).toBe("open");
     expect(mocks.replace).not.toHaveBeenCalled();
+
+    // The page it turned round for owns the dialog: named, focused, reachable.
+    const title = document.getElementById(DRAWER_TITLE_ID)!;
+    const dialog = document.querySelector('[role="dialog"]')!;
+    expect(title.textContent).toBe("/work");
+    expect(dialog.getAttribute("aria-labelledby")).toBe(DRAWER_TITLE_ID);
+    expect(document.activeElement).toBe(title);
+    expect(title.closest("[inert]")).toBeNull();
   });
 
   it("Home tapped again after that page takes the drawer home, though the page lands", async () => {
