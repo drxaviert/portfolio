@@ -152,6 +152,51 @@
   }
 }
 
+/* The preview chips sit 4px apart, so the hit area grows up and down only:
+   grown sideways, neighbours' targets overlap. */
+.ds-phases .ds-hit::after {
+  inset-inline: 0;
+}
+
+/*
+ * Five chips with their hours need 435px. Narrower, at the tables' own step,
+ * they are five equal columns on one row, the hours under the name, so no width
+ * leaves an uneven last row.
+ */
+@container (max-width: 34rem) {
+  .ds-phases {
+    flex: 1 1 100%;
+  }
+
+  .ds-phases > [role="radiogroup"] {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(min-content, 1fr));
+  }
+
+  .ds-phases button {
+    padding-inline: 0;
+    white-space: nowrap;
+    line-height: 1.25;
+  }
+
+  .ds-phases button > span {
+    display: block;
+    margin: 0;
+  }
+}
+
+/* Text enlarged so far that five names cannot share a row: Site, then two
+   even pairs. */
+@container (max-width: 13rem) {
+  .ds-phases > [role="radiogroup"] {
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
+  }
+
+  .ds-phases button:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
 .ds-code {
   padding: 0.0625rem 0.3125rem;
   border-radius: var(--radius-sm);
