@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import type { WorkMeta } from "@/lib/work";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
+import { registerResizeStep } from "@/lib/resize-step";
 import { useHoverThumb } from "./hover-thumb";
 import { PageHeader } from "./page-header";
 import "./project-nav.css";
@@ -238,6 +239,35 @@ function ProjectLink({
 }
 
 /**
+ * How much of a footer side's box its text leaves empty, in the box's own px.
+ * A wrapped title's box is as wide as its column, not its widest line, and CSS
+ * cannot shrink it to that; project-nav.css insets the hit area by this much.
+ * The rects are painted px (--fit zoom), so they are scaled back.
+ */
+function emptyWidth(side: HTMLElement) {
+  const range = document.createRange();
+  if (typeof range.getClientRects !== "function") return 0;
+
+  let widest = 0;
+  for (const text of side.querySelectorAll(
+    ".wd-kicker, .wd-projlink-title",
+  )) {
+    range.selectNodeContents(text);
+    for (const line of range.getClientRects()) {
+      widest = Math.max(widest, line.width);
+    }
+  }
+
+  const painted = side.getBoundingClientRect().width;
+  if (!widest || !painted) return 0;
+
+  return Math.max(
+    0,
+    Math.floor(side.offsetWidth * (1 - widest / painted)),
+  );
+}
+
+/**
  * The footer under a study: Previous on the left, Next on the right, under one
  * hairline, titles only.
  *
@@ -254,6 +284,25 @@ export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
     scrollSelector: `#${READER_SCROLL_ID}`,
     park: "above",
   });
+
+  useEffect(() => {
+    const sides = Array.from(
+      navRef.current?.querySelectorAll<HTMLElement>(".wd-projlink") ?? [],
+    );
+    const step = registerResizeStep({
+      targets: sides,
+      read: () => sides.map(emptyWidth),
+      write(widths) {
+        sides.forEach((side, i) =>
+          side.style.setProperty("--wd-projlink-empty", `${widths[i]}px`),
+        );
+      },
+    });
+
+    step.runInitial();
+
+    return () => step.destroy();
+  }, [works]);
 
   return (
     <nav
