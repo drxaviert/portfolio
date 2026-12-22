@@ -15,6 +15,10 @@
  *      local commits, or a different tip all keep the branch.
  *   If `gh` is missing, unauthenticated or offline, one warning is printed and
  *   only test 1 applies. An unknown answer is never treated as merged.
+ * A worktree with a detached HEAD goes through the same model (it used to be
+ * skipped outright). There is no branch, so only test 1 applies (the squash PR
+ * lookup needs a branch name) and no branch is deleted. A detached HEAD with
+ * commits that are not in origin/main is kept as "unmerged".
  * On top of that, no tracked files may be modified (untracked files are
  * quarantined first).
  *
@@ -147,11 +151,9 @@ function main() {
           ? 'current worktree'
           : branch === 'main'
             ? 'main branch'
-            : !wt.branch
-              ? 'detached HEAD'
-              : wt.head === originMain
-                ? 'fresh at origin/main'
-                : null;
+            : wt.head === originMain
+              ? 'fresh at origin/main'
+              : null;
     if (protectedReason) {
       skipped.push(`${wt.path} [${branch}] ${protectedReason}`);
       continue;
