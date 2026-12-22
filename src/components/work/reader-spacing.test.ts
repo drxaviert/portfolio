@@ -59,6 +59,17 @@ describe("phone reading rhythm", () => {
     );
   });
 
+  it("gives a lone figure and a row the same gap, and a row's figures no second one", () => {
+    expect(base).toMatch(/\n\.wd-fig \{[^}]*margin: var\(--reader-gap-fig\) 0 0;/);
+    expect(base).toMatch(
+      /\n\.wd-fig-row \{[^}]*margin-top: var\(--reader-gap-fig\);/,
+    );
+    expect(base).toMatch(/\n\.wd-fig-row > \.wd-fig \{\s*margin-top: 0;/);
+    expect(base).toMatch(/\n\.wd-masonry-cell > \.wd-fig \{\s*margin-top: 0;/);
+    // A phone re-times the step (above), never one figure's own margin.
+    expect(phone).not.toMatch(/\.wd-(fig|masonry-cell)[^{}]*\{[^}]*margin/);
+  });
+
   it("closes every header on the section gap, from the shared header alone", () => {
     expect(phoneOf(header)).toMatch(
       /\.wd-page-header \{\s*margin-bottom: var\(--gap-section\);/,
