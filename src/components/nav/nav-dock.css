@@ -53,10 +53,12 @@
 }
 
 /*
- * Auto-hide, only on a phone on its side (nav-autohide.ts sets data-nav-hidden
- * on <html>). The bar slides out below the screen edge, shadow included, on the
- * compositor (`translate`, apart from the flight's inline `transform`), and the
- * drawer's blur zone, which exists for the bar, goes with it. A transition, so a
+ * Auto-hide, only on a phone on its side: nav-autohide.ts sets data-nav-hidden
+ * on <html> while reading down, and an open tile on the Work Playground canvas
+ * counts too (data-viewing), unless the keyboard is on the nav. The bar slides
+ * out below the screen edge, shadow included, on the compositor (`translate`,
+ * apart from the flight's inline `transform`), and the drawer's blur zone, which
+ * exists for the bar, goes with it. A transition, so a
  * change of direction mid-slide turns round from where the bar is. It stays in
  * the tab order while it is out: focus brings it back.
  */
@@ -70,7 +72,13 @@
     transition: opacity var(--duration-medium-4) var(--ease-default);
   }
 
-  :root[data-nav-hidden] .wd-nav-dock {
+  :is(
+      :root[data-nav-hidden],
+      :root:has(.cv-reader[data-viewing]:not([data-leaving])):not(
+          :has(.wd-nav-dock :focus-visible)
+        )
+    )
+    .wd-nav-dock {
     translate: 0 calc(100% + var(--nav-dock-bottom) / var(--home-fit) + 16px);
   }
 
@@ -84,12 +92,25 @@
       transition: opacity var(--duration-short-2) var(--ease-linear);
     }
 
-    :root[data-nav-hidden] .wd-nav-dock {
+    :is(
+        :root[data-nav-hidden],
+        :root:has(.cv-reader[data-viewing]:not([data-leaving])):not(
+            :has(.wd-nav-dock :focus-visible)
+          )
+      )
+      .wd-nav-dock {
       translate: none;
       opacity: 0;
     }
 
-    :root[data-nav-hidden] .wd-nav-dock > nav {
+    :is(
+        :root[data-nav-hidden],
+        :root:has(.cv-reader[data-viewing]:not([data-leaving])):not(
+            :has(.wd-nav-dock :focus-visible)
+          )
+      )
+      .wd-nav-dock
+      > nav {
       pointer-events: none;
     }
   }
