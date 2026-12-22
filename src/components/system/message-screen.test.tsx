@@ -75,6 +75,9 @@ describe("message screen", () => {
     expect(flat).toContain(
       `@media ${mq.phoneNav} { [data-message-screen] .wd-message-column { padding-bottom: calc(var(--nav-bottom-space)`,
     );
+    // The top too: the shared token, never the desktop nav's own inset.
+    expect(flat).toContain("padding-top: var(--nav-top-space);");
+    expect(flat).not.toContain("--wd-nav-inset");
     expect(css).toMatch(
       /:root:has\(\[data-message-screen\]\) \.wd-nav-dock \{\s*display: none;/,
     );

@@ -33,7 +33,7 @@
 @media (max-width: 767.98px) {
   .wd-message-column:has(.wd-message-trail) {
     justify-content: flex-start;
-    padding-top: calc(var(--wd-nav-inset) + var(--safe-top));
+    padding-top: var(--nav-top-space);
   }
 }
 
