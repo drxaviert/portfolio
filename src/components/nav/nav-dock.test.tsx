@@ -12,6 +12,7 @@ import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { homeFramesCss } from "@/lib/home-frames";
+import { mq } from "@/lib/breakpoints";
 import { NavDock } from "./nav-dock";
 import type { DockAnimate } from "./nav-flight";
 import {
@@ -454,12 +455,56 @@ describe("NavDock", () => {
       ),
     ).toMatch(/top: calc\(100% \+ 8px\)/);
 
-    // Home: the row is above the toggle, so the toggle's labels go below it.
+    // Nav at the bottom (home, every phone page): the row is above the toggle,
+    // so the toggle's labels go below it.
     expect(
-      rule(
-        /\.wd-nav-dock:not\(\[data-nav-state="reader"\]\)\s+\[data-mode-track\]\s+\.segment-tooltip \{[^}]*\}/,
-      ),
+      rule(/\n\.wd-nav-dock \[data-mode-track\] \.segment-tooltip \{[^}]*\}/),
     ).toMatch(/top: calc\(100% \+ 8px\)/);
+  });
+
+  it("puts the phone dock in one place whatever its state", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src", "components", "nav", "nav-dock.css"),
+      "utf8",
+    );
+    const flat = css.replace(/\s+/g, " ");
+    // The CSS conditions are breakpoints.ts's, verbatim.
+    expect(flat).toContain(`@media ${mq.phoneNav} {`);
+    expect(flat).toContain(`@media ${mq.topNav} {`);
+    // One rule for both states: home and reader cannot drift apart.
+    const phone = flat.match(
+      /html body \.wd-nav-dock\[data-nav-state\] \{[^}]*\}/,
+    )?.[0];
+    expect(phone).toMatch(/position: fixed;/);
+    expect(phone).toMatch(/left: var\(--home-dock-left\);/);
+    expect(phone).toMatch(/width: var\(--home-dock-width\);/);
+  });
+
+  it("changes state on a phone without moving or fading the nav", async () => {
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: query === mq.phoneNav,
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
+    const view = renderDock();
+    const el = dock();
+
+    for (const [state, mode] of [
+      ["reader", "flip"],
+      ["home", "fade"],
+      ["reader", "fade"],
+    ] as const) {
+      await act(async () => void (await moveNav(state, mode)));
+      expect(el).toHaveAttribute("data-nav-state", state);
+      expect(el.style.transform).toBe("");
+      expect(el.style.opacity).toBe("");
+    }
+    expect(mocks.animate).not.toHaveBeenCalled();
+    view.unmount();
   });
 
   it("measures the nav-to-content gap from one token", () => {
@@ -473,11 +518,16 @@ describe("NavDock", () => {
     expect(globals).toMatch(/--wd-nav-content-gap: 24px;/);
     expect(globals).toMatch(/--wd-nav-content-gap: 32px;/);
 
-    // The reader's back row owns its column's clearance, and the index column
-    // reads the same token; no leftover 12px.
-    expect(readerCss.match(/var\(--wd-nav-content-gap\)/g)).toHaveLength(1);
-    expect(readerCss).not.toMatch(/--wd-nav-height\) \+ 12px/);
-    expect(indexCss).toMatch(/var\(--wd-nav-content-gap\)/);
+    // Pages read the nav's room, never its geometry (pf-h2p.36).
+    expect(globals).toMatch(
+      /--nav-top-space: calc\(var\(--nav-top-clear\) \+ var\(--wd-nav-content-gap\)\);/,
+    );
+    for (const css of [readerCss, indexCss]) {
+      expect(css).toMatch(/padding: var\(--nav-top-space\)/);
+      expect(css).toMatch(/var\(--nav-bottom-space\)/);
+      expect(css).toMatch(/scroll-padding-bottom: var\(--nav-bottom-space\)/);
+      expect(css).not.toMatch(/--wd-nav-(inset|height|content-gap)/);
+    }
   });
 
   it("scales the Day row out of the corner nearest the toggle", () => {

@@ -10,6 +10,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-bottom: var(--nav-bottom-space);
   /* Both edges: a right-only gutter pulled the centred column left by half the
      scrollbar's width, off the panel's and the nav's centre. */
   scrollbar-gutter: stable both-edges;
@@ -22,12 +23,10 @@
      column's own 32px padding each side. */
   max-width: calc(var(--wd-grid-w) + 96px);
   margin-inline: auto;
-  /* Clears the header nav: its top inset, its bar and the shared gap. The
-     extra foot gives the last row room above the panel edge. */
-  padding: calc(
-      var(--wd-nav-inset) + var(--wd-nav-height) + var(--wd-nav-content-gap)
-    )
-    32px calc(96px + env(safe-area-inset-bottom));
+  /* Clears the nav, at the top or (phones) at the foot: globals.css. The extra
+     foot gives the last row room above the panel edge. */
+  padding: var(--nav-top-space) 32px
+    max(calc(96px + var(--safe-bottom)), var(--nav-bottom-space));
 }
 
 /* Below 768 the column pads to the shared phone gutter less the rows' own

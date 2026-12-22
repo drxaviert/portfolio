@@ -55,10 +55,11 @@ export function MessageColumn({
 /**
  * The shell behind the two boundary screens (`not-found.tsx`, `error.tsx`): the
  * site's frame with one short message in the content column and the home
- * horizon behind it. The screens carry no nav, so the content fills the frame
- * and centres in it; `data-message-screen` is what hides the root layout's dock.
- * On a phone it opens like every other page instead: the shared trail and page
- * header (page-header.tsx) at the top.
+ * horizon behind it. On a desktop the screens carry no nav, so the content fills
+ * the frame and centres in it; `data-message-screen` is what hides the root
+ * layout's dock. On a phone the dock stays, the column clears it, and the screen
+ * opens like every other page: the shared trail and page header
+ * (page-header.tsx) at the top.
  * Neither screen animates in beyond that horizon — there is nothing to reveal,
  * so nothing is held back.
  */

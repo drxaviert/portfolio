@@ -222,9 +222,7 @@
  * value, so a tick's position and its landing agree.
  */
 .wd-prose > * {
-  scroll-margin-top: calc(
-    var(--wd-nav-inset) + var(--wd-nav-height) + var(--wd-nav-content-gap)
-  );
+  scroll-margin-top: var(--nav-top-space);
 }
 
 @media (prefers-reduced-motion: reduce) {

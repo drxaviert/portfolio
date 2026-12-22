@@ -1,8 +1,9 @@
 /*
- * The boundary screens have no nav (Dat, 2026-11-17). The dock belongs to the
- * root layout and cannot be removed from a page, so the screen hides it from
- * here: every route that renders a MessageScreen carries the marker on its
- * <main>, and the nav's display rule lives in nav-dock.css, untouched.
+ * The boundary screens have no nav on a desktop (Dat, 2026-11-17). On a phone
+ * they keep the bottom dock like every other page (pf-h2p.36): it is the one
+ * way around the site a thumb already knows. The dock belongs to the root layout
+ * and cannot be removed from a page, so the screen hides it from here: every
+ * route that renders a MessageScreen carries the marker on its <main>.
  */
 
 /*
@@ -56,11 +57,22 @@
   }
 }
 
+/* The dock is up on a phone, so the column's foot clears it. The token counts
+   from a drawer panel's foot; this column runs to the screen's own edge. */
+@media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
+  [data-message-screen] .wd-message-column {
+    padding-bottom: calc(var(--nav-bottom-space) + var(--wd-panel-inset));
+  }
+}
+
 .wd-message-block {
   width: 100%;
   max-width: 34rem;
 }
 
-:root:has([data-message-screen]) .wd-nav-dock {
-  display: none;
+@media (min-width: 768px) and (orientation: portrait),
+  (min-width: 768px) and (min-height: 500.02px) {
+  :root:has([data-message-screen]) .wd-nav-dock {
+    display: none;
+  }
 }

@@ -167,18 +167,29 @@
 }
 
 /*
- * Below 768 the xl composition is no longer zoomed down with --fit, so a
- * page-centred caption and the bottom bar cannot share one row without
- * overlapping. Stack the caption 8px above the bar: still centred, nothing
- * covered, and the bar keeps its own anchor.
+ * On a phone (mq.phoneNav, breakpoints.ts) the bottom of the screen is the
+ * nav's (pf-h2p.36). The breadcrumb goes to the top, where every other page has
+ * it, and stops short of the viewer's close button (44px, 16px in) so neither
+ * covers the other. The caption keeps the bottom, 16px above the dock.
  */
-@media (max-width: 767.98px) {
+@media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
+  .cv-reader__bottom-bar {
+    top: var(--nav-top-space);
+    bottom: auto;
+    max-width: calc(100% - 2 * var(--page-gutter) - 44px - 8px);
+  }
+
   .cv-reader .cv-viewer__caption {
-    bottom: calc(
-      var(--wd-panel-inset) + var(--cv-reader-pill-bottom) +
-        var(--cv-reader-pill-height) + 8px
-    );
+    bottom: calc(var(--wd-panel-inset) + var(--nav-bottom-space) - 8px);
     transform: translate(-50%, 0);
+  }
+}
+
+/* On its side an open tile fills the height, so the dock leaves with the same
+   slide as on scroll (nav-dock.css) and the caption takes its place. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .cv-reader .cv-viewer__caption {
+    bottom: calc(var(--wd-panel-inset) + 16px + var(--safe-bottom));
   }
 }
 
