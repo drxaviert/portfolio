@@ -249,9 +249,12 @@
   }
 }
 
-@media (max-width: 640px) {
+/* The frame is sized by fitBox (transition.ts) to the page gutter; the slot's
+   padding only has to stay out of its way, or a full-width frame sits off
+   centre. */
+@media (max-width: 767.98px) {
   .cv-viewer__slot {
-    padding: 2vh 4vw;
+    padding: 2vh 0;
   }
 }
 
