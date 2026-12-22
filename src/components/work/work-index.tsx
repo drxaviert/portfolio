@@ -197,7 +197,7 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
               <button
                 key={name}
                 type="button"
-                className="wd-work-pill"
+                className="wd-work-pill touch-hit"
                 aria-pressed={filter === name}
                 onClick={() => select(name)}
               >

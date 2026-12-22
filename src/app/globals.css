@@ -249,7 +249,24 @@
   /* The reader below 768: one centred column, 550px of measure plus a gutter
      each side. From 768 the reader is the 12-column grid below. */
   --reading-column: 582px;
-  --reader-gutter: 16px;
+  /*
+   * Safe areas (pf-h2p.32). The viewport is viewport-fit=cover (layout.tsx), so
+   * the page paints under the notch and the home indicator and pads its content
+   * back out with these. They are 0 on a desktop and in portrait sides.
+   */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  /*
+   * The phone page gutter: where text starts on every reading page below 768
+   * (reader, /work, /play, /about, the design system, messages). 16px, or the
+   * notch inset when it is larger (landscape), the same on both sides so the
+   * column stays centred. Index rows carry their own 16px inset, so their
+   * column pads by the difference (work-index.css).
+   */
+  --page-gutter: max(16px, var(--safe-left), var(--safe-right));
+  --reader-gutter: var(--page-gutter);
   /* The reader's grid from 768: the home content column, 12 columns and 12px
      gaps. Prose, notes, figures and Previous/Next place on its lines. */
   --reader-grid: 1136px;
@@ -292,7 +309,13 @@
   /* The margin each side the "Top" rail needs; 0 below 1024, 76px from the
      laptop tier (drawer-grid.css). */
   --wd-rail-room: 0px;
-  --title-fluid: 2rem;
+  /*
+   * The display title below 768 (reading pages: case study, Play, messages).
+   * 2rem (the 375 reference) from 370px up, easing to 1.75rem at 320 so a long
+   * word still fits the narrowest phone. One clamp, no breakpoints, so it
+   * follows a live resize. From 768 it is the 2.5rem desktop step (below).
+   */
+  --title-fluid: clamp(1.75rem, 0.15rem + 8vw, 2rem);
 
   /* Homepage edge blur (viewport-edge-blur.css): the fixed progressive blur at
      the top and bottom of `/`. The band's height, and the deepest band's blur;
@@ -359,6 +382,20 @@
     --frame-line-v-height: max(100%, calc(100dvh / var(--home-fit)));
 
     zoom: var(--home-fit);
+  }
+}
+
+/*
+ * The phone home frame (below 768) pads by 16px plus the safe areas, so with
+ * viewport-fit=cover the stack and the nav clear the status bar, the notch and
+ * the home indicator. The nav dock and --home-stack-h read the same numbers
+ * (nav-dock.css, home-frames.ts). From 768 the frame's padding is generated per
+ * frame (home-frames.ts) and the composition is centred well clear of a notch.
+ */
+@media (max-width: 767.98px) {
+  [data-home-frame] {
+    padding: calc(16px + var(--safe-top)) var(--page-gutter)
+      calc(16px + var(--safe-bottom));
   }
 }
 
@@ -1345,6 +1382,45 @@
        weight in the shipped page, especially Night text on macOS. */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /*
+     * Text never runs out of its box (pf-h2p.32, docs/design-system/responsive.md).
+     * break-word only breaks a word that would otherwise overflow (a long
+     * URL, a 30-letter compound), so ordinary text wraps exactly as before.
+     * Inherited, so every page and every new component gets it; nowrap chrome
+     * (nav labels, pills, the breadcrumb) is unaffected.
+     */
+    overflow-wrap: break-word;
+  }
+
+  /*
+   * Text blocks that land in a flex or grid row may shrink below their longest
+   * word, so overflow-wrap can break it there; the default min-width: auto
+   * made the row as wide as the word and pushed the page sideways (the design
+   * system's section headers at 320). Zero specificity: any component rule wins.
+   */
+  :where(h1, h2, h3, h4, h5, h6, p, dt, dd, figcaption, blockquote) {
+    min-width: 0;
+  }
+
+  /*
+   * A control's label is not content: a long press on a phone must not select
+   * it or raise the copy callout (pf-h2p.32.5). Text that is content (prose,
+   * prose links) stays selectable. The nav's link items opt in (nav-items.css).
+   */
+  :where(button, [role="button"], summary) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Headings balance their lines; running text avoids a lone last word.
+     A component that sets text-wrap itself (a utility or its own CSS) wins. */
+  :where(h1, h2, h3, h4) {
+    text-wrap: balance;
+  }
+
+  :where(p, li, dd, figcaption, blockquote) {
+    text-wrap: pretty;
   }
 
   /* Phase accent over the current surface; the text keeps its on-surface
@@ -1352,6 +1428,30 @@
   ::selection {
     background-color: color-mix(in oklab, var(--primary) 30%, transparent);
     color: var(--on-surface);
+  }
+}
+
+/*
+ * The touch hit area (pf-h2p.32): on a coarse pointer, a control smaller than
+ * 44px reaches the 44px floor with an invisible ::after centred on it, so its
+ * box, its line and its neighbours never move. Add `touch-hit` to any control
+ * under 44px; the control must not use ::after for anything else. A control
+ * that already pads its own target (nav items, theme segments, Prev/Next
+ * links) keeps its rule.
+ */
+@media (pointer: coarse) {
+  .touch-hit {
+    position: relative;
+  }
+
+  .touch-hit::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
   }
 }
 

@@ -11,6 +11,15 @@
   align-items: start;
 }
 
+/* Below 768 the index column pads only to the rows' inset (work-index.css);
+   the design system has no rows, so it takes that inset itself and its text
+   starts on the shared 16px phone gutter (pf-h2p.32). */
+@media (max-width: 767.98px) {
+  .ds-layout {
+    padding-inline: var(--wd-row-pad);
+  }
+}
+
 .ds-main {
   min-width: 0;
   container-type: inline-size;

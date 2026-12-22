@@ -206,7 +206,11 @@ describe("Breadcrumb", () => {
       "utf8",
     );
 
-    expect(css).toMatch(/\.breadcrumb-current \{[^}]*max-width: 240px;/);
+    // 240px, or less when the row has less room (a phone, pf-h2p.32).
+    expect(css).toMatch(
+      /\.breadcrumb-current \{[^}]*max-width: min\(240px, 100%\);/,
+    );
+    expect(css).toMatch(/\.breadcrumb-item:last-child \{[^}]*min-width: 0;/);
     expect(css).toMatch(
       /\.breadcrumb-sep \{[^}]*color: var\(--on-surface-variant\);[^}]*font-size: var\(--text-base\);[^}]*font-weight: 400;/,
     );

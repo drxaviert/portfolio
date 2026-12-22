@@ -16,12 +16,17 @@
 
   /* The list column's 8px overhang, shared by the index and the reader. */
   width: fit-content;
+  /* Never wider than the column less the overhang, so on a phone the title
+     item shrinks (and the ticker engages) instead of running off the screen. */
+  max-width: calc(100% - 8px);
+  min-width: 0;
   margin: 0 0 12px 8px;
 }
 
 .breadcrumb-nav {
   position: relative;
   width: fit-content;
+  max-width: 100%;
 }
 
 .breadcrumb-list {
@@ -35,7 +40,19 @@
 
 .breadcrumb-item {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
+}
+
+/*
+ * The title is the one item that gives way: Home and the section keep their
+ * width, the title takes what is left of the row (at most 240px, below) and
+ * becomes the ticker when that is less than its text. Without this the row was
+ * a fixed width and a long title ran past the viewport on a phone (pf-h2p.32).
+ */
+.breadcrumb-item:last-child {
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 /*
@@ -80,7 +97,7 @@
 }
 
 .breadcrumb-current {
-  max-width: 240px;
+  max-width: min(240px, 100%);
 }
 
 /*
