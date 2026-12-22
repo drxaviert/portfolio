@@ -1,0 +1,87 @@
+/*
+ * The shared ticker (ticker.tsx): the breadcrumb's long title and a study's
+ * long fact. The base boxes sit at zero specificity, so each host restyles them
+ * without depending on stylesheet order (its reduced-motion rules above all).
+ *
+ * Only a text that overflows (data-overflow, set from a ResizeObserver) gets
+ * the fade: a 24px mask on the right. ticker.tsx then slides the track one copy
+ * plus the gap at a constant speed with the Web Animations API and fades in the
+ * left edge (--fade-start) as it starts, since text now enters from the right
+ * and leaves on the left. Transform and mask only; no layout.
+ */
+@property --fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+:where(.wd-ticker-clip) {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+}
+
+:where(.wd-ticker-track) {
+  display: flex;
+  flex-shrink: 0;
+  gap: 32px;
+  width: max-content;
+}
+
+:where(.wd-ticker-text) {
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.wd-ticker[data-overflow] .wd-ticker-clip {
+  --fade-end: 24px;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--fade-start),
+    #000 calc(100% - var(--fade-end)),
+    transparent
+  );
+}
+
+/*
+ * First paint, before ticker.tsx has measured: the server cannot know whether
+ * the text overflows, so the right fade must come from CSS alone. The clip is a
+ * scroll container, and a scroll timeline on it is only active when it has
+ * something to scroll. A fitting text has none, so the animation does not run
+ * and --fade-end stays 0 (an invisible mask); an overflowing one runs it,
+ * holding --fade-end at 24px. Once measured, data-overflow is the single source
+ * and this steps aside, so there is no flash on takeover. Browsers without
+ * scroll-driven animations keep a hard clip until measured. Reduced motion has
+ * no clip, so no fade either.
+ */
+@keyframes wd-ticker-overflow-fade {
+  from,
+  to {
+    --fade-end: 24px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .wd-ticker:not([data-measured]) .wd-ticker-clip {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--fade-start),
+        #000 calc(100% - var(--fade-end)),
+        transparent
+      );
+      animation: wd-ticker-overflow-fade 1ms linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}

@@ -111,100 +111,20 @@
 }
 
 /*
- * Long titles. The clip fills the item's 32px height, not just the 20px line:
- * the 1px underline sits 4px below the baseline, outside a line-height box, and
- * a tighter clip cut it off. Each text is inline-block, so it restates the
- * current segment's underline (a decoration does not cross an inline-block, and
- * `inherit` would copy the clip's none); the 32px track gap sits between the
- * copies, so the underline never spans it.
- *
- * Only a title that overflows (data-overflow, set from a ResizeObserver) gets
- * the fade: a 24px mask on the right. breadcrumb.tsx then slides the track one
- * copy plus the gap at a constant speed with the Web Animations API and fades
- * in the left edge (--fade-start) as it starts, since text now enters from the
- * right and leaves on the left. Transform and mask only; no layout. Reduced
- * motion never starts it and shows the whole title instead (end of this file).
+ * Long titles tick (ticker.tsx, ticker.css). The clip fills the item's 32px
+ * height, not just the 20px line: the 1px underline sits 4px below the
+ * baseline, outside a line-height box, and a tighter clip cut it off. Each text
+ * is inline-block, so it restates the current segment's underline (a decoration
+ * does not cross an inline-block, and `inherit` would copy the clip's none);
+ * the 32px track gap sits between the copies, so the underline never spans it.
+ * Reduced motion never ticks and shows the whole title (end of this file).
  */
-@property --fade-start {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --fade-end {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-.breadcrumb-clip {
-  display: flex;
-  align-items: center;
-  align-self: stretch;
-  min-width: 0;
-  overflow: hidden;
-}
-
-.breadcrumb-track {
-  display: flex;
-  flex-shrink: 0;
-  gap: 32px;
-  width: max-content;
-}
-
 .breadcrumb-text {
-  flex-shrink: 0;
-  display: inline-block;
   text-decoration-line: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 4px;
   text-decoration-skip-ink: auto;
   text-decoration-color: currentColor;
-}
-
-.breadcrumb-current[data-overflow] .breadcrumb-clip {
-  --fade-end: 24px;
-  mask-image: linear-gradient(
-    to right,
-    transparent,
-    #000 var(--fade-start),
-    #000 calc(100% - var(--fade-end)),
-    transparent
-  );
-}
-
-/*
- * First paint, before breadcrumb.tsx has measured: the server cannot know
- * whether the title overflows, so the right fade must come from CSS alone. The
- * clip is a scroll container, and a scroll timeline on it is only active when
- * it has something to scroll. A fitting title has none, so the animation does
- * not run and --fade-end stays 0 (an invisible mask); an overflowing one runs
- * it, holding --fade-end at 24px. Once measured, data-overflow is the single
- * source and this steps aside, so there is no flash on takeover. Browsers
- * without scroll-driven animations keep a hard clip until measured. Reduced
- * motion has no clip, so no fade either.
- */
-@keyframes breadcrumb-overflow-fade {
-  from,
-  to {
-    --fade-end: 24px;
-  }
-}
-
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .breadcrumb-current:not([data-measured]) .breadcrumb-clip {
-      mask-image: linear-gradient(
-        to right,
-        transparent,
-        #000 var(--fade-start),
-        #000 calc(100% - var(--fade-end)),
-        transparent
-      );
-      animation: breadcrumb-overflow-fade 1ms linear both;
-      animation-timeline: scroll(self inline);
-    }
-  }
 }
 
 /*

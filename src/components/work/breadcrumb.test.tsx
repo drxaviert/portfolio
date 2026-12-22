@@ -300,17 +300,17 @@ describe("Breadcrumb", () => {
 
   it("fades an overflowing title from first paint with CSS alone", async () => {
     const css = readFileSync(
-      join(process.cwd(), "src/components/work/breadcrumb.css"),
+      join(process.cwd(), "src/components/work/ticker.css"),
       "utf8",
     );
     const block = css.slice(css.indexOf("@supports (animation-timeline"));
 
     expect(block).toContain(
-      ".breadcrumb-current:not([data-measured]) .breadcrumb-clip",
+      ".wd-ticker:not([data-measured]) .wd-ticker-clip",
     );
     expect(block).toContain("mask-image: linear-gradient(");
     expect(block).toContain("animation-timeline: scroll(self inline);");
-    expect(css).toContain("@keyframes breadcrumb-overflow-fade");
+    expect(css).toContain("@keyframes wd-ticker-overflow-fade");
   });
 
   it("shows a long title whole under reduced motion, wrapped and unclipped", () => {

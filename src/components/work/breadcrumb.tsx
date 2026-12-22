@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import type { MouseEvent, PointerEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { GlideCapsule } from "@/components/home/glide-capsule";
 import { NAV_ITEM_CLASS } from "@/components/home/nav-item-class";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
-import { registerResizeStep } from "@/lib/resize-step";
 import { isPhaseSwitching } from "@/lib/theme";
 import { useDrawerActions } from "./drawer-actions";
+import { Ticker } from "./ticker";
 import "@/components/home/nav-items.css";
 import "./breadcrumb.css";
 
@@ -166,148 +166,20 @@ export function Breadcrumb({
   );
 }
 
-/** Constant speed of the ticker, in pixels per second. */
-const TICKER_SPEED = 30;
-/** The space between the end of one copy and the start of the next. */
-const TICKER_GAP = 32;
-/** One-time rest at the start of the first run, before the ticker moves. */
-const TICKER_HOLD_MS = 1500;
-const FADE_PX = 24;
-
 /**
- * An element's layout width in CSS pixels, fractional and unscaled. offsetWidth
- * rounds to an integer, which leaves the loop up to half a pixel off; a
- * bounding rect is fractional but includes the drawer's scale transform. The
- * computed width is both: it is the used width before any transform.
- */
-function layoutWidth(el: HTMLElement) {
-  const width = parseFloat(getComputedStyle(el).width);
-
-  return Number.isFinite(width) ? width : el.offsetWidth;
-}
-
-/**
- * The current segment. When the title is wider than its 240px box it becomes a
- * ticker: the text is rendered twice, 32px apart, and the track slides left by
- * exactly one copy plus the gap at a constant speed, so the second copy lands
- * where the first began and the loop has no seam. Both edges fade while it
- * moves. It stays one `aria-current` element and the copy is aria-hidden, so
- * assistive tech reads the title once. Reduced motion keeps a single text and
- * the right fade only.
+ * The current segment: past its 240px box the title ticks (ticker.tsx). It
+ * stays one `aria-current` element, so assistive tech reads the title once.
  */
 function BreadcrumbTitle({ title }: { title: string }) {
-  const clipRef = useRef<HTMLSpanElement>(null);
-  const trackRef = useRef<HTMLSpanElement>(null);
-  const textRef = useRef<HTMLSpanElement>(null);
-  const [width, setWidth] = useState(0);
-  const [overflowing, setOverflowing] = useState(false);
-  const [measured, setMeasured] = useState(false);
-  const [reduced, setReduced] = useState(true);
-
-  useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const sync = () => setReduced(query.matches);
-
-    sync();
-    query.addEventListener("change", sync);
-
-    return () => query.removeEventListener("change", sync);
-  }, []);
-
-  useEffect(() => {
-    const clip = clipRef.current;
-    const text = textRef.current;
-    if (!clip || !text) return;
-
-    // The reader's shared resize step (lib/resize-step.ts): both computed
-    // widths are read first, then the three states are set together.
-    const step = registerResizeStep({
-      targets: [clip, text],
-      read: () => ({
-        textWidth: layoutWidth(text),
-        clipWidth: layoutWidth(clip),
-      }),
-      write({ textWidth, clipWidth }) {
-        setWidth(textWidth);
-        setOverflowing(textWidth - clipWidth > 1);
-        setMeasured(true);
-      },
-    });
-
-    step.runInitial();
-
-    return () => step.destroy();
-  }, [title]);
-
-  const ticking = overflowing && !reduced;
-
-  // One ticker per text width: a resize that changes it cancels the run and
-  // starts a fresh one, so the loop distance always matches the copy.
-  useEffect(() => {
-    const clip = clipRef.current;
-    const track = trackRef.current;
-    if (!clip || !track || !ticking || typeof track.animate !== "function") {
-      return;
-    }
-
-    const distance = width + TICKER_GAP;
-    const duration = (distance / TICKER_SPEED) * 1000;
-    const animations = [
-      track.animate(
-        [
-          { transform: "translateX(0)" },
-          { transform: `translateX(${-distance}px)` },
-        ],
-        {
-          delay: TICKER_HOLD_MS,
-          duration,
-          easing: "linear",
-          iterations: Infinity,
-        },
-      ),
-      // The left fade arrives as the ticker starts moving.
-      clip.animate(
-        [{ "--fade-start": "0px" }, { "--fade-start": `${FADE_PX}px` }],
-        {
-          delay: TICKER_HOLD_MS,
-          duration: 300,
-          easing: "ease-out",
-          fill: "both",
-        },
-      ),
-    ];
-
-    const sync = () =>
-      animations.forEach((a) => (document.hidden ? a.pause() : a.play()));
-    document.addEventListener("visibilitychange", sync);
-
-    return () => {
-      document.removeEventListener("visibilitychange", sync);
-      animations.forEach((a) => a.cancel());
-    };
-  }, [ticking, width]);
-
   return (
-    <span
+    <Ticker
+      as="span"
+      text={title}
+      part="breadcrumb"
       className={`${NAV_ITEM_CLASS} breadcrumb-current text-on-surface-variant`}
       aria-current="page"
       title={title}
       dir="auto"
-      data-overflow={overflowing || undefined}
-      data-measured={measured || undefined}
-    >
-      <span ref={clipRef} className="breadcrumb-clip">
-        <span ref={trackRef} className="breadcrumb-track">
-          <span ref={textRef} className="breadcrumb-text">
-            {title}
-          </span>
-          {ticking ? (
-            <span className="breadcrumb-text" aria-hidden="true">
-              {title}
-            </span>
-          ) : null}
-        </span>
-      </span>
-    </span>
+    />
   );
 }

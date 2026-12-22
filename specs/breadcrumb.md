@@ -14,6 +14,7 @@ the section panels and the play reader.
   underline 4px below the baseline. The ticker copy is `aria-hidden`, so the title reads once.
 
 ## Long titles
+- The ticker is the shared `Ticker` (`ticker.tsx`, `ticker.css`), also used by a study's facts (`work-case-study.md`).
 - Box: 240px max in the 32px row, or less: the title is the one item that shrinks, so on a phone
   it takes what the row has left and ticks instead of running off the screen (pf-h2p.32). A title that fits stays one text, with no mask and no motion.
 - An overflowing title becomes a seamless ticker: two copies 32px apart slide left by one copy

@@ -16,23 +16,83 @@
 /*
  * Type stays at the start; Year and Client hug their text at the end. Type's
  * auto margin does the pushing, so a missing Year or Client (or both) needs
- * no rule of its own, and without Type the others still sit at the end. Only
- * the last fact gives way, so the long one (the client) is what wraps.
+ * no rule of its own, and without Type the others still sit at the end.
+ *
+ * A fact too long for its space stays on one line and ticks (ticker.tsx). The
+ * last fact (the client, the one that runs long) gives way first, a thousand
+ * times faster than the others, so Type and Year keep their own width until it
+ * is down to its floor.
  */
 .wd-intro .wd-cells {
   justify-content: flex-end;
 }
 
 .wd-intro .wd-cell {
+  flex: 0 1 auto;
+  max-width: none;
+}
+
+/* A year is four characters: it never shrinks, and the caps only matter for a
+   value nobody has written yet, so it cannot push the client off the row. */
+.wd-intro .wd-cell-year {
   flex-shrink: 0;
+  max-width: 36%;
+}
+
+.wd-intro .wd-cell-role {
+  max-width: 50%;
 }
 
 .wd-intro .wd-cell:last-child {
-  flex: 0 1 auto;
+  flex: 0 1000 auto;
+  min-width: 26%;
 }
 
 .wd-intro .wd-cell-role {
   margin-inline-end: auto;
+}
+
+.wd-intro .wd-cell dd {
+  white-space: nowrap;
+}
+
+/* The margin, not justify-content, holds a fitting value at the end: it drops
+   to 0 when the text overflows, so the ticker starts at its first letter. */
+.wd-intro .wd-ticker-track {
+  position: relative;
+  margin-inline-start: auto;
+}
+
+/* The second copy hangs off the first without widening the cell: a wider cell
+   would change the very overflow that asked for it. */
+.wd-intro .wd-ticker-text[aria-hidden] {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 32px);
+}
+
+/* Reduced motion: no ticker, clip or fade; the whole value wraps, as the
+   breadcrumb's title does (pf-h2p.41). */
+@media (prefers-reduced-motion: reduce) {
+  .wd-intro .wd-cell dd {
+    white-space: normal;
+  }
+
+  .wd-intro .wd-ticker-clip {
+    overflow: visible;
+  }
+
+  .wd-intro .wd-ticker-track {
+    flex-shrink: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .wd-intro .wd-ticker-text {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
 }
 
 /*
