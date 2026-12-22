@@ -683,7 +683,10 @@
   --primary: var(--palette-blue-750);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-blue-700);
-  --on-primary: var(--palette-neutral-50);
+  /* Ink, not white, in every phase: white on --primary is 3.73:1 in Day, 2.11 in
+     Dawn and 1.88 in Dusk; ink is 5.21, 9.23 and 10.34 (Night 6.73). The fill
+     stays, so the focus ring and every other --primary use keep their colour. */
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-blue-700);
 
   /* Tracker ramp: 0 is the empty cell and lets the card show through; 1 and 2
@@ -777,7 +780,7 @@
   --primary: var(--palette-violet-450);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-violet-550);
-  --on-primary: var(--palette-neutral-50);
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-violet-300);
 
   --tracker-0: var(--palette-violet-100);
@@ -859,7 +862,7 @@
   --primary: var(--palette-amber-700);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-amber-650);
-  --on-primary: var(--palette-neutral-50);
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-amber-500);
 
   --tracker-0: var(--palette-amber-150);
@@ -949,7 +952,7 @@
   --primary: var(--palette-violet-450);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-violet-550);
-  --on-primary: var(--palette-neutral-50);
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-violet-300);
 
   --tracker-0: var(--palette-violet-100);
@@ -1031,7 +1034,7 @@
   --primary: var(--palette-amber-700);
   /* Family-photo annotation ink: a brighter step than --primary, painted with normal blending. */
   --annotation: var(--palette-amber-650);
-  --on-primary: var(--palette-neutral-50);
+  --on-primary: var(--palette-neutral-700);
   --secondary: var(--palette-amber-500);
 
   --tracker-0: var(--palette-amber-150);

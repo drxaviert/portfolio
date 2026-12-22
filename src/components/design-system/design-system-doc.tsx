@@ -481,7 +481,9 @@ function PhaseControl({
             >
               {o.label}
               {o.hours && (
-                <span className="ml-1.5 text-xs tabular-nums opacity-70">
+                <span
+                  className={`ml-1.5 text-xs tabular-nums ${preview === o.value ? "" : "opacity-70"}`}
+                >
                   {o.hours}
                 </span>
               )}
