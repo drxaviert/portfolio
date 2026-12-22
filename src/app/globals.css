@@ -1334,6 +1334,15 @@
   --leading-display: 1.25; /* multi-line titles */
   --leading-display-sm: 1.3; /* small titles, 18-24px */
   --leading-caption: 1.42; /* captions and small notes */
+
+  /*
+   * Body copy, one role at every width (pf-h2p.35): 16px on the prose leading.
+   * Paragraphs, lists and meta values read it (`text-body`, or the variable in
+   * a stylesheet); no page sets its own body size. Static, because the reader's
+   * stylesheets read it without a utility.
+   */
+  --text-body: 1rem;
+  --text-body--line-height: var(--leading-prose);
 }
 
 @theme {

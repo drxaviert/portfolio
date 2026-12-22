@@ -46,15 +46,6 @@
   margin-top: var(--reader-gap-fig);
 }
 
-/* Phone body copy (bio and long story) steps down to --text-sm to lengthen the
-   measure on the 16px-gutter column; leading stays the .wd-p one. */
-@media (max-width: 767.98px) {
-  .about-text > .wd-p:not(.about-lead),
-  .read-more__item .wd-p {
-    font-size: var(--text-sm);
-  }
-}
-
 @media (min-width: 768px) {
   .wd-p.about-lead {
     font-size: var(--text-title-sm);

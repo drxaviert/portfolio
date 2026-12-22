@@ -10,7 +10,7 @@
   /* The design system's 44px target (craft-rubric.md), as text-size padding
      alone lands at ~36px. */
   min-height: 2.75rem;
-  /* A control, not copy: one step down from the body's --text-base, regular
+  /* A control, not copy: one step down from the body's --text-body, regular
      weight, so it sits back from the text above it. */
   font-size: var(--text-sm);
   line-height: 1.5;
@@ -33,14 +33,6 @@
 
 .read-more__toggle:active {
   transform: scale(0.97);
-}
-
-/* On a phone the body is also --text-sm, so the control steps down once more to
-   stay quieter than the copy. */
-@media (max-width: 767.98px) {
-  .read-more__toggle {
-    font-size: var(--text-xs);
-  }
 }
 
 .read-more__toggle:focus-visible {

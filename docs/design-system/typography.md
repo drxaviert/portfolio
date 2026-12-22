@@ -52,7 +52,8 @@ card's container-query text) is the one exception, listed below.
 | `--text-xs` | `0.75rem` (12px) | inherited / set per use | — | `:1188` | reader rail, captions, margin notes, table head, tooltips (`text-xs`), ruler card, step chips |
 | `--text-xs-plus` | `0.8125rem` (13px) | per use | — | `:1189` | canvas hover tag (`src/components/canvas/infinite-canvas.css:52`), canvas empty state (`:96`), focus-viewer caption (`src/components/canvas/focus-viewer.css:138`). Live chrome is 13px, not 12 or 14, so it has its own step rather than being snapped |
 | `--text-sm` | `0.875rem` (14px) | inherited | — | `:1190` | reader code, pre, table |
-| `--text-base` | `1rem` (16px) | inherited | — | `:1191` | reader body, intro subtitle, nav labels (`text-base`), theme menu rows, thumb buttons, next-link |
+| `--text-base` | `1rem` (16px) | inherited | — | `:1191` | nav labels (`text-base`), theme menu rows, thumb buttons, next-link |
+| `--text-body` | `1rem` (16px) | `--leading-prose` 1.7 | — | `@theme static` | **body copy, every page and width** (`text-body`): reader paragraphs, lists and meta values, About bio and long story, section-panel, message-screen and design-system prose. No page sets its own body size (pf-h2p.35; About's 14px phone override is gone) |
 | `--text-lg` | `1.125rem` (18px) | inherited | — | `:1192` | reader `h2` |
 | `--text-xl` | `1.25rem` (20px) | inherited | — | `:1193` | no shipped consumer found |
 | `--text-2xl` | `1.5rem` (24px) | inherited | — | `:1194` | art dialog title (`src/components/home/art-card/art-card.css:556`); dev pages |
@@ -116,11 +117,11 @@ Sizes are tokens; leading is the literal listed.
 | --- | --- | --- | --- | --- |
 | Kicker | `--text-xs` 12px | — | weight 500, `0.09em`, uppercase | `src/components/work/reader.css:445-452` |
 | Title | `--text-title-sm` / `md:--text-title` | `--leading-display` 1.25 | `text-balance` | `src/components/work/parts.tsx:68` |
-| Subtitle | `--text-base` 16px | `--leading-prose` 1.7 | `text-wrap: pretty` | `src/components/work/reader.css:470-477` |
+| Subtitle, meta value | `--text-body` 16px | `--leading-prose` 1.7 | `text-wrap: pretty` | `src/components/work/reader.css:470-477` |
 | Meta | `--text-xs` 12px | `1.5` | — | `:479-484` |
-| Body | `--text-base` 16px | `--leading-prose` 1.7 | `max-width: 68ch`, `text-wrap: pretty` | `:492-502` |
+| Body | `--text-body` 16px | `--leading-prose` 1.7 | `max-width: 68ch`, `text-wrap: pretty` | `:492-502` |
 | `h2` | `--text-lg` 18px | `--leading-display-sm` 1.3 | weight 600, `text-wrap: balance` | `:504-511` |
-| Lists | `--text-base` 16px | `--leading-prose` 1.7 | `max-width: 68ch`, `padding-inline-start: 1.35em` | `:534-544` |
+| Lists | `--text-body` 16px | `--leading-prose` 1.7 | `max-width: 68ch`, `padding-inline-start: 1.35em` | `:534-544` |
 | Quote | inherits body | — | `padding-inline-start: 16px`, 2px inline border | `:561-567` |
 | Inline code | `--text-sm` 14px | — | mono stack, `padding: 1px 4px` | `:573-581` |
 | `pre` | `--text-sm` 14px | `1.6` | mono stack, `padding: 16px` | `:790-802` |
@@ -138,8 +139,8 @@ Sizes are tokens; leading is the literal listed unless it is a token.
 | Role | Below 768 | 768 and up | Other | Source |
 | --- | --- | --- | --- | --- |
 | Lead (`h1.about-lead`) | `--text-2xl` 24px, `--leading-display-sm` (1.3) | `--text-title-sm` 32px, `--text-title-sm--line-height` (1.25), `--text-title-sm--letter-spacing` (-0.01em) | weight 600, `text-wrap: balance`. **Top alignment:** the portrait's top edge meets the cap height of the lead's first line (the H, D, T), not the line box. The line box carries half-leading plus the ascent-above-cap gap (about 5.5px at 32px), so `text-box-trim: trim-start` with `text-box-edge: cap alphabetic` removes it; measured in Chromium, Firefox and WebKit the "H" cap top lands within 0.5px of the image top (pixel-scanned at 1257x700, 1257x1000, 1440 and 1024). Where `text-box-trim` is unsupported, `lead-align.tsx` measures the same gap from the drawn font on a canvas (`(line-height - (ascent + descent)) / 2 + (ascent - cap height)`) and sets a negative `margin-top` on the h1, re-run on resize and font load (within about 1.25px when forced on). A fixed em constant was tried and rejected: the gap depends on each engine's font metrics | `src/components/about/about-reader.css`, `src/components/about/lead-align.tsx` |
-| Bio and long-story body | `--text-sm` 14px, `--leading-prose` (1.7) | `--text-base` 16px, `--leading-prose` (1.7) | 43-52 characters per line at 390; 53-65 at 1440 | `about-reader.css`, `reader.css` (`.wd-p`) |
-| Toggle label | `--text-xs` 12px, `1.5` | `--text-sm` 14px, `1.5` | weight 400; one step below the body at both sizes so the control sits back | `src/components/about/read-more.css` |
+| Bio and long-story body | `--text-body` 16px, `--leading-prose` (1.7) | the same | about 41 characters per line at 390, 35 at 320 (was 14px, pf-h2p.35); 53-65 at 1440 | `about-reader.css`, `reader.css` (`.wd-p`) |
+| Toggle label | `--text-sm` 14px, `1.5` | the same | weight 400; one step below the body at both sizes so the control sits back | `src/components/about/read-more.css` |
 
 ## Nav and controls
 
@@ -149,7 +150,7 @@ Sizes are tokens; leading is the literal listed unless it is a token.
 | Nav tooltip / segment tooltip | `text-xs` (12px) | `src/components/home/nav-items.tsx:561`; `src/components/theme/theme-toggle.tsx:785` |
 | Theme menu row | `text-base` / `leading-5` / `font-medium` | `src/components/theme/theme-toggle.tsx:1589`, `:1618` |
 | Message-screen CTA | `text-base` / `font-medium` | `src/components/system/message-screen.tsx:11` |
-| Message-screen body | `text-base` / `leading-prose` | `src/components/system/message-screen.tsx:45` |
+| Message-screen body | `text-body` | `src/components/system/message-screen.tsx:45` |
 
 ### Reserved nav label widths
 

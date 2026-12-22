@@ -80,13 +80,13 @@ function BlockView({ block }: { block: Block }) {
   switch (block.kind) {
     case "p":
       return (
-        <p className="max-w-prose text-base leading-prose text-on-surface-variant text-pretty">
+        <p className="max-w-prose text-body text-on-surface-variant text-pretty">
           <Inline text={block.text} />
         </p>
       );
     case "list":
       return (
-        <ul className="max-w-prose list-disc space-y-2 pl-5 text-base leading-prose text-on-surface-variant marker:text-outline">
+        <ul className="max-w-prose list-disc space-y-2 pl-5 text-body text-on-surface-variant marker:text-outline">
           {block.items.map((item) => (
             <li key={item}>
               <Inline text={item} />
@@ -244,7 +244,7 @@ function SpaceSpecimen({ values }: { values: Values }) {
           />
         </div>
       ))}
-      <p className="pt-3 text-sm text-on-surface-variant">
+      <p className="pt-3 text-body text-on-surface-variant md:text-sm">
         This page is the reading kind: the column clamps to the window and the
         TOC rail width is a <code className="ds-code">clamp()</code>, so it
         holds while you drag.
@@ -304,7 +304,7 @@ function MotionSpecimen({ values }: { values: Values }) {
   return (
     <div className="space-y-6">
       <p
-        className="max-w-prose text-sm text-on-surface-variant"
+        className="max-w-prose text-body text-on-surface-variant md:text-sm"
         role="status"
       >
         {reduced

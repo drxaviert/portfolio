@@ -461,8 +461,8 @@
 .wd-intro-subtitle {
   margin: var(--reader-gap-meta) 0 0;
   color: var(--on-surface);
-  font-size: var(--text-base);
-  line-height: var(--leading-prose);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
@@ -635,8 +635,8 @@
      column ever widens. Headings and the meta row keep the full column. */
   max-width: 68ch;
   color: var(--on-surface-variant);
-  font-size: var(--text-base);
-  line-height: var(--leading-prose);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
@@ -741,8 +741,8 @@
   margin: var(--reader-gap-xs) 0 0;
   padding-inline-start: 1.35em;
   color: var(--on-surface-variant);
-  font-size: var(--text-base);
-  line-height: var(--leading-prose);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   list-style: disc;
   overflow-wrap: anywhere;
 }

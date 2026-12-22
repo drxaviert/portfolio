@@ -42,7 +42,7 @@ export function MessageColumn({
         >
           {title}
         </h1>
-        <div className="mt-5 space-y-4 text-base leading-prose text-on-surface-variant">
+        <div className="mt-5 space-y-4 text-body text-on-surface-variant">
           {children}
         </div>
       </div>
