@@ -115,8 +115,8 @@ The usual entrance budget is 700ms. Three surfaces run longer on purpose, all on
   plus 1100ms `--soft-card-duration`; `home-entrance.css:6`, `:24`, `:147-149`). Chosen by Dat on
   2026-11-14 after tuning twelve variants.
 - The listening swell runs 3500ms in / 1200ms out (`--horizon-listen-in` / `--horizon-listen-out`;
-  `cosmic-sky.css:16`, `horizon-motion.css:203`) and the edge blur radius ramp 1200ms
-  (`viewport-edge-blur.css:45-46`).
+  `cosmic-sky.css:16`, `horizon-motion.css:203`) and the edge blur radius ramp reads the
+  same two variables (`viewport-edge-blur.css`; `HORIZON_HOME_LISTENING` is the source).
 - The drawer content entrance runs 900ms (`--wd-enter-duration`, `entrance.css:49`) on the carousel
   step's own curve, not `--ease-calm`; it is the drawer opening, one surface.
 
