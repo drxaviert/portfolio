@@ -21,7 +21,8 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 - Footer: one row across 1-12 under one hairline, shared by content (pf-h2p.48): a short title keeps its width, two
   long ones split it, Previous flush left and Next flush right. Titles and labels stay on one line; a title over its
   share ticks (`Ticker`), and wraps under reduced motion. First's Previous is the last study, last's Next the first.
-  Titles only at every width, no arrows and no image in the phone footer (Dat, 2026-12-22). Below 768 (`project-nav.css`) each side's
+  No image in the phone footer (Dat, 2026-12-22). From 768 "Previous project" / "Next project" sit above the titles; below 768 a
+  16px arrow takes each label's place, flush with its edge, 4px over the title (pf-h2p.48, pending Dat's approval). Below 768 (`project-nav.css`) each side's
   whole box is its target. Hover (fine pointer) or focus-visible shows the study's thumbnail (`specs/work-list-preview.md`) and draws a 1px underline from the anchored edge (left; Next right from 768). aria-labels "Previous project: X" / "Next project: X".
 - Breadcrumb Home / Work step back; Esc closes; "Top" rail (>=1024) or thumb buttons; scroll ruler beside the column.
 - Case-study media: click an image or video to open the zoom dialog; click it, the × button or Esc to close (the next Esc steps the drawer).

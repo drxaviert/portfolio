@@ -35,8 +35,30 @@ describe("the footer's hover box", () => {
     ).replace(/\r\n/g, "\n");
 
     expect(css).toMatch(/nav\.wd-projnav \{[^}]*align-items: baseline;/);
-    expect(css).toMatch(/\.wd-kicker \{\n  line-height: calc\(var\(--text-xs\)/);
+    expect(css).toMatch(
+      /\.wd-kicker \{\n  line-height: calc\(var\(--text-xs\)/,
+    );
     expect(css).toMatch(/link \{\n  line-height: calc\(var\(--text-base\)/);
+  });
+
+  it("swaps each label for an arrow only below 768", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/work/project-nav.css"),
+      "utf8",
+    ).replace(/\r\n/g, "\n");
+    const phone = css.slice(css.indexOf("@media (max-width: 767.98px)"));
+
+    expect(css).toMatch(/\n\.wd-projlink-arrow \{\n  display: none;/);
+    expect(phone).toMatch(/\.wd-projlink-label \{\n    display: none;/);
+    const [work] = listWork();
+    render(
+      <ThemeProvider>
+        <ProjectNav prev={work} next={work} />
+      </ThemeProvider>,
+    );
+    for (const arrow of document.querySelectorAll(".wd-projlink-arrow")) {
+      expect(arrow).toHaveAttribute("aria-hidden", "true");
+    }
   });
 
   it("gives a title shorter than its label its own text as the target", () => {
