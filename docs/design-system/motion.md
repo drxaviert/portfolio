@@ -97,13 +97,13 @@ Where a value already has a scale step, the component variable points at it inst
 
 Hover only applies on `(hover: hover) and (pointer: fine)`; the hover capsule is not shown on touch, where the row opens by tapping Day. Its motion is the same stretch & snap shape as the selection (see that section).
 
-- `src/components/theme/theme-toggle.css:433` — hover layer opacity and 0.55
-- `src/components/theme/theme-toggle.css:439` — hover-only visible state
-- `src/components/theme/theme-toggle.tsx:70` — fine-pointer gate for the hover capsule
-- `src/components/theme/theme-toggle.tsx:639` — pointer-over drives the hover path
-- `src/components/theme/theme-toggle.tsx:407` — hover uses the same path runner
-- `src/components/theme/theme-toggle.tsx:576` — `active:scale-[0.96]` and the 150ms (`--duration-short-3`) `ease-out` (`--ease-decelerate`) segment transition
-- `src/components/theme/theme-toggle.css:310` — tooltip fade
+- `src/components/theme/theme-toggle.css` `.shape-layer--hover` — hover layer opacity and 0.55
+- `src/components/theme/theme-toggle.css` `.shape-layer--hover.is-visible` — hover-only visible state
+- `src/components/theme/theme-toggle.tsx` `canHoverHighlight` — fine-pointer gate for the hover capsule
+- `src/components/theme/theme-toggle.tsx` `SegmentTrack` — pointer-over drives the hover path
+- `src/components/theme/theme-toggle.tsx` `StretchHighlight` — hover uses the same path runner
+- `src/components/theme/theme-toggle.tsx` `segmentClasses` — `active:scale-[0.96]` and the 150ms (`--duration-short-3`) `ease-out` (`--ease-decelerate`) segment transition
+- `src/components/theme/theme-toggle.css` `.segment:focus-visible .segment-tooltip` — tooltip fade
 
 ## Theme change
 
@@ -127,14 +127,14 @@ Details that keep it one piece:
 - **The picker surface fades on the root's duration and easing.** A live (named) track paints the new theme's fill and shadow on its first frame, so while `data-phase-switching` is set the track and row carry `background-color` and `box-shadow` transitions, and the highlight path a `fill` transition, all on `--surface-fade-duration` / `--surface-fade-ease` (the click or auto crossfade values). Measured over a 3s fade, the track fill took 209 distinct values (was 2) and the row shadow 254 (was 2).
 - `data-phase-switching` stays on `<html>` for the length of the crossfade and carries the kind (`click` / `auto`), which is what selects the duration in CSS.
 
-- `src/lib/theme.ts:334` — the crossfade runner (snapshot, write, announce, settle)
-- `src/lib/theme.ts:256` — `isPhaseSwitching()`, the "the page is a snapshot" predicate
-- `src/app/globals.css:103` — `::view-transition-old(root)` fade and the 400ms (`--duration-long-1`) / auto tokens
-- `src/app/globals.css:16` — why the tokens are no longer transitioned
-- `src/components/theme/theme-toggle.css:49` — `--phase-enter-delay` holds the row entrance
-- `src/components/horizon/horizon-shader.tsx:621` — one draw per token mutation
+- `src/lib/theme.ts` `flushPhaseSwitch` — the crossfade runner (snapshot, write, announce, settle)
+- `src/lib/theme.ts` — `isPhaseSwitching()`, the "the page is a snapshot" predicate
+- `src/app/globals.css` — `::view-transition-old(root)` fade and the 400ms (`--duration-long-1`) / auto tokens
+- `src/app/globals.css` `@property --horizon-base` — why the tokens are no longer transitioned
+- `src/components/theme/theme-toggle.css` — `--phase-enter-delay` holds the row entrance
+- `src/components/horizon/horizon-shader.tsx` `HorizonShader` — one draw per token mutation
 - `src/components/home/art-card/painting-frame.css` — the frame reads the phase material tokens; the swap is part of the same snapshot
-- `src/components/home/nav-items.tsx:397` — hover kept through the crossfade
+- `src/components/home/nav-items.tsx` `NavItems` — hover kept through the crossfade
 
 ## Theme change — input stays live (pf-5lp.38)
 
@@ -168,18 +168,18 @@ Selection is painted by the stretch highlight (next section); the segment itself
 
 The fill row is the reduced-motion path only; the default highlight hides its layer and crossfades that fill in 120ms (`--duration-short-2`). Tooltips are always mounted and animate by CSS transition, so a hover-out mid-entrance reverses from where it is. Transform-origin is the edge facing the trigger (`bottom center` above, `top center` where nav-dock.css flips the label below). The warm rule zeroes duration and delay (it does not set `transition: none`), so the first label keeps its entrance when the group warms at the same 300ms. Reduced motion: opacity only. Motion is one `transform: translateY(var(--tooltip-rise)) scale(0.85)` (`--tooltip-rise` is 4px above the trigger, -4px for labels flipped below, set in nav-dock.css); it composes with Tailwind's `translate` centering, and `scale:` is not used because the CSS build drops it beside `transform`. The phase-row entrance stagger delays only `opacity`/`translate`; colour and scale are never delayed.
 
-- `src/components/theme/theme-toggle.css:538` — reduced-motion fill crossfade (120ms (`--duration-short-2`))
-- `src/components/theme/theme-toggle.css:326` — tooltip hidden by default
-- `src/components/theme/theme-toggle.css:338` — focused label fade-in
-- `src/components/theme/theme-toggle.css:347` — hovered label, 300ms (`--duration-medium-5`)
-- `src/components/theme/theme-toggle.css:332` — exit transition, 100ms (`--duration-short-1`)
+- `src/components/theme/theme-toggle.css` — reduced-motion fill crossfade (120ms (`--duration-short-2`))
+- `src/components/theme/theme-toggle.css` `.segment-tooltip` — tooltip hidden by default
+- `src/components/theme/theme-toggle.css` `.segment:focus-visible .segment-tooltip` — focused label fade-in
+- `src/components/theme/theme-toggle.css` — hovered label, 300ms (`--duration-medium-5`)
+- `src/components/theme/theme-toggle.css` — exit transition, 100ms (`--duration-short-1`)
 
 Once a label in the nav has opened, the group is warm: the next label opens on the frame the pointer reaches it, with no delay and no fade, and the group goes cold 300ms after the pointer leaves the nav. The first label still pays the 300ms, which is what keeps incidental travel from flashing labels across the bar.
 
-- `src/components/nav/use-tooltip-warm.ts:6` — `TOOLTIP_WARM_MS = 300`
-- `src/components/nav/use-tooltip-warm.ts:18` — the group's warm state
-- `src/components/theme/theme-toggle.css:362` — warm segment labels zero the duration and delay
-- `src/components/home/nav-items.css:130` — warm glyph label zeroes the duration and delay
+- `src/components/nav/use-tooltip-warm.ts` — `TOOLTIP_WARM_MS = 300`
+- `src/components/nav/use-tooltip-warm.ts` `useTooltipWarm` — the group's warm state
+- `src/components/theme/theme-toggle.css` `[data-tooltip-warm="true"] .segment:hover .segment-tooltip` — warm segment labels zero the duration and delay
+- `src/components/home/nav-items.css` `[data-tooltip-warm="true"] .nav-glyph:hover .nav-tooltip` — warm glyph label zeroes the duration and delay
 
 ## Selection highlight — stretch & snap
 
@@ -203,21 +203,21 @@ The flight is timed from the first frame that actually paints (`flight.start ??=
 
 During a theme switch both tracks are lifted out of the root crossfade with a `view-transition-name` set only while `:root[data-phase-switching]` is present. Their group has no animation and its old image is dropped, so the live picker shows through while the rest of the page fades. The hover metaball is the second `StretchHighlight` inside the same track, so it uses the same clock and is in the same group: a hover stretch started just before a switch keeps going too. The names are removed when the crossfade settles (and a rapid switch hands the attribute to the newest transition), so nothing stays named after a switch.
 
-- `src/components/theme/theme-toggle.tsx:494` — `TRAILING_DELAY_MS = 120`, `LEADING_DURATION_MS = 180`, `TRAILING_DURATION_MS = 220`
-- `src/components/theme/theme-toggle.tsx:502` — leading ease-out cubic, `1-(1-t)^3`
-- `src/components/theme/theme-toggle.tsx:506` — trailing ease-out quint, `1-(1-t)^5`
-- `src/components/theme/theme-toggle.tsx:515` — rest pill path (34x28, radius 6)
-- `src/components/theme/theme-toggle.tsx:687` — the one-path runner and its rAF loop
-- `src/components/theme/theme-toggle.tsx:700` — `flight.start ??= now`, the first painted frame
-- `src/components/theme/theme-toggle.css:540` — tracks named only under `:root[data-phase-switching]`
-- `src/components/theme/theme-toggle.css:548` — group animation `none`, old image dropped, new image live
-- `src/components/theme/theme-toggle.css:471` — clipped track-sized highlight layer
-- `src/components/theme/theme-toggle.css:490` — hover layer opacity and 0.55
-- `src/components/theme/theme-toggle.css:515` — reduced-motion layer hide + fill crossfade
+- `src/components/motion/stretch-flight.ts` — `TRAILING_DELAY_MS = 120`, `LEADING_DURATION_MS = 180`, `TRAILING_DURATION_MS = 220`
+- `src/components/motion/stretch-flight.ts` `leadingEase` — leading ease-out cubic, `1-(1-t)^3`
+- `src/components/motion/stretch-flight.ts` `trailingEase` — trailing ease-out quint, `1-(1-t)^5`
+- `src/components/theme/theme-toggle.tsx` `pillPath` — rest pill path (34x28, radius 6)
+- `src/components/theme/theme-toggle.tsx` `StretchHighlight` — the one-path runner and its rAF loop
+- `src/components/motion/stretch-flight.ts` `sampleStretchFlight` — `flight.start ??= now`, the first painted frame
+- `src/components/theme/theme-toggle.css` — tracks named only under `:root[data-phase-switching]`
+- `src/components/theme/theme-toggle.css` `::view-transition-group(theme-mode-track)` — group animation `none`, old image dropped, new image live
+- `src/components/theme/theme-toggle.css` `.shape-layer` — clipped track-sized highlight layer
+- `src/components/theme/theme-toggle.css` `.shape-layer--hover` — hover layer opacity and 0.55
+- `src/components/theme/theme-toggle.css` `.shape-layer` — reduced-motion layer hide + fill crossfade
 
 ## Nav hover (Glide)
 
-The home nav's three labels and the design-system glyph share one capsule instead of each carrying its own hover fill. The glyph is the fourth target of the same run — the capsule crosses the divider to it and back — and the run sits to the right of the orb head, which the capsule never reaches. The nav keeps the selection highlight's stretch & snap shape but not its implementation: it is a state-driven pair of springs (below), not the toggle's fixed-duration flight, because a pointer can retarget it faster than a flight can finish. The toggle's own 180 / 120 + 220 motion is unchanged.
+The home nav's three labels (Work, Play, About) share one capsule instead of each carrying its own hover fill. The run sits to the right of the orb head, which the capsule never reaches. The nav keeps the selection highlight's stretch & snap shape but not its implementation: it is a state-driven pair of springs (below), not the toggle's fixed-duration flight, because a pointer can retarget it faster than a flight can finish. The toggle's own 180 / 120 + 220 motion is unchanged.
 
 The capsule is two edges, each its own damped spring (`src/components/home/glide-spring.ts`). A move only changes where the springs are heading, so both edges keep their current position **and** velocity: the pill can be redirected mid-flight the way a CSS transition retargets, instead of replaying a flight from a stored start. Nothing snaps while the pointer is inside the run, and `data-visible` (the "pointer is in the run" state) is never removed by a move.
 
@@ -232,8 +232,6 @@ The capsule is two edges, each its own damped spring (`src/components/home/glide
 | Move across `data-glide-break` | capsule layer `opacity` | 150ms (`--duration-short-3`) out, 150ms (`--duration-short-3`) in | 0 | `ease-out` (`--ease-decelerate`) | fades out where it is, re-places while blank, fades back in |
 | Item hovered | item `color` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `on-surface-variant` → `on-surface` |
 | Item pressed | `scale` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | 1 → 0.96 |
-| Glyph hovered | tooltip `opacity` | 150ms (`--duration-short-3`) | 300ms (`--duration-medium-5`) | `ease-out` (`--ease-decelerate`) | 0 → 1 |
-| Glyph focused | tooltip `opacity` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | 0 → 1 |
 | Hover enters, reduced motion | item fill `background-color` | 120ms (`--duration-short-2`) | 0 | `ease-out` (`--ease-decelerate`) | transparent → neutral hover fill at 55% |
 
 Spring constants, from `glide-spring.ts`: `GLIDE_LEAD_SPRING = { stiffness: 1100, dampingRatio: 0.9 }`, `GLIDE_TRAIL_SPRING = { stiffness: 900, dampingRatio: 0.9 }`. The runner steps them by the frame's `dt`, clamped to `GLIDE_MAX_STEP_S = 1/30`, and treats an edge as at rest under `GLIDE_REST_PX = 0.4` and `GLIDE_REST_VELOCITY = 12` px/s, then stops the rAF loop. The step is the closed-form solution of the oscillator, so the path does not depend on how the interval is split.
@@ -244,29 +242,29 @@ The leading edge is whichever edge points the way the pill is travelling and get
 
 A frame writes one property: the capsule keeps the run's width and carries the pill as a `clip-path` inset, so the edges move independently while no width or other layout property changes. At rest the pill is the hovered item's box at the `--radius-md` token, filled with a neutral 5% mix of the ink into `--surface-container` (`color-mix(in oklab, var(--on-surface) 5%, var(--surface-container))`) and revealed at the original `0.55` weight. Hover is gated to `(hover: hover) and (pointer: fine)`, focus is a 2px `primary` ring on the item, and Work carries `aria-current="page"` on `/work` only (the home page keeps the plain resting style). Reduced motion hides the capsule: the hovered item carries the same fill at 55% alpha and crossfades it in 120ms (`--duration-short-2`) with no travel, so the state change survives without the movement.
 
-- `src/components/home/glide-spring.ts:32` — lead spring `k=1100`, `ζ=0.9`
-- `src/components/home/glide-spring.ts:43` — trail spring `k=900`, `ζ=0.9`
-- `src/components/home/glide-spring.ts:52` — frame clamp `1/30`
-- `src/components/home/glide-spring.ts:55` — rest thresholds
-- `src/components/home/glide-spring.ts:82` — closed-form edge step (retarget keeps `v0`)
-- `src/components/home/nav-items.tsx:40` — break fade, matched to the CSS 150ms (`--duration-short-3`)
-- `src/components/home/nav-items.tsx:45` — `TRAIL_HOLD_MS = 100`
-- `src/components/home/nav-items.tsx:90` — the one capsule runner shared by every item
-- `src/components/home/nav-items.tsx:125` — `data-glide-break` detection
-- `src/components/home/nav-items.tsx:162` — the only snap paths: entry and break re-place
-- `src/components/home/nav-items.tsx:176` — per-frame spring step and `clip-path` write
-- `src/components/home/nav-items.tsx:240` — break: fade out, re-place, fade in; timer never restarted
-- `src/components/home/nav-items.tsx:266` — pointer left the run: fade out, keep the edges
-- `src/components/home/nav-items.tsx:299` — real entry: place, no travel
-- `src/components/home/nav-items.tsx:336` — direction, hold arming, reversal
-- `src/components/home/nav-items.tsx:380` — the item run: labels, divider, glyph as the fourth target
-- `src/components/home/nav-items.css:19` — press `scale: 0.96`, 150ms (`--duration-short-3`) `ease-out` (`--ease-decelerate`)
-- `src/components/home/nav-items.css:33-49` — capsule fill: neutral 5% ink mix
-- `src/components/home/nav-items.css:77` — hover reveal at the 0.55 weight
-- `src/components/home/nav-items.css:81` — `data-fading` blanks the capsule for a break
-- `src/components/home/nav-items.css:98` — glyph tooltip, 300ms (`--duration-medium-5`) delay
-- `src/components/home/nav-items.css:165` — reduced-motion capsule hide
-- `src/components/home/nav-items.css:170-178` — reduced-motion hover fill crossfade
+- `src/components/home/glide-spring.ts` `GLIDE_LEAD_SPRING` — lead spring `k=1100`, `ζ=0.9`
+- `src/components/home/glide-spring.ts` `GLIDE_TRAIL_SPRING` — trail spring `k=900`, `ζ=0.9`
+- `src/components/home/glide-spring.ts` `GLIDE_MAX_STEP_S` — frame clamp `1/30`
+- `src/components/home/glide-spring.ts` `GLIDE_REST_PX` — rest thresholds
+- `src/components/home/glide-spring.ts` `stepEdge` — closed-form edge step (retarget keeps `v0`)
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — break fade, matched to the CSS 150ms (`--duration-short-3`)
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — `TRAIL_HOLD_MS = 100`
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — the one capsule runner shared by every item
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — `data-glide-break` detection
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — the only snap paths: entry and break re-place
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — per-frame spring step and `clip-path` write
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — break: fade out, re-place, fade in; timer never restarted
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — pointer left the run: fade out, keep the edges
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — real entry: place, no travel
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — direction, hold arming, reversal
+- `src/components/home/nav-items.tsx` `NavItems` — the item run: the three labels
+- `src/components/home/nav-items.css` — press `scale: 0.96`, 150ms (`--duration-short-3`) `ease-out` (`--ease-decelerate`)
+- `src/components/home/nav-items.css` `.nav-glide` — capsule fill: neutral 5% ink mix
+- `src/components/home/nav-items.css` `.nav-glide[data-visible]` — hover reveal at the 0.55 weight
+- `src/components/home/nav-items.css` — `data-fading` blanks the capsule for a break
+- `src/components/home/nav-items.css` — glyph tooltip, 300ms (`--duration-medium-5`) delay
+- `src/components/home/nav-items.css` `.nav-bar` — reduced-motion capsule hide
+- `src/components/home/nav-items.css` `.nav-item:hover` — reduced-motion hover fill crossfade
 
 ## Nav orb gaze
 
@@ -285,14 +283,14 @@ The face smiles on hover or keyboard focus. Each eye stays one element, so the b
 
 The eyes are decorative (`aria-hidden`); the Home link keeps its name and 44px target. The effect is gated to `(hover: hover) and (pointer: fine)` and `prefers-reduced-motion: no-preference`, and both queries are watched live. A theme crossfade disables hit tests for its length and reports a `pointerleave`; `isPhaseSwitching()` distinguishes it from a real leave, the same guard `NavItems` uses for its hover state. Scroll and resize re-aim at the last pointer so the gaze stays attached when the head moves.
 
-- `src/components/home/gaze-orb.tsx:32-46` — travel, 60px reach, converted spring
-- `src/components/home/gaze-orb.tsx:88-150` — closed-form eye-pair spring and aim
-- `src/components/home/gaze-orb.tsx:168-177` — theme-crossfade leave guard
-- `src/components/home/gaze-orb.tsx:207-228` — fine-pointer / reduced-motion gates
-- `src/components/home/gaze-orb.tsx:255-289` — the head and the moving eye pair
+- `src/components/home/gaze-orb.tsx` `LOOK_X` — travel, 60px reach, converted spring
+- `src/components/home/gaze-orb.tsx` `GazeOrb` — closed-form eye-pair spring and aim
+- `src/components/home/gaze-orb.tsx` `GazeOrb` — theme-crossfade leave guard
+- `src/components/home/gaze-orb.tsx` `GazeOrb` — fine-pointer / reduced-motion gates
+- `src/components/home/gaze-orb.tsx` `GazeOrb` — the head and the moving eye pair
 - `src/components/home/nav-items.css` — the hover/focus eye morph (`transform`, `border-radius`)
-- `src/components/home/glide-spring.ts:82-140` — the shared closed-form spring step
-- `src/components/home/home-nav.tsx:54` — the shipped nav mounts the gaze orb
+- `src/components/home/glide-spring.ts` `stepEdge` — the shared closed-form spring step
+- `src/components/home/home-nav.tsx` `HomeNav` — the shipped nav mounts the gaze orb
 - `src/components/home/gaze-orb.test.tsx` — aim, crossfade guard, reduced motion, coarse pointer, no Motion import
 - `src/components/home/home-nav.test.tsx` — the fine-pointer integration test
 
@@ -323,7 +321,7 @@ Reduced motion is unchanged: the reduced path above reveals the ring inside the 
 - `src/components/home/art-card/painting-frame.css` — shredder slot, strip and segment layout
 - `src/components/home/ring-hover.css` — `.ring-frame`, `.ring-surface` rest geometry and the `inset` transitions; hover, focus and reduced-motion rules
 - `src/components/home/home-cards.tsx` — `.ring-card` is now only a marker on the featured card
-- `src/components/home/ring-pointer.tsx:6` — the glow's pointer-follow variables
+- `src/components/home/ring-pointer.tsx` `HOST` — the glow's pointer-follow variables
 
 ## Day phase row entrance — "Stagger + icons"
 
@@ -345,18 +343,18 @@ The row is a 4-segment track (Clock · Dawn · Midday · Dusk) above the toggle 
 
 The enter/exit durations are read from `--phase-row-exit-ms` so the component and the CSS cannot drift. While the row is open the nav is raised to `z-index: 2`, held through the 240ms (`--duration-medium-1`) exit.
 
-- `src/components/theme/theme-toggle.css:25` — registered `--phase-row-exit-ms` (240)
-- `src/components/theme/theme-toggle.css:36` — closed rest pose `scale(0.96)`, origin bottom right
-- `src/components/nav/nav-dock.css:111` — the drawer's row hangs below, so it grows from its top corner
-- `src/components/theme/theme-toggle.css:41` — `--phase-enter-delay`, raised to the crossfade duration during a theme change
-- `src/components/theme/theme-toggle.css:55` — 400ms (`--duration-long-1`) enter transition, delayed by `--phase-enter-delay`
-- `src/components/theme/theme-toggle.css:62` — 240ms (`--duration-medium-1`) `ease-in` (`--ease-accelerate`) exit, visibility delayed by the exit
-- `src/components/theme/theme-toggle.css:72` — 360ms (`--duration-medium-7`) segment fade/rise
-- `src/components/theme/theme-toggle.css:85` — stagger 120 / 170 / 220 / 270ms (`--duration-short-2` / `--duration-short-5` / `--duration-short-7` / `--duration-medium-3`)
-- `src/components/theme/theme-toggle.css:99` — segment closed pose `0 3px`
-- `src/components/theme/theme-toggle.css:9` — nav raise while open or exiting
-- `src/components/theme/theme-toggle.tsx:23` — `PHASE_ROW_EXIT_MS = 240` fallback
-- `src/components/theme/theme-toggle.tsx:550` — exit fallback timer, exit + 50ms
+- `src/components/theme/theme-toggle.css` — registered `--phase-row-exit-ms` (240)
+- `src/components/theme/theme-toggle.css` `.phase-row` — closed rest pose `scale(0.96)`, origin bottom right
+- `src/components/nav/nav-dock.css` `.wd-nav-dock[data-nav-state="reader"] .phase-row` — the drawer's row hangs below, so it grows from its top corner
+- `src/components/theme/theme-toggle.css` — `--phase-enter-delay`, raised to the crossfade duration during a theme change
+- `src/components/theme/theme-toggle.css` — 400ms (`--duration-long-1`) enter transition, delayed by `--phase-enter-delay`
+- `src/components/theme/theme-toggle.css` — 240ms (`--duration-medium-1`) `ease-in` (`--ease-accelerate`) exit, visibility delayed by the exit
+- `src/components/theme/theme-toggle.css` — 360ms (`--duration-medium-7`) segment fade/rise
+- `src/components/theme/theme-toggle.css` — stagger 120 / 170 / 220 / 270ms (`--duration-short-2` / `--duration-short-5` / `--duration-short-7` / `--duration-medium-3`)
+- `src/components/theme/theme-toggle.css` `@media (prefers-reduced-motion: no-preference)` — segment closed pose `0 3px`
+- `src/components/theme/theme-toggle.css` `.ring-host:has()` — nav raise while open or exiting
+- `src/components/theme/theme-toggle.tsx` — `PHASE_ROW_EXIT_MS = 240` fallback
+- `src/components/theme/theme-toggle.tsx` `ThemeToggle` — exit fallback timer, exit + 50ms
 
 ## Icon settle
 
@@ -382,20 +380,20 @@ Every phase icon arrives from an offset pose: the icon box grows from `scale(0.7
 
 Icon delays are the segment delay + 60ms (120→180, 170→230, 220→280, 270→330). Hover (except Night and Auto, see Night and Auto hover) replays the settle through the Web Animations API with `fill: none`, so it always ends at rest; if the animation is already mid-flight the current computed transform becomes the start. The entering flag is held for 990ms (330ms (`--duration-medium-6`) last delay + 600ms (`--duration-long-2`) settle + 60ms) to keep the entrance's CSS transitions declared; a hover is skipped only while that icon's own settle is still running, so an icon that has landed replays its settle even inside that window.
 
-- `src/components/theme/theme-toggle.tsx:59` — settle duration 600ms (`--duration-long-2`) and `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`)
-- `src/components/theme/theme-toggle.tsx:61` — `scale(0.745)` pose
-- `src/components/theme/theme-toggle.tsx:64` — hover poses per glyph, including Night `rotate(-40deg)`
-- `src/components/theme/theme-toggle.tsx:94` — WAAPI `animate()` call, `fill: "none"`
-- `src/components/theme/theme-toggle.tsx:358` — hover skip while entering or under reduced motion
-- `src/components/theme/theme-toggle.tsx:20` — `ROW_ENTER_SETTLE_MS = 990`
-- `src/components/theme/theme-toggle.css:97` — entrance poses only under `prefers-reduced-motion: no-preference`
-- `src/components/theme/theme-toggle.css:101` — rays `rotate(-76.5deg)`
-- `src/components/theme/theme-toggle.css:106` — hands `rotate(-102deg)`
-- `src/components/theme/theme-toggle.css:111` — dawn sun `translateY(6.8px)`
-- `src/components/theme/theme-toggle.css:124` — dusk sun and rays `translateY(-6.8px)`
-- `src/components/theme/theme-toggle.css:129` — icon box `scale(0.745)`
-- `src/components/theme/theme-toggle.css:158` — 600ms (`--duration-long-2`) settle transition, first segment
-- `src/components/theme/theme-toggle.css:203` — 600ms (`--duration-long-2`) settle transition, last segment
+- `src/components/theme/theme-toggle.tsx` — settle duration 600ms (`--duration-long-2`) and `cubic-bezier(0.34, 1.3, 0.64, 1)` (`--ease-spring`)
+- `src/components/theme/theme-toggle.tsx` `ICON_SCALE_POSE` — `scale(0.745)` pose
+- `src/components/theme/theme-toggle.tsx` `ICON_HOVER_POSES` — hover poses per glyph, including Night `rotate(-40deg)`
+- `src/components/theme/theme-toggle.tsx` `settleFrom` — WAAPI `animate()` call, `fill: "none"`
+- `src/components/theme/theme-toggle.tsx` `SegmentTrack` — hover skip while entering or under reduced motion
+- `src/components/theme/theme-toggle.tsx` — `ROW_ENTER_SETTLE_MS = 990`
+- `src/components/theme/theme-toggle.css` `@media (prefers-reduced-motion: no-preference)` — entrance poses only under `prefers-reduced-motion: no-preference`
+- `src/components/theme/theme-toggle.css` `[data-rays]` — rays `rotate(-76.5deg)`
+- `src/components/theme/theme-toggle.css` `[data-hands]` — hands `rotate(-102deg)`
+- `src/components/theme/theme-toggle.css` `[data-sun]` — dawn sun `translateY(6.8px)`
+- `src/components/theme/theme-toggle.css` `[data-rays]` — dusk sun and rays `translateY(-6.8px)`
+- `src/components/theme/theme-toggle.css` `.phase-row[data-visible="false"]:not([data-exiting="true"]) [data-glyph]` — icon box `scale(0.745)`
+- `src/components/theme/theme-toggle.css` — 600ms (`--duration-long-2`) settle transition, first segment
+- `src/components/theme/theme-toggle.css` — 600ms (`--duration-long-2`) settle transition, last segment
 
 ## Night and Auto hover
 
@@ -409,8 +407,8 @@ Approved by Dat (pf-5lp.22; the moon's spring settle landed at `5052857`). Repla
 
 Moon: orbit radius 45, so the 34x28 segment shows only the top slice (about 10 to 1 o'clock), clipped by an SVG clipPath (34x28, rx 6) on the glyph, not overflow, so the focus ring and tooltip are untouched. One WAAPI animation of 600ms with the hidden part of the turn cut out: 0 to +33deg (clipped on the right) at the 30% offset, an instant jump to -33deg (clipped on the left, same offset), then to 0 on `--ease-spring`, so the settle into centre feels like the sun, the clock and the phase icons. The spring overshoots about 1deg (under 1px) past centre and returns, inside the clip. An earlier version used 800ms ease-in-out slices (about 350ms total); Dat found it felt different from the other icons.
 
-- `src/components/theme/theme-toggle.tsx:260` — `playMoonOrbit`, `playClockSweep`
-- `src/components/theme/theme-toggle.css:399` — origins
+- `src/components/theme/theme-toggle.tsx` — `playMoonOrbit`, `playClockSweep`
+- `src/components/theme/theme-toggle.css` `.segment [data-glyph] [data-orbit]` — origins
 
 ## Row close
 
@@ -423,11 +421,11 @@ The row belongs to Day. It closes 100ms (`--duration-short-1`) after the pointer
 | Escape | row | — | — | — | closes immediately, focus returns to Day |
 | Leaving Day mode | row | — | — | — | closes immediately, no linger |
 
-- `src/components/theme/theme-toggle.tsx:17` — `PHASE_ROW_CLOSE_DELAY_MS = 100`
-- `src/components/theme/theme-toggle.tsx:609` — the close timer
-- `src/components/theme/theme-toggle.tsx:600` — keyboard focus holds the row open
-- `src/components/theme/theme-toggle.tsx:890` — hover region enter/leave
-- `src/components/theme/theme-toggle.tsx:1004` — the gap bridge that keeps the region continuous
+- `src/components/theme/theme-toggle.tsx` — `PHASE_ROW_CLOSE_DELAY_MS = 100`
+- `src/components/theme/theme-toggle.tsx` `ThemeToggle` — the close timer
+- `src/components/theme/theme-toggle.tsx` `ThemeToggle` — keyboard focus holds the row open
+- `src/components/theme/theme-toggle.tsx` `ThemeToggle` — hover region enter/leave
+- `src/components/theme/theme-toggle.tsx` `ThemeToggle` — the gap bridge that keeps the region continuous
 
 ## Work drawer — panel and backdrop
 
@@ -497,14 +495,14 @@ The one nav lives in the root layout and never remounts, so opening a study FLIP
 | Home rest, drifted | dock `top` | 0 | — | — | slot top when the CSS is off by > 0.5px |
 | Restore with no drawer | dock `transform` | 480ms open / 300ms close | 0 | `cubic-bezier(0.32, 0.72, 0, 1)` / `ease-in` | its own default, for the moves no panel drives (see `morph.ts`) |
 
-- `src/components/nav/nav-dock.tsx:144` — the timing the drawer hands over, used for every drawer flight
-- `src/components/nav/nav-dock.tsx:29` — 60ms half of the reduced-motion crossfade
-- `src/components/nav/nav-dock.tsx:109` — the `translateY` flight, measured from the live rect
-- `src/components/nav/nav-dock.tsx:119` — resize lands the flight
-- `src/components/nav/nav-dock.tsx:163` — 0.5px slot-drift correction
-- `src/components/work/morph.ts:16` — the nav's own default, used only with no drawer behind it
-- `src/components/nav/nav-dock.css:15` — home geometry
-- `src/components/nav/nav-dock.css:59` — reader top `panel inset + nav inset`
+- `src/components/nav/nav-dock.tsx` `NavDock` — the timing the drawer hands over, used for every drawer flight
+- `src/components/nav/nav-dock.tsx` `FADE_S` — 60ms half of the reduced-motion crossfade
+- `src/components/nav/nav-dock.tsx` `NavDock` — the `translateY` flight, measured from the live rect
+- `src/components/nav/nav-dock.tsx` `NavDock` — resize lands the flight
+- `src/components/nav/nav-dock.tsx` `NavDock` — 0.5px slot-drift correction
+- `src/components/work/morph.ts` `MORPH_EASE` — the nav's own default, used only with no drawer behind it
+- `src/components/nav/nav-dock.css` `.wd-nav-dock` — home geometry
+- `src/components/nav/nav-dock.css` `.wd-nav-dock[data-nav-state="reader"]` — reader top `panel inset + nav inset`
 
 ## Work drawer — content cascade
 
@@ -517,16 +515,16 @@ Delays are not written per block: each rendered block takes the next beat number
 
 Every block holds its start state (`backwards` fill), so nothing paints at its end state before its beat. The cover carries no filter (blur on the large media was the one measured cost). The keyframes are unchanged from the 800ms version: only the duration and the curve moved, so the cascade still resolves to `filter: none`.
 
-- `src/components/work/entrance.css:47` — `--wd-enter-ease` and `--wd-enter-blur-ease`, the drawer's curve for both
-- `src/components/work/entrance.css:49` — 900ms for both
+- `src/components/work/entrance.css` — `--wd-enter-ease` and `--wd-enter-blur-ease`, the drawer's curve for both
+- `src/components/work/entrance.css` `--wd-enter-duration` — 900ms for both
 - `src/components/work/entrance.css` — `--wd-defocus: blur(10px)`, the keyframe's start
-- `src/components/work/entrance.css:95` — two animations, fade then defocus
-- `src/components/work/entrance.css:103` — both ride the block's beat, no head start
-- `src/components/work/entrance.css:117` — 80ms beat, title
+- `src/components/work/entrance.css` `:is(.wd-cell .wd-kicker` — two animations, fade then defocus
+- `src/components/work/entrance.css` `:is(.wd-intro-title` — both ride the block's beat, no head start
+- `src/components/work/entrance.css` `--wd-enter-step` — 80ms beat, title
 - `src/components/work/entrance.css` — `min(--wd-enter-i, --wd-enter-cap) * --wd-enter-step`; the phone block
-- `src/components/work/use-morph.ts:61` — `REVEAL_LEAD_S = 0.3`, the release 300ms before the panel lands
-- `src/components/work/use-morph.ts:323` — the reveal timer: `CAROUSEL_OPEN_S − REVEAL_LEAD_S` (900 − 300)
-- `src/components/work/use-morph.ts:276` — a study hand-off joins this cascade from its first frame
+- `src/components/work/use-morph.ts` — `REVEAL_LEAD_S = 0.3`, the release 300ms before the panel lands
+- `src/components/work/use-morph.ts` — the reveal timer: `CAROUSEL_OPEN_S − REVEAL_LEAD_S` (900 − 300)
+- `src/components/work/use-morph.ts` `useDrawerMorph` — a study hand-off joins this cascade from its first frame
 
 ## Nav motion blur
 
@@ -561,15 +559,15 @@ Two implementation notes, both measured, both about the frame that starts a fade
 - The reveal change is also the frame that starts the ruler's transitions, so nothing may hold it. The `data-phase` MutationObserver therefore measures on the **next** frame rather than in the mutation's own (a forced layout there held the landing frame ~210ms); the geometry from the mid-morph measure is already right, so the correction is sub-pixel.
 - For the same reason the ruler's measure **skips itself while the phase is `closing`**: the content entrance's last blocks are still ending when a close begins, each bubbling `animationend` re-measured, and that forced layout held the fade's first frame (~110ms of a 160ms exit). The next open remounts the reader and measures afresh.
 
-- `src/components/work/reader.css:292` — `--wd-ruler-blur: 8px`, the ticks' own defocus strength
-- `src/components/work/reader.css:295` — `--wd-ruler-enter-delay: calc((cap + 1) * 80ms)`
-- `src/components/work/reader.css:328` — held: transparent and blurred while `pending` or `closing`
-- `src/components/work/reader.css:343` — the cascade's next beat: 900ms on the content's curve, settling to `filter: none`
-- `src/components/work/reader.css:352` — closing: the 160ms blur-fade
-- `src/components/work/reader.css:406` — reduced motion: `filter: none`, opacity only, no delay
-- `src/components/work/entrance.css:49` — `--wd-enter-duration: 900ms`, the beat it shares with the content
-- `src/components/work/scroll-ruler.tsx:313` — the close-time measure skip
-- `src/components/work/scroll-ruler.tsx:548` — the phase measure, deferred one frame
+- `src/components/work/reader.css` — `--wd-ruler-blur: 8px`, the ticks' own defocus strength
+- `src/components/work/reader.css` — `--wd-ruler-enter-delay: calc((cap + 1) * 80ms)`
+- `src/components/work/reader.css` `.wd-expand-layer[data-reveal="pending"] .wd-ruler` — held: transparent and blurred while `pending` or `closing`
+- `src/components/work/reader.css` `.wd-expand-layer[data-reveal="on"]:not([data-phase="closing"]) .wd-ruler` — the cascade's next beat: 900ms on the content's curve, settling to `filter: none`
+- `src/components/work/reader.css` `.wd-expand-layer[data-reveal="pending"] .wd-ruler` — closing: the 160ms blur-fade
+- `src/components/work/reader.css` `.wd-expand-layer[data-phase="open"] .wd-reader-actions` — reduced motion: `filter: none`, opacity only, no delay
+- `src/components/work/entrance.css` — `--wd-enter-duration: 900ms`, the beat it shares with the content
+- `src/components/work/scroll-ruler.tsx` `ScrollRuler` — the close-time measure skip
+- `src/components/work/scroll-ruler.tsx` `ScrollRuler` — the phase measure, deferred one frame
 
 ## Work reader — ruler indicator snap
 
@@ -585,26 +583,24 @@ The scroll ruler's bright mark is not a progress bar. It holds a section's tick 
 
 The mark is one element: its top edge is a `translateY` and its height a `scaleY` from `transform-origin: top center`, so a move is one transform per frame and never a layout change. Both edges are captured from the bar's current position when a new target arrives, so a second crossing mid-flight retargets it instead of restarting from the old tick. Scrolling only sets the section index in React — one render per crossing, never per frame — and the flight is a `requestAnimationFrame` loop that writes the node directly. Above the first crossing the mark rests on the first tick; at the very bottom it takes the last section, whose heading may never reach the line.
 
-- `src/components/work/scroll-ruler.tsx:140` — the mark's two edges (`edgesFor`)
-- `src/components/work/scroll-ruler.tsx:168` — the flight: curves, lag, retarget from the live edges
-- `src/components/work/ruler-model.ts:169` — `activeTick`, the crossing rule
-- `src/components/theme/theme-toggle.tsx:299` — the constants and both eases it reuses
+- `src/components/work/scroll-ruler.tsx` — the mark's two edges (`edgesFor`)
+- `src/components/work/scroll-ruler.tsx` `ScrollRuler` — the flight: curves, lag, retarget from the live edges
+- `src/components/work/ruler-model.ts` — `activeTick`, the crossing rule
+- `src/components/theme/theme-toggle.tsx` `ICON_SETTLE_DURATION`, `ICON_SETTLE_EASING` — the constants and both eases it reuses
 
 ## Work drawer — study hand-off
 
-"Next project" swaps the article, not the drawer. The outgoing article leaves on the reader's own 140ms `ease-in` fade and the route moves after it; the incoming mount joins the open drawer instead of rebuilding it. The panel, its shadow/elevation, the backdrop and the nav stay put — no FLIP, no close, no nav flight — and only the content changes: the scroll resets to the top and the article plays the drawer's own open cascade from its first frame (see "Work drawer — content cascade"). Back and Forward play the same swap for the same reason.
+"Next project" swaps the article, not the drawer. It is a plain link push. `DrawerShell` takes a copy of the outgoing view, fades the copy out over the incoming view, and the incoming view fades in. The panel, its shadow, the backdrop and the nav stay put: no FLIP, no close, no nav flight. The new study starts at its top and plays the drawer's content cascade (see "Work drawer — content cascade"). Back and Forward use the same swap.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Next project | outgoing scroll column `opacity` | 140ms | 0 | `ease-in` | 1 → 0, held to the last frame |
-| Next project | route | — | after the fade | — | push to `/work/<slug>`, with the entry's depth |
+| Next project | outgoing view copy `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, then the copy is removed |
+| Next project | incoming view `opacity` (`wd-view-in`) | 240ms (`--duration-medium-1`) | 0 | `--ease-emphasized-decelerate` | 0 → 1 |
 | Incoming study | panel, shadow, backdrop, nav | 0 | — | — | stay exactly where they are |
 | Incoming study | content cascade | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the open's cover → title → meta → body cascade, same 80ms beats and 10px defocus |
-| Incoming study | scroll column `opacity` | 0 | — | — | held at 0 for the `pending` frame, then 1 while the cascade runs |
-| Incoming study | ruler `opacity`, `filter` | 900ms | 560ms | `cubic-bezier(0.25, 0.8, 0.25, 1)` | 0 / `blur(8px)` → 1 / `none`, the next beat after the last block |
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
 | Close after a swap | panel `transform`, nav `transform` | 300ms | 100ms | `ease` | the capsule, like every close |
-| Reduced motion | scroll column + ruler `opacity` | 120ms | 0 | `ease-out` | one opacity pass, `filter: none`, no transform |
+| Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
 | Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
 | Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + `--work-hold` (160ms, from `data-hold`) + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
 | Any section → `/work` | breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
@@ -614,27 +610,18 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Study opened (click-through or direct load) | study breadcrumb (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | the study's own entrance curve | none under reduced motion (pf-h2p.41); rides the cover's slot on `data-reveal="on"` (entrance.css), in sync with the cascade, so it is not animated twice; the canvas reader's bottom-pill breadcrumb is unchanged |
 | Study → index, reduced motion | leaving study `opacity` | 160ms (`--duration-short-4`) | 0 | `ease-in` | kept as a quick opacity fade (Dat's decision, pf-h2p.13); no transform or blur |
 
-The hand-off is a module flag, not the tree: the flag is set while any drawer is mounted, so the incoming mount knows it is the same drawer even when the route change was the browser's (Back/Forward). "Next project" also announces itself, because its click is where the incoming entry learns its history depth. Next keys the intercepted page by its slug, so the reader remounts either way; nothing else about the drawer does.
+The shell is one instance for every drawer route (`src/app/(site)/(drawer)/layout.tsx`), so a swap changes only the view inside it.
 
-- The release waits two frames. The first paints `data-reveal="pending"`, which is also the ruler's `opacity: 0 / blur(8px)` state; the second sets `data-reveal="on"` and the cascade starts. With one frame the mount and the release collapse into the same rendering update, the ruler has no before-change style to transition from, and it snaps in at full strength instead of taking its beat.
+- The new study's ruler mounts with the reveal already on, so it has no hidden state to transition from. Read from the code, not checked in a browser.
 - Each swap pushes its own entry carrying `workDepth`. Close goes back `depth + 1` entries in one step, so it lands on the homepage instead of reopening the previous study; Back returns to that study and replays this same swap.
-- The backdrop never replays: `data-handoff` pins it at opacity 1 for the swap, so the layer mounting does not re-run its 320ms entrance under the panel's edge.
-- Reduced motion drops the fade-out wait and the cascade. The incoming column and ruler take one 120ms `ease-out` opacity pass with `filter: none`, so the swap is still a state change, not a movement.
+- The backdrop never replays, because the drawer layer does not remount.
+- Reduced motion keeps the copy's opacity fade and replaces the cascade with one 120ms pass on the scroll column.
 
-- `src/components/work/progression.ts:19` — `PROGRESSION_EXIT_MS = 140`
-- `src/components/work/progression.ts:44` — the drawer-session flag shared across the remount
-- `src/components/work/progression.ts:91` — the 140ms fade, then the route
-- `src/components/work/progression.ts:107` — the same fade for Back/Forward
-- `src/components/work/use-morph.ts:158` — the incoming mount reads the flag / announcement once
-- `src/components/work/use-morph.ts:276` — the hand-off branch: no FLIP, two-frame release
-- `src/components/work/use-morph.ts` — `originBox`: every close lands on the capsule, whichever study is on screen
-- `src/components/work/use-morph.ts:456` — close: `depth + 1` entries back to the homepage
-- `src/components/work/expand-shell.tsx:55` — the flag is set for the session and cleared when the route leaves `/work/`
-- `src/components/work/expand-shell.tsx:114` — `data-handoff` on the layer
-- `src/components/work/expand-shell.css:94` — the backdrop held at 1 for the swap
-- `src/components/work/parts.tsx:365` — the click announces, then pushes with the depth
-- `src/components/work/entrance.css:103` — the cascade with no head start (900ms, the open's beat)
-- `src/components/work/reader.css:295` — `--wd-ruler-enter-delay: calc((cap + 1) * 80ms)`, the 560ms beat
+- `src/components/work/parts.tsx` `ProjectLink` — the plain push with `DRAWER_NAV`
+- `src/components/work/drawer-shell.tsx` `DrawerShell` — the outgoing copy and its 160ms fade
+- `src/components/work/drawer-shell.css` `.wd-drawer-view[data-enter]` — the incoming `wd-view-in`
+- `src/components/work/use-morph.ts` `useDrawerMorph` — counts `workDepth`; close goes back `depth + 1` entries to the homepage
+- `src/components/work/entrance.css` `--wd-enter-duration` — the cascade (900ms, the open's beat)
 
 ## Work drawer — geometry and popover sides
 
@@ -650,14 +637,14 @@ One set of root tokens positions the drawer, so the nav, the blur zone, the read
 
 The Day phase row opens above the toggle on the homepage and below it in the drawer, always at `--wd-phase-row-gap`. Each track's labels point away from the other track: home has the row above, so the toggle's labels go below and the row's go above; the reader has the row below, so the toggle's labels go above and the row's go below. The glyph's label keeps the reader's downward side.
 
-- `src/app/globals.css:258` — the token block
-- `src/app/globals.css:267` — the 768 overrides
-- `src/components/work/reader.css:30` — the shared back row's top padding
-- `src/components/work/reader.css:46` — the reading column, now without the nav clearance
-- `src/components/work/work-index.css:23` — the index column's top padding
-- `src/components/nav/nav-dock.css:72` — home label side
-- `src/components/nav/nav-dock.css:77` — reader label side
-- `src/components/nav/nav-dock.css:103` — the reader's picker row, 4px below the toggle
+- `src/app/globals.css` `--wd-panel-inset` — the token block
+- `src/app/globals.css` `--wd-panel-inset` — the 768 overrides
+- `src/components/work/reader.css` `.wd-reader-back-row` — the shared back row's top padding
+- `src/components/work/reader.css` `.wd-reader-column` — the reading column, now without the nav clearance
+- `src/components/work/work-index.css` `.wd-index-column` — the index column's top padding
+- `src/components/nav/nav-dock.css` `.wd-nav-dock [data-mode-track] .segment-tooltip` — home label side
+- `src/components/nav/nav-dock.css` `.wd-nav-dock[data-nav-state="reader"] [data-mode-track] .segment-tooltip` — reader label side
+- `src/components/nav/nav-dock.css` `.wd-nav-dock[data-nav-state="reader"] .phase-row` — the reader's picker row, 4px below the toggle
 
 ## Work drawer — blur stack and reduced motion
 
@@ -673,11 +660,11 @@ The progressive blur over the reader's top edge is six static `backdrop-filter` 
 | Picker row | existing rows: opacity only 120ms, no scale, no icon settle |
 | Ruler indicator | placed on the target tick in one write, no flight |
 
-- `src/components/work/blur-stack.tsx:4` — six bands
-- `src/components/work/blur-stack.css:96` — reduced-transparency / no-support fallback
+- `src/components/work/blur-stack.tsx` `BAND_COUNT` — six bands
+- `src/components/work/blur-stack.css` `.wd-blur-stack` — reduced-transparency / no-support fallback
 - `src/components/work/entrance.css` — the block animations sit under `no-preference`, so reduced motion has nothing to reset (pf-h2p.41)
-- `src/components/work/entrance.css:332` — the hand-off column's one 120ms opacity pass
-- `src/components/work/reader.css:331` — reach-to-top reduced path
+- `src/components/work/entrance.css` `.wd-reader-scroll` — the hand-off column's one 120ms opacity pass
+- `src/components/work/reader.css` `@media (prefers-reduced-motion: reduce)` — reach-to-top reduced path
 
 ## Reduced motion
 
@@ -695,13 +682,13 @@ The theme change keeps its crossfade — a colour change is not motion — but a
 | Press | `scale: 1` (no 0.96 dip) |
 | Frame-line spotlight | mask replaced by a whole-line opacity fade capped at 0.4 strength, 150ms (`--duration-short-3`) |
 
-- `src/components/theme/theme-toggle.css:458` — reduced-motion highlight hide + 120ms (`--duration-short-2`) fill
-- `src/components/theme/theme-toggle.css:358` — reduced-motion row/segment block
-- `src/components/theme/theme-toggle.css:362` — `--phase-row-exit-ms: 120`
-- `src/components/theme/theme-toggle.css:366` — 120ms (`--duration-short-2`) opacity-only enter
-- `src/components/theme/theme-toggle.tsx:677` — settle skipped under reduced motion
-- `src/components/home/frame-line-spotlight.tsx:207` — reduced spotlight path
-- `src/components/home/frame-line-spotlight.css:39` — 150ms (`--duration-short-3`) reduced fade
+- `src/components/theme/theme-toggle.css` — reduced-motion highlight hide + 120ms (`--duration-short-2`) fill
+- `src/components/theme/theme-toggle.css` `@media (prefers-reduced-motion: reduce)` — reduced-motion row/segment block
+- `src/components/theme/theme-toggle.css` — `--phase-row-exit-ms: 120`
+- `src/components/theme/theme-toggle.css` — 120ms (`--duration-short-2`) opacity-only enter
+- `src/components/theme/theme-toggle.tsx` `SegmentTrack` — settle skipped under reduced motion
+- `src/components/home/frame-line-spotlight.tsx` `FrameLineSpotlight` — reduced spotlight path
+- `src/components/home/frame-line-spotlight.css` — 150ms (`--duration-short-3`) reduced fade
 
 ## Frame lines and spotlight
 
@@ -719,15 +706,15 @@ The four 1px page frame lines share one rest colour across all four phases: `#d4
 | Pointer moves near a line | spotlight mask and `--frame-spot-light` | per frame | 0 | `smoothstep` proximity, 80px catchment, 400px pool | 0 → sampled light |
 | Light value changes | glow `opacity` | 160ms (`--duration-short-4`) | 0 | `cubic-bezier(0.32, 0.72, 0, 1)` (`--ease-emphasized-standard`) | previous → sampled |
 
-- `src/app/globals.css:294` — Midday `--frame-line`
-- `src/app/globals.css:365` — Dawn `--frame-line`
-- `src/app/globals.css:435` — Dusk `--frame-line`
-- `src/app/globals.css:298` — Midday spotlight accent
-- `src/app/globals.css:368` — Dawn spotlight accent
-- `src/app/globals.css:438` — Dusk spotlight accent
-- `src/app/globals.css:508` — Night spotlight `var(--primary)` at 0.85
-- `src/components/home/frame-line-spotlight.css:36` — 160ms (`--duration-short-4`) opacity transition
-- `src/components/home/frame-line-spotlight.tsx:18` — proximity, pool radius and falloff constants
+- `src/app/globals.css` — Midday `--frame-line`
+- `src/app/globals.css` — Dawn `--frame-line`
+- `src/app/globals.css` — Dusk `--frame-line`
+- `src/app/globals.css` `--frame-spot-color` — Midday spotlight accent
+- `src/app/globals.css` `--frame-spot-color` — Dawn spotlight accent
+- `src/app/globals.css` `--frame-spot-color` — Dusk spotlight accent
+- `src/app/globals.css` — Night spotlight `var(--primary)` at 0.85
+- `src/components/home/frame-line-spotlight.css` — 160ms (`--duration-short-4`) opacity transition
+- `src/components/home/frame-line-spotlight.tsx` `PROXIMITY` — proximity, pool radius and falloff constants
 
 ## Glyph clipping
 
@@ -738,9 +725,9 @@ Dawn and Dusk carry permanent `clipPath`s so the sun is masked by the horizon in
 | Dawn | `x 0 y 0 w 16 h 13` | hides the sun below the horizon while it rises; clears the 1.4px horizon stroke at y 11.3–12.7 |
 | Dusk | `x 0 y 9.6 w 16 h 6.4` | hides the sun above the horizon while it sinks; clears the horizon stroke at y 9.8–11.2 |
 
-- `src/components/theme/theme-toggle.tsx:173` — dawn clipPath
-- `src/components/theme/theme-toggle.tsx:194` — dusk clipPath
-- `src/components/theme/theme-toggle.tsx:134` — per-instance clip id from `useId`
+- `src/components/theme/theme-toggle.tsx` `GlyphIcon` — dawn clipPath
+- `src/components/theme/theme-toggle.tsx` `GlyphIcon` — dusk clipPath
+- `src/components/theme/theme-toggle.tsx` — per-instance clip id from `useId`
 
 ## Home page entrance — Soft focus
 
@@ -784,23 +771,23 @@ The shared horizon (`[data-horizon-shared]`, CSS floor, shader and sky together)
 
 The cost stays on the compositor: `opacity`, `translate` and `filter` per card, plus two 1400ms (`--soft-duration`) tracks for the veil and the glow, and nothing left behind — `filter: none` and `--soft-softness: 0px` once it ends (verified in computed styles). The shader reads `--soft-softness` once when the animation starts and then runs the value on its own clock, so no computed style is read per frame after the entrance.
 
-- `src/components/home/home-entrance.css:37` — veil layer, rest state hidden
-- `src/components/home/home-entrance.css:138` — `--soft-blur: 8px`
-- `src/components/home/home-entrance.css:141` — `--soft-card-delay: var(--duration-medium-2)` (250ms)
-- `src/components/home/home-entrance.css:144` — `--soft-stagger: 60ms`
-- `src/components/home/home-entrance.css:151` — the Calm curve, scoped to the shipped entrance
-- `src/components/home/home-entrance.css:214` — card animation and the `250 + --entrance-h * 60` delay (`--soft-card-delay` + n × `--soft-stagger`)
-- `src/components/home/home-entrance.css:235` — `entrance-soft-focus` keyframes, shared by cards, nav and frame lines (opacity + 8px → 0 blur, no rise)
-- `src/components/home/home-entrance.css:263` — CSS fallback glow blur
-- `src/components/home/home-entrance.css:273` — registered `--soft-softness` and its animation
-- `src/components/home/home-entrance.css:303` — reduced-motion branch
-- `src/components/home/home-entrance.css:327` — the one-play-per-document gate
-- `src/components/home/home-entrance.tsx:10` — `SHIPPED_ENTRANCE_TOTAL_MS` derived from `BEAT_MS = 220` (2420; mirrors `--entrance-beat`, a test keeps them equal)
-- `src/components/home/home-entrance.tsx:27` — marks `html[data-entrance-played]` after the settle
-- `src/components/home/home-layout.tsx:137` — the veil node (server-rendered)
-- `src/components/horizon/horizon-shader.tsx:353` — reads the radius once (`readSoftRadius`)
-- `src/components/horizon/horizon-shader.tsx:872` — starts the shader's own softness clock
-- `src/components/horizon/horizon-shader.tsx:139` — the four-tap coverage box, dither applied after
+- `src/components/home/home-entrance.css` `.entrance-soft` — veil layer, rest state hidden
+- `src/components/home/home-entrance.css` — `--soft-blur: 8px`
+- `src/components/home/home-entrance.css` — `--soft-card-delay: var(--duration-medium-2)` (250ms)
+- `src/components/home/home-entrance.css` — `--soft-stagger: 60ms`
+- `src/components/home/home-entrance.css` `.wd-nav-dock[data-nav-state="home"]` — the Calm curve, scoped to the shipped entrance
+- `src/components/home/home-entrance.css` — card animation and the `250 + --entrance-h * 60` delay (`--soft-card-delay` + n × `--soft-stagger`)
+- `src/components/home/home-entrance.css` `@keyframes entrance-soft-focus` — `entrance-soft-focus` keyframes, shared by cards, nav and frame lines (opacity + 8px → 0 blur, no rise)
+- `src/components/home/home-entrance.css` `[data-entrance="soft"]:not(:has(.horizon-canvas-layer)) .horizon-motion-layer` — CSS fallback glow blur
+- `src/components/home/home-entrance.css` — registered `--soft-softness` and its animation
+- `src/components/home/home-entrance.css` `@media (prefers-reduced-motion: reduce)` — reduced-motion branch
+- `src/components/home/home-entrance.css` `.horizon-motion-layer` — the one-play-per-document gate
+- `src/components/home/home-entrance.tsx` — `SHIPPED_ENTRANCE_TOTAL_MS` derived from `BEAT_MS = 220` (2420; mirrors `--entrance-beat`, a test keeps them equal)
+- `src/components/home/home-entrance.tsx` — marks `html[data-entrance-played]` after the settle
+- `src/components/home/home-layout.tsx` `HomeLayout` — the veil node (server-rendered)
+- `src/components/horizon/horizon-shader.tsx` — reads the radius once (`readSoftRadius`)
+- `src/components/horizon/horizon-shader.tsx` `readSoftRadius` — starts the shader's own softness clock
+- `src/components/horizon/horizon-shader.tsx` `FRAGMENT_SOURCE` — the four-tap coverage box, dither applied after
 
 ### The entrance plays once per document (pf-3x9.78)
 
@@ -836,9 +823,9 @@ One source, two readers. The shader calls `glowBlurFactor(window.innerWidth)` in
 
 Nothing else in the glow moves at 1024 or 1280: the blob boxes are percentages of the canvas, the buffer follows the CSS box (pf-5lp.40), `dpr` is the device's, and the home frame swap only moves the cards.
 
-- `src/components/horizon/glow-blur.ts:17` — `GLOW_BLUR_KNOTS`
-- `src/components/horizon/glow-blur.ts:28` — `glowBlurFactor`
-- `src/components/horizon/glow-blur.ts:66` — `GLOW_BLUR_FILTER`, the CSS fallback
+- `src/components/horizon/glow-blur.ts` — `GLOW_BLUR_KNOTS`
+- `src/components/horizon/glow-blur.ts` — `glowBlurFactor`
+- `src/components/horizon/glow-blur.ts` — `GLOW_BLUR_FILTER`, the CSS fallback
 - `src/components/horizon/horizon-shader.tsx` `readTokens` — the shader's read (`glowBlurFactor(window.innerWidth)`)
 
 ## Work drawer — shipped entry, swap and close (2026-11-19)
@@ -868,33 +855,33 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 
 **The lifecycle rule.** One machine owns the drawer: the phase (`closed | opening | open | closing`), one generation, the running flight, the close promise, the reveal timer and the entry. Every transition goes through `commit()` — bump the generation, stop the flight, set the phase — so an async completion commits only while its generation is current. A close always settles `closed` once its flight ends, whether the route exit lands now, later, or never: the shell is off the screen (`visibility: hidden`) and the page lock and homepage inertness are released from the phase. The homepage is inert from the first frame of `opening` until `closed` (`lockHome: phase !== "closed"`), on the one hook `[data-home-root]` (`HOME_ROOT_SELECTOR` in home-cover.ts, shared with the covered CSS), never by tag or tree position; the drawer and the nav are siblings of that root, so they stay live (pf-3x9.127). **The last tap wins** (pf-h2p.42): a close is a request for `/`, and it leaves the route only while `/` is still the last navigation asked for (`src/lib/nav-destination.ts`, fed by Next's `onRouterTransitionStart`); the browser's `navigate` event and the URL change only on commit, too late to see a pending tap. A turn-round is continuous in every layer: the panel and nav from their live pose, the scrim from its live opacity (`seedScrim`, both directions), the page that was closing from its live opacity, offset and blur with no second entrance (`data-reveal="settled"`, tied to its route). A page that lands under a close is held at 0 (`data-late`) while the old one carries on its own exit (`data-leave="late"`). Only a real re-entry reopens it — a new Work/card click, or the route coming back to `/work*`. A timer never reopens; the old 1.5s fallback was removed because a slow exit was mistaken for a cancelled one and sprang the drawer open.
 
-- `src/components/work/use-morph.ts:100` — the open/close timing pair handed to the panel and the nav
-- `src/components/work/carousel-step.ts:23` — `CAROUSEL_OPEN_S` (900ms, read from `DEFAULT_SETTINGS.duration`)
-- `src/components/work/carousel-step.ts:24` — `CAROUSEL_EASE` (`0.25, 0.8, 0.25, 1`)
-- `src/components/work/carousel-step.ts:35` — `DRAWER_CLOSE_S = 0.3`
-- `src/components/work/carousel-step.ts:36` — `DRAWER_CLOSE_EASE` (CSS `ease`, `0.25, 0.1, 0.25, 1`)
+- `src/components/work/use-morph.ts` `OPEN_TIMING`, `capsuleTiming` — the open timing handed to the panel and the nav
+- `src/components/work/carousel-step.ts` — `CAROUSEL_OPEN_S` (900ms, read from `DEFAULT_SETTINGS.duration`)
+- `src/components/work/carousel-step.ts` — `CAROUSEL_EASE` (`0.25, 0.8, 0.25, 1`)
+- `src/components/work/carousel-step.ts` — `DRAWER_CLOSE_S = 0.3`
+- `src/components/work/carousel-step.ts` — `DRAWER_CLOSE_EASE` (CSS `ease`, `0.25, 0.1, 0.25, 1`)
 - `src/components/work/use-morph.ts` — `capsuleElement`: the one origin
 - `src/components/work/use-morph.ts` — `flyOpen`: the pose, the flight and the nav's flight, both on the drawer's own open timing
 - `src/components/work/close-choreography.ts` — `CLOSE.fadeS` (0.12), the reduced-motion opacity path
-- `src/components/work/drawer-shell.tsx:170` — the frozen copy is marked `data-leave`
-- `src/components/work/drawer-shell.tsx:179` — the copy's 160ms fade
-- `src/components/work/drawer-shell.css:163` — the incoming view's 240ms `wd-view-in`
-- `src/components/work/drawer-shell.tsx:216` — `requestExit`: step back on a study, close on the index
-- `src/components/work/drawer-shell.tsx:233` — the logo's close registration
-- `src/components/work/drawer-shell.tsx:44` — `ESC_BURST_MS = 350`
-- `src/components/work/drawer-shell.tsx:209` — the burst window after the index lands
-- `src/components/work/drawer-actions.tsx:53` — auto-repeat is not a fresh press
-- `src/components/work/use-morph.ts:673` — `stepBack`
-- `src/components/work/use-morph.ts:676` — uses history only when the index is the entry behind
+- `src/components/work/drawer-shell.tsx` — the frozen copy is marked `data-leave`
+- `src/components/work/drawer-shell.tsx` `DrawerShell` — the copy's 160ms fade
+- `src/components/work/drawer-shell.css` `.wd-drawer-view[data-enter]` — the incoming view's 240ms `wd-view-in`
+- `src/components/work/drawer-shell.tsx` — `requestExit`: step back on a study, close on the index
+- `src/components/work/drawer-shell.tsx` `DrawerShell` — the logo's close registration
+- `src/components/work/drawer-shell.tsx` — `ESC_BURST_MS = 350`
+- `src/components/work/drawer-shell.tsx` `DrawerShell` — the burst window after the index lands
+- `src/components/work/drawer-actions.tsx` `useEscToClose` — auto-repeat is not a fresh press
+- `src/components/work/use-morph.ts` — `stepBack`
+- `src/components/work/use-morph.ts` `useDrawerMorph` — uses history only when the index is the entry behind
 - `src/components/work/breadcrumb.tsx` — the shared "Home"/"Work"/title Breadcrumb; its reader actions call `close` and `stepBack`
 - `src/components/work/work-list.tsx` — the index's Soft-focus slot for the Breadcrumb
-- `src/components/work/use-morph.ts:301` — the one lifecycle machine
-- `src/components/work/use-morph.ts:338` — `commit`: generation bump, flight stop, phase
-- `src/components/work/use-morph.ts:880` — `close`: play, then settle, no latch
-- `src/components/work/use-morph.ts:909` — a close with no panel still settles closed
-- `src/components/work/use-morph.ts:547` — the hide transition closes the shell
-- `src/components/work/use-morph.ts:531` — re-entry, the only way back open
-- `src/components/work/use-morph.ts:862` — a click re-enters a closed-but-on-screen shell
+- `src/components/work/use-morph.ts` `useDrawerMorph` — the one lifecycle machine
+- `src/components/work/use-morph.ts` `useDrawerMorph` — `commit`: generation bump, flight stop, phase
+- `src/components/work/use-morph.ts` `useDrawerMorph` — `close`: play, then settle, no latch
+- `src/components/work/use-morph.ts` `useDrawerMorph` — a close with no panel still settles closed
+- `src/components/work/use-morph.ts` `useDrawerMorph` — the hide transition closes the shell
+- `src/components/work/use-morph.ts` `useDrawerMorph` — re-entry, the only way back open
+- `src/components/work/use-morph.ts` `useDrawerMorph` — a click re-enters a closed-but-on-screen shell
 
 ## Work index — hover thumbnail list (2026-11-22, follow preview 2026-11-30)
 
@@ -1127,10 +1114,10 @@ Times are from the first frame with posters ready. The eases are the power curve
 
 The gray reveal is per plane: it starts on that plane's opacity delay, so a tile is grey when it first becomes visible and colourises over 900ms power3.out while the 2s fade is still running. The last tile finishes at 2150ms. With the global 2s gray gone, the intro ends at the last remaining tween, the 3.5s texture zoom. Reduced motion pins `uGray` to 0.
 
-- `src/components/canvas/intro.ts:19` — `grayDurationMs` 900
-- `src/components/canvas/intro.ts:25` — `endMs` 3500 (was 4250)
-- `src/components/canvas/intro.ts:112` — `introGray(elapsed, delay)` per plane
-- `src/components/canvas/infinite-canvas.tsx:3053` — each plane writes its own `uGray`
+- `src/components/canvas/intro.ts` — `grayDurationMs` 900
+- `src/components/canvas/intro.ts` — `endMs` 3500 (was 4250)
+- `src/components/canvas/intro.ts` — `introGray(elapsed, delay)` per plane
+- `src/components/canvas/infinite-canvas.tsx` — each plane writes its own `uGray`
 
 ### Chrome entrance (wd-work-soft trial, pf-h2p.14)
 
@@ -1170,10 +1157,10 @@ With a tile open, a finger (or pen) drags the open work and the next one comes i
 
 The canvas is one focusable region, not one tab stop per tile. A Tab focus, or the focus returned by a keyboard viewer close, selects the centre tile (or the tile the viewer closed on) and gives it the same 1.08x hover lift. While a tile is selected, ArrowLeft/Right/Up/Down glide the selection one grid cell at **700ms power3.inOut** (`cubic-bezier(0.65, 0, 0.35, 1)`), wrapping at both edges and retargeting from the current scroll if another key lands mid-glide. Enter opens the selected tile. Escape clears the selection and returns the surface to continuous pan; a pointer press, wheel or pointer move also clears it. With no tile selected, held arrows keep the existing acceleration/cruise pan (`3.4` px/frame per 60fps frame, cruise `25`). The viewer's own ArrowLeft/ArrowRight slide stepping is unchanged because it runs on the open viewer, not the grid. Reduced motion snaps the scroll and ticks the selection with no glide.
 
-- `src/components/canvas/keyboard-nav.ts:17` — `KEYBOARD_GLIDE_MS` 700 and the power3.inOut progress
-- `src/components/canvas/infinite-canvas.tsx:4697` — `onGridKeyDown`, the capture handler for the focused tile
-- `src/components/canvas/infinite-canvas.tsx:3448` — `updateHover`, which gives the focused tile the lift
-- `src/components/canvas/infinite-canvas.tsx:3521` — `closeTarget`, which keeps the closed tile above siblings
+- `src/components/canvas/keyboard-nav.ts` — `KEYBOARD_GLIDE_MS` 700 and the power3.inOut progress
+- `src/components/canvas/infinite-canvas.tsx` — `onGridKeyDown`, the capture handler for the focused tile
+- `src/components/canvas/infinite-canvas.tsx` — `updateHover`, which gives the focused tile the lift
+- `src/components/canvas/infinite-canvas.tsx` — `closeTarget`, which keeps the closed tile above siblings
 
 ### Open and close (retuned 2026-11-27)
 
@@ -1216,38 +1203,38 @@ Dat approved the original invariant on 2026-11-25 (bd pf-9cv.13, PR #121); the 8
 - **Within 0.5px.** The target plane's projected rect at the **800ms** landing frame equals the tile's resting rect within **0.5px**, and it holds that rect on the first idle frame and after. Measured: canvas-owned paths **0.0px** (Escape, close button, outside click; video and image; after a resize); the viewer-owned Arrow path **0.5px** on x, **0** on y.
 - **Breathing clock.** `landClose` resets `breathIdleSince` to 0 and clears `breathLevel`/`breathActive`/`breathAmplitude`, so the first idle frame restarts the 1s delay and 1.2s fade instead of applying the pre-open idle time in one frame. The canvas-owned close never pauses, so its non-idle frames already reset the clock.
 
-- `src/components/canvas/transition.ts:22` — `TRANSITION`: `glideMs` 1000, `fadeOutMs` 900, `growDelayMs` 850, `growMs` 600, `closeCaptionMs` 150, `closeCrossFadeMs` 200, `closeShrinkMs` 600, `closeFadeDelayMs` 0, `closeFadeMs` 600, `closeSiblingFadeDelayMs` 710, `closeSiblingFadeMs` 300, `closeTotalMs` 1010, `reducedFadeMs` 200
-- `src/components/canvas/transition.ts:139` — `glideProgress`, power3.inOut over `glideMs`
-- `src/components/canvas/transition.ts:147` — `growProgress`, power3.out after `growDelayMs`
-- `src/components/canvas/transition.ts:171` — `closeFadeProgress`, the lens return on the 200-800ms shrink clock
-- `src/components/canvas/transition.ts:185` — `closeSiblingFadeProgress`, 710-1010ms
-- `src/components/canvas/transition.ts:195` — `closeShrinkProgress`
-- `src/components/canvas/transition.ts:211` — `closeScrollOffset`, the open's scroll run in reverse
-- `src/components/canvas/transition.ts:239` — `resizeOpenScroll`, the retarget used when the grid is rebuilt
-- `src/components/canvas/transition.ts:275` — `closeComplete` at `closeTotalMs`
-- `src/components/canvas/wrap.ts:43` — `nearestPeriodic`
-- `src/components/canvas/wrap.ts:62` — `centrePlaneScroll`
-- `src/components/canvas/infinite-canvas.tsx:2677` — the open targets `centrePlaneScroll(...)`
-- `src/components/canvas/infinite-canvas.tsx:2684` — `restWidth`/`restHeight` from `plane.tileWidth`/`tileHeight`; `tileWidth`/`tileHeight` from the lifted mesh
-- `src/components/canvas/infinite-canvas.tsx:2717` — reduced open writes the focus pose in one frame
-- `src/components/canvas/infinite-canvas.tsx:223` — `CLOSE_TARGET_RENDER_ORDER` 2
-- `src/components/canvas/infinite-canvas.tsx:2973` — the lens returns on `closeFadeProgress`
-- `src/components/canvas/infinite-canvas.tsx:3145` — the close's shrink and reduced fade
-- `src/components/canvas/infinite-canvas.tsx:3149` — siblings fade on `closeSiblingFadeProgress`
-- `src/components/canvas/infinite-canvas.tsx:3157` — the close lands on `restWidth`/`restHeight`
-- `src/components/canvas/infinite-canvas.tsx:3522` — `closeTarget` for the close's render order
-- `src/components/canvas/infinite-canvas.tsx:3545` — target `renderOrder` 2, every sibling 0 while closing
-- `src/components/canvas/infinite-canvas.tsx:3740` — the scroll reverse on the shrink timeline
-- `src/components/canvas/infinite-canvas.tsx:3752` — the close completes at `closeTotalMs`
-- `src/components/canvas/infinite-canvas.tsx:4114` — `landClose`
-- `src/components/canvas/infinite-canvas.tsx:4142` — the breathing clock reset after a DOM close
-- `src/components/canvas/infinite-canvas.tsx:4311` — `rebindTransitionAfterResize`
-- `src/components/canvas/infinite-canvas.tsx:4455` — the rebuilt-grid close also uses the sibling fade
-- `src/components/canvas/focus-viewer.tsx:508` — a canvas-owned close waits `closeTotalMs` before unmounting
-- `src/components/canvas/focus-viewer.tsx:585` — the viewer-owned FLIP, `closeShrinkMs` 600ms
-- `src/components/canvas/focus-viewer.tsx:599` — that FLIP's `cubic-bezier(0, 0, 0.58, 1)`, not power3.inOut
-- `src/components/canvas/focus-viewer.css:174` — chrome out 150ms `--ease-decelerate`
-- `src/components/canvas/focus-viewer.css:185` — close button in 180ms after a 200ms delay; the title chip is inline in `focus-viewer.tsx`, on `growDelayMs`/`growMs`
+- `src/components/canvas/transition.ts` — `TRANSITION`: `glideMs` 1000, `fadeOutMs` 900, `growDelayMs` 850, `growMs` 600, `closeCaptionMs` 150, `closeCrossFadeMs` 200, `closeShrinkMs` 600, `closeFadeDelayMs` 0, `closeFadeMs` 600, `closeSiblingFadeDelayMs` 710, `closeSiblingFadeMs` 300, `closeTotalMs` 1010, `reducedFadeMs` 200
+- `src/components/canvas/transition.ts` — `glideProgress`, power3.inOut over `glideMs`
+- `src/components/canvas/transition.ts` — `growProgress`, power3.out after `growDelayMs`
+- `src/components/canvas/transition.ts` — `closeFadeProgress`, the lens return on the 200-800ms shrink clock
+- `src/components/canvas/transition.ts` — `closeSiblingFadeProgress`, 710-1010ms
+- `src/components/canvas/transition.ts` — `closeShrinkProgress`
+- `src/components/canvas/transition.ts` — `closeScrollOffset`, the open's scroll run in reverse
+- `src/components/canvas/transition.ts` — `resizeOpenScroll`, the retarget used when the grid is rebuilt
+- `src/components/canvas/transition.ts` — `closeComplete` at `closeTotalMs`
+- `src/components/canvas/wrap.ts` — `nearestPeriodic`
+- `src/components/canvas/wrap.ts` — `centrePlaneScroll`
+- `src/components/canvas/infinite-canvas.tsx` — the open targets `centrePlaneScroll(...)`
+- `src/components/canvas/infinite-canvas.tsx` — `restWidth`/`restHeight` from `plane.tileWidth`/`tileHeight`; `tileWidth`/`tileHeight` from the lifted mesh
+- `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — reduced open writes the focus pose in one frame
+- `src/components/canvas/infinite-canvas.tsx` — `CLOSE_TARGET_RENDER_ORDER` 2
+- `src/components/canvas/infinite-canvas.tsx` — the lens returns on `closeFadeProgress`
+- `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — the close's shrink and reduced fade
+- `src/components/canvas/infinite-canvas.tsx` — siblings fade on `closeSiblingFadeProgress`
+- `src/components/canvas/infinite-canvas.tsx` — the close lands on `restWidth`/`restHeight`
+- `src/components/canvas/infinite-canvas.tsx` — `closeTarget` for the close's render order
+- `src/components/canvas/infinite-canvas.tsx` — target `renderOrder` 2, every sibling 0 while closing
+- `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — the scroll reverse on the shrink timeline
+- `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — the close completes at `closeTotalMs`
+- `src/components/canvas/infinite-canvas.tsx` — `landClose`
+- `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — the breathing clock reset after a DOM close
+- `src/components/canvas/infinite-canvas.tsx` — `rebindTransitionAfterResize`
+- `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — the rebuilt-grid close also uses the sibling fade
+- `src/components/canvas/focus-viewer.tsx` — a canvas-owned close waits `closeTotalMs` before unmounting
+- `src/components/canvas/focus-viewer.tsx` — the viewer-owned FLIP, `closeShrinkMs` 600ms
+- `src/components/canvas/focus-viewer.tsx` `FocusViewer` — that FLIP's `cubic-bezier(0, 0, 0.58, 1)`, not power3.inOut
+- `src/components/canvas/focus-viewer.css` — chrome out 150ms `--ease-decelerate`
+- `src/components/canvas/focus-viewer.css` `.cv-viewer[data-ready] .cv-viewer__close` — close button in 180ms after a 200ms delay; the title chip is inline in `focus-viewer.tsx`, on `growDelayMs`/`growMs`
 
 ### Exit (approved 2026-11-28)
 
@@ -1263,13 +1250,13 @@ Leaving the study plays an exit before the route changes. Triggers: breadcrumb H
 | Reduced motion | grid and chrome `opacity` | 180ms | 0 | linear | 1 -> 0 |
 | Unmount | WebGL context loss | idle | 1200ms, then `requestIdleCallback` (timeout 1000ms) | — | — |
 
-- `src/components/canvas/exit.ts:17` — `EXIT`: chrome 200, tile delay 100, spread 270, jitter 0.45, fade 300, reduced 180, cap 1200
-- `src/components/canvas/exit.ts:100` — `exitTileDelay`, the per-tile start time; `:141` `escapeDecision`
-- `src/components/canvas/infinite-canvas.tsx:4636` — `startExit`; `:4704` `startOpenLeave`, the open tile's fade
-- `src/components/work/canvas-reader.tsx:85` — chrome and tile-fade curves; `:182` `leave`, the hand-off and cap
-- `src/components/work/canvas-reader.tsx:310` — the Esc guard; `:321` the Navigation API hold and replay
-- `src/components/work/drawer-actions.tsx:59` — `useEscToClose`: one window (bubble) listener runs the study's guard before the drawer's Esc, after any popover's document listener
-- `src/components/canvas/teardown.ts:11` — `TEARDOWN`, the deferred context loss
+- `src/components/canvas/exit.ts` `EXIT` — `EXIT`: chrome 200, tile delay 100, spread 270, jitter 0.45, fade 300, reduced 180, cap 1200
+- `src/components/canvas/exit.ts` — `exitTileDelay`, the per-tile start time `escapeDecision`
+- `src/components/canvas/infinite-canvas.tsx` — `startExit` `startOpenLeave`, the open tile's fade
+- `src/components/work/canvas-reader.tsx` `chromeOut` — chrome and tile-fade curves; `CanvasReader` `leave`, the hand-off and cap
+- `src/components/work/canvas-reader.tsx` `CanvasReader` — the Esc guard; `CanvasReader` the Navigation API hold and replay
+- `src/components/work/drawer-actions.tsx` — `useEscToClose`: one window (bubble) listener runs the study's guard before the drawer's Esc, after any popover's document listener
+- `src/components/canvas/teardown.ts` `TEARDOWN` — `TEARDOWN`, the deferred context loss
 
 ### Breathing
 
@@ -1302,9 +1289,9 @@ The amplitude is 0 during the intro, open/close transitions, the viewer and redu
 | Order | idle only: the hovered/tweening plane raises `renderOrder` to 1; the closing featured plane takes 2 above every sibling |
 | Reduced motion | cursor change after the same intent, no scale; the label appears without a fade |
 
-- `src/components/canvas/hover.ts:35` — `intentMs` 200
-- `src/components/canvas/infinite-canvas.tsx:3448` — `updateHover`, the intent clock and the cursor/label commit
-- `src/components/canvas/infinite-canvas.css:39` — `.cv-hover-label`, the `View` chip
+- `src/components/canvas/hover.ts` — `intentMs` 200
+- `src/components/canvas/infinite-canvas.tsx` — `updateHover`, the intent clock and the cursor/label commit
+- `src/components/canvas/infinite-canvas.css` — `.cv-hover-label`, the `View` chip
 
 ### Globe lens
 
@@ -1388,20 +1375,20 @@ Final `HORIZON_HOME_LISTENING` values (the shipping preset at the panel's defaul
 - **The shader owns the ramp.** A 0..1 `listen` value chases its target on the shader's rAF clock, on `inDuration` / `outDuration` with `--ease-calm` (or one `reducedDuration` crossfade with `--ease-standard`). Nothing transitions a `--horizon-*` token in CSS: the shader observes the attribute and integrates its own clock, so the swell survives a route change and a retarget keeps the current value.
 - **The blob blur is a crossfade, not a rebuild.** A second coverage texture is baked once at `blurScale` (`softTexture`); each frame mixes the two samples by `uListen`. The per-frame cost is one extra texture sample, not a filter over the viewport.
 - **The edge blur animates the radius.** `--edge-blur-frame-max` and `--edge-blur-frame-height` are registered `<length>` properties, transitioned 3.5s in / 1.2s out on `--ease-calm` (400ms under reduced motion). Do not crossfade two edge stacks: Chrome renders a `backdrop-filter` inside an opacity group against an empty backdrop, so the incoming stack paints nothing until opacity reaches 1 and the blur pops in at the end of the ramp. Interpolating the registered lengths keeps all six band filters live on every frame.
-- **The CSS floor stops once the shader owns the picture.** After the shader canvas has fully faded in over the CSS horizon (it is opaque, `alpha: false`) it sets `html[data-horizon-shader-ready]`, and `horizon-motion.css` pauses the drift, breathe and intensity animations (`animation-play-state: paused`; `src/components/horizon/horizon-shader.tsx:1266-1276`, `horizon-motion.css:188-193`). The flag is removed when the shader unmounts, so the floor animates again after a context loss (a small phase jump is possible in that rare case).
+- **The CSS floor stops once the shader owns the picture.** After the shader canvas has fully faded in over the CSS horizon (it is opaque, `alpha: false`) it sets `html[data-horizon-shader-ready]`, and `horizon-motion.css` pauses the drift, breathe and intensity animations (`animation-play-state: paused`; `src/components/horizon/horizon-shader.tsx` `HorizonShader`, `horizon-motion.css`). The flag is removed when the shader unmounts, so the floor animates again after a context loss (a small phase jump is possible in that rare case).
 - **The CSS fallback agrees.** `HorizonBackground` paints a second pre-styled blob layer and transitions only its `opacity`; its in/out/reduced durations come from the same preset (`--horizon-listen-in/out/reduced`), so the fallback and the shader match without a token transition.
 
-- `src/components/horizon/listening-sync.tsx:34` — mirrors the player status onto `<html data-listening="true">`
-- `src/components/horizon/listening-sync.tsx:27` — dev-only `?listen=1` override
-- `src/components/horizon/horizon-shader.tsx:1159` — the in/out ramp: curve, duration and re-base from the current value
-- `src/components/horizon/horizon-shader.tsx:1183` — reads the `data-listening` attribute
-- `src/components/horizon/horizon-shader.tsx:193` — mixes the two coverage samples by `uListen`
-- `src/components/horizon/horizon-shader.tsx:692` — bakes the second coverage at `blurScale`
-- `src/components/horizon/horizon-preset.ts:72` — `HORIZON_HOME_LISTENING`
-- `src/components/horizon/horizon-motion.css:203` — the CSS fallback's opacity crossfade and preset durations
-- `src/components/edge-blur/viewport-edge-blur.css:22` — the registered `<length>` properties
-- `src/components/edge-blur/viewport-edge-blur.css:68` — 3.5s in / 1.2s out on the edge stack
-- `src/components/edge-blur/viewport-edge-blur.css:79` — 400ms reduced-motion edge transition
+- `src/components/horizon/listening-sync.tsx` — mirrors the player status onto `<html data-listening="true">`
+- `src/components/horizon/listening-sync.tsx` `ListeningSync` — dev-only `?listen=1` override
+- `src/components/horizon/horizon-shader.tsx` `HorizonShader` — the in/out ramp: curve, duration and re-base from the current value
+- `src/components/horizon/horizon-shader.tsx` — reads the `data-listening` attribute
+- `src/components/horizon/horizon-shader.tsx` — mixes the two coverage samples by `uListen`
+- `src/components/horizon/horizon-shader.tsx` — bakes the second coverage at `blurScale`
+- `src/components/horizon/horizon-preset.ts` — `HORIZON_HOME_LISTENING`
+- `src/components/horizon/horizon-motion.css` `.horizon-listen-layer` — the CSS fallback's opacity crossfade and preset durations
+- `src/components/edge-blur/viewport-edge-blur.css` `--edge-blur-frame-max` — the registered `<length>` properties
+- `src/components/edge-blur/viewport-edge-blur.css` `:root[data-listening="true"] .wd-edge-blur` — 3.5s in / 1.2s out on the edge stack
+- `src/components/edge-blur/viewport-edge-blur.css` `:root[data-listening-ramp] .wd-edge-blur` — 400ms reduced-motion edge transition
 
 
 ## Cosmic sky (music mode) (2026-11-27)
@@ -1436,7 +1423,7 @@ The canvases draw at full strength; nothing inside ramps, so the sky cannot drif
 - **Ambient motion.** Star twinkle period 4-9s per star (rest depth 0.4); drift a full lap in about 13 min (far 0.2x, mid 0.5x, near 1x); aurora curtain fold cycle about 20s (rates 0.33 and 0.45 rad/s) with brightness pulses every 16s and 23s; a shooting star every 40-75s, night and dusk only.
 - **Audio bands** (smoothed, from `audioBands`): bass sways the aurora (x1 + 0.7 bass); mid brightens it (x1 + 0.4 mid) and deepens twinkle (+0.3); high adds shimmer and twinkle (+0.15, gain 3 by default); energy lifts overall brightness (x1 + 0.22 energy). All zeros give the resting values, so the time-driven motion is the whole picture. Production audio is still YouTube, so bands read 0 until the R2 upload is approved.
 - **Progressive aurora blur.** The sharp aurora is composed through 5 blur levels crossfaded by height: 1px at the hem (62% of the layer) up to 28px at the top, curve exponent 1.4. A padded copy stops the rim from fading. Falls back to the unblurred aurora if the 2D context has no `filter`.
-- **Budget.** About 30fps (30ms frames), DPR capped at 1.5, aurora at 1/3+ resolution, rAF stops when not listening, fully faded, the tab is hidden or the work drawer covers it (only while a drawer rests landed over a narrow viewport (`ambient-hold.ts`); wide it keeps running at 15fps and the flights never hold it, pf-3x9.126; `html[data-overlay-open="true"]`, the same flag the horizon shader holds on; `src/components/horizon/cosmic-sky-layer.tsx:713-739`), and resumes on close. Resize repaints in the same frame, and the sky is a fixed scene the window crops (see "Cosmic sky — a fixed scene, cropped by the window").
+- **Budget.** About 30fps (30ms frames), DPR capped at 1.5, aurora at 1/3+ resolution, rAF stops when not listening, fully faded, the tab is hidden or the work drawer covers it (only while a drawer rests landed over a narrow viewport (`ambient-hold.ts`); wide it keeps running at 15fps and the flights never hold it, pf-3x9.126; `html[data-overlay-open="true"]`, the same flag the horizon shader holds on; `src/components/horizon/cosmic-sky-layer.tsx`), and resumes on close. Resize repaints in the same frame, and the sky is a fixed scene the window crops (see "Cosmic sky — a fixed scene, cropped by the window").
 - **Music toggled under a drawer (pf-3x9.126).** State never waits: `ListeningSync` (`src/components/horizon/listening-sync.tsx`) writes `data-listening` the moment the player changes, whatever the drawer is doing. What a drawer changes is rendering only, decided in one place, `src/components/horizon/ambient-hold.ts` (`isAmbientHeld`, `ambientFrameMs`, `subscribeAmbientHold`; layers never read `data-overlay-open` or the 768 query themselves). **Wide (>= 768):** the layers keep running behind the landed drawer at `AMBIENT_COVERED_FRAME_MS` (15fps; one setting for the shader, the sky and the scenes), so the swell plays live in the strip around the panel. **Narrow (< 768, fully covered):** frames are held, and a state change jumps the shader ramp to its end (`settleListen`) so closing shows the current state with no replay; the CSS fades finish invisibly on their own clock. Crossing 768 while open re-evaluates through the same subscription. Perf (headless Chromium, software GL, drawer open, music on, main thread per second): running 123ms script / 269ms task at 1x, 747 / 937 at 4x; held 2 / 49 at 1x, 10 / 159 at 4x. The cost is the sky aurora `drawImage` compose; the 15fps throttle caps it on real GPUs, a software GL box saturates either way.
 - **Reduced motion.** Frozen clock (t = 11), no drift, no shooting star, no band reactivity, no per-frame loop once the 400ms fade lands.
 - **No 2D context.** `.cosmic-sky-fallback` paints a static CSS version of the same two looks.
@@ -1478,18 +1465,18 @@ Approved 2026-11-27 (bd pf-9cv.20; PR #137). The Motion & Stills drag canvas blu
 - Resize and DPR: the screen target is canvas device pixels, the blur target is half of that, the depth is in screen UV and the radius is in blur-target pixels. All re-derive in the resize handler, so a live window resize needs no JS measuring.
 - Performance: at 165Hz on the RTX 4090, p50/p95 is 6.1/6.2ms with and without the effect at 1920x1080, 2560x1440 and 2560x1440 DPR2. With Chrome CPU 4x and live video at 2560 DPR2, it is 24.3/42.5ms on vs 24.2/42.5ms off; the 165Hz CPU4 frozen runs are frame-pacing limited and sit within one 6ms cadence step.
 
-- `src/components/canvas/edge-blur.ts:16` - `EDGE_BLUR`: depth clamp, 16px peak, 8% tint, 200ms fade
-- `src/components/canvas/edge-blur.ts:32` - `edgeBlurDepthPx`, the band depth
-- `src/components/canvas/edge-blur.ts:42` - `edgeBlurRadiusPx`, the DPR-aware peak radius
-- `src/components/canvas/edge-blur.ts:52` - `edgeBlurMask`, the eased mask the shaders mirror
-- `src/components/canvas/infinite-canvas.tsx:362` - `EDGE_H_FRAGMENT_SHADER`, the horizontal half and the 2x2 downsample
-- `src/components/canvas/infinite-canvas.tsx:405` - `COMPOSITE_FRAGMENT_SHADER`, vertical half, mask, tint, sRGB encode and vignette
-- `src/components/canvas/infinite-canvas.tsx:1119` - `renderScene`: scene, screen target, horizontal pass, composite
-- `src/components/canvas/infinite-canvas.tsx:4512` - `edgeBlurTarget` and the viewer suppression
-- `src/components/canvas/infinite-canvas.tsx:4521` - `updateEdgeBlur`, the 200ms fade and the reduced-motion snap
-- `src/components/canvas/infinite-canvas.tsx:4881` - `resize`: screen and blur target sizes, depth and radius
-- `src/components/work/canvas-reader.tsx:184` - passes `edgeBlur` / `edgeBlurSuppressed` to the canvas
-- `src/app/(site)/work/[slug]/page.tsx:60` - `?edgeblur=off` maps to `edgeBlur={false}`
+- `src/components/canvas/edge-blur.ts` - `EDGE_BLUR`: depth clamp, 16px peak, 8% tint, 200ms fade
+- `src/components/canvas/edge-blur.ts` - `edgeBlurDepthPx`, the band depth
+- `src/components/canvas/edge-blur.ts` - `edgeBlurRadiusPx`, the DPR-aware peak radius
+- `src/components/canvas/edge-blur.ts` - `edgeBlurMask`, the eased mask the shaders mirror
+- `src/components/canvas/infinite-canvas.tsx` - `EDGE_H_FRAGMENT_SHADER`, the horizontal half and the 2x2 downsample
+- `src/components/canvas/infinite-canvas.tsx` - `COMPOSITE_FRAGMENT_SHADER`, vertical half, mask, tint, sRGB encode and vignette
+- `src/components/canvas/infinite-canvas.tsx` - `renderScene`: scene, screen target, horizontal pass, composite
+- `src/components/canvas/infinite-canvas.tsx` - `edgeBlurTarget` and the viewer suppression
+- `src/components/canvas/infinite-canvas.tsx` - `updateEdgeBlur`, the 200ms fade and the reduced-motion snap
+- `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` - `resize`: screen and blur target sizes, depth and radius
+- `src/components/work/canvas-reader.tsx` - passes `edgeBlur` / `edgeBlurSuppressed` to the canvas
+- `src/app/(site)/(drawer)/work/[slug]/page.tsx` `?edgeblur` - `?edgeblur=off` maps to `edgeBlur={false}`
 
 ## Work index — Motion/3D filter
 
@@ -1605,10 +1592,10 @@ edge on its way to the featured card never shifts the row. Approved 2026-11-30.
 - Cancelled on leave, close, a step's close, the reader's freeze and unmount; the timer is cleared in one `clearIntent` helper.
 - Fine pointers only, through the existing `(hover: hover) and (pointer: fine)` gate; touch never gets the peek. Reduced motion keeps the intent delay and only the reveal becomes the 120ms fade.
 - `HOVER_INTENT_MS = 300` is a TS constant so it runs before CSS loads.
-- `src/components/home/carousel/hover-peek.ts:54` — `HOVER_INTENT_MS = 300`
-- `src/components/home/carousel/home-carousel.tsx:613` — `clearIntent`, the one cancel path
-- `src/components/home/carousel/home-carousel.tsx:935` — the intent timer and its `hoverWant()` re-check
-- `src/components/home/carousel/hover-peek.test.tsx:214` — pass-through does not open, a 300ms rest does
+- `src/components/home/carousel/hover-peek.ts` — `HOVER_INTENT_MS = 300`
+- `src/components/home/carousel/home-carousel.tsx` — `clearIntent`, the one cancel path
+- `src/components/home/carousel/home-carousel.tsx` — the intent timer and its `hoverWant()` re-check
+- `src/components/home/carousel/hover-peek.test.tsx` `HomeCarousel` — pass-through does not open, a 300ms rest does
 
 ## Overlay scrollbar (2026-11-30, pf-3x9.22)
 

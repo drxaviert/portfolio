@@ -335,9 +335,9 @@
     ) {
     animation:
       wd-enter-fade var(--wd-enter-duration, 900ms)
-        var(--wd-enter-ease, cubic-bezier(0.25, 0.8, 0.25, 1)) backwards,
+        var(--wd-enter-ease, var(--ease-step-quick)) backwards,
       wd-enter-defocus var(--wd-enter-duration, 900ms)
-        var(--wd-enter-blur-ease, cubic-bezier(0.25, 0.8, 0.25, 1)) backwards;
+        var(--wd-enter-blur-ease, var(--ease-step-quick)) backwards;
     animation-delay: var(--work-enter-delay, 0ms), var(--work-enter-delay, 0ms);
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms)
@@ -354,7 +354,7 @@
     .wd-grid-row::before {
     transform-origin: left center;
     animation: wd-rule-draw var(--wd-enter-duration, 900ms)
-      var(--wd-enter-ease, cubic-bezier(0.25, 0.8, 0.25, 1)) backwards;
+      var(--wd-enter-ease, var(--ease-step-quick)) backwards;
     animation-delay: var(--work-enter-delay, 0ms);
   }
 

@@ -3,7 +3,7 @@ import type {
   HorizonGradientMode,
   HorizonListeningTuning,
   HorizonMotionTuning,
-} from "./horizon-background";
+} from "./horizon-shared";
 
 /**
  * The one place the home page's horizon preset lives.

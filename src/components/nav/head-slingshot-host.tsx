@@ -18,7 +18,7 @@ import {
   setOrbExpression,
 } from "@/components/home/orb-expression";
 import type { PhaseMap } from "@/components/home/orb-expression";
-import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import "@/components/home/orb-expression.css";
 import {
   SLING_DEFAULTS,

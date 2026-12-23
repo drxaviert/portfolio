@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { HorizonListeningTuning } from "./horizon-background";
+import type { HorizonListeningTuning } from "./horizon-shared";
 import { HORIZON_HOME_LISTENING, HORIZON_HOME_MOTION } from "./horizon-preset";
 
 /**

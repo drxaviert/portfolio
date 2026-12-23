@@ -10,6 +10,7 @@ import {
   stepEdge,
   type GlideEdge,
 } from "./glide-spring";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /* ---------- Glide: two spring-driven edges ---------- */
 
@@ -41,13 +42,6 @@ type GlideState = {
   lastTime: number;
   raf: number;
 };
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 /**
  * One shared capsule across an item run — the nav labels and the drawer's

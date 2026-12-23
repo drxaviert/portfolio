@@ -144,10 +144,10 @@ describe("drawer motion values", () => {
     // The move and the defocus share the drawer's curve and 900ms (carousel-
     // step.ts); the beat below is what orders the cascade.
     expect(entrance).toMatch(
-      /--wd-enter-ease: cubic-bezier\(0\.25, 0\.8, 0\.25, 1\);/,
+      /--wd-enter-ease: var\(--ease-step-quick\);/,
     );
     expect(entrance).toMatch(
-      /--wd-enter-blur-ease: cubic-bezier\(0\.25, 0\.8, 0\.25, 1\);/,
+      /--wd-enter-blur-ease: var\(--ease-step-quick\);/,
     );
     expect(entrance).toMatch(/--wd-enter-duration: 900ms;/);
     expect(entrance).toMatch(
@@ -209,7 +209,7 @@ describe("drawer motion values", () => {
     // and the defocus alike. Nothing else about the entrance changes: same
     // keyframes, same beat.
     expect(entrance).toMatch(
-      /\.wd-reader-panel \{\s*\/\*[^*]*\*\/\s*--wd-enter-ease: cubic-bezier\(0\.25, 0\.8, 0\.25, 1\);\s*--wd-enter-blur-ease: cubic-bezier\(0\.25, 0\.8, 0\.25, 1\);\s*--wd-enter-duration: 900ms;/,
+      /\.wd-reader-panel \{\s*\/\*[^*]*\*\/\s*--wd-enter-ease: var\(--ease-step-quick\);\s*--wd-enter-blur-ease: var\(--ease-step-quick\);\s*--wd-enter-duration: 900ms;/,
     );
     // The move is still the rise + defocus pair, not a motion of its own.
     expect(entrance).toMatch(

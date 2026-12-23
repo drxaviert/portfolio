@@ -30,27 +30,26 @@ child instead, and a slot with neither keeps the neutral `div.wd-media` surface.
 
 | Slot | How it takes media | Ratio | Source |
 | --- | --- | --- | --- |
-| `Figure` | `media="<id>"` or a `<Media>` child | the manifest's | `src/components/work/media-parts.tsx:56-104` |
-| `StepFigure` | `media="<id>"` or a `<Media>` child | `16 / 9` | `media-parts.tsx:106-120`, `reader.css:842-845` |
-| `ContactSheet` | `media="<id>"` or a `<Media>` child | the manifest's, on one frame | `media-parts.tsx:122-149`, `reader.css:944-947` |
-| `Cover` | the study's frontmatter, `cover: "media:<id>"` | the slot's box | `src/components/work/cover.tsx:52-89` |
-| bare `Media` | `id="<id>"` anywhere in MDX | the manifest's | `src/components/media/media.tsx:25-40` |
+| `Figure` | `media="<id>"` or a `<Media>` child | the manifest's | `src/components/work/media-parts.tsx` `Figure` |
+| `StepFigure` | `media="<id>"` or a `<Media>` child | `16 / 9` | `media-parts.tsx`, `reader.css` `.wd-step-media` |
+| `ContactSheet` | `media="<id>"` or a `<Media>` child | the manifest's, on one frame | `media-parts.tsx`, `reader.css` `.wd-contact-single .wd-media` |
+| `Cover` | the study's frontmatter, `cover: "media:<id>"` | the slot's box | `src/components/work/cover.tsx` `Cover` |
+| bare `Media` | `id="<id>"` anywhere in MDX | the manifest's | `src/components/media/media.tsx` `Media` |
 
 `Figure`'s `aspect` prop (default `16 / 9`) sizes only the placeholder that appears when there is no
-media; with a manifest the frame takes the picture's own ratio (`media-parts.tsx:58`, `:94`).
+media; with a manifest the frame takes the picture's own ratio (`media-parts.tsx` `Figure`).
 
 
 A media cover resolves through `coverImageFor` to one picture: the widest AVIF and WebP variant at or
-below 1280 (`src/lib/media.ts:268-292`), or a video's poster. The home cards and the carousel pass
-that picture through (`src/components/home/home-cards.tsx:84`,
-`src/components/home/carousel/home-carousel.tsx:293-297`).
+below 1280 (`src/lib/media.ts` `coverImageFor`), or a video's poster. The home carousel's cards draw it through
+`src/components/home/home-screen.tsx` `coverFor` and `src/components/home/feature-cards/face.tsx` `Face`.
 The work index's hover thumbnail passes the scene and the
 resolved picture too (`src/components/work/work-list.tsx`), so a media cover shows there as well.
 
 ## Ratio and fit
 
 `.media` sets its ratio inline from the manifest, `--media-aspect: width / height`, with a `16 / 9`
-fallback (`src/components/media/media.css:14`). The picture fills the frame and crops
+fallback (`src/components/media/media.css` `.media`). The picture fills the frame and crops
 (`object-fit: cover`), so a slot whose box differs from the manifest crops rather than letterboxes.
 The picture's own ratio is therefore the safe default for new slots.
 
@@ -109,35 +108,35 @@ A new study: run the command for its `thumb:` id (or its `cover:` id when it has
 ## Images
 
 Images are a `<picture>`, not `next/image`: an AVIF `<source>`, then WebP, then an `<img>` whose
-`srcSet` lists every width in the manifest (`src/components/media/media-image.tsx:50-69`). The
+`srcSet` lists every width in the manifest (`src/components/media/media-image.tsx`). The
 browser picks the width, so no request goes through Vercel's optimiser.
 
 - The frame reserves the manifest ratio and the `img` carries `width`/`height`, so there is no
   layout shift.
 - The 16px `lqip` is the frame's background image; it is already there before the file arrives, with
-  no script to fade it (`media-image.tsx:40-49`).
-- `sizes` defaults to `(min-width: 768px) 560px, 100vw` (`media-image.tsx:19`). The wide `Figure`
+  no script to fade it (`media-image.tsx` `MediaImage`).
+- `sizes` defaults to `(min-width: 768px) 560px, 100vw` (`media-image.tsx` `MediaImage`). The wide `Figure`
   passes `79vw` from 768 (the full 12-column span, `1136px` at the `1440` composition), so the
   browser picks a variant that matches the grid (`media-parts.tsx`).
 - `priority` switches loading to `eager` and `fetchPriority` to `high`; everything else lazy-loads
-  (`media-image.tsx:65-66`).
+  (`media-image.tsx` `MediaImage`).
 
 ## Video and autoplay policy
 
 The clip is `muted`, `loop`, `playsInline`, `preload="none"`, with the poster set
-(`src/components/media/media-video.tsx:161-178`).
+(`src/components/media/media-video.tsx` `MediaVideo`).
 
 | State | Behaviour |
 | --- | --- |
-| On screen | plays once 25% of the frame is visible (`media-video.tsx:61-67`) |
+| On screen | plays once 25% of the frame is visible (`media-video.tsx` `MediaVideo`) |
 | Off screen | pauses; the observer's callback covers entry and exit |
-| Hidden tab | pauses via `visibilitychange` (`media-video.tsx:74-80`) |
-| Autoplay refused | the poster stays; the rejection is caught (`media-video.tsx:51-54`) |
-| `prefers-reduced-motion: reduce` | never starts itself; the poster stays and a 44px button (or the controls bar, where `controls` is on) is the only way in (`media-video.tsx:180-202`) |
+| Hidden tab | pauses via `visibilitychange` (`media-video.tsx` `MediaVideo`) |
+| Autoplay refused | the poster stays; the rejection is caught (`media-video.tsx` `MediaVideo`) |
+| `prefers-reduced-motion: reduce` | never starts itself; the poster stays and a 44px button (or the controls bar, where `controls` is on) is the only way in (`media-video.tsx` `MediaVideo`) |
 
 The reduced-motion button is 44px with a `2px var(--primary)` focus ring at `3px` offset
-(`media.css:35-56`). Its label switches between `Play video` and `Pause video`
-(`media-video.tsx:184`). The intent is that motion never starts on its own for a reader who asked
+(`media.css` `.media-play`). Its label switches between `Play video` and `Pause video`
+(`media-video.tsx` `MediaVideo`). The intent is that motion never starts on its own for a reader who asked
 for less of it.
 
 ### Video controls bar (pf-2qb.9)
@@ -314,16 +313,16 @@ records the production R2 URL.
 - The manifest requires an `alt` string. `pnpm post` prompts for it, or takes `--alt` on a
   single-file run; a non-TTY run without `--alt` leaves it empty.
 - `<Media alt="Ã¢â‚¬Â¦">` overrides the manifest; `alt=""` marks the frame decorative
-  (`media.tsx:19-26`).
+  (`media.tsx` `Media`).
 - A video has no `alt` attribute: the string becomes `aria-label`, and an empty string omits it
-  (`media-video.tsx:172`).
+  (`media-video.tsx` `MediaVideo`).
 - A `Figure` caption is separate. It does not replace alt text, and alt should describe the frame,
   not repeat the caption.
 
 ## Audio
 
 Audio is stripped at ingest unless `pnpm post` ran with `--audio`; the manifest records the result in
-`hasAudio` (`scripts/post.ts:781`, `:951`). A short loop is always muted and has no controls, so its
+`hasAudio` (`scripts/post.ts`). A short loop is always muted and has no controls, so its
 audio is never heard through `<Media>` today. An HLS clip is the exception: it plays through native
 controls, starts muted, and the reader can unmute it (see Adaptive streaming above). Everything else needs a
 component decision, not just a manifest flag.
@@ -361,16 +360,16 @@ a build with no media base.
 
 `getMedia` throws on:
 
-- an id that does not match `^[a-z0-9][a-z0-9-]*$` (`src/lib/media.ts:41`, `:227-231`);
-- no `content/media/<id>.json` (`media.ts:235-239`);
+- an id that does not match `^[a-z0-9][a-z0-9-]*$` (`src/lib/media.ts` `MEDIA_ID`, `getMedia`);
+- no `content/media/<id>.json` (`media.ts` `getMedia`);
 - a manifest that does not validate: id mismatch, unknown `kind`, non-integer or non-positive
   dimensions, non-`https` media URLs, empty `sources`, a `lqip` that is not an image data URI, a
   non-positive `duration`, a non-boolean `hasAudio`, an `hls` block whose `url` is not an https
   `.m3u8`, whose `bytes` is not a positive integer, or whose `levels` are empty or not positive
-  (`media.ts:122-155`, `:157-221`), or a `canvas` block with a non-https url or non-positive bytes;
-- an image manifest with no sources to draw (`media-image.tsx:33-37`).
+  (`media.ts` `readHls`, `validateManifest`), or a `canvas` block with a non-https url or non-positive bytes;
+- an image manifest with no sources to draw (`media-image.tsx` `MediaImage`).
 
-Manifests are read once per id per process (`media.ts:50`, `:223-253`), so a newly posted file needs
+Manifests are read once per id per process (`media.ts` `listMedia`), so a newly posted file needs
 a dev-server restart before a page can use it.
 
 ## Feed

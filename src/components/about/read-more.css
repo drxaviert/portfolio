@@ -333,10 +333,7 @@
   transform: none;
   filter: none;
   transition-duration: var(--wd-enter-duration, 900ms);
-  transition-timing-function: var(
-    --wd-enter-ease,
-    cubic-bezier(0.25, 0.8, 0.25, 1)
-  );
+  transition-timing-function: var(--wd-enter-ease, var(--ease-step-quick));
   transition-delay: calc(min(var(--i), 5) * var(--wd-enter-step, 80ms));
 }
 

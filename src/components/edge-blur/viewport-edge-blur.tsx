@@ -43,6 +43,9 @@ function EdgeBlurStack({
   const style = {
     "--edge-blur-tune-max": `${tuning.edgeBlurMax}px`,
     "--edge-blur-tune-height": `${tuning.edgeBlurHeight}px`,
+    // The shipped ramp, not the tuner's: ListeningSync times the attribute on it.
+    "--horizon-listen-in": `${HORIZON_HOME_LISTENING.inDuration}s`,
+    "--horizon-listen-out": `${HORIZON_HOME_LISTENING.outDuration}s`,
   } as CSSProperties;
 
   return (
