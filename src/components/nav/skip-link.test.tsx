@@ -31,7 +31,7 @@ function Page() {
         <a href="/b">last row</a>
       </div>
       <div data-nav-dock="">
-        <a href="/">Home</a>
+        <a href="#home">Home</a>
         <a href="/about">About</a>
       </div>
     </>

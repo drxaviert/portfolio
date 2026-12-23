@@ -27,7 +27,12 @@ export function SkipLink() {
   }
 
   return (
-    <a className="skip-link" href="#site-nav" data-skip-link="" onClick={onClick}>
+    <a
+      className="skip-link"
+      href="#site-nav"
+      data-skip-link=""
+      onClick={onClick}
+    >
       Skip to navigation
     </a>
   );
