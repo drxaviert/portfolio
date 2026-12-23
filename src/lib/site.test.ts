@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveSiteUrl } from "@/lib/site";
+import { canonicalUrl, resolveSiteUrl } from "@/lib/site";
 
 describe("resolveSiteUrl", () => {
   it("takes the explicit site URL first", () => {
@@ -47,5 +47,19 @@ describe("resolveSiteUrl", () => {
     expect(resolveSiteUrl({ VERCEL_URL: "b.vercel.app/" })).toBe(
       "https://b.vercel.app",
     );
+  });
+});
+
+describe("canonicalUrl", () => {
+  const host = "https://www.portfolio.example";
+
+  it("is absolute on the given host, root without a slash", () => {
+    expect(canonicalUrl("/", host)).toBe(host);
+    expect(canonicalUrl("/work/klaris", host)).toBe(`${host}/work/klaris`);
+  });
+
+  it("drops query and fragment", () => {
+    expect(canonicalUrl("/work?tag=Web#top", host)).toBe(`${host}/work`);
+    expect(canonicalUrl("/?utm=a", host)).toBe(host);
   });
 });

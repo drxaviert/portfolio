@@ -3,8 +3,8 @@ import { SITE_NAME } from "./site";
 import { getWork } from "./work";
 
 /**
- * Title and description for one study. Shared by the hard-load page and the
- * intercepted modal page, so a soft navigation names the study too.
+ * Title, description and share card for one study. The page adds the
+ * canonical and og:url (lib/page-metadata.ts).
  *
  * openGraph and twitter are repeated because Next replaces those objects
  * wholesale; leaving them out inherits the site-level title instead.
@@ -19,7 +19,6 @@ export function workMetadata(slug: string): Metadata {
     description: meta.summary,
     openGraph: {
       type: "article",
-      url: `/work/${slug}`,
       siteName: SITE_NAME,
       locale: "en_US",
       title: meta.title,
