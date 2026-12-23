@@ -1051,6 +1051,107 @@ describe("DrawerShell", () => {
     expect(mocks.back).not.toHaveBeenCalled();
   });
 
+  describe("returning to the index from a study", () => {
+    type View = Awaited<ReturnType<typeof renderOpen>>;
+
+    function go(view: View, pathname: string) {
+      mocks.pathname = pathname;
+      window.history.replaceState({ workOverlay: true }, "", pathname);
+      view.rerender(
+        <DrawerShell>
+          {pathname === "/work" ? <RowIndex /> : <Study />}
+        </DrawerShell>,
+      );
+    }
+
+    function RowIndex() {
+      return (
+        <div>
+          <h1 id="wd-drawer-title" tabIndex={-1}>
+            Work
+          </h1>
+          <ul>
+            <li>
+              <a href={STUDY}>Systems in motion</a>
+            </li>
+          </ul>
+        </div>
+      );
+    }
+
+    const current = () =>
+      document.querySelector<HTMLElement>(".wd-drawer-view:not([data-leave])")!;
+
+    it("marks the return and focuses the row that was opened", async () => {
+      const view = await renderOpen("/work", <RowIndex />);
+
+      expect(current()).not.toHaveAttribute("data-return");
+      go(view, STUDY);
+      go(view, "/work");
+
+      expect(current()).toHaveAttribute("data-return");
+      expect(current()).not.toHaveAttribute("data-hold");
+      await waitFor(() =>
+        expect(document.activeElement).toBe(current().querySelector("li a")),
+      );
+    });
+
+    it("is not a return for an index this drawer never showed", async () => {
+      const view = await renderOpen(STUDY, <Study />);
+
+      go(view, "/work");
+
+      expect(current()).not.toHaveAttribute("data-return");
+      expect(current()).toHaveAttribute("data-hold");
+      await waitFor(() =>
+        expect(document.activeElement).toBe(current().querySelector("h1")),
+      );
+    });
+
+    it("is a return the second time after a direct study load", async () => {
+      const view = await renderOpen(STUDY, <Study />);
+
+      go(view, "/work");
+      go(view, STUDY);
+      go(view, "/work");
+
+      expect(current()).toHaveAttribute("data-return");
+    });
+
+    it("keeps the row through Next project", async () => {
+      const view = await renderOpen("/work", <RowIndex />);
+
+      go(view, STUDY);
+      go(view, "/work/klaris");
+      go(view, "/work");
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(current().querySelector("li a")),
+      );
+    });
+
+    it("is not a return from another section", async () => {
+      const view = await renderOpen("/work", <RowIndex />);
+
+      go(view, "/about");
+      go(view, "/work");
+
+      expect(current()).not.toHaveAttribute("data-return");
+    });
+
+    it("drops the mark when the drawer closes, so a reopen plays", async () => {
+      const view = await renderOpen("/work", <RowIndex />);
+
+      go(view, STUDY);
+      go(view, "/work");
+      await act(async () => requestReaderClose());
+
+      await waitFor(() =>
+        expect(current()).not.toHaveAttribute("data-return"),
+      );
+    });
+  });
+
   /**
    * The router hides a route segment instead of unmounting it: React Activity
    * keeps the DOM and every bit of state, tears the effects down while the

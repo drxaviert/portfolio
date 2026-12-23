@@ -588,6 +588,22 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 - `src/components/work/ruler-model.ts` — `activeTick`, the crossing rule
 - `src/components/theme/theme-toggle.tsx` `ICON_SETTLE_DURATION`, `ICON_SETTLE_EASING` — the constants and both eases it reuses
 
+## Work index, return from a study (2026-12-23, pf-h2p.64)
+
+A page the visitor has already seen does not come in again. One rule, in `drawer-shell.tsx` and
+`use-drawer-entrance.ts`, for every drawer index with studies (`/work`, `/play`):
+
+- **Return** = a study hands the open drawer back to an index this drawer has already shown. The shell
+  marks the view `data-return`; the entrance hook does not play, and nothing holds the content at 0.
+- The swap is the plain crossfade (study out 160ms, index in 240ms, `--ease-emphasized-decelerate`),
+  not the sequenced 7px/blur exit. Reduced motion is the same crossfade it already had.
+- Focus returns to the row the study was opened from, without scrolling; no row, the title.
+- Not a return (entrance plays, as before): first visit (including after a direct study load), from
+  another section, a drawer that has closed since. A new drawer index gets the rule for free.
+
+Time until the on-screen rows are settled, production build, 1440x900: about 1.9s before, 0.4 to 0.7s
+after; 390x844: about 0.5 to 0.6s before, 0.25 to 0.35s after.
+
 ## Work drawer — study hand-off
 
 "Next project" swaps the article, not the drawer. It is a plain link push. `DrawerShell` takes a copy of the outgoing view, fades the copy out over the incoming view, and the incoming view fades in. The panel, its shadow, the backdrop and the nav stay put: no FLIP, no close, no nav flight. The new study starts at its top and plays the drawer's content cascade (see "Work drawer — content cascade"). Back and Forward use the same swap.
@@ -601,8 +617,8 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
 | Close after a swap | panel `transform`, nav `transform` | 300ms | 100ms | `ease` | the capsule, like every close |
 | Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
-| Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
-| Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + `--work-hold` (160ms, from `data-hold`) + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
+| Study → index, index not shown yet (else: return, above) | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
+| Study → index, index not shown yet (else: return, above) | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + `--work-hold` (160ms, from `data-hold`) + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
 | Any section → `/work` | breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
 | Direct load of `/work`, `/play`, `/about`, `/design-system` | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 + 80ms stagger (copy 80ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no 300ms lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
 

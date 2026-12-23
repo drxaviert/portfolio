@@ -55,7 +55,12 @@ export function useDrawerEntrance(
 
     const reduce = prefersReducedMotion();
     const swapped = root.closest("[data-enter]") !== null;
-    let entered = layer.dataset.phase === "open" && !swapped && !playOnRest;
+    // A return to this page (the shell's mark): it has made its entrance, so
+    // it stands settled under the swap's short fade. A close clears `entered`
+    // as for any view, so the next open plays.
+    let entered =
+      root.closest("[data-return]") !== null ||
+      (layer.dataset.phase === "open" && !swapped && !playOnRest);
 
     if (swapped && root.closest("[data-hold]")) {
       root.dataset.workHold = "";

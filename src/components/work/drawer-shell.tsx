@@ -142,6 +142,21 @@ export function DrawerShell({
   const [enteringKey, setEnteringKey] = useState<string | null>(null);
   /** The incoming view follows a study's exit: its entrance waits for it. */
   const [holdEntrance, setHoldEntrance] = useState(false);
+  /*
+   * A return: a study handing the drawer back to an index this drawer has
+   * already shown. The visitor has seen that page come in, so it is not played
+   * again: the view is marked `data-return`, which useDrawerEntrance and the
+   * entrance's hold in work-list.css read. One rule for /work and /play and
+   * for every way back (breadcrumb, nav, Esc, backdrop, browser Back).
+   */
+  const [shownIndexes, setShownIndexes] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [returnKey, setReturnKey] = useState<string | null>(null);
+  /** The row a study was opened from: it takes focus on the return. */
+  const [origin, setOrigin] = useState<{ index: string; href: string } | null>(
+    null,
+  );
   /** The view that landed under a close still running: held out of sight. */
   const [lateKey, setLateKey] = useState<string | null>(null);
   const viewRef = useRef<HTMLDivElement | null>(null);
@@ -160,21 +175,42 @@ export function DrawerShell({
   // panel empty, then faded back in. Adjusting state during render is React's
   // documented pattern for derived state; the DOM copy itself is taken by the
   // layout-effect cleanup below, before the next view paints.
+  const shut = phase === "closing" || phase === "closed";
+
   if (view.key !== pathname) {
+    const stepsBack = leavesStudyForIndex(view.key, pathname);
+    // `/work` asked for again after a study was closed away is a fresh open.
+    const returns = !shut && stepsBack && shownIndexes.has(pathname);
+
     setView({ key: pathname, node: children });
     setEnteringKey(pathname);
-    setHoldEntrance(leavesStudyForIndex(view.key, pathname) && !reduce);
+    setHoldEntrance(stepsBack && !returns && !reduce);
+    setReturnKey(returns ? pathname : null);
     setLateKey(phase === "closing" ? pathname : null);
-  } else if (lateKey !== null && phase !== "closing") {
-    setLateKey(null);
+
+    if (studySection(view.key) === null) {
+      setShownIndexes((shown) => new Set(shown).add(view.key));
+
+      // Opened from its own index: remember the row. Study to study keeps it.
+      const section = studySection(pathname);
+      if (section !== null) {
+        setOrigin(
+          section === view.key ? { index: section, href: pathname } : null,
+        );
+      }
+    }
+  } else {
+    if (lateKey !== null && phase !== "closing") setLateKey(null);
+    // Once the drawer goes, its next open is an open: the entrance plays.
+    if (returnKey !== null && shut) setReturnKey(null);
   }
 
   // The swap effects below fire on `view.key` alone; the route and the motion
   // preference they read at that moment travel in a ref, declared first so it
   // is current when they run.
-  const latest = useRef({ pathname, reduce });
+  const latest = useRef({ pathname, reduce, returnKey });
   useLayoutEffect(() => {
-    latest.current = { pathname, reduce };
+    latest.current = { pathname, reduce, returnKey };
   });
 
   // Freeze the view that is about to go, and remember where it was scrolled.
@@ -225,9 +261,13 @@ export function DrawerShell({
     if (!stack || !copy) return;
 
     // A study leaving for the index exits on its own beat (drawer-shell.css),
-    // timed by the stylesheet; every other swap keeps the plain fade below.
-    const { pathname, reduce } = latest.current;
-    const toIndex = leavesStudyForIndex(exit.key, pathname) && !reduce;
+    // timed by the stylesheet; every other swap keeps the plain fade below,
+    // and so does a return, whose index is there to be seen at once.
+    const { pathname, reduce, returnKey } = latest.current;
+    const toIndex =
+      leavesStudyForIndex(exit.key, pathname) &&
+      returnKey !== pathname &&
+      !reduce;
 
     // Under a close the old view is already on its way out: the copy carries
     // that exit on from the moment it has reached, or there is nothing left of
@@ -436,19 +476,39 @@ export function DrawerShell({
   // The content's first heading takes focus when the drawer lands, and again
   // whenever the content swaps, so a keyboard user is never left on a node that
   // has just been unmounted (the outgoing copy is inert and about to go).
-  const focusTitle = useCallback(() => {
-    requestAnimationFrame(() => {
-      panelRef.current
-        ?.querySelector<HTMLElement>(`#${DRAWER_TITLE_ID}`)
-        ?.focus({ preventScroll: true });
-    });
-  }, [panelRef]);
+  // A return lands on the row that was opened instead, where the visitor was.
+  // The list kept its scroll position, so the focus does not move it, and the
+  // ring shows only for a visitor moving by keyboard.
+  const returnHref =
+    returnKey === view.key && origin?.index === view.key ? origin.href : null;
+  const focusView = useCallback(
+    (rowHref: string | null) => {
+      requestAnimationFrame(() => {
+        const row = rowHref
+          ? viewRef.current?.querySelector<HTMLElement>(
+              `li a[href="${rowHref}"]`,
+            )
+          : null;
+        const target =
+          row ??
+          panelRef.current?.querySelector<HTMLElement>(`#${DRAWER_TITLE_ID}`);
+        // `focusVisible` is not yet in TypeScript's DOM lib.
+        const options: FocusOptions & { focusVisible?: boolean } = {
+          preventScroll: true,
+        };
+        if (row) options.focusVisible = navigatingByKeyboard();
+
+        target?.focus(options);
+      });
+    },
+    [panelRef],
+  );
 
   useEffect(() => {
     if (phase !== "open") return;
 
-    focusTitle();
-  }, [focusTitle, phase, view.key]);
+    focusView(returnHref);
+  }, [focusView, phase, returnHref, view.key]);
 
   return (
     <div
@@ -489,6 +549,7 @@ export function DrawerShell({
                 className="wd-drawer-view"
                 data-enter={enteringKey === view.key ? "" : undefined}
                 data-late={lateKey === view.key ? "" : undefined}
+                data-return={returnKey === view.key ? "" : undefined}
                 data-hold={
                   enteringKey === view.key && holdEntrance ? "" : undefined
                 }
