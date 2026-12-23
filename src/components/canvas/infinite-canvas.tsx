@@ -63,7 +63,7 @@ import {
   viewerOpenNeedsFrames,
 } from "./transition";
 import type { TransitionPhase } from "./transition";
-import { LENS, lensProject, lensTargetStrength, lensUnproject } from "./lens";
+import { LENS, lensProject, lensTargetStrength } from "./lens";
 import type { LensMode } from "./lens";
 import {
   BREATH,
@@ -75,6 +75,7 @@ import type { BreathSettings } from "./breathing";
 import { hoverIntentReady, hoverValue, retargetHover } from "./hover";
 import type { HoverSettings, HoverTween } from "./hover";
 import { projectLabel } from "./items";
+import { projectPlaneRect } from "./projection";
 import { adjacentCell, keyboardGlideProgress } from "./keyboard-nav";
 import { usePan } from "./use-pan";
 import { centrePlaneScroll, planePosition } from "./wrap";
@@ -85,11 +86,7 @@ import {
   markPerf,
   perfEnabled,
 } from "./perf";
-import {
-  EDGE_BLUR,
-  edgeBlurDepthPx,
-  edgeBlurRadiusPx,
-} from "./edge-blur";
+import { EDGE_BLUR, edgeBlurDepthPx, edgeBlurRadiusPx } from "./edge-blur";
 import { BP } from "@/lib/breakpoints";
 import {
   COMPOSITE_FRAGMENT_SHADER,
@@ -999,8 +996,6 @@ export const InfiniteCanvas = forwardRef<
     const loader = new THREE.TextureLoader();
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    const corner = new THREE.Vector3();
-    const projected = new THREE.Vector3();
     const textures = new Map<string, TextureEntry>();
     const focusTextures = new Map<number, THREE.Texture>();
     const planeByMesh = new Map<THREE.Object3D, Plane>();
@@ -2586,39 +2581,7 @@ export const InfiniteCanvas = forwardRef<
     }
 
     function projectPlane(plane: Plane): Box {
-      camera.updateMatrixWorld();
-      plane.mesh.updateMatrixWorld();
-
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-
-      for (const [x, y] of [
-        [-0.5, -0.5],
-        [0.5, -0.5],
-        [-0.5, 0.5],
-        [0.5, 0.5],
-      ]) {
-        corner.set(x, y, 0);
-        plane.mesh.localToWorld(corner);
-        projected.copy(corner).project(camera);
-
-        const screenX = (projected.x * 0.5 + 0.5) * width;
-        const screenY = (-projected.y * 0.5 + 0.5) * height;
-
-        minX = Math.min(minX, screenX);
-        minY = Math.min(minY, screenY);
-        maxX = Math.max(maxX, screenX);
-        maxY = Math.max(maxY, screenY);
-      }
-
-      return {
-        left: minX,
-        top: minY,
-        width: maxX - minX,
-        height: maxY - minY,
-      };
+      return projectPlaneRect(plane.mesh, camera, width, height);
     }
 
     function rectForIndex(index: number): Box | null {
@@ -2651,50 +2614,7 @@ export const InfiniteCanvas = forwardRef<
     }
 
     function projectPlaneWarped(plane: Plane): Box {
-      camera.updateMatrixWorld();
-      plane.mesh.updateMatrixWorld();
-
-      const aspect = width / Math.max(1, height);
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-
-      for (const [x, y] of [
-        [-0.5, -0.5],
-        [0.5, -0.5],
-        [-0.5, 0.5],
-        [0.5, 0.5],
-      ]) {
-        corner.set(x, y, 0);
-        plane.mesh.localToWorld(corner);
-        projected.copy(corner).project(camera);
-
-        // The render target is 1.6x wider than the viewport, so the plane's
-        // camera NDC must be scaled into render-target NDC before inverting
-        // the lens. Passing camera NDC here shifts every rect away from the
-        // tile the pointer actually hit.
-        const screen = lensUnproject(
-          projected.x * LENS.sourceScale,
-          projected.y * LENS.sourceScale,
-          lensApplied,
-          aspect,
-        );
-        const screenX = (screen.x * 0.5 + 0.5) * width;
-        const screenY = (-screen.y * 0.5 + 0.5) * height;
-
-        minX = Math.min(minX, screenX);
-        minY = Math.min(minY, screenY);
-        maxX = Math.max(maxX, screenX);
-        maxY = Math.max(maxY, screenY);
-      }
-
-      return {
-        left: minX,
-        top: minY,
-        width: maxX - minX,
-        height: maxY - minY,
-      };
+      return projectPlaneRect(plane.mesh, camera, width, height, lensApplied);
     }
 
     /** The clicked tile's visible rect in viewport coordinates, for the FLIP. */
