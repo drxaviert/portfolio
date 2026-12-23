@@ -28,6 +28,20 @@ describe("the footer's hover box", () => {
     expect(mouse).not.toMatch(/::after \{[^}]*pointer-events: auto;/);
   });
 
+  it("sizes each fact to its own text, one gap apart", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/work/project-nav.css"),
+      "utf8",
+    ).replace(/\r\n/g, "\n");
+
+    expect(css).toMatch(
+      /\.wd-intro \.wd-cells \{[^}]*gap: clamp\(var\(--gap-text\), [^}]*var\(--gap-figure\)\);/,
+    );
+    expect(css).toMatch(
+      /:last-child \{\n  flex: 0 1000 auto;\n  min-width: 0;/,
+    );
+  });
+
   it("lines up the two sides' rows", () => {
     const css = readFileSync(
       join(process.cwd(), "src/components/work/project-nav.css"),

@@ -17,13 +17,17 @@
  * auto margin does the pushing, so a missing Year or Client (or both) needs
  * no rule of its own, and without Type the others still sit at the end.
  *
+ * Every cell is as wide as its own label or value, whichever is wider, so the
+ * visible gap between Year and Client is the row's gap: 24px, 16 at 320.
+ *
  * A fact too long for its space stays on one line and ticks (ticker.tsx). The
  * last fact (the client, the one that runs long) gives way first, a thousand
- * times faster than the others, so Type and Year keep their own width until it
- * is down to its floor.
+ * times faster than the others, so Type and Year keep their own width; Type's
+ * cap leaves it room.
  */
 .wd-intro .wd-cells {
   justify-content: flex-end;
+  gap: clamp(var(--gap-text), 100vw - 19rem, var(--gap-figure));
 }
 
 .wd-intro .wd-cell {
@@ -44,7 +48,7 @@
 
 .wd-intro .wd-cell:last-child {
   flex: 0 1000 auto;
-  min-width: 26%;
+  min-width: 0;
 }
 
 .wd-intro .wd-cell-role {

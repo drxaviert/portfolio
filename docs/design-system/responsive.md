@@ -98,7 +98,7 @@ space ticks on one line (the shared `Ticker`, `motion.md`); under reduced motion
 | Trail to title | `--wd-intro-gap` | `page-header.css`, `reader.css` |
 | Title to facts | 16px; label to value 4px | `page-header.css` |
 | Header to content | `--gap-section`, 32px, on every page | `page-header.css` `.wd-page-header` |
-| Facts | one row, never stacked. Type and Year hug their text (at most 36%); the last cell takes the rest and is the one that wraps. Gap 24px, down to 12px on a narrow row | `page-header.css` `.wd-cells` |
+| Facts | one row, never stacked. Type and Year hug their text (at most 36%); the last cell takes the rest and is the one that wraps. Gap 24px, down to 12px on a narrow row. A study differs: every cell hugs its own text (label or value, the wider), gap 24px, 16 at 320, at every width (`project-nav.css`) | `page-header.css` `.wd-cells` |
 
 - A fact with no value drops its cell and the others close up; no facts, no row.
 - Who uses it: case studies and Play studies (`IntroBand`), `/work` and `/play` (`hiddenFromMd`: drawn on
