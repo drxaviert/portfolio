@@ -19,9 +19,9 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 
 ## Return from a study
 
-- Breadcrumb, nav Work, Esc, backdrop, browser Back: no entrance replay. The list is settled under
-  the swap's crossfade (160ms out, 240ms in), at its old scroll position, focus on the row that was
-  opened (ring for keyboard only). Same for `/play`. See motion.md "Work index, return from a study".
+- Breadcrumb, nav Work, Esc, backdrop, browser Back: a softer, shorter entrance (about 1s, 0.5s on a
+  phone). The opened row stays put while the others come in; old scroll position, focus on that row
+  (ring for keyboard only). Same for `/play`. See motion.md "Work index, return from a study".
 - Full entrance still: first visit, from another section, and after the drawer has closed.
 
 ## Filter pills

@@ -590,19 +590,34 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 
 ## Work index, return from a study (2026-12-23, pf-h2p.64)
 
-A page the visitor has already seen does not come in again. One rule, in `drawer-shell.tsx` and
-`use-drawer-entrance.ts`, for every drawer index with studies (`/work`, `/play`):
+A page the visitor has already seen comes back as a softer, shorter entrance around the row they
+left from. One rule, in `drawer-shell.tsx` and `use-drawer-entrance.ts`, for every drawer index with
+studies (`/work`, `/play`).
 
 - **Return** = a study hands the open drawer back to an index this drawer has already shown. The shell
-  marks the view `data-return`; the entrance hook does not play, and nothing holds the content at 0.
-- The swap is the plain crossfade (study out 160ms, index in 240ms, `--ease-emphasized-decelerate`),
-  not the sequenced 7px/blur exit. Reduced motion is the same crossfade it already had.
-- Focus returns to the row the study was opened from, without scrolling; no row, the title.
-- Not a return (entrance plays, as before): first visit (including after a direct study load), from
-  another section, a drawer that has closed since. A new drawer index gets the rule for free.
+  marks the view `data-return="<opened row href>"`.
+- **One setting:** `--wd-return-duration` (`entrance.css`): 1000ms (`--duration-long-4`), 500ms on a
+  phone (half). It runs from the swap; every part is a fraction of it.
 
-Time until the on-screen rows are settled, production build, 1440x900: about 1.9s before, 0.4 to 0.7s
-after; 390x844: about 0.5 to 0.6s before, 0.25 to 0.35s after.
+| Part | Starts | Length | Easing |
+| --- | --- | --- | --- |
+| Study leaves (copy: fade, 7px down, 8px blur) | 0 | 0.3 | `--ease-emphasized-decelerate` |
+| Index view crossfade | 0 | 0.3 | `--ease-emphasized-decelerate` |
+| Opened row and its divider | do not move | | |
+| Breadcrumb, header, pills | 0.1 | 0.7 | entrance curve |
+| Other rows (10px rise, 6px blur, rule draw) | 0.15, then 0.05 apart, four beats at most | 0.7 | entrance curve |
+
+- No panel lead and no wait for the study's exit. No blur on phone or touch.
+- Scroll position is kept and focus returns to the opened row at once (no row: the title). Input is
+  never blocked.
+- Reduced motion: no entrance, the plain crossfade (study 160ms out, index 240ms in).
+- Not a return (the full entrance plays): first visit (including after a direct study load), from
+  another section, a drawer that has closed since. A new drawer index gets the rule for free.
+- **Compare lengths (dev only):** `?return=600`, `1000`, `1400` (200 to 3000; remembered for the tab,
+  `?return=reset` clears). It replaces the value on desktop and phone.
+
+Click until the on-screen rows are settled, production build, headless Chromium with GPU: 1440x900 0.91 to 0.96s
+(before pf-h2p.64 1.87 to 1.94s); 390x844 0.42 to 0.47s (before 0.47 to 0.64s).
 
 ## Work drawer — study hand-off
 

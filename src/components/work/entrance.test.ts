@@ -5,7 +5,10 @@ import { describe, expect, it } from "vitest";
 const css = readFileSync(
   join(process.cwd(), "src", "components", "work", "entrance.css"),
   "utf8",
-).replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
+)
+  .replace(/\s+/g, " ")
+  .replace(/\( /g, "(")
+  .replace(/ \)/g, ")");
 
 /** The breadcrumb's animation-delay, in ms: the cascade's first beat. */
 function leadDelay(): number {
@@ -35,10 +38,9 @@ describe("entrance cascade", () => {
   it("derives every block's delay from its beat number, step token and cap", () => {
     // No hand-written ms per block: min(i, cap) * step, one rule for all.
     expect(css).toContain(
-      "--wd-enter-delay: calc( min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--wd-enter-step) );".replace(
-        /\( /g,
-        "(",
-      ).replace(/ \)/g, ")"),
+      "--wd-enter-delay: calc( min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--wd-enter-step) );"
+        .replace(/\( /g, "(")
+        .replace(/ \)/g, ")"),
     );
     expect(css).toMatch(/--wd-enter-cap: 9;/);
     expect(css).toMatch(/--wd-enter-step: var\(--duration-stagger-2\);/);
@@ -65,9 +67,7 @@ describe("blur timing", () => {
   it("runs the defocus on the drawer's curve, through its own token", () => {
     // One curve for the whole entrance now (carousel-step.ts, 900ms quick); the
     // blur keeps its own token so a retune could still split it.
-    expect(css).toMatch(
-      /--wd-enter-blur-ease: var\(--ease-step-quick\);/,
-    );
+    expect(css).toMatch(/--wd-enter-blur-ease: var\(--ease-step-quick\);/);
 
     expect(textRule()).toMatch(
       /wd-enter-fade var\(--wd-enter-duration\) var\(--wd-enter-ease\)\s*backwards/,
@@ -97,7 +97,10 @@ describe("phone entrance (pf-h2p.35)", () => {
   function override(query: string): Record<string, string> {
     const at = css.indexOf(`@media ${query} { .wd-reader-panel {`);
     expect(at, query).toBeGreaterThan(-1);
-    const body = css.slice(css.indexOf(".wd-reader-panel {", at), css.indexOf("}", at));
+    const body = css.slice(
+      css.indexOf(".wd-reader-panel {", at),
+      css.indexOf("}", at),
+    );
 
     return Object.fromEntries(
       [...body.matchAll(/(--[\w-]+): ([^;]+);/g)].map((m) => [m[1], m[2]]),
@@ -157,6 +160,7 @@ describe("phone entrance (pf-h2p.35)", () => {
     expect(override("(max-width: 767.98px), (pointer: coarse)")).toEqual({
       "--wd-defocus": "none",
       "--wd-defocus-out": "none",
+      "--wd-return-defocus": "none",
     });
   });
 
@@ -212,7 +216,9 @@ describe("header band and next-study entrance (pf-3x9.28)", () => {
   it("numbers the header rule with the labels, before the values", () => {
     // The rule carries the same beat number as the kickers (reader-stagger.tsx),
     // and takes its delay from the shared rule like every block.
-    expect(css).toMatch(/:is\(\.wd-intro-title, \.wd-cells, \.wd-cell \.wd-kicker,/);
+    expect(css).toMatch(
+      /:is\(\.wd-intro-title, \.wd-cells, \.wd-cell \.wd-kicker,/,
+    );
     expect(css).toMatch(
       /\.wd-cells::before \{ transform-origin: left center; animation: wd-rule-draw[^}]*animation-delay: var\(--wd-enter-delay, 0ms\);/,
     );
@@ -299,7 +305,9 @@ describe("reduced motion (pf-h2p.41)", () => {
   });
 
   it("keeps the theme switch from outranking the phase row's reduced fade", () => {
-    const toggle = sheets.find(({ file }) => file.endsWith("theme-toggle.css"))!;
+    const toggle = sheets.find(({ file }) =>
+      file.endsWith("theme-toggle.css"),
+    )!;
 
     for (const visible of ["true", "false"]) {
       const last = rules(toggle.source)
@@ -311,7 +319,9 @@ describe("reduced motion (pf-h2p.41)", () => {
         .at(-1)!;
 
       expect(last.context).toContain("prefers-reduced-motion: reduce");
-      expect(last.body).toContain("opacity calc(var(--phase-row-exit-ms) * 1ms)");
+      expect(last.body).toContain(
+        "opacity calc(var(--phase-row-exit-ms) * 1ms)",
+      );
       expect(last.body).not.toContain("transform");
     }
   });

@@ -61,6 +61,13 @@
   --wd-enter-lead: var(--duration-medium-5);
   /* A study leaving for the index, and the index entrance's wait for it. */
   --wd-swap-out: var(--duration-short-4);
+  /* The one setting for a return from a study to an index already seen: how
+     long from the swap until the list is settled. The study's exit, the view's
+     crossfade and the rows' entrance are all fractions of it (drawer-shell.css,
+     work-list.css). --wd-return-override is the dev-only ?return=<ms>. */
+  --wd-return-duration: var(--wd-return-override, var(--duration-long-4));
+  /* A return is the softer entrance: a lighter defocus. */
+  --wd-return-defocus: blur(6px);
   /* The defocus: arriving content, and content that leaves. */
   --wd-defocus: blur(10px);
   --wd-defocus-out: blur(8px);
@@ -92,6 +99,10 @@
     --wd-enter-cap: 4;
     --wd-enter-list-cap: 4;
     --wd-swap-out: var(--duration-short-1);
+    --wd-return-duration: var(
+      --wd-return-override,
+      calc(var(--duration-long-4) / 2)
+    );
   }
 }
 
@@ -101,7 +112,21 @@
   .wd-reader-panel {
     --wd-defocus: none;
     --wd-defocus-out: none;
+    --wd-return-defocus: none;
   }
+}
+
+/*
+ * A return from a study (use-drawer-entrance.ts): the index entrance on
+ * --wd-return-duration, with no lead for the panel. Lead 10%, at most four
+ * beats of 5%, and 70% for each block, so the last one lands at 100%.
+ */
+.wd-reader-panel :is(.wd-work-column, .about-entrance)[data-work-return] {
+  --wd-enter-duration: calc(var(--wd-return-duration) * 0.7);
+  --wd-enter-step: calc(var(--wd-return-duration) * 0.05);
+  --wd-enter-list-cap: 4;
+  --wd-defocus: var(--wd-return-defocus);
+  --work-enter-lead: calc(var(--wd-return-duration) * 0.1);
 }
 
 /* The scroll column is invisible for the whole morph, then joins the content

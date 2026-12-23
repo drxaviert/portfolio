@@ -387,6 +387,16 @@
   :is(.wd-work-column, .about-entrance)[data-work-hold] {
     --work-hold: var(--wd-swap-out, 160ms);
   }
+
+  /* The row the study was opened from stays put, with its divider. */
+  .wd-expand-layer
+    :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
+    .wd-work-row-item[data-work-stay],
+  .wd-expand-layer
+    :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
+    .wd-work-row-item[data-work-stay]::before {
+    animation: none;
+  }
 }
 
 @keyframes wd-work-soft {

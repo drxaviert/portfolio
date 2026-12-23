@@ -207,6 +207,22 @@
   }
 }
 
+/*
+ * A return to an index already seen: the same exit and crossfade, sized as
+ * fractions of --wd-return-duration (entrance.css) and on the ease-out, so the
+ * study starts to move on the first frame.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .wd-drawer-view[data-leave="return"] {
+    animation: wd-view-out calc(var(--wd-return-duration, 1000ms) * 0.3)
+      var(--ease-emphasized-decelerate) both;
+  }
+
+  .wd-drawer-view[data-enter][data-return] {
+    animation-duration: calc(var(--wd-return-duration, 1000ms) * 0.3);
+  }
+}
+
 /* Reduced motion: a study keeps the plain opacity fade above, so it closes
    as it always did. */
 @media (prefers-reduced-motion: reduce) {

@@ -144,10 +144,10 @@ export function DrawerShell({
   const [holdEntrance, setHoldEntrance] = useState(false);
   /*
    * A return: a study handing the drawer back to an index this drawer has
-   * already shown. The visitor has seen that page come in, so it is not played
-   * again: the view is marked `data-return`, which useDrawerEntrance and the
-   * entrance's hold in work-list.css read. One rule for /work and /play and
-   * for every way back (breadcrumb, nav, Esc, backdrop, browser Back).
+   * already shown. The view is marked `data-return` (its value is the opened
+   * row's href), and useDrawerEntrance plays the shorter, softer entrance
+   * around that row. One rule for /work and /play and for every way back
+   * (breadcrumb, nav, Esc, backdrop, browser Back).
    */
   const [shownIndexes, setShownIndexes] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -261,13 +261,11 @@ export function DrawerShell({
     if (!stack || !copy) return;
 
     // A study leaving for the index exits on its own beat (drawer-shell.css),
-    // timed by the stylesheet; every other swap keeps the plain fade below,
-    // and so does a return, whose index is there to be seen at once.
+    // timed by the stylesheet (a return has its own length); every other swap
+    // keeps the plain fade below.
     const { pathname, reduce, returnKey } = latest.current;
-    const toIndex =
-      leavesStudyForIndex(exit.key, pathname) &&
-      returnKey !== pathname &&
-      !reduce;
+    const toIndex = leavesStudyForIndex(exit.key, pathname) && !reduce;
+    const returning = toIndex && returnKey === pathname;
 
     // Under a close the old view is already on its way out: the copy carries
     // that exit on from the moment it has reached, or there is nothing left of
@@ -279,7 +277,8 @@ export function DrawerShell({
     }
 
     const byStylesheet = toIndex || elapsed !== null;
-    const leave = elapsed !== null ? "late" : toIndex ? "index" : "";
+    const leave =
+      elapsed !== null ? "late" : returning ? "return" : toIndex ? "index" : "";
     copy.setAttribute("data-leave", leave);
     stack.append(copy);
     // Only now does the copy have a layout box, so this is the first moment a
@@ -297,7 +296,8 @@ export function DrawerShell({
         });
 
     const done = () => copy.remove();
-    const timer = window.setTimeout(done, 600);
+    // The backstop outlasts the longest exit (a return set by ?return=).
+    const timer = window.setTimeout(done, returning ? 1200 : 600);
     const running = fade ? [fade] : [];
     const onEnd = (event: Event) => {
       if (event.target === copy) done();
@@ -549,7 +549,9 @@ export function DrawerShell({
                 className="wd-drawer-view"
                 data-enter={enteringKey === view.key ? "" : undefined}
                 data-late={lateKey === view.key ? "" : undefined}
-                data-return={returnKey === view.key ? "" : undefined}
+                data-return={
+                  returnKey === view.key ? (returnHref ?? "") : undefined
+                }
                 data-hold={
                   enteringKey === view.key && holdEntrance ? "" : undefined
                 }
