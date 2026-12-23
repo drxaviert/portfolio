@@ -10,6 +10,7 @@
  */
 
 import {
+  Children,
   cloneElement,
   Fragment,
   isValidElement,
@@ -34,15 +35,18 @@ const INLINE = new Set(["a", "abbr", "b", "code", "em", "i", "span", "strong"]);
 
 type InlineElement = ReactElement<{ children?: ReactNode }>;
 
+/**
+ * `Children.toArray` throughout, not `Array.isArray`: a server component's
+ * element can reach the client as a lazy reference, and toArray unwraps it.
+ */
 function supported(node: ReactNode): boolean {
-  if (node == null || typeof node === "boolean") return true;
-  if (typeof node === "string" || typeof node === "number") return true;
-  if (Array.isArray(node)) return node.every(supported);
-  return (
-    isValidElement(node) &&
-    typeof node.type === "string" &&
-    INLINE.has(node.type) &&
-    supported((node as InlineElement).props.children)
+  return Children.toArray(node).every(
+    (child) =>
+      typeof child !== "object" ||
+      (isValidElement(child) &&
+        typeof child.type === "string" &&
+        INLINE.has(child.type) &&
+        supported((child as InlineElement).props.children)),
   );
 }
 
@@ -90,8 +94,7 @@ function renderLines(children: ReactNode, layout: Layout | null): ReactNode {
   };
 
   const walk = (node: ReactNode): ReactNode => {
-    const nodes = Array.isArray(node) ? node : [node];
-    return nodes.map((child, index) => {
+    return Children.toArray(node).map((child, index) => {
       if (typeof child === "string" || typeof child === "number") {
         const text = String(child);
         const from = offset;
@@ -112,10 +115,6 @@ function renderLines(children: ReactNode, layout: Layout | null): ReactNode {
         }
         return <Fragment key={`t${index}`}>{parts}</Fragment>;
       }
-      if (Array.isArray(child)) {
-        return <Fragment key={`g${index}`}>{walk(child)}</Fragment>;
-      }
-      if (!isValidElement(child)) return null;
       const element = child as InlineElement;
       // A line that starts with an element breaks before it, not inside it.
       return (
