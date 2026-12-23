@@ -143,7 +143,7 @@ Sizes are tokens; leading is the literal listed unless it is a token.
 | Bio and long-story body | `--text-body` 16px, `--leading-prose` (1.7) | the same | about 41 characters per line at 390, 35 at 320 (was 14px, pf-h2p.35); 53-65 at 1440 | `about-reader.css`, `reader.css` (`.wd-p`) |
 | Toggle label | `--text-sm` 14px, `1.5` | the same | weight 400; one step below the body at both sizes so the control sits back | `src/components/about/read-more.css` |
 
-## Even rag (About, pf-h2p.51, preview)
+## Even rag (About, pf-h2p.51)
 
 `EvenRag` (`src/components/about/even-rag/`) evens the right edge of a paragraph. Use
 `<EvenRag className="wd-p">` where you would use `<p>`.

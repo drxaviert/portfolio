@@ -28,7 +28,6 @@ import {
   type Line,
   type Word,
 } from "./break-lines";
-import { useEvenRagOn } from "./preview-switch";
 import "./even-rag.css";
 
 /** Inline elements the component knows how to split the text inside. */
@@ -219,20 +218,15 @@ export function EvenRag({
 }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [stored, setLayout] = useState<Layout | null>(null);
-  const on = useEvenRagOn();
-  const layout = on && stored?.source === children ? stored : null;
+  const layout = stored?.source === children ? stored : null;
   const attempt = useRef(0);
   const measured = useRef("");
   const usable = supported(children);
   const [replacesPlain] = useState(
     () => usable && onScreenAsPlain(plainText(children)),
   );
-  const toggled = useRef(false);
 
   useLayoutEffect(() => {
-    // The reader asked for the change, so visible text may move from here on.
-    if (!on) toggled.current = true;
-    if (!on) return;
     const paragraph = ref.current;
     const context = usable
       ? document.createElement("canvas").getContext("2d")
@@ -263,7 +257,6 @@ export function EvenRag({
       // be taking the place of plain text the reader has seen.
       held =
         !resized &&
-        !toggled.current &&
         (replacesPlain || !mounting) &&
         !paragraph.hasAttribute("data-even-rag") &&
         visible(paragraph);
@@ -299,7 +292,7 @@ export function EvenRag({
       step.destroy();
       measured.current = "";
     };
-  }, [usable, children, on, replacesPlain]);
+  }, [usable, children, replacesPlain]);
 
   // The browser has the last word: if it wrapped anywhere we did not, allow
   // more room, and after that leave the paragraph plain.
