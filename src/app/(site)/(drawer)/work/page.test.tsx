@@ -57,7 +57,9 @@ describe("work index page", () => {
     expect(links[0]).toHaveAttribute("href", "/work/work-playground");
     expect(links[1]).toHaveAttribute("href", "/work/ai-agents-google");
     expect(
-      links.some((link) => link.getAttribute("href") === "/work/work-playground"),
+      links.some(
+        (link) => link.getAttribute("href") === "/work/work-playground",
+      ),
     ).toBe(true);
     // The drawer's panel is the layout's, so the page is only the content.
     expect(container.querySelector(".wd-expand-layer")).toBeNull();
@@ -76,7 +78,11 @@ describe("work index page", () => {
   });
 
   it("names the route Work", async () => {
-    const { metadata } = await import("./page");
+    const { generateMetadata } = await import("./page");
+    const metadata = await generateMetadata(
+      undefined,
+      Promise.resolve({}) as never,
+    );
 
     expect(metadata.title).toBe("Work");
   });

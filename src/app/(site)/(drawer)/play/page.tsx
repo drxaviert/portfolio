@@ -1,13 +1,19 @@
 import type { CSSProperties } from "react";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { SectionPanel } from "@/components/work/section-panel";
 import { IndexRow } from "@/components/work/index-row";
 import { listPlay } from "@/lib/play";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata: Metadata = {
-  title: "Play",
-  description: "Interactive art, experiments and small toys.",
-};
+export function generateMetadata(
+  _props: unknown,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  return pageMetadata("/play", parent, {
+    title: "Play",
+    description: "Interactive art, experiments and small toys.",
+  });
+}
 
 export default function PlayPage() {
   return (
