@@ -234,7 +234,7 @@
   --home-dock-left: max(var(--page-gutter), calc(50% - 568px));
   --home-dock-width: min(1136px, 100% - var(--page-gutter) * 2);
 
-  /* Home frame fit. Below 768 the mobile gate owns the layout, so the frame is
+  /* Home frame fit. Below 768 the phone layout applies, so the frame is
      never zoomed and this stays 1. The desktop rules below set the real value. */
   --fit: 1;
 
@@ -262,7 +262,7 @@
   /*
    * Page geometry for the scrolling desktop pages. At >=768 these are the xl
    * (widest) values, and the whole composition is scaled by --fit; below 768
-   * the mobile gate keeps its previous values. There are no intermediate
+   * the phone layout keeps its previous values. There are no intermediate
    * breakpoints to snap to.
    */
   --page-pad: 16px;
@@ -333,7 +333,7 @@
     var(--wd-nav-w) - 2 * var(--wd-nav-outset) - 32px
   );
   /* The nav bar's cap, and how far it stands out past the content column each
-     side. Below 768 --wd-nav-w is wide enough never to bind (the mobile gate owns
+     side. Below 768 --wd-nav-w is wide enough never to bind (the phone layout owns
      the nav; the column is limited by the scroller alone). From 768 it is set below. */
   --wd-nav-max: 1136px;
   --wd-nav-outset: 40px;

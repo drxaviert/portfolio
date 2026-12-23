@@ -27,4 +27,3 @@ one module, `src/lib/design-system-content.ts`; it summarises `docs/design-syste
 - Reduced motion: transitions and animations are off, the ambient layer is static, a note says so; the
   continuity chip still moves, instantly.
 - Tables restack to labelled cards when the main column is under 34rem. No horizontal page scroll at any width.
-- Below 768px the site's mobile gate covers the page; the layout still holds underneath it.
