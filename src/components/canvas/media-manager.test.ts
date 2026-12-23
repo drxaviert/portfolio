@@ -182,7 +182,7 @@ function setup({ count = 3, width = 1440 } = {}) {
   };
   const playing = () => videos().filter((video) => !video.paused).length;
 
-  return { media, planes, host, state, videos, tick, fill, playing };
+  return { media, planes, host, state, videos, tick, fill, playing, renderer };
 }
 
 describe("media manager video lifecycle", () => {
@@ -379,5 +379,84 @@ describe("media manager video lifecycle", () => {
     expect(all.every((video) => !video.hasAttribute("src"))).toBe(true);
     // 3 posters, 3 grid video textures and the warm focus texture.
     expect(disposed).toHaveBeenCalledTimes(7);
+  });
+
+  it("stops the grid copy and drops the warm clip on the viewer hand-off", async () => {
+    const { media, planes, state, fill, videos } = setup({ count: 1 });
+    fill();
+    const grid = videos()[0];
+    media.warm(0);
+    const focus = videos()[1];
+    fire(focus, "loadeddata");
+    await vi.advanceTimersByTimeAsync(500);
+    state.transition = {
+      phase: "open",
+      index: 0,
+      plane: planes[0],
+      viewerOwned: false,
+    } as unknown as CanvasTransition;
+    expect(grid.paused).toBe(false);
+
+    media.releaseOpened(0);
+
+    expect(grid.paused).toBe(true);
+    expect(focus.isConnected).toBe(false);
+    expect(media.focusTime(0)).toBeUndefined();
+  });
+
+  it("puts the warm frame back on a rebuilt open plane", async () => {
+    const { media, fill, videos } = setup({ count: 1 });
+    fill();
+    media.warm(0);
+    fire(videos()[1], "loadeddata");
+    await vi.advanceTimersByTimeAsync(500);
+    const rebuilt = plane(0, 0);
+
+    media.bindFocused(rebuilt, 0);
+
+    expect(rebuilt.material.uniforms.uTexture.value).not.toBeNull();
+    expect(rebuilt.material.uniforms.uDecodeVideo.value).toBe(1);
+  });
+
+  it("pauses the warm clip as soon as unmount starts", async () => {
+    const { media, fill, videos } = setup({ count: 1 });
+    fill();
+    media.warm(0);
+    const focus = videos()[1];
+    fire(focus, "loadeddata");
+    await vi.advanceTimersByTimeAsync(500);
+    await focus.play();
+
+    media.silence();
+
+    expect(focus.paused).toBe(true);
+  });
+
+  it("creates a decoder for a close onto a tile that has none", async () => {
+    const { media, videos } = setup({ count: 1 });
+
+    const done = media.syncToViewer(0, undefined);
+    await vi.advanceTimersByTimeAsync(1000);
+    await done;
+
+    expect(videos()).toHaveLength(1);
+  });
+
+  it("opens on the poster when no video frame is ready", () => {
+    const { media } = setup({ count: 1 });
+    const clicked = plane(0, 0);
+
+    media.bindForOpen(clicked);
+
+    expect(clicked.material.uniforms.uTexture.value).not.toBeNull();
+    expect(clicked.material.uniforms.uDecodeVideo.value).toBe(0);
+  });
+
+  it("sends each poster to the GPU when it arrives", () => {
+    const { renderer } = setup({ count: 1 });
+
+    loads[0].done();
+
+    expect(renderer.initTexture).toHaveBeenCalledOnce();
   });
 });
