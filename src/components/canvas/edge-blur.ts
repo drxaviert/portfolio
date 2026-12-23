@@ -6,7 +6,7 @@
  * horizontal Gaussian feeds the vertical half in the final composite, and the
  * composite mixes that blurred copy back in by the eased screen-space mask. The
  * mask is a smoothstep of the normalized distance. The shaders in
- * infinite-canvas.tsx embed EDGE_MASK_GLSL, built from the same EDGE_MASK
+ * shaders.ts embed EDGE_MASK_GLSL, built from the same EDGE_MASK
  * constants that edgeBlurMask() uses, so the two cannot drift apart.
  *
  * This replaced the earlier CSS backdrop-filter overlay: the blur now lives in
