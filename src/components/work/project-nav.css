@@ -1,8 +1,7 @@
 /*
  * The study's two ends. The header's facts and the footer's Next project share
  * one end edge at every width. The footer (pf-h2p.46) has Previous on the left,
- * Next on the right, each title under its label (an arrow on a phone); its
- * hairline and type are in reader.css.
+ * Next on the right, titles only; its hairline and type are in reader.css.
  */
 /*
  * The study's end edge (pf-h2p.48): Next project at the foot, Year and
@@ -98,7 +97,7 @@
 /*
  * The two sides share the row by content (pf-h2p.48). Both grow evenly from
  * nothing up to their own text, so a short title keeps its full width and two
- * long ones split the row; a side never goes under its label or arrow
+ * long ones split the row; a side never goes under its label
  * (--wd-projlink-min, parts.tsx). Titles stay on one line, and one wider than
  * its share ticks (ticker.tsx), Previous flush at the start, Next at the end.
  */
@@ -158,10 +157,6 @@ nav.wd-projnav {
   left: calc(100% + 32px);
 }
 
-.wd-projlink-arrow {
-  display: none;
-}
-
 @media (min-width: 768px) {
   nav.wd-projnav {
     column-gap: var(--wd-col-gap);
@@ -182,23 +177,10 @@ nav.wd-projnav {
     inset: 0;
   }
 
-  /*
-   * An arrow stands in for the words, which crowd a phone. It sits on the
-   * label's baseline, so the two stay level.
-   */
-  .wd-projlink-label {
-    display: none;
-  }
-
-  .wd-projlink-arrow {
-    display: inline-block;
-    width: 1rem;
-    height: 1rem;
-    vertical-align: -0.25rem;
-  }
-
-  .wd-projlink .wd-projlink-link {
-    margin-top: var(--spacing);
+  /* The labels must sit side by side at 320 with a 125% font: the tracking
+     gives way first. rem, so a larger font counts as a narrower screen. */
+  .wd-projlink .wd-kicker {
+    letter-spacing: clamp(0em, calc((100vw - 18rem) / 32), 0.09em);
   }
 }
 

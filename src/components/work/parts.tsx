@@ -196,11 +196,9 @@ export function DecisionTable({ rows }: { rows: DecisionRow[] }) {
   );
 }
 
-/* The reader rail's arrow, turned (20 box, 1.5 stroke), and drawn to its side
-   of the box so the stroke meets the text edge. */
 const PROJECT_DIRECTION = {
-  prev: { label: "Previous project", arrow: "M13.75 10h-13M5.75 5l-5 5 5 5" },
-  next: { label: "Next project", arrow: "M6.25 10h13M14.25 5l5 5-5 5" },
+  prev: { label: "Previous project" },
+  next: { label: "Next project" },
 } as const;
 
 type ProjectDirection = keyof typeof PROJECT_DIRECTION;
@@ -216,7 +214,7 @@ function ProjectLink({
   /** Its place in the footer's hover thumbnail. */
   index: number;
 }) {
-  const { label, arrow } = PROJECT_DIRECTION[direction];
+  const { label } = PROJECT_DIRECTION[direction];
   // A plain push: the drawer stays and its content cross-fades to the other
   // study (drawer-shell.tsx). Back returns to this one.
   return (
@@ -235,21 +233,7 @@ function ProjectLink({
           tabIndex={-1}
           aria-hidden="true"
         >
-          {/* The words from 768, the arrow below it (project-nav.css). */}
-          <span className="wd-projlink-label">{label}</span>
-          <svg
-            className="wd-projlink-arrow"
-            viewBox="0 0 20 20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d={arrow} />
-          </svg>
+          {label}
         </Link>
       </p>
       <Link
@@ -272,8 +256,8 @@ function ProjectLink({
 }
 
 /**
- * What CSS cannot know about a footer side, in the box's own px: the width of
- * its label (or a phone's arrow), its floor when the two sides split the row, and how much of
+ * What CSS cannot know about a footer side, in the box's own px: the label's
+ * one-line width, its floor when the two sides split the row, and how much of
  * the box the text leaves empty. A wrapped title's box is as wide as its
  * share, not its widest line; project-nav.css insets the underline and focus
  * ring by that much. The rects are painted px (--fit zoom), so they are scaled
@@ -304,7 +288,7 @@ function measureSide(side: HTMLElement) {
 
 /**
  * The footer under a study: Previous on the left, Next on the right, under one
- * hairline.
+ * hairline, titles only.
  *
  * With a mouse, hovering a side shows that study's picture beside the cursor:
  * the /work rows' own thumbnail (hover-thumb.tsx). A keyboard focus parks it
