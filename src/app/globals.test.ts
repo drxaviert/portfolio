@@ -91,3 +91,31 @@ describe("text on the accent", () => {
     }
   });
 });
+
+describe("phase palettes", () => {
+  // A second copy of a block silently wins the cascade, so edits to the first
+  // do nothing (pf-h2p.54).
+  const bare = globals.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  it.each(["day", "dawn", "dusk", "night"])(
+    "declares the %s palette in exactly one block",
+    (phase) => {
+      // Rules that belong to this phase alone (`:root` doubles as Day's
+      // fallback; rules shared between phases are excluded).
+      const blocks = [...bare.matchAll(/([^{};]+)\{([^{}]*)\}/g)]
+        .filter(
+          ([, selector]) =>
+            selector.replace(/:root\s*,/, "").trim() ===
+            `[data-phase="${phase}"]`,
+        )
+        .map((match) => match[2]);
+      const palettes = blocks.filter((body) => /--surface:/.test(body));
+      expect(palettes).toHaveLength(1);
+
+      const names = blocks.flatMap((body) =>
+        [...body.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]),
+      );
+      expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+    },
+  );
+});
