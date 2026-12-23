@@ -137,10 +137,14 @@ export function Ticker({
     ];
 
     let onScreen = true;
+    // A finished fade stays finished: play() would rewind it, and the left
+    // edge would lose its fade over a track that is already mid-loop.
     const sync = () =>
-      animations.forEach((a) =>
-        document.hidden || !onScreen ? a.pause() : a.play(),
-      );
+      animations.forEach((a) => {
+        if (a.playState === "finished") return;
+        if (document.hidden || !onScreen) a.pause();
+        else a.play();
+      });
     document.addEventListener("visibilitychange", sync);
     const seen =
       !restsOffScreen || typeof IntersectionObserver === "undefined"

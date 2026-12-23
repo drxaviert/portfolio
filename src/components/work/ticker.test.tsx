@@ -50,3 +50,35 @@ describe("a study's facts", () => {
     expect(copies[1]).toHaveAttribute("aria-hidden", "true");
   });
 });
+
+describe("a ticker that rested", () => {
+  it("does not play its finished fade again", async () => {
+    // The fade has run its course; the slide loops for ever.
+    const make = (playState: string) => ({
+      playState,
+      play: vi.fn(),
+      pause: vi.fn(),
+      cancel: vi.fn(),
+    });
+    const slide = make("running");
+    const fade = make("finished");
+    Element.prototype.animate = vi.fn((frames) =>
+      "transform" in (frames as Keyframe[])[0] ? slide : fade,
+    ) as unknown as Element["animate"];
+    render(
+      <PageHeader
+        title="Study"
+        meta={[
+          { name: "client", label: "Client", value: "London Public Library" },
+        ]}
+      />,
+    );
+    await act(async () => {});
+
+    document.dispatchEvent(new Event("visibilitychange"));
+
+    expect(slide.play).toHaveBeenCalled();
+    expect(fade.play).not.toHaveBeenCalled();
+    Reflect.deleteProperty(Element.prototype, "animate");
+  });
+});
