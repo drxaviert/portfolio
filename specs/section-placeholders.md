@@ -29,3 +29,13 @@ The file name is historical: the sections are no longer placeholders.
   click-through; reduced motion: none.
 - `/work`, `/about` and `/play` are in the sitemap (`src/app/sitemap.ts`), with the /work studies.
   `/design-system` is not; add it once its content is real.
+
+## Canonical URLs (all public pages)
+
+- `/`, the sections and every study set rel=canonical and og:url to their own address through
+  `pageMetadata` (`src/lib/page-metadata.ts`); `canonicalUrl` (`src/lib/site.ts`) builds it and the
+  sitemap: configured host, no query, root without a slash. Layouts set neither.
+- The 404, /design-system and /dev pages claim no address. A hidden study 404s, so claims none.
+- `/play/<slug>` pages are public and canonical, though not yet in the sitemap.
+- A new public page must export `generateMetadata` returning `pageMetadata`; a new dynamic route
+  also lists its slugs in `src/app/canonical.test.ts`, which fails otherwise.

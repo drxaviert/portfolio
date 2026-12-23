@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import type { CSSProperties } from "react";
 import { EvenRag } from "@/components/about/even-rag/even-rag";
 import { ReadMore } from "@/components/about/read-more";
@@ -7,11 +7,17 @@ import { FamilyPhotoAnnotations } from "@/components/about/family-photo-annotati
 import { Media } from "@/components/media/media";
 import { Figure } from "@/components/work/media-parts";
 import { getMedia } from "@/lib/media";
+import { pageMetadata } from "@/lib/page-metadata";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "Dat is a Toronto-based designer, animator and coder.",
-};
+export function generateMetadata(
+  _props: unknown,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  return pageMetadata("/about", parent, {
+    title: "About",
+    description: "Dat is a Toronto-based designer, animator and coder.",
+  });
+}
 
 const ABOUT_PHOTO = "beautyplus-20260923102451269-save-a01b9d7d40";
 

@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { CANVAS_MEDIA } from "@/components/canvas/items";
 import type { CanvasItem } from "@/components/canvas/infinite-canvas";
 import { CanvasReader } from "@/components/work/canvas-reader";
 import { mdxComponents } from "@/components/work/mdx-components";
 import { Reader } from "@/components/work/reader";
 import { getMedia } from "@/lib/media";
+import { pageMetadata } from "@/lib/page-metadata";
 import { getWork, listWork } from "@/lib/work";
 import { WORK_BODIES } from "@/lib/work-bodies";
 import { workMetadata } from "@/lib/work-metadata";
@@ -18,14 +19,16 @@ export function generateStaticParams() {
   return listWork().map(({ slug }) => ({ slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: { params: Promise<{ slug: string }> },
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const { slug } = await params;
 
-  return workMetadata(slug);
+  // Unknown or hidden: the page 404s and claims no address.
+  if (!getWork(slug)) return {};
+
+  return pageMetadata(`/work/${slug}`, parent, workMetadata(slug));
 }
 
 /**
