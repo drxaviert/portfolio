@@ -83,7 +83,7 @@ function holdDecoration(): () => void {
  * the accessibility tree, and one focus trap across the panel and the nav.
  *
  * The nav lives in the root layout, outside the overlay, so it is never part of
- * the inert background: the trap cycles panel -> nav -> panel.
+ * the inert background: the trap cycles skip link -> panel -> nav and round.
  */
 export function useOverlayBehaviour(
   panelRef: RefObject<HTMLElement | null>,
@@ -180,7 +180,9 @@ export function useOverlayBehaviour(
       if (!root) return;
 
       // The nav is one element in the root layout, outside the panel; the tab
-      // order runs panel -> nav, then wraps back.
+      // order runs skip link -> panel -> nav, then wraps back.
+      const skip = document.querySelector<HTMLElement>("[data-skip-link]");
+      const skipStop = skip?.getClientRects().length ? skip : undefined;
       const dock = document.querySelector<HTMLElement>(DOCK_SELECTOR);
       const stops = (element: HTMLElement | null) =>
         element
@@ -206,7 +208,8 @@ export function useOverlayBehaviour(
       const inPanel = active instanceof HTMLElement && root.contains(active);
       const inDock =
         active instanceof HTMLElement && (dock?.contains(active) ?? false);
-      const inside = inPanel || inDock;
+      const onSkip = skipStop !== undefined && active === skipStop;
+      const inside = inPanel || inDock || onSkip;
 
       // An open focuses a tabindex="-1" heading, which is deliberately not in
       // the list. Sequential navigation from it restarts at the document in
@@ -214,11 +217,12 @@ export function useOverlayBehaviour(
       const stranded =
         active instanceof HTMLElement &&
         inside &&
+        !onSkip &&
         !panelStops.includes(active) &&
         !dockStops.includes(active);
 
       if (event.shiftKey) {
-        if (!inside || stranded) {
+        if (!inside || stranded || onSkip) {
           event.preventDefault();
           (dockLast ?? panelLast)?.focus();
           return;
@@ -226,7 +230,7 @@ export function useOverlayBehaviour(
 
         if (inPanel && active === panelFirst) {
           event.preventDefault();
-          (dockLast ?? panelLast)?.focus();
+          (skipStop ?? dockLast ?? panelLast)?.focus();
         } else if (inDock && active === dockFirst) {
           event.preventDefault();
           panelLast?.focus();
@@ -235,7 +239,15 @@ export function useOverlayBehaviour(
         return;
       }
 
+      // From outside, or from the heading a landing focused, the first Tab is
+      // the page's first stop: the skip link.
       if (!inside || stranded) {
+        event.preventDefault();
+        (skipStop ?? panelFirst ?? dockFirst)?.focus();
+        return;
+      }
+
+      if (onSkip) {
         event.preventDefault();
         (panelFirst ?? dockFirst)?.focus();
         return;
@@ -246,7 +258,7 @@ export function useOverlayBehaviour(
         (dockFirst ?? panelFirst)?.focus();
       } else if (inDock && active === dockLast) {
         event.preventDefault();
-        (panelFirst ?? dockFirst)?.focus();
+        (skipStop ?? panelFirst ?? dockFirst)?.focus();
       }
     }
 

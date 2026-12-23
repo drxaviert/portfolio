@@ -172,3 +172,11 @@ there, as `.wd-index-header ~ .wd-work-group` does; never change the header's ga
 - Landscape small text: kickers and the art/now-playing card paint at about 10.7px (12px x the 0.89
   `--fit-min` floor, a recorded decision).
 - Nav labels truncate at 320 with a 125% browser font (the designed ellipsis fallback).
+
+## Skip link
+
+The first tab stop on every public route is "Skip to navigation" (`src/components/nav/skip-link.tsx`,
+pf-h2p.60): the nav comes after the page in the DOM and is painted at the top. It shows only while
+focused and moves focus to the dock's logo, leaving the URL alone. An overlay's focus trap counts it
+first (skip link, panel, nav), and the first Tab after a landing goes to it. Message screens have no
+nav from 768 and hide it. A new trap must include `[data-skip-link]`.

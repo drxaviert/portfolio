@@ -1,0 +1,22 @@
+/* Off screen until focused; above the dock (60) and the drawer (50). No
+   transition: a keyboard jump is instant. */
+.skip-link {
+  position: fixed;
+  z-index: 100;
+  top: max(8px, var(--safe-top));
+  left: max(8px, var(--safe-left));
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  box-shadow: var(--shadow-card);
+}
+
+.skip-link:not(:focus) {
+  translate: 0 calc(-100% - 100px);
+}
