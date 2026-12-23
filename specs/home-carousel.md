@@ -18,7 +18,7 @@ Route `/`. Desktop (`md` and up) is a horizontal row; the phone (<768px) section
 ## States
 
 - Reduced motion: nothing moves; the changed slots crossfade (`CROSSFADE_MS`).
-- Live resize: `sync()` re-measures and lands every card at rest. Returning from the drawer restores the offset (`carousel-memory.ts`).
+- Live resize: `sync()` re-measures and lands every card at rest. The offset is kept in `sharedOffset` (`home-carousel.tsx`), so when the other orientation comes into view it shows the same work. The drawer does not remount the homepage.
 - Wrap at both ends uses seam copies (ghosts) that fly in from the far end.
 - A reversal that cannot be re-aimed without stacking cards glides the run home (350ms), then plays the step from rest; further presses join it. Cards never jump.
 

@@ -142,35 +142,35 @@ the home frames. The daily-painting stage keeps the card-height fix under the to
 
 ## Base unit
 
-`--spacing: 0.25rem` (`src/app/globals.css:1138`) is Tailwind's 4px step. The utilities actually used:
+`--spacing: 0.25rem` (`src/app/globals.css`) is Tailwind's 4px step. The utilities actually used:
 
 | Utility | px | Where |
 | --- | --- | --- |
-| `gap-1.5` | 6 | tracker pager dots (`src/components/home/tracker-widget.tsx:90`) |
-| `p-0.5` | 2 | theme toggle track (`src/components/theme/theme-toggle.tsx:887`) |
-| `gap-0.5` | 2 | theme menu rows (`src/components/theme/theme-toggle.tsx:1769`) |
-| `p-1` | 4 | theme menu padding (`:1769`) |
-| `gap-2` | 8 | theme menu icon → label (`:1789`) |
-| `gap-3` | 12 | home column, nav item group, tracker bands horizontally (`src/components/home/home-layout.tsx:170`, `:175`, `src/components/home/home-nav.tsx:47`) |
-| `p-3` / `px-3` | 12 | theme menu row inline padding (`src/components/theme/theme-toggle.tsx:1789`) |
-| `p-4` / `px-4` / `inset-4` | 16 | nav bar, home frame, dev panels (`src/components/home/home-nav.tsx:38`) |
-| `p-5` | 20 | featured card at 375 (`src/components/home/home-cards.tsx:62`) |
-| `mx-3` | 12 | nav divider margin; with the 12px flex gap on each side it is 24px of air (`src/components/home/home-nav.tsx:49-53`) |
-| `p-8` | 32 | featured card at `md`+ (`src/components/home/home-cards.tsx:62`) |
-| `h-11` | 44 | theme menu row (`src/components/theme/theme-toggle.tsx:1789`) |
+| `gap-1.5` | 6 | tracker pager dots (`src/components/home/tracker-widget.tsx` `TrackerWidget`) |
+| `p-0.5` | 2 | theme toggle track (`src/components/theme/theme-toggle.tsx` `SegmentTrack`) |
+| `gap-0.5` | 2 | theme menu rows (`src/components/theme/theme-toggle.tsx` `ThemeToggle`) |
+| `p-1` | 4 | theme menu padding (`ThemeToggle`) |
+| `gap-2` | 8 | theme menu icon → label (`ThemeToggle`) |
+| `gap-3` | 12 | home column, nav item group, tracker bands horizontally (`src/components/home/home-layout.tsx` `HomeLayout`, `src/components/home/home-nav.tsx` `HomeNav`) |
+| `p-3` / `px-3` | 12 | theme menu row inline padding (`src/components/theme/theme-toggle.tsx` `ThemeToggle`) |
+| `p-4` / `px-4` / `inset-4` | 16 | nav bar, home frame, dev panels (`src/components/home/home-nav.tsx` `HomeNav`) |
+| `p-5` | 20 | featured card at 375 (`src/components/home/home-cards.tsx` `CARD_CLASS`) |
+| `mx-3` | 12 | nav divider margin; with the 12px flex gap on each side it is 24px of air (`src/components/home/home-nav.tsx` `HomeNav`) |
+| `p-8` | 32 | featured card at `md`+ (`src/components/home/home-cards.tsx` `CARD_CLASS`) |
+| `h-11` | 44 | theme menu row (`src/components/theme/theme-toggle.tsx` `ThemeToggle`) |
 
 ## Home page frame
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Outer frame max width | `1200px` | `src/components/home/home-layout.tsx:130` |
+| Outer frame max width | `1200px` | `src/components/home/home-layout.tsx` `HomeLayout` |
 | Frame padding | `16px` below `md`; from `md` the frame's own `padX` / `padY` (tablet `48 32`, laptop `48 32`, desktop `60 32`), written by the frame set | `home-layout.tsx` (`px-4 py-4`), `src/lib/home-frames.ts` |
 | Frame box | `box` frames (tablet, laptop): `width` / `max-width: designW`, `height: designH`, `margin-block: auto`, `flex: 0 0 auto`; `fluid` frame (desktop): `width: 100%`, `max-width: 1200px`, `height: auto`, `flex: 1 1 0%` | generated, `frameBlock` in `src/lib/home-frames.ts` |
 | Frame scale | `zoom: var(--home-fit)` on `[data-home-frame]` from `md` | `src/app/globals.css` (`[data-home-frame]` in the `md` block) |
 | Content column | `max-width: 1136px` (never wider than the frame's content box: 704 tablet, 1056 laptop, 1136 desktop), `gap: 12px` | `home-layout.tsx` |
-| Vertical frame lines | `1px`, on the frame's left/right edges, from `md`; `top: var(--frame-line-v-top)`, `height: var(--frame-line-v-height)` | `home-layout.tsx:137-154` |
-| Horizontal frame lines | `1px`, `inset-x-0`, from `md`; top at `var(--frame-line-top)`, bottom at `calc(var(--frame-line-top) + var(--frame-line-height) - 1px)` | `home-layout.tsx:155-168` |
-| Nav slot | `h-16` (64px) | `home-layout.tsx:234` |
+| Vertical frame lines | `1px`, on the frame's left/right edges, from `md`; `top: var(--frame-line-v-top)`, `height: var(--frame-line-v-height)` | `home-layout.tsx` |
+| Horizontal frame lines | `1px`, `inset-x-0`, from `md`; top at `var(--frame-line-top)`, bottom at `calc(var(--frame-line-top) + var(--frame-line-height) - 1px)` | `home-layout.tsx` |
+| Nav slot | `h-16` (64px) | `home-layout.tsx` `HomeLayout` |
 
 `--frame-gap` no longer exists. The frame lines are placed by four custom properties on
 `[data-home-frame]`; the two `--frame-line-v-*` are static (`globals.css`), the two `--frame-line-top` /
@@ -184,7 +184,7 @@ the home frames. The daily-painting stage keeps the card-height fix under the to
 | `--frame-line-v-height` | `max(100%, calc(100dvh / var(--home-fit)))` | same | `globals.css` |
 
 The desktop box is the 910px ink frame (780px content + 64px bottom gap + 65px top gap including the 1px
-top line, plus 1px of centring slack; comment at `globals.css:297-308`). The tablet box is the
+top line, plus 1px of centring slack; comment at `globals.css` `:root`). The tablet box is the
 768 × 964 artboard. The verticals run the full viewport height in both, or the whole frame when the floor makes it taller.
 
 ### Home frame set (`FRAMES`, `src/lib/home-frames.ts`)
@@ -254,9 +254,9 @@ design px, so the dock sits up to 0.5 design px (0.45 painted) off its slot. Inv
 | Width | Below `md`: `min(1136px, 100% - var(--page-gutter) * 2)`. Home from `md`: `min(columnW, 100% - 2 * padX)`. Reader from `md`: `var(--wd-nav-w)`, the inner pages' shared token (see "Inner-page gutter"). The reader nav is deliberately NOT the home dock's slot: it must stay wider than the list below it (pf-3x9.121, reverting pf-3x9.118) | `nav-dock.css`; `globals.css` |
 | Zoom | `zoom: var(--fit)` from `md` (reader); the home state `zoom: var(--home-fit)` (generated) | `nav-dock.css`; `homeFramesCss` |
 | Home slot per frame | generated, one rule per frame (see Home frame set) | `homeFramesCss` |
-| z-index | `60` | `nav-dock.css:30` |
-| Reader position | `position: fixed; top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css:86-89` |
-| Nav box | `h-16`, `px-4`, `rounded-lg` | `src/components/home/home-nav.tsx:38` |
+| z-index | `60` | `nav-dock.css` `.wd-nav-dock` |
+| Reader position | `position: fixed; top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css` |
+| Nav box | `h-16`, `px-4`, `rounded-lg` | `src/components/home/home-nav.tsx` `HomeNav` |
 
 The home slot is derived from the same row that sizes the frame: padding + card height + 12px + band
 height + 12px (`above`), and its centred offset is `above - contentH / 2` (the column is centred in the
@@ -272,26 +272,26 @@ drift against `[data-nav-slot]` at runtime when it is over `0.5px` (`src/compone
 
 Fixed progressive blur at the top and bottom of the viewport on the homepage only
 (`src/components/edge-blur/viewport-edge-blur.tsx`, mounted by `<ViewportEdgeBlur />` in
-`src/app/(site)/layout.tsx:51`, not in the root layout; `/work*` composes the home screen from its own layout and
+`src/app/(site)/layout.tsx` `SiteLayout`, not in the root layout; `/work*` composes the home screen from its own layout and
 gets no bands): content scrolling under an edge blurs more the closer it gets to it. PR #81 scoped it
 to the homepage and raised the band from `64px` to `172px`.
 
 | Item | Value | Source |
 | --- | --- | --- |
 | Band height | `172px` on `:root` (`--edge-blur-height`; the CSS falls back to `172px`); from `md` per frame `min(172px, (100dvh - contentH * var(--home-fit)) / 2)`, never negative (contentH 868 tablet, 728 laptop, 780 desktop) | `src/app/globals.css` (default); `homeFramesCss`; `viewport-edge-blur.css` |
-| Bottom band | `172px + env(safe-area-inset-bottom)` | `viewport-edge-blur.css:68-73` |
+| Bottom band | `172px + env(safe-area-inset-bottom)` | `viewport-edge-blur.css` `.wd-edge-blur--bottom` |
 | Peak band blur | `8px` (`--edge-blur-max`; from `md` `8px * var(--home-fit)`); ramp `0.5/1/2/4/6/8px` | `globals.css` (default); `homeFramesCss`; `viewport-edge-blur.css` |
 | Bands per edge | six, the reader's stops (percentages of the band) | `src/components/work/blur-stack.css` |
-| z-index | `40` | `viewport-edge-blur.css:37` |
+| z-index | `40` | `viewport-edge-blur.css` `.wd-edge-blur` |
 
 ## Layer order (fixed overlays)
 
 | Layer | z-index | Source |
 | --- | --- | --- |
-| Entrance veil | `10` | `src/components/home/home-entrance.css:44` |
+| Entrance veil | `10` | `src/components/home/home-entrance.css` `.entrance-soft` |
 | Viewport edge blur (homepage only) | `40` | `src/components/edge-blur/viewport-edge-blur.css` |
-| Reader (drawer) layer | `50` | `src/components/work/drawer-shell.css:31` |
-| Nav dock | `60` | `nav-dock.css:30` |
+| Reader (drawer) layer | `50` | `src/components/work/drawer-shell.css` `.wd-expand-layer` |
+| Nav dock | `60` | `nav-dock.css` `.wd-nav-dock` |
 
 On the homepage the edge blur sits between the content and the reader, so the nav stays sharp where it passes over
 the top band, and an open study's panel covers both bands rather than stacking under them.
@@ -306,19 +306,19 @@ Inside a drawer view the order is page content < reader blur stack (`z-index: 1`
 | Element | 375 | `md` (768) | `lg` (1024) | `xl` (1280) | Source |
 | --- | --- | --- | --- | --- | --- |
 | Tracker card | `160×160`, `padding-block: 22px` | `220×220`, `26px` top | `256×256` | `275w × 276h` | `src/components/home/tracker-widget.tsx` (`h-(--card-h) w-(--card-w)`) |
-| Now-playing card | same size as the tracker card | same | same | same | `src/components/home/now-playing-card.tsx:95` (`h-(--card-h) w-(--card-w)`) |
-| Tracker grid | `98px` wide (7×7) | `165px` (two 7×16 bands) | same | `223px` | `tracker-widget.tsx:54`, `:65`, `:85` |
-| Tracker cell gap | `3px` | `3px` | `3px` | `3px` | `tracker-widget.tsx:54`, `:65` |
-| Gap between tracker bands | — | `9px` | `9px` | `9px` | `tracker-widget.tsx:85` |
-| Tracker pager dot | `6px` (`size-1.5`), `6px` gap | same | same | same | `tracker-widget.tsx:90-93` |
+| Now-playing card | same size as the tracker card | same | same | same | `src/components/home/now-playing-card.tsx` (`h-(--card-h) w-(--card-w)`) |
+| Tracker grid | `98px` wide (7×7) | `165px` (two 7×16 bands) | same | `223px` | `tracker-widget.tsx` `MiniGrid`, `Band`, `TrackerWidget` |
+| Tracker cell gap | `3px` | `3px` | `3px` | `3px` | `tracker-widget.tsx` `MiniGrid`, `Band` |
+| Gap between tracker bands | — | `9px` | `9px` | `9px` | `tracker-widget.tsx` `TrackerWidget` |
+| Tracker pager dot | `6px` (`size-1.5`), `6px` gap | same | same | same | `tracker-widget.tsx` `TrackerWidget` |
 | Featured card band | `420px` | `560px` | `384px` | `416px` | `home-cards.tsx` (420, below `md`); `--home-band-h` per frame (`home-frames.ts`) |
 | Empty-work band | `420px` | `560px` | `384px` | `416px` | `home-layout.tsx` (`md:h-(--home-band-h)`) |
-| Featured card padding | `20px` (`p-5`) | `32px` (`md:p-8`) | same | same | `src/components/home/home-cards.tsx:62` |
+| Featured card padding | `20px` (`p-5`) | `32px` (`md:p-8`) | same | same | `src/components/home/home-cards.tsx` `CARD_CLASS` |
 | Play card (home) | `849×276` at 1440 | `472×220` | `788×256` | `849×276` | the home `PlayCard` is `flex-1` (`home-cards.tsx`); its stage is `--card-h` tall (`daily-painting-embed.css`) |
-| Nav orb | `36px` | same | same | same | `src/components/home/gaze-orb.tsx:28` (`BASE = 36`); `src/components/player/nav-orb.tsx:29` (`size-9`) |
-| Orb eyes | `3.4×8px` at `top: 10.5px`, `left: 13.5px` / `20.6px`; hover/focus bends the same bar into a `6.7×4.5` dome | same | same | same | `gaze-orb.tsx:29-32`, `:258-264`, `:285-290`, `nav-items.css` |
-| Nav item | `h-8` (32px), `px-2` | same | same | same | `src/components/home/nav-item-class.ts:7` |
-| Nav divider | `mx-3` + 12px flex gap (24px each side), `h-5` (20px), `w-px` | visible | visible | visible | `src/components/home/home-nav.tsx:49-53` |
+| Nav orb | `36px` | same | same | same | `src/components/home/gaze-orb.tsx` `BASE` (`BASE = 36`); `src/components/player/nav-orb.tsx` `NavOrb` (`size-9`) |
+| Orb eyes | `3.4×8px` at `top: 10.5px`, `left: 13.5px` / `20.6px`; hover/focus bends the same bar into a `6.7×4.5` dome | same | same | same | `gaze-orb.tsx` `EYE_LEFT`, `GazeOrb`, `Eye`, `nav-items.css` |
+| Nav item | `h-8` (32px), `px-2` | same | same | same | `src/components/home/nav-item-class.ts` `NAV_ITEM_CLASS` |
+| Nav divider | `mx-3` + 12px flex gap (24px each side), `h-5` (20px), `w-px` | visible | visible | visible | `src/components/home/home-nav.tsx` `HomeNav` |
 
 The two cards share `--card-w` / `--card-h`: `160px` / `160px` below 768, then the home frame's card
 (`220` tablet, `256` laptop, `275` x `276` desktop), written by the frame set (`src/lib/home-frames.ts`). The
@@ -338,24 +338,24 @@ The two cards share `--card-w` / `--card-h`: `160px` / `160px` below 768, then t
 | Card shadow pad | `8px` | `8px` | `8px` | `8px` | `home-carousel.css` (`--car-shadow-pad`) |
 
 - Unit: `--u: calc((100% - 36px) / (var(--c0) + var(--c1) + var(--c2) + var(--c3)))`
-  (`home-carousel.css:20-23`). The `36px` is three 12px gaps.
+  (`home-carousel.css` `--u`). The `36px` is three 12px gaps.
 - Pre-measure placement: slot *n* left is `--c-off + --u * (sum of earlier columns) + 12px * n`, width
-  `--u * --cn` (`home-carousel.css:207-230`).
+  `--u * --cn` (`home-carousel.css`).
 - Short runs centre their own columns: `--c-off` is `(100% − u·Σc) / 2` for 1 slot, with `+12px` /
-  `+24px` for 2 and 3 slots (`home-carousel.css:71-93`).
+  `+24px` for 2 and 3 slots (`home-carousel.css` `.car-row[data-slots="1"]`).
 - Row clip: rest `inset(-12px -6px)`; stepping `inset(-12px -4px -12px 0)`; peeking `inset(-12px 0 -12px -6px)`
-  (`home-carousel.css:35`, `:528`, `:548`).
+  (`home-carousel.css` `.car-row`, `.car-row[data-stepping]`, `.car-row[data-peeking]`).
 - Edge mask (`edgeWidth`): `28px` fade starting `12px` in; mask image is 24px larger on every side and
-  positioned `-12px -12px` (`home-carousel.css:309-310`; default `src/components/home/carousel/edge-blur.ts:15-18`).
-- Edge blur: `2.5px` (`src/components/home/carousel/edge-blur.ts:17`).
+  positioned `-12px -12px` (`home-carousel.css` `.car-row[data-stepping]`; default `src/components/home/carousel/edge-blur.ts` `DEFAULT_BLUR`).
+- Edge blur: `2.5px` (`src/components/home/carousel/edge-blur.ts` `DEFAULT_BLUR`).
 - Hover peek defaults: reach `32px` inside the column, `24px` outside, reveal `450ms`, retract `350ms`,
   leave delay `120ms`, fade strength `0.5`, progressive-blur ramp `100%`, max blur `8px`, fade width
-  `40%` of the card (`src/components/home/carousel/hover-peek.ts:33-43`).
+  `40%` of the card (`src/components/home/carousel/hover-peek.ts` `DEFAULT_HOVER_PEEK`).
 - Peek fade is derived: `Math.max(8, Math.round(cardWidth * 40 / 100))` — `34px` for the 84px last slot
-  and `33px` for the 83px slot 2 at `xl` (`src/components/home/carousel/home-carousel.tsx:1980-1981`).
-- Peek shift: last slot width + 12px gap → `96px` at `xl` (`hover-peek.ts:116-120`).
+  and `33px` for the 83px slot 2 at `xl` (`src/components/home/carousel/home-carousel.tsx` `HomeCarousel`).
+- Peek shift: last slot width + 12px gap → `96px` at `xl` (`hover-peek.ts` `peekLayout`).
 - Slim-card content fade: `28px`, `clamp(0px, var(--car-wide) − 100cqw, 28px)`
-  (`home-carousel.css:748-765`).
+  (`home-carousel.css` `.car-clip`).
 
 ### Phone stack frame (<768px, vertical carousel)
 
@@ -373,12 +373,12 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 
 | Item | Below 768 | 768+ | Source |
 | --- | --- | --- | --- |
-| `--wd-panel-inset` | `0px` | `16px` | `src/app/globals.css:208`, `:293` |
-| `--wd-nav-inset` | `16px` | `28px` | `:209`, `:294` |
-| `--wd-nav-height` | `4rem` | `4rem` | `:210` |
-| `--wd-nav-content-gap` | `24px` | `32px` | `:211`, `:295` |
-| `--wd-phase-row-gap` | `4px` | `4px` | `:214` |
-| Panel radius / elevation | none | `12px`, `--shadow-card` + ambient shadow | `src/components/work/drawer-shell.css:72-73` |
+| `--wd-panel-inset` | `0px` | `16px` | `src/app/globals.css` |
+| `--wd-nav-inset` | `16px` | `28px` | `globals.css` |
+| `--wd-nav-height` | `4rem` | `4rem` | `globals.css` |
+| `--wd-nav-content-gap` | `24px` | `32px` | `globals.css` |
+| `--wd-phase-row-gap` | `4px` | `4px` | `globals.css` |
+| Panel radius / elevation | none | `12px`, `--shadow-card` + ambient shadow | `src/components/work/drawer-shell.css` |
 | Column max width | `582px` (550 measure + 2 × `--reader-gutter` 16px), one centred column | `min(1024px, 100cqi - 96px - 2 * --wd-rail-room)` grid + 2 × `--reader-gutter`; 12 columns, 24px gutter, 63.33px each at 1440, scaled by `--fit` | `reader.css` `.wd-reader-column`; `globals.css` `--wd-grid-w`, `--wd-rail-room`, `--wd-grid-cols`, `--wd-col-gap` |
 | Back row | the column's own box (same max-width, same centre line), no inline padding, so the breadcrumb's first letter (8px overhang + 8px item padding) sits on column 1, the title's left edge | same | `reader.css` `.wd-reader-back-row` |
 | Column padding | inline `--reader-gutter` (16px), top `--wd-intro-gap` (40px; 52px to first content with the breadcrumb's 12px margin), bottom `64px`; the back row owns the nav clearance | same | `reader.css` `.wd-reader-column` |
@@ -391,13 +391,13 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | Header to first block | `32px` (`--gap-section`) on every page, from the shared header: its margin collapses with the first block's own | case study `56px`, equal to figure to Previous / Next (`--reader-gap-xl`): band margin `xl - fig` (32px) + the figure's 24px | `page-header.css` `.wd-page-header`; `reader.css` `.wd-band` |
 | Previous / Next | titles only, no image: Previous left, Next right, one row (phone: two halves), `16px` minimum gap, one hairline, titles on one line (ticker past their share, on a phone capped at 10ch, half the row each) | the same row across 1-12, `--wd-col-gap` minimum, Next's right edge on the column 12 line | `project-nav.css` |
 | Contact grid | 4 columns, `--reader-gap-2xs` gap, `4/3` cells | 4 columns, `--wd-col-gap` gap, `4/3` cells | `reader.css` `.wd-contact-grid` |
-| Step media | `16 / 9` | same | `reader.css:1173-1176` |
-| Step bar inset | `12px`, `12px` gap | same | `reader.css:1178-1188` |
-| Step tab | `30×30`, radius `6px`, `4px` gap | same | `reader.css:1190-1209` |
-| Replay chip | `5px 9px` padding, radius `6px`, 44px target | same | `reader.css:1221-1245` |
-| Thumb targets (`.wd-reader-actions`) | `44×44`, `999px` radius, `16px` minimum inset | hidden (`display: none`; the rail is the way to the top) | `reader.css:253-257` |
-| Blur stack | height `calc(var(--wd-nav-inset) + var(--wd-nav-height))`, six bands 1/2/4/8/16/32px | same | `src/components/work/blur-stack.tsx:8-11`; `src/components/work/reader.tsx:34`; `src/components/work/blur-stack.css:60-95` |
-| Blur band stops | `83.33/100`, `66.67/83.33`, `50/66.67`, `33.33/50`, `16.67/33.33`, `0/16.67` | same | `blur-stack.css:60-95` |
+| Step media | `16 / 9` | same | `reader.css` `.wd-step-media` |
+| Step bar inset | `12px`, `12px` gap | same | `reader.css` `.wd-step-bar` |
+| Step tab | `30×30`, radius `6px`, `4px` gap | same | `reader.css` `.wd-step-tabs` |
+| Replay chip | `5px 9px` padding, radius `6px`, 44px target | same | `reader.css` `.wd-step-replay` |
+| Thumb targets (`.wd-reader-actions`) | `44×44`, `999px` radius, `16px` minimum inset | hidden (`display: none`; the rail is the way to the top) | `reader.css` |
+| Blur stack | height `calc(var(--wd-nav-inset) + var(--wd-nav-height))`, six bands 1/2/4/8/16/32px | same | `src/components/work/blur-stack.tsx`; `src/components/work/reader.tsx`; `src/components/work/blur-stack.css` `.wd-blur-stack` |
+| Blur band stops | `83.33/100`, `66.67/83.33`, `50/66.67`, `33.33/50`, `16.67/33.33`, `0/16.67` | same | `blur-stack.css` `.wd-blur-band:nth-child(1)` |
 
 ### Phone reading rhythm (pf-h2p.39)
 
@@ -428,17 +428,17 @@ Procedure for a new block on a phone: ask what the gap separates, use that token
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Gap from column | `40px`, grows to `max(40px, (room − width) / 2)` | `src/components/work/scroll-ruler.tsx:85`, `:354` |
-| Clearance from panel edge | `16px`; ruler hides when `room < 40 + width + 16` | `scroll-ruler.tsx:87`, `:356` |
-| Width | `18px` (JS fallback `18`) | `src/components/work/scroll-ruler.css:18`; `scroll-ruler.tsx:91` |
-| Tick row | `13px` | `scroll-ruler.css:16` |
-| Vertical padding | `10px` | `scroll-ruler.css:17` |
-| Right offset | `var(--wd-ruler-right, 22px)`, written back in px | `scroll-ruler.css:22`; `scroll-ruler.tsx:357` |
-| Tick | `13×1px`, `scaleX(0.46)` → 6px at rest, radius `1px` | `scroll-ruler.css:64-75` |
-| Section tick | `15×1px`, `scaleX(0.73)` → 11px at rest, radius `3px` row | `scroll-ruler.css:84-91` |
-| Indicator | `2px` tall, radius `1px` | `scroll-ruler.css:143-152` |
-| Hover card | `280px` wide, `12px` from the ruler, padding `10px 12px 11px` | `scroll-ruler.css:163-189` |
-| Jump hold | `1200ms` | `scroll-ruler.tsx:89` |
+| Gap from column | `40px`, grows to `max(40px, (room − width) / 2)` | `src/components/work/scroll-ruler.tsx` `RULER_GAP`, `ScrollRuler` |
+| Clearance from panel edge | `16px`; ruler hides when `room < 40 + width + 16` | `scroll-ruler.tsx` `RULER_CLEARANCE`, `ScrollRuler` |
+| Width | `18px` (JS fallback `18`) | `src/components/work/scroll-ruler.css` `--wd-ruler-width`; `scroll-ruler.tsx` `RULER_WIDTH_FALLBACK` |
+| Tick row | `13px` | `scroll-ruler.css` `--wd-ruler-step` |
+| Vertical padding | `10px` | `scroll-ruler.css` `--wd-ruler-pad` |
+| Right offset | `var(--wd-ruler-right, 22px)`, written back in px | `scroll-ruler.css`; `scroll-ruler.tsx` |
+| Tick | `13×1px`, `scaleX(0.46)` → 6px at rest, radius `1px` | `scroll-ruler.css` `.wd-ruler-tick` |
+| Section tick | `15×1px`, `scaleX(0.73)` → 11px at rest, radius `3px` row | `scroll-ruler.css` `.wd-ruler-tick-section` |
+| Indicator | `2px` tall, radius `1px` | `scroll-ruler.css` `.wd-ruler-indicator` |
+| Hover card | `280px` wide, `12px` from the ruler, padding `10px 12px 11px` | `scroll-ruler.css` `.wd-ruler-card` |
+| Jump hold | `1200ms` | `scroll-ruler.tsx` `JUMP_HOLD_MS` |
 
 ## About page
 
@@ -468,13 +468,13 @@ stylesheet order; the photo top equals the heading's cap-top.
 
 | Element | Value | Source |
 | --- | --- | --- |
-| Theme toggle track | `segments × 34px + 4px` → `106px` (3 segments), `140px` (4) | `src/components/theme/theme-toggle.tsx:455-460` |
-| Track height | `32px`, padding `2px` | `theme-toggle.tsx:887` (`h-8 p-0.5`) |
-| Segment | `28px` high (`h-7`), `flex-1`, radius `6px` | `theme-toggle.tsx:757` |
-| Selection pill | `28px` high, radius `6px`, `2px` inside the track | `theme-toggle.tsx:465-467` |
-| Phase toggle button | `32×32` (`size-8`), radius `8px` | `theme-toggle.tsx:1757` |
-| Theme menu | `168px` wide, `4px` padding, `2px` row gap, rows `44px` | `theme-toggle.tsx:1769`, `:1789` |
-| Menu icons | `16px` | `GlyphIcon` `width/height="16"` at `theme-toggle.tsx:316-317` |
+| Theme toggle track | `segments × 34px + 4px` → `106px` (3 segments), `140px` (4) | `src/components/theme/theme-toggle.tsx` `SEGMENT_WIDTH` |
+| Track height | `32px`, padding `2px` | `theme-toggle.tsx` `SegmentTrack` (`h-8 p-0.5`) |
+| Segment | `28px` high (`h-7`), `flex-1`, radius `6px` | `theme-toggle.tsx` `segmentClasses` |
+| Selection pill | `28px` high, radius `6px`, `2px` inside the track | `theme-toggle.tsx` `StretchHighlight`, `pillPath` |
+| Phase toggle button | `32×32` (`size-8`), radius `8px` | `theme-toggle.tsx` `ThemeToggle` |
+| Theme menu | `168px` wide, `4px` padding, `2px` row gap, rows `44px` | `theme-toggle.tsx` `ThemeToggle` |
+| Menu icons | `16px` | `GlyphIcon` `width/height="16"` at `theme-toggle.tsx` |
 
 ## Breakpoints and media conditions
 
@@ -484,12 +484,12 @@ stylesheet order; the photo top equals the heading's cap-top.
 | `min-width: 768px` | `md`: tablet home frame, home carousel, `--fit` zoom, 16px panel inset, rail absent |
 | `min-width: 1024px` | `lg`: laptop home frame, 3-column masonry (`masonry.ts`, `mq.lg`), the rail's room (`drawer-grid.css`, `reader.css`, `work-index.css`), the daily-painting stage follows `--card-h` from 768 |
 | `min-width: 1280px` | `xl`: the 1440 desktop home frame (`--home-fit` capped by its width ratio), 416px carousel, 753/180/83/84 slots, `275×276` cards |
-| `min-width: 768px` | frame lines (`src/components/home/home-layout.tsx:137-168`) and, with `(hover: hover) and (pointer: fine)`, the spotlight (`src/components/home/frame-line-spotlight.css:25`) |
+| `min-width: 768px` | frame lines (`src/components/home/home-layout.tsx`) and, with `(hover: hover) and (pointer: fine)`, the spotlight (`src/components/home/frame-line-spotlight.css` `.frame-spot-root`) |
 | `@container (max-width: 1279.98px)` | the reader's "Top" rail steps out below a 1024 viewport (from 1024 its room is reserved instead; `src/components/work/reader.css`) |
 | `(hover: hover) and (pointer: fine)` | hover states: ring, glide, peek, spotlight, ruler |
 | `(orientation: landscape) and (max-height: 500px)` | landscape phone: the home nav dock is pinned (`nav-dock.css`, responsive.md) |
 | below 768 | `--page-gutter` (16px or the notch inset) for every phone page; home frame pads by 16px + safe areas (responsive.md) |
-| `(pointer: coarse)` | `.touch-hit` 44px target (`globals.css`); +6px invisible hit area on the theme segments (`src/components/theme/theme-toggle.css:386-394`). Nav items and the orb get theirs on every pointer (`src/components/home/nav-items.css:204-232`) |
+| `(pointer: coarse)` | `.touch-hit` 44px target (`globals.css`); +6px invisible hit area on the theme segments (`src/components/theme/theme-toggle.css` `@media (pointer: coarse)`). Nav items and the orb get theirs on every pointer (`src/components/home/nav-items.css` `.nav-item::before`) |
 | `height` (`dvh`) | nav top (`50dvh`), `--fit` / `--home-fit` (`100dvh` term), `--edge-blur-height`, panel max height |
 | `prefers-reduced-motion` / `prefers-reduced-transparency` | motion drops / blur-stack fallback |
 
@@ -506,29 +506,29 @@ stored gate session flags do nothing.
 
 | Derived value | Expression | Source |
 | --- | --- | --- |
-| Carousel unit | `(100% − 36px) / (c0+c1+c2+c3)` | `home-carousel.css:20-23` |
-| Carousel slot left/width | `c-off + u·Σc + 12n`, `u·cn` | `home-carousel.css:207-230` |
-| Peek shift | `lastSlot.w + gap` | `src/components/home/carousel/hover-peek.ts:118` |
-| Peek fade widths | `max(8, round(slot.w · 40 / 100))` | `src/components/home/carousel/home-carousel.tsx:1980-1981` |
-| Nav dock top | `max(pad + offset, 50dvh + offset/2 − 2rem)` | `nav-dock.css:21-25` |
+| Carousel unit | `(100% − 36px) / (c0+c1+c2+c3)` | `home-carousel.css` `--u` |
+| Carousel slot left/width | `c-off + u·Σc + 12n`, `u·cn` | `home-carousel.css` `.car-row:not([data-ready]) .car-slide[data-slot="0"]` |
+| Peek shift | `lastSlot.w + gap` | `src/components/home/carousel/hover-peek.ts` `peekLayout` |
+| Peek fade widths | `max(8, round(slot.w · 40 / 100))` | `src/components/home/carousel/home-carousel.tsx` `HomeCarousel` |
+| Nav dock top | `max(pad + offset, 50dvh + offset/2 − 2rem)` | `nav-dock.css` `.wd-nav-dock` |
 | Home dock slot per frame | `padY + card h + 12 + band h + 12` (tablet 852, laptop 712, desktop 776) | `homeFramesCss`, `frameGeometry` in `src/lib/home-frames.ts` |
 | Nav dock width | below 768 `min(1136, 100% − 2·pad)`; from 768 `--wd-nav-w` | `nav-dock.css`; `globals.css` |
-| Frame fit | `max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`; tablet `max(--fit-min, min(1, 100vw / 768, 100dvh / 964))` | `globals.css:309-316`, `:370-377` |
-| Column top / rail top / scroll margin | `nav inset + nav height + content gap` | `reader.css:43-45`; `scroll-ruler.css:224-228` |
-| Ring inner radius | `--radius-lg − 1px` | `ring-hover.css:37` |
-| Ruler gap | `max(40, (room − width)/2)`, then `room − gap − width` written to `--wd-ruler-right` | `scroll-ruler.tsx:354-357` |
-| Blur stack height | `nav inset + nav height` | `src/components/work/reader.tsx:34` |
-| Toggle track width | `segments · 34 + 4` | `theme-toggle.tsx:455-460` |
-| Faux-UI scale | container width / 753; the work-index cover uses `max(w/753, h/416)` | `src/components/faux-ui/faux-ui.css:41-49` |
+| Frame fit | `max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`; tablet `max(--fit-min, min(1, 100vw / 768, 100dvh / 964))` | `globals.css` |
+| Column top / rail top / scroll margin | `nav inset + nav height + content gap` | `reader.css` `.wd-rail`; `scroll-ruler.css` `.wd-prose > *` |
+| Ring inner radius | `--radius-lg − 1px` | `ring-hover.css` |
+| Ruler gap | `max(40, (room − width)/2)`, then `room − gap − width` written to `--wd-ruler-right` | `scroll-ruler.tsx` |
+| Blur stack height | `nav inset + nav height` | `src/components/work/reader.tsx` `Reader` |
+| Toggle track width | `segments · 34 + 4` | `theme-toggle.tsx` `SEGMENT_WIDTH` |
+| Faux-UI scale | container width / 753; the work-index cover uses `max(w/753, h/416)` | `src/components/faux-ui/faux-ui.css` `--fu-scale` |
 
 ## Derived in JS
 
 | Case | What is measured | Source |
 | --- | --- | --- |
-| Carousel after first measure | slot boxes in px, then `data-ready` stops the CSS ratios applying | `home-carousel.css:4-10`; `src/components/home/carousel/carousel-dom.ts` |
-| Nav dock home position | `[data-nav-slot]` top, corrected when off by > `0.5px` | `src/components/nav/nav-dock.tsx:40`, `:248-276` |
-| Ruler right offset | available room beside the column | `scroll-ruler.tsx:339-357` |
-| Blur stack height | passed as a `calc()` string, not a number | `src/components/work/reader.tsx:34` |
+| Carousel after first measure | slot boxes in px, then `data-ready` stops the CSS ratios applying | `home-carousel.css`; `src/components/home/carousel/carousel-dom.ts` |
+| Nav dock home position | `[data-nav-slot]` top, corrected when off by > `0.5px` | `src/components/nav/nav-dock.tsx` |
+| Ruler right offset | available room beside the column | `scroll-ruler.tsx` `ScrollRuler` |
+| Blur stack height | passed as a `calc()` string, not a number | `src/components/work/reader.tsx` `Reader` |
 
 ## Notes
 
