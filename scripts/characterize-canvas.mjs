@@ -19,6 +19,10 @@
  * noise allowance. `compare` exits 1 when an "after" run leaves it.
  *
  * Flags (record): --port <n> --out <dir> --only <name,name> --headed
+ *   --dpr <n>     device scale factor (default 1)
+ *   --live-video  tile videos really play; runs only the live-* scenarios and
+ *                 records which videos exist, which play and whether frames
+ *                 reach the GPU. State only: video pixels depend on real time.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -30,8 +34,20 @@ const FRAME_MS = 16;
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const ANDROID = { width: 412, height: 915 };
-/** Fields that measure real elapsed time, not behaviour. */
-const IGNORED = new Set(["textureLoadMs", "warmMs", "warmAt", "currentTime"]);
+/**
+ * Fields that measure real elapsed time, not behaviour. videoUploads and
+ * version count decoded frames, so they follow the real clock (live mode; the
+ * stubbed mode's occasional poster frame is just as load dependent).
+ */
+const IGNORED = new Set([
+  "textureLoadMs",
+  "warmMs",
+  "warmAt",
+  "currentTime",
+  "videoUploads",
+  "version",
+]);
+const LIVE = process.argv.includes("--live-video");
 /**
  * The smallest allowance for a number, on top of which the baseline spread
  * applies. Layout and timing fields jitter by a fraction of a px or a ms (the
@@ -47,7 +63,7 @@ const PIXEL_STYLE = `
   .ring-host, section.fixed { visibility: hidden !important; }
 `;
 
-function seedPage() {
+function seedPage(live) {
   let seed = 0x2f6e2b1;
   Math.random = () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -60,11 +76,19 @@ function seedPage() {
     configurable: true,
     get: () => performance.now(),
   });
-  HTMLMediaElement.prototype.play = function play() {
-    this.pause();
+  if (!live) {
+    HTMLMediaElement.prototype.play = function play() {
+      this.pause();
 
-    return Promise.resolve();
-  };
+      return Promise.resolve();
+    };
+  }
+
+  // The hide/show scenario flips this and dispatches visibilitychange.
+  Object.defineProperty(Document.prototype, "hidden", {
+    configurable: true,
+    get: () => window.__hidden === true,
+  });
 
   try {
     window.localStorage.setItem("theme", "day");
@@ -87,7 +111,7 @@ async function open(browser, base, options) {
   } = options;
   const context = await browser.newContext({
     viewport,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: Number(flag("--dpr", "1")),
     hasTouch: touch,
     isMobile: touch,
     reducedMotion: reduced ? "reduce" : "no-preference",
@@ -97,7 +121,7 @@ async function open(browser, base, options) {
   });
   const problems = [];
 
-  await context.addInitScript(seedPage);
+  await context.addInitScript(seedPage, LIVE);
   await context.route(/\.r2\.dev\/|blob\.vercel-storage\.com/, (route) => {
     problems.push(`blocked production media: ${route.request().url()}`);
 
@@ -130,13 +154,39 @@ async function open(browser, base, options) {
   return run;
 }
 
+/**
+ * No video is still loading or seeking. Media loads on the real clock, so
+ * without this a frame lands before or after a checkpoint by chance.
+ */
+const mediaReady = (run) =>
+  run.page.evaluate(() =>
+    [...document.querySelectorAll("video")].every(
+      (video) =>
+        !video.getAttribute("src") ||
+        video.error !== null ||
+        (video.readyState >= 2 && !video.seeking),
+    ),
+  );
+
+async function media(run, limitMs = 4000) {
+  const began = Date.now();
+
+  while (Date.now() - began < limitMs && !(await mediaReady(run))) {
+    await sleep(15);
+  }
+}
+
 /** Real time, clock stopped: wait for the network and decoding to go quiet. */
 async function settle(run, quietMs = 250, limitMs = 8000) {
   const began = Date.now();
   let quietSince = Date.now();
 
   while (Date.now() - began < limitMs) {
-    if (run.pending.size > 0) quietSince = Date.now();
+    // An open media range request never "finishes", so videos are judged by
+    // their readyState and their requests are not counted.
+    const busy = [...run.pending].some((r) => r.resourceType() !== "media");
+
+    if (busy || !(await mediaReady(run))) quietSince = Date.now();
     if (Date.now() - quietSince >= quietMs) return;
     await sleep(25);
   }
@@ -145,6 +195,7 @@ async function settle(run, quietMs = 250, limitMs = 8000) {
 async function step(run, ms) {
   for (let elapsed = 0; elapsed < ms; elapsed += FRAME_MS) {
     await run.page.clock.runFor(FRAME_MS);
+    await media(run);
   }
 }
 
@@ -198,9 +249,38 @@ async function snap(run, name, { pixels = true } = {}) {
 
   run.states[name] = state;
 
+  if (LIVE) {
+    state.videos = await videoStates(run);
+    pixels = false;
+  }
+
   if (pixels) {
     run.shots[name] = await run.page.screenshot({ style: PIXEL_STYLE });
   }
+}
+
+/** Every video element in the page: which clip, and whether it is playing. */
+async function videoStates(run) {
+  const read = () =>
+    run.page.evaluate(() =>
+      [...document.querySelectorAll(".cv-webgl-host video")].map((video) => ({
+        src: (video.getAttribute("src") ?? "").split("/").slice(-2).join("/"),
+        playing: !video.paused,
+        ready: video.readyState >= 2,
+        time: video.currentTime,
+      })),
+    );
+  const first = await read();
+
+  await sleep(250);
+
+  // "advancing" proves a playing clip really decodes, not just un-paused.
+  return (await read())
+    .map(({ time, ...video }, i) => ({
+      ...video,
+      advancing: time !== first[i]?.time,
+    }))
+    .sort((a, b) => a.src.localeCompare(b.src));
 }
 
 async function introDone(run) {
@@ -507,6 +587,127 @@ const SCENARIOS = {
   "phone-412": { viewport: ANDROID, touch: true, play: phoneScenario },
 };
 
+/** A visible tile showing a video, nearest the middle, in page px. */
+async function videoTile(run) {
+  for (let offset = 0; offset < 12; offset += 1) {
+    const found = await run.page.evaluate((n) => {
+      const host = document.querySelector(".cv-webgl-host");
+      const box = host.getBoundingClientRect();
+      const ids = [...host.querySelectorAll("video")].map(
+        (v) => v.getAttribute("src") ?? "",
+      );
+      const distance = (r) =>
+        Math.hypot(
+          r.left + r.width / 2 - box.width / 2,
+          r.top + r.height / 2 - box.height / 2,
+        );
+      const tile = window.__canvasProto.rects
+        .filter((r) => ids.some((src) => src.includes(`/${r.id}/`)))
+        .sort((a, b) => distance(a) - distance(b))[n];
+
+      return tile
+        ? {
+            x: box.left + tile.left + tile.width / 2,
+            y: box.top + tile.top + tile.height / 2,
+          }
+        : null;
+    }, offset);
+    const size = run.page.viewportSize();
+
+    if (
+      found &&
+      found.x > 10 &&
+      found.y > 10 &&
+      found.x < size.width - 10 &&
+      found.y < size.height - 90
+    ) {
+      return found;
+    }
+  }
+
+  throw new Error("no video tile on screen");
+}
+
+async function setHidden(run, hidden) {
+  await run.page.evaluate((value) => {
+    window.__hidden = value;
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+}
+
+/** Let the one-start-per-check budget fill, and real playback run. */
+async function fill(run) {
+  await step(run, 3200);
+  await settle(run);
+}
+
+async function liveScenario(run) {
+  const touchRun = run.page.viewportSize().width < 768;
+
+  await introDone(run);
+  await fill(run);
+  await snap(run, "playing");
+  await setHidden(run, true);
+  await step(run, 300);
+  await snap(run, "hidden");
+  await setHidden(run, false);
+  await fill(run);
+  await snap(run, "shown");
+
+  const tile = await videoTile(run);
+
+  if (touchRun) await touch(run, [[tile.x, tile.y]]);
+  else {
+    await run.page.mouse.move(tile.x, tile.y);
+    await step(run, 600);
+    await settle(run);
+    await snap(run, "hover-warm");
+    await run.page.mouse.click(tile.x, tile.y);
+  }
+
+  await settle(run);
+  await sample(run, "open", [150, 900, 2500]);
+  await setHidden(run, true);
+  await step(run, 300);
+  await snap(run, "open-hidden");
+  await setHidden(run, false);
+  await step(run, 800);
+  await settle(run);
+  await snap(run, "open-shown");
+  await run.page.keyboard.press("Escape");
+  await settle(run);
+  await sample(run, "close", [150, 900, 2500]);
+  await sleep(1200);
+  await fill(run);
+  await snap(run, "closed");
+
+  const { width, height } = run.page.viewportSize();
+  const mid = [width / 2, height / 2];
+
+  if (touchRun) await touch(run, line(mid, [20, 40], 8));
+  else await run.page.mouse.wheel(1400, 900);
+
+  await fill(run);
+  await snap(run, "panned");
+  // Leaving the route must leave no video behind.
+  await run.page.evaluate(() =>
+    document.querySelector('a[href="/work"], a[href="/"]').click(),
+  );
+
+  for (let i = 0; i < 8; i += 1) {
+    await settle(run, 200);
+    await step(run, 500);
+  }
+
+  await snap(run, "left");
+}
+
+const LIVE_SCENARIOS = {
+  "live-desktop": { play: liveScenario },
+  "live-phone-390": { viewport: PHONE, touch: true, play: liveScenario },
+  "live-phone-412": { viewport: ANDROID, touch: true, play: liveScenario },
+};
+
 function flag(name, fallback) {
   const index = process.argv.indexOf(name);
 
@@ -525,7 +726,9 @@ async function record() {
   let failed = false;
 
   try {
-    for (const [name, scenario] of Object.entries(SCENARIOS)) {
+    for (const [name, scenario] of Object.entries(
+      LIVE ? LIVE_SCENARIOS : SCENARIOS,
+    )) {
       if (only && !only.includes(name)) continue;
 
       const dir = path.join(out, name);
