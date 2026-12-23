@@ -56,14 +56,15 @@
 }
 
 /* The pills: one selected at a time, dropping under the breadcrumb (as one row) on a narrow
-   panel. The group carries the 8px right / 12px foot the lone pill had. */
+   panel. The group carries the rows' inset on the right (pf-h2p.60) and a 12px foot. */
 .wd-work-pills {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   min-width: 0;
-  margin: 0 8px 12px 0;
+  /* The last pill ends on the rows' tag and hairline edge. */
+  margin: 0 var(--wd-row-pad) 12px 0;
   margin-inline-start: auto;
 }
 
@@ -103,8 +104,7 @@
 /*
  * A toggle pill: outlined and quiet while off, filled with the ink while on,
  * with a trailing X because the on state is a filter that can be cleared. 32px
- * tall to share the breadcrumb's line; the 8px right margin matches the
- * breadcrumb's left overhang.
+ * tall to share the breadcrumb's line.
  *
  * The X sits in a slot that opens and closes with the state (0 -> 24px) so the
  * label slides instead of jumping; the right pad follows 14 -> 10. Both ride
