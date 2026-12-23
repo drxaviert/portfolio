@@ -1,5 +1,6 @@
 import { DEFAULT_BLUR } from "./edge-blur";
 import { DEFAULT_HOVER_PEEK } from "./hover-peek";
+import { STEP_QUICK_BEZIER } from "./carousel-math";
 import type { BlurSettings } from "./edge-blur";
 import type { HoverPeekSettings } from "./hover-peek";
 import type { Bezier, EaseKey } from "./carousel-math";
@@ -16,7 +17,7 @@ export type CarouselSettings = BlurSettings &
 export const DEFAULT_SETTINGS: CarouselSettings = {
   duration: 900,
   ease: "quick",
-  custom: [0.25, 0.8, 0.25, 1],
+  custom: STEP_QUICK_BEZIER,
   ...DEFAULT_BLUR,
   ...DEFAULT_HOVER_PEEK,
 };

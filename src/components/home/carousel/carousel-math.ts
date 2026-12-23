@@ -123,6 +123,12 @@ export type Ease = (t: number) => number;
 export type Bezier = [number, number, number, number];
 
 /**
+ * The step's curve, "quick". CSS twin: `--ease-step-quick` (globals.css);
+ * step-ease.test.ts keeps the two equal.
+ */
+export const STEP_QUICK_BEZIER: Bezier = [0.25, 0.8, 0.25, 1];
+
+/**
  * Default is "quick": a fast, decelerating start (about 18% of the travel by
  * 50ms, 36% by 100ms of a 900ms step), so the whole row is visibly moving from
  * the first frames instead of holding still for ~150ms. "smooth" is the old
@@ -131,7 +137,7 @@ export type Bezier = [number, number, number, number];
  * stays as "expo-out" for comparison.
  */
 export const EASE_OPTIONS: { value: EaseKey; label: string }[] = [
-  { value: "quick", label: "quick (0.25, 0.8, 0.25, 1)" },
+  { value: "quick", label: `quick (${STEP_QUICK_BEZIER.join(", ")})` },
   { value: "smooth", label: "smooth (0.5, 0, 0.1, 1)" },
   { value: "glide", label: "glide (0.65, 0, 0.35, 1)" },
   { value: "quint-out", label: "quint-out (0.22, 1, 0.36, 1)" },
@@ -144,7 +150,7 @@ const BEZIERS: Record<
   "quick" | "smooth" | "glide" | "quint-out" | "sheet",
   Bezier
 > = {
-  quick: [0.25, 0.8, 0.25, 1],
+  quick: STEP_QUICK_BEZIER,
   smooth: [0.5, 0, 0.1, 1],
   glide: [0.65, 0, 0.35, 1],
   "quint-out": [0.22, 1, 0.36, 1],

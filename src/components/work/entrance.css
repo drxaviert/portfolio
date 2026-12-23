@@ -46,8 +46,8 @@
   /* The content entrance runs on the home carousel's step (carousel-step.ts):
      900ms, cubic-bezier(0.25, 0.8, 0.25, 1), for the move and the defocus
      alike. One curve here, because the drawer is one surface. */
-  --wd-enter-ease: cubic-bezier(0.25, 0.8, 0.25, 1);
-  --wd-enter-blur-ease: cubic-bezier(0.25, 0.8, 0.25, 1);
+  --wd-enter-ease: var(--ease-step-quick);
+  --wd-enter-blur-ease: var(--ease-step-quick);
   --wd-enter-duration: 900ms;
   --wd-fade-reduced: 120ms ease-out;
   /* One beat, and how many of them a study (cap) and an index list (list-cap)
