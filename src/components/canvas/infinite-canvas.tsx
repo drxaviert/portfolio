@@ -96,6 +96,18 @@ import {
   POST_VERTEX_SHADER,
   VERTEX_SHADER,
 } from "./shaders";
+import {
+  imageTextureSource,
+  pickFocusImage,
+  textureUrl,
+} from "./media-sources";
+import type {
+  CanvasTransition,
+  FocusVideoEntry,
+  Plane,
+  TextureEntry,
+  VideoEntry,
+} from "./media-types";
 import "./infinite-canvas.css";
 
 export type CanvasItem = {
@@ -211,7 +223,6 @@ const CAMERA_DRAG_Z = 475;
 const FRAME_MS = 1000 / 60;
 /** Above this many target pixels, the 1.6x downsample replaces MSAA. */
 const RT_MSAA_MAX_PIXELS = 10_000_000;
-const TEXTURE_TARGET_WIDTH = 640;
 const TEXTURE_ZOOM = 1.06;
 const PARALLAX_LIMIT = 0.025;
 
@@ -275,105 +286,6 @@ const OPEN_PRESS_SCALE = 0.94;
  * overlaps the large focus rect can cover the media being closed.
  */
 const CLOSE_TARGET_RENDER_ORDER = 2;
-
-type TextureEntry = {
-  texture: THREE.Texture;
-  loaded: boolean;
-  failed: boolean;
-};
-
-type Plane = {
-  mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
-  material: THREE.ShaderMaterial;
-  itemIndex: number;
-  col: number;
-  row: number;
-  /** Staggered start for the intro opacity, 500-1250ms. */
-  opacityDelay: number;
-  /** Cell centre in screen px relative to the viewport centre, before scroll. */
-  baseX: number;
-  baseY: number;
-  /** The resting tile size, before the idle breath scale. */
-  tileWidth: number;
-  tileHeight: number;
-  /** Pointer hover lift, 0-1, retargeted from its current value. */
-  hover: HoverTween;
-  hoverLevel: number;
-  textureUrl: string;
-  isVideo: boolean;
-  loaded: boolean;
-  opacity: number;
-  /** Grey and opacity when the exit started; the exit holds / fades these. */
-  exitFromGray?: number;
-  exitFromOpacity?: number;
-  /** This tile's exit start, ms; off-screen copies start at once. */
-  exitDelay?: number;
-};
-
-type CanvasTransition = {
-  phase: TransitionPhase;
-  startedAt: number;
-  /** The item being opened or stepped to. */
-  index: number;
-  /** The plane that grows on open. */
-  plane: Plane | null;
-  /** The plane the close lands on (may differ after stepping). */
-  target: Plane | null;
-  fromScrollX: number;
-  fromScrollY: number;
-  toScrollX: number;
-  toScrollY: number;
-  fromCameraZ: number;
-  tileWidth: number;
-  tileHeight: number;
-  /** The tile's resting size (no hover/breath), which the close lands on. */
-  restWidth: number;
-  restHeight: number;
-  focusWidth: number;
-  focusHeight: number;
-  /** The grow is done and the viewer is preparing its first decoded frame. */
-  waitingForViewer: boolean;
-  /** The close target is at the focus and synced; the timeline has started. */
-  prepared: boolean;
-  /** The DOM viewer owns the zoom; the canvas only fades the other planes. */
-  viewerOwned: boolean;
-};
-
-type VideoEntry = {
-  element: HTMLVideoElement;
-  texture: THREE.Texture | null;
-  ready: boolean;
-  playing: boolean;
-  failed: boolean;
-  /** The video texture is bound to the planes (not just loaded). */
-  bound: boolean;
-  /** performance.now of the last manual upload. */
-  lastUpload: number;
-  /** Pending requestVideoFrameCallback, if the browser has it. */
-  frameRequest: number | null;
-};
-
-/**
- * A full-res video frame warmed from the hover preload. The texture is uploaded
- * before the open, so the glide can show the full-res frame without paying the
- * first upload. The element is paused through the glide and plays at open-ready.
- */
-type FocusVideoEntry = {
-  index: number;
-  element: HTMLVideoElement;
-  texture: THREE.Texture;
-  ready: boolean;
-  playing: boolean;
-  lastUpload: number;
-  frameRequest: number | null;
-  /** Pending seek fallback while the paused preload settles on a time. */
-  seekTimer: number;
-  /** Pending warm texture upload (idle/rAF). */
-  upload: { id: number; idle: boolean } | null;
-  /** Measured warm upload duration, for the dev probe. */
-  warmMs: number | null;
-  warmAt: number;
-};
 
 type CanvasDebug = {
   mode: "webgl";
@@ -467,63 +379,6 @@ type CanvasDebug = {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
-}
-
-/** The pool an image texture is picked from: WebP when present. */
-function imageSources(media: ImageMedia) {
-  const webp = media.sources.filter((source) => source.format === "webp");
-  return webp.length > 0 ? webp : media.sources;
-}
-
-/** The source the tile texture is loaded from (nearest 640w). */
-function imageTextureSource(media: ImageMedia) {
-  return imageSources(media).reduce((best, source) => {
-    const currentDistance = Math.abs(source.width - TEXTURE_TARGET_WIDTH);
-    const bestDistance = Math.abs(best.width - TEXTURE_TARGET_WIDTH);
-
-    return currentDistance < bestDistance ? source : best;
-  });
-}
-
-/**
- * The focus wants the smallest source that covers the device pixels, and the
- * old DOM used AVIF. Prefer AVIF at that width; keep a WebP variant for a
- * browser that cannot decode AVIF.
- */
-function pickFocusImage(media: ImageMedia, neededWidth: number) {
-  const pick = (pool: ImageMedia["sources"]) => {
-    const sorted = pool
-      .filter((source) => source.width >= neededWidth)
-      .sort(
-        (a, b) =>
-          a.width - b.width ||
-          (a.format === "avif" ? -1 : 1) - (b.format === "avif" ? -1 : 1),
-      );
-
-    if (sorted.length > 0) return sorted[0];
-
-    return [...pool].sort(
-      (a, b) =>
-        b.width - a.width ||
-        (a.format === "avif" ? -1 : 1) - (b.format === "avif" ? -1 : 1),
-    )[0];
-  };
-
-  const primary = pick(media.sources);
-  if (!primary) return null;
-
-  const webp = media.sources.filter((source) => source.format === "webp");
-  const fallback =
-    primary.format === "avif" && webp.length > 0 ? pick(webp) : null;
-
-  return { primary, fallback };
-}
-
-/** The tile picks the WebP nearest 640w; videos use their JPG poster. */
-function textureUrl(media: MediaManifest): string {
-  if (media.kind === "video") return media.poster.jpg;
-
-  return imageTextureSource(media).url;
 }
 
 function clippedArea(rect: Box, width: number, height: number): number {
