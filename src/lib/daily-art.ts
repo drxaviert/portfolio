@@ -428,7 +428,11 @@ async function withImageAspect(
     if (!width || !height || !isAcceptableAspect(width, height)) return art;
 
     return { ...art, width, height };
-  } catch {
+  } catch (error) {
+    console.warn(
+      `Daily art: could not read the image size of object ${art.id}; keeping the Met's measurements.`,
+      error,
+    );
     return art;
   }
 }

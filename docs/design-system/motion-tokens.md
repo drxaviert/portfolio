@@ -69,6 +69,7 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view panel rise (`src/components/home/art-card/art-card.css`, Stripe dialog) |
 | `--ease-reveal` | `cubic-bezier(0.2, 0, 0, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view content reveal (`art-card.css`, `art-dialog-reveal`) |
 | `--ease-scroll-settle` | `cubic-bezier(0.55, 0, 0.1, 1)` | `src/app/globals.css` (motion-scale block) | back-to-top scroll tween (`scroll-tween.ts` reads it at runtime) |
+| `--ease-step-quick` | `cubic-bezier(0.25, 0.8, 0.25, 1)` | `src/app/globals.css` (motion-scale block) | the carousel step (`STEP_QUICK_BEZIER` in `carousel-math.ts`; `step-ease.test.ts` keeps CSS and TS equal) and the drawer content entrance (`entrance.css`, `work-list.css`, `read-more.css`) |
 | `--ease-calm` | `cubic-bezier(0.4, 0, 0.2, 1)` | `globals.css` | shipped home entrance (`home-entrance.css`), listening swell (`cosmic-sky.css`, `horizon-motion.css`), edge blur ramp (`viewport-edge-blur.css`), work-list entrance (`work-list.css`) |
 
 ## Duration tokens
@@ -114,8 +115,8 @@ The usual entrance budget is 700ms. Three surfaces run longer on purpose, all on
   plus 1100ms `--soft-card-duration`; `home-entrance.css`). Chosen by Dat on
   2026-11-14 after tuning twelve variants.
 - The listening swell runs 3500ms in / 1200ms out (`--horizon-listen-in` / `--horizon-listen-out`;
-  `cosmic-sky.css` `.cosmic-sky`, `horizon-motion.css` `.horizon-listen-layer`) and the edge blur radius ramp 1200ms
-  (`viewport-edge-blur.css` `:root[data-listening-ramp="in"] .wd-edge-blur`).
+  `cosmic-sky.css` `.cosmic-sky`, `horizon-motion.css` `.horizon-listen-layer`) and the edge blur radius ramp reads the
+  same two variables (`viewport-edge-blur.css`; `HORIZON_HOME_LISTENING` is the source).
 - The drawer content entrance runs 900ms (`--wd-enter-duration`, `entrance.css`) on the carousel
   step's own curve, not `--ease-calm`; it is the drawer opening, one surface.
 
@@ -152,7 +153,7 @@ visible; the token is the value.
 | `--dawn-content-duration` | `var(--duration-long-2)` | `home-entrance.css` |
 | `--soft-card-delay` | `var(--duration-medium-2)` | `home-entrance.css` |
 | `--entrance-reduced-duration` | `var(--duration-short-2)` | `home-entrance.css` |
-| `--wd-enter-ease`, `--wd-enter-blur-ease` | `cubic-bezier(0.25, 0.8, 0.25, 1)` (literal, the carousel step's curve) | `src/components/work/entrance.css` |
+| `--wd-enter-ease`, `--wd-enter-blur-ease` | `var(--ease-step-quick)` | `src/components/work/entrance.css` |
 | `--wd-enter-duration` | `900ms` (literal); `var(--duration-short-7)` on a phone ("Entrance stagger") | `entrance.css` `.wd-reader-panel` |
 | `--wd-fade-reduced` | `120ms ease-out` (literal in `entrance.css`); `var(--duration-short-2) var(--ease-decelerate)` in `src/components/work/drawer-shell.css` | same value, two spellings |
 | `--wd-actions-in` | `var(--duration-medium-1) var(--ease-emphasized-decelerate)` | `src/components/work/reader.css` |
@@ -218,7 +219,6 @@ the shipped number, not as a proposal to tokenise.
 | Curve | Occurrences | Source |
 | --- | --- | --- |
 | `cubic-bezier(0.23, 1, 0.32, 1)` | the token `--ease-emphasized-decelerate`; still literal in the drawer's content swap WAAPI call and `LAYOUT_SWITCH_EASE` | `src/components/work/drawer-shell.tsx` `DrawerShell`; `src/components/work/work-index.tsx`; `src/components/faux-ui/faux-ui.css` (comment) |
-| `cubic-bezier(0.25, 0.8, 0.25, 1)` | drawer content entrance (move and defocus) | `src/components/work/entrance.css:47-48` |
 | `ease` = `cubic-bezier(0.25, 0.1, 0.25, 1)` | the whole drawer close: panel and nav flight (`DRAWER_CLOSE_EASE`, TS literal), backdrop out, desktop shadow crossfade, content out (CSS via `--ease-default`) | `src/components/work/carousel-step.ts`; `src/components/work/drawer-shell.css` |
 | `cubic-bezier(0.34, 1.3, 0.64, 1)` | icon settle in CSS transitions | `src/components/theme/theme-toggle.css` `[data-sun]` |
 | `ease-in-out` / `ease-out` / `ease-in` / `linear` | keyword literals in component rules | e.g. `src/components/home/carousel/edge-blur.ts` `DEFAULT_BLUR`, `src/components/work/drawer-shell.css` `--wd-backdrop-in` |

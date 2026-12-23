@@ -27,4 +27,5 @@ The file name is historical: the sections are no longer placeholders.
 
 - A direct load of a section URL shows the drawer already open and plays the same entrance as a
   click-through; reduced motion: none.
-- Not in the sitemap: it lists only `/` and the /work studies (`src/app/sitemap.ts`).
+- `/work`, `/about` and `/play` are in the sitemap (`src/app/sitemap.ts`), with the /work studies.
+  `/design-system` is not; add it once its content is real.

@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, type RefObject } from "react";
-import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 type DrawerEntrance = {
   /**

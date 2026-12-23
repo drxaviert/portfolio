@@ -23,6 +23,10 @@ import {
   subscribeLiveListeningTuning,
 } from "./listening-tuning";
 import { glowBlurFactor } from "./glow-blur";
+import {
+  SECOND_BLOB_DELAY_RATIO,
+  SECOND_BLOB_PERIOD_RATIO,
+} from "./horizon-shared";
 import "./horizon-motion.css";
 
 /**
@@ -75,10 +79,6 @@ const DEFAULT_TUNING: Required<HorizonMotionTuning> = {
   baseIntensity: 1,
   nightBaseIntensity: 1,
 };
-
-/** Blob 2's loop differs so the pair never syncs (mirrors the CSS version). */
-const SECOND_BLOB_PERIOD_RATIO = 0.82;
-const SECOND_BLOB_DELAY_RATIO = 0.37;
 
 /**
  * The blurred coverage texture is built at a quarter of CSS resolution. Every

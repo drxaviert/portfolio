@@ -15,7 +15,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { rectZoom } from "@/components/home/layout-zoom";
-import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { useTheme } from "@/components/theme/theme-provider";
 import { Cover } from "@/components/work/cover";
 import { mq } from "@/lib/breakpoints";

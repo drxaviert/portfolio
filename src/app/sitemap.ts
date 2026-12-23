@@ -4,9 +4,10 @@ import { listWork } from "@/lib/work";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: new URL("/", SITE_URL).toString() },
-    ...listWork().map(({ slug }) => ({
-      url: new URL(`/work/${slug}`, SITE_URL).toString(),
-    })),
-  ];
+    "/",
+    "/work",
+    "/about",
+    "/play",
+    ...listWork().map(({ slug }) => `/work/${slug}`),
+  ].map((path) => ({ url: new URL(path, SITE_URL).toString() }));
 }
