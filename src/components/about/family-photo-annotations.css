@@ -47,7 +47,7 @@
 
 /* Keyboard focus shows the annotation itself; the ring is just a locator. */
 .family-annotations__face:focus-visible {
-  outline: 2px dashed var(--annotation, var(--primary));
+  outline: var(--focus-ring-w) dashed var(--annotation, var(--primary));
   outline-offset: 2px;
 }
 

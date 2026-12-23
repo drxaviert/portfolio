@@ -409,7 +409,7 @@ export const SECTIONS: DocSection[] = [
           ["Type", "Tokens throughout, unitless leading, balanced wrapping", "`text-sm` reading copy at `leading-prose`"],
           ["Colour and phase", "Roles only, checked in all four phases, `shadow-card` for edges", "`bg-surface-container` + `text-on-surface`"],
           ["Motion job-fit", "Job named, tokens used, exit shorter than entrance", "feedback: `--duration-short-3` + `--ease-decelerate`"],
-          ["States and a11y", "All states, focus ring with offset, 44px coarse hit area", "`outline: 2px solid var(--primary)` offset 2px"],
+          ["States and a11y", "All states, focus ring with offset, 44px coarse hit area", "`outline: var(--focus-ring-w) solid var(--primary)` offset 2px"],
           ["Responsive resize", "Compositions scale by `--fit`, reading pages clamp, no jump through a drag", "checked by dragging 1440 to 390"],
         ],
       },

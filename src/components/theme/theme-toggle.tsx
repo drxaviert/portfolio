@@ -724,7 +724,7 @@ function segmentClasses(selected: boolean): string {
     // enter-only.
     "segment group relative flex h-7 flex-1 items-center justify-center rounded-[6px] outline-hidden",
     "active:scale-[0.96]",
-    "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary",
+    "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:outline-offset-0 focus-visible:outline-primary",
     selected
       ? "bg-toggle-selected text-on-surface"
       : "text-on-surface-variant hover:text-on-surface data-[hover-held]:text-on-surface",
@@ -1808,7 +1808,7 @@ export function ThemeToggle() {
           aria-expanded={menuOpen}
           aria-label={`Choose theme, currently ${currentMode.label}`}
           onClick={() => setMenuOpen((open) => !open)}
-          className="relative flex size-8 items-center justify-center rounded-md bg-toggle-track text-on-surface shadow-card outline-hidden before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="relative flex size-8 items-center justify-center rounded-md bg-toggle-track text-on-surface shadow-card outline-hidden before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <GlyphIcon glyph={mode} />
         </button>
@@ -1841,7 +1841,7 @@ export function ThemeToggle() {
                       // menu is a touch surface, and a 40px row sat under the
                       // tap-target floor.
                       "flex h-11 w-full items-center gap-2 rounded-md px-3 text-left text-base leading-5 font-medium outline-hidden",
-                      "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                      "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:-outline-offset-2 focus-visible:outline-primary",
                       selected
                         ? "bg-surface-container-high text-on-surface"
                         : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
@@ -1870,7 +1870,7 @@ export function ThemeToggle() {
                             }}
                             className={[
                               "flex h-11 w-full items-center gap-2 rounded-md pr-3 pl-8 text-left text-base leading-5 font-medium outline-hidden",
-                              "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                              "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:-outline-offset-2 focus-visible:outline-primary",
                               phaseSelected
                                 ? "bg-surface-container-high text-on-surface"
                                 : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",

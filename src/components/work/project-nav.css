@@ -310,7 +310,7 @@ nav.wd-projnav {
 
   .wd-projlink .wd-projlink-link:focus-visible::after {
     border-radius: 2px;
-    outline: 2px solid var(--primary);
+    outline: var(--focus-ring-w) solid var(--primary);
     outline-offset: 3px;
   }
 }

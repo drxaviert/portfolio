@@ -29,7 +29,7 @@ export function PlayCard({ settings, className }: PlayCardProps) {
       aria-label="Play: interactive art"
       className={[
         "relative block w-[849px] max-w-full overflow-hidden rounded-lg shadow-card outline-none",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+        "focus-visible:outline-(length:--focus-ring-w) focus-visible:outline-offset-2 focus-visible:outline-primary",
         className ?? "",
       ]
         .join(" ")
