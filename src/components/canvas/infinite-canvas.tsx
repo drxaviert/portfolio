@@ -21,7 +21,7 @@ import * as THREE from "three";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { MediaImage } from "@/components/media/media-image";
 import { focalStyle, focalUv } from "@/lib/media-focal";
-import { type ImageMedia, type MediaManifest } from "@/lib/media-types";
+import { type MediaManifest } from "@/lib/media-types";
 import type { Box } from "@/components/work/morph";
 import { gridMetrics, INTRO_GAP, orientationRatio } from "./grid";
 import { clusterLayout } from "./clusters";
@@ -92,11 +92,7 @@ import {
   POST_VERTEX_SHADER,
   VERTEX_SHADER,
 } from "./shaders";
-import {
-  imageTextureSource,
-  pickFocusImage,
-  textureUrl,
-} from "./media-sources";
+import { textureUrl } from "./media-sources";
 import type {
   CanvasTransition,
   FocusVideoEntry,
@@ -106,6 +102,7 @@ import type {
 } from "./media-types";
 import { createTileTextures } from "./tile-textures";
 import { createPreloads } from "./media-preload";
+import { createFocusImages } from "./focus-image";
 import "./infinite-canvas.css";
 
 export type CanvasItem = {
@@ -847,7 +844,6 @@ export const InfiniteCanvas = forwardRef<
     const loader = new THREE.TextureLoader();
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    const focusTextures = new Map<number, THREE.Texture>();
     const planeByMesh = new Map<THREE.Object3D, Plane>();
     const videoEntries = new Map<number, VideoEntry>();
     const videoHost = document.createElement("div");
@@ -870,6 +866,7 @@ export const InfiniteCanvas = forwardRef<
       updateDebug,
     };
     const tiles = createTileTextures(env);
+    const focusImages = createFocusImages(env);
     let cols = 0;
     let rows = 0;
     let baseWidth = 0;
@@ -968,10 +965,6 @@ export const InfiniteCanvas = forwardRef<
       startedAt: number;
     } | null = null;
     let renderedFrames = 0;
-    /** A queued hi-res focus texture upgrade, cancelled on close/unmount. */
-    let focusUpgrade: { id: number; idle: boolean } | null = null;
-    /** Invalidates an in-flight hi-res image load across close/step. */
-    let focusTextureRequest = 0;
     /** The hovered/opened full-res video frame and its texture. */
     const focusVideos = new Map<number, FocusVideoEntry>();
 
@@ -1409,189 +1402,6 @@ export const InfiniteCanvas = forwardRef<
       entry.playing = false;
       entry.element.pause();
       cancelFocusFrame(entry);
-    }
-
-    /**
-     * Progressive image upgrade: the tile texture is already on screen. Load
-     * the smallest source that covers the focused plane's device pixels.
-     */
-    function upgradeFocusTexture(index: number): void {
-      const media = items[index]?.media;
-      if (!media || media.kind !== "image") return;
-      if (transition.phase !== "open" || transition.index !== index) return;
-
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const neededWidth = Math.round(transition.focusWidth * dpr);
-      const loadedWidth = imageTextureSource(media).width;
-
-      if (neededWidth <= loadedWidth) {
-        markPerf("hi-res-skip", {
-          index,
-          dpr,
-          neededWidth,
-          loadedWidth,
-          reason: "covered",
-        });
-        return;
-      }
-
-      const existing = focusTextures.get(index);
-      if (existing) {
-        applyFocusTexture(index, existing);
-        return;
-      }
-
-      const picked = pickFocusImage(media, neededWidth);
-      if (!picked) return;
-      const { primary, fallback } = picked;
-
-      // No source beats the tile texture; re-uploading it is pure cost.
-      if (primary.width <= loadedWidth) {
-        markPerf("hi-res-skip", {
-          index,
-          dpr,
-          neededWidth,
-          loadedWidth,
-          reason: "no-larger-source",
-        });
-        return;
-      }
-
-      markPerf("hi-res-load", {
-        index,
-        dpr,
-        neededWidth,
-        loadedWidth,
-        width: primary.width,
-        format: primary.format,
-        fallback: fallback?.format,
-        fallbackWidth: fallback?.width,
-        url: primary.url,
-      });
-
-      const request = ++focusTextureRequest;
-      const loadSource = (
-        source: ImageMedia["sources"][number],
-        next: ImageMedia["sources"][number] | null,
-      ): void => {
-        const texture = loader.load(
-          source.url,
-          () => {
-            if (
-              disposed ||
-              request !== focusTextureRequest ||
-              transition.phase !== "open" ||
-              transition.viewerOwned ||
-              transition.index !== index
-            ) {
-              texture.dispose();
-              return;
-            }
-
-            texture.colorSpace = THREE.SRGBColorSpace;
-            texture.minFilter = THREE.LinearMipmapLinearFilter;
-            texture.magFilter = THREE.LinearFilter;
-            texture.generateMipmaps = true;
-            texture.anisotropy = Math.min(
-              4,
-              renderer.capabilities.getMaxAnisotropy(),
-            );
-
-            // Upload once, after the motion, then swap the focused plane.
-            if (perfEnabled) {
-              const endUpload = beginPerf("texture-upload", {
-                url: source.url,
-                stage: "hi-res",
-                format: source.format,
-              });
-              renderer.initTexture(texture);
-              endUpload();
-            } else {
-              renderer.initTexture(texture);
-            }
-            focusTextures.set(index, texture);
-            applyFocusTexture(index, texture);
-          },
-          undefined,
-          () => {
-            texture.dispose();
-            if (request !== focusTextureRequest) return;
-            if (next && next.url !== source.url) {
-              markPerf("hi-res-fallback", {
-                index,
-                from: source.format,
-                to: next.format,
-                width: next.width,
-              });
-              loadSource(next, null);
-              return;
-            }
-            markPerf("hi-res-error", {
-              index,
-              url: source.url,
-            });
-          },
-        );
-      };
-
-      loadSource(primary, fallback);
-    }
-
-    function cancelFocusUpgrade(): void {
-      focusTextureRequest += 1;
-      if (!focusUpgrade) return;
-      if (focusUpgrade.idle) window.cancelIdleCallback?.(focusUpgrade.id);
-      else window.clearTimeout(focusUpgrade.id);
-      focusUpgrade = null;
-    }
-
-    /**
-     * Queue the hi-res upgrade for browser idle time, after the chrome has
-     * settled. The timeout keeps it from being starved on a busy page; Safari
-     * without requestIdleCallback falls back to the old fixed delay.
-     */
-    function scheduleFocusUpgrade(index: number): void {
-      cancelFocusUpgrade();
-
-      const run = () => {
-        focusUpgrade = null;
-        upgradeFocusTexture(index);
-      };
-
-      if (typeof window.requestIdleCallback === "function") {
-        focusUpgrade = {
-          id: window.requestIdleCallback(run, { timeout: 1200 }),
-          idle: true,
-        };
-      } else {
-        focusUpgrade = { id: window.setTimeout(run, 250), idle: false };
-      }
-    }
-
-    function applyFocusTexture(index: number, texture: THREE.Texture): void {
-      if (
-        transition.phase !== "open" ||
-        transition.viewerOwned ||
-        transition.index !== index ||
-        !transition.plane
-      ) {
-        return;
-      }
-
-      transition.plane.material.uniforms.uTexture.value = texture;
-      transition.plane.material.uniforms.uDecodeVideo.value = 0;
-      transition.plane.loaded = true;
-      if (perfEnabled) markPerf("hi-res-swap", { index });
-      renderScene();
-      updateDebug();
-    }
-
-    function disposeFocusTexture(index: number): void {
-      const texture = focusTextures.get(index);
-      if (!texture) return;
-
-      focusTextures.delete(index);
-      texture.dispose();
     }
 
     function restoreVideoTexture(index: number): void {
@@ -2318,7 +2128,7 @@ export const InfiniteCanvas = forwardRef<
             src: focusEntry.element.currentSrc.split("/").slice(-1)[0] ?? "",
           }
         : null;
-      debug.focusTextures = focusTextures.size;
+      debug.focusTextures = focusImages.count();
     }
 
     function projectPlane(plane: Plane): Box {
@@ -2407,7 +2217,7 @@ export const InfiniteCanvas = forwardRef<
       const media = items[plane.itemIndex]?.media;
       if (!media) return;
 
-      cancelFocusUpgrade();
+      focusImages.cancel();
 
       if (perfEnabled) {
         markPerf("open-start", {
@@ -3429,7 +3239,7 @@ export const InfiniteCanvas = forwardRef<
       const t = transition;
       if (t.phase !== "open" || t.viewerOwned) return;
 
-      cancelFocusUpgrade();
+      focusImages.cancel();
       const openedIndex = t.index;
       // The viewer now owns the slides. Drop the focused plane from the
       // canvas but keep the rest of the grid faded out, exactly as the
@@ -3452,7 +3262,7 @@ export const InfiniteCanvas = forwardRef<
         }
         const media = items[openedIndex]?.media;
         if (media?.kind === "video") releaseFocusVideo(openedIndex);
-        else disposeFocusTexture(openedIndex);
+        else focusImages.release(openedIndex);
       }
       // openVideoIsLive() must go false or the paused loop keeps uploading the
       // old focus video behind the slides. Keep the phase open for the close.
@@ -3543,7 +3353,7 @@ export const InfiniteCanvas = forwardRef<
           // The 640 texture carried the motion; upgrade it in an idle slot
           // once the chrome has settled. The hidden decoders stay live until
           // the close; any teardown here costs more than the open budget.
-          scheduleFocusUpgrade(t.index);
+          focusImages.schedule(t.index);
         }
 
         return t.phase === "opening";
@@ -3598,7 +3408,7 @@ export const InfiniteCanvas = forwardRef<
 
           if (closedIndex >= 0) {
             restoreGridTexture(closedIndex);
-            disposeFocusTexture(closedIndex);
+            focusImages.release(closedIndex);
             releaseFocusVideo(closedIndex);
           }
           setTransitioning(false);
@@ -3732,7 +3542,7 @@ export const InfiniteCanvas = forwardRef<
       const focus = focusVideos.get(index);
       const focusTime =
         canvasOwned && focus?.ready ? focus.element.currentTime : undefined;
-      cancelFocusUpgrade();
+      focusImages.cancel();
       for (const focusIndex of focusVideos.keys()) {
         pauseFocusVideo(focusIndex);
       }
@@ -3787,7 +3597,7 @@ export const InfiniteCanvas = forwardRef<
         // texture and preload so Escape mid-glide leaves a live grid tile.
         if (index >= 0) {
           restoreGridTexture(index);
-          disposeFocusTexture(index);
+          focusImages.release(index);
           releaseFocusVideo(index);
         }
 
@@ -3972,7 +3782,7 @@ export const InfiniteCanvas = forwardRef<
       breathAmplitude = 0;
       if (closedIndex >= 0) {
         restoreGridTexture(closedIndex);
-        disposeFocusTexture(closedIndex);
+        focusImages.release(closedIndex);
         releaseFocusVideo(closedIndex);
       }
       setTransitioning(false);
@@ -4423,7 +4233,7 @@ export const InfiniteCanvas = forwardRef<
               t.focusHeight,
             );
             plane.material.uniforms.uZoom.value = 1;
-            const upgraded = focusTextures.get(index ?? -1);
+            const upgraded = focusImages.get(index ?? -1);
             if (upgraded) {
               plane.material.uniforms.uTexture.value = upgraded;
               plane.material.uniforms.uDecodeVideo.value = 0;
@@ -4841,7 +4651,7 @@ export const InfiniteCanvas = forwardRef<
       exit?.resolve();
       openLeave?.resolve();
       setLeaving(false);
-      cancelFocusUpgrade();
+      focusImages.cancel();
 
       if (raf !== 0) cancelAnimationFrame(raf);
       if (resizeFrame !== 0) cancelAnimationFrame(resizeFrame);
@@ -4918,10 +4728,7 @@ export const InfiniteCanvas = forwardRef<
 
       tiles.dispose();
 
-      for (const texture of focusTextures.values()) {
-        texture.dispose();
-      }
-      focusTextures.clear();
+      focusImages.dispose();
 
       for (const index of [...focusVideos.keys()]) {
         disposeFocusVideo(index);
