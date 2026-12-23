@@ -21,11 +21,7 @@ import * as THREE from "three";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import { MediaImage } from "@/components/media/media-image";
 import { focalStyle, focalUv } from "@/lib/media-focal";
-import {
-  fullResSource,
-  type ImageMedia,
-  type MediaManifest,
-} from "@/lib/media-types";
+import { type ImageMedia, type MediaManifest } from "@/lib/media-types";
 import type { Box } from "@/components/work/morph";
 import { gridMetrics, INTRO_GAP, orientationRatio } from "./grid";
 import { clusterLayout } from "./clusters";
@@ -109,6 +105,7 @@ import type {
   VideoEntry,
 } from "./media-types";
 import { createTileTextures } from "./tile-textures";
+import { createPreloads } from "./media-preload";
 import "./infinite-canvas.css";
 
 export type CanvasItem = {
@@ -275,8 +272,6 @@ const VIDEO_TUNING = {
   startFreezeSettleMs: 220,
 } as const;
 
-/** Hovering across the grid must not start 88 downloads. */
-const MAX_PRELOADS = 6;
 /** Gap the hover tag keeps from the canvas's right and bottom edges. */
 const HOVER_LABEL_INSET = 12;
 /** The clicked tile's hold size while its full-res source loads. */
@@ -855,18 +850,12 @@ export const InfiniteCanvas = forwardRef<
     const focusTextures = new Map<number, THREE.Texture>();
     const planeByMesh = new Map<THREE.Object3D, Plane>();
     const videoEntries = new Map<number, VideoEntry>();
-    const preloaded = new Map<
-      string,
-      {
-        elements: (HTMLVideoElement | HTMLImageElement)[];
-        ready: Promise<boolean>;
-      }
-    >();
     const videoHost = document.createElement("div");
     videoHost.style.cssText =
       "position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
     videoHost.setAttribute("aria-hidden", "true");
     hostElement.appendChild(videoHost);
+    const preloads = createPreloads(items, videoHost);
 
     let planes: Plane[] = [];
     const env: MediaEnv = {
@@ -985,8 +974,6 @@ export const InfiniteCanvas = forwardRef<
     let focusTextureRequest = 0;
     /** The hovered/opened full-res video frame and its texture. */
     const focusVideos = new Map<number, FocusVideoEntry>();
-    /** Keep the hovered video's preload entry alive while it is warm. */
-    let focusWarmKey: string | null = null;
 
     const idleTransition = (): CanvasTransition => ({
       phase: "idle",
@@ -1165,12 +1152,7 @@ export const InfiniteCanvas = forwardRef<
 
       if (!media || media.kind !== "video") return;
       const key = `video:${media.id}`;
-      const preload = preloaded.get(key);
-      if (preload) {
-        preloaded.delete(key);
-        cancelPreload(preload);
-      }
-      if (focusWarmKey === key) focusWarmKey = null;
+      preloads.drop(key);
     }
 
     function scheduleFocusFrame(entry: FocusVideoEntry, index: number): void {
@@ -1301,7 +1283,7 @@ export const InfiniteCanvas = forwardRef<
       if (!media || media.kind !== "video" || videoOff) return;
 
       const key = `video:${media.id}`;
-      focusWarmKey = key;
+      preloads.keepWarm(key);
 
       for (const [otherIndex] of focusVideos) {
         if (otherIndex !== index) disposeFocusVideo(otherIndex);
@@ -1313,9 +1295,9 @@ export const InfiniteCanvas = forwardRef<
         return;
       }
 
-      const preload = preloaded.get(key);
+      const preload = preloads.get(key);
       if (!preload) {
-        void preloadItem(index).then((ok) => {
+        void preloads.preload(index).then((ok) => {
           if (ok) warmFocusVideo(index);
         });
         return;
@@ -2418,119 +2400,6 @@ export const InfiniteCanvas = forwardRef<
       wake();
     }
 
-    function cancelPreload(entry: {
-      elements: (HTMLVideoElement | HTMLImageElement)[];
-    }): void {
-      for (const element of entry.elements) {
-        if (element instanceof HTMLVideoElement) {
-          element.pause();
-          element.removeAttribute("src");
-          element.load();
-          element.remove();
-        } else {
-          element.src = "";
-        }
-      }
-    }
-
-    function trimPreloads(keepKey: string): void {
-      while (preloaded.size > MAX_PRELOADS) {
-        let removed = false;
-        for (const [key, entry] of preloaded) {
-          if (key === keepKey || key === focusWarmKey) continue;
-          preloaded.delete(key);
-          cancelPreload(entry);
-          removed = true;
-          break;
-        }
-        if (!removed) break;
-      }
-    }
-
-    function preloadItem(itemIndex: number): Promise<boolean> {
-      const media = items[itemIndex]?.media;
-      if (!media) return Promise.resolve(false);
-
-      if (media.kind === "video") {
-        const key = `video:${media.id}`;
-        const existing = preloaded.get(key);
-        if (existing) return existing.ready;
-
-        const video = document.createElement("video");
-        video.muted = true;
-        video.loop = true;
-        video.playsInline = true;
-        video.crossOrigin = "anonymous";
-        video.preload = "auto";
-        video.src = media.mp4.url;
-        video.setAttribute("aria-hidden", "true");
-        videoHost.appendChild(video);
-        // A preload element with a 0x0 layout uploads a black WebGL frame.
-        // Give it the intrinsic size before any texture is created from it.
-        const sizeVideo = () => {
-          if (video.videoWidth > 0) {
-            video.width = video.videoWidth;
-            video.height = video.videoHeight;
-          }
-        };
-        video.addEventListener("loadedmetadata", sizeVideo, { once: true });
-
-        const ready = new Promise<boolean>((resolve) => {
-          let done = false;
-          let timer = 0;
-          const finish = (ok: boolean) => {
-            if (done) return;
-            done = true;
-            window.clearTimeout(timer);
-            video.removeEventListener("loadeddata", onReady);
-            video.removeEventListener("canplay", onReady);
-            video.removeEventListener("error", onError);
-            resolve(ok);
-          };
-          const onReady = () => finish(true);
-          const onError = () => finish(false);
-          timer = window.setTimeout(() => finish(video.readyState >= 2), 2500);
-
-          video.addEventListener("loadeddata", onReady);
-          video.addEventListener("canplay", onReady);
-          video.addEventListener("error", onError);
-        });
-
-        preloaded.set(key, { elements: [video], ready });
-        trimPreloads(key);
-        return ready;
-      }
-
-      // Warm exactly the file the opened MediaImage (fullRes) will draw.
-      const top = fullResSource(media.sources);
-      if (!top) return Promise.resolve(false);
-      const sources = [top];
-
-      const key = `image:${media.id}`;
-      const existing = preloaded.get(key);
-      if (existing) return existing.ready;
-
-      const images = sources.map((source) => {
-        const image = new Image();
-        image.decoding = "async";
-        image.src = source.url;
-        return image;
-      });
-
-      const ready = Promise.all(
-        images.map((image) =>
-          image.decode().then(
-            () => true,
-            () => false,
-          ),
-        ),
-      ).then((results) => results.some(Boolean));
-
-      preloaded.set(key, { elements: images, ready });
-      trimPreloads(key);
-      return ready;
-    }
-
     function openPlane(plane: Plane): void {
       if (!introEndedFlag || pausedRef.current || exit) return;
       if (!canOpen(transition.phase)) return;
@@ -3421,7 +3290,7 @@ export const InfiniteCanvas = forwardRef<
 
           if (next) {
             next.hover = retargetHover(next.hover, 1, now);
-            void preloadItem(next.itemIndex);
+            void preloads.preload(next.itemIndex);
             warmFocusVideo(next.itemIndex);
 
             // The lift starts now; the cursor and label wait out the intent.
@@ -4817,7 +4686,7 @@ export const InfiniteCanvas = forwardRef<
 
       const plane = planeForPointer(event.clientX, event.clientY);
       if (plane) {
-        void preloadItem(plane.itemIndex);
+        void preloads.preload(plane.itemIndex);
         warmFocusVideo(plane.itemIndex);
       }
     };
@@ -4831,7 +4700,7 @@ export const InfiniteCanvas = forwardRef<
       if (pausedRef.current || !introEndedFlag) return;
       const plane = focusCandidate ?? hoveredPlane ?? centrePlane();
       if (plane) {
-        void preloadItem(plane.itemIndex);
+        void preloads.preload(plane.itemIndex);
         warmFocusVideo(plane.itemIndex);
       }
     };
@@ -5018,8 +4887,7 @@ export const InfiniteCanvas = forwardRef<
       pauseAllVideos();
       for (const entry of focusVideos.values()) entry.element.pause();
 
-      for (const entry of preloaded.values()) cancelPreload(entry);
-      preloaded.clear();
+      preloads.cancelAll();
 
       renderer.domElement.remove();
 
