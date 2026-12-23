@@ -28,6 +28,7 @@ import {
   type Line,
   type Word,
 } from "./break-lines";
+import { useEvenRagOn } from "./preview-switch";
 import "./even-rag.css";
 
 /** Inline elements the component knows how to split the text inside. */
@@ -185,7 +186,8 @@ export function EvenRag({
 }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const [stored, setLayout] = useState<Layout | null>(null);
-  const layout = stored?.source === children ? stored : null;
+  const on = useEvenRagOn();
+  const layout = on && stored?.source === children ? stored : null;
   const attempt = useRef(0);
   const measured = useRef("");
   const usable = supported(children);

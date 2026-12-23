@@ -10,3 +10,38 @@
 p[data-even-rag] {
   text-wrap: wrap;
 }
+
+/* Preview switch (pf-h2p.51). Phone: top centre, the nav dock owns the bottom.
+   From 768 the dock is on top and the dev panels hold the right side, so bottom
+   left, past the Next.js indicator and under the motion panel. */
+.even-rag-switch {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  z-index: 60;
+  min-height: 2.75rem;
+  padding: 0 14px;
+  border: 1px solid var(--outline-variant);
+  border-radius: 999px;
+  background: var(--surface-container);
+  color: var(--on-surface);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .even-rag-switch {
+    top: auto;
+    bottom: 12px;
+    left: 72px;
+    transform: none;
+  }
+}
+
+.even-rag-switch:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import { EvenRag } from "@/components/about/even-rag/even-rag";
+import { EvenRagSwitch } from "@/components/about/even-rag/preview-switch";
 import { ReadMore } from "@/components/about/read-more";
 import { AboutReader } from "@/components/about/about-reader";
 import { FamilyPhotoAnnotations } from "@/components/about/family-photo-annotations";
@@ -43,100 +44,104 @@ function CompanyLink({
 
 export default function AboutPage() {
   return (
-    <AboutReader
-      title={ABOUT_TITLE}
-      photo={
-        <Figure className="about-photo-fig">
-          <div
-            className="about-photo-crop"
-            style={
-              {
-                "--about-photo-y": `${getMedia(ABOUT_PHOTO).focal?.y ?? 50}%`,
-              } as CSSProperties
-            }
-          >
-            <FamilyPhotoAnnotations>
-              <Media
-                id={ABOUT_PHOTO}
-                className="wd-media"
-                priority
-                sizes="(min-width: 768px) 50vw, 100vw"
-              />
-            </FamilyPhotoAnnotations>
-          </div>
-        </Figure>
-      }
-    >
-      <>
-        <EvenRag className="wd-p">
-          For the past six-plus years, I’ve worked across 3D, motion design, and
-          code. I build visuals for product launches, brand campaigns, and big
-          screens, usually by wiring up procedural systems so I don’t have to do
-          the tedious stuff by hand. Currently designing and animating at{" "}
-          <CompanyLink href="https://www.docebo.com">Docebo</CompanyLink>.
-          Previously, I freelanced and worked at{" "}
-          <CompanyLink href="https://goodform.studio">
-            Good Form Studio
-          </CompanyLink>
-          ,{" "}
-          <CompanyLink href="https://brucemaudesign.com">
-            Bruce Mau Design
-          </CompanyLink>
-          , and{" "}
-          <CompanyLink href="https://humancontact.com">
-            HUMANCONTACT
-          </CompanyLink>
-          .
-        </EvenRag>
-        <EvenRag className="wd-p">
-          Lately, I’ve been leaning back into creative coding and web work. Off
-          the clock, I’m probably creating interactive experiences, breaking
-          hardware, or queuing up another ambient song.
-        </EvenRag>
-        <EvenRag className="wd-p">
-          Always down to collaborate. Say ‘chao’ at{" "}
-          <a href="mailto:chao@dattran.design" className="wd-link">
-            chao@dattran.design
-          </a>
-          .
-        </EvenRag>
-      </>
+    <>
+      <EvenRagSwitch />
+      <AboutReader
+        title={ABOUT_TITLE}
+        photo={
+          <Figure className="about-photo-fig">
+            <div
+              className="about-photo-crop"
+              style={
+                {
+                  "--about-photo-y": `${getMedia(ABOUT_PHOTO).focal?.y ?? 50}%`,
+                } as CSSProperties
+              }
+            >
+              <FamilyPhotoAnnotations>
+                <Media
+                  id={ABOUT_PHOTO}
+                  className="wd-media"
+                  priority
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                />
+              </FamilyPhotoAnnotations>
+            </div>
+          </Figure>
+        }
+      >
+        <>
+          <EvenRag className="wd-p">
+            For the past six-plus years, I’ve worked across 3D, motion design,
+            and code. I build visuals for product launches, brand campaigns, and
+            big screens, usually by wiring up procedural systems so I don’t have
+            to do the tedious stuff by hand. Currently designing and animating
+            at <CompanyLink href="https://www.docebo.com">Docebo</CompanyLink>.
+            Previously, I freelanced and worked at{" "}
+            <CompanyLink href="https://goodform.studio">
+              Good Form Studio
+            </CompanyLink>
+            ,{" "}
+            <CompanyLink href="https://brucemaudesign.com">
+              Bruce Mau Design
+            </CompanyLink>
+            , and{" "}
+            <CompanyLink href="https://humancontact.com">
+              HUMANCONTACT
+            </CompanyLink>
+            .
+          </EvenRag>
+          <EvenRag className="wd-p">
+            Lately, I’ve been leaning back into creative coding and web work.
+            Off the clock, I’m probably creating interactive experiences,
+            breaking hardware, or queuing up another ambient song.
+          </EvenRag>
+          <EvenRag className="wd-p">
+            Always down to collaborate. Say ‘chao’ at{" "}
+            <a href="mailto:chao@dattran.design" className="wd-link">
+              chao@dattran.design
+            </a>
+            .
+          </EvenRag>
+        </>
 
-      <>
-        <ReadMore label="If you’re interested">
-          <EvenRag className="wd-p">
-            I’ve been lucky to wear a lot of different hats and pick up bits and
-            pieces along the way that shaped how I work today. At the core, I
-            care deeply about design and technology, and I’ve been mixing design
-            and code in both client work and my own side projects long before AI
-            was even a thing.
-          </EvenRag>
-          <EvenRag className="wd-p">
-            Even early on, I didn’t really want to just push pixels all day. I’d
-            rather build a small system that could spit out variations for me.
-          </EvenRag>
-          <EvenRag className="wd-p">
-            That mindset really paid off when I moved into complex 3D motion
-            work. Underneath a lot of heavy visuals is just a solid system.
-            Setting things up that way meant I could iterate way faster and spin
-            up variations without starting from scratch every time.
-          </EvenRag>
-          <EvenRag className="wd-p">
-            Even so, spending years in motion design got me thinking about how
-            short-lived the work actually is. Many talented people spend weeks
-            or months on a one-minute video, viewers watch ten seconds of it,
-            and then they’re already scrolling to the next thing.
-          </EvenRag>
-          <EvenRag className="wd-p">
-            That’s a big reason I’m drawn back to interactive web work and
-            creative coding. Stuff you build for the web actually sticks around.
-            People can poke at it, play with it, and experience it over time
-            instead of just watching it fly by. At the end of the day, I just
-            like making things that bring a little delight to whoever stumbles
-            onto them.
-          </EvenRag>
-        </ReadMore>
-      </>
-    </AboutReader>
+        <>
+          <ReadMore label="If you’re interested">
+            <EvenRag className="wd-p">
+              I’ve been lucky to wear a lot of different hats and pick up bits
+              and pieces along the way that shaped how I work today. At the
+              core, I care deeply about design and technology, and I’ve been
+              mixing design and code in both client work and my own side
+              projects long before AI was even a thing.
+            </EvenRag>
+            <EvenRag className="wd-p">
+              Even early on, I didn’t really want to just push pixels all day.
+              I’d rather build a small system that could spit out variations for
+              me.
+            </EvenRag>
+            <EvenRag className="wd-p">
+              That mindset really paid off when I moved into complex 3D motion
+              work. Underneath a lot of heavy visuals is just a solid system.
+              Setting things up that way meant I could iterate way faster and
+              spin up variations without starting from scratch every time.
+            </EvenRag>
+            <EvenRag className="wd-p">
+              Even so, spending years in motion design got me thinking about how
+              short-lived the work actually is. Many talented people spend weeks
+              or months on a one-minute video, viewers watch ten seconds of it,
+              and then they’re already scrolling to the next thing.
+            </EvenRag>
+            <EvenRag className="wd-p">
+              That’s a big reason I’m drawn back to interactive web work and
+              creative coding. Stuff you build for the web actually sticks
+              around. People can poke at it, play with it, and experience it
+              over time instead of just watching it fly by. At the end of the
+              day, I just like making things that bring a little delight to
+              whoever stumbles onto them.
+            </EvenRag>
+          </ReadMore>
+        </>
+      </AboutReader>
+    </>
   );
 }
