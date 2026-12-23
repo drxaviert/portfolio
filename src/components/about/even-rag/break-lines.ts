@@ -52,7 +52,7 @@ const WEAK_END = new Set(
    target costs 0.0025. */
 const LINE_COST = 0.03;
 const SPACING_COST = 0.0002;
-const NARROW_COST = 0.15;
+const NARROW_COST = 0.5;
 
 /** How bad it is to end a line after `words[i]`. */
 function breakPenalty(words: Word[], i: number): number {

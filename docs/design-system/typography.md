@@ -143,6 +143,23 @@ Sizes are tokens; leading is the literal listed unless it is a token.
 | Bio and long-story body | `--text-body` 16px, `--leading-prose` (1.7) | the same | about 41 characters per line at 390, 35 at 320 (was 14px, pf-h2p.35); 53-65 at 1440 | `about-reader.css`, `reader.css` (`.wd-p`) |
 | Toggle label | `--text-sm` 14px, `1.5` | the same | weight 400; one step below the body at both sizes so the control sits back | `src/components/about/read-more.css` |
 
+## Even rag (About, pf-h2p.51, preview)
+
+`EvenRag` (`src/components/about/even-rag/`) evens the right edge of a paragraph. Use
+`<EvenRag className="wd-p">` where you would use `<p>`.
+
+- **Breaking** (`break-lines.ts`, pure): scores the whole paragraph for targets from the column down
+  to 86% of it; penalises a short last line, a line ending in a lone letter or a short word, and more
+  lines than first-fit. At most 1% em tracking and 5% word spacing per line; never past the column.
+- **Rendering**: React re-renders the same children with one span per line run and an empty break
+  span (`::after { content: "\A" }`). No `<br>`, so copy and screen readers get the plain sentence.
+  Elements keep their DOM node. Children other than text and inline elements leave the paragraph plain.
+- **Measuring**: canvas word widths and the computed column width, both free of the `--fit` zoom,
+  through the reader's resize step. The server sends the plain paragraph (`text-wrap: pretty`), and it
+  stays plain if the browser wraps somewhere unplanned.
+- **Known limits**: a direct load with reduced motion shows the plain breaks until hydration; line
+  spacing differs a little from line to line.
+
 ## Nav and controls
 
 | Element | Type | Source |
