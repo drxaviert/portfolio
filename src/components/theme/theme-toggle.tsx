@@ -737,14 +737,17 @@ const EXPANDED_HIT_AREA =
 
 /**
  * Fingers get no use out of the 2px inset the fine-pointer pill relies on, so a
- * coarse pointer widens each md+ segment to 34x40 (see theme-toggle.css). The
- * 32px track keeps its Figma size either way.
+ * coarse pointer grows each md+ segment's hit area to 44 painted px (see
+ * theme-toggle.css). The 32px track keeps its Figma size either way.
  */
 const COARSE_HIT_AREA = "segment-coarse-hit-area";
 
 const HIT_AREA_CLASS = {
   track: EXPANDED_HIT_AREA,
   finger: COARSE_HIT_AREA,
+  /* The Day phase row: the track's 2px inset for a mouse, a finger's reach on
+     touch (theme-toggle.css wins there). */
+  row: `${EXPANDED_HIT_AREA} ${COARSE_HIT_AREA}`,
 } as const;
 
 type SegmentTrackProps = {
@@ -928,7 +931,7 @@ type SegmentProps = {
   onPointerEnter?: () => void;
   onPointerLeave?: () => void;
   onFocus?: () => void;
-  hitArea?: "track" | "finger";
+  hitArea?: "track" | "finger" | "row";
 };
 
 /** Shared segment button: same classes, icon size and tooltip everywhere. */
@@ -1745,7 +1748,9 @@ export function ThemeToggle() {
           <span
             ref={bridgeRef}
             aria-hidden="true"
-            className="absolute inset-x-0 -top-1 h-1"
+            // A finger has no hover to carry, and in the drawer this strip lies
+            // on the toggle's touch reach (pf-h2p.60).
+            className="absolute inset-x-0 -top-1 h-1 pointer-coarse:pointer-events-none"
             onPointerEnter={enterHoverRegion}
             onPointerLeave={leaveHoverRegion}
           />
@@ -1790,7 +1795,7 @@ export function ThemeToggle() {
                 label={option.label}
                 tooltip={option.tooltip}
                 glyph={dayPhaseGlyph(option.phase)}
-                hitArea="track"
+                hitArea="row"
                 onClick={() => chooseDayPhase(option.phase)}
                 onKeyDown={(event) => onPhaseKeyDown(event, index)}
               />
