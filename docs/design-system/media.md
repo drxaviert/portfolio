@@ -377,3 +377,10 @@ a dev-server restart before a page can use it.
 
 `pnpm post --post` writes `content/posts/<date>-<slug>.mdx`, but no route renders those files yet.
 The standalone feed is pending its design pass.
+
+## Failed images
+
+A failed image shows a flat `--surface-container-highest` tile, never the browser's broken-image
+icon (pf-h2p.60). Draw it with `FallbackImg` (`src/components/media/fallback-img.tsx`) inside a
+parent with the `media-tile` class; it also catches a failure that happened before hydration. The
+homepage covers use it; case-study slots get the same grey from `.media`.
