@@ -24,10 +24,9 @@ The same `HomeNav` is the home bar and the reader's top row; one dock in the roo
 | Orb gaze | Eye pair travel `4.5 × 2.8px` at 36px; full look at `60px`; closed-form spring `ω²=566.7`, `ζ=0.91` (`glide-spring`, no Motion in first load); fine pointer only; rests under reduced motion; ignores the theme crossfade's synthetic leave | `gaze-orb.tsx` `LOOK_X`, `BASE`, `GazeOrb` | — |
 | Orb link | `/`, `aria-label="Home"`, `scroll` default; no hover fill (the gradient stays unfiltered, hover only smiles the eyes); press `scale(0.96)` | `home-nav.tsx` `HomeNav`, `nav-items.css` | `--duration-short-3` |
 | Orb tooltip | `Home`, `aria-hidden`, above the orb on `/` and below it in the drawer; 150ms fade after the group's 300ms delay | `home-nav.tsx`, `nav-items.css` | `--duration-short-3`, `--duration-medium-5` |
-| Item | `32px` high (`h-8`), `8px` inline padding (`px-2`), `8px` radius (`rounded-md`) | `src/components/home/nav-items.tsx` | `--radius-md` |
-| Item type | `16px` / `20px` (`leading-5`) / `500` | `nav-items.tsx` | `--text-base` |
-| Glyph | `32 × 32px` (`size-8`), `8px` radius | `nav-items.tsx` | `--radius-md` |
-| Divider | `1 × 20px`, `24px` each side (`mx-6`) | `nav-items.tsx` | `--outline-variant` |
+| Item | `32px` high (`h-8`), `8px` inline padding (`px-2`), `8px` radius (`rounded-md`) | `src/components/home/nav-item-class.ts` `NAV_ITEM_CLASS` | `--radius-md` |
+| Item type | `16px` / `20px` (`leading-5`) / `500` | `nav-item-class.ts` `NAV_ITEM_CLASS` | `--text-base` |
+| Divider | `1 × 20px`, `24px` each side (`mx-3` plus the 12px flex gap) | `home-nav.tsx` `HomeNav` | `--outline-variant` |
 
 ### Nav dock
 
@@ -61,7 +60,7 @@ one button and the menu carries both sets.
 | Track radius | `8px` (`rounded-md`) | `theme-toggle.tsx` `SegmentTrack` | `--radius-md` |
 | Track fill / selected fill | `toggle-track` / `toggle-selected` | `theme-toggle.tsx` `segmentClasses` | `--toggle-track`, `--toggle-selected` |
 | Segment | `28px` high (`h-7`), `6px` radius | `theme-toggle.tsx` `segmentClasses` | — |
-| Selection pill | `28px` high, `6px` radius, `2px` inside the track | `theme-toggle.tsx` `trackWidth` | — |
+| Selection pill | `28px` high, `6px` radius, `2px` inside the track | `theme-toggle.tsx` `StretchHighlight`, `pillPath` | — |
 | Phase-row gap | `4px` | `src/app/globals.css` | `--wd-phase-row-gap` |
 | Phase row anchor (home) | absolute, `right: 0`, `bottom: 100%`, `shadow-card` | `theme-toggle.tsx` `ThemeToggle` | `--shadow-card` |
 | Compact trigger (<768) | `32 × 32px` (`size-8`), `8px` radius, `toggle-track` fill, `shadow-card` | `theme-toggle.tsx` `ThemeToggle` | `--toggle-track`, `--shadow-card` |
@@ -141,13 +140,13 @@ removed (header comment in `src/components/home/home-cards.css`).
 
 ## Work drawer and carousel
 
-The carousel remembers its position in memory for the life of the document (`sharedOffset` in `src/components/home/carousel/home-carousel.tsx`). `/` and `/work*` mount separate HomeScreen trees, so opening or closing the drawer remounts it; it restarts from the remembered card on its first render, with no step animation. A reload starts from the default card. Nothing is persisted to storage.
+The carousel remembers its position in memory for the life of the document (`sharedOffset` in `src/components/home/carousel/home-carousel.tsx`). The drawer does not remount the homepage (`src/app/(site)/layout.tsx` mounts one `HomeScreen`); the remembered offset is what the other orientation adopts when the window or phone crosses 768, so the same work stays in front. A reload starts from the default card. Nothing is persisted to storage.
 
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |
 | Drawer layer | `fixed`, `inset: 0`, `z-index: 50` | `src/components/work/drawer-shell.css` `.wd-expand-layer` | — |
 | Backdrop | `var(--scrim)` (`rgb(8 8 8 / 0.4)`); Night `var(--scrim-night)` (`rgb(0 0 0 / 0.62)`) | `drawer-shell.css` | `--scrim`, `--scrim-night` |
-| Panel at `md`+ | `12px` radius; `shadow-card` + `var(--shadow-ambient-panel)` (`0 30px 70px -30px rgb(0 0 0 / 0.45)`) | `src/components/work/reader.css`; `drawer-shell.css` | `--shadow-card`, `--shadow-ambient-panel` |
+| Panel at `md`+ | `12px` radius; `shadow-card` + `var(--shadow-ambient-panel)` (`0 30px 70px -30px rgb(0 0 0 / 0.45)`) | `src/components/work/drawer-shell.css` `.wd-reader-panel` | `--shadow-card`, `--shadow-ambient-panel` |
 | Panel inset | `0px`; `md` `16px` | `src/app/globals.css` | `--wd-panel-inset` |
 | Nav inset | `16px`; `md` `28px` | `globals.css` | `--wd-nav-inset` |
 | Nav height | `64px` (`4rem`) | `globals.css` | `--wd-nav-height` |
@@ -171,7 +170,6 @@ The carousel remembers its position in memory for the life of the document (`sha
 | Carousel gap | `12px` | `home-carousel.css` `.car-guide` | — |
 | Carousel unit | `calc((100% - 36px) / (c0 + c1 + c2 + c3))`; `36px` is three `12px` gaps | `home-carousel.css` `--u` | — |
 | Card shadow pad | `8px` | `home-carousel.css` `--car-shadow-pad` | — |
-| Title inset | `32px` left / right / bottom, 3-line clamp | `home-carousel.css` `.car-peek-blur[data-edge="left"] > .car-peek-blur-copy` | `--text-title` |
 | Edge mask | `28px` fade starting `12px` in; mask `24px` larger, at `-12px -12px` | `home-carousel.css` `.car-row[data-stepping]` | — |
 | Edge blur | `2.5px` | `src/components/home/carousel/edge-blur.ts` `DEFAULT_BLUR` | — |
 | Hover peek | reach `32px` / outside `24px`; reveal `450ms`, retract `350ms`, leave `120ms`; fade `40%` of card (min `8px`); max blur `8px` | `src/components/home/carousel/hover-peek.ts` `DEFAULT_HOVER_PEEK`; `src/components/home/carousel/home-carousel.tsx` `HomeCarousel` | — |
@@ -250,7 +248,7 @@ host, so they stay under their own card rather than under the page.
 | Layer | z-index | Source |
 | --- | --- | --- |
 | Ring frame / ring surface | `-2` / `-1` inside the host | `src/components/home/ring-hover.css` `.ring-frame`, `.ring-surface` |
-| Nav item, nav glyph (above the glide pill) | `1` | `src/components/home/nav-items.css` `.nav-item` |
+| Nav item (above the glide pill) | `1` | `src/components/home/nav-items.css` `.nav-item` |
 | Nav glide pill | `0` | `nav-items.css` `.nav-glide` |
 | Blur stack (over reader content, under nav) | `1` | `src/components/work/blur-stack.css` `.wd-blur-stack` |
 | Reader rail (`lg`+) | `1` | `src/components/work/reader.css` `.wd-rail` |
@@ -261,7 +259,6 @@ host, so they stay under their own card rather than under the page.
 | Theme menu (<768) | `3` | `src/components/theme/theme-toggle.tsx` `ThemeToggle` |
 | Hovered / focused carousel slide | `2` | `home-carousel.css` `.car-slide:hover` |
 | Carousel peek blur copy | `2` | `home-carousel.css` `.car-peek-blur` |
-| Carousel title | `10` | `home-carousel.css` `.car-row:not([data-ready]) .car-slide[data-slot="2"]` |
 | Entrance veil | `10` | `src/components/home/home-entrance.css` `.entrance-soft` |
 | Drawer layer and backdrop | `50` | `src/components/work/drawer-shell.css` `.wd-expand-layer` |
 | Nav dock | `60` | `src/components/nav/nav-dock.css` `.wd-nav-dock` |

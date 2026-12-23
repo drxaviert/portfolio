@@ -203,12 +203,12 @@ The flight is timed from the first frame that actually paints (`flight.start ??=
 
 During a theme switch both tracks are lifted out of the root crossfade with a `view-transition-name` set only while `:root[data-phase-switching]` is present. Their group has no animation and its old image is dropped, so the live picker shows through while the rest of the page fades. The hover metaball is the second `StretchHighlight` inside the same track, so it uses the same clock and is in the same group: a hover stretch started just before a switch keeps going too. The names are removed when the crossfade settles (and a rapid switch hands the attribute to the newest transition), so nothing stays named after a switch.
 
-- `src/components/theme/theme-toggle.tsx` — `TRAILING_DELAY_MS = 120`, `LEADING_DURATION_MS = 180`, `TRAILING_DURATION_MS = 220`
-- `src/components/theme/theme-toggle.tsx` `StretchHighlight` — leading ease-out cubic, `1-(1-t)^3`
-- `src/components/theme/theme-toggle.tsx` `StretchHighlight` — trailing ease-out quint, `1-(1-t)^5`
+- `src/components/motion/stretch-flight.ts` — `TRAILING_DELAY_MS = 120`, `LEADING_DURATION_MS = 180`, `TRAILING_DURATION_MS = 220`
+- `src/components/motion/stretch-flight.ts` `leadingEase` — leading ease-out cubic, `1-(1-t)^3`
+- `src/components/motion/stretch-flight.ts` `trailingEase` — trailing ease-out quint, `1-(1-t)^5`
 - `src/components/theme/theme-toggle.tsx` `pillPath` — rest pill path (34x28, radius 6)
 - `src/components/theme/theme-toggle.tsx` `StretchHighlight` — the one-path runner and its rAF loop
-- `src/components/theme/theme-toggle.tsx` `StretchHighlight` — `flight.start ??= now`, the first painted frame
+- `src/components/motion/stretch-flight.ts` `sampleStretchFlight` — `flight.start ??= now`, the first painted frame
 - `src/components/theme/theme-toggle.css` — tracks named only under `:root[data-phase-switching]`
 - `src/components/theme/theme-toggle.css` `::view-transition-group(theme-mode-track)` — group animation `none`, old image dropped, new image live
 - `src/components/theme/theme-toggle.css` `.shape-layer` — clipped track-sized highlight layer
@@ -217,7 +217,7 @@ During a theme switch both tracks are lifted out of the root crossfade with a `v
 
 ## Nav hover (Glide)
 
-The home nav's three labels and the design-system glyph share one capsule instead of each carrying its own hover fill. The glyph is the fourth target of the same run — the capsule crosses the divider to it and back — and the run sits to the right of the orb head, which the capsule never reaches. The nav keeps the selection highlight's stretch & snap shape but not its implementation: it is a state-driven pair of springs (below), not the toggle's fixed-duration flight, because a pointer can retarget it faster than a flight can finish. The toggle's own 180 / 120 + 220 motion is unchanged.
+The home nav's three labels (Work, Play, About) share one capsule instead of each carrying its own hover fill. The run sits to the right of the orb head, which the capsule never reaches. The nav keeps the selection highlight's stretch & snap shape but not its implementation: it is a state-driven pair of springs (below), not the toggle's fixed-duration flight, because a pointer can retarget it faster than a flight can finish. The toggle's own 180 / 120 + 220 motion is unchanged.
 
 The capsule is two edges, each its own damped spring (`src/components/home/glide-spring.ts`). A move only changes where the springs are heading, so both edges keep their current position **and** velocity: the pill can be redirected mid-flight the way a CSS transition retargets, instead of replaying a flight from a stored start. Nothing snaps while the pointer is inside the run, and `data-visible` (the "pointer is in the run" state) is never removed by a move.
 
@@ -232,8 +232,6 @@ The capsule is two edges, each its own damped spring (`src/components/home/glide
 | Move across `data-glide-break` | capsule layer `opacity` | 150ms (`--duration-short-3`) out, 150ms (`--duration-short-3`) in | 0 | `ease-out` (`--ease-decelerate`) | fades out where it is, re-places while blank, fades back in |
 | Item hovered | item `color` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `on-surface-variant` → `on-surface` |
 | Item pressed | `scale` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | 1 → 0.96 |
-| Glyph hovered | tooltip `opacity` | 150ms (`--duration-short-3`) | 300ms (`--duration-medium-5`) | `ease-out` (`--ease-decelerate`) | 0 → 1 |
-| Glyph focused | tooltip `opacity` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | 0 → 1 |
 | Hover enters, reduced motion | item fill `background-color` | 120ms (`--duration-short-2`) | 0 | `ease-out` (`--ease-decelerate`) | transparent → neutral hover fill at 55% |
 
 Spring constants, from `glide-spring.ts`: `GLIDE_LEAD_SPRING = { stiffness: 1100, dampingRatio: 0.9 }`, `GLIDE_TRAIL_SPRING = { stiffness: 900, dampingRatio: 0.9 }`. The runner steps them by the frame's `dt`, clamped to `GLIDE_MAX_STEP_S = 1/30`, and treats an edge as at rest under `GLIDE_REST_PX = 0.4` and `GLIDE_REST_VELOCITY = 12` px/s, then stops the rAF loop. The step is the closed-form solution of the oscillator, so the path does not depend on how the interval is split.
@@ -249,17 +247,17 @@ A frame writes one property: the capsule keeps the run's width and carries the p
 - `src/components/home/glide-spring.ts` `GLIDE_MAX_STEP_S` — frame clamp `1/30`
 - `src/components/home/glide-spring.ts` `GLIDE_REST_PX` — rest thresholds
 - `src/components/home/glide-spring.ts` `stepEdge` — closed-form edge step (retarget keeps `v0`)
-- `src/components/home/nav-items.tsx` `NavItems` — break fade, matched to the CSS 150ms (`--duration-short-3`)
-- `src/components/home/nav-items.tsx` `NavItems` — `TRAIL_HOLD_MS = 100`
-- `src/components/home/nav-items.tsx` `NavItems` — the one capsule runner shared by every item
-- `src/components/home/nav-items.tsx` `NavItems` — `data-glide-break` detection
-- `src/components/home/nav-items.tsx` `NavItems` — the only snap paths: entry and break re-place
-- `src/components/home/nav-items.tsx` `NavItems` — per-frame spring step and `clip-path` write
-- `src/components/home/nav-items.tsx` `NavItems` — break: fade out, re-place, fade in; timer never restarted
-- `src/components/home/nav-items.tsx` `NavItems` — pointer left the run: fade out, keep the edges
-- `src/components/home/nav-items.tsx` `NavItems` — real entry: place, no travel
-- `src/components/home/nav-items.tsx` `NavItems` — direction, hold arming, reversal
-- `src/components/home/nav-items.tsx` `NavItems` — the item run: labels, divider, glyph as the fourth target
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — break fade, matched to the CSS 150ms (`--duration-short-3`)
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — `TRAIL_HOLD_MS = 100`
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — the one capsule runner shared by every item
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — `data-glide-break` detection
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — the only snap paths: entry and break re-place
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — per-frame spring step and `clip-path` write
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — break: fade out, re-place, fade in; timer never restarted
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — pointer left the run: fade out, keep the edges
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — real entry: place, no travel
+- `src/components/home/glide-capsule.tsx` `GlideCapsule` — direction, hold arming, reversal
+- `src/components/home/nav-items.tsx` `NavItems` — the item run: the three labels
 - `src/components/home/nav-items.css` — press `scale: 0.96`, 150ms (`--duration-short-3`) `ease-out` (`--ease-decelerate`)
 - `src/components/home/nav-items.css` `.nav-glide` — capsule fill: neutral 5% ink mix
 - `src/components/home/nav-items.css` `.nav-glide[data-visible]` — hover reveal at the 0.55 weight
@@ -857,7 +855,7 @@ The content swap snapshots the outgoing view before React mutates the DOM, so th
 
 **The lifecycle rule.** One machine owns the drawer: the phase (`closed | opening | open | closing`), one generation, the running flight, the close promise, the reveal timer and the entry. Every transition goes through `commit()` — bump the generation, stop the flight, set the phase — so an async completion commits only while its generation is current. A close always settles `closed` once its flight ends, whether the route exit lands now, later, or never: the shell is off the screen (`visibility: hidden`) and the page lock and homepage inertness are released from the phase. The homepage is inert from the first frame of `opening` until `closed` (`lockHome: phase !== "closed"`), on the one hook `[data-home-root]` (`HOME_ROOT_SELECTOR` in home-cover.ts, shared with the covered CSS), never by tag or tree position; the drawer and the nav are siblings of that root, so they stay live (pf-3x9.127). **The last tap wins** (pf-h2p.42): a close is a request for `/`, and it leaves the route only while `/` is still the last navigation asked for (`src/lib/nav-destination.ts`, fed by Next's `onRouterTransitionStart`); the browser's `navigate` event and the URL change only on commit, too late to see a pending tap. A turn-round is continuous in every layer: the panel and nav from their live pose, the scrim from its live opacity (`seedScrim`, both directions), the page that was closing from its live opacity, offset and blur with no second entrance (`data-reveal="settled"`, tied to its route). A page that lands under a close is held at 0 (`data-late`) while the old one carries on its own exit (`data-leave="late"`). Only a real re-entry reopens it — a new Work/card click, or the route coming back to `/work*`. A timer never reopens; the old 1.5s fallback was removed because a slow exit was mistaken for a cancelled one and sprang the drawer open.
 
-- `src/components/work/use-morph.ts` `DESKTOP_MIN` — the open/close timing pair handed to the panel and the nav
+- `src/components/work/use-morph.ts` `OPEN_TIMING`, `capsuleTiming` — the open timing handed to the panel and the nav
 - `src/components/work/carousel-step.ts` — `CAROUSEL_OPEN_S` (900ms, read from `DEFAULT_SETTINGS.duration`)
 - `src/components/work/carousel-step.ts` — `CAROUSEL_EASE` (`0.25, 0.8, 0.25, 1`)
 - `src/components/work/carousel-step.ts` — `DRAWER_CLOSE_S = 0.3`

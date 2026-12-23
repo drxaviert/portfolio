@@ -46,7 +46,7 @@ Radius literals that are not the tokens:
 | `999px` | thumb targets, faux-UI pills | `src/components/work/reader.css` `.wd-reader-action:focus-visible`; `src/components/faux-ui/faux-ui.css` `.fu-bar` |
 | `50%` | nav orb, faux-UI circles | `src/components/home/gaze-orb.tsx`; `src/components/faux-ui/faux-ui.css` `.fu-light` |
 | `--radius-md` (`8px`) | card-fade inner box (`rounded-md`), faux-UI card/dialog (literal `8px`) | `src/components/home/home-cards.tsx`; `src/components/home/carousel/home-carousel.tsx`; `src/components/faux-ui/faux-ui.css` `.fu-stage > .fu-card` |
-| `12px` | reader panel (written as a literal, not `--radius-lg`) | `src/components/work/reader.css` `.wd-media` |
+| `12px` | reader panel (written as a literal, not `--radius-lg`) | `src/components/work/drawer-shell.css` `.wd-reader-panel`; `src/components/work/reader.css` `.wd-media` |
 | `10px` / `7px` / `5px` / `14px` | faux-UI pieces | `src/components/faux-ui/faux-ui.css` `.fu-window`, `.fu-nav-row`, `.fu-chart-pill`, `.fu-phone__hl` |
 
 Nested radii: the ring surface uses `--radius-lg` outside and `calc(var(--radius-lg) - 1px)` for the
@@ -62,7 +62,7 @@ reveals the ring inside the card (`ring-hover.css` `.ring-frame`).
 | `--shadow-card` | `0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 2px 4px 0 rgb(0 0 0 / 0.04)` | `0 0 0 1px rgb(255 255 255 / 0.08)` | `src/app/globals.css` |
 | `shadow-card` utility | `box-shadow: var(--shadow-card)` | same | `src/app/globals.css` |
 | Reader panel, ≥768 | `var(--shadow-card), 0 30px 70px -30px rgb(0 0 0 / 0.45)` | same shadow pair | `src/components/work/reader.css` |
-| Reader panel, closing | `var(--shadow-card)` only, transitioned over `350ms cubic-bezier(0.22, 1, 0.36, 1)` | same | `reader.css` |
+| Reader panel, closing | `var(--shadow-card)` only, transitioned over `var(--duration-medium-5) var(--ease-default)` | same | `drawer-shell.css` |
 | Ruler hover card | `var(--shadow-card), 0 14px 34px -14px rgb(0 0 0 / 0.5)` | same | `src/components/work/scroll-ruler.css` |
 | Play card (`/play`) | `shadow-card` | same | `src/components/play/play-card.tsx` `PlayCard` |
 

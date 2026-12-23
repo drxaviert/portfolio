@@ -198,11 +198,11 @@ the shipped number, not as a proposal to tokenise.
 | `JUMP_HOLD_MS` | `1200` ms | `src/components/work/scroll-ruler.tsx` |
 | `ICON_SETTLE_DURATION` | `600` ms | `src/components/theme/theme-toggle.tsx` |
 | `ICON_SETTLE_EASING` | `cubic-bezier(0.34, 1.3, 0.64, 1)` | `theme-toggle.tsx` |
-| `TRAILING_DELAY_MS` / `LEADING_DURATION_MS` / `TRAILING_DURATION_MS` | `120` / `180` / `220` ms | `theme-toggle.tsx` |
+| `TRAILING_DELAY_MS` / `LEADING_DURATION_MS` / `TRAILING_DURATION_MS` | `120` / `180` / `220` ms | `src/components/motion/stretch-flight.ts` |
 | `PHASE_ROW_CLOSE_DELAY_MS` | `100` ms | `theme-toggle.tsx` |
 | `PHASE_ROW_EXIT_MS` | `240` ms | `theme-toggle.tsx` |
 | `ROW_ENTER_SETTLE_MS` | `990` ms | `theme-toggle.tsx` |
-| `FADE_DURATION_MS` (glide) | `150` ms | `src/components/home/nav-items.tsx` |
+| `FADE_DURATION_MS` (glide) | `150` ms | `src/components/home/glide-capsule.tsx` |
 | `TRAIL_HOLD_MS` | `100` ms | `nav-items.tsx` |
 | `GLIDE_LEAD_SPRING` | stiffness `1100`, dampingRatio `0.9` | `src/components/home/glide-spring.ts` |
 | `GLIDE_TRAIL_SPRING` | stiffness `900`, dampingRatio `0.9` | `glide-spring.ts` |

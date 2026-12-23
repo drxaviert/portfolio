@@ -471,7 +471,7 @@ stylesheet order; the photo top equals the heading's cap-top.
 | Theme toggle track | `segments × 34px + 4px` → `106px` (3 segments), `140px` (4) | `src/components/theme/theme-toggle.tsx` `SEGMENT_WIDTH` |
 | Track height | `32px`, padding `2px` | `theme-toggle.tsx` `SegmentTrack` (`h-8 p-0.5`) |
 | Segment | `28px` high (`h-7`), `flex-1`, radius `6px` | `theme-toggle.tsx` `segmentClasses` |
-| Selection pill | `28px` high, radius `6px`, `2px` inside the track | `theme-toggle.tsx` `trackWidth` |
+| Selection pill | `28px` high, radius `6px`, `2px` inside the track | `theme-toggle.tsx` `StretchHighlight`, `pillPath` |
 | Phase toggle button | `32×32` (`size-8`), radius `8px` | `theme-toggle.tsx` `ThemeToggle` |
 | Theme menu | `168px` wide, `4px` padding, `2px` row gap, rows `44px` | `theme-toggle.tsx` `ThemeToggle` |
 | Menu icons | `16px` | `GlyphIcon` `width/height="16"` at `theme-toggle.tsx` |
