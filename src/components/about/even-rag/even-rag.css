@@ -1,0 +1,12 @@
+/* A forced line break that is not a character: generated content is neither
+   selected nor copied, and the real space before it stays in the DOM. */
+.even-rag-br::after {
+  content: "\A";
+  white-space: pre;
+}
+
+/* The breaks are chosen; `pretty` must not rebalance what is between them.
+   Wrapping stays on, so a line can never run past the column. */
+p[data-even-rag] {
+  text-wrap: wrap;
+}

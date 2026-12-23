@@ -14,6 +14,9 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 
 ## On the page
 
+- Every body paragraph is an `EvenRag`: line breaks are chosen on the client to even the right edge.
+  Plain paragraph from the server, and whenever unsupported; visible text never re-breaks by itself
+  (`docs/design-system/typography.md`, "Even rag").
 - Short bio (default): title line, three paragraphs, mailto link.
 - "Read the long version" arrow toggle (`src/components/about/read-more.tsx`) expands the long
   bio: grid-rows height transition, chevron rotates, `inert` while closed, body mounts on first
