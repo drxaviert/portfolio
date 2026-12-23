@@ -104,6 +104,7 @@
 nav.wd-projnav {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   column-gap: 16px;
 }
 
@@ -113,8 +114,18 @@ nav.wd-projnav {
   max-width: max-content;
 }
 
+/*
+ * The two labels sit on one baseline (align-items above), and each row's height
+ * comes from the type token, not from the side's own text, so a side drawn
+ * larger than the other moves its title by about a pixel, not by its line box.
+ */
 .wd-projlink .wd-kicker {
+  line-height: calc(var(--text-xs) * 1.5);
   white-space: nowrap;
+}
+
+.wd-projlink .wd-projlink-link {
+  line-height: calc(var(--text-base) * 1.4);
 }
 
 .wd-projlink-next .wd-projlink-link {

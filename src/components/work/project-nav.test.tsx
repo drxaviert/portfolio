@@ -28,6 +28,17 @@ describe("the footer's hover box", () => {
     expect(mouse).not.toMatch(/::after \{[^}]*pointer-events: auto;/);
   });
 
+  it("lines up the two sides' rows", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/work/project-nav.css"),
+      "utf8",
+    ).replace(/\r\n/g, "\n");
+
+    expect(css).toMatch(/nav\.wd-projnav \{[^}]*align-items: baseline;/);
+    expect(css).toMatch(/\.wd-kicker \{\n  line-height: calc\(var\(--text-xs\)/);
+    expect(css).toMatch(/link \{\n  line-height: calc\(var\(--text-base\)/);
+  });
+
   it("gives a title shorter than its label its own text as the target", () => {
     const work = { ...listWork()[0], title: "Cellixir" };
     render(
