@@ -159,6 +159,18 @@
     left: calc(50% - var(--wd-nav-w) / 2);
   }
 
+  /* The phase row hangs below here, so a touch segment's short reach swaps
+     sides (theme-toggle.css). */
+  .wd-nav-dock[data-nav-state="reader"] [data-mode-track] .segment {
+    --reach-up: var(--reach-far);
+    --reach-down: var(--reach-near);
+  }
+
+  .wd-nav-dock[data-nav-state="reader"] .phase-row .segment {
+    --reach-up: var(--reach-near);
+    --reach-down: var(--reach-far);
+  }
+
   .wd-nav-dock[data-nav-state="reader"] [data-mode-track] .segment-tooltip {
     top: auto;
     bottom: calc(100% + 8px);

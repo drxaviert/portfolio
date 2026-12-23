@@ -10,6 +10,7 @@ import {
   useState,
   type RefObject,
 } from "react";
+import { FallbackImg } from "@/components/media/fallback-img";
 import { focalStyle } from "@/lib/media-focal";
 import type { MediaFocal } from "@/lib/media-types";
 import "./feature-cards.css";
@@ -546,7 +547,7 @@ export function Face({
     >
       {/* The poster, the clip and the held frame share the one focal point. */}
       <span
-        className="fc-frame"
+        className="fc-frame media-tile"
         data-placeholder={cover.placeholder}
         style={
           cover.placeholder === undefined ? focalStyle(cover.focal) : undefined
@@ -554,8 +555,7 @@ export function Face({
       >
         {cover.placeholder === undefined ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+            <FallbackImg
               className="fc-media"
               src={posterSeen ? cover.poster : undefined}
               alt=""

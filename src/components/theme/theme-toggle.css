@@ -393,16 +393,45 @@
 
 /*
  * md+ segments are 34x28 inside the 32px track. A fine pointer keeps the 2px
- * track inset (the highlight needs that exact box); a coarse one only widens
- * the invisible hit area to 34x40. The Figma track never changes size.
+ * track inset (the highlight needs that exact box); a coarse one only grows the
+ * invisible hit area. The dock is scaled by up to --fit-min on a tablet, so 44
+ * painted px is 44 / --fit-min here (pf-h2p.60). The height reaches it on every
+ * segment and the width on the two end ones, which grow outward; a middle
+ * segment stays 34 wide, its neighbours' pitch. The track never changes size.
+ *
+ * The Day phase row is the other track's neighbour, 4px away, so a segment
+ * reaches only 4px (the inset and half the gap) towards it and takes the rest on the
+ * far side. The row opens above the toggle here; the drawer's top nav opens it
+ * below and swaps the two (nav-dock.css).
  */
 @media (pointer: coarse) {
+  .segment-coarse-hit-area {
+    --segment-hit: calc(44px / var(--fit-min));
+    --reach-near: 4px;
+    --reach-far: calc(var(--segment-hit) - 28px - var(--reach-near));
+    --reach-up: var(--reach-near);
+    --reach-down: var(--reach-far);
+  }
+
+  .phase-row .segment-coarse-hit-area {
+    --reach-up: var(--reach-far);
+    --reach-down: var(--reach-near);
+  }
+
   .segment-coarse-hit-area::before {
     position: absolute;
+    top: calc(-1 * var(--reach-up));
+    bottom: calc(-1 * var(--reach-down));
     inset-inline: 0;
-    top: -6px;
-    bottom: -6px;
     content: "";
+  }
+
+  .segment-coarse-hit-area:first-of-type::before {
+    left: calc(34px - var(--segment-hit));
+  }
+
+  .segment-coarse-hit-area:last-of-type::before {
+    right: calc(34px - var(--segment-hit));
   }
 }
 

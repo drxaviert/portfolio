@@ -1,0 +1,12 @@
+/*
+ * The one tile for media that did not arrive (pf-h2p.60): the grey `.media`
+ * paints behind a case study's slot (media.css). The failed image itself is
+ * hidden, so its broken-image icon never shows.
+ */
+.media-tile:has(> img[data-failed]) {
+  background: var(--surface-container-highest);
+}
+
+.media-tile > img[data-failed] {
+  visibility: hidden;
+}

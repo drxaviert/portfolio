@@ -223,7 +223,7 @@ export const SECTIONS: DocSection[] = [
           ["Primitive", "`--palette-<hue>-<step>`", "phase blocks only"],
           ["Role", "`--surface`, `--on-surface`, `--primary`", "the Tailwind bridge, CSS that needs a raw var"],
           ["Bridge", "`--color-<role>` in `@theme inline`", "Tailwind utilities"],
-          ["Recipe", "a component's classes or CSS", "nothing reads it"],
+          ["Recipe", "a component’s classes or CSS", "nothing reads it"],
         ],
       },
       {
@@ -292,7 +292,7 @@ export const SECTIONS: DocSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "`--spacing: 0.25rem` is Tailwind's 4px step, so `gap-3` is 12px and `p-8` is 32px. Compositions are built once at a reference size and scaled. Reading pages flow and clamp.",
+        text: "`--spacing: 0.25rem` is Tailwind’s 4px step, so `gap-3` is 12px and `p-8` is 32px. Compositions are built once at a reference size and scaled. Reading pages flow and clamp.",
       },
       {
         kind: "table",
@@ -409,7 +409,7 @@ export const SECTIONS: DocSection[] = [
           ["Type", "Tokens throughout, unitless leading, balanced wrapping", "`text-sm` reading copy at `leading-prose`"],
           ["Colour and phase", "Roles only, checked in all four phases, `shadow-card` for edges", "`bg-surface-container` + `text-on-surface`"],
           ["Motion job-fit", "Job named, tokens used, exit shorter than entrance", "feedback: `--duration-short-3` + `--ease-decelerate`"],
-          ["States and a11y", "All states, focus ring with offset, 44px coarse hit area", "`outline: 2px solid var(--primary)` offset 2px"],
+          ["States and a11y", "All states, focus ring with offset, 44px coarse hit area", "`outline: var(--focus-ring-w) solid var(--primary)` offset 2px"],
           ["Responsive resize", "Compositions scale by `--fit`, reading pages clamp, no jump through a drag", "checked by dragging 1440 to 390"],
         ],
       },

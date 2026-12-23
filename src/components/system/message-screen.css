@@ -75,4 +75,9 @@
   :root:has([data-message-screen]) .wd-nav-dock {
     display: none;
   }
+
+  /* No nav to skip to. */
+  :root:has([data-message-screen]) .skip-link {
+    display: none;
+  }
 }

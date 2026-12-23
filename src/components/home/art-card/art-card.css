@@ -104,7 +104,7 @@
 }
 
 .art-card-painting-button:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -140,7 +140,7 @@
   overflow: visible;
   clip-path: none;
   border-radius: 2px;
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -594,7 +594,7 @@
 }
 
 .art-dialog-close:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -743,7 +743,7 @@
 
 .art-dialog-link:focus-visible {
   border-radius: 2px;
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 

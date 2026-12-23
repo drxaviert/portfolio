@@ -29,6 +29,7 @@ breakpoints, so a live resize never lands on an unhandled width.
 | `--safe-top/right/bottom/left` | `env(safe-area-inset-*, 0px)`; non-zero only with `viewport-fit=cover` (set in `layout.tsx`) on a notched phone | `globals.css` `:root` |
 | `--page-gutter: max(16px, --safe-left, --safe-right)` | where text starts on every phone page. Equal both sides, so the column stays centred with a notch in landscape. `--reader-gutter` is this token | `globals.css` `:root` |
 | `.touch-hit` | on a coarse pointer a control under 44px gets an invisible 44px `::after` target, centred; nothing moves | `globals.css` |
+| `.segment-coarse-hit-area` | theme segments on a coarse pointer: 44 painted px tall (`44px / --fit-min`), end segments also 44 wide, middle ones 34 design px (their pitch). 4px of the reach towards the Day phase row, the rest away from it | `theme-toggle.css`, `nav-dock.css` |
 | `:where(button, [role=button], summary)` and `.nav-item`, `.nav-glyph` | `user-select: none` and no long-press callout on controls; prose and prose links stay selectable | `globals.css`, `nav-items.css` |
 
 ## Nav position (pf-h2p.36)
@@ -172,3 +173,11 @@ there, as `.wd-index-header ~ .wd-work-group` does; never change the header's ga
 - Landscape small text: kickers and the art/now-playing card paint at about 10.7px (12px x the 0.89
   `--fit-min` floor, a recorded decision).
 - Nav labels truncate at 320 with a 125% browser font (the designed ellipsis fallback).
+
+## Skip link
+
+The first tab stop on every public route is "Skip to navigation" (`src/components/nav/skip-link.tsx`,
+pf-h2p.60): the nav comes after the page in the DOM and is painted at the top. It shows only while
+focused and moves focus to the dock's logo, leaving the URL alone. An overlay's focus trap counts it
+first (skip link, panel, nav), and the first Tab after a landing goes to it. Message screens have no
+nav from 768 and hide it. A new trap must include `[data-skip-link]`.

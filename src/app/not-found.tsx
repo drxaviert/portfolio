@@ -17,7 +17,7 @@ export const metadata: Metadata = {
  */
 export default function NotFound() {
   return (
-    <MessageScreen kicker="404" title="This page doesn't exist.">
+    <MessageScreen kicker="404" title="This page doesn’t exist.">
       <p>The address may be mistyped, or the page has moved.</p>
 
       <p>

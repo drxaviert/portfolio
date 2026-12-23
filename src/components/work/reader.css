@@ -247,7 +247,7 @@
 
 .wd-rail-top:focus-visible {
   border-radius: 4px;
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -257,7 +257,7 @@
  * square the moment it takes keyboard focus. Only the ring is added here.
  */
 .wd-reader-action:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -911,7 +911,7 @@
 .wd-margin-note:focus-visible,
 .wd-notes li:focus-visible {
   border-radius: 4px;
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -988,7 +988,7 @@
 .wd-fnref a:focus-visible,
 .wd-backlink:focus-visible {
   border-radius: 2px;
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -1162,7 +1162,7 @@
 }
 
 .wd-step-tab:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -1196,7 +1196,7 @@
 }
 
 .wd-step-replay:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -1301,7 +1301,7 @@
 
 .wd-projlink-link:focus-visible {
   border-radius: 2px;
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 3px;
 }
 

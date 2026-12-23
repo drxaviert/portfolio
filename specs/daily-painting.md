@@ -44,7 +44,7 @@ isHighlight=true&medium=Paintings` (~420 ids, sorted). FNV-1a of the UTC date pi
   Wikipedia/Wikidata. Never fetch a metmuseum.org web page. Go slowly; back off on 403/429.
 - Voice: an original museum object label. What the work is and why it matters, context,
   what to look at, then meaning (hedged if uncertain). Plain, warm, confident, third
-  person; one paragraph, 60-95 words. Vary openings and endings. Never reuse Met sentences.
+  person; one paragraph, 60-95 words. Curly apostrophes (’), as everywhere on the site. Vary openings and endings. Never reuse Met sentences.
 - Accuracy: every claim comes from a source you read; no unconfirmed visual details.
   Thin sources mean a shorter text (25 words at least).
 - Store as `"<objectID>": { "title", "text" }` in `src/data/art-written-text.json`. Leave

@@ -265,7 +265,7 @@ export function PlayLab() {
                       onClick={() => setVariant(entry.id)}
                       className={[
                         "h-8 rounded-sm px-3 text-sm outline-none",
-                        "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+                        "focus-visible:outline-(length:--focus-ring-w) focus-visible:outline-offset-1 focus-visible:outline-primary",
                         selected
                           ? "bg-primary text-on-primary"
                           : "text-on-surface hover:bg-surface-container",
@@ -294,7 +294,7 @@ export function PlayLab() {
                       onClick={() => setPhase(entry.phase)}
                       className={[
                         "h-8 rounded-sm px-3 text-sm outline-none",
-                        "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary",
+                        "focus-visible:outline-(length:--focus-ring-w) focus-visible:outline-offset-1 focus-visible:outline-primary",
                         selected
                           ? "bg-primary text-on-primary"
                           : "text-on-surface hover:bg-surface-container",
