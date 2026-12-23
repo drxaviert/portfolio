@@ -1,11 +1,10 @@
 /*
- * Per-item hover states for the home nav labels and the design-system glyph.
+ * Per-item hover states for the home nav labels and the orb.
  * The nav bar keeps its ring hover (ring-hover.css); these items never get a
  * ring, border or glow. Colours only from the token vars, no raw hex.
  */
 
-.nav-item,
-.nav-glyph {
+.nav-item {
   position: relative;
   z-index: 1;
   /* Controls, not content: no selection or callout on a long press. */
@@ -18,16 +17,14 @@
     scale var(--duration-short-3) var(--ease-decelerate);
 }
 
-.nav-item:active,
-.nav-glyph:active {
+.nav-item:active {
   scale: 0.96;
 }
 
 /* ---------- Shared halo: label colour, same as the mode segments ---------- */
 
 @media (hover: hover) and (pointer: fine) {
-  .nav-item:hover,
-  .nav-glyph:hover {
+  .nav-item:hover {
     color: var(--on-surface);
   }
 }
@@ -129,7 +126,6 @@
     transform var(--duration-short-1) var(--ease-decelerate);
 }
 
-.nav-glyph:focus-visible .nav-tooltip,
 .nav-logo:focus-visible .nav-tooltip {
   opacity: 1;
   transform: translateY(0) scale(1);
@@ -139,7 +135,6 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .nav-glyph:hover .nav-tooltip,
   .nav-logo:hover .nav-tooltip {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -154,24 +149,21 @@
 /* Warm group: the first label paid the delay, the next one is instant. Only
    the duration and delay are zeroed (not the property), so the first label,
    whose delay is still running when the group warms, keeps its entrance. */
-[data-tooltip-warm="true"] .nav-glyph:hover .nav-tooltip,
 [data-tooltip-warm="true"] .nav-logo:hover .nav-tooltip {
   transition-duration: 0s;
   transition-delay: 0s;
 }
 
 /* Moving to a neighbour in a warm group: the outgoing label drops at once. */
-[data-tooltip-warm="true"]:has(.nav-glyph:hover, .nav-logo:hover)
-  :is(.nav-glyph, .nav-logo):not(:hover)
+[data-tooltip-warm="true"]:has(.nav-logo:hover)
+  .nav-logo:not(:hover)
   .nav-tooltip {
   transition-duration: 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nav-tooltip,
-  .nav-glyph:focus-visible .nav-tooltip,
   .nav-logo:focus-visible .nav-tooltip,
-  .nav-glyph:hover .nav-tooltip,
   .nav-logo:hover .nav-tooltip {
     transform: none;
     transition-property: opacity;
@@ -245,13 +237,6 @@
   content: "";
 }
 
-/* The glyph is 32px tall like a label, so it needs the same 6px. */
-.nav-glyph::before {
-  position: absolute;
-  inset: -6px;
-  content: "";
-}
-
 /* The orb is 36: 4px a side reaches the floor. */
 .nav-logo::before {
   position: absolute;
@@ -263,7 +248,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nav-item,
-  .nav-glyph,
   .nav-logo {
     transition:
       color var(--duration-short-2) var(--ease-decelerate),
@@ -271,7 +255,6 @@
   }
 
   .nav-item:active,
-  .nav-glyph:active,
   .nav-logo:active {
     scale: 1;
   }
@@ -286,8 +269,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
-  .nav-item:hover,
-  .nav-glyph:hover {
+  .nav-item:hover {
     background-color: color-mix(
       in oklab,
       var(--nav-hover-fill) 55%,

@@ -29,7 +29,7 @@ breakpoints, so a live resize never lands on an unhandled width.
 | `--safe-top/right/bottom/left` | `env(safe-area-inset-*, 0px)`; non-zero only with `viewport-fit=cover` (set in `layout.tsx`) on a notched phone | `globals.css` `:root` |
 | `--page-gutter: max(16px, --safe-left, --safe-right)` | where text starts on every phone page. Equal both sides, so the column stays centred with a notch in landscape. `--reader-gutter` is this token | `globals.css` `:root` |
 | `.touch-hit` | on a coarse pointer a control under 44px gets an invisible 44px `::after` target, centred; nothing moves | `globals.css` |
-| `:where(button, [role=button], summary)` and `.nav-item`, `.nav-glyph` | `user-select: none` and no long-press callout on controls; prose and prose links stay selectable | `globals.css`, `nav-items.css` |
+| `:where(button, [role=button], summary)` and `.nav-item` | `user-select: none` and no long-press callout on controls; prose and prose links stay selectable | `globals.css`, `nav-items.css` |
 
 ## Nav position (pf-h2p.36)
 

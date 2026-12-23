@@ -156,8 +156,7 @@ export function FauxUiProto({
   useSceneFit(stageRef);
   useScenePause(shotRef);
 
-  // Keep the URL pointing at the frame on screen, the same contract as the
-  // phase picker in /dev/prototype.
+  // Keep the URL pointing at the frame on screen.
   useEffect(() => {
     const url = new URL(window.location.href);
 

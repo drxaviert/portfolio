@@ -45,7 +45,7 @@ describe("the fit-scale primitive", () => {
   it("scales the non-scrolling fit surfaces and the reader dock with one rule, not zoom", () => {
     const globals = read("src", "app", "globals.css");
     const rule = globals.match(
-      /@media \(min-width: 768px\) \{\s*\.wd-work-thumb-clip,\s*\.play-lab-content,\s*\.wd-message-column,\s*\.wd-nav-dock\[data-nav-state="reader"\]\s*\{([^}]*)\}/,
+      /@media \(min-width: 768px\) \{\s*\.wd-work-thumb-clip,\s*\.wd-message-column,\s*\.wd-nav-dock\[data-nav-state="reader"\]\s*\{([^}]*)\}/,
     );
 
     expect(rule?.[1]).toMatch(/scale:\s*var\(--fit\);/);
@@ -57,19 +57,15 @@ describe("the fit-scale primitive", () => {
   it("no fit surface still uses zoom: var(--fit)", () => {
     for (const file of [
       ["components", "work", "hover-thumb.css"],
-      ["components", "play", "play-lab.css"],
       ["components", "system", "message-screen.css"],
     ]) {
       expect(read("src", ...file)).not.toMatch(/zoom:\s*var\(--fit\)/);
     }
   });
 
-  it("lays the thumb clip, play lab and message column out 1/--fit as large", () => {
+  it("lays the thumb clip and message column out 1/--fit as large", () => {
     expect(read("src", "components", "work", "hover-thumb.css")).toMatch(
       /\.wd-work-thumb-clip\s*\{[^}]*width:\s*calc\(100% \/ var\(--fit\)\)[^}]*height:\s*calc\(100% \/ var\(--fit\)\)/,
-    );
-    expect(read("src", "components", "play", "play-lab.css")).toMatch(
-      /width:\s*min\(1740px, calc\(100% \/ var\(--fit\)\)\)/,
     );
     expect(read("src", "components", "system", "message-screen.css")).toMatch(
       /width:\s*min\(1200px, calc\(100% \/ var\(--fit\)\)\)/,

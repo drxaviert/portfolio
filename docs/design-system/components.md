@@ -1,6 +1,6 @@
 # Components — key dimensions and tokens (2026-11-22)
 
-The shipped geometry of the nav, the theme toggle, the home cards and tracker, and the work drawer and
+The shipped geometry of the nav, the theme toggle, the home cards, and the work drawer and
 carousel, plus the stacking order they share. Values are the ones in the source; the detailed tables
 for spacing, radii, shadows and type live in [spacing-layout.md](./spacing-layout.md),
 [radii-shadows-borders.md](./radii-shadows-borders.md) and [typography.md](./typography.md), and motion
@@ -75,32 +75,23 @@ The `34px` segment is the Figma `104px` track (3 × 33.33px) rounded up so every
 on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx` `SEGMENT_WIDTH`).
 `34px` also makes the track `2px` wider than the Figma frame; the `2px` inset is what the pill sits in.
 
-## Home cards, tracker and top band
+## Home cards and top band
 
 | Item | 375 | `md` (768) | `lg` (1024) | `xl` (1280) | Source |
 | --- | --- | --- | --- | --- | --- |
-| Tracker card | `160 × 160` | `220 × 220` | `220 × 220` | `275w × 276h` | `src/components/home/tracker-widget.tsx` (`h-(--card-h) w-(--card-w)`; the now-playing card uses the same pair, `now-playing-card.tsx`; vars at `src/app/globals.css`) |
-| Tracker card padding | `22px` block | `26px` top | same | same | `tracker-widget.tsx` `TrackerWidget` |
-| Tracker grid width | `98px` | `165px` | `165px` | `223px` | `tracker-widget.tsx` `TrackerWidget` |
-| Tracker cell gap | `3px` | `3px` | `3px` | `3px` | `tracker-widget.tsx` `MiniGrid`, `Band` |
-| Gap between tracker bands | — | `9px` | `9px` | `9px` | `tracker-widget.tsx` `TrackerWidget` |
-| Tracker pager dot | `6px`, `6px` gap | same | same | same | `tracker-widget.tsx` `TrackerWidget` |
+| Now-playing card | `160 × 160` | `220 × 220` | `220 × 220` | `275w × 276h` | `src/components/home/now-playing-card.tsx` (`h-(--card-h) w-(--card-w)`; vars at `src/app/globals.css`) |
 | Featured card / band height | `420px` | `560px` | `360px` | `416px` | `src/components/home/home-layout.tsx` `HomeLayout` |
 | Featured card padding | `20px` (`p-5`) | `32px` (`md:p-8`) | same | same | `src/components/home/home-cards.tsx` `CARD_CLASS` |
 | Featured card radius | `12px` (`rounded-lg`) | same | same | same | `home-cards.tsx` `CARD_CLASS` |
 | Sliver heights | `72px`, `56px`, `56px` | auto (`md:h-auto`) | auto | auto | `home-cards.tsx` `WORK_SLIVERS`, `WorkSlivers` |
 | Nav slot | `64px` | same | same | same | `home-layout.tsx` `HomeLayout` |
-| Play card (home) | `849 × 276px` at 1440 | same | same | same | the home `PlayCard` is `flex-1` (`src/components/home/home-cards.tsx` `PlayCard`; cell `min-w-0 flex-1` at `src/components/home/home-layout.tsx` `HomeLayout`), so its width is `1136 − 275 − 12 = 849` at 1440 and the height `276` follows the tracker card (`src/components/home/tracker-widget.tsx` `TrackerWidget`); `/play` has its own fixed 849×276 at `src/components/play/play-card.tsx` `PlayCard` |
+| Play card (home) | `849 × 276px` at 1440 | same | same | same | the home `PlayCard` is `flex-1` (`src/components/home/home-cards.tsx` `PlayCard`; cell `min-w-0 flex-1` at `src/components/home/home-layout.tsx` `HomeLayout`), so its width is `1136 − 275 − 12 = 849` at 1440 and the height `276` follows the now-playing card (`src/components/home/now-playing-card.tsx`) |
 
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |
-| Tracker card fill | `surface-container-low` | `tracker-widget.tsx` `TrackerWidget` | `--surface-container-low` |
-| Tracker card radius | `12px` (`rounded-lg`) | `tracker-widget.tsx` `TrackerWidget` | `--radius-lg` |
-| Tracker cell radius | `2px` (`rounded-xs`) | `tracker-widget.tsx` `Cell` | `--radius-xs` |
-| Tracker cell fills | `tracker-0` … `tracker-4` | `tracker-widget.tsx` `LEVEL_CLASSES` | `--tracker-0` … `--tracker-4` |
 | Featured card fill | `surface-container-low` | `home-cards.tsx` `ProjectCard` | `--surface-container-low` |
 | Sliver fills | `surface-container`; `surface` / `surface-container-high` / `surface-container-highest` in Night | `home-cards.tsx` `WORK_SLIVERS` | surface roles |
-| Top band | tracker card + `12px` gap + play shell at `275 + 12 + 849` in the 1440 frame | `home-layout.tsx` `HomeLayout` | — |
+| Top band | now-playing card + `12px` gap + play shell at `275 + 12 + 849` in the 1440 frame | `home-layout.tsx` `HomeLayout` | — |
 | Empty-work band | `420 / 560 / 360 / 416px` | `home-layout.tsx` `HomeLayout` | — |
 
 ### Feature cards (prototype, pf-3x9.44)
@@ -136,7 +127,7 @@ Layout rules for the art card (`src/components/home/art-card/art-card.css`). App
 | Phone card on `/play/daily-art` (card under 460px, pf-h2p.46) | stacked: painting centred on top, label under it across the card. Padding `16px`, painting to label `20px`. Painting `min(card width, 276px / 34svh high)`; the frame's edge and mount follow that height through `--art-cqh` (the card has no height of its own). Title `--text-lg` 2 lines, artist `--text-sm` 2 lines, synopsis `--text-sm` / 1.6, 5 lines (the rest is in the full view), about 45 characters a line at 390. `daily-painting-embed.css`; `painting-frame.css` `--frame-cqh` |
 
 The home cards in `home-cards.tsx` are empty surfaces. The old title, title clamp and cover fade were
-removed (header comment in `src/components/home/home-cards.css`).
+removed.
 
 ## Work drawer and carousel
 
@@ -275,7 +266,7 @@ inside the card's box.
 | --- | --- |
 | Nav | `--surface-container-low`, `--surface-container` (hover fill base, current item), `--on-surface` (hover ink, label hover), `--shadow-card`, `--frame-line`, `--outline-variant`, `--orb-1/2/3`, `--orb-2-at`, `--orb-gradient`, `--radius-md`, `--radius-lg`, `--text-base`, `--primary` (focus) |
 | Theme toggle | `--toggle-track`, `--toggle-selected`, `--surface-container-low`, `--surface-container`, `--surface-container-high`, `--on-surface`, `--on-surface-variant`, `--primary`, `--shadow-card`, `--radius-md`, `--radius-lg`, `--text-base`, `--wd-phase-row-gap` |
-| Home cards and tracker | `--surface-container-low`, `--surface-container`, `--surface-container-high`, `--surface-container-highest`, `--surface-dim`, `--tracker-0` … `--tracker-4`, `--text-title`, `--text-title-sm`, `--radius-xs`, `--radius-lg`, `--shadow-card`, `--frame-line` |
+| Home cards | `--surface-container-low`, `--surface-container`, `--surface-container-high`, `--surface-container-highest`, `--surface-dim`, `--text-title`, `--text-title-sm`, `--radius-xs`, `--radius-lg`, `--shadow-card`, `--frame-line` |
 | Work drawer and carousel | `--surface-container-low`, `--surface-container-highest`, `--shadow-card`, `--frame-line`, `--outline-variant`, `--primary`, `--radius-lg`, `--text-xs` … `--text-lg`, `--text-title`, `--text-title-sm`, `--wd-panel-inset`, `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
 
 ### Inline text links in the about copy

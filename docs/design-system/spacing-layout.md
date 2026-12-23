@@ -48,7 +48,7 @@ Tests: `src/components/nav/nav-gutter.test.ts`. The home dock is separate (home 
 
 ## Scale floor (`--fit-min`)
 
-One procedure sizes every composition (home frame, drawers, play lab, message screens):
+One procedure sizes every composition (home frame, drawers, message screens):
 
 ```
 fit = max(--fit-min, min(1, 100vw / W, 100dvh / H))      W, H = the composition's design frame
@@ -146,12 +146,11 @@ the home frames. The daily-painting stage keeps the card-height fix under the to
 
 | Utility | px | Where |
 | --- | --- | --- |
-| `gap-1.5` | 6 | tracker pager dots (`src/components/home/tracker-widget.tsx` `TrackerWidget`) |
 | `p-0.5` | 2 | theme toggle track (`src/components/theme/theme-toggle.tsx` `SegmentTrack`) |
 | `gap-0.5` | 2 | theme menu rows (`src/components/theme/theme-toggle.tsx` `ThemeToggle`) |
 | `p-1` | 4 | theme menu padding (`ThemeToggle`) |
 | `gap-2` | 8 | theme menu icon → label (`ThemeToggle`) |
-| `gap-3` | 12 | home column, nav item group, tracker bands horizontally (`src/components/home/home-layout.tsx` `HomeLayout`, `src/components/home/home-nav.tsx` `HomeNav`) |
+| `gap-3` | 12 | home column, nav item group, top band horizontally (`src/components/home/home-layout.tsx` `HomeLayout`, `src/components/home/home-nav.tsx` `HomeNav`) |
 | `p-3` / `px-3` | 12 | theme menu row inline padding (`src/components/theme/theme-toggle.tsx` `ThemeToggle`) |
 | `p-4` / `px-4` / `inset-4` | 16 | nav bar, home frame, dev panels (`src/components/home/home-nav.tsx` `HomeNav`) |
 | `p-5` | 20 | featured card at 375 (`src/components/home/home-cards.tsx` `CARD_CLASS`) |
@@ -205,7 +204,7 @@ narrower, so there are no max-width ranges):
 | Output | Formula (from the row) |
 | --- | --- |
 | `--home-fit` | `min(max(--fit-min, min(1, 100vw / designW, 100dvh / designH)), 100vw / designW)`, `homeFitExpr` |
-| `--card-w`, `--card-h` | `card` (now-playing, tracker, daily-painting stage) |
+| `--card-w`, `--card-h` | `card` (now-playing, daily-painting stage) |
 | `--home-band-h`, `--home-c0..c3`, `--home-cols` | `band` (read by `.car-row` and the non-carousel band) |
 | `[data-home-frame]` box, padding, `--frame-line-top/height` | `kind`, `designW`, `padX`, `padY` |
 | `.wd-nav-dock[data-nav-state="home"]` | `zoom: --home-fit`; `top: max(padY + above, 50dvh / fit + above - contentH / 2)`; `left: max(padX, 50% - columnW / 2)`; `width: min(columnW, 100% - 2 padX)`. `above` = card h + 12 + band h + 12; `contentH` = above + 64 |
@@ -221,7 +220,7 @@ To add a frame: add one row to `FRAMES` (`minWidth` a `BP` value; the test requi
 widths to fill the column exactly, no overflow at any width and the floor on width for non-capped frames).
 No CSS, nav-dock, carousel or test edit; add the row to the table above.
 
-The other fixed compositions (drawer, play lab, message screens) keep `--fit` (1440 x 910): they are still
+The other fixed compositions (drawer, message screens) keep `--fit` (1440 x 910): they are still
 the desktop composition at every desktop width. The dock takes `--home-fit` on the home route and `--fit`
 in the reader.
 
@@ -305,12 +304,7 @@ Inside a drawer view the order is page content < reader blur stack (`z-index: 1`
 
 | Element | 375 | `md` (768) | `lg` (1024) | `xl` (1280) | Source |
 | --- | --- | --- | --- | --- | --- |
-| Tracker card | `160×160`, `padding-block: 22px` | `220×220`, `26px` top | `256×256` | `275w × 276h` | `src/components/home/tracker-widget.tsx` (`h-(--card-h) w-(--card-w)`) |
-| Now-playing card | same size as the tracker card | same | same | same | `src/components/home/now-playing-card.tsx` (`h-(--card-h) w-(--card-w)`) |
-| Tracker grid | `98px` wide (7×7) | `165px` (two 7×16 bands) | same | `223px` | `tracker-widget.tsx` `MiniGrid`, `Band`, `TrackerWidget` |
-| Tracker cell gap | `3px` | `3px` | `3px` | `3px` | `tracker-widget.tsx` `MiniGrid`, `Band` |
-| Gap between tracker bands | — | `9px` | `9px` | `9px` | `tracker-widget.tsx` `TrackerWidget` |
-| Tracker pager dot | `6px` (`size-1.5`), `6px` gap | same | same | same | `tracker-widget.tsx` `TrackerWidget` |
+| Now-playing card | `160×160` | `220×220` | `256×256` | `275w × 276h` | `src/components/home/now-playing-card.tsx` (`h-(--card-h) w-(--card-w)`) |
 | Featured card band | `420px` | `560px` | `384px` | `416px` | `home-cards.tsx` (420, below `md`); `--home-band-h` per frame (`home-frames.ts`) |
 | Empty-work band | `420px` | `560px` | `384px` | `416px` | `home-layout.tsx` (`md:h-(--home-band-h)`) |
 | Featured card padding | `20px` (`p-5`) | `32px` (`md:p-8`) | same | same | `src/components/home/home-cards.tsx` `CARD_CLASS` |
@@ -480,7 +474,7 @@ stylesheet order; the photo top equals the heading's cap-top.
 
 | Condition | Where |
 | --- | --- |
-| `375px` | design reference for `--text-title-sm`, tracker and card sizes |
+| `375px` | design reference for `--text-title-sm` and card sizes |
 | `min-width: 768px` | `md`: tablet home frame, home carousel, `--fit` zoom, 16px panel inset, rail absent |
 | `min-width: 1024px` | `lg`: laptop home frame, 3-column masonry (`masonry.ts`, `mq.lg`), the rail's room (`drawer-grid.css`, `reader.css`, `work-index.css`), the daily-painting stage follows `--card-h` from 768 |
 | `min-width: 1280px` | `xl`: the 1440 desktop home frame (`--home-fit` capped by its width ratio), 416px carousel, 753/180/83/84 slots, `275×276` cards |

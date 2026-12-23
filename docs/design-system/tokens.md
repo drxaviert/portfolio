@@ -119,7 +119,7 @@ target of at least 24px (44px for the step replay) through padding or an invisib
 | `--horizon-transition-duration`, `--horizon-transition-ease` | click-driven crossfade (400ms) |
 | `--phase-auto-transition-duration`, `--phase-auto-transition-ease` | clock-driven crossfade (4000ms) |
 | `--orb-gradient`, `--orb-1`, `--orb-2`, `--orb-2-at`, `--orb-3` | nav orb head gradient |
-| `--play-bg-top`, `--play-bg-mid`, `--play-base`, `--play-bg-bottom`, `--play-strand`, `--play-glow` | play card fan and horizon band; `--play-bg-bottom` aliases `--play-base` |
+| `--play-bg-top`, `--play-bg-mid`, `--play-base`, `--play-bg-bottom`, `--play-strand`, `--play-glow` | play set (no current consumer since pf-h2p.57); `--play-bg-bottom` aliases `--play-base` |
 
 Homepage edge blur (details in `spacing-layout.md`, "Viewport edge blur"; set in `src/app/globals.css`, `--edge-blur-height` and `--edge-blur-max`):
 

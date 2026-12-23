@@ -27,7 +27,7 @@ import type {
 } from "./listening-tuning";
 
 /**
- * The dev/prototype tuning panel.
+ * The horizon listening tuning panel.
  *
  * It is rendered only in dev, or when `?tune=1` is present in production. The
  * panel stores base values at Immersion 1 and shows the master-scaled live

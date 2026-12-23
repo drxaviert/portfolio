@@ -130,9 +130,9 @@
 
 :root {
   /*
-   * Horizon glow geometry (Figma 1440 frame): phase-independent and tunable
-   * from the /dev/prototype glow panel. --horizon-blob-blur is the 1440 value;
-   * the background scales it down at smaller breakpoints.
+   * Horizon glow geometry (Figma 1440 frame): phase-independent.
+   * --horizon-blob-blur is the 1440 value; the background scales it down at
+   * smaller breakpoints.
    */
   --horizon-blob-1-top: 84%;
   --horizon-blob-1-left: -14%;
@@ -498,7 +498,6 @@
  */
 @media (min-width: 768px) {
   .wd-work-thumb-clip,
-  .play-lab-content,
   .wd-message-column,
   .wd-nav-dock[data-nav-state="reader"] {
     scale: var(--fit);
@@ -1475,8 +1474,8 @@
     color: var(--on-surface);
     /* Work Sans ships a real italic; never let the browser fake one. */
     font-synthesis: none;
-    /* Match the dev chrome (glow-tuner-css.ts) so Work Sans renders the same
-       weight in the shipped page, especially Night text on macOS. */
+    /* Grayscale smoothing keeps Work Sans at its drawn weight, especially
+       Night text on macOS. */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     /*

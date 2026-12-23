@@ -28,9 +28,7 @@ import "./home-cover.css";
  */
 
 /**
- * The home page layout, shared by / and /dev/prototype so both routes render
- * the same design. The dev route adds its tools (phase picker, glow tuner)
- * around this component and nothing else.
+ * The home page layout, shared by / and /work.
  *
  * Mirrors the final Figma frames (Day 121:2003, Night 121:3243): a 1200-wide
  * frame with 1px hairlines, the now-playing card plus the Play card shell, the
@@ -46,11 +44,10 @@ import "./home-cover.css";
  * `entrance` wraps each card in an animation cell (the nav, which lives in the
  * root layout's dock, is reached from home-entrance.css) and puts
  * data-entrance on <main> for the variant CSS. `/` passes `entrance="soft"
- * shipped`, which adds the veil layer and the one-play-per-document gate; the
- * dev route passes a variant only and keeps its own overlay in the harness.
+ * shipped`, which adds the veil layer and the one-play-per-document gate.
  *
- * `shipped` marks <main> so the entrance CSS can tell the production entrance
- * from the prototype's replays.
+ * `shipped` marks <main> so the entrance CSS can scope the production
+ * entrance.
  */
 export type HomeWorkSource = {
   title: string;
@@ -82,17 +79,14 @@ type HomeLayoutProps = {
   entrance?: EntranceVariant;
   shipped?: boolean;
   /**
-   * Optional server-rendered Play card. The shell is also imported by the
-   * client-side entrance harness, so it may not fetch on its own: a server
-   * route that owns the data passes the filled card here, and every client
-   * preview keeps the empty shell. This is what removes the old environment
-   * check and the Server Action call during initial render.
+   * Optional server-rendered Play card. The layout does not fetch on its own:
+   * a server route that owns the data passes the filled card here, and without
+   * one the empty shell renders.
    */
   playCard?: ReactNode;
   /**
    * Draw the horizon inside this layout. The shipped routes pass false: the
-   * site layout's SharedHorizon owns the one canvas above both routes. Dev
-   * prototypes keep their own.
+   * site layout's SharedHorizon owns the one canvas above both routes.
    */
   horizon?: boolean;
 };

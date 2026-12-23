@@ -1,17 +1,15 @@
 /*
  * Home entrance — Soft focus, split blur. Shipped on `/` 2026-11-14.
  *
- * Dat picked this after tuning twelve variants on /dev/proto/entrance. The glow
+ * Dat picked this after tuning twelve variants. The glow
  * and the content come into focus together: the cards blur out of
  * 8px while a theme veil clears, and the whole sequence settles at 2420ms (eleven 220ms beats; see the beat model below). That
  * is deliberately over the usual 700ms budget — the calm/ethereal exception
  * recorded in docs/design-system/motion.md.
  *
- * This file is the production subset: the shared tokens, the cell layout, the
- * horizon index, the soft-focus mechanics and their reduced-motion branch. The
- * other eleven prototype variants, and the A/B blur methods, live in
- * src/app/dev/proto/entrance/proto-variants.css, which only the dev route
- * loads.
+ * This file holds the shared tokens, the cell layout, the horizon index, the
+ * soft-focus mechanics and their reduced-motion branch. The prototype route
+ * and its other variants were removed (pf-h2p.57).
  *
  * CSS-only start: the server markup carries data-entrance="soft" and the
  * animations begin at first paint with `backwards` fill, so there is no
