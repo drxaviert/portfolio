@@ -187,7 +187,7 @@ function setup({ count = 3, width = 1440 } = {}) {
 
 describe("media manager video lifecycle", () => {
   it("creates one decoder per check, nearest first, and binds it", () => {
-    const { media, planes, videos, tick } = setup();
+    const { media, videos, tick } = setup();
 
     tick();
     expect(videos().map((video) => video.getAttribute("src"))).toEqual([
