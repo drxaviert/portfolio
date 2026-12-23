@@ -34,6 +34,7 @@ export function HomeNav({ label = "Primary" }: { label?: string }) {
 
   return (
     <nav
+      id="site-nav"
       aria-label={label}
       className="nav-bar ring-host flex h-16 items-center justify-between rounded-lg px-4"
       data-tooltip-warm={tooltips.warm}

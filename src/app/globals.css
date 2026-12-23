@@ -251,6 +251,14 @@
   --fit-min: 0.89;
 
   /*
+   * The focus ring's width (spec 2px, pf-h2p.60). A zoomed surface multiplies
+   * an outline by --fit / --home-fit and Chrome floors it to a whole px, so a
+   * literal 2px painted as 1px. 2.02px over the floor scale floors to 2px on
+   * any surface from --fit-min to 1. Every ring reads this; never write 2px.
+   */
+  --focus-ring-w: calc(2.02px / var(--fit-min));
+
+  /*
    * The home frame's own fit. The frame set (src/lib/home-frames.ts) writes the
    * real value per frame from 768 up: the tablet, laptop and desktop frames are
    * each scaled by their own fit. The other fixed compositions (drawer, play
@@ -1287,6 +1295,14 @@
 }
 
 @layer base {
+  /* The default ring for every control without its own, so none falls back to
+     the browser's black one (pf-h2p.60). Component rules and outline-* or
+     outline-none utilities override it. */
+  :focus-visible {
+    outline: var(--focus-ring-w) solid var(--primary);
+    outline-offset: 2px;
+  }
+
   body {
     background-color: var(--surface);
     color: var(--on-surface);

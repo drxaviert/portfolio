@@ -79,8 +79,8 @@ apply, and a hit area of at least 44px on coarse pointers. Read
 
 - 1: no visible focus ring, a target under 44px on touch, or text below contrast.
 - 2: all states present; one state is plain.
-- 3: all states, `2px solid var(--primary)` focus ring with offset, +6px coarse hit area, correct labels and roles.
-- Evidence example: "focus `outline: 2px solid var(--primary)` offset 2px; `(pointer: coarse)` pad 6px".
+- 3: all states, `var(--focus-ring-w) solid var(--primary)` focus ring with offset, +6px coarse hit area, correct labels and roles.
+- Evidence example: "focus `outline: var(--focus-ring-w) solid var(--primary)` offset 2px; `(pointer: coarse)` pad 6px".
 
 ### 7. Responsive live resize
 

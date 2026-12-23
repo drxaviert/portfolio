@@ -3,6 +3,7 @@ import { Analytics } from "@vercel/analytics/next";
 import { Work_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { NavDock } from "@/components/nav/nav-dock";
+import { SkipLink } from "@/components/nav/skip-link";
 import { PersistentPlayerProvider } from "@/components/player/persistent-player-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { homeFramesCss } from "@/lib/home-frames";
@@ -106,6 +107,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <ThemeProvider>
           <PersistentPlayerProvider>
+            <SkipLink />
             {children}
             {/* The home entrance's clock (lib/entrance-clock-script.ts). */}
             <script

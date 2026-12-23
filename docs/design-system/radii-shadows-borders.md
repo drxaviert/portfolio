@@ -13,7 +13,7 @@ is for focus.
 | Card, menu, reader panel | `shadow-card` ring, no border | `--radius-lg` (12px) |
 | Nav item, theme menu row, tooltip | none | `--radius-md` (8px) |
 | Divider inside a surface | `1px solid var(--outline-variant)` | none |
-| Focused control | `2px solid var(--primary)` outline | its own radius |
+| Focused control | `var(--focus-ring-w) solid var(--primary)` outline (paints 2px) | its own radius |
 | Forced-colours mode | `1px solid CanvasText` replaces the ring | unchanged |
 
 ## How the scale works
@@ -98,7 +98,11 @@ Forced colours replaces the shadow, and therefore the edge, with a real border:
 
 ### Focus outlines
 
-All focus rings are `2px solid var(--primary)`; the offset is the only value that varies.
+All focus rings are `var(--focus-ring-w) solid var(--primary)`, painted 2px; the offset is the only value
+that varies. `--focus-ring-w` is `2.02px / --fit-min` (`globals.css`): a zoomed surface multiplies an
+outline by its fit and Chrome floors it to a whole px, so a literal `2px` painted 1px below
+1440x910 (pf-h2p.60). Under `scale` (the reader dock) it paints `2px * --fit`. A base-layer
+`:focus-visible` rule gives this ring to any control without its own, so none shows the browser's.
 
 | Element | Offset | Radius before the ring | Source |
 | --- | --- | --- | --- |
@@ -141,7 +145,8 @@ All focus rings are `2px solid var(--primary)`; the offset is the only value tha
 - Control inside a card: `rounded-md`.
 - Box nested in a card: the parent radius minus its inset or ring width.
 - Divider: `border-t border-outline-variant`.
-- Focus: use the shared rule; if you write one, `outline: 2px solid var(--primary)`.
+- Focus: use the shared rule; if you write one, `outline: var(--focus-ring-w) solid var(--primary)`
+  (Tailwind: `focus-visible:outline-(length:--focus-ring-w)`).
 - Add a forced-colours `1px solid CanvasText` to anything whose only edge is the ring.
 
 ## Avoid / Prefer
@@ -155,7 +160,7 @@ Prefer: `box-shadow: var(--shadow-card);`
 Why: the literal is Day's value; Night would keep a black ring on a black page.
 
 Avoid: `outline: 1px solid #3687d9;`
-Prefer: `outline: 2px solid var(--primary); outline-offset: 2px;`
+Prefer: `outline: var(--focus-ring-w) solid var(--primary); outline-offset: 2px;`
 Why: one focus ring in the phase accent, never a hex.
 
 Avoid: `border-radius: 12px;` on a box nested in a 12px card
@@ -171,6 +176,6 @@ Why: keyboard users lose their place.
 - [ ] Cards and menus have `shadow-card` and no border.
 - [ ] Radius is a token or a documented literal.
 - [ ] Nested radii are the parent's minus the inset.
-- [ ] Every interactive element shows a `2px solid var(--primary)` ring on keyboard focus.
+- [ ] Every interactive element shows the `--focus-ring-w` `--primary` ring on keyboard focus.
 - [ ] Forced-colours mode still shows an edge.
 - [ ] Night shows the white ring, not a black one.

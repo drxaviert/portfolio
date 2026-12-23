@@ -7,11 +7,11 @@ import "./message-screen.css";
 
 /** Inline action, in the reader's link language. */
 export const MESSAGE_LINK =
-  "touch-hit text-on-surface underline decoration-outline underline-offset-2 hover:decoration-on-surface focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "touch-hit text-on-surface underline decoration-outline underline-offset-2 hover:decoration-on-surface focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /** The retry action: a small surface card, like the site's shadow-only chips. */
 export const MESSAGE_BUTTON =
-  "inline-flex h-9 items-center rounded-md bg-surface-container-low px-3 text-base font-medium text-on-surface shadow-card focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+  "inline-flex h-9 items-center rounded-md bg-surface-container-low px-3 text-base font-medium text-on-surface shadow-card focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 /** The message column: one kicker, title and body in the site's 1200px frame. */
 export function MessageColumn({

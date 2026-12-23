@@ -365,7 +365,7 @@ export function fallbackArt(dateKey: string): DailyArt {
     height: 3,
     lqip: null,
     sourceUrl: null,
-    alt: "A muted abstract landscape standing in for today's painting.",
+    alt: "A muted abstract landscape standing in for today’s painting.",
     fallback: true,
   };
 }

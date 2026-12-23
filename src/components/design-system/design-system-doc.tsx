@@ -456,7 +456,7 @@ function PhaseControl({
   ];
 
   return (
-    <div className="flex flex-wrap items-end gap-x-8 gap-y-4 rounded-lg bg-surface-container-low p-4 shadow-card">
+    <div className="flex flex-wrap items-start gap-x-8 gap-y-4 rounded-lg bg-surface-container-low p-4 shadow-card">
       <div className="ds-phases min-w-0">
         <p id="ds-phase-label" className="mb-2 text-sm font-medium text-on-surface">
           Preview phase

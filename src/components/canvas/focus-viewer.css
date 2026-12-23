@@ -227,7 +227,7 @@ img.cv-viewer__still {
 }
 
 .cv-viewer__chip[data-link]:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -269,7 +269,7 @@ img.cv-viewer__still {
 
 .cv-viewer__step:focus-visible {
   clip-path: none;
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 
@@ -296,7 +296,7 @@ img.cv-viewer__still {
 }
 
 .cv-viewer__close:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
 

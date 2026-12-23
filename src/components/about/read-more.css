@@ -37,7 +37,7 @@
 
 .read-more__toggle:focus-visible {
   color: var(--on-surface);
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 4px;
   border-radius: 2px;
 }

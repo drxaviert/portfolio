@@ -49,6 +49,12 @@
    c2-10, tag c11-12 right aligned. A study with no year gives its column to
    the title (c1-10) instead of leaving it empty. */
 @media (min-width: 768px) {
+  /* Year and tag sit on the title's baseline, not the middle of the row, which
+     drops further with every summary line (pf-h2p.60). */
+  .wd-work-row {
+    align-items: baseline;
+  }
+
   /* One column is 33px at 768 and passes "Current" (52px) only near 1100, so
      the word broke in the middle. It stays on one line and runs into the empty
      gutter; the copy, below, gives way where that is not enough. */
@@ -144,7 +150,7 @@
 }
 
 .wd-work-row:focus-visible {
-  outline: 2px solid var(--primary);
+  outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
   background: var(--surface-container);
 }

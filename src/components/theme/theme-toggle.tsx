@@ -718,7 +718,7 @@ function segmentClasses(selected: boolean): string {
     // enter-only.
     "segment group relative flex h-7 flex-1 items-center justify-center rounded-[6px] outline-hidden",
     "active:scale-[0.96]",
-    "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary",
+    "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:outline-offset-0 focus-visible:outline-primary",
     selected
       ? "bg-toggle-selected text-on-surface"
       : "text-on-surface-variant hover:text-on-surface data-[hover-held]:text-on-surface",
@@ -731,14 +731,17 @@ const EXPANDED_HIT_AREA =
 
 /**
  * Fingers get no use out of the 2px inset the fine-pointer pill relies on, so a
- * coarse pointer widens each md+ segment to 34x40 (see theme-toggle.css). The
- * 32px track keeps its Figma size either way.
+ * coarse pointer grows each md+ segment's hit area to 44 painted px (see
+ * theme-toggle.css). The 32px track keeps its Figma size either way.
  */
 const COARSE_HIT_AREA = "segment-coarse-hit-area";
 
 const HIT_AREA_CLASS = {
   track: EXPANDED_HIT_AREA,
   finger: COARSE_HIT_AREA,
+  /* The Day phase row: the track's 2px inset for a mouse, a finger's reach on
+     touch (theme-toggle.css wins there). */
+  row: `${EXPANDED_HIT_AREA} ${COARSE_HIT_AREA}`,
 } as const;
 
 type SegmentTrackProps = {
@@ -922,7 +925,7 @@ type SegmentProps = {
   onPointerEnter?: () => void;
   onPointerLeave?: () => void;
   onFocus?: () => void;
-  hitArea?: "track" | "finger";
+  hitArea?: "track" | "finger" | "row";
 };
 
 /** Shared segment button: same classes, icon size and tooltip everywhere. */
@@ -1739,7 +1742,9 @@ export function ThemeToggle() {
           <span
             ref={bridgeRef}
             aria-hidden="true"
-            className="absolute inset-x-0 -top-1 h-1"
+            // A finger has no hover to carry, and in the drawer this strip lies
+            // on the toggle's touch reach (pf-h2p.60).
+            className="absolute inset-x-0 -top-1 h-1 pointer-coarse:pointer-events-none"
             onPointerEnter={enterHoverRegion}
             onPointerLeave={leaveHoverRegion}
           />
@@ -1784,7 +1789,7 @@ export function ThemeToggle() {
                 label={option.label}
                 tooltip={option.tooltip}
                 glyph={dayPhaseGlyph(option.phase)}
-                hitArea="track"
+                hitArea="row"
                 onClick={() => chooseDayPhase(option.phase)}
                 onKeyDown={(event) => onPhaseKeyDown(event, index)}
               />
@@ -1802,7 +1807,7 @@ export function ThemeToggle() {
           aria-expanded={menuOpen}
           aria-label={`Choose theme, currently ${currentMode.label}`}
           onClick={() => setMenuOpen((open) => !open)}
-          className="relative flex size-8 items-center justify-center rounded-md bg-toggle-track text-on-surface shadow-card outline-hidden before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          className="relative flex size-8 items-center justify-center rounded-md bg-toggle-track text-on-surface shadow-card outline-hidden before:absolute before:-inset-1.5 before:content-[''] focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <GlyphIcon glyph={mode} />
         </button>
@@ -1835,7 +1840,7 @@ export function ThemeToggle() {
                       // menu is a touch surface, and a 40px row sat under the
                       // tap-target floor.
                       "flex h-11 w-full items-center gap-2 rounded-md px-3 text-left text-base leading-5 font-medium outline-hidden",
-                      "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                      "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:-outline-offset-2 focus-visible:outline-primary",
                       selected
                         ? "bg-surface-container-high text-on-surface"
                         : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
@@ -1864,7 +1869,7 @@ export function ThemeToggle() {
                             }}
                             className={[
                               "flex h-11 w-full items-center gap-2 rounded-md pr-3 pl-8 text-left text-base leading-5 font-medium outline-hidden",
-                              "focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                              "focus-visible:outline-solid focus-visible:outline-(length:--focus-ring-w) focus-visible:-outline-offset-2 focus-visible:outline-primary",
                               phaseSelected
                                 ? "bg-surface-container-high text-on-surface"
                                 : "text-on-surface-variant hover:bg-surface-container hover:text-on-surface",
