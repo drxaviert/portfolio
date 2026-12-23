@@ -33,7 +33,7 @@ afterEach(() => {
 describe("message screen", () => {
   it("fills the viewport without reserving a nav slot", () => {
     render(
-      <MessageScreen kicker="404" title="This page doesn't exist.">
+      <MessageScreen kicker="404" title="This page doesn’t exist.">
         <p>Body</p>
       </MessageScreen>,
     );
@@ -51,7 +51,7 @@ describe("message screen", () => {
 
   it("opens with the shared trail and page header, the trail on phones only", () => {
     render(
-      <MessageScreen kicker="404" title="This page doesn't exist.">
+      <MessageScreen kicker="404" title="This page doesn’t exist.">
         <p>Body</p>
       </MessageScreen>,
     );

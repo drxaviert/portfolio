@@ -32,7 +32,7 @@ describe("not-found page", () => {
     render(<NotFound />);
 
     expect(
-      screen.getByRole("heading", { name: "This page doesn't exist." }),
+      screen.getByRole("heading", { name: "This page doesn’t exist." }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Back to the work" }),
