@@ -71,6 +71,9 @@ import type { BreathSettings } from "./breathing";
 import { hoverIntentReady, hoverValue, retargetHover } from "./hover";
 import type { HoverSettings } from "./hover";
 import { projectLabel } from "./items";
+import { textureUrl } from "./media-sources";
+import type { CanvasTransition, MediaDebug, Plane } from "./media-types";
+import { createMediaManager } from "./media-manager";
 import { projectPlaneRect } from "./projection";
 import { adjacentCell, keyboardGlideProgress } from "./keyboard-nav";
 import { usePan } from "./use-pan";
@@ -90,9 +93,6 @@ import {
   POST_VERTEX_SHADER,
   VERTEX_SHADER,
 } from "./shaders";
-import { textureUrl } from "./media-sources";
-import type { CanvasTransition, MediaDebug, Plane } from "./media-types";
-import { createMediaManager } from "./media-manager";
 import "./infinite-canvas.css";
 
 export type CanvasItem = {
