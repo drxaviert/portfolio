@@ -28,21 +28,21 @@ black). A phase block picks a step for each role. Reading the tables below: sect
 primitives, section 2 lists the role-to-primitive map per phase, sections 3 to 5 list what sits
 outside the roles and why.
 
-Line numbers in the source columns date from 2026-11-18. `src/app/globals.css` has grown since, so
-treat token names as authoritative and find the line with `rg -n "<token>:" src/app/globals.css`.
+Source columns name the file. The token or symbol name in the row is what to search for, for example
+`rg -n "<token>:" src/app/globals.css`. Section 2 still carries old line numbers; ignore them.
 The values themselves were re-checked against source on 2026-11-29.
 
 All colour lives in `src/app/globals.css`. Three layers, in order:
 
-1. **Primitives** — `--palette-<hue>-<step>` on `:root` (`src/app/globals.css:233-322`). Raw hex, never a
+1. **Primitives** — `--palette-<hue>-<step>` on `:root` (`src/app/globals.css`). Raw hex, never a
    role.
 2. **Semantic roles** — per phase block; every role points at a primitive or a mix of primitives
-   (Day block `:root, [data-phase="day"]` at `src/app/globals.css:379-469`, Dawn `:471-548`,
-   Dusk `:550-628`, Night `:630-706`).
+   (Day block `:root, [data-phase="day"]` at `src/app/globals.css`, Dawn `globals.css`,
+   Dusk `[data-phase="dusk"]`, Night `[data-phase="night"]`).
 3. **Tailwind bridge** — `@theme inline` maps each role to `--color-<role>`
-   (`src/app/globals.css:708-735`), so utilities such as `bg-surface` and `text-on-surface-variant`
+   (`src/app/globals.css` `@theme inline`), so utilities such as `bg-surface` and `text-on-surface-variant`
    read the phase value. `@custom-variant dark` is `[data-phase="night"]` only
-   (`src/app/globals.css:13`).
+   (`src/app/globals.css`).
 
 `src/lib/theme-script.ts` writes `data-mode` / `data-phase` before paint; `:root` is the no-script
 fallback and holds the Day values.
@@ -51,87 +51,87 @@ fallback and holds the Day values.
 
 | Token | Value | Source |
 | --- | --- | --- |
-| `--palette-neutral-50` | `#ffffff` | `src/app/globals.css:234` |
-| `--palette-neutral-100` | `#f2f2f2` | `:235` |
-| `--palette-neutral-150` | `#f2f1f0` | `:236` |
-| `--palette-neutral-200` | `#e5e5e5` | `:237` |
-| `--palette-neutral-250` | `#d9d9d9` | `:238` |
-| `--palette-neutral-300` | `#b2b2b2` | `:239` |
-| `--palette-neutral-350` | `#999999` | `:240` |
-| `--palette-neutral-400` | `#666666` | `:241` |
-| `--palette-neutral-450` | `#4c4c4c` | `:242` |
-| `--palette-neutral-500` | `#404040` | `:243` |
-| `--palette-neutral-550` | `#333333` | `:244` |
-| `--palette-neutral-600` | `#262626` | `:245` |
-| `--palette-neutral-650` | `#191919` | `:246` |
-| `--palette-neutral-700` | `#0d0d0d` | `:247` |
-| `--palette-neutral-750` | `#090909` | `:248` |
-| `--palette-neutral-800` | `#000000` | `:249` |
-| `--palette-blue-50` | `#f3f8fc` | `:251` |
-| `--palette-blue-100` | `#f1f3f6` | `:252` |
-| `--palette-blue-150` | `#eef1f6` | `:253` |
-| `--palette-blue-200` | `#ecf0f6` | `:254` |
-| `--palette-blue-250` | `#e4eff9` | `:255` |
-| `--palette-blue-300` | `#e5edf6` | `:256` |
-| `--palette-blue-350` | `#cde2f4` | `:257` |
-| `--palette-blue-400` | `#b4d8ff` | `:258` |
-| `--palette-blue-450` | `#aed0ed` | `:259` |
-| `--palette-blue-500` | `#8fb0f0` | `:260` |
-| `--palette-blue-550` | `#81b6e2` | `:261` |
-| `--palette-blue-600` | `#60a8e2` | `:262` |
-| `--palette-blue-650` | `#7f9bea` | `:263` |
-| `--palette-blue-700` | `#3093f8` | `:264` |
-| `--palette-blue-750` | `#3687d9` | `:265` |
-| `--palette-blue-800` | `#0071c1` | `:266` |
-| `--palette-violet-50` | `#fdfbff` | `:268` |
-| `--palette-violet-100` | `#fbf6fe` | `:269` |
-| `--palette-violet-150` | `#eef0ff` | `:270` |
-| `--palette-violet-200` | `#f5eafe` | `:271` |
-| `--palette-violet-250` | `#efe7ff` | `:272` |
-| `--palette-violet-300` | `#edd8fc` | `:273` |
-| `--palette-violet-350` | `#c9ccff` | `:274` |
-| `--palette-violet-400` | `#e1c0fb` | `:275` |
-| `--palette-violet-450` | `#d19ef9` | `:276` |
-| `--palette-violet-500` | `#b49ae6` | `:277` |
-| `--palette-violet-550` | `#cb83ff` | `:278` |
-| `--palette-violet-600` | `#9b8be0` | `:279` |
-| `--palette-violet-650` | `#6670e0` | `:280` |
-| `--palette-violet-700` | `#6763e4` | `:281` |
-| `--palette-violet-750` | `#0d0d12` | `:282` |
-| `--palette-violet-800` | `#0b0b0f` | `:283` |
-| `--palette-rose-50` | `#f7c1d9` | `:285` |
-| `--palette-rose-100` | `#e7a6e0` | `:286` |
-| `--palette-rose-150` | `#f2a0c8` | `:287` |
-| `--palette-rose-200` | `#ff90b9` | `:288` |
-| `--palette-red-50` | `#fd6850` | `:290` |
-| `--palette-red-100` | `#e9786f` | `:291` |
-| `--palette-red-150` | `#f73131` | `:292` |
-| `--palette-red-200` | `#9d4739` | `:293` |
-| `--palette-red-250` | `#6b352d` | `:294` |
-| `--palette-red-300` | `#4b2a25` | `:295` |
-| `--palette-red-350` | `#342220` | `:296` |
-| `--palette-red-400` | `#241d1c` | `:297` |
-| `--palette-amber-50` | `#fffdf4` | `:299` |
-| `--palette-amber-100` | `#fff8f4` | `:300` |
-| `--palette-amber-150` | `#fef8f2` | `:301` |
-| `--palette-amber-200` | `#fff8d4` | `:302` |
-| `--palette-amber-250` | `#fceee1` | `:303` |
-| `--palette-amber-300` | `#f2f0ec` | `:304` |
-| `--palette-amber-350` | `#f2ede5` | `:305` |
-| `--palette-amber-400` | `#ffe3d6` | `:306` |
-| `--palette-amber-450` | `#ffe97a` | `:307` |
-| `--palette-amber-500` | `#f9e0c8` | `:308` |
-| `--palette-amber-550` | `#f5cca6` | `:309` |
-| `--palette-amber-600` | `#f3c46b` | `:310` |
-| `--palette-amber-650` | `#ffb451` | `:311` |
-| `--palette-amber-700` | `#f0b075` | `:312` |
-| `--palette-amber-750` | `#d6b49d` | `:313` |
-| `--palette-amber-800` | `#e08030` | `:314` |
-| `--palette-green-50` | `#a9d98b` | `:316` |
-| `--palette-teal-50` | `#afffea` | `:317` |
-| `--palette-teal-100` | `#8fc3c9` | `:318` |
-| `--palette-black-a8` | `rgb(0 0 0 / 0.08)` | `:320` |
-| `--palette-white-a8` | `rgb(255 255 255 / 0.08)` | `:321` |
+| `--palette-neutral-50` | `#ffffff` | `src/app/globals.css` |
+| `--palette-neutral-100` | `#f2f2f2` | `globals.css` |
+| `--palette-neutral-150` | `#f2f1f0` | `globals.css` |
+| `--palette-neutral-200` | `#e5e5e5` | `globals.css` |
+| `--palette-neutral-250` | `#d9d9d9` | `globals.css` |
+| `--palette-neutral-300` | `#b2b2b2` | `globals.css` |
+| `--palette-neutral-350` | `#999999` | `globals.css` |
+| `--palette-neutral-400` | `#666666` | `globals.css` |
+| `--palette-neutral-450` | `#4c4c4c` | `globals.css` |
+| `--palette-neutral-500` | `#404040` | `globals.css` |
+| `--palette-neutral-550` | `#333333` | `globals.css` |
+| `--palette-neutral-600` | `#262626` | `globals.css` |
+| `--palette-neutral-650` | `#191919` | `globals.css` |
+| `--palette-neutral-700` | `#0d0d0d` | `globals.css` |
+| `--palette-neutral-750` | `#090909` | `globals.css` |
+| `--palette-neutral-800` | `#000000` | `globals.css` |
+| `--palette-blue-50` | `#f3f8fc` | `globals.css` |
+| `--palette-blue-100` | `#f1f3f6` | `globals.css` |
+| `--palette-blue-150` | `#eef1f6` | `globals.css` |
+| `--palette-blue-200` | `#ecf0f6` | `globals.css` |
+| `--palette-blue-250` | `#e4eff9` | `globals.css` |
+| `--palette-blue-300` | `#e5edf6` | `globals.css` |
+| `--palette-blue-350` | `#cde2f4` | `globals.css` |
+| `--palette-blue-400` | `#b4d8ff` | `globals.css` |
+| `--palette-blue-450` | `#aed0ed` | `globals.css` |
+| `--palette-blue-500` | `#8fb0f0` | `globals.css` |
+| `--palette-blue-550` | `#81b6e2` | `globals.css` |
+| `--palette-blue-600` | `#60a8e2` | `globals.css` |
+| `--palette-blue-650` | `#7f9bea` | `globals.css` |
+| `--palette-blue-700` | `#3093f8` | `globals.css` |
+| `--palette-blue-750` | `#3687d9` | `globals.css` |
+| `--palette-blue-800` | `#0071c1` | `globals.css` |
+| `--palette-violet-50` | `#fdfbff` | `globals.css` |
+| `--palette-violet-100` | `#fbf6fe` | `globals.css` |
+| `--palette-violet-150` | `#eef0ff` | `globals.css` |
+| `--palette-violet-200` | `#f5eafe` | `globals.css` |
+| `--palette-violet-250` | `#efe7ff` | `globals.css` |
+| `--palette-violet-300` | `#edd8fc` | `globals.css` |
+| `--palette-violet-350` | `#c9ccff` | `globals.css` |
+| `--palette-violet-400` | `#e1c0fb` | `globals.css` |
+| `--palette-violet-450` | `#d19ef9` | `globals.css` |
+| `--palette-violet-500` | `#b49ae6` | `globals.css` |
+| `--palette-violet-550` | `#cb83ff` | `globals.css` |
+| `--palette-violet-600` | `#9b8be0` | `globals.css` |
+| `--palette-violet-650` | `#6670e0` | `globals.css` |
+| `--palette-violet-700` | `#6763e4` | `globals.css` |
+| `--palette-violet-750` | `#0d0d12` | `globals.css` |
+| `--palette-violet-800` | `#0b0b0f` | `globals.css` |
+| `--palette-rose-50` | `#f7c1d9` | `globals.css` |
+| `--palette-rose-100` | `#e7a6e0` | `globals.css` |
+| `--palette-rose-150` | `#f2a0c8` | `globals.css` |
+| `--palette-rose-200` | `#ff90b9` | `globals.css` |
+| `--palette-red-50` | `#fd6850` | `globals.css` |
+| `--palette-red-100` | `#e9786f` | `globals.css` |
+| `--palette-red-150` | `#f73131` | `globals.css` |
+| `--palette-red-200` | `#9d4739` | `globals.css` |
+| `--palette-red-250` | `#6b352d` | `globals.css` |
+| `--palette-red-300` | `#4b2a25` | `globals.css` |
+| `--palette-red-350` | `#342220` | `globals.css` |
+| `--palette-red-400` | `#241d1c` | `globals.css` |
+| `--palette-amber-50` | `#fffdf4` | `globals.css` |
+| `--palette-amber-100` | `#fff8f4` | `globals.css` |
+| `--palette-amber-150` | `#fef8f2` | `globals.css` |
+| `--palette-amber-200` | `#fff8d4` | `globals.css` |
+| `--palette-amber-250` | `#fceee1` | `globals.css` |
+| `--palette-amber-300` | `#f2f0ec` | `globals.css` |
+| `--palette-amber-350` | `#f2ede5` | `globals.css` |
+| `--palette-amber-400` | `#ffe3d6` | `globals.css` |
+| `--palette-amber-450` | `#ffe97a` | `globals.css` |
+| `--palette-amber-500` | `#f9e0c8` | `globals.css` |
+| `--palette-amber-550` | `#f5cca6` | `globals.css` |
+| `--palette-amber-600` | `#f3c46b` | `globals.css` |
+| `--palette-amber-650` | `#ffb451` | `globals.css` |
+| `--palette-amber-700` | `#f0b075` | `globals.css` |
+| `--palette-amber-750` | `#d6b49d` | `globals.css` |
+| `--palette-amber-800` | `#e08030` | `globals.css` |
+| `--palette-green-50` | `#a9d98b` | `globals.css` |
+| `--palette-teal-50` | `#afffea` | `globals.css` |
+| `--palette-teal-100` | `#8fc3c9` | `globals.css` |
+| `--palette-black-a8` | `rgb(0 0 0 / 0.08)` | `globals.css` |
+| `--palette-white-a8` | `rgb(255 255 255 / 0.08)` | `globals.css` |
 
 Steps are ordered by lightness **inside** a family; the same step number is not the same lightness
 across families (e.g. `neutral-600` `#262626` vs `blue-600` `#60a8e2`).
@@ -224,38 +224,37 @@ Consumers: horizon background `src/components/horizon/horizon-background.tsx:254
 ### Registered `@property` initial values
 
 `syntax` descriptors cannot take `var()`, so these stay literal and mirror Day (comment at
-`src/app/globals.css:23-26`):
+`src/app/globals.css` `@property --horizon-base`):
 
 | Property | Initial value | Source |
 | --- | --- | --- |
-| `--horizon-base` | `#f1f3f6` | `src/app/globals.css:31` |
-| `--horizon-mid` | `#ecf0f6` | `:36` |
-| `--horizon-mid-at` | `82%` | `:41` |
-| `--horizon-1` | `#60a8e2` | `:46` |
-| `--horizon-1-alpha` | `0.06` | `:51` |
-| `--horizon-2` | `#0071c1` | `:56` |
-| `--horizon-2-alpha` | `0.06` | `:61` |
-| `--horizon-3` | `#e5edf6` | `:66` |
-| `--orb-1` | `#60a8e2` | `:76` |
-| `--orb-2` | `#0071c1` | `:81` |
-| `--orb-3` | `#0071c1` | `:86` |
-| `--orb-2-at` | `100%` | `:91` |
+| `--horizon-base` | `#f1f3f6` | `src/app/globals.css` |
+| `--horizon-mid` | `#ecf0f6` | `globals.css` |
+| `--horizon-mid-at` | `82%` | `globals.css` |
+| `--horizon-1` | `#60a8e2` | `globals.css` |
+| `--horizon-1-alpha` | `0.06` | `globals.css` |
+| `--horizon-2` | `#0071c1` | `globals.css` |
+| `--horizon-2-alpha` | `0.06` | `globals.css` |
+| `--horizon-3` | `#e5edf6` | `globals.css` |
+| `--orb-1` | `#60a8e2` | `globals.css` |
+| `--orb-2` | `#0071c1` | `globals.css` |
+| `--orb-3` | `#0071c1` | `globals.css` |
+| `--orb-2-at` | `100%` | `globals.css` |
 
-`--orb-gradient` composes the three registered stops (`src/app/globals.css:162-167`).
+`--orb-gradient` composes the three registered stops (`src/app/globals.css`).
 
 ## 3. Colour literals outside the tokens
 
 | Where | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| Drawer backdrop | `var(--scrim)`; Night `var(--scrim-night)` (values in section 5) | `src/components/work/drawer-shell.css:101`, `:107` | `.wd-expand-backdrop` |
-| Text selection | `color-mix(in oklab, var(--primary) 30%, transparent)` | `src/app/globals.css:796-799` | `::selection` |
-| Reader blur tint | `color-mix(in oklch, var(--surface-container-low) 60%, transparent)` | `src/components/work/blur-stack.css:16-20` | `.wd-blur-stack` gradient |
-| Entrance veil | `color-mix(in oklab, var(--surface-bright) calc(var(--soft-veil) * 100%), transparent)` | `src/components/home/home-entrance.css:46-50` | `.entrance-soft` |
-| Dawn prototype scrim | `color-mix(in oklab, var(--on-surface) 8%, var(--surface-dim))` | `src/components/home/home-entrance.css:131` | `--dawn-scrim` (dev variants only) |
-| Card fade | `color-mix(in oklab, var(--surface-dim) …%, transparent)` at 96% / 86.4% / 48% | `src/components/home/home-cards.css:13-39` | featured card title scrim |
-| Frame spotlight pool | `var(--frame-spot-color, var(--primary))`; fallback opacity `0.85` | `src/components/home/frame-line-spotlight.css:44`, `:94` | `.frame-spot-pool`, `.frame-spot-glow` |
-| Nav hover capsule | `color-mix(in oklab, var(--on-surface) 5%, var(--surface-container))`, revealed at `0.55`; reduced motion fills the item with the same mix at `55%` alpha | `src/components/home/nav-items.css:33-49`, `:170-178` | `.nav-glide`, reduced-motion hover fill |
-| Play card gradient | `linear-gradient(180deg, … 0%, … 58%, … 74%, … 100%)` | `src/components/play/play-card.tsx:36-39` | `/play` card |
+| Drawer backdrop | `var(--scrim)`; Night `var(--scrim-night)` (values in section 5) | `src/components/work/drawer-shell.css` | `.wd-expand-backdrop` |
+| Text selection | `color-mix(in oklab, var(--primary) 30%, transparent)` | `src/app/globals.css` | `::selection` |
+| Reader blur tint | `color-mix(in oklch, var(--surface-container-low) 60%, transparent)` | `src/components/work/blur-stack.css` | `.wd-blur-stack` gradient |
+| Entrance veil | `color-mix(in oklab, var(--surface-bright) calc(var(--soft-veil) * 100%), transparent)` | `src/components/home/home-entrance.css` | `.entrance-soft` |
+| Dawn prototype scrim | `color-mix(in oklab, var(--on-surface) 8%, var(--surface-dim))` | `src/components/home/home-entrance.css` | `--dawn-scrim` (dev variants only) |
+| Frame spotlight pool | `var(--frame-spot-color, var(--primary))`; fallback opacity `0.85` | `src/components/home/frame-line-spotlight.css` | `.frame-spot-pool`, `.frame-spot-glow` |
+| Nav hover capsule | `color-mix(in oklab, var(--on-surface) 5%, var(--surface-container))`, revealed at `0.55`; reduced motion fills the item with the same mix at `55%` alpha | `src/components/home/nav-items.css` | `.nav-glide`, reduced-motion hover fill |
+| Play card gradient | `linear-gradient(180deg, … 0%, … 58%, … 74%, … 100%)` | `src/components/play/play-card.tsx` `PlayCard` | `/play` card |
 
 ## 4. Where `tokens.md` differs from the code
 
@@ -264,10 +263,10 @@ primitives as the code, with these differences:
 
 | Item | `tokens.md` | Code today | Source |
 | --- | --- | --- | --- |
-| Theme toggle width | 104×32 | track width is `segments * 34 + 4` → **106px** for 3 segments (32px tall) | `src/components/theme/theme-toggle.tsx:278-283`, `:699` |
-| Theme menu row height | 40px | `h-11` = **44px** | `src/components/theme/theme-toggle.tsx:1589` |
-| Theme menu height | 132px | 168px wide; three 44px rows + 2×2px gaps + 2×4px padding = **144px** (max-height is `calc(100dvh - 4rem)`) | `src/components/theme/theme-toggle.tsx:1569` |
-| Theme menu name | "Theme menu" | the row in code is the `phase-row` (Clock · Dawn · Midday · Dusk); the menu is the under-768 `role="menu"` popover | `src/components/theme/theme-toggle.tsx:1527`, `:1569` |
+| Theme toggle width | 104×32 | track width is `segments * 34 + 4` → **106px** for 3 segments (32px tall) | `src/components/theme/theme-toggle.tsx` `SEGMENT_WIDTH`, `SegmentTrack` |
+| Theme menu row height | 40px | `h-11` = **44px** | `src/components/theme/theme-toggle.tsx` `ThemeToggle` |
+| Theme menu height | 132px | 168px wide; three 44px rows + 2×2px gaps + 2×4px padding = **144px** (max-height is `calc(100dvh - 4rem)`) | `src/components/theme/theme-toggle.tsx` `ThemeToggle` |
+| Theme menu name | "Theme menu" | the row in code is the `phase-row` (Clock · Dawn · Midday · Dusk); the menu is the under-768 `role="menu"` popover | `src/components/theme/theme-toggle.tsx` `ThemeToggle`, `PHASE_OPTIONS` |
 
 `tokens.md` cites no source lines (it is a Figma record), so the comparison above is by value and by
 component description. Role values, elevation, radius, type, and the horizon/orb/play stops all match
@@ -275,7 +274,7 @@ the source at the time of writing.
 
 ## 5. Exceptions / domain token sets
 
-These sets live in `:root` of `src/app/globals.css` (`:651-702`, the "phase-independent tokens that were
+These sets live in `:root` of `src/app/globals.css` (`:root`, the "phase-independent tokens that were
 raw literals" block, added by pf-5lp.15.4) and do **not** follow the theme phase. Use them in their own
 surface; do not reach for them elsewhere, and do not add hex values back to the components that read
 them. Every value is exactly the literal it replaced.
@@ -286,32 +285,32 @@ The daily-painting card is dark by design in every phase.
 
 | Token | Value | Source |
 | --- | --- | --- |
-| `--art-ground` | `#16120e` | `globals.css:673` |
-| `--art-lqip` | `#2a241c` | `:674` |
-| `--art-plate` | `#211e19` | `:675` |
-| `--art-plate-fg` | `#ece4d4` | `:676` |
-| `--art-plate-fg-dim` | `rgb(236 228 212 / 0.72)` | `:677` |
-| `--art-dialog-shadow` | `0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6)` | `:678-679` |
-| `--art-frame-shadow-near` / `-far` | `rgb(0 0 0 / 0.22)` / `rgb(0 0 0 / 0.6)` | `:680-681` |
-| `--art-fallback-sky-0`, `-1`, `-2` | `#d8c7a3`, `#c9b78f`, `#b9a77e` | `:682-684` |
-| `--art-fallback-water-0`, `-1` | `#7f8d7c`, `#5d6c61` | `:685-686` |
-| `--art-fallback-sun` | `#edd9a7` | `:687` |
-| `--art-fallback-hill-far`, `-near` | `#8d9478`, `#6f7a63` | `:688-689` |
-| `--art-fallback-ripple` | `#c8c6a4` | `:690` |
-| `--art-fallback-reed-0`, `-1` | `#3f4a3b`, `#4a5544` | `:691-692` |
-| `--art-fallback-edge` | `#000` | `:693` |
+| `--art-ground` | `#16120e` | `globals.css` |
+| `--art-lqip` | `#2a241c` | `globals.css` |
+| `--art-plate` | `#211e19` | `globals.css` |
+| `--art-plate-fg` | `#ece4d4` | `globals.css` |
+| `--art-plate-fg-dim` | `rgb(236 228 212 / 0.72)` | `globals.css` |
+| `--art-dialog-shadow` | `0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6)` | `globals.css` |
+| `--art-frame-shadow-near` / `-far` | `rgb(0 0 0 / 0.22)` / `rgb(0 0 0 / 0.6)` | `globals.css` |
+| `--art-fallback-sky-0`, `-1`, `-2` | `#d8c7a3`, `#c9b78f`, `#b9a77e` | `globals.css` |
+| `--art-fallback-water-0`, `-1` | `#7f8d7c`, `#5d6c61` | `globals.css` |
+| `--art-fallback-sun` | `#edd9a7` | `globals.css` |
+| `--art-fallback-hill-far`, `-near` | `#8d9478`, `#6f7a63` | `globals.css` |
+| `--art-fallback-ripple` | `#c8c6a4` | `globals.css` |
+| `--art-fallback-reed-0`, `-1` | `#3f4a3b`, `#4a5544` | `globals.css` |
+| `--art-fallback-edge` | `#000` | `globals.css` |
 
 Consumers: `src/components/home/art-card/art-card.css`, `painting-frame.css`, and the SVG fills in
-`fallback-painting.tsx:25-27` (`style={{ stopColor: "var(--art-fallback-…)" }}`). `painting-frame.css`
+`fallback-painting.tsx` (`style={{ stopColor: "var(--art-fallback-…)" }}`). `painting-frame.css`
 keeps `rgb(0 0 0 / var(--seg-shade-*))`: its alpha is computed per segment, so it stays a literal.
 
 ### `--play-*` (play card and lab)
 
 `--play-bg-top`, `--play-bg-mid`, `--play-base`, `--play-bg-bottom`, `--play-strand` and
-`--play-glow` are **phase** tokens, set per phase block (Day `globals.css:802-808`, Dawn `:883-888`, Dusk
-`:966-971`, Night `:1044-1049`). The WebGL scenes read them at runtime with
-`getPropertyValue("--play-…")` (`src/components/play/fiber-fan.tsx:110-115`, `:599-613`;
-`src/components/play/variants/stage.ts:172-198`). **There are no hex fallbacks**: an unset token yields
+`--play-glow` are **phase** tokens, set per phase block (Day `globals.css`, Dawn `globals.css`, Dusk
+`--play-bg-top`, Night `--play-bg-top`). The WebGL scenes read them at runtime with
+`getPropertyValue("--play-…")` (`src/components/play/fiber-fan.tsx`;
+`src/components/play/variants/stage.ts` `cssColor`). **There are no hex fallbacks**: an unset token yields
 an empty string, so a rename must change the CSS and
 the reader together.
 
@@ -319,11 +318,11 @@ the reader together.
 
 | Token | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| `--scrim` | `rgb(8 8 8 / 0.4)` | `globals.css:667` | drawer backdrop (`drawer-shell.css:101`) |
-| `--scrim-night` | `rgb(0 0 0 / 0.62)` | `:668` | drawer backdrop in Night (`drawer-shell.css:107`) |
-| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `:669` | art dialog overlay (`art-card.css:441`) |
-| `--shadow-ambient-panel` | `0 30px 70px -30px rgb(0 0 0 / 0.45)` | `:670` | drawer panel (`drawer-shell.css:75`) |
-| `--shadow-ambient-popover` | `0 14px 34px -14px rgb(0 0 0 / 0.5)` | `:671` | scroll-ruler hover card (`scroll-ruler.css:183`) |
+| `--scrim` | `rgb(8 8 8 / 0.4)` | `globals.css` | drawer backdrop (`drawer-shell.css`) |
+| `--scrim-night` | `rgb(0 0 0 / 0.62)` | `globals.css` | drawer backdrop in Night (`drawer-shell.css`) |
+| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `globals.css` | art dialog overlay (`art-card.css`) |
+| `--shadow-ambient-panel` | `0 30px 70px -30px rgb(0 0 0 / 0.45)` | `globals.css` | drawer panel (`drawer-shell.css`) |
+| `--shadow-ambient-popover` | `0 14px 34px -14px rgb(0 0 0 / 0.5)` | `globals.css` | scroll-ruler hover card (`scroll-ruler.css`) |
 
 The two ambient shadows are separate tokens because their values differ.
 
@@ -331,8 +330,8 @@ The two ambient shadows are separate tokens because their values differ.
 
 The canvas perf HUD (`src/components/canvas/perf-hud.tsx`) is a development tool and is not part of
 the design system: it only runs with `?perf=1` on a non-production build (`perfEnabled` at
-`src/components/canvas/perf.ts:134`), and the shipped bundle omits it (`PerfHud` is behind
-`process.env.NODE_ENV !== "production"` in `src/components/work/canvas-reader.tsx:38-40`). Its colours are
+`src/components/canvas/perf.ts` `perfEnabled`), and the shipped bundle omits it (`PerfHud` is behind
+`process.env.NODE_ENV !== "production"` in `src/components/work/canvas-reader.tsx`). Its colours are
 not tokens and need none.
 
 ### Still outside the tokens

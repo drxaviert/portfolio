@@ -1,28 +1,31 @@
-# Section placeholders: /play, /about, /design-system (drawer sections)
+# Drawer sections: /work, /play, /about, /design-system
 
 Routes: `src/app/(site)/(drawer)/{work,play,about,design-system}/page.tsx`, all under one
 `(drawer)/layout.tsx` that mounts the shared `WorkDrawer`. Section list and path helpers:
 `src/lib/drawer-routes.ts` (`DRAWER_SECTIONS`, `isDrawerPath`, `isSectionRoot`).
+The file name is historical: the sections are no longer placeholders.
 
 ## On the page
 
-- The homepage stays mounted behind; the section opens as a drawer over it, exactly like /work.
-- /play renders `SectionPanel` without a title: list only from 768, an h1 "Play" over the list below 768; /about, /design-system render `SectionPanel` (`src/components/work/section-panel.tsx`):
-  the WorkList shell (blur stack, index scroller, breadcrumb) with placeholder copy.
-- Breadcrumb is `Home / <Section>` (`Home` alone below 768, where the h1 names the page); the section label is a prop, default "Work".
-- The nav dock stays visible; the nav morph runs for every section.
+- The homepage stays mounted behind (`(site)/layout.tsx`); a section opens as a drawer over it.
+- /work: the study index (`WorkIndex`, `specs/work-index.md`).
+- /play: `SectionPanel` with no title, listing the Play studies (`specs/play-drawer.md`).
+- /about: `AboutReader` with the real bio and photo (`specs/about.md`).
+- /design-system: `SectionPanel` (`wide`) with `DesignSystemDoc` (`specs/design-system.md`). Dev only:
+  the production build returns 404, because the content is unfinished.
+- Breadcrumb is `Home / <Section>`.
 
 ## Actions
 
-- Nav Play / About / design-system glyph open their drawer from the homepage (soft nav, nav morph).
-- From one open section to another, the panel content swaps inside the drawer; no reload or close/reopen.
+- The nav has Work, Play and About. Each opens its drawer from the homepage (soft nav, nav morph).
+  /design-system has no nav item.
+- From one open section to another, the panel content swaps inside the drawer; no close and reopen.
 - Esc (or the logo / Home crumb) closes the drawer and returns to `/`.
-- The current section's nav label (or glyph) and last breadcrumb crumb carry `aria-current="page"`.
-- /work/<slug> is unchanged and work-only (study view, step-back to /work).
+- /work/<slug> and /play/<slug> are the study views; stepping back lands on their section.
 
 ## States
 
-- Direct load of any section URL shows the drawer already open, at rest, and plays the same breadcrumb + content entrance as a click-through (`/work` too); reduced motion: none.
-- Narrow to wide resize adapts live (column 360px at 390px viewport up to 985px at 1440px).
-- Static; no loading or error state. Replace the panel body when real content lands.
-- `/work`, `/about` and `/play` are in the sitemap (`src/app/sitemap.ts`). `/design-system` is not; add it once its content is real.
+- A direct load of a section URL shows the drawer already open and plays the same entrance as a
+  click-through; reduced motion: none.
+- `/work`, `/about` and `/play` are in the sitemap (`src/app/sitemap.ts`), with the /work studies.
+  `/design-system` is not; add it once its content is real.
