@@ -165,9 +165,9 @@ describe("HomeNav", () => {
     }
   });
 
-  it("gives the labels, the glyph and the orb a 44px hit area", () => {
+  it("gives the labels and the orb a 44px hit area", () => {
     renderNav();
-    // 6px of the bar's padding on each edge: the 32px label and glyph become 44,
+    // 6px of the bar's padding on each edge: the 32px label becomes 44,
     // and the 36px orb 44 too. The pseudo-elements are transparent, so the
     // resting boxes, the capsule and the nav's look are untouched — and every
     // pointer gets them, not only a coarse one.
@@ -177,7 +177,6 @@ describe("HomeNav", () => {
     );
 
     expect(css).toMatch(/\.nav-item::before \{[^}]*inset: -6px 0;/);
-    expect(css).toMatch(/\.nav-glyph::before \{[^}]*inset: -6px;/);
     expect(css).toMatch(/\.nav-logo::before \{[^}]*inset: -4px;/);
     expect(css).not.toMatch(/@media \(pointer: coarse\)/);
     expect(screen.getByRole("link", { name: "Home" })).toHaveClass("nav-logo");
@@ -253,11 +252,11 @@ describe("HomeNav", () => {
       /\[data-tooltip-warm="true"\] \.segment:hover \.segment-tooltip \{\s*transition-duration: 0s;\s*transition-delay: 0s;/,
     );
     expect(itemsCss).toMatch(
-      /\[data-tooltip-warm="true"\] \.nav-glyph:hover \.nav-tooltip,\s*\[data-tooltip-warm="true"\] \.nav-logo:hover \.nav-tooltip \{\s*transition-duration: 0s;\s*transition-delay: 0s;/,
+      /\[data-tooltip-warm="true"\] \.nav-logo:hover \.nav-tooltip \{\s*transition-duration: 0s;\s*transition-delay: 0s;/,
     );
   });
 
-  it("gives the orb the glyph's tooltip timing", () => {
+  it("times the orb's tooltip entrance and release", () => {
     const itemsCss = readFileSync(
       join(process.cwd(), "src", "components", "home", "nav-items.css"),
       "utf8",
@@ -266,10 +265,10 @@ describe("HomeNav", () => {
     // The same 160ms entrance after the group's 300ms delay, and the same
     // 100ms release.
     expect(itemsCss).toMatch(
-      /\.nav-glyph:hover \.nav-tooltip,\s*\.nav-logo:hover \.nav-tooltip \{[^}]*var\(--duration-short-4\) var\(--ease-emphasized-decelerate\)\s*var\(--duration-medium-5\)/,
+      /\.nav-logo:hover \.nav-tooltip \{[^}]*var\(--duration-short-4\) var\(--ease-emphasized-decelerate\)\s*var\(--duration-medium-5\)/,
     );
     expect(itemsCss).toMatch(
-      /\.nav-glyph:focus-visible \.nav-tooltip,\s*\.nav-logo:focus-visible \.nav-tooltip \{[^}]*opacity: 1;/,
+      /\.nav-logo:focus-visible \.nav-tooltip \{[^}]*opacity: 1;/,
     );
   });
 

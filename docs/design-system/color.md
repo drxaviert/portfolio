@@ -180,7 +180,7 @@ stops at 3 and 4. The percentages are literal arguments of the mix.
 | `--tracker-4` | `blue-550` `#81b6e2` | `violet-450` `#d19ef9` | `amber-700` `#f0b075` | `red-200` `#9d4739` |
 
 Sources: Day `:403-415`, Dawn `:491-503`, Dusk `:570-582`, Night `:650-662`. Consumers:
-`bg-tracker-0…4` in `src/components/home/tracker-widget.tsx:14-20`.
+`bg-tracker-0…4` swatches in `/dev/system` only; the home tracker widget was removed (pf-h2p.57).
 
 ### Horizon, orb, play
 
@@ -218,8 +218,7 @@ Dusk orb (pf-5lp.53): the original stops (blue-400, rose-50, amber-650) were 1.1
 | Night | `linear-gradient(45deg, rgb(214 180 157 / .55) 0%, rgb(253 104 80 / .55) 45%, rgb(253 104 80 / .55) 100%)` | `:680-685` |
 
 Consumers: horizon background `src/components/horizon/horizon-background.tsx:254`, ring glow
-`src/components/home/ring-hover.css:36`, nav orb `src/components/home/gaze-orb.tsx:258-267`, play card
-`src/components/play/play-card.tsx:36-39`.
+`src/components/home/ring-hover.css:36`, nav orb `src/components/home/gaze-orb.tsx:258-267`.
 
 ### Registered `@property` initial values
 
@@ -254,7 +253,6 @@ Consumers: horizon background `src/components/horizon/horizon-background.tsx:254
 | Dawn prototype scrim | `color-mix(in oklab, var(--on-surface) 8%, var(--surface-dim))` | `src/components/home/home-entrance.css` | `--dawn-scrim` (dev variants only) |
 | Frame spotlight pool | `var(--frame-spot-color, var(--primary))`; fallback opacity `0.85` | `src/components/home/frame-line-spotlight.css` | `.frame-spot-pool`, `.frame-spot-glow` |
 | Nav hover capsule | `color-mix(in oklab, var(--on-surface) 5%, var(--surface-container))`, revealed at `0.55`; reduced motion fills the item with the same mix at `55%` alpha | `src/components/home/nav-items.css` | `.nav-glide`, reduced-motion hover fill |
-| Play card gradient | `linear-gradient(180deg, … 0%, … 58%, … 74%, … 100%)` | `src/components/play/play-card.tsx` `PlayCard` | `/play` card |
 
 ## 4. Where `tokens.md` differs from the code
 
@@ -304,15 +302,12 @@ Consumers: `src/components/home/art-card/art-card.css`, `painting-frame.css`, an
 `fallback-painting.tsx` (`style={{ stopColor: "var(--art-fallback-…)" }}`). `painting-frame.css`
 keeps `rgb(0 0 0 / var(--seg-shade-*))`: its alpha is computed per segment, so it stays a literal.
 
-### `--play-*` (play card and lab)
+### `--play-*`
 
 `--play-bg-top`, `--play-bg-mid`, `--play-base`, `--play-bg-bottom`, `--play-strand` and
 `--play-glow` are **phase** tokens, set per phase block (Day `globals.css`, Dawn `globals.css`, Dusk
-`--play-bg-top`, Night `--play-bg-top`). The WebGL scenes read them at runtime with
-`getPropertyValue("--play-…")` (`src/components/play/fiber-fan.tsx`;
-`src/components/play/variants/stage.ts` `cssColor`). **There are no hex fallbacks**: an unset token yields
-an empty string, so a rename must change the CSS and
-the reader together.
+`--play-bg-top`, Night `--play-bg-top`). The play card fan and lab that read them were removed (pf-h2p.57);
+the tokens are kept.
 
 ### `--scrim*` and `--shadow-ambient-*`
 
@@ -336,7 +331,7 @@ not tokens and need none.
 
 ### Still outside the tokens
 
-`silk-wave.tsx` keeps a `uSurface` of `#ffffff` (out of scope for pf-5lp.15.4). The dawn-prototype scrim
+The dawn-prototype scrim
 (`--dawn-scrim`, section 3) is dev-variant only.
 
 ## Notes

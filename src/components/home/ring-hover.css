@@ -41,8 +41,6 @@
   --ring-fade: var(--duration-medium-2);
   --ring-ease: var(--ease-spring-grow);
   --ring-follow-ease: var(--ease-spring-follow);
-  --ring-shift-x: 5px;
-  --ring-shift-y: 4px;
   --ring-line: var(--frame-line);
   --ring-glow: var(--horizon-ring-glow);
 
@@ -130,10 +128,6 @@
     border-radius var(--ring-grow) var(--ring-ease);
 }
 
-.ring-title {
-  transition: transform var(--ring-grow) var(--ring-ease);
-}
-
 @media (hover: hover) and (pointer: fine) {
   .ring-host:hover {
     z-index: 1;
@@ -156,13 +150,6 @@
   .ring-host:hover .ring-glow {
     opacity: 1;
     will-change: transform;
-  }
-
-  .ring-host:hover .ring-title {
-    transform: translate(
-      calc(var(--ring-shift-x) * -1),
-      calc(var(--ring-shift-y) * -1)
-    );
   }
 }
 
@@ -289,11 +276,6 @@
   .ring-glow {
     transform: none;
     transition: opacity var(--ring-fade) var(--ease-linear);
-  }
-
-  .ring-title,
-  .ring-host:hover .ring-title {
-    transform: none;
   }
 
   .ring-host:hover,

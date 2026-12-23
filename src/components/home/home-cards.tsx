@@ -7,7 +7,7 @@ import { RingLayers } from "./ring-hover";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 
 /**
- * The home page's cards, shared by / and /dev/prototype.
+ * The home page's cards.
  *
  * The main band is 753 / 180 / 83 / 84 at 1440, 656 / 140 / 64 / 64 at 1024,
  * 444 / 120 / 52 / 52 at 768, with 12px gutters. The cards are intentionally
@@ -163,10 +163,9 @@ export function WorkSlivers({ items, entrance }: WorkSliversProps = {}) {
 /**
  * The empty Play card shell at its Figma size.
  *
- * The shell is deliberately data-free: HomeLayout is also imported by the
- * client-side entrance harness, so it must stay safe in a browser graph. The
- * shipped routes pass a server-rendered art card through HomeLayout's
- * `playCard` slot; dev previews without data keep this placeholder.
+ * The shell is deliberately data-free. The shipped routes pass a
+ * server-rendered art card through HomeLayout's `playCard` slot; without one
+ * this placeholder renders.
  */
 export function PlayCard() {
   return (

@@ -12,16 +12,6 @@
   z-index: 1;
 }
 
-.orb-head {
-  position: relative;
-  display: block;
-  width: 36px;
-  height: 36px;
-  overflow: hidden;
-  border-radius: 50%;
-  background-image: var(--orb-gradient);
-}
-
 .orb-focus-ring:focus-visible {
   outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;

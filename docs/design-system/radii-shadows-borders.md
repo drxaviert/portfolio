@@ -29,7 +29,7 @@ white ring in Night, so one token covers every phase. The literal radii the code
 
 | Token | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| `--radius-xs` | `2px` | `src/app/globals.css` | tracker cells (`rounded-xs`, `src/components/home/tracker-widget.tsx` `Cell`) |
+| `--radius-xs` | `2px` | `src/app/globals.css` | no current consumer |
 | `--radius-sm` | `0.25rem` (4px) | `src/app/globals.css` | small chips; play/dev controls |
 | `--radius-md` | `0.5rem` (8px) | `src/app/globals.css` | nav items, glyph, theme menu rows, tooltips, message CTA |
 | `--radius-lg` | `0.75rem` (12px) | `src/app/globals.css` | cards, nav bar, menus, reader panel, media, ruler card, ring surface |
@@ -64,7 +64,6 @@ reveals the ring inside the card (`ring-hover.css` `.ring-frame`).
 | Reader panel, ≥768 | `var(--shadow-card), 0 30px 70px -30px rgb(0 0 0 / 0.45)` | same shadow pair | `src/components/work/reader.css` |
 | Reader panel, closing | `var(--shadow-card)` only, transitioned over `var(--duration-medium-5) var(--ease-default)` | same | `drawer-shell.css` |
 | Ruler hover card | `var(--shadow-card), 0 14px 34px -14px rgb(0 0 0 / 0.5)` | same | `src/components/work/scroll-ruler.css` |
-| Play card (`/play`) | `shadow-card` | same | `src/components/play/play-card.tsx` `PlayCard` |
 
 The 1px ring inside `--shadow-card` is the card edge; cards and menus carry no border
 (`src/app/globals.css` header comment). The ring surface sets `background-color: transparent` and keeps the shadow

@@ -179,7 +179,7 @@ Once a label in the nav has opened, the group is warm: the next label opens on t
 - `src/components/nav/use-tooltip-warm.ts` — `TOOLTIP_WARM_MS = 300`
 - `src/components/nav/use-tooltip-warm.ts` `useTooltipWarm` — the group's warm state
 - `src/components/theme/theme-toggle.css` `[data-tooltip-warm="true"] .segment:hover .segment-tooltip` — warm segment labels zero the duration and delay
-- `src/components/home/nav-items.css` `[data-tooltip-warm="true"] .nav-glyph:hover .nav-tooltip` — warm glyph label zeroes the duration and delay
+- `src/components/home/nav-items.css` `[data-tooltip-warm="true"] .nav-logo:hover .nav-tooltip` — warm orb label zeroes the duration and delay
 
 ## Selection highlight — stretch & snap
 
@@ -296,7 +296,7 @@ The eyes are decorative (`aria-hidden`); the Home link keeps its name and 44px t
 
 ## Home card hover ring
 
-Every ring host (the home cards, the tracker widget, the carousel columns, the nav bar) is one surface: a frame, the glow inside it, and the fill. Growth animates the layers' layout `inset`, not a `clip-path` or a `transform`. At rest the fill is the Figma card box and the frame is one pixel larger and transparent. On hover or focus the fill grows to (grow − 1px) and the frame to grow, so the 1px edge keeps its width while the fill grows 2.5px x / 5px y into the gutters (`--ring-grow-x` 3.5px, `--ring-grow-y` 6px for the frame edge).
+Every ring host (the home cards, the carousel columns, the nav bar) is one surface: a frame, the glow inside it, and the fill. Growth animates the layers' layout `inset`, not a `clip-path` or a `transform`. At rest the fill is the Figma card box and the frame is one pixel larger and transparent. On hover or focus the fill grows to (grow − 1px) and the frame to grow, so the 1px edge keeps its width while the fill grows 2.5px x / 5px y into the gutters (`--ring-grow-x` 3.5px, `--ring-grow-y` 6px for the frame edge).
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -757,7 +757,7 @@ Everything on `/` arrives together: a theme-tinted veil clears while each card u
 | First card and nav (`--entrance-h` 0) | 4 beats = 880ms (`--soft-card-delay`) | 7 beats = 1540ms (`--soft-card-duration`) | 11 beats = 2420ms |
 | Each next card (`--entrance-h` 1..6, bottom up) | previous + `--soft-stagger` = 0 beats | 7 beats | 11 beats = 2420ms |
 
-Tried and rejected (pf-5lp.62): a sequential variant (lead = duration, each layer starts when the previous ends, 3960ms); Dat chose the overlapping version. Total = 4 + 6 x 0 + 7 = 11 beats = 2420ms (`SHIPPED_ENTRANCE_TOTAL_MS`, derived from `BEAT_MS`, `CARD_DELAY_MS`, `STAGGER_MS`, `CARD_DURATION_MS`). Why the horizon is first and the veil goes with it: the veil was `forwards`-only with a delay, so it sat at opacity 0 and then jumped to 1 when the delay ended. A veil only means something over a horizon that is coming into focus, so it starts with it. The CSS floor blurs on the same clock as the shader because the canvas is not ready until its first frame (about 550ms in a cold load) and the floor is what shows until it fades in. Known gap: in dev the shared horizon animation is re-created about 0.7s in and joins about 170ms behind the original clock, a small opacity dip not yet traced. The lines sit at z-index 11 over the veil (10) while the sequence runs, so its wash never dims them. Verified in headless Chromium on the dev server: `document.getAnimations()` reports horizon and veil 0/1320, lines 440/1320, cards, nav and the LCP animation 880/1540. The dev prototypes keep their own tokens (`proto-variants.css`) and never match the shipped scope. Reduced motion is unchanged: everything, horizon included, is one 120ms fade at 0.
+Tried and rejected (pf-5lp.62): a sequential variant (lead = duration, each layer starts when the previous ends, 3960ms); Dat chose the overlapping version. Total = 4 + 6 x 0 + 7 = 11 beats = 2420ms (`SHIPPED_ENTRANCE_TOTAL_MS`, derived from `BEAT_MS`, `CARD_DELAY_MS`, `STAGGER_MS`, `CARD_DURATION_MS`). Why the horizon is first and the veil goes with it: the veil was `forwards`-only with a delay, so it sat at opacity 0 and then jumped to 1 when the delay ended. A veil only means something over a horizon that is coming into focus, so it starts with it. The CSS floor blurs on the same clock as the shader because the canvas is not ready until its first frame (about 550ms in a cold load) and the floor is what shows until it fades in. Known gap: in dev the shared horizon animation is re-created about 0.7s in and joins about 170ms behind the original clock, a small opacity dip not yet traced. The lines sit at z-index 11 over the veil (10) while the sequence runs, so its wash never dims them. Verified in headless Chromium on the dev server: `document.getAnimations()` reports horizon and veil 0/1320, lines 440/1320, cards, nav and the LCP animation 880/1540. Reduced motion is unchanged: everything, horizon included, is one 120ms fade at 0.
 
 Cards run in horizon order (nav 0 at the bottom, then the project card, the three slivers, and the top band left to right), so the lowest card arrives first. The start pose is in the server markup and the CSS with `backwards` fill: no JS gate, no sharp-to-blurred pop, and the content rests visible if the animation never runs.
 

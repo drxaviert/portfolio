@@ -28,8 +28,7 @@ function coverFor(work: WorkMeta): Cover {
  *
  * This component stays synchronous and data-free. The route entry (`/` or the
  * `/work` layout) awaits the daily painting and passes the filled card through
- * `playCard`; HomeLayout is also imported by a client dev harness, so no fetch
- * or async component may live below it.
+ * `playCard`; no fetch or async component may live below HomeLayout.
  *
  * It runs the shipped Soft focus entrance (split blur): the cards rise and
  * sharpen while the veil clears, starting from the server-rendered markup with

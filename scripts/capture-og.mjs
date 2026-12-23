@@ -2,7 +2,7 @@
  * Captures the homepage as the site-wide Open Graph image.
  *
  * The card is a real screenshot of `/`, not a rendered text card, so the image
- * shows whatever the site actually ships: the tracker card, the Play shell, the
+ * shows whatever the site actually ships: the now-playing card, the Play shell, the
  * featured work card and the nav dock over the Day horizon. It runs against a
  * production server (`pnpm start`, i.e. `next start`) built from the current
  * checkout, or against `OG_CAPTURE_URL` when one is supplied.
