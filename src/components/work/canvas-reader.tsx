@@ -4,6 +4,7 @@ import { useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readCanvasReturn } from "@/components/canvas/return-memory";
 import type { BreathSettings } from "@/components/canvas/breathing";
 import { EXIT, escapeDecision } from "@/components/canvas/exit";
 import type { HoverSettings } from "@/components/canvas/hover";
@@ -178,7 +179,11 @@ export function CanvasReader({
   const [viewerClosing, setViewerClosing] = useState(false);
   const [viewerStepped, setViewerStepped] = useState(false);
   const [canvasPending, setCanvasPending] = useState(false);
-  const [chromeIn, setChromeIn] = useState(false);
+  /** "settled": a return visit, the chrome is simply there. */
+  // Read at mount so a return visit never paints a hidden pill first.
+  const [chrome, setChrome] = useState<"pending" | "in" | "settled">(() =>
+    readCanvasReturn() ? "settled" : "pending",
+  );
   const canvasRef = useRef<InfiniteCanvasHandle | null>(null);
   const pathname = usePathname();
   const active = pathname === `/work/${meta.slug}`;
@@ -205,11 +210,13 @@ export function CanvasReader({
     viewerUpRef.current = shownViewer !== null || viewerClosing;
   }, [shownViewer, viewerClosing]);
 
-  // Coming back to the study (the route's Activity shows it again) starts it
-  // fresh: the canvas replays its intro, so the reader drops its exit state.
+  // Coming back to the study (the route's Activity shows it again): the reader
+  // drops its exit state; the canvas restores where it was, with no intro.
   if (active !== wasActive) {
     setWasActive(active);
     if (active) setLeaving(null);
+    // The hidden copy must not replay the chrome entrance when shown again.
+    else setChrome((now) => (now === "in" ? "settled" : now));
   }
 
   useEffect(() => {
@@ -474,15 +481,18 @@ export function CanvasReader({
     setCanvasPending(false);
   }, []);
 
-  const markIntroStarted = useCallback(() => {
-    setChromeIn(true);
+  const markIntroStarted = useCallback((settled?: boolean) => {
+    setChrome(settled ? "settled" : "in");
   }, []);
 
   // A canvas that cannot start its clock (no WebGL, or a failed effect) still
   // needs its chrome. The intro start arrives by 2.5s at the latest; this is
   // the no-intro fallback, not a second entrance beat.
   useEffect(() => {
-    const timer = window.setTimeout(() => setChromeIn(true), 3000);
+    const timer = window.setTimeout(
+      () => setChrome((now) => (now === "pending" ? "in" : now)),
+      3000,
+    );
     return () => window.clearTimeout(timer);
   }, []);
 
@@ -528,7 +538,7 @@ export function CanvasReader({
       data-viewing={shownViewer && !viewerClosing ? "" : undefined}
       data-canvas-viewing={canvasViewing ? "" : undefined}
       data-closing={viewerClosing || undefined}
-      data-chrome={items.length === 0 ? undefined : chromeIn ? "in" : "pending"}
+      data-chrome={items.length === 0 ? undefined : chrome}
     >
       <h1 id={DRAWER_TITLE_ID} tabIndex={-1} className="cv-reader__title">
         {meta.title}

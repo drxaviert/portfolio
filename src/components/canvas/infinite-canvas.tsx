@@ -96,6 +96,15 @@ import {
   POST_VERTEX_SHADER,
   VERTEX_SHADER,
 } from "./shaders";
+import {
+  readCanvasReturn,
+  returnBox,
+  returnScroll,
+  saveCanvasReturn,
+  type CanvasReturn,
+  type ReturnGrid,
+  type ReturnSize,
+} from "./return-memory";
 import "./infinite-canvas.css";
 
 export type CanvasItem = {
@@ -202,8 +211,11 @@ export type InfiniteCanvasProps = {
   ) => void;
   /** The canvas-owned open has settled; reveal the viewer chrome. */
   onCanvasOpened: () => void;
-  /** The intro clock has started (posters ready, or the wait timed out). */
-  onIntroStart?: () => void;
+  /**
+   * The intro clock has started (posters ready, or the wait timed out).
+   * `settled`: a return visit, shown at rest with no intro.
+   */
+  onIntroStart?: (settled?: boolean) => void;
 };
 
 const CAMERA_Z = INTRO.cameraToZ;
@@ -1027,6 +1039,8 @@ export const InfiniteCanvas = forwardRef<
     let halfY = 0;
     let width = 1;
     let height = 1;
+    let builtSize: ReturnSize = { box: "", width, height };
+    const returning = readCanvasReturn();
     let hiddenPlane: Plane | null = null;
     /** The clicked tile stays visible (pressed) until the viewer is ready. */
     let loadingIndex: number | null = null;
@@ -4898,7 +4912,13 @@ export const InfiniteCanvas = forwardRef<
     }
 
     function resize(): void {
-      const rect = hostElement.getBoundingClientRect();
+      // An unchanged window on a return visit keeps the size it was left at:
+      // the live rect can be mid-entrance (scaled), which builds another grid.
+      const box = returnBox(hostElement);
+      const rect =
+        returning?.size.box === box
+          ? returning.size
+          : hostElement.getBoundingClientRect();
       const nextWidth = Math.max(1, Math.round(rect.width));
       const nextHeight = Math.max(1, Math.round(rect.height));
 
@@ -4922,6 +4942,7 @@ export const InfiniteCanvas = forwardRef<
       const previousHeight = height;
       width = nextWidth;
       height = nextHeight;
+      builtSize = { box, width, height };
 
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
@@ -5205,11 +5226,109 @@ export const InfiniteCanvas = forwardRef<
     api.fadeOpen = startOpenLeave;
     api.tileSelected = () => keyboardFocused && focusedPlane !== null;
 
+    function returnGrid(): ReturnGrid {
+      return {
+        layoutKey: `${width}x${height}:${items.map((item) => item.key).join()}`,
+        pitchX,
+        pitchY,
+        halfX,
+        halfY,
+        tiles: planes.map((plane) => ({
+          key: items[plane.itemIndex].key,
+          baseX: plane.baseX,
+          baseY: plane.baseY,
+        })),
+      };
+    }
+
+    /** Before the first layout: the intro is over and the posters are drawn. */
+    function settleIntro(from: CanvasReturn): void {
+      introElapsed = reduced ? INTRO.reducedFadeMs : INTRO.endMs;
+      introEndedFlag = true;
+      introStartAnnounced = true;
+      introCamera = CAMERA_Z;
+      introGap = 1;
+      introGrayValue = 0;
+      introZoomValue = 1;
+      introZoomUniform.value = 1;
+      introVideos = true;
+
+      // The lens otherwise eases in from flat, which reads as a small intro.
+      lensBase = lensTargetStrength({
+        mode: lensRef.current.mode,
+        base: lensRef.current.strength,
+        boost: lensRef.current.boost,
+        speed: 0,
+        reduced,
+      });
+      lensApplied = lensBase;
+      lensWanted = lensBase;
+      postMaterial.uniforms.uStrength.value = lensBase;
+      setVignette(
+        lensRef.current.mode === "globe" ? lensRef.current.vignette : 0,
+      );
+
+      for (const item of items) {
+        const url = textureUrl(item.media);
+        const image = from.posters.get(url);
+        if (!image) continue;
+
+        const entry = ensureTexture(url);
+        entry.texture.image = image;
+        entry.texture.needsUpdate = true;
+        entry.loaded = true;
+      }
+    }
+
+    /** Once laid out: the saved position, placed and drawn in the same task. */
+    function restorePosition(from: CanvasReturn): void {
+      const scroll = returnScroll(from, returnGrid());
+
+      scrollRef.current.x = scroll.x;
+      scrollRef.current.y = scroll.y;
+      // Not movement: a jump here would read as a fast drag to the lens.
+      lastScroll = { ...scroll };
+      placePlanes();
+      renderScene();
+      updateDebug();
+      onIntroStartRef.current?.(true);
+    }
+
+    function rememberPosition(): void {
+      // Nothing was shown yet, so the next visit is still the first one.
+      if (introElapsed < 0 || planes.length === 0) return;
+
+      const posters = new Map<string, HTMLImageElement>();
+      for (const [url, entry] of textures) {
+        if (entry.loaded) {
+          posters.set(url, entry.texture.image as HTMLImageElement);
+        }
+      }
+
+      // With a tile open on the canvas, the visitor's place is the one the
+      // close would land on: the scroll from before the open.
+      const open = transition.phase !== "idle" && !transition.viewerOwned;
+
+      saveCanvasReturn(
+        builtSize,
+        returnGrid(),
+        open
+          ? { x: transition.fromScrollX, y: transition.fromScrollY }
+          : scrollRef.current,
+        posters,
+      );
+    }
+
+    if (returning) settleIntro(returning);
     resize();
+    if (returning) restorePosition(returning);
 
     return () => {
+      rememberPosition();
       disposed = true;
-      // A hidden route tears this scene down; the next one replays the intro.
+      // A hidden route tears this scene down; the next one starts from the
+      // position remembered above, without the intro.
+      setTransitioning(false);
       exit?.resolve();
       openLeave?.resolve();
       setLeaving(false);
