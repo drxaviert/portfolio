@@ -85,9 +85,6 @@ const nextConfig: NextConfig = {
   env: {
     NEXT_PUBLIC_MEDIA_BASE:
       process.env.MEDIA_ORIGIN === "local" ? "/media/local" : r2PublicBase(),
-    // Vercel's deployment kind (production | preview | development), empty
-    // off Vercel. The mobile gate is down on non-production deployments.
-    NEXT_PUBLIC_VERCEL_ENV: process.env.VERCEL_ENV ?? "",
   },
   // Lets Dat test dev servers from a laptop on the LAN (Next 16 blocks
   // cross-origin dev requests, so the page never hydrates without this).

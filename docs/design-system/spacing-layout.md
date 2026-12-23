@@ -500,7 +500,7 @@ against `BP`; home frames are generated, not written as `@media` here.
 
 Phones get the real pages at every width and orientation; the root layout mounts no "best viewed on a
 computer" screen (pf-ay5.33, guarded by `src/app/layout.test.tsx`). The old `?gate=on` parameter and
-stored `mobile-gate:*` session flags do nothing.
+stored gate session flags do nothing.
 
 ## Derived relationships present in the code
 
