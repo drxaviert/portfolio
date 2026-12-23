@@ -30,6 +30,7 @@ import {
 import { registerResizeStep } from "@/lib/resize-step";
 import { READER_SCROLL_ID } from "./parts";
 import "./scroll-ruler.css";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /**
  * The study reader's scroll ruler: a dense tick column beside the article's
@@ -90,10 +91,6 @@ const RULER_CLEARANCE = 16;
 const JUMP_HOLD_MS = 1200;
 /** Mirrors `--wd-ruler-width`, for a layout read before CSS is applied. */
 const RULER_WIDTH_FALLBACK = 18;
-
-function reducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 /** The scroll-margin keeps a landing clear of the reader's blur band. */
 function clearanceOf(element: HTMLElement) {
@@ -182,7 +179,7 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
 
       const current = edgesRef.current;
 
-      if (!animate || !current.placed || reducedMotion()) {
+      if (!animate || !current.placed || prefersReducedMotion()) {
         edgesRef.current = { ...target, placed: true };
         drawIndicator(target.lo, target.hi);
         return;
@@ -671,7 +668,7 @@ export function ScrollRuler({ studySlug }: ScrollRulerProps) {
 
     scrollEl.scrollTo({
       top: destination,
-      behavior: reducedMotion() ? "auto" : "smooth",
+      behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
   }
 

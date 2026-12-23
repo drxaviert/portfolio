@@ -7,6 +7,7 @@ import {
   sampleStretchFlight,
   type StretchFlight,
 } from "@/components/motion/stretch-flight";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 type State = {
   placed: boolean;
@@ -17,13 +18,6 @@ type State = {
   flight: StretchFlight | null;
   raf: number;
 };
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 /**
  * The nav's active pill, moved by the phase picker's own flight

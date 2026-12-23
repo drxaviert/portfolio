@@ -18,6 +18,7 @@ import {
   type StretchFlight,
 } from "@/components/motion/stretch-flight";
 import "./theme-toggle.css";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /** How long the phase row lingers after the pointer leaves it and the toggle. */
 export const PHASE_ROW_CLOSE_DELAY_MS = 100;
@@ -506,13 +507,6 @@ function pillPath(x: number, width: number): string {
 
 function segmentLeft(index: number): number {
   return SHAPE_PADDING + index * SEGMENT_WIDTH;
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 }
 
 type HighlightState = {
