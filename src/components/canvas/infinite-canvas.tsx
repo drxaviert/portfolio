@@ -69,21 +69,19 @@ import {
 } from "./breathing";
 import type { BreathSettings } from "./breathing";
 import { hoverIntentReady, hoverValue, retargetHover } from "./hover";
-import type { HoverSettings, HoverTween } from "./hover";
+import type { HoverSettings } from "./hover";
 import { projectLabel } from "./items";
 import { projectPlaneRect } from "./projection";
 import { adjacentCell, keyboardGlideProgress } from "./keyboard-nav";
 import { usePan } from "./use-pan";
 import { centrePlaneScroll, planePosition } from "./wrap";
 import {
-  beginPerf,
   instrumentWebGL,
   markFirstOpenFrame,
   markPerf,
   perfEnabled,
 } from "./perf";
 import { EDGE_BLUR, edgeBlurDepthPx, edgeBlurRadiusPx } from "./edge-blur";
-import { BP } from "@/lib/breakpoints";
 import {
   COMPOSITE_FRAGMENT_SHADER,
   EDGE_H_FRAGMENT_SHADER,
@@ -93,16 +91,8 @@ import {
   VERTEX_SHADER,
 } from "./shaders";
 import { textureUrl } from "./media-sources";
-import type {
-  CanvasTransition,
-  FocusVideoEntry,
-  MediaEnv,
-  Plane,
-  VideoEntry,
-} from "./media-types";
-import { createTileTextures } from "./tile-textures";
-import { createPreloads } from "./media-preload";
-import { createFocusImages } from "./focus-image";
+import type { CanvasTransition, MediaDebug, Plane } from "./media-types";
+import { createMediaManager } from "./media-manager";
 import "./infinite-canvas.css";
 
 export type CanvasItem = {
@@ -248,27 +238,6 @@ function hasWebgl(): boolean {
   return supported;
 }
 
-/**
- * Canvas video budget. Videos already playing stay playing until their plane
- * leaves the viewport plus margin; new starts are rate-limited so a fast drag
- * never opens a dozen decoders in one frame.
- */
-const VIDEO_TUNING = {
-  desktopPlaying: 24,
-  mobilePlaying: 6,
-  /** The visible set is recomputed this often, starting at most one video. */
-  checkMs: 80,
-  /** Extra screen px around the viewport that counts as visible. */
-  margin: 160,
-  /**
-   * New starts wait out fast motion. Videos already playing are never paused
-   * for speed; this only keeps decoder starts off the fast-drag path.
-   */
-  startFreezeEnterSpeed: 3,
-  startFreezeExitSpeed: 0.4,
-  startFreezeSettleMs: 220,
-} as const;
-
 /** Gap the hover tag keeps from the canvas's right and bottom edges. */
 const HOVER_LABEL_INSET = 12;
 /** The clicked tile's hold size while its full-res source loads. */
@@ -280,14 +249,11 @@ const OPEN_PRESS_SCALE = 0.94;
  */
 const CLOSE_TARGET_RENDER_ORDER = 2;
 
-type CanvasDebug = {
+type CanvasDebug = MediaDebug & {
   mode: "webgl";
   planes: number;
   drawCalls: number;
   textures: number;
-  texturesLoaded: number;
-  texturesTotal: number;
-  textureLoadMs: number | null;
   cameraZ: number;
   panSpeed: number;
   introEnded: boolean;
@@ -348,26 +314,6 @@ type CanvasDebug = {
   half: { x: number; y: number };
   dragging: boolean;
   hidden: boolean;
-  videosPlaying: number;
-  videoEntries: number;
-  videoTextures: number;
-  videoPlanesBound: number;
-  videoUploads: number;
-  focusVideo: {
-    index: number;
-    ready: boolean;
-    playing: boolean;
-    width: number;
-    height: number;
-    warmMs: number | null;
-    warmAt: number;
-    currentTime: number;
-    bound: boolean;
-    version: number;
-    src: string;
-  } | null;
-  /** Live hi-res image textures, to prove they are released. */
-  focusTextures: number;
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -841,32 +787,32 @@ export const InfiniteCanvas = forwardRef<
     const geometry = new THREE.PlaneGeometry(1, 1);
     const parallaxUniform = { value: new THREE.Vector2() };
     const introZoomUniform: { value: number } = { value: INTRO.zoomFrom };
-    const loader = new THREE.TextureLoader();
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
     const planeByMesh = new Map<THREE.Object3D, Plane>();
-    const videoEntries = new Map<number, VideoEntry>();
-    const videoHost = document.createElement("div");
-    videoHost.style.cssText =
-      "position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
-    videoHost.setAttribute("aria-hidden", "true");
-    hostElement.appendChild(videoHost);
-    const preloads = createPreloads(items, videoHost);
 
     let planes: Plane[] = [];
-    const env: MediaEnv = {
+    const canvasMedia = createMediaManager({
+      hostElement,
       items,
       renderer,
-      loader,
+      camera,
       planes: () => planes,
       transition: () => transition,
       disposed: () => disposed,
+      width: () => width,
+      height: () => height,
+      paused: () => pausedRef.current,
+      introVideos: () => introVideos,
+      panSpeed,
+      panIsDragging,
       wake,
       renderScene,
       updateDebug,
-    };
-    const tiles = createTileTextures(env);
-    const focusImages = createFocusImages(env);
+      onVideoUpload: (uploads) => {
+        if (debug) debug.videoUploads = uploads;
+      },
+    });
     let cols = 0;
     let rows = 0;
     let baseWidth = 0;
@@ -887,12 +833,6 @@ export const InfiniteCanvas = forwardRef<
     let raf = 0;
     let last = 0;
     let lastScroll = { x: 0, y: 0 };
-    let videoCheckAt = 0;
-    let videoUploads = 0;
-    let startsFrozen = false;
-    let startsSettledAt = 0;
-    const videoOff =
-      new URLSearchParams(window.location.search).get("video") === "0";
     let resizeFrame = 0;
     let reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     /** -1 while waiting for the posters, then ms since the intro started. */
@@ -965,8 +905,6 @@ export const InfiniteCanvas = forwardRef<
       startedAt: number;
     } | null = null;
     let renderedFrames = 0;
-    /** The hovered/opened full-res video frame and its texture. */
-    const focusVideos = new Map<number, FocusVideoEntry>();
 
     const idleTransition = (): CanvasTransition => ({
       phase: "idle",
@@ -1070,791 +1008,6 @@ export const InfiniteCanvas = forwardRef<
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    function applyVideoTexture(itemIndex: number, entry: VideoEntry): void {
-      if (!entry.texture) return;
-
-      for (const plane of planes) {
-        if (plane.itemIndex !== itemIndex || !plane.isVideo) continue;
-
-        // Keep the glide's chosen focus texture; the 480p fallback takes over
-        // at open-ready only when the full-res warm frame is not available.
-        if (
-          transition.phase === "opening" &&
-          !transition.viewerOwned &&
-          transition.index === itemIndex
-        ) {
-          continue;
-        }
-
-        plane.material.uniforms.uTexture.value = entry.texture;
-        plane.material.uniforms.uDecodeVideo.value = 1;
-        plane.loaded = true;
-      }
-
-      if (perfEnabled) {
-        markPerf("video-texture-swap", {
-          index: itemIndex,
-          src: entry.element.currentSrc,
-        });
-      }
-
-      entry.bound = true;
-    }
-
-    function bindPlaneTexture(plane: Plane, texture: THREE.Texture): void {
-      plane.material.uniforms.uTexture.value = texture;
-      plane.material.uniforms.uDecodeVideo.value = 1;
-      plane.loaded = true;
-    }
-
-    function cancelFocusUpload(entry: FocusVideoEntry): void {
-      if (!entry.upload) return;
-      if (entry.upload.idle) window.cancelIdleCallback?.(entry.upload.id);
-      else window.clearTimeout(entry.upload.id);
-      entry.upload = null;
-    }
-
-    function cancelFocusFrame(entry: FocusVideoEntry): void {
-      if (entry.frameRequest === null) return;
-      entry.element.cancelVideoFrameCallback?.(entry.frameRequest);
-      entry.frameRequest = null;
-    }
-
-    function disposeFocusVideo(index: number): void {
-      const entry = focusVideos.get(index);
-      if (!entry) return;
-
-      cancelFocusUpload(entry);
-      window.clearTimeout(entry.seekTimer);
-      cancelFocusFrame(entry);
-      entry.element.pause();
-      entry.texture.dispose();
-      focusVideos.delete(index);
-    }
-
-    /**
-     * The viewer owns the slides now: drop the full-res decoder, its texture
-     * and the warm preload source. The grid tile has already been rebound.
-     */
-    function releaseFocusVideo(index: number): void {
-      const entry = focusVideos.get(index);
-      if (!entry) return;
-
-      const media = items[index]?.media;
-      disposeFocusVideo(index);
-
-      if (!media || media.kind !== "video") return;
-      const key = `video:${media.id}`;
-      preloads.drop(key);
-    }
-
-    function scheduleFocusFrame(entry: FocusVideoEntry, index: number): void {
-      if (entry.frameRequest !== null) return;
-      if (typeof entry.element.requestVideoFrameCallback !== "function") {
-        return;
-      }
-
-      entry.frameRequest = entry.element.requestVideoFrameCallback(() => {
-        entry.frameRequest = null;
-        if (disposed || focusVideos.get(index) !== entry || !entry.playing) {
-          return;
-        }
-
-        const now = performance.now();
-        if (now - entry.lastUpload >= 30) {
-          entry.lastUpload = now;
-          entry.texture.needsUpdate = true;
-          wake();
-        }
-
-        scheduleFocusFrame(entry, index);
-      });
-    }
-
-    function scheduleFocusWarmUpload(
-      entry: FocusVideoEntry,
-      index: number,
-    ): void {
-      if (entry.upload) return;
-
-      const run = () => {
-        entry.upload = null;
-        if (disposed || focusVideos.get(index) !== entry) return;
-        if (entry.element.readyState < 2) return;
-
-        const endUpload = beginPerf("focus-video-warm", {
-          index,
-          width: entry.element.videoWidth,
-          height: entry.element.videoHeight,
-          at: Number(entry.element.currentTime.toFixed(2)),
-        });
-        const startedAt = performance.now();
-        entry.texture.needsUpdate = true;
-        renderer.initTexture(entry.texture);
-        entry.warmMs = performance.now() - startedAt;
-        entry.warmAt = entry.element.currentTime;
-        entry.ready = true;
-        entry.lastUpload = performance.now();
-        endUpload();
-
-        markPerf("focus-video-warm-ready", {
-          index,
-          width: entry.element.videoWidth,
-          height: entry.element.videoHeight,
-          phase: transition.phase,
-        });
-
-        // The open may already be running if the hover/pointerdown warm was
-        // late. Bind the frame when it lands; the 480p stayed until now.
-        if (
-          (transition.phase === "opening" || transition.phase === "open") &&
-          transition.index === index &&
-          !transition.viewerOwned
-        ) {
-          applyFocusVideoTexture(index, entry);
-        }
-        if (transition.phase === "open" && transition.index === index) {
-          startFocusVideo(entry, index);
-        }
-      };
-
-      if (typeof window.requestIdleCallback === "function") {
-        entry.upload = {
-          id: window.requestIdleCallback(run, { timeout: 90 }),
-          idle: true,
-        };
-      } else {
-        entry.upload = { id: window.setTimeout(run, 0), idle: false };
-      }
-    }
-
-    function scheduleFocusWarmSeek(
-      entry: FocusVideoEntry,
-      index: number,
-    ): void {
-      const grid = videoEntries.get(index);
-      const gridTime = grid?.element.currentTime;
-      const seekTo =
-        gridTime !== undefined && Number.isFinite(gridTime)
-          ? gridTime
-          : entry.element.currentTime;
-
-      window.clearTimeout(entry.seekTimer);
-
-      if (
-        entry.element.readyState >= 2 &&
-        Math.abs(entry.element.currentTime - seekTo) < 0.04
-      ) {
-        scheduleFocusWarmUpload(entry, index);
-        return;
-      }
-
-      const onSeeked = () => {
-        entry.element.removeEventListener("seeked", onSeeked);
-        scheduleFocusWarmUpload(entry, index);
-      };
-
-      entry.element.addEventListener("seeked", onSeeked, { once: true });
-      try {
-        entry.element.currentTime = seekTo;
-      } catch {
-        onSeeked();
-        return;
-      }
-
-      // A paused seek can miss its event on a partially buffered clip.
-      entry.seekTimer = window.setTimeout(() => {
-        entry.element.removeEventListener("seeked", onSeeked);
-        if (entry.element.readyState >= 2) {
-          scheduleFocusWarmUpload(entry, index);
-        }
-      }, 300);
-    }
-
-    function warmFocusVideo(index: number): void {
-      const media = items[index]?.media;
-      if (!media || media.kind !== "video" || videoOff) return;
-
-      const key = `video:${media.id}`;
-      preloads.keepWarm(key);
-
-      for (const [otherIndex] of focusVideos) {
-        if (otherIndex !== index) disposeFocusVideo(otherIndex);
-      }
-
-      const existing = focusVideos.get(index);
-      if (existing) {
-        if (!existing.playing) scheduleFocusWarmSeek(existing, index);
-        return;
-      }
-
-      const preload = preloads.get(key);
-      if (!preload) {
-        void preloads.preload(index).then((ok) => {
-          if (ok) warmFocusVideo(index);
-        });
-        return;
-      }
-
-      const element = preload.elements[0];
-      if (!(element instanceof HTMLVideoElement)) return;
-
-      // The grid entries set these before creating their texture; a video
-      // element left at 0x0 layout can upload a black WebGL frame.
-      if (element.videoWidth > 0) {
-        element.width = element.videoWidth;
-        element.height = element.videoHeight;
-      }
-      element.addEventListener(
-        "loadedmetadata",
-        () => {
-          element.width = element.videoWidth;
-          element.height = element.videoHeight;
-        },
-        { once: true },
-      );
-
-      const texture = new THREE.Texture(element);
-      texture.colorSpace = THREE.NoColorSpace;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-      texture.generateMipmaps = false;
-
-      const entry: FocusVideoEntry = {
-        index,
-        element,
-        texture,
-        ready: false,
-        playing: false,
-        lastUpload: 0,
-        frameRequest: null,
-        seekTimer: 0,
-        upload: null,
-        warmMs: null,
-        warmAt: 0,
-      };
-      focusVideos.set(index, entry);
-
-      void preload.ready.then((ok) => {
-        if (!ok || disposed || focusVideos.get(index) !== entry) return;
-        scheduleFocusWarmSeek(entry, index);
-      });
-
-      if (element.readyState >= 2) scheduleFocusWarmSeek(entry, index);
-    }
-
-    function applyFocusVideoTexture(
-      index: number,
-      entry: FocusVideoEntry,
-    ): void {
-      if (transition.phase !== "opening" && transition.phase !== "open") {
-        return;
-      }
-      if (
-        transition.viewerOwned ||
-        transition.index !== index ||
-        !transition.plane
-      ) {
-        return;
-      }
-
-      bindPlaneTexture(transition.plane, entry.texture);
-      markPerf("focus-video-swap", {
-        index,
-        width: entry.element.videoWidth,
-        height: entry.element.videoHeight,
-        at: Number(entry.element.currentTime.toFixed(2)),
-        phase: transition.phase,
-      });
-      renderScene();
-      updateDebug();
-    }
-
-    function startFocusVideo(entry: FocusVideoEntry, index: number): void {
-      if (!entry.ready || entry.playing) {
-        if (entry.playing) scheduleFocusFrame(entry, index);
-        return;
-      }
-
-      entry.playing = true;
-      entry.lastUpload = performance.now();
-      entry.element.muted = true;
-      entry.element.loop = true;
-      entry.element.playsInline = true;
-
-      // The full-res focus owns the plane; stop the 480p grid decoder.
-      const grid = videoEntries.get(index);
-      if (grid && !grid.element.paused) {
-        grid.element.pause();
-        grid.playing = false;
-      }
-
-      void entry.element.play().catch(() => {
-        entry.playing = false;
-      });
-      scheduleFocusFrame(entry, index);
-      wake();
-    }
-
-    function pauseFocusVideo(index: number): void {
-      const entry = focusVideos.get(index);
-      if (!entry) return;
-      entry.playing = false;
-      entry.element.pause();
-      cancelFocusFrame(entry);
-    }
-
-    function restoreVideoTexture(index: number): void {
-      const media = items[index]?.media;
-      if (!media || media.kind !== "video") return;
-
-      const entry = videoEntries.get(index);
-      if (entry?.texture) applyVideoTexture(index, entry);
-      else tiles.applyPosterTexture(index);
-    }
-
-    /** Put the tile's normal grid texture back on every copy of an item. */
-    function restoreGridTexture(index: number): void {
-      const media = items[index]?.media;
-      if (!media) return;
-
-      if (media.kind === "video") {
-        restoreVideoTexture(index);
-        return;
-      }
-
-      for (const plane of planes) {
-        if (plane.itemIndex !== index) continue;
-        const entry = tiles.get(plane.textureUrl);
-        if (!entry) continue;
-
-        plane.material.uniforms.uTexture.value = entry.texture;
-        plane.material.uniforms.uDecodeVideo.value = 0;
-        plane.loaded = entry.loaded;
-      }
-    }
-
-    /** The canvas-owned viewer is showing a video on the focused plane. */
-    function openVideoIsLive(): boolean {
-      if (transition.phase !== "open" || transition.viewerOwned) return false;
-
-      const media =
-        transition.index >= 0 ? items[transition.index]?.media : undefined;
-      return media?.kind === "video";
-    }
-
-    /** The motion landed: swap the 480p fallback for the live full-res clip. */
-    function resumeOpenVideo(index: number): void {
-      const media = items[index]?.media;
-      if (!media || media.kind !== "video") return;
-
-      const focus = focusVideos.get(index);
-      if (focus?.ready) {
-        applyFocusVideoTexture(index, focus);
-        startFocusVideo(focus, index);
-
-        const grid = videoEntries.get(index);
-        if (grid && !grid.element.paused) {
-          grid.element.pause();
-          grid.playing = false;
-        }
-
-        markPerf("open-video-live", {
-          index,
-          source: "focus",
-          width: focus.element.videoWidth,
-          height: focus.element.videoHeight,
-          at: Number(focus.element.currentTime.toFixed(2)),
-        });
-        wake();
-        return;
-      }
-
-      const entry = videoEntries.get(index) ?? ensureVideoEntry(index);
-      if (!entry) return;
-
-      if (entry.ready) applyVideoTexture(index, entry);
-
-      startVideo(entry);
-      markPerf("open-video-live", {
-        index,
-        source: "canvas",
-        ready: entry.ready,
-        paused: entry.element.paused,
-      });
-      wake();
-    }
-
-    function disposeVideoEntry(itemIndex: number): void {
-      const entry = videoEntries.get(itemIndex);
-      if (!entry) return;
-
-      entry.element.pause();
-
-      if (
-        entry.frameRequest !== null &&
-        typeof entry.element.cancelVideoFrameCallback === "function"
-      ) {
-        entry.element.cancelVideoFrameCallback(entry.frameRequest);
-        entry.frameRequest = null;
-      }
-
-      entry.element.removeAttribute("src");
-      entry.element.load();
-      entry.element.remove();
-      entry.texture?.dispose();
-      videoEntries.delete(itemIndex);
-      tiles.applyPosterTexture(itemIndex);
-    }
-
-    function pauseAllVideos(): void {
-      for (const entry of videoEntries.values()) {
-        if (!entry.element.paused) entry.element.pause();
-        entry.playing = false;
-      }
-
-      updateDebug();
-    }
-
-    function hasPlayingVideos(): boolean {
-      for (const entry of videoEntries.values()) {
-        if (entry.playing || !entry.element.paused) return true;
-      }
-
-      return false;
-    }
-
-    function startVideo(entry: VideoEntry): void {
-      if (!entry.element.paused) return;
-
-      if (perfEnabled) {
-        const endPlay = beginPerf("video-play", {
-          src: entry.element.currentSrc,
-          tile: true,
-        });
-        void entry.element.play().then(
-          () => endPlay({ ok: true }),
-          () => {
-            entry.failed = true;
-            entry.playing = false;
-            endPlay({ ok: false });
-          },
-        );
-        return;
-      }
-
-      void entry.element.play().catch(() => {
-        entry.failed = true;
-        entry.playing = false;
-      });
-    }
-
-    /** Browsers without requestVideoFrameCallback upload on a 33ms cadence. */
-    function updateVideoFallback(now: number): void {
-      for (const [itemIndex, entry] of videoEntries) {
-        if (!entry.texture || entry.texture.needsUpdate) continue;
-        if (entry.element.paused) continue;
-        if (typeof entry.element.requestVideoFrameCallback === "function") {
-          continue;
-        }
-        if (now - entry.lastUpload < 33) continue;
-
-        entry.lastUpload = now;
-        entry.texture.needsUpdate = true;
-        if (!entry.bound) applyVideoTexture(itemIndex, entry);
-      }
-
-      for (const entry of focusVideos.values()) {
-        if (entry.element.paused || !entry.playing) continue;
-        if (typeof entry.element.requestVideoFrameCallback === "function") {
-          continue;
-        }
-        if (now - entry.lastUpload < 33) continue;
-
-        entry.lastUpload = now;
-        entry.texture.needsUpdate = true;
-      }
-    }
-
-    function ensureVideoEntry(itemIndex: number): VideoEntry | null {
-      const existing = videoEntries.get(itemIndex);
-      if (existing) return existing;
-      if (videoOff) return null;
-
-      const media = items[itemIndex]?.media;
-      if (!media || media.kind !== "video") return null;
-
-      const element = document.createElement("video");
-      element.muted = true;
-      element.loop = true;
-      element.playsInline = true;
-      element.crossOrigin = "anonymous";
-      element.preload = "auto";
-      element.src = (media.canvas ?? media.mp4).url;
-      element.setAttribute("aria-hidden", "true");
-      element.setAttribute("playsinline", "");
-      videoHost.appendChild(element);
-
-      const entry: VideoEntry = {
-        element,
-        texture: null,
-        ready: false,
-        playing: false,
-        failed: false,
-        bound: false,
-        lastUpload: 0,
-        frameRequest: null,
-      };
-      videoEntries.set(itemIndex, entry);
-
-      const scheduleFrame = () => {
-        if (entry.frameRequest !== null) return;
-        if (typeof element.requestVideoFrameCallback !== "function") return;
-
-        entry.frameRequest = element.requestVideoFrameCallback(() => {
-          entry.frameRequest = null;
-          if (disposed || videoEntries.get(itemIndex) !== entry) return;
-
-          if (entry.texture && performance.now() - entry.lastUpload >= 30) {
-            entry.lastUpload = performance.now();
-            entry.texture.needsUpdate = true;
-            if (!entry.bound) applyVideoTexture(itemIndex, entry);
-            wake();
-          }
-
-          scheduleFrame();
-        });
-      };
-
-      const markReady = () => {
-        if (
-          disposed ||
-          entry.failed ||
-          entry.texture ||
-          element.readyState < 2 ||
-          videoEntries.get(itemIndex) !== entry
-        ) {
-          return;
-        }
-
-        // A plain Texture (not VideoTexture) uploads only when needsUpdate is
-        // set. Three allocates from width/height, so mirror the intrinsic size.
-        element.width = element.videoWidth;
-        element.height = element.videoHeight;
-
-        const texture = new THREE.Texture(element);
-        // Source frames are sRGB. The upload stays RGBA8 and the shader
-        // decodes manually (uDecodeVideo), so the colors are not encoded twice.
-        texture.colorSpace = THREE.NoColorSpace;
-        texture.minFilter = THREE.LinearFilter;
-        texture.magFilter = THREE.LinearFilter;
-        texture.generateMipmaps = false;
-        texture.needsUpdate = true;
-        texture.onUpdate = () => {
-          videoUploads += 1;
-          if (debug) debug.videoUploads = videoUploads;
-        };
-
-        entry.texture = texture;
-        entry.lastUpload = performance.now();
-        entry.ready = true;
-        scheduleFrame();
-        wake();
-      };
-
-      element.addEventListener("loadedmetadata", () => {
-        element.width = element.videoWidth;
-        element.height = element.videoHeight;
-      });
-      element.addEventListener("loadeddata", markReady);
-      element.addEventListener("canplay", markReady);
-      element.addEventListener("seeked", () => {
-        if (!entry.texture) return;
-
-        entry.texture.needsUpdate = true;
-        entry.lastUpload = performance.now();
-        wake();
-      });
-      element.addEventListener("playing", () => {
-        entry.playing = true;
-        scheduleFrame();
-        wake();
-      });
-      element.addEventListener("pause", () => {
-        entry.playing = false;
-      });
-      element.addEventListener("error", () => {
-        entry.failed = true;
-        entry.playing = false;
-      });
-
-      return entry;
-    }
-
-    function syncVideos(now: number): boolean {
-      if (videoOff || document.hidden) {
-        pauseAllVideos();
-        return false;
-      }
-      if (pausedRef.current) {
-        // The canvas-owned open keeps the clicked clip live through the glide
-        // so no decoder restarts on the landing frame.
-        if (transition.phase === "opening" && !transition.viewerOwned) {
-          return false;
-        }
-
-        // The landed open shows one video on the focused plane. The full-res
-        // warm focus owns it when ready; otherwise the 480p decoder falls back.
-        if (openVideoIsLive()) {
-          const focus = focusVideos.get(transition.index);
-          if (focus?.ready) {
-            for (const entry of videoEntries.values()) {
-              if (!entry.element.paused) {
-                entry.element.pause();
-                entry.playing = false;
-              }
-            }
-            startFocusVideo(focus, transition.index);
-            return true;
-          }
-
-          for (const [itemIndex, entry] of videoEntries) {
-            if (itemIndex !== transition.index && !entry.element.paused) {
-              entry.element.pause();
-            }
-          }
-
-          const entry = videoEntries.get(transition.index);
-          if (entry && !entry.failed) {
-            startVideo(entry);
-            return true;
-          }
-        }
-
-        pauseAllVideos();
-        for (const [index] of focusVideos) pauseFocusVideo(index);
-        return false;
-      }
-
-      // Posters lead the intro; videos join once the last opacity tween has
-      // finished (or the reduced-motion fade).
-      if (!introVideos) {
-        if (videoEntries.size > 0) pauseAllVideos();
-        return false;
-      }
-
-      // Only leaving the viewport plus margin pauses a video. During the open
-      // transition the clicked clip keeps playing; the rest pause once faded.
-      if (transition.phase === "opening") {
-        if (now - transition.startedAt >= TRANSITION.fadeOutMs) {
-          for (const [itemIndex, entry] of videoEntries) {
-            if (itemIndex !== transition.index && !entry.element.paused) {
-              entry.element.pause();
-            }
-          }
-        }
-
-        return hasPlayingVideos();
-      }
-
-      if (now - videoCheckAt < VIDEO_TUNING.checkMs) {
-        return hasPlayingVideos();
-      }
-
-      videoCheckAt = now;
-
-      const scale = CAMERA_Z / camera.position.z;
-      const margin = VIDEO_TUNING.margin;
-      const candidates = new Map<number, number>();
-
-      for (const plane of planes) {
-        if (!plane.isVideo || !plane.mesh.visible || plane.opacity < 0.05) {
-          continue;
-        }
-
-        const centreX = width / 2 + plane.mesh.position.x * scale;
-        const centreY = height / 2 - plane.mesh.position.y * scale;
-        const halfWidth = (plane.mesh.scale.x * scale) / 2;
-        const halfHeight = (plane.mesh.scale.y * scale) / 2;
-
-        if (
-          centreX + halfWidth < -margin ||
-          centreX - halfWidth > width + margin ||
-          centreY + halfHeight < -margin ||
-          centreY - halfHeight > height + margin
-        ) {
-          continue;
-        }
-
-        const distance = Math.hypot(centreX - width / 2, centreY - height / 2);
-        const previous = candidates.get(plane.itemIndex);
-
-        if (previous === undefined || distance < previous) {
-          candidates.set(plane.itemIndex, distance);
-        }
-      }
-
-      const sorted = [...candidates.entries()].sort((a, b) => a[1] - b[1]);
-      const mobile = width < BP.md;
-      const maxPlaying = mobile
-        ? VIDEO_TUNING.mobilePlaying
-        : VIDEO_TUNING.desktopPlaying;
-
-      // Leaving the viewport plus margin is the only reason a playing video
-      // stops. Everything still visible stays in the set, even when a drag
-      // brings new planes in.
-      const kept = new Set(candidates.keys());
-
-      for (const itemIndex of [...videoEntries.keys()]) {
-        if (!kept.has(itemIndex)) disposeVideoEntry(itemIndex);
-      }
-
-      // Create at most one new element per check, nearest the centre first.
-      for (const [itemIndex] of sorted) {
-        if (!videoEntries.has(itemIndex)) {
-          ensureVideoEntry(itemIndex);
-          break;
-        }
-      }
-
-      let active = 0;
-      for (const entry of videoEntries.values()) {
-        if (entry.playing || !entry.element.paused) active += 1;
-      }
-
-      const speed = panSpeed();
-      const fast =
-        panIsDragging() || speed > VIDEO_TUNING.startFreezeEnterSpeed;
-
-      if (fast) {
-        startsSettledAt = 0;
-        startsFrozen = true;
-      } else if (startsFrozen) {
-        if (speed > VIDEO_TUNING.startFreezeExitSpeed) {
-          startsSettledAt = 0;
-        } else if (startsSettledAt === 0) {
-          startsSettledAt = now;
-        } else if (now - startsSettledAt >= VIDEO_TUNING.startFreezeSettleMs) {
-          startsFrozen = false;
-        }
-      }
-
-      // At most one new decoder per check, nearest the centre first. If the
-      // cap is full the entry waits for a plane to leave rather than pausing
-      // one that is already playing.
-      if (active < maxPlaying && !startsFrozen) {
-        for (const [itemIndex] of sorted) {
-          const entry = videoEntries.get(itemIndex);
-          if (!entry || entry.failed || !entry.element.paused) continue;
-
-          startVideo(entry);
-          break;
-        }
-      }
-
-      return hasPlayingVideos();
-    }
-
     function disposePlanes(): void {
       for (const plane of planes) {
         scene.remove(plane.mesh);
@@ -1903,10 +1056,8 @@ export const InfiniteCanvas = forwardRef<
           const planeWidth = baseWidth;
           const planeHeight = baseWidth * orientationRatio(aspect);
           const url = urls[itemIndex];
-          const entry = tiles.ensure(url);
-          const videoEntry = videoEntries.get(itemIndex);
-          const videoTexture =
-            videoEntry?.ready && videoEntry.bound ? videoEntry.texture : null;
+          const entry = canvasMedia.ensureTexture(url);
+          const videoTexture = canvasMedia.videoTexture(itemIndex);
           const loaded = Boolean(videoTexture || entry.loaded);
           const opacity = loaded && introEndedFlag ? 1 : 0;
           const opacityDelay =
@@ -1981,9 +1132,6 @@ export const InfiniteCanvas = forwardRef<
       debug.planes = planes.length;
       debug.drawCalls = renderer.info.render.calls;
       debug.textures = renderer.info.memory.textures;
-      debug.texturesLoaded = tiles.loadedCount();
-      debug.texturesTotal = tiles.count();
-      debug.textureLoadMs = tiles.loadMs();
       debug.cameraZ = camera.position.z;
       debug.panSpeed = Number(panSpeed().toFixed(2));
       debug.introEnded = introEndedFlag;
@@ -2084,51 +1232,7 @@ export const InfiniteCanvas = forwardRef<
       debug.openRect = opened ? projectPlaneWarped(opened) : null;
       debug.dragging = panIsDragging();
       debug.hidden = hiddenPlane !== null;
-      debug.videoEntries = videoEntries.size;
-
-      let playingVideos = 0;
-      let videoTextures = 0;
-      for (const video of videoEntries.values()) {
-        if (video.playing) playingVideos += 1;
-        if (video.texture) videoTextures += 1;
-      }
-
-      debug.videosPlaying = playingVideos;
-      debug.videoTextures = videoTextures;
-      debug.videoUploads = videoUploads;
-      debug.videoPlanesBound = planes.filter((plane) => {
-        const video = videoEntries.get(plane.itemIndex);
-        return Boolean(
-          video?.texture &&
-          plane.material.uniforms.uTexture.value === video.texture,
-        );
-      }).length;
-
-      const focusEntry = focusVideos.values().next().value as
-        FocusVideoEntry | undefined;
-      debug.focusVideo = focusEntry
-        ? {
-            index: focusEntry.index,
-            ready: focusEntry.ready,
-            playing: focusEntry.playing,
-            width: focusEntry.element.videoWidth,
-            height: focusEntry.element.videoHeight,
-            warmMs:
-              focusEntry.warmMs === null
-                ? null
-                : Number(focusEntry.warmMs.toFixed(2)),
-            warmAt: Number(focusEntry.warmAt.toFixed(2)),
-            currentTime: Number(focusEntry.element.currentTime.toFixed(2)),
-            bound: Boolean(
-              transition.plane &&
-              transition.plane.material.uniforms.uTexture.value ===
-                focusEntry.texture,
-            ),
-            version: focusEntry.texture.version,
-            src: focusEntry.element.currentSrc.split("/").slice(-1)[0] ?? "",
-          }
-        : null;
-      debug.focusTextures = focusImages.count();
+      canvasMedia.writeDebug(debug, transition.plane);
     }
 
     function projectPlane(plane: Plane): Box {
@@ -2217,7 +1321,7 @@ export const InfiniteCanvas = forwardRef<
       const media = items[plane.itemIndex]?.media;
       if (!media) return;
 
-      focusImages.cancel();
+      canvasMedia.cancelImageUpgrade();
 
       if (perfEnabled) {
         markPerf("open-start", {
@@ -2235,8 +1339,7 @@ export const InfiniteCanvas = forwardRef<
       canvasOwnedRef.current = true;
 
       const focus = fitBox(media.width, media.height, width, height);
-      const video = videoEntries.get(plane.itemIndex);
-      const startAt = video?.element.currentTime;
+      const startAt = canvasMedia.videoTime(plane.itemIndex);
       const now = performance.now();
       const fromScrollX = scrollRef.current.x;
       const fromScrollY = scrollRef.current.y;
@@ -2256,33 +1359,7 @@ export const InfiniteCanvas = forwardRef<
       const tileWidth = plane.mesh.scale.x;
       const tileHeight = plane.mesh.scale.y;
 
-      // Full-res-first: use the warm 1080p frame if the hover preload paid the
-      // first upload. Otherwise keep the live 480p texture (the task's fallback)
-      // and fall back to the poster only when even that is not ready.
-      if (media.kind === "video") {
-        const focus = focusVideos.get(plane.itemIndex);
-        if (focus?.ready) {
-          bindPlaneTexture(plane, focus.texture);
-          const grid = videoEntries.get(plane.itemIndex);
-          if (grid && !grid.element.paused) {
-            grid.element.pause();
-            grid.playing = false;
-          }
-          markPerf("focus-video-open", {
-            index: plane.itemIndex,
-            width: focus.element.videoWidth,
-            height: focus.element.videoHeight,
-            at: Number(focus.element.currentTime.toFixed(2)),
-          });
-        } else {
-          const grid = videoEntries.get(plane.itemIndex);
-          if (grid?.texture) {
-            bindPlaneTexture(plane, grid.texture);
-          } else {
-            tiles.applyPosterToPlane(plane);
-          }
-        }
-      }
+      canvasMedia.bindForOpen(plane);
 
       if (reduced) {
         scrollRef.current.x = -plane.baseX;
@@ -2325,7 +1402,7 @@ export const InfiniteCanvas = forwardRef<
         updateDebug();
         onOpenRef.current(plane.itemIndex, startAt, undefined, true);
         onCanvasOpenedRef.current();
-        resumeOpenVideo(plane.itemIndex);
+        canvasMedia.resumeOpenVideo(plane.itemIndex);
         return;
       }
 
@@ -3100,8 +2177,7 @@ export const InfiniteCanvas = forwardRef<
 
           if (next) {
             next.hover = retargetHover(next.hover, 1, now);
-            void preloads.preload(next.itemIndex);
-            warmFocusVideo(next.itemIndex);
+            canvasMedia.warm(next.itemIndex);
 
             // The lift starts now; the cursor and label wait out the intent.
             if (!keyboard) {
@@ -3239,7 +2315,7 @@ export const InfiniteCanvas = forwardRef<
       const t = transition;
       if (t.phase !== "open" || t.viewerOwned) return;
 
-      focusImages.cancel();
+      canvasMedia.cancelImageUpgrade();
       const openedIndex = t.index;
       // The viewer now owns the slides. Drop the focused plane from the
       // canvas but keep the rest of the grid faded out, exactly as the
@@ -3252,19 +2328,9 @@ export const InfiniteCanvas = forwardRef<
         plane.material.uniforms.uOpacity.value = 0;
       }
       if (openedIndex >= 0) {
-        restoreGridTexture(openedIndex);
-        // The grid clip carried the open when the full-res one was not ready;
-        // nobody sees it now, and only the viewer's own clip may play.
-        const grid = videoEntries.get(openedIndex);
-        if (grid) {
-          grid.element.pause();
-          grid.playing = false;
-        }
-        const media = items[openedIndex]?.media;
-        if (media?.kind === "video") releaseFocusVideo(openedIndex);
-        else focusImages.release(openedIndex);
+        canvasMedia.releaseOpened(openedIndex);
       }
-      // openVideoIsLive() must go false or the paused loop keeps uploading the
+      // isOpenVideoLive() must go false or the paused loop keeps uploading the
       // old focus video behind the slides. Keep the phase open for the close.
       t.viewerOwned = true;
 
@@ -3343,7 +2409,7 @@ export const InfiniteCanvas = forwardRef<
           onCanvasOpenedRef.current();
           // A video open keeps the poster through the glide, then hands the
           // focused plane back to the live clip. Images stay as they are.
-          resumeOpenVideo(t.index);
+          canvasMedia.resumeOpenVideo(t.index);
           if (perfEnabled) {
             markPerf("open-ready", {
               index: t.index,
@@ -3353,7 +2419,7 @@ export const InfiniteCanvas = forwardRef<
           // The 640 texture carried the motion; upgrade it in an idle slot
           // once the chrome has settled. The hidden decoders stay live until
           // the close; any teardown here costs more than the open budget.
-          focusImages.schedule(t.index);
+          canvasMedia.scheduleImageUpgrade(t.index);
         }
 
         return t.phase === "opening";
@@ -3407,9 +2473,7 @@ export const InfiniteCanvas = forwardRef<
           }
 
           if (closedIndex >= 0) {
-            restoreGridTexture(closedIndex);
-            focusImages.release(closedIndex);
-            releaseFocusVideo(closedIndex);
+            canvasMedia.restoreAndRelease(closedIndex);
           }
           setTransitioning(false);
           return false;
@@ -3419,64 +2483,6 @@ export const InfiniteCanvas = forwardRef<
       }
 
       return false;
-    }
-
-    function waitFrames(count: number): Promise<void> {
-      return new Promise((resolve) => {
-        let remaining = count;
-
-        const step = () => {
-          remaining -= 1;
-          if (remaining <= 0) resolve();
-          else requestAnimationFrame(step);
-        };
-
-        requestAnimationFrame(step);
-      });
-    }
-
-    async function waitForVideoEntry(
-      entry: VideoEntry,
-      timeoutMs: number,
-    ): Promise<void> {
-      const start = performance.now();
-
-      while (
-        !entry.ready &&
-        !entry.failed &&
-        performance.now() - start < timeoutMs
-      ) {
-        await new Promise((resolve) => window.setTimeout(resolve, 16));
-      }
-    }
-
-    async function seekVideo(entry: VideoEntry, time: number): Promise<void> {
-      const video = entry.element;
-
-      if (!(video.duration > 0)) return;
-
-      const target =
-        ((time % video.duration) + video.duration) % video.duration;
-
-      if (Math.abs(video.currentTime - target) < 0.04) return;
-
-      await new Promise<void>((resolve) => {
-        let settled = false;
-        const finish = () => {
-          if (settled) return;
-          settled = true;
-          video.removeEventListener("seeked", finish);
-          resolve();
-        };
-
-        video.addEventListener("seeked", finish, { once: true });
-        try {
-          video.currentTime = target;
-        } catch {
-          finish();
-        }
-        window.setTimeout(finish, 450);
-      });
     }
 
     /** Put a plane back at its resting tile size and texture crop. */
@@ -3508,22 +2514,7 @@ export const InfiniteCanvas = forwardRef<
               return;
             }
 
-            let entry: VideoEntry | null = videoEntries.get(index) ?? null;
-            if (!entry) entry = ensureVideoEntry(index);
-
-            if (entry) {
-              entry.element.pause();
-
-              if (!entry.texture) await waitForVideoEntry(entry, 500);
-              if (entry.texture) applyVideoTexture(index, entry);
-
-              if (entry.texture && time !== undefined) {
-                await seekVideo(entry, time);
-                entry.texture.needsUpdate = true;
-                entry.lastUpload = performance.now();
-                await waitFrames(2);
-              }
-            }
+            await canvasMedia.syncToViewer(index, time);
 
             if (run === closeRun && transition.phase === "closing") {
               transition.prepared = true;
@@ -3539,13 +2530,9 @@ export const InfiniteCanvas = forwardRef<
       time?: number,
       canvasOwned = false,
     ): CloseTarget | null {
-      const focus = focusVideos.get(index);
-      const focusTime =
-        canvasOwned && focus?.ready ? focus.element.currentTime : undefined;
-      focusImages.cancel();
-      for (const focusIndex of focusVideos.keys()) {
-        pauseFocusVideo(focusIndex);
-      }
+      const focusTime = canvasOwned ? canvasMedia.focusTime(index) : undefined;
+      canvasMedia.cancelImageUpgrade();
+      canvasMedia.pauseFocus();
 
       // Closing while the viewer is still waiting for its first decoded
       // frame: cancel the open, restore the grid, and let the viewer unmount.
@@ -3596,9 +2583,7 @@ export const InfiniteCanvas = forwardRef<
         // Put the tile's grid texture back and release the full-res decoder,
         // texture and preload so Escape mid-glide leaves a live grid tile.
         if (index >= 0) {
-          restoreGridTexture(index);
-          focusImages.release(index);
-          releaseFocusVideo(index);
+          canvasMedia.restoreAndRelease(index);
         }
 
         renderScene();
@@ -3620,17 +2605,8 @@ export const InfiniteCanvas = forwardRef<
         // The grid decoder was frozen when the full-res focus took the
         // plane. Put it at the frame the viewer actually watched before the
         // tile is shown again, so closing does not jump backwards.
-        const media = items[index]?.media;
-        if (media?.kind === "video" && focusTime !== undefined) {
-          const grid = videoEntries.get(index) ?? ensureVideoEntry(index);
-          if (grid) {
-            grid.element.pause();
-            void seekVideo(grid, focusTime).then(() => {
-              if (disposed || !grid.texture) return;
-              grid.texture.needsUpdate = true;
-              grid.lastUpload = performance.now();
-            });
-          }
+        if (items[index]?.media.kind === "video" && focusTime !== undefined) {
+          canvasMedia.seekGridVideo(index, focusTime);
         }
 
         t.phase = "closing";
@@ -3781,9 +2757,7 @@ export const InfiniteCanvas = forwardRef<
       breathActive = false;
       breathAmplitude = 0;
       if (closedIndex >= 0) {
-        restoreGridTexture(closedIndex);
-        focusImages.release(closedIndex);
-        releaseFocusVideo(closedIndex);
+        canvasMedia.restoreAndRelease(closedIndex);
       }
       setTransitioning(false);
       renderScene();
@@ -3915,7 +2889,10 @@ export const InfiniteCanvas = forwardRef<
 
       if (introElapsed < 0) {
         // Wait for the posters (or a failed one) before starting the clock.
-        if (tiles.loadMs() !== null || now - tiles.startedAt > 2500) {
+        if (
+          canvasMedia.texturesLoadedMs() !== null ||
+          now - canvasMedia.startedAt > 2500
+        ) {
           introElapsed = 0;
 
           // The chrome enters with the canvas, not before it: the pill has
@@ -4014,7 +2991,7 @@ export const InfiniteCanvas = forwardRef<
       if (
         pausedRef.current &&
         !transitionActive &&
-        !openVideoIsLive() &&
+        !canvasMedia.isOpenVideoLive() &&
         !edgeFading
       ) {
         last = 0;
@@ -4033,7 +3010,7 @@ export const InfiniteCanvas = forwardRef<
       const moving = panTick(now);
       const zooming = updateCamera(dt);
       const fading = updatePlanes(dt, now);
-      const videosActive = syncVideos(now);
+      const videosActive = canvasMedia.sync(now);
       const lensActive = updateLens(dt, now);
       const breathMoving =
         exit !== null ||
@@ -4043,7 +3020,7 @@ export const InfiniteCanvas = forwardRef<
       const hovering = updateHover(now, breathMoving);
       const breathing = updateBreathing(now, breathMoving, dtMs);
 
-      updateVideoFallback(now);
+      canvasMedia.uploadFallback(now);
       renderedFrames += 1;
       renderScene();
       updateDebug();
@@ -4095,7 +3072,7 @@ export const InfiniteCanvas = forwardRef<
 
       if (
         pausedRef.current &&
-        !openVideoIsLive() &&
+        !canvasMedia.isOpenVideoLive() &&
         !edgeBlurFading() &&
         (!transitionActive || viewerWaitSettled)
       ) {
@@ -4233,18 +3210,7 @@ export const InfiniteCanvas = forwardRef<
               t.focusHeight,
             );
             plane.material.uniforms.uZoom.value = 1;
-            const upgraded = focusImages.get(index ?? -1);
-            if (upgraded) {
-              plane.material.uniforms.uTexture.value = upgraded;
-              plane.material.uniforms.uDecodeVideo.value = 0;
-            }
-            const focusVideo =
-              index !== null ? focusVideos.get(index) : undefined;
-            if (focusVideo?.ready) {
-              plane.material.uniforms.uTexture.value = focusVideo.texture;
-              plane.material.uniforms.uDecodeVideo.value = 1;
-              plane.loaded = true;
-            }
+            if (index !== null) canvasMedia.bindFocused(plane, index);
             plane.opacity = 1;
           } else {
             plane.opacity = 0;
@@ -4468,7 +3434,7 @@ export const InfiniteCanvas = forwardRef<
       if (document.hidden) {
         if (raf !== 0) cancelAnimationFrame(raf);
         raf = 0;
-        pauseAllVideos();
+        canvasMedia.pauseAll();
         return;
       }
 
@@ -4496,8 +3462,7 @@ export const InfiniteCanvas = forwardRef<
 
       const plane = planeForPointer(event.clientX, event.clientY);
       if (plane) {
-        void preloads.preload(plane.itemIndex);
-        warmFocusVideo(plane.itemIndex);
+        canvasMedia.warm(plane.itemIndex);
       }
     };
     surface?.addEventListener("pointerdown", onPreloadPointerDown, {
@@ -4510,8 +3475,7 @@ export const InfiniteCanvas = forwardRef<
       if (pausedRef.current || !introEndedFlag) return;
       const plane = focusCandidate ?? hoveredPlane ?? centrePlane();
       if (plane) {
-        void preloads.preload(plane.itemIndex);
-        warmFocusVideo(plane.itemIndex);
+        canvasMedia.warm(plane.itemIndex);
       }
     };
     surface?.addEventListener("focus", onPreloadFocus);
@@ -4629,7 +3593,7 @@ export const InfiniteCanvas = forwardRef<
     pickRef.current = pick;
     centerRef.current = openCentred;
     restoreRef.current = revealPlane;
-    pauseVideosRef.current = pauseAllVideos;
+    pauseVideosRef.current = canvasMedia.pauseAll;
     clearHoverRef.current = clearHoverNow;
     api.rectForIndex = rectForIndex;
     api.reveal = revealPlane;
@@ -4651,7 +3615,7 @@ export const InfiniteCanvas = forwardRef<
       exit?.resolve();
       openLeave?.resolve();
       setLeaving(false);
-      focusImages.cancel();
+      canvasMedia.cancelImageUpgrade();
 
       if (raf !== 0) cancelAnimationFrame(raf);
       if (resizeFrame !== 0) cancelAnimationFrame(resizeFrame);
@@ -4694,10 +3658,7 @@ export const InfiniteCanvas = forwardRef<
 
       // Synchronous: what the visitor could see or hear. Nothing decodes or
       // paints after this.
-      pauseAllVideos();
-      for (const entry of focusVideos.values()) entry.element.pause();
-
-      preloads.cancelAll();
+      canvasMedia.silence();
 
       renderer.domElement.remove();
 
@@ -4711,11 +3672,7 @@ export const InfiniteCanvas = forwardRef<
     };
 
     function releaseGpu(): void {
-      for (const itemIndex of [...videoEntries.keys()]) {
-        disposeVideoEntry(itemIndex);
-      }
-
-      videoHost.remove();
+      canvasMedia.releaseVideos();
       disposePlanes();
       geometry.dispose();
       renderTarget.dispose();
@@ -4726,14 +3683,7 @@ export const InfiniteCanvas = forwardRef<
       postMaterial.dispose();
       compositeMaterial?.dispose();
 
-      tiles.dispose();
-
-      focusImages.dispose();
-
-      for (const index of [...focusVideos.keys()]) {
-        disposeFocusVideo(index);
-      }
-      focusVideos.clear();
+      canvasMedia.releaseTextures();
 
       renderer.dispose();
       renderer.forceContextLoss();

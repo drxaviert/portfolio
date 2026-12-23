@@ -21,6 +21,45 @@ export type MediaEnv = {
   updateDebug(): void;
 };
 
+/** The video side also needs the frame's viewport and pan state. */
+export type VideoEnv = MediaEnv & {
+  camera: THREE.PerspectiveCamera;
+  width(): number;
+  height(): number;
+  paused(): boolean;
+  introVideos(): boolean;
+  panSpeed(): number;
+  panIsDragging(): boolean;
+  onVideoUpload(uploads: number): void;
+};
+
+/** The media fields of window.__canvasProto. */
+export type MediaDebug = {
+  texturesLoaded: number;
+  texturesTotal: number;
+  textureLoadMs: number | null;
+  videosPlaying: number;
+  videoEntries: number;
+  videoTextures: number;
+  videoPlanesBound: number;
+  videoUploads: number;
+  focusVideo: {
+    index: number;
+    ready: boolean;
+    playing: boolean;
+    width: number;
+    height: number;
+    warmMs: number | null;
+    warmAt: number;
+    currentTime: number;
+    bound: boolean;
+    version: number;
+    src: string;
+  } | null;
+  /** Live hi-res image textures, to prove they are released. */
+  focusTextures: number;
+};
+
 export type TextureEntry = {
   texture: THREE.Texture;
   loaded: boolean;
