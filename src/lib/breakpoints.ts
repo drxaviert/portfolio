@@ -7,7 +7,7 @@
  * "Breakpoints"). The home frames' starts come from here too
  * (src/lib/home-frames.ts).
  *
- * md = 768: the mobile gate ends and the desktop composition (scaled by
+ * md = 768: the phone layout ends and the desktop composition (scaled by
  *   --fit) starts; the tablet home frame starts.
  * lg = 1024: the laptop tier (pf-5lp.35): the laptop home frame, the drawers'
  *   side "Top" rail and its room, three masonry columns (the horizon blur no longer steps: glow-blur.ts).

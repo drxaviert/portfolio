@@ -91,7 +91,7 @@ behaviour for before/after comparison.
 
 ## Breakpoints
 
-Three site breakpoints, defined once: **md 768** (mobile gate ends, desktop composition and `--fit`
+Three site breakpoints, defined once: **md 768** (phone layout ends, desktop composition and `--fit`
 start, the tablet home frame), **lg 1024** (the laptop tier, pf-5lp.35) and **xl 1280** (the desktop
 1440 home frame).
 
@@ -496,24 +496,11 @@ stylesheet order; the photo top equals the heading's cap-top.
 `--breakpoint-md` / `-lg` / `-xl` are written out in `@theme` (same as Tailwind's defaults) and tested
 against `BP`; home frames are generated, not written as `@media` here.
 
-## Mobile gate
+## Phones: no gate
 
-Below `768px` the root layout paints one full-screen dialog instead of the pages while the mobile
-layouts are being built; `/dev/*` and the phone-ready routes (`PHONE_READY`, currently `/` only, exact match) are the exclusions. It reuses the boundary screens' column
-(`MessageColumn`); the gate's block is centered as a whole with an auto margin (not
-`justify-content`, which clips tall content), with its text left-aligned. A wide load never mounts
-its horizon.
-
-| Item | Value | Source |
-| --- | --- | --- |
-| Breakpoint | `max-width: 767.98px`; visibility follows the viewport only | `src/components/system/mobile-gate.css` |
-| Exclusion | OFF for everyone on every route (`GATE_DEFAULT_ON = false`, pf-3x9.141): the component renders nothing and the pre-paint script marks `<html data-gate-off>`; `?gate=on` forces it back for the tab in any environment (never on `/dev`), `?gate=off` clears. Flip `GATE_DEFAULT_ON` to true to restore the older rule: the component returns `null` when `usePathname()` starts with `/dev` or is in `PHONE_READY` (exact), off on `next dev`/Vercel non-production, and in production only the owner's `?gate=off` tab flag (`GATE_REVIEW_KEY`). One rule, `resolveGate`, run by the component and serialized into the pre-paint script | `src/components/system/mobile-gate-routes.ts`; `mobile-gate.tsx` |
-| Layer | `fixed`, `inset: 0`, `z-index: 70` — above the drawer (`50`) and nav dock (`60`) | `mobile-gate.css` |
-| Lock | `html`/`body` get `overflow: hidden`, `.wd-nav-dock` is hidden; the gate scrolls itself | `mobile-gate.css` |
-| Safe area | `padding: env(safe-area-inset-*)` | `mobile-gate.css` |
-| Horizon | client-only `HorizonLive`, mounted once `matchMedia("(max-width: 767.98px)")` matches | `mobile-gate.tsx` |
-| Bypass | click stores `sessionStorage["mobile-gate:desktop"] = "1"`, sets `data-desktop-view` on `<html>` and the viewport meta to `width=1280`; the pre-paint script restores both on reload | `mobile-gate.tsx`; `src/app/layout.tsx` |
-| Narrow desktop | desktop browsers ignore the meta, so the next frame still matches under 768: the flag and marker are cleared and the button becomes a "window is too narrow" line; widening past 768 hides the gate by CSS | `mobile-gate.tsx`; `mobile-gate.css` |
+Phones get the real pages at every width and orientation; the root layout mounts no "best viewed on a
+computer" screen (pf-ay5.33, guarded by `src/app/layout.test.tsx`). The old `?gate=on` parameter and
+stored `mobile-gate:*` session flags do nothing.
 
 ## Derived relationships present in the code
 

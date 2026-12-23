@@ -4,14 +4,7 @@ import { Work_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { NavDock } from "@/components/nav/nav-dock";
 import { PersistentPlayerProvider } from "@/components/player/persistent-player-provider";
-import { MobileGate } from "@/components/system/mobile-gate";
-import {
-  PHONE_READY,
-  gateInitScript,
-  isRelaxedGate,
-} from "@/components/system/mobile-gate-routes";
 import { ThemeProvider } from "@/components/theme/theme-provider";
-import { BP, mq } from "@/lib/breakpoints";
 import { homeFramesCss } from "@/lib/home-frames";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import { ENTRANCE_CLOCK_SCRIPT } from "@/lib/entrance-clock-script";
@@ -58,24 +51,6 @@ export const viewport: Viewport = {
 };
 
 /**
- * The mobile gate's bypass, before paint. The session flag is the visitor's
- * choice for this tab, so a bypassed reload must never flash the gate. The
- * viewport meta may be injected after this head script runs, hence the short
- * observer; MobileGate's effect re-applies it after hydration.
- *
- * Desktop browsers ignore the meta. If the layout viewport is still under 768
- * after load, the bypass cannot be honored, so drop the marker and the flag:
- * the gate's CSS already follows the viewport, so the stacked layout is never
- * what this load shows.
- */
-const MOBILE_GATE_INIT_SCRIPT = `(function(){try{if(document.documentElement.hasAttribute("data-gate-off"))return;if(${JSON.stringify(PHONE_READY)}.indexOf(window.location.pathname.replace(/\\/+$/,"")||"/")>-1)return;if(window.sessionStorage.getItem("mobile-gate:desktop")!=="1")return;var root=document.documentElement;root.setAttribute("data-desktop-view","");var apply=function(){var meta=document.querySelector('meta[name="viewport"]');if(!meta)return false;meta.setAttribute("content","width=${BP.xl}");return true;};if(!apply()){var observer=new MutationObserver(function(){if(apply())observer.disconnect();});observer.observe(document.head,{childList:true,subtree:true});window.setTimeout(function(){observer.disconnect();},1000);}var check=function(){if(!window.matchMedia(${JSON.stringify(mq.belowMd)}).matches)return;root.removeAttribute("data-desktop-view");try{window.sessionStorage.removeItem("mobile-gate:desktop");}catch(error){}};var afterLoad=function(){requestAnimationFrame(check);};if(document.readyState==="complete"){afterLoad();}else{window.addEventListener("load",afterLoad);}}catch(error){}})();`;
-
-/** The `?gate=` review switch, before paint (rule: mobile-gate-routes.ts). */
-const GATE_SWITCH_SCRIPT = gateInitScript(
-  isRelaxedGate(process.env.NODE_ENV, process.env.VERCEL_ENV),
-);
-
-/**
  * Script-running flag for the drawer entrance hold (work-list.css). The hold
  * keeps server markup at opacity 0 until hydration arms the entrance, so it
  * must only apply when script is running: it is gated on html[data-js]. If the
@@ -118,8 +93,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{ __html: homeFramesCss({ dev: DEV }) }}
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: GATE_SWITCH_SCRIPT }} />
-        <script dangerouslySetInnerHTML={{ __html: MOBILE_GATE_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: JS_FLAG_SCRIPT }} />
         {DEV && (
           <script dangerouslySetInnerHTML={{ __html: TIME_WARP_SCRIPT }} />
@@ -142,7 +115,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 trap can cycle from the panel into it. The homepage's edge blur is
                 mounted by `/` itself (app/(site)/page.tsx), not here. */}
             <NavDock />
-            <MobileGate />
             {MotionDebugLoader && <MotionDebugLoader />}
           </PersistentPlayerProvider>
         </ThemeProvider>

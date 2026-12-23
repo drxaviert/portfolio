@@ -15,7 +15,7 @@
 - Away rule hides only `.orb-shell > .nav-logo`; the music satellite stays visible on every instance.
 - Esc returns every away head (it also closes the drawer, as before).
 - Route change away: the embedded host unmounts; its clone, ring layer and world body are removed.
-- Below 768 the mobile gate hides the flying head. Reduced motion: 14px pull, no launch.
+- Reduced motion: 14px pull, no launch.
 
 ## Orb world (`src/components/nav/orb-world.ts`)
 
