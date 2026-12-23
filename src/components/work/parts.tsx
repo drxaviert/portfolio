@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import type { WorkMeta } from "@/lib/work";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
+import { registerResizeStep } from "@/lib/resize-step";
 import { useHoverThumb } from "./hover-thumb";
 import { PageHeader } from "./page-header";
+import { Ticker } from "./ticker";
 import "./project-nav.css";
 
 /**
@@ -35,8 +37,9 @@ function jumpTo(id: string) {
 
 /**
  * A case study's header: the shared page header with the study's three facts
- * (Type, Year, Client). A fact a study does not have leaves its cell out: on a
- * phone the others close up, from 768 they keep their columns.
+ * (Type, Year, Client). Type sits at the start, Year and Client at the end
+ * (project-nav.css). A fact a study does not have leaves its cell out and the
+ * others close up.
  */
 export function IntroBand({
   meta,
@@ -212,17 +215,26 @@ function ProjectLink({
   index: number;
 }) {
   const { label } = PROJECT_DIRECTION[direction];
-  const titleId = `wd-${direction}link-title`;
   // A plain push: the drawer stays and its content cross-fades to the other
   // study (drawer-shell.tsx). Back returns to this one.
   return (
     <section
       className={`wd-projlink wd-projlink-${direction}`}
-      aria-labelledby={titleId}
+      aria-label={label}
       data-work-index={index}
     >
-      <p className="wd-kicker" id={titleId}>
-        {label}
+      <p className="wd-kicker">
+        {/* A mouse's way to click the label's own text; keyboard and
+            assistive tech have the one link below. */}
+        <Link
+          href={`/work/${work.slug}`}
+          {...DRAWER_NAV}
+          className="wd-projlink-hit"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          {label}
+        </Link>
       </p>
       <Link
         href={`/work/${work.slug}`}
@@ -230,10 +242,60 @@ function ProjectLink({
         className="wd-projlink-link"
         aria-label={`${label}: ${work.title}`}
       >
-        <span className="wd-projlink-title">{work.title}</span>
+        {/* One line; past its share of the row, or a phone's cap, it ticks
+            (ticker.tsx). */}
+        <Ticker
+          as="span"
+          text={work.title}
+          part="wd-projlink"
+          className="wd-projlink-title"
+          restsOffScreen
+        />
       </Link>
     </section>
   );
+}
+
+/**
+ * What CSS cannot know about a footer side, in the box's own px: the label's
+ * one-line width, its floor when the two sides split the row, and how much of
+ * the box the text leaves empty. A wrapped title's box is as wide as its
+ * share, not its widest line; project-nav.css insets the underline and focus
+ * ring by that much. It also says whether a phone's name is within the slack
+ * of its cap (`--wd-projlink-whole`), and so shows in full. The rects are painted px (--fit zoom), so they are scaled
+ * back.
+ */
+function measureSide(side: HTMLElement) {
+  const range = document.createRange();
+  const painted = side.getBoundingClientRect().width;
+  if (typeof range.getClientRects !== "function" || !painted) return null;
+
+  const scale = painted / side.offsetWidth;
+  const widestLine = (selector: string) => {
+    const text = side.querySelector(selector);
+    if (!text) return 0;
+    range.selectNodeContents(text);
+    return Math.max(0, ...Array.from(range.getClientRects(), (r) => r.width));
+  };
+  const label = widestLine(".wd-kicker");
+  const title = side.querySelector(".wd-projlink-title");
+  const name = widestLine(".wd-projlink-text");
+  // A clipped name is only as wide as its box.
+  const shown = Math.min(name, title?.getBoundingClientRect().width || name);
+  const widest = Math.max(label, shown);
+  const whole = title
+    ? parseFloat(
+        getComputedStyle(title).getPropertyValue("--wd-projlink-whole"),
+      )
+    : NaN;
+
+  return {
+    whole: name / scale <= whole,
+    min: Math.ceil(label / scale),
+    empty: widest
+      ? Math.max(0, Math.floor((painted - widest) / scale))
+      : 0,
+  };
 }
 
 /**
@@ -253,6 +315,33 @@ export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
     scrollSelector: `#${READER_SCROLL_ID}`,
     park: "above",
   });
+
+  useEffect(() => {
+    const sides = Array.from(
+      navRef.current?.querySelectorAll<HTMLElement>(".wd-projlink") ?? [],
+    );
+    const step = registerResizeStep({
+      // The names too: a capped one changes width without its side.
+      targets: sides.flatMap((side) => [
+        side,
+        ...side.querySelectorAll<HTMLElement>(".wd-projlink-text:first-child"),
+      ]),
+      read: () => sides.map(measureSide),
+      write(measures) {
+        sides.forEach((side, i) => {
+          const measure = measures[i];
+          if (!measure) return;
+          side.toggleAttribute("data-whole", measure.whole);
+          side.style.setProperty("--wd-projlink-min", `${measure.min}px`);
+          side.style.setProperty("--wd-projlink-empty", `${measure.empty}px`);
+        });
+      },
+    });
+
+    step.runInitial();
+
+    return () => step.destroy();
+  }, [works]);
 
   return (
     <nav

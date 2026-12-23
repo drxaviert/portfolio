@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { DRAWER_TITLE_ID } from "./drawer-title";
+import { Ticker } from "./ticker";
 import "./page-header.css";
 
 /** One labelled fact in the header's meta row. */
@@ -67,9 +68,14 @@ export function PageHeader({
           {cells.map((cell) => (
             <div key={cell.name} className={`wd-cell wd-cell-${cell.name}`}>
               <dt className="wd-kicker">{cell.label}</dt>
-              <dd className="wd-intro-subtitle" dir="auto">
-                {cell.value}
-              </dd>
+              <Ticker
+                as="dd"
+                text={cell.value as string}
+                className="wd-intro-subtitle"
+                title={cell.value as string}
+                dir="auto"
+                restsOffScreen
+              />
             </div>
           ))}
         </dl>

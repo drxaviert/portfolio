@@ -1559,7 +1559,7 @@ as the entrance begins, and the entrance is staggered after it.
 
 ## Work drawer — breadcrumb title ticker (2026-11-30, pf-3x9.19)
 
-A current-page title wider than its 240px box becomes a seamless one-way ticker; a title
+The shared ticker. A current-page title wider than its 240px box becomes a seamless one-way ticker; a title
 that fits stays still. Approved 2026-11-30.
 
 | Item | Value |
@@ -1582,8 +1582,11 @@ that fits stays still. Approved 2026-11-30.
   container; `animation-timeline: scroll(self inline)` is active only when the title overflows, and
   holds `--fade-end` at 24px. A fitting title never runs it. After measuring, `data-measured` hands
   over to `data-overflow` with no visual change. Without scroll-driven animations: hard clip until measured.
-- `src/components/work/breadcrumb.tsx` — `BreadcrumbTitle`: measure, ResizeObserver, the WAAPI pair
-- `src/components/work/breadcrumb.css` — `.breadcrumb-clip` / `-track` / `-text`, the mask and `@property`
+- `src/components/work/ticker.tsx` — `Ticker`: measure, ResizeObserver, the WAAPI pair; pauses in a hidden tab (facts also off screen)
+- `src/components/work/ticker.css` — `.wd-ticker-clip` / `-track` / `-text`, the mask and `@property`
+- Users: the footer's Previous / Next titles (pf-h2p.48, `project-nav.css`; below 768 in a 10ch window, still and faded under reduced motion), the breadcrumb title (`breadcrumb.css` adds the underline) and a study's Type / Year / Client (pf-h2p.48,
+  `project-nav.css`): same values, only on overflow. The client gives way first; the second copy is positioned so it
+  never widens its cell. Reduced motion wraps the value. No hover or focus behaviour beyond the `title` tooltip.
 
 ## Home carousel — left edge peek hover intent (2026-11-30, pf-3x9.21)
 

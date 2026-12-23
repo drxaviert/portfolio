@@ -1,20 +1,187 @@
 /*
- * The study footer on a phone (pf-h2p.46): Previous on the left, Next on the
- * right, titles only. The rest of the footer, and all of it from 768, is in
- * reader.css.
- *
- * Two equal columns, so a long title wraps inside its own half. Each side's
- * target is its whole cell: it does not depend on the title's length, and the
- * two never overlap.
+ * The study's two ends. The header's facts and the footer's Next project share
+ * one end edge at every width. The footer (pf-h2p.46) has Previous on the left,
+ * Next on the right, titles only; its hairline and type are in reader.css.
  */
-@media (max-width: 767.98px) {
-  nav.wd-projnav {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 16px;
+/*
+ * The study's end edge (pf-h2p.48): Next project at the foot, Year and
+ * Client in the header. One rule, so the two cannot drift apart.
+ */
+.wd-projlink-next,
+.wd-intro .wd-cell:not(.wd-cell-role) {
+  text-align: end;
+}
+
+/*
+ * Type stays at the start; Year and Client hug their text at the end. Type's
+ * auto margin does the pushing, so a missing Year or Client (or both) needs
+ * no rule of its own, and without Type the others still sit at the end.
+ *
+ * Every cell is as wide as its own label or value, whichever is wider, so the
+ * visible gap between Year and Client is the row's gap: 24px, 16 at 320.
+ *
+ * A fact too long for its space stays on one line and ticks (ticker.tsx). The
+ * last fact (the client, the one that runs long) gives way first, a thousand
+ * times faster than the others, so Type and Year keep their own width; Type's
+ * cap leaves it room.
+ */
+.wd-intro .wd-cells {
+  justify-content: flex-end;
+  gap: clamp(var(--gap-text), 100vw - 19rem, var(--gap-figure));
+}
+
+.wd-intro .wd-cell {
+  flex: 0 1 auto;
+  max-width: none;
+}
+
+/* A year is four characters: it never shrinks, and the caps only matter for a
+   value nobody has written yet, so it cannot push the client off the row. */
+.wd-intro .wd-cell-year {
+  flex-shrink: 0;
+  max-width: 36%;
+}
+
+.wd-intro .wd-cell-role {
+  max-width: 50%;
+}
+
+.wd-intro .wd-cell:last-child {
+  flex: 0 1000 auto;
+  min-width: 0;
+}
+
+.wd-intro .wd-cell-role {
+  margin-inline-end: auto;
+}
+
+.wd-intro .wd-cell dd {
+  white-space: nowrap;
+}
+
+/* The margin, not justify-content, holds a fitting value at the end: it drops
+   to 0 when the text overflows, so the ticker starts at its first letter. */
+.wd-intro .wd-ticker-track {
+  position: relative;
+  margin-inline-start: auto;
+}
+
+/* The second copy hangs off the first without widening the cell: a wider cell
+   would change the very overflow that asked for it. */
+.wd-intro .wd-ticker-text[aria-hidden] {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 32px);
+}
+
+/* Reduced motion: no ticker, clip or fade; the whole value wraps, as the
+   breadcrumb's title does (pf-h2p.41). */
+@media (prefers-reduced-motion: reduce) {
+  .wd-intro .wd-cell dd {
+    white-space: normal;
   }
 
+  .wd-intro .wd-ticker-clip {
+    overflow: visible;
+  }
+
+  .wd-intro .wd-ticker-track {
+    flex-shrink: 1;
+    width: auto;
+    min-width: 0;
+  }
+
+  .wd-intro .wd-ticker-text {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+/*
+ * The two sides share the row by content (pf-h2p.48). Both grow evenly from
+ * nothing up to their own text, so a short title keeps its full width and two
+ * long ones split the row; a side never goes under its label
+ * (--wd-projlink-min, parts.tsx). Titles stay on one line, and one wider than
+ * its share ticks (ticker.tsx), Previous flush at the start, Next at the end.
+ * On a phone the window is capped (below).
+ */
+nav.wd-projnav {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: 16px;
+}
+
+.wd-projlink {
+  flex: 1 1 0;
+  min-width: var(--wd-projlink-min, 0px);
+  max-width: max-content;
+}
+
+/*
+ * The two labels sit on one baseline (align-items above), and each row's height
+ * comes from the type token, not from the side's own text, so a side drawn
+ * larger than the other moves its title by about a pixel, not by its line box.
+ */
+.wd-projlink .wd-kicker {
+  line-height: calc(var(--text-xs) * 1.5);
+  white-space: nowrap;
+}
+
+.wd-projlink .wd-projlink-link {
+  line-height: calc(var(--text-base) * 1.4);
+}
+
+.wd-projlink-next .wd-projlink-link {
+  justify-content: flex-end;
+}
+
+.wd-projlink-title {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.wd-projlink-next .wd-projlink-title::after {
+  transform-origin: right;
+}
+
+/* As the facts above: the margin holds a fitting title at its end and drops
+   when it overflows, and the second copy never widens the box. */
+.wd-projlink-track {
+  position: relative;
+}
+
+.wd-projlink-next .wd-projlink-track {
+  margin-inline-start: auto;
+}
+
+.wd-projlink-text[aria-hidden] {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 32px);
+}
+
+@media (min-width: 768px) {
+  nav.wd-projnav {
+    column-gap: var(--wd-col-gap);
+  }
+}
+
+/* A name up to --wd-projlink-whole wide shows in full (parts.tsx reads it, so
+   it has to compute to px). */
+@property --wd-projlink-whole {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* On a phone each side's whole box is its target. */
+@media (max-width: 767.98px) {
+  /* Half the row each, however little of its name shows. */
   .wd-projlink {
     position: relative;
+    max-width: none;
   }
 
   .wd-projlink .wd-projlink-link {
@@ -25,25 +192,139 @@
     inset: 0;
   }
 
-  .wd-projlink-next {
-    text-align: end;
+  /*
+   * A window about a word and a half wide, where a longer name ticks as the
+   * facts do, so long names stay short on the page. The cap is in ch of the title's own
+   * font. A name over it by less than the fade's length is not worth fading and
+   * shows whole (data-whole). The box sits at its side's edge and always
+   * starts at the name's first letter.
+   */
+  .wd-projlink-title {
+    --wd-projlink-cap: 10ch;
+    --wd-projlink-whole: calc(var(--wd-projlink-cap) + var(--wd-ticker-fade));
+    max-width: var(--wd-projlink-cap);
   }
 
-  .wd-projlink-next .wd-projlink-link {
-    justify-content: flex-end;
+  .wd-projlink[data-whole] .wd-projlink-title {
+    max-width: none;
+  }
+
+  /* The underline fades with its text. */
+  .wd-projlink-title[data-overflow]::after {
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - var(--wd-ticker-fade)),
+      transparent
+    );
+  }
+
+  /* The labels must sit side by side at 320 with a 125% font: the tracking
+     gives way first. rem, so a larger font counts as a narrower screen. */
+  .wd-projlink .wd-kicker {
+    letter-spacing: clamp(0em, calc((100vw - 18rem) / 32), 0.09em);
+  }
+}
+
+/* Reduced motion from 768: no ticker, clip or fade; a long title wraps. A
+   phone keeps its window, still and faded: wrapping would undo the cap. */
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
+  .wd-projlink-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .wd-projlink-clip,
+  .wd-projlink-track {
+    display: block;
+    overflow: visible;
+    width: auto;
+  }
+
+  .wd-projlink-text {
+    display: inline;
+  }
+}
+
+/* The label's own link inherits the kicker's look. */
+.wd-projlink-hit {
+  color: inherit;
+  text-decoration: none;
+}
+
+/*
+ * With a mouse, only the text itself is the target (pf-h2p.48): the label over
+ * its own width and the title over its visible window, so the empty rest beside
+ * a short title does nothing. The window is the ticker's clip, which hugs a
+ * fitting title; a wrapped one (reduced motion) is inline text, whose hit area
+ * is exactly its line fragments. The block padding closes the gap between label
+ * and title so moving down never drops the hover, and costs no layout. Touch
+ * keeps the large targets above.
+ */
+@media (hover: hover) and (pointer: fine) {
+  .wd-projlink {
+    position: relative;
+    pointer-events: none;
+  }
+
+  .wd-projlink .wd-projlink-link {
+    position: static;
+  }
+
+  .wd-projlink .wd-projlink-link::after {
+    inset: 0;
+    inset-inline-end: var(--wd-projlink-empty, 0px);
+  }
+
+  .wd-projlink-next .wd-projlink-link::after {
+    inset-inline: var(--wd-projlink-empty, 0px) 0;
+  }
+
+  .wd-projlink-hit {
+    padding-block: 2px 8px;
+    pointer-events: auto;
+  }
+
+  .wd-projlink-clip {
+    margin-block: -6px -3px;
+    padding-block: 6px 3px;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .wd-projlink:hover .wd-projlink-title::after {
+    transform: scaleX(1);
+  }
+
+  .wd-projlink .wd-projlink-title::after {
+    inset-inline-end: var(--wd-projlink-empty, 0px);
   }
 
   .wd-projlink-next .wd-projlink-title::after {
-    transform-origin: right;
+    inset-inline: var(--wd-projlink-empty, 0px) 0;
   }
 
-  .wd-projlink-title {
-    display: -webkit-box;
-    overflow: hidden;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    text-wrap: balance;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
+  .wd-projlink .wd-projlink-link:focus-visible {
+    outline: none;
+  }
+
+  .wd-projlink .wd-projlink-link:focus-visible::after {
+    border-radius: 2px;
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  .wd-projlink-clip {
+    margin-block: 0;
+    padding-block: 0;
+    pointer-events: none;
+  }
+
+  .wd-projlink-text {
+    padding-block: 6px 3px;
+    cursor: pointer;
+    pointer-events: auto;
   }
 }

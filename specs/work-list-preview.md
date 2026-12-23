@@ -26,6 +26,7 @@ row styles, but its one entry has no media, so it has no preview.
 - Leave the list: fades over 150ms; the dim clears after an 80ms grace.
 - Keyboard focus with no pointer: parks at the focused row's right end; in the footer, 20px above the link on its
   text edge (below it when there is no room above).
+- Footer, mouse: only the text itself is the link and the trigger (the label over its width, each title line over its own, and the gap between; `project-nav.css`), so the thumbnail and underline leave with the cursor. Touch keeps the whole cell.
 - Footer: no dim. The empty middle between the two links hides it; it returns at the cursor on the other side.
 - Scrolling the item from under the cursor hides it; a click or Back starts hidden.
 
