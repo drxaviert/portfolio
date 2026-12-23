@@ -76,9 +76,9 @@ Every foundation page has the same seven sections, in this order:
 
 Values were read from `src/app/globals.css`, the component CSS under `src/components`, and the TS
 constants that own timings and geometry (`carousel-settings.ts`, `carousel-math.ts`, `hover-peek.ts`,
-`edge-blur.ts`, `morph.ts`, `carousel-step.ts`, `theme-toggle.tsx`). Source references are
-`path:line` from the repository root. Many line numbers date from 2026-11-18 and have drifted as
-`globals.css` grew. Token names are authoritative; find a line with `rg -n "<token>:" src/app/globals.css`.
+`edge-blur.ts`, `morph.ts`, `carousel-step.ts`, `theme-toggle.tsx`). Source references name a file
+plus a token or symbol, with no line numbers, because lines drift. Token names are authoritative; find
+one with `rg -n "<token>:" src/app/globals.css`.
 Token values in the foundation tables were re-checked against source on 2026-11-29.
 
 ## Scope
