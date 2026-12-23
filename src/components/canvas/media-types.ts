@@ -1,8 +1,25 @@
 import type * as THREE from "three";
+import type { CanvasItem } from "./infinite-canvas";
 import type { HoverTween } from "./hover";
 import type { TransitionPhase } from "./transition";
 
 /** Shapes shared by the canvas effect and its media modules (pf-h2p.59). */
+
+/**
+ * What the media modules read from and call back into the canvas effect. The
+ * getters return the effect's live variables, so nothing is copied per frame.
+ */
+export type MediaEnv = {
+  items: CanvasItem[];
+  renderer: THREE.WebGLRenderer;
+  loader: THREE.TextureLoader;
+  planes(): readonly Plane[];
+  transition(): Readonly<CanvasTransition>;
+  disposed(): boolean;
+  wake(): void;
+  renderScene(): void;
+  updateDebug(): void;
+};
 
 export type TextureEntry = {
   texture: THREE.Texture;

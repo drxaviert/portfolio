@@ -104,10 +104,11 @@ import {
 import type {
   CanvasTransition,
   FocusVideoEntry,
+  MediaEnv,
   Plane,
-  TextureEntry,
   VideoEntry,
 } from "./media-types";
+import { createTileTextures } from "./tile-textures";
 import "./infinite-canvas.css";
 
 export type CanvasItem = {
@@ -851,7 +852,6 @@ export const InfiniteCanvas = forwardRef<
     const loader = new THREE.TextureLoader();
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    const textures = new Map<string, TextureEntry>();
     const focusTextures = new Map<number, THREE.Texture>();
     const planeByMesh = new Map<THREE.Object3D, Plane>();
     const videoEntries = new Map<number, VideoEntry>();
@@ -867,10 +867,20 @@ export const InfiniteCanvas = forwardRef<
       "position:absolute;left:0;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none";
     videoHost.setAttribute("aria-hidden", "true");
     hostElement.appendChild(videoHost);
-    const textureStartedAt = performance.now();
-    let textureLoadMs: number | null = null;
 
     let planes: Plane[] = [];
+    const env: MediaEnv = {
+      items,
+      renderer,
+      loader,
+      planes: () => planes,
+      transition: () => transition,
+      disposed: () => disposed,
+      wake,
+      renderScene,
+      updateDebug,
+    };
+    const tiles = createTileTextures(env);
     let cols = 0;
     let rows = 0;
     let baseWidth = 0;
@@ -1080,87 +1090,6 @@ export const InfiniteCanvas = forwardRef<
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-    function markLoaded(url: string): void {
-      for (const plane of planes) {
-        if (plane.textureUrl === url) plane.loaded = true;
-      }
-    }
-
-    function ensureTexture(url: string): TextureEntry {
-      const existing = textures.get(url);
-      if (existing) return existing;
-
-      let entry: TextureEntry | null = null;
-      const texture = loader.load(
-        url,
-        () => {
-          if (disposed) {
-            texture.dispose();
-            return;
-          }
-
-          if (entry) entry.loaded = true;
-          markLoaded(url);
-          // Upload every poster as it arrives, not when its plane first flies
-          // into view during a drag. Already-uploaded textures are a no-op.
-          if (perfEnabled) {
-            const endUpload = beginPerf("texture-upload", { url });
-            renderer.initTexture(texture);
-            endUpload();
-          } else {
-            renderer.initTexture(texture);
-          }
-
-          if (textureLoadMs === null) {
-            let loaded = 0;
-            for (const texture of textures.values()) {
-              if (texture.loaded) loaded += 1;
-            }
-
-            if (loaded === textures.size) {
-              textureLoadMs = performance.now() - textureStartedAt;
-            }
-          }
-
-          wake();
-        },
-        undefined,
-        () => {
-          if (entry) entry.failed = true;
-        },
-      );
-
-      texture.colorSpace = THREE.SRGBColorSpace;
-      texture.minFilter = THREE.LinearMipmapLinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-      texture.generateMipmaps = true;
-      texture.anisotropy = Math.min(
-        4,
-        renderer.capabilities.getMaxAnisotropy(),
-      );
-
-      entry = { texture, loaded: false, failed: false };
-      textures.set(url, entry);
-
-      return entry;
-    }
-
-    function applyPosterTexture(itemIndex: number): void {
-      const poster = textures.get(
-        items[itemIndex] ? textureUrl(items[itemIndex].media) : "",
-      );
-
-      for (const plane of planes) {
-        if (plane.itemIndex !== itemIndex || !plane.isVideo || !poster) {
-          continue;
-        }
-
-        plane.material.uniforms.uTexture.value = poster.texture;
-        plane.material.uniforms.uDecodeVideo.value = 0;
-        plane.loaded = poster.loaded;
-      }
-    }
-
     function applyVideoTexture(itemIndex: number, entry: VideoEntry): void {
       if (!entry.texture) return;
 
@@ -1190,26 +1119,6 @@ export const InfiniteCanvas = forwardRef<
       }
 
       entry.bound = true;
-    }
-
-    /** Last-resort fill when neither the warm focus nor the 480p is ready. */
-    function applyPosterToPlane(plane: Plane): void {
-      const media = items[plane.itemIndex]?.media;
-      if (!media || media.kind !== "video") return;
-
-      const poster = textures.get(textureUrl(media));
-      if (!poster) return;
-
-      plane.material.uniforms.uTexture.value = poster.texture;
-      plane.material.uniforms.uDecodeVideo.value = 0;
-      plane.loaded = poster.loaded;
-      if (perfEnabled) {
-        markPerf("poster-swap", {
-          index: plane.itemIndex,
-          width: media.width,
-          height: media.height,
-        });
-      }
     }
 
     function bindPlaneTexture(plane: Plane, texture: THREE.Texture): void {
@@ -1709,7 +1618,7 @@ export const InfiniteCanvas = forwardRef<
 
       const entry = videoEntries.get(index);
       if (entry?.texture) applyVideoTexture(index, entry);
-      else applyPosterTexture(index);
+      else tiles.applyPosterTexture(index);
     }
 
     /** Put the tile's normal grid texture back on every copy of an item. */
@@ -1724,7 +1633,7 @@ export const InfiniteCanvas = forwardRef<
 
       for (const plane of planes) {
         if (plane.itemIndex !== index) continue;
-        const entry = textures.get(plane.textureUrl);
+        const entry = tiles.get(plane.textureUrl);
         if (!entry) continue;
 
         plane.material.uniforms.uTexture.value = entry.texture;
@@ -1803,7 +1712,7 @@ export const InfiniteCanvas = forwardRef<
       entry.element.remove();
       entry.texture?.dispose();
       videoEntries.delete(itemIndex);
-      applyPosterTexture(itemIndex);
+      tiles.applyPosterTexture(itemIndex);
     }
 
     function pauseAllVideos(): void {
@@ -2202,7 +2111,7 @@ export const InfiniteCanvas = forwardRef<
           const planeWidth = baseWidth;
           const planeHeight = baseWidth * orientationRatio(aspect);
           const url = urls[itemIndex];
-          const entry = ensureTexture(url);
+          const entry = tiles.ensure(url);
           const videoEntry = videoEntries.get(itemIndex);
           const videoTexture =
             videoEntry?.ready && videoEntry.bound ? videoEntry.texture : null;
@@ -2277,17 +2186,12 @@ export const InfiniteCanvas = forwardRef<
     function updateDebug(): void {
       if (!debug) return;
 
-      let loadedTextures = 0;
-      for (const texture of textures.values()) {
-        if (texture.loaded) loadedTextures += 1;
-      }
-
       debug.planes = planes.length;
       debug.drawCalls = renderer.info.render.calls;
       debug.textures = renderer.info.memory.textures;
-      debug.texturesLoaded = loadedTextures;
-      debug.texturesTotal = textures.size;
-      debug.textureLoadMs = textureLoadMs;
+      debug.texturesLoaded = tiles.loadedCount();
+      debug.texturesTotal = tiles.count();
+      debug.textureLoadMs = tiles.loadMs();
       debug.cameraZ = camera.position.z;
       debug.panSpeed = Number(panSpeed().toFixed(2));
       debug.introEnded = introEndedFlag;
@@ -2696,7 +2600,7 @@ export const InfiniteCanvas = forwardRef<
           if (grid?.texture) {
             bindPlaneTexture(plane, grid.texture);
           } else {
-            applyPosterToPlane(plane);
+            tiles.applyPosterToPlane(plane);
           }
         }
       }
@@ -4332,7 +4236,7 @@ export const InfiniteCanvas = forwardRef<
 
       if (introElapsed < 0) {
         // Wait for the posters (or a failed one) before starting the clock.
-        if (textureLoadMs !== null || now - textureStartedAt > 2500) {
+        if (tiles.loadMs() !== null || now - tiles.startedAt > 2500) {
           introElapsed = 0;
 
           // The chrome enters with the canvas, not before it: the pill has
@@ -5144,9 +5048,7 @@ export const InfiniteCanvas = forwardRef<
       postMaterial.dispose();
       compositeMaterial?.dispose();
 
-      for (const entry of textures.values()) {
-        entry.texture.dispose();
-      }
+      tiles.dispose();
 
       for (const texture of focusTextures.values()) {
         texture.dispose();
