@@ -27,6 +27,7 @@ import { INDEX_SCROLL_ID } from "./work-index-ids";
 import { announceScrollIntent } from "@/components/ui/overlay-scrollbar";
 import { WorkList } from "./work-list";
 import "./work-index.css";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 export { INDEX_SCROLL_ID } from "./work-index-ids";
 
@@ -39,13 +40,6 @@ let rememberedFilter: Filter = "All";
 
 function remember(value: Filter) {
   rememberedFilter = value;
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 }
 
 /** Slugs whose rows are on screen in the index's scroll area. */

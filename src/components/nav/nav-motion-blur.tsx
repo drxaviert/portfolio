@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /**
  * Vertical motion blur on the nav while it flies between the homepage row and
@@ -54,13 +55,6 @@ function isWebKit(): boolean {
   if (/iPad|iPhone|iPod/.test(ua)) return true;
 
   return /AppleWebKit/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua);
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 }
 
 function gaussianNode(): SVGFEGaussianBlurElement | null {

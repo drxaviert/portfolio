@@ -1,124 +1,71 @@
 # Portfolio
 
-A design-neutral Next.js scaffold for a design-engineer portfolio: tooling,
-theme plumbing, tests and CI are in place, while the visual design is still
-undecided.
+Dat Tran's portfolio site: motion, 3D and creative-code work, with a few interactive toys.
+
+## Routes
+
+| Route | What is there |
+| --- | --- |
+| `/` | Homepage: now-playing card, Daily Art card and the Selected work carousel. Below 768px, a stacked carousel. |
+| `/work`, `/work/<slug>` | Study index and case studies, in a drawer over the homepage. |
+| `/play`, `/play/<slug>` | Daily Art and Stressball Orb. |
+| `/about` | Bio and photo. |
+| `/design-system` | Tokens, type and motion. Dev only; 404 in production. |
+| `/dev/*` | Prototypes and tools. Dev only. |
 
 ## Stack
 
-- [Next.js](https://nextjs.org/) (App Router, Turbopack) with React and
-  TypeScript
-- [Tailwind CSS v4](https://tailwindcss.com/) via PostCSS
-- [Motion](https://motion.dev/) for animation
-- MDX (`@next/mdx`) for content pages
-- [Vitest](https://vitest.dev/) + Testing Library for tests
-- ESLint and Prettier
-- pnpm
+Next.js (App Router, Turbopack, Cache Components), React, TypeScript, Tailwind CSS v4, Motion,
+three.js, hls.js, MDX, Vitest with Testing Library, ESLint, Prettier, pnpm. Deployed on Vercel.
+Media is encoded ahead of time and served from Cloudflare R2.
 
-## Requirements
+## Run it
 
-- Node `24.x` (see `.nvmrc` and the `engines` field)
-- pnpm `10.34.9` (pinned through `packageManager`; run
-  `corepack enable` or use the matching pnpm version)
-
-## Getting started
+Needs Node 24 (`.nvmrc`) and the pnpm version in `packageManager` (`corepack enable`).
 
 ```sh
 pnpm install
-pnpm dev
 ```
 
-The app runs at http://localhost:3000.
+Use local media for development and tests, so nothing is pulled from production storage.
+`pnpm post --local` builds renditions into `media/local/` (gitignored) from originals you place in
+`media/inbox/`. See [media.md](./docs/design-system/media.md). Then start the dev server:
 
-## Scripts
-
-| Script              | What it does                     |
-| ------------------- | -------------------------------- |
-| `pnpm dev`          | Start the dev server             |
-| `pnpm build`        | Production build                 |
-| `pnpm start`        | Serve the production build       |
-| `pnpm lint`         | Run ESLint                       |
-| `pnpm typecheck`    | Type-check with `tsc --noEmit`   |
-| `pnpm test`         | Run the Vitest suite once        |
-| `pnpm format`       | Format the repo with Prettier    |
-| `pnpm format:check` | Check formatting without writing |
-
-## Structure
-
-```text
-.
-├── .github/workflows/ci.yml   # GitHub Actions checks
-├── src/
-│   ├── app/                   # App Router routes, layout and global CSS
-│   ├── components/            # React components
-│   └── lib/                   # Framework-free modules (theme, scripts)
-├── mdx-components.tsx         # MDX component mapping
-├── next.config.ts             # Next.js + MDX configuration
-├── vitest.config.ts           # Test runner configuration
-└── vitest.setup.ts            # Testing Library / jest-dom setup
+```sh
+MEDIA_ORIGIN=local pnpm dev        # bash
+$env:MEDIA_ORIGIN="local"; pnpm dev  # PowerShell
 ```
 
-Routes live in `src/app`; `page.tsx` is the placeholder home page, and any
-`page.mdx` file becomes a route as well. Import local modules through the
-`@/*` alias, which maps to `src/*`.
+The app runs at http://localhost:3000. `pnpm dev:log` writes the output to `.next/dev-server.log`
+instead of the terminal.
 
-## Design tokens
+## Checks
 
-All tokens are CSS custom properties in
-[`src/app/globals.css`](src/app/globals.css), named after Material 3 roles. Each
-of the four time-of-day phases (dawn, day, dusk, night) sets a full palette
-under `[data-phase="…"]` on `<html>`; `:root` is the no-script Day fallback.
+| Command | What it does |
+| --- | --- |
+| `pnpm lint` | ESLint |
+| `pnpm typecheck` | `tsc --noEmit` |
+| `pnpm test` | Vitest, once. Tests sit next to the code. |
+| `pnpm build` | Production build. Do not run it while a dev server is using `.next`. |
+| `pnpm format:check` | Prettier, no writes. Not run in CI. |
 
-- Colour roles: `--surface`, `--surface-container-low` …
-  `--surface-container-highest`, `--on-surface`, `--on-surface-variant`,
-  `--outline`, `--outline-variant`, `--primary`, `--on-primary`, `--secondary`,
-  `--tracker-0`–`--tracker-4`, `--toggle-track`, `--toggle-selected`.
-- `@theme inline` exposes them to Tailwind, so utilities such as `bg-surface`
-  and `text-on-surface-variant` follow the active phase.
-- Cards and menus take `--shadow-card` through the `shadow-card` utility: three
-  soft black layers on Dawn, Day and Dusk, a 1px white ring at 8% on Night.
-  They never get a border.
-- Type scale (`--text-xs` to `--text-4xl`), radius (`--radius-sm` to
-  `--radius-lg`) and the spacing base (`--spacing`) sit in `@theme`.
-- `/dev/system` renders every token, the tracker ramps, the shadows and the
-  toggle in all four phases. It is dev-only and returns 404 in production.
+CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build on pushes to `main` and on
+pull requests.
+
+## Where things live
+
+| Path | What |
+| --- | --- |
+| `src/app` | Routes, layouts and `globals.css` (all design tokens) |
+| `src/components`, `src/lib` | UI and framework-free modules. `@/*` maps to `src/*`. |
+| `content/` | Study MDX and media manifests |
+| `scripts/` | Media pipeline, Daily Art tools, worktree cleanup |
+| [`docs/design-system/`](./docs/design-system/README.md) | Tokens, motion, layout, media, decisions |
+| `specs/` | One short spec per feature |
+| [`docs/beads.md`](./docs/beads.md) | Task tracking. Open work lives in beads (`bd ready`). |
 
 ## Theme
 
-`data-mode` and `data-phase` on `<html>` drive the tokens; `.dark` stays in sync
-for Night.
-
-- `Mode = "day" | "night" | "auto"`, `Phase = "dawn" | "day" | "dusk" | "night"`.
-- Auto follows the local clock: dawn 5–8, day 8–17, dusk 17–20, night 20–5.
-  Day follows the same clock but mirrors the night hours back onto their
-  neighbours — 20–2 reads as day, 2–5 as dawn — so it never shows night. Night
-  is always Night. The default, on a first visit, is Auto.
-- `src/lib/theme.ts` holds `phaseFor`, the storage contract
-  (`readStoredMode`, `writeStoredMode`) and the migration of the old
-  `light`/`dark` values.
-- `src/lib/theme-script.ts` is an inline pre-paint script, rendered in the
-  layout's `<head>`, that mirrors the same logic so there is no flash of the
-  wrong phase. The provider re-checks the hour every 60 s and on
-  `visibilitychange`.
-- `src/components/theme/` contains the provider and the 3-segment toggle
-  (Day · Night · Auto). At 768 and up it is an icon-only 104×32 radiogroup with
-  tooltips; below that it is a 32×32 button that opens a menu above it.
-
-## Testing
-
-Tests use Vitest with Testing Library and jsdom. Test files sit next to the
-code they cover (`*.test.ts`, `*.test.tsx`). Run them with `pnpm test`.
-
-## CI
-
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every push to
-`main` and on every pull request: it installs with a frozen lockfile, then
-runs lint, typecheck, tests and the production build on the Node version from
-`.nvmrc`, with the pnpm version from `packageManager`.
-
-## Deploy
-
-Deploys go through [Vercel](https://vercel.com/): import the GitHub repository
-in the Vercel dashboard and Vercel builds it with the same scripts. No
-repository-specific Vercel configuration is committed. The Node version comes
-from `.nvmrc`/`engines`, so local, CI and Vercel stay aligned.
+Four phases (dawn, day, dusk, night) follow the local clock or the visitor's choice. `data-mode`
+and `data-phase` on `<html>` drive the tokens. See [color.md](./docs/design-system/color.md) and
+`src/lib/theme.ts`.

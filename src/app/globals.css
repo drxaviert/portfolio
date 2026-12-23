@@ -650,6 +650,8 @@
   --ease-reveal: cubic-bezier(0.2, 0, 0, 1);
   /* Back-to-top scroll tween (scroll-tween.ts reads this at runtime): short ease-in, expo-like tail. */
   --ease-scroll-settle: cubic-bezier(0.55, 0, 0.1, 1);
+  /* The carousel step, which the drawer's entrance runs on too (CSS twin of STEP_QUICK_BEZIER, carousel-math.ts). */
+  --ease-step-quick: cubic-bezier(0.25, 0.8, 0.25, 1);
 
   --duration-short-1: 100ms;
   --duration-short-2: 120ms;

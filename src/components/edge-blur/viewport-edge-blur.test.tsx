@@ -40,6 +40,8 @@ describe("ViewportEdgeBlur", () => {
       expect(box.style.getPropertyValue("--edge-blur-tune-height")).toBe(
         "400px",
       );
+      expect(box.style.getPropertyValue("--horizon-listen-in")).toBe("3.5s");
+      expect(box.style.getPropertyValue("--horizon-listen-out")).toBe("1.2s");
     }
   });
 });

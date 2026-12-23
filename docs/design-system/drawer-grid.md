@@ -118,7 +118,7 @@ space so the token is the only term:
 - Draw dividers with the row's `::before`; do not `border-top` an animated row (see `motion.md`,
   "Drawer dividers").
 
-Source refs: `src/app/globals.css:385-403`; `src/components/work/drawer-grid.css:13-124`;
-`src/components/work/work-list.css:32-80`; `src/components/work/reader.css:90-112`, `:493-556`,
-`:631-657`, `:885-913`, `:1265-1294`; `src/components/about/about-reader.tsx:47-64`;
-`src/components/about/about-reader.css:25-32`.
+Source refs: `src/app/globals.css` `--grid-cols`; `src/components/work/drawer-grid.css` `.wd-grid`;
+`src/components/work/work-list.css` `.wd-work-group`; `src/components/work/reader.css` `@media (min-width: 768px)`, `.wd-cell`,
+`.wd-prose > .wd-h2`; `src/components/about/about-reader.tsx` `AboutReader`;
+`src/components/about/about-reader.css` `@media (min-width: 768px)`.

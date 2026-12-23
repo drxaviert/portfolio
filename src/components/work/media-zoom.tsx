@@ -17,6 +17,7 @@ import { MediaImage } from "@/components/media/media-image";
 import { MediaVideo } from "@/components/media/media-video";
 import type { MediaManifest } from "@/lib/media-types";
 import "./media-zoom.css";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /**
  * Click an image or video in a case study to enlarge it. A video plays on in
@@ -43,13 +44,6 @@ const OPEN_EASE = "cubic-bezier(0.65, 0, 0.35, 1)"; // in-out cubic
 const CLOSE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)"; // the open curve, same path back
 const EXIT_BACKSTOP_MS = 1500;
 const DECODE_CAP_MS = 250; // never hold the flight longer than this for a decode
-
-function reducedMotion() {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
 
 /** The pose that puts the lightbox picture exactly over the thumbnail. */
 function flightFrom(thumb: DOMRect, frame: DOMRect) {
@@ -279,7 +273,7 @@ export function MediaZoom({
       if (visible) thumb = shownRect;
     }
 
-    const reduced = reducedMotion();
+    const reduced = prefersReducedMotion();
 
     // A close can land during the opening flight. The frame's box is still
     // transformed then, so measure and start from the pose it is showing, and
@@ -433,7 +427,7 @@ export function MediaZoom({
       if (typeof frame.animate !== "function") return;
 
       openingRef.current =
-        reducedMotion() || !thumb
+        prefersReducedMotion() || !thumb
           ? frame.animate([{ opacity: 0 }, { opacity: 1 }], {
               duration: REDUCED_MS,
               easing: "linear",

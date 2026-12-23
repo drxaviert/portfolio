@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { prefersReducedMotion } from "@/components/home/use-reduced-motion";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
 import { glideDeltas, playGlide } from "./row-glide";
 

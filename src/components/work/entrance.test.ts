@@ -66,7 +66,7 @@ describe("blur timing", () => {
     // One curve for the whole entrance now (carousel-step.ts, 900ms quick); the
     // blur keeps its own token so a retune could still split it.
     expect(css).toMatch(
-      /--wd-enter-blur-ease: cubic-bezier\(0\.25, 0\.8, 0\.25, 1\);/,
+      /--wd-enter-blur-ease: var\(--ease-step-quick\);/,
     );
 
     expect(textRule()).toMatch(

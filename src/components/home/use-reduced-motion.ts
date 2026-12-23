@@ -1,26 +1,18 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-
-const QUERY = "(prefers-reduced-motion: reduce)";
+import {
+  prefersReducedMotion,
+  REDUCED_MOTION_QUERY,
+} from "@/lib/reduced-motion";
 
 function subscribe(onChange: () => void) {
-  const query = window.matchMedia(QUERY);
+  const query = window.matchMedia(REDUCED_MOTION_QUERY);
 
   query.addEventListener("change", onChange);
 
   return () => query.removeEventListener("change", onChange);
 }
-
-/** The current preference, for code that runs outside React (effects, handlers). */
-export function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia(QUERY).matches
-  );
-}
-
-const getSnapshot = prefersReducedMotion;
 
 /**
  * The server cannot know the preference, so it renders the un-reduced page and
@@ -33,5 +25,5 @@ function getServerSnapshot() {
 }
 
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useSyncExternalStore(subscribe, prefersReducedMotion, getServerSnapshot);
 }
