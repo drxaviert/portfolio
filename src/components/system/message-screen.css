@@ -8,7 +8,7 @@
 
 /*
  * The message column: the site's 1200px frame. Below 768 it is the phone
- * column on the shared gutter (the mobile gate uses it too); at >=768 it is the
+ * column on the shared gutter; at >=768 it is the
  * xl 32px/60px column, scaled by the shared --fit scale (the fit-scale rule in
  * globals.css).
  */

@@ -43,8 +43,8 @@ const TARGETS: { scroller: string; column: string }[] = [
  * viewer. They are not in `TARGETS`. The art dialog root carries it too, so
  * wheel over its artwork stays native; only its text column is smoothed.
  *
- * Touch is never smoothed (`syncTouch: false`), so the mobile gate and every
- * touch scroll stay native. Reduced motion is not a softer lerp: every
+ * Touch is never smoothed (`syncTouch: false`), so every touch
+ * scroll stays native. Reduced motion is not a softer lerp: every
  * instance is destroyed and the page falls back to the browser's own scrolling.
  */
 export function SmoothScroll() {
