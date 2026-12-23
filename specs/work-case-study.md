@@ -20,8 +20,8 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 ## Actions and states
 - Footer: one row across 1-12 under one hairline, shared by content (pf-h2p.48): a short title keeps its width, two
   long ones split it, Previous flush left and Next flush right. Titles and labels stay on one line; from 768 a title over its
-  share ticks (`Ticker`), and wraps under reduced motion. Below 768 a name shows about a word and a half (10ch) and fades
-  out at its right end, still (no ticker or ellipsis, same under reduced motion); one over the cap by less than the fade (24px) shows whole,
+  share ticks (`Ticker`), and wraps under reduced motion. Below 768 a name's window is about a word and a half (10ch);
+  a longer name ticks inside it (same `Ticker`; under reduced motion it stays still and faded, never wraps); one over the cap by less than the fade (24px) shows whole,
   Next's box sits at the end edge and starts at the name's first letter, and each side takes half the row (pf-h2p.48,
   pending Dat's approval). First's Previous is the last study, last's Next the first.
   Titles only at every width, no arrows and no image in the phone footer (Dat, 2026-12-22). Below 768 (`project-nav.css`) each side's

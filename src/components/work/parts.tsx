@@ -203,9 +203,6 @@ const PROJECT_DIRECTION = {
 
 type ProjectDirection = keyof typeof PROJECT_DIRECTION;
 
-/* A phone's names hold still, capped and faded (project-nav.css). */
-const STILL_TITLES = "(max-width: 767.98px)";
-
 /** One side of the project footer. Both sides share this markup; only the label differs. */
 function ProjectLink({
   direction,
@@ -245,15 +242,14 @@ function ProjectLink({
         className="wd-projlink-link"
         aria-label={`${label}: ${work.title}`}
       >
-        {/* One line; past its share of the row it ticks (ticker.tsx), and on
-            a phone it fades instead. */}
+        {/* One line; past its share of the row, or a phone's cap, it ticks
+            (ticker.tsx). */}
         <Ticker
           as="span"
           text={work.title}
           part="wd-projlink"
           className="wd-projlink-title"
           restsOffScreen
-          stillWhen={STILL_TITLES}
         />
       </Link>
     </section>

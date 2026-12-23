@@ -32,8 +32,6 @@ type TickerProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
   part?: string;
   /** Also rest while scrolled out of view (a fact deep in a long study). */
   restsOffScreen?: boolean;
-  /** A media query under which it never moves: the right fade alone. */
-  stillWhen?: string;
 };
 
 /**
@@ -44,14 +42,13 @@ type TickerProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
  * has no seam. Both edges fade while it moves. The copy is aria-hidden, so
  * assistive tech reads the text once. A text that fits is one still copy with
  * no mask. Reduced motion never starts it; the host's CSS decides how the whole
- * text shows then (`stillWhen` stills it the same way). It rests while the tab is hidden and, if asked, while off screen.
+ * text shows then. It rests while the tab is hidden and, if asked, while off screen.
  */
 export function Ticker({
   as: Host,
   text,
   part,
   restsOffScreen = false,
-  stillWhen,
   className = "",
   ...rest
 }: TickerProps) {
@@ -61,23 +58,20 @@ export function Ticker({
   const [width, setWidth] = useState(0);
   const [overflowing, setOverflowing] = useState(false);
   const [measured, setMeasured] = useState(false);
-  const [still, setStill] = useState(true);
+  const [reduced, setReduced] = useState(true);
 
   useEffect(() => {
     // No matchMedia (some test DOMs): stay still.
-    const reduce = "(prefers-reduced-motion: reduce)";
-    const query = window.matchMedia?.(
-      stillWhen ? `${reduce}, ${stillWhen}` : reduce,
-    );
+    const query = window.matchMedia?.("(prefers-reduced-motion: reduce)");
     if (!query) return;
 
-    const sync = () => setStill(query.matches);
+    const sync = () => setReduced(query.matches);
 
     sync();
     query.addEventListener("change", sync);
 
     return () => query.removeEventListener("change", sync);
-  }, [stillWhen]);
+  }, []);
 
   useEffect(() => {
     const clip = clipRef.current;
@@ -104,7 +98,7 @@ export function Ticker({
     return () => step.destroy();
   }, [text]);
 
-  const ticking = overflowing && !still;
+  const ticking = overflowing && !reduced;
 
   // One ticker per text width: a resize that changes it cancels the run and
   // starts a fresh one, so the loop distance always matches the copy.

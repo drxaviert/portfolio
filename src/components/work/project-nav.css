@@ -100,7 +100,7 @@
  * long ones split the row; a side never goes under its label
  * (--wd-projlink-min, parts.tsx). Titles stay on one line, and one wider than
  * its share ticks (ticker.tsx), Previous flush at the start, Next at the end.
- * On a phone it is capped and faded instead (below).
+ * On a phone the window is capped (below).
  */
 nav.wd-projnav {
   display: flex;
@@ -189,8 +189,8 @@ nav.wd-projnav {
   }
 
   /*
-   * About a word and a half of a name, then a still fade: no ticker, ellipsis
-   * or wrap, so long names stay calm. The cap is in ch of the title's own
+   * A window about a word and a half wide, where a longer name ticks as the
+   * facts do, so long names stay short on the page. The cap is in ch of the title's own
    * font. A name over it by less than the fade's length is not worth fading and
    * shows whole (data-whole). The box sits at its side's edge and always
    * starts at the name's first letter.
@@ -222,7 +222,7 @@ nav.wd-projnav {
 }
 
 /* Reduced motion from 768: no ticker, clip or fade; a long title wraps. A
-   phone's still fade needs no change. */
+   phone keeps its window, still and faded: wrapping would undo the cap. */
 @media (min-width: 768px) and (prefers-reduced-motion: reduce) {
   .wd-projlink-title {
     white-space: normal;

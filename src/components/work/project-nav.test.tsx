@@ -41,7 +41,7 @@ describe("the footer's hover box", () => {
     expect(css).toMatch(/link \{\n  line-height: calc\(var\(--text-base\)/);
   });
 
-  it("caps and fades a phone's names instead of ticking them", () => {
+  it("caps a phone's names, and keeps the cap under reduced motion", () => {
     const css = readFileSync(
       join(process.cwd(), "src/components/work/project-nav.css"),
       "utf8",
@@ -57,9 +57,9 @@ describe("the footer's hover box", () => {
     );
   });
 
-  it("never moves a phone's name, and says when one shows whole", async () => {
+  it("says when a phone's name shows whole", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
-      matches: query.includes("max-width: 767.98px"),
+      matches: query === "never",
       addEventListener: vi.fn(),
       removeEventListener: vi.fn(),
     }));
@@ -93,7 +93,6 @@ describe("the footer's hover box", () => {
     const [prev, next] = document.querySelectorAll(".wd-projlink");
     expect(prev).toHaveAttribute("data-whole");
     expect(next).not.toHaveAttribute("data-whole");
-    expect(next.querySelectorAll(".wd-projlink-text")).toHaveLength(1);
     Reflect.deleteProperty(Range.prototype, "getClientRects");
   });
 
