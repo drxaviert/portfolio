@@ -100,6 +100,7 @@
  * long ones split the row; a side never goes under its label
  * (--wd-projlink-min, parts.tsx). Titles stay on one line, and one wider than
  * its share ticks (ticker.tsx), Previous flush at the start, Next at the end.
+ * On a phone it is capped and faded instead (below).
  */
 nav.wd-projnav {
   display: flex;
@@ -163,10 +164,20 @@ nav.wd-projnav {
   }
 }
 
+/* A name up to --wd-projlink-whole wide shows in full (parts.tsx reads it, so
+   it has to compute to px). */
+@property --wd-projlink-whole {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 /* On a phone each side's whole box is its target. */
 @media (max-width: 767.98px) {
+  /* Half the row each, however little of its name shows. */
   .wd-projlink {
     position: relative;
+    max-width: none;
   }
 
   .wd-projlink .wd-projlink-link {
@@ -177,6 +188,32 @@ nav.wd-projnav {
     inset: 0;
   }
 
+  /*
+   * About a word and a half of a name, then a still fade: no ticker, ellipsis
+   * or wrap, so long names stay calm. The cap is in ch of the title's own
+   * font. A name over it by less than the fade's length is not worth fading and
+   * shows whole (data-whole). The box sits at its side's edge and always
+   * starts at the name's first letter.
+   */
+  .wd-projlink-title {
+    --wd-projlink-cap: 10ch;
+    --wd-projlink-whole: calc(var(--wd-projlink-cap) + var(--wd-ticker-fade));
+    max-width: var(--wd-projlink-cap);
+  }
+
+  .wd-projlink[data-whole] .wd-projlink-title {
+    max-width: none;
+  }
+
+  /* The underline fades with its text. */
+  .wd-projlink-title[data-overflow]::after {
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - var(--wd-ticker-fade)),
+      transparent
+    );
+  }
+
   /* The labels must sit side by side at 320 with a 125% font: the tracking
      gives way first. rem, so a larger font counts as a narrower screen. */
   .wd-projlink .wd-kicker {
@@ -184,8 +221,9 @@ nav.wd-projnav {
   }
 }
 
-/* Reduced motion: no ticker, clip or fade; a long title wraps. */
-@media (prefers-reduced-motion: reduce) {
+/* Reduced motion from 768: no ticker, clip or fade; a long title wraps. A
+   phone's still fade needs no change. */
+@media (min-width: 768px) and (prefers-reduced-motion: reduce) {
   .wd-projlink-title {
     white-space: normal;
     overflow-wrap: anywhere;
@@ -273,7 +311,7 @@ nav.wd-projnav {
   }
 }
 
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
   .wd-projlink-clip {
     margin-block: 0;
     padding-block: 0;

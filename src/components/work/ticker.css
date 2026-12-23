@@ -9,6 +9,11 @@
  * left edge (--fade-start) as it starts, since text now enters from the right
  * and leaves on the left. Transform and mask only; no layout.
  */
+/* The fade's length, for a host that fades something beside the clip. */
+:root {
+  --wd-ticker-fade: 24px;
+}
+
 @property --fade-start {
   syntax: "<length>";
   inherits: false;
@@ -42,7 +47,7 @@
 }
 
 .wd-ticker[data-overflow] .wd-ticker-clip {
-  --fade-end: 24px;
+  --fade-end: var(--wd-ticker-fade);
   mask-image: linear-gradient(
     to right,
     transparent,
@@ -66,7 +71,7 @@
 @keyframes wd-ticker-overflow-fade {
   from,
   to {
-    --fade-end: 24px;
+    --fade-end: var(--wd-ticker-fade);
   }
 }
 

@@ -203,6 +203,9 @@ const PROJECT_DIRECTION = {
 
 type ProjectDirection = keyof typeof PROJECT_DIRECTION;
 
+/* A phone's names hold still, capped and faded (project-nav.css). */
+const STILL_TITLES = "(max-width: 767.98px)";
+
 /** One side of the project footer. Both sides share this markup; only the label differs. */
 function ProjectLink({
   direction,
@@ -242,13 +245,15 @@ function ProjectLink({
         className="wd-projlink-link"
         aria-label={`${label}: ${work.title}`}
       >
-        {/* One line; past its share of the row it ticks (ticker.tsx). */}
+        {/* One line; past its share of the row it ticks (ticker.tsx), and on
+            a phone it fades instead. */}
         <Ticker
           as="span"
           text={work.title}
           part="wd-projlink"
           className="wd-projlink-title"
           restsOffScreen
+          stillWhen={STILL_TITLES}
         />
       </Link>
     </section>
@@ -260,7 +265,8 @@ function ProjectLink({
  * one-line width, its floor when the two sides split the row, and how much of
  * the box the text leaves empty. A wrapped title's box is as wide as its
  * share, not its widest line; project-nav.css insets the underline and focus
- * ring by that much. The rects are painted px (--fit zoom), so they are scaled
+ * ring by that much. It also says whether a phone's name is within the slack
+ * of its cap (`--wd-projlink-whole`), and so shows in full. The rects are painted px (--fit zoom), so they are scaled
  * back.
  */
 function measureSide(side: HTMLElement) {
@@ -276,9 +282,19 @@ function measureSide(side: HTMLElement) {
     return Math.max(0, ...Array.from(range.getClientRects(), (r) => r.width));
   };
   const label = widestLine(".wd-kicker");
-  const widest = Math.max(label, widestLine(".wd-projlink-text"));
+  const title = side.querySelector(".wd-projlink-title");
+  const name = widestLine(".wd-projlink-text");
+  // A clipped name is only as wide as its box.
+  const shown = Math.min(name, title?.getBoundingClientRect().width || name);
+  const widest = Math.max(label, shown);
+  const whole = title
+    ? parseFloat(
+        getComputedStyle(title).getPropertyValue("--wd-projlink-whole"),
+      )
+    : NaN;
 
   return {
+    whole: name / scale <= whole,
     min: Math.ceil(label / scale),
     empty: widest
       ? Math.max(0, Math.floor((painted - widest) / scale))
@@ -309,12 +325,17 @@ export function ProjectNav({ prev, next }: { prev: WorkMeta; next: WorkMeta }) {
       navRef.current?.querySelectorAll<HTMLElement>(".wd-projlink") ?? [],
     );
     const step = registerResizeStep({
-      targets: sides,
+      // The names too: a capped one changes width without its side.
+      targets: sides.flatMap((side) => [
+        side,
+        ...side.querySelectorAll<HTMLElement>(".wd-projlink-text:first-child"),
+      ]),
       read: () => sides.map(measureSide),
       write(measures) {
         sides.forEach((side, i) => {
           const measure = measures[i];
           if (!measure) return;
+          side.toggleAttribute("data-whole", measure.whole);
           side.style.setProperty("--wd-projlink-min", `${measure.min}px`);
           side.style.setProperty("--wd-projlink-empty", `${measure.empty}px`);
         });
