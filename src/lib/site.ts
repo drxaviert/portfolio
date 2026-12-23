@@ -34,3 +34,14 @@ export const SITE_URL = resolveSiteUrl();
 export const SITE_NAME = "Dat Tran";
 
 export const SITE_DESCRIPTION = "Designer | Animator | Coder";
+
+/**
+ * The one public URL of a page: absolute, on SITE_URL, no query or fragment.
+ * The sitemap, rel=canonical and og:url all use it. The root has no trailing
+ * slash because that is how Next prints a root canonical.
+ */
+export function canonicalUrl(path: string, siteUrl: string = SITE_URL): string {
+  const url = new URL(path, siteUrl);
+
+  return url.pathname === "/" ? url.origin : `${url.origin}${url.pathname}`;
+}
