@@ -368,7 +368,7 @@
     --wd-nav-content-gap: 32px;
 
     /*
-     * The drawers, play lab and message screens are one composition: the 1440 x
+     * The drawers and message screens are one composition: the 1440 x
      * 910 desktop design (the 780px column, the 64px bottom gap, and the 65px
      * top gap including the 1px top line, plus 1px of centring slack). The
      * width ratio is 100vw / 1440px; the height ratio stays 910px. Never grows
