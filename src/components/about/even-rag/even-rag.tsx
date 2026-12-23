@@ -174,6 +174,39 @@ function measureWords(
   return { words, starts };
 }
 
+/** Whether any of the element can be seen: nothing above it hides it. */
+function visible(element: Element): boolean {
+  for (let el: Element | null = element; el; el = el.parentElement) {
+    const style = getComputedStyle(el);
+    if (style.visibility === "hidden" || parseFloat(style.opacity) < 0.01)
+      return false;
+  }
+  return true;
+}
+
+/** The text the paragraph will hold, as `textContent` reads it. */
+function plainText(node: ReactNode): string {
+  return Children.toArray(node)
+    .map((child) =>
+      typeof child === "object"
+        ? plainText((child as InlineElement).props.children)
+        : String(child),
+    )
+    .join("");
+}
+
+/**
+ * Whether these words are on screen as a plain paragraph right now. Asked while
+ * a new one first renders: then it is the server's HTML, which React either
+ * hydrates or (inside the drawer) throws away and renders again.
+ */
+function onScreenAsPlain(text: string): boolean {
+  if (typeof document === "undefined") return false;
+  return Array.from(document.querySelectorAll("p:not([data-even-rag])")).some(
+    (p) => p.textContent === text && visible(p),
+  );
+}
+
 /** Extra room tried, in turn, when the browser wraps a line we thought fit. */
 const SAFETY = [DEFAULT_LIMITS.safety, 5, 10];
 
@@ -191,23 +224,50 @@ export function EvenRag({
   const attempt = useRef(0);
   const measured = useRef("");
   const usable = supported(children);
+  const [replacesPlain] = useState(
+    () => usable && onScreenAsPlain(plainText(children)),
+  );
+  const toggled = useRef(false);
 
   useLayoutEffect(() => {
+    // The reader asked for the change, so visible text may move from here on.
+    if (!on) toggled.current = true;
+    if (!on) return;
     const paragraph = ref.current;
     const context = usable
       ? document.createElement("canvas").getContext("2d")
       : null;
     if (!paragraph || !context) return;
 
+    /* Visible text never re-breaks by itself. A paragraph already on screen as
+       plain text (server HTML, a slow script, a late font) stays plain until
+       its column changes width or it is mounted again. */
+    let mounting = true;
+    let held = false;
+    let lastColumn = 0;
+
     const read = () => {
       // Computed width and canvas widths are both free of the --fit zoom.
       const style = getComputedStyle(paragraph);
       const column = parseFloat(style.width);
       if (!column) return undefined;
+      const resized = lastColumn > 0 && Math.abs(column - lastColumn) > 0.5;
+      lastColumn = column;
+      if (resized) held = false;
+      else if (held) return undefined;
       const { words, starts } = measureWords(paragraph, context);
       const total = words.reduce((sum, word) => sum + word.width, 0);
       const signature = `${column}|${total.toFixed(2)}|${starts.join()}`;
       if (signature === measured.current) return undefined;
+      // A new paragraph's first pass runs before it is painted; it may still
+      // be taking the place of plain text the reader has seen.
+      held =
+        !resized &&
+        !toggled.current &&
+        (replacesPlain || !mounting) &&
+        !paragraph.hasAttribute("data-even-rag") &&
+        visible(paragraph);
+      if (held) return undefined;
       measured.current = signature;
       attempt.current = 0;
       const lines = breakLines(words, column, parseFloat(style.fontSize), {
@@ -232,13 +292,14 @@ export function EvenRag({
     });
     // The first measure is applied here, before the first paint.
     const first = read();
+    mounting = false;
     if (first) setLayout(toLayout(first));
 
     return () => {
       step.destroy();
       measured.current = "";
     };
-  }, [usable, children]);
+  }, [usable, children, on, replacesPlain]);
 
   // The browser has the last word: if it wrapped anywhere we did not, allow
   // more room, and after that leave the paragraph plain.

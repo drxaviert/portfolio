@@ -100,6 +100,60 @@ describe("EvenRag", () => {
     expect(remove).toHaveBeenCalledWith("resize", expect.any(Function));
   });
 
+  async function hydrate(style: string) {
+    const { renderToString } = await import("react-dom/server");
+    const { hydrateRoot } = await import("react-dom/client");
+    const container = document.body.appendChild(document.createElement("div"));
+    container.setAttribute("style", style);
+    container.innerHTML = renderToString(<Sample />);
+    const root = await act(async () => hydrateRoot(container, <Sample />));
+    const breaks = () => container.querySelectorAll(".even-rag-br").length;
+    const frame = (event: Event, target: EventTarget) =>
+      act(async () => {
+        target.dispatchEvent(event);
+        await new Promise((r) => requestAnimationFrame(() => r(undefined)));
+      });
+    const done = () => {
+      act(() => root.unmount());
+      container.remove();
+    };
+    return { breaks, frame, done };
+  }
+
+  it("leaves server text that is already visible plain until the width changes", async () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, "fonts", {
+      value: fonts,
+      configurable: true,
+    });
+    const { breaks, frame, done } = await hydrate("");
+    expect(breaks()).toBe(0);
+    // Same width: neither a resize nor a late font may re-break it.
+    await frame(new Event("resize"), window);
+    await frame(new Event("loadingdone"), fonts);
+    expect(breaks()).toBe(0);
+    column = "200px";
+    await frame(new Event("resize"), window);
+    expect(breaks()).toBeGreaterThan(0);
+    done();
+    Reflect.deleteProperty(document, "fonts");
+  });
+
+  it("evens server text that is still hidden when it hydrates", async () => {
+    const { breaks, done } = await hydrate("opacity: 0");
+    expect(breaks()).toBeGreaterThan(0);
+    done();
+  });
+
+  it("stays plain when it replaces server text that was on screen", async () => {
+    const { renderToString } = await import("react-dom/server");
+    const server = document.body.appendChild(document.createElement("div"));
+    server.innerHTML = renderToString(<Sample />);
+    const { container } = render(<Sample />);
+    expect(container.querySelector(".even-rag-br")).toBeNull();
+    server.remove();
+  });
+
   it("serves the plain paragraph from the server", async () => {
     const { renderToString } = await import("react-dom/server");
     const html = renderToString(<Sample />);
