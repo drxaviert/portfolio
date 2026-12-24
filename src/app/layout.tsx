@@ -75,6 +75,9 @@ const FIT_MIN_SCRIPT: string = DEV
 const TIER_SCRIPT: string = DEV
   ? require("@/components/dev/tier-script").TIER_SCRIPT
   : "";
+const HOME_FIT_SCRIPT: string = DEV
+  ? require("@/components/dev/home-fit-script").HOME_FIT_SCRIPT
+  : "";
 const SKY_ANCHOR_SCRIPT: string = DEV
   ? require("@/components/dev/sky-anchor-script").SKY_ANCHOR_SCRIPT
   : "";
@@ -99,6 +102,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         )}
         {DEV && <script dangerouslySetInnerHTML={{ __html: FIT_MIN_SCRIPT }} />}
         {DEV && <script dangerouslySetInnerHTML={{ __html: TIER_SCRIPT }} />}
+        {DEV && (
+          <script dangerouslySetInnerHTML={{ __html: HOME_FIT_SCRIPT }} />
+        )}
         {DEV && (
           <script dangerouslySetInnerHTML={{ __html: SKY_ANCHOR_SCRIPT }} />
         )}
