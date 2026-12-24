@@ -10,6 +10,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode } from "react";
+import { canvasReturnsAt } from "@/components/canvas/return-memory";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
 import { navigatingByKeyboard } from "@/components/nav/input-modality";
 import {
@@ -49,6 +50,11 @@ type DrawerEntry = { key: string; node: ReactNode };
 /** How long after a step-back lands its burst of Esc presses stops counting. */
 const ESC_BURST_MS = 350;
 
+/** A swap copy is dropped after this even if its exit never ends. */
+const COPY_CAP_MS = 600;
+/** A copy waiting for the page under it to draw: the wait can be that much longer. */
+const COVER_CAP_MS = 3000;
+
 /**
  * The one drawer: `/work` and every `/work/<slug>` are this panel.
  *
@@ -67,6 +73,14 @@ function leavesStudyForIndex(from: string, to: string): boolean {
   const section = studySection(from);
 
   return section !== null && to === section;
+}
+
+/**
+ * A study going back to a page that is already drawn as it was left (the
+ * canvas, pf-h2p.67): the study exits over it and nothing fades in.
+ */
+function uncoversPage(from: string, to: string): boolean {
+  return studySection(from) !== null && canvasReturnsAt(to);
 }
 
 /** The section root a study route belongs to (`/play/x` -> `/play`), or null. */
@@ -162,7 +176,7 @@ export function DrawerShell({
   // layout-effect cleanup below, before the next view paints.
   if (view.key !== pathname) {
     setView({ key: pathname, node: children });
-    setEnteringKey(pathname);
+    setEnteringKey(uncoversPage(view.key, pathname) ? null : pathname);
     setHoldEntrance(leavesStudyForIndex(view.key, pathname) && !reduce);
     setLateKey(phase === "closing" ? pathname : null);
   } else if (lateKey !== null && phase !== "closing") {
@@ -224,10 +238,14 @@ export function DrawerShell({
 
     if (!stack || !copy) return;
 
-    // A study leaving for the index exits on its own beat (drawer-shell.css),
-    // timed by the stylesheet; every other swap keeps the plain fade below.
+    // A study leaving for the index, or uncovering the canvas, exits on its own
+    // beat (drawer-shell.css), timed by the stylesheet; every other swap keeps
+    // the plain fade below.
     const { pathname, reduce } = latest.current;
-    const toIndex = leavesStudyForIndex(exit.key, pathname) && !reduce;
+    const uncovers = uncoversPage(exit.key, pathname);
+    const studyExit =
+      (leavesStudyForIndex(exit.key, pathname) || uncovers) && !reduce;
+    if (uncovers) copy.setAttribute("data-cover", "");
 
     // Under a close the old view is already on its way out: the copy carries
     // that exit on from the moment it has reached, or there is nothing left of
@@ -238,8 +256,10 @@ export function DrawerShell({
       copy.style.setProperty("--wd-exit-delay", `${-Math.round(elapsed)}ms`);
     }
 
-    const byStylesheet = toIndex || elapsed !== null;
-    const leave = elapsed !== null ? "late" : toIndex ? "index" : "";
+    // A covering copy is always the stylesheet's: it holds until the page under
+    // it has drawn, reduced motion's plain fade included.
+    const byStylesheet = studyExit || uncovers || elapsed !== null;
+    const leave = elapsed !== null ? "late" : studyExit ? "index" : "";
     copy.setAttribute("data-leave", leave);
     stack.append(copy);
     // Only now does the copy have a layout box, so this is the first moment a
@@ -257,7 +277,10 @@ export function DrawerShell({
         });
 
     const done = () => copy.remove();
-    const timer = window.setTimeout(done, 600);
+    const timer = window.setTimeout(
+      done,
+      uncovers ? COVER_CAP_MS : COPY_CAP_MS,
+    );
     const running = fade ? [fade] : [];
     const onEnd = (event: Event) => {
       if (event.target === copy) done();

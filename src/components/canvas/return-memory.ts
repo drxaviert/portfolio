@@ -45,6 +45,16 @@ export type CanvasReturn = {
 
 let saved: CanvasReturn | null = null;
 
+const CANVAS_ROUTE = "/work/work-playground";
+
+/**
+ * True when `pathname` will show the canvas settled, with no intro: whoever
+ * covers it has to bring its own exit, and must not fade the canvas in.
+ */
+export function canvasReturnsAt(pathname: string): boolean {
+  return saved !== null && pathname === CANVAS_ROUTE;
+}
+
 export function readCanvasReturn(): CanvasReturn | null {
   return saved;
 }

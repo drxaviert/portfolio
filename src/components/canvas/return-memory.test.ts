@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  canvasReturnsAt,
   readCanvasReturn,
   resetCanvasReturn,
   returnScroll,
@@ -46,6 +47,14 @@ describe("canvas return memory", () => {
 
   it("is empty until the canvas has been left", () => {
     expect(readCanvasReturn()).toBeNull();
+  });
+
+  it("says the canvas route is drawn already only after a visit", () => {
+    expect(canvasReturnsAt("/work/work-playground")).toBe(false);
+    saveCanvasReturn(SIZE, grid("a", 200), { x: 0, y: 0 }, posters);
+
+    expect(canvasReturnsAt("/work/work-playground")).toBe(true);
+    expect(canvasReturnsAt("/work/cellixir")).toBe(false);
   });
 
   it("returns the exact scroll to the same layout, far past a wrap", () => {

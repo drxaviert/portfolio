@@ -3688,6 +3688,8 @@ export const InfiniteCanvas = forwardRef<
       placePlanes();
       renderScene();
       updateDebug();
+      // What covers the canvas holds its exit until this (drawer-shell.css).
+      hostElement.dataset.restored = "";
       onIntroStartRef.current?.(true);
     }
 
@@ -3715,6 +3717,7 @@ export const InfiniteCanvas = forwardRef<
 
     return () => {
       rememberPosition();
+      delete hostElement.dataset.restored;
       disposed = true;
       // A hidden route tears this scene down; the next one starts from the
       // position remembered above, without the intro.

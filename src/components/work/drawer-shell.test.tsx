@@ -16,6 +16,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Activity, createRef, useImperativeHandle, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { DrawerShell } from "./drawer-shell";
+import {
+  resetCanvasReturn,
+  saveCanvasReturn,
+} from "@/components/canvas/return-memory";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
 import { flipFrom } from "./morph";
 import type { Box } from "./morph";
@@ -422,6 +426,105 @@ describe("DrawerShell", () => {
     );
 
     Element.prototype.animate = nativeAnimate;
+  });
+
+  describe("a study going back to the canvas (pf-h2p.67)", () => {
+    const CANVAS = "/work/work-playground";
+
+    afterEach(resetCanvasReturn);
+
+    /** The canvas was left earlier in this page session. */
+    function rememberCanvas() {
+      saveCanvasReturn(
+        { box: "", width: 1, height: 1 },
+        {
+          layoutKey: "",
+          pitchX: 1,
+          pitchY: 1,
+          halfX: 1,
+          halfY: 1,
+          tiles: [],
+        },
+        { x: 0, y: 0 },
+        new Map(),
+      );
+    }
+
+    async function swapToCanvas(from = STUDY) {
+      const view = await renderOpen(from, <Study />);
+
+      mocks.pathname = CANVAS;
+      window.history.replaceState({ keep: true }, "", CANVAS);
+      view.rerender(
+        <DrawerShell>
+          <Index />
+        </DrawerShell>,
+      );
+
+      const [incoming, outgoing] = [
+        ...document.querySelectorAll<HTMLElement>(".wd-drawer-view"),
+      ];
+
+      return { incoming, outgoing };
+    }
+
+    // The copy is removed at once in a test DOM unless it can animate.
+    const nativeAnimate = Element.prototype.animate;
+    const nativeAnimations = Element.prototype.getAnimations;
+
+    beforeEach(() => {
+      Element.prototype.getAnimations = () => [];
+      Element.prototype.animate = vi.fn(() => ({
+        finished: new Promise(() => {}),
+        cancel: vi.fn(),
+      })) as unknown as Element["animate"];
+    });
+
+    afterEach(() => {
+      Element.prototype.animate = nativeAnimate;
+      Element.prototype.getAnimations = nativeAnimations;
+    });
+
+    it("plays the study's exit over a canvas that does not fade in", async () => {
+      rememberCanvas();
+      const { incoming, outgoing } = await swapToCanvas();
+
+      expect(incoming).not.toHaveAttribute("data-enter");
+      expect(incoming).not.toHaveAttribute("data-hold");
+      expect(outgoing).toHaveAttribute("data-leave", "index");
+      expect(outgoing).toHaveAttribute("data-cover");
+    });
+
+    it("keeps the plain fade on a first visit, which has an intro", async () => {
+      const { incoming, outgoing } = await swapToCanvas();
+
+      expect(incoming).toHaveAttribute("data-enter");
+      expect(outgoing).toHaveAttribute("data-leave", "");
+      expect(outgoing).not.toHaveAttribute("data-cover");
+    });
+
+    it("fades only the study under reduced motion", async () => {
+      mocks.reduce = true;
+      rememberCanvas();
+      const { incoming, outgoing } = await swapToCanvas();
+
+      expect(incoming).not.toHaveAttribute("data-enter");
+      expect(outgoing).toHaveAttribute("data-leave", "");
+      expect(outgoing).toHaveAttribute("data-cover");
+      // The stylesheet's fade, so the hold below covers it too.
+      expect(outgoing.animate).not.toHaveBeenCalled();
+    });
+
+    it("holds the exit until the canvas has drawn", () => {
+      const css = readFileSync(
+        join(process.cwd(), "src", "components", "work", "drawer-shell.css"),
+        "utf8",
+      );
+
+      expect(css).toMatch(
+        /\.wd-drawer-stack:not\(:has\(\[data-restored\]\)\) > \.wd-drawer-view\[data-cover\] \{\s*animation-play-state: paused;/,
+      );
+    });
   });
 
   it("shows a snapshot's content at rest instead of replaying the entrance", () => {

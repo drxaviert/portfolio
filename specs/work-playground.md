@@ -26,6 +26,7 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
   URL per work. Not on a mouse-only device. Reduced motion: a swipe swaps the work in place. Values: motion.md.
 - Intro: the grid plays its intro; the chrome enters once the intro clock starts. First visit of a page session only.
 - Return (any way back, pf-h2p.67): no intro; grid, pill and posters are there at once, at the pan it was left at (with a tile open: the pan from before the open). Saved on teardown, in memory (`return-memory.ts`); a full reload plays the intro. Resized or rotated in between: same centre work and offset. Left before the posters loaded: the intro plays.
+- Back to the canvas from a study (pf-h2p.67): the study plays its normal exit (the study-to-index one: fade, 7px down, 8px blur, `--wd-swap-out` 160ms, phone 100ms; reduced motion: 160ms fade) over the canvas, which does not fade or move; the exit waits for the canvas to draw (`data-cover`, `drawer-shell.tsx`). A first visit keeps the crossfade and intro.
 - Leaving (`data-leaving`): Esc and browser Back play the chrome-then-tiles exit (max 670ms);
   with the viewer up only the open tile fades. A plain click on the project chip or a breadcrumb
   link plays the quick exit instead: stage, pill and viewer chrome fade and blur to 16px over

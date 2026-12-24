@@ -194,7 +194,38 @@
 }
 
 /*
- * A study leaving for the index: the entrance run backwards (opacity to 0, 7px
+ * A study leaving over a page that is already there (the canvas): the copy is
+ * the whole page, surface included, and the page under it stays inside its own
+ * stacking context so none of its chrome shows through before the exit does.
+ */
+.wd-drawer-view[data-cover] {
+  background: var(--surface-container-low);
+}
+
+.wd-drawer-stack:has(> [data-cover]) > .wd-drawer-view:not([data-leave]) {
+  isolation: isolate;
+}
+
+/* The exit starts once the canvas has drawn what it will reveal: a traversal
+   has it at once, a link push mounts it a few frames later. */
+.wd-drawer-stack:not(:has([data-restored])) > .wd-drawer-view[data-cover] {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wd-drawer-view[data-cover] {
+    animation: wd-view-fade var(--duration-short-4) var(--ease-accelerate) both;
+  }
+}
+
+@keyframes wd-view-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/*
+ * A study leaving for the index (or uncovering the canvas): the entrance run backwards (opacity to 0, 7px
  * down, 8px blur: wd-work-soft's own values) and shorter, --wd-swap-out (160ms;
  * a phone's is in entrance.css) on the accelerating exit curve, because it is
  * leaving. The index's entrance holds for the same token (work-list.css), so it reads
