@@ -1,7 +1,8 @@
 /*
  * Dev-only (pf-3x9.150): the entrance variants as token overrides. Nothing here
- * edits a block; the case study, About and the ruler already compute their delay
- * from these tokens. `html[data-entrance]` outranks the single-class token
+ * edits a block; the case study and About already compute their delay from these
+ * tokens. The scroll ruler needs no rule: no page mounts it (ScrollRuler).
+ * `html[data-entrance]` outranks the single-class token
  * definitions in entrance.css (including its phone media block).
  *
  * Scoped so the must-not-change pages keep their timing: the study override is
@@ -12,12 +13,6 @@
 html:is([data-entrance="together"], [data-entrance="with-panel"])
   .wd-reader-scroll:has(.wd-prose-case) {
   --wd-enter-cap: 0;
-}
-
-html:is([data-entrance="together"], [data-entrance="with-panel"])
-  .wd-reader-panel:has(.wd-prose-case)
-  .wd-ruler {
-  --wd-ruler-enter-delay: 0ms;
 }
 
 html:is([data-entrance="together"], [data-entrance="with-panel"])
