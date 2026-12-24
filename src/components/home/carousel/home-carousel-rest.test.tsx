@@ -390,6 +390,27 @@ describe("a tap on the main card while it lands (pf-3x9.145)", () => {
   });
 });
 
+describe("a study that never opens over a glide home", () => {
+  it("lets the held glide finish", async () => {
+    const stack = setup("vertical");
+    stack.drag(400, "swipe");
+    stack.play(120, "swipe");
+    stack.drag(-50, "catch");
+    let waited = 0;
+    while (!stack.tap(0)) {
+      stack.play(16, "home");
+      expect((waited += 16)).toBeLessThan(350);
+    }
+    // Back before the reader landed: no overlay events, only the pop.
+    await act(async () => {
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      await new Promise((done) => window.setTimeout(done, 0));
+    });
+    stack.play(1000, "released");
+    stack.atRest("Titles");
+  });
+});
+
 /** Every carousel number the phone answers a finger with, at this stack. */
 describe("how far a slow drag has to go (pf-3x9.145)", () => {
   for (const [by, first] of [

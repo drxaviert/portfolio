@@ -2436,7 +2436,11 @@ export function HomeCarousel({
       state.open = true;
       setPeek(false);
     }
-    if (tween.current) settle(false, false);
+    const run = tween.current;
+    // A glide already on its way to rest was only paused: let it finish
+    // (`settle` leaves a settling run alone).
+    if (run?.settling) run.animations.forEach((animation) => animation.play());
+    else if (run) settle(false, false);
   }
 
   /** The reader has landed. Whoever held motion can let go. */
