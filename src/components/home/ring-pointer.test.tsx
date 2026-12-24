@@ -124,7 +124,11 @@ describe("ring glow length", () => {
     Object.defineProperty(host, "offsetHeight", { value: height });
     act(() => {
       host.dispatchEvent(
-        new MouseEvent("pointermove", { bubbles: true, clientX: 150, clientY: 20 }),
+        new MouseEvent("pointermove", {
+          bubbles: true,
+          clientX: 150,
+          clientY: 20,
+        }),
       );
     });
 

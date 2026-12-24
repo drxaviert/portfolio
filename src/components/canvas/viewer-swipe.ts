@@ -99,8 +99,7 @@ export function rubberBandInverse(drawn: number, dimension: number): number {
   const share = Math.min(Math.abs(drawn) / dimension, 0.999);
 
   return (
-    (Math.sign(drawn) * dimension * (1 / (1 - share) - 1)) /
-    VIEWER_SWIPE.RUBBER
+    (Math.sign(drawn) * dimension * (1 / (1 - share) - 1)) / VIEWER_SWIPE.RUBBER
   );
 }
 
@@ -110,7 +109,10 @@ export function rubberBandInverse(drawn: number, dimension: number): number {
  */
 export type SwipeRoom = { next: number; previous: number };
 
-export function swipeRoom(centres: readonly number[], index: number): SwipeRoom {
+export function swipeRoom(
+  centres: readonly number[],
+  index: number,
+): SwipeRoom {
   const here = centres[index] ?? 0;
 
   return {

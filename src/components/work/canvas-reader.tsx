@@ -40,7 +40,9 @@ const FocusViewer = dynamic(
 );
 const PerfHud =
   process.env.NODE_ENV !== "production"
-    ? dynamic(() => import("@/components/canvas/perf-hud").then((m) => m.PerfHud))
+    ? dynamic(() =>
+        import("@/components/canvas/perf-hud").then((m) => m.PerfHud),
+      )
     : null;
 
 const LOCKED_LENS: LensSettings = {

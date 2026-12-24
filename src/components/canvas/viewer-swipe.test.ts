@@ -75,7 +75,10 @@ describe("resistance", () => {
 
   it("can be caught while stretched without a jump", () => {
     for (const over of [-300, -40, 0, 12, 250]) {
-      expect(rubberBandInverse(rubberBand(over, 390), 390)).toBeCloseTo(over, 6);
+      expect(rubberBandInverse(rubberBand(over, 390), 390)).toBeCloseTo(
+        over,
+        6,
+      );
     }
     const last = { next: 0, previous: 390 };
     for (const drawn of [-90, -5, 0, 200, 420]) {
@@ -155,7 +158,11 @@ describe("stripPages", () => {
 
   it("keeps the frame that is two back only while it is leaving", () => {
     const pages = stripPages([], at(2), options);
-    const moving = stripPages(pages, { ...at(4, 9) }, { ...options, leaving: 2 });
+    const moving = stripPages(
+      pages,
+      { ...at(4, 9) },
+      { ...options, leaving: 2 },
+    );
     expect(moving.map((page) => page.index)).toEqual([2, 3, 4]);
     expect(
       stripPages(moving, at(4, 9), options).map((page) => page.index),

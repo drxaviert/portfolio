@@ -10,9 +10,7 @@ import { useSyncExternalStore } from "react";
  */
 const ListeningTuner =
   process.env.NODE_ENV !== "production"
-    ? dynamic(() =>
-        import("./listening-tuner").then((m) => m.ListeningTuner),
-      )
+    ? dynamic(() => import("./listening-tuner").then((m) => m.ListeningTuner))
     : null;
 
 const PHONE = "(max-width: 767.98px)";

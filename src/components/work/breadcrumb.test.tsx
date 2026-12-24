@@ -1,4 +1,10 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -305,9 +311,7 @@ describe("Breadcrumb", () => {
     );
     const block = css.slice(css.indexOf("@supports (animation-timeline"));
 
-    expect(block).toContain(
-      ".wd-ticker:not([data-measured]) .wd-ticker-clip",
-    );
+    expect(block).toContain(".wd-ticker:not([data-measured]) .wd-ticker-clip");
     expect(block).toContain("mask-image: linear-gradient(");
     expect(block).toContain("animation-timeline: scroll(self inline);");
     expect(css).toContain("@keyframes wd-ticker-overflow-fade");

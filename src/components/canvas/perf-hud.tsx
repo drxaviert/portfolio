@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import {
   clearPerf,
   getPerfReport,
@@ -40,7 +35,13 @@ function basename(url: string): string {
   }
 }
 
-function FrameEntry({ frame, openStart }: { frame: PerfWorstFrame; openStart: number }) {
+function FrameEntry({
+  frame,
+  openStart,
+}: {
+  frame: PerfWorstFrame;
+  openStart: number;
+}) {
   const rel = Math.round(frame.at - openStart);
 
   return (
@@ -56,8 +57,8 @@ function FrameEntry({ frame, openStart }: { frame: PerfWorstFrame; openStart: nu
               .join(", ")
           : "none"}
       </div>
-      {frame.nearPhases.filter((phase) => !frame.phases.includes(phase)).length >
-      0 ? (
+      {frame.nearPhases.filter((phase) => !frame.phases.includes(phase))
+        .length > 0 ? (
         <div style={{ opacity: 0.75 }}>
           near phases:{" "}
           {frame.nearPhases
@@ -92,21 +93,20 @@ function FrameEntry({ frame, openStart }: { frame: PerfWorstFrame; openStart: nu
       {frame.events.map((event, index) => (
         <div key={`event-${index}`}>
           event {event.name} {Math.round(event.duration)}ms · processing{" "}
-          {Math.round(event.processing)} · input{" "}
-          {Math.round(event.inputDelay)} · presentation{" "}
-          {Math.round(event.presentation)}
+          {Math.round(event.processing)} · input {Math.round(event.inputDelay)}{" "}
+          · presentation {Math.round(event.presentation)}
         </div>
       ))}
       {frame.longtasks.map((task, index) => (
-        <div key={`task-${index}`}>
-          longtask {Math.round(task.duration)}ms
-        </div>
+        <div key={`task-${index}`}>longtask {Math.round(task.duration)}ms</div>
       ))}
       {frame.gl.map((entry, index) => (
         <div key={`gl-${index}`}>
           GL {entry.kind}
-          {entry.detail.width ? ` ${entry.detail.width}x${entry.detail.height}` : ""}
-          {" "}— {entry.duration.toFixed(1)}ms JS
+          {entry.detail.width
+            ? ` ${entry.detail.width}x${entry.detail.height}`
+            : ""}{" "}
+          — {entry.duration.toFixed(1)}ms JS
           {entry.gpuDuration !== null
             ? ` · ${entry.gpuDuration.toFixed(1)}ms GPU`
             : ""}
@@ -128,11 +128,7 @@ function FrameEntry({ frame, openStart }: { frame: PerfWorstFrame; openStart: nu
 }
 
 export function PerfHud() {
-  const enabled = useSyncExternalStore(
-    subscribePerf,
-    clientPerf,
-    serverPerf,
-  );
+  const enabled = useSyncExternalStore(subscribePerf, clientPerf, serverPerf);
   const [snapshot, setSnapshot] = useState<PerfSnapshot | null>(null);
   const [status, setStatus] = useState("");
 
@@ -329,8 +325,8 @@ export function PerfHud() {
 
       <div style={{ opacity: 0.85, marginBottom: 6 }}>
         Open a tile, wait for it to land, then Send report (saves under
-        .perf-reports/), Copy, or Download. The list is the worst five frames
-        of the last open.
+        .perf-reports/), Copy, or Download. The list is the worst five frames of
+        the last open.
       </div>
 
       {snapshot ? (

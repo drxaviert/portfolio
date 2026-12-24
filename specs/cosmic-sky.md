@@ -3,15 +3,18 @@
 Route: every page that mounts `SharedHorizon` (home is the main one); no route of its own.
 
 What is on it
+
 - A decorative top-half sky over the horizon: night stars, a pale aurora by day, dusk stars plus aurora, dawn aurora.
 - Two fixed layers, `aria-hidden`, no pointer events: the main sky under the edge blur, and a z-41 star canvas for stars inside the blur band.
 
 Actions
+
 - Press play on "Door to the Cosmos": `<html data-listening="true">` fades the sky in (3.5s, `--ease-calm`); pause fades it out (1.2s).
 - Switch the theme phase: the sky repaints in the new phase inside the theme crossfade.
 - `?tune=1` opens the Cosmic sky tuning section (dev builds only; the panel is not in the production bundle); `?listen=1` forces the listening state without playback.
 
 States
+
 - Idle / not listening: invisible, no animation frames running.
 - Listening: stars twinkle and drift, aurora sways; audio bands (bass, mid, high, energy) add light reactivity. Production audio is YouTube, so bands are 0 and only the ambient motion shows.
 - Aurora strength: dawn and midday scale the preset aurora by a 3x gain (`dawnAuroraGain`, `dayAuroraGain`, tunable 0.5-3x in the `?tune=1` panel); dusk and night are unchanged.
@@ -24,4 +27,5 @@ States
 - Dusk + music mode: `--horizon-1-listen-damp` (0.65 at dusk, default 1) softens it. The CSS fallback without WebGL is not damped.
 
 Spec: `docs/design-system/motion.md` (Cosmic sky).
+
 - The now-playing card's art dissolves into the card (blur, mask, square bottom) while music mode is on, synced to the glow; see `docs/design-system/motion.md`.

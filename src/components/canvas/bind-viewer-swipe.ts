@@ -245,4 +245,3 @@ export function bindViewerSwipe(root: HTMLElement, host: SwipeHost) {
     },
   };
 }
-

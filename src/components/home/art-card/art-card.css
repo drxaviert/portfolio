@@ -63,7 +63,9 @@
     40px,
     min(
       var(--art-frame-max),
-      calc(100cqw - var(--art-card-pad) * 2 - var(--art-gap) - var(--art-label-min))
+      calc(
+        100cqw - var(--art-card-pad) * 2 - var(--art-gap) - var(--art-label-min)
+      )
     )
   );
 }
@@ -245,7 +247,6 @@
 }
 
 @container (min-width: 460px) {
-
   .art-card-label {
     gap: 2px;
     padding-inline: 0 8px;

@@ -382,7 +382,10 @@
      is derived here because `--car-x` does not inherit, as `--car-cut` is. */
   --car-ov: max(
     0px,
-    calc(var(--car-x) + var(--car-box, 0px) - var(--car-r) - var(--car-row-w, 100vw))
+    calc(
+      var(--car-x) + var(--car-box, 0px) - var(--car-r) -
+        var(--car-row-w, 100vw)
+    )
   );
 }
 
@@ -407,14 +410,20 @@
     rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
       calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
     #000
-      calc(var(--car-shadow-pad) + var(--car-ov, 0px) + var(--peek-fade-right, 33px))
+      calc(
+        var(--car-shadow-pad) + var(--car-ov, 0px) +
+          var(--peek-fade-right, 33px)
+      )
   );
   mask-image: linear-gradient(
     to left,
     rgb(0 0 0 / calc(1 - var(--car-fade) * var(--car-rf)))
       calc(var(--car-shadow-pad) + var(--car-ov, 0px)),
     #000
-      calc(var(--car-shadow-pad) + var(--car-ov, 0px) + var(--peek-fade-right, 33px))
+      calc(
+        var(--car-shadow-pad) + var(--car-ov, 0px) +
+          var(--peek-fade-right, 33px)
+      )
   );
 }
 
@@ -678,7 +687,9 @@
   );
 }
 
-.car-slide[data-edge-right] .car-peek-blur[data-edge="right"] > .car-peek-blur-copy {
+.car-slide[data-edge-right]
+  .car-peek-blur[data-edge="right"]
+  > .car-peek-blur-copy {
   clip-path: inset(
     0 0 0
       calc(

@@ -371,8 +371,7 @@ export function useHoverThumb({
             hostRect.left + 12 * clipZoom,
             itemRect.right - thumbWidth - 16 * clipZoom,
           ) - clipRect.left;
-        y =
-          Math.max(minTop, Math.min(itemRect.top, maxTop)) - clipRect.top;
+        y = Math.max(minTop, Math.min(itemRect.top, maxTop)) - clipRect.top;
       }
     } else {
       return false;
@@ -681,15 +680,7 @@ export function useHoverThumb({
       if (fastTimerRef.current) window.clearTimeout(fastTimerRef.current);
       markFast(false);
     };
-  }, [
-    hide,
-    hostRef,
-    leaveList,
-    markFast,
-    scheduleThumb,
-    scrollSelector,
-    show,
-  ]);
+  }, [hide, hostRef, leaveList, markFast, scheduleThumb, scrollSelector, show]);
 
   // A pointer already over the list (switching into this view) gets placed on
   // the next frame once the portal exists.

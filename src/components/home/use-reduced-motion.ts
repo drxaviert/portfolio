@@ -25,5 +25,9 @@ function getServerSnapshot() {
 }
 
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(subscribe, prefersReducedMotion, getServerSnapshot);
+  return useSyncExternalStore(
+    subscribe,
+    prefersReducedMotion,
+    getServerSnapshot,
+  );
 }

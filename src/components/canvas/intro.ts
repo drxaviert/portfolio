@@ -44,17 +44,13 @@ export function power3Out(t: number): number {
 export function power3InOut(t: number): number {
   const x = clamp01(t);
 
-  return x < 0.5
-    ? 4 * x * x * x
-    : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
 export function power4InOut(t: number): number {
   const x = clamp01(t);
 
-  return x < 0.5
-    ? 8 * x * x * x * x
-    : 1 - Math.pow(-2 * x + 2, 4) / 2;
+  return x < 0.5 ? 8 * x * x * x * x : 1 - Math.pow(-2 * x + 2, 4) / 2;
 }
 
 function lerp(from: number, to: number, t: number): number {
@@ -92,16 +88,8 @@ export function introGapProgress(elapsedMs: number): number {
   );
 }
 
-export function introPlaneOpacity(
-  elapsedMs: number,
-  delayMs: number,
-): number {
-  return introSegment(
-    elapsedMs,
-    delayMs,
-    INTRO.opacityDurationMs,
-    power3Out,
-  );
+export function introPlaneOpacity(elapsedMs: number, delayMs: number): number {
+  return introSegment(elapsedMs, delayMs, INTRO.opacityDurationMs, power3Out);
 }
 
 /**
@@ -110,10 +98,7 @@ export function introPlaneOpacity(
  * colour over 900ms power3.out while the 2s opacity fade is still running.
  */
 export function introGray(elapsedMs: number, delayMs: number): number {
-  return (
-    1 -
-    introSegment(elapsedMs, delayMs, INTRO.grayDurationMs, power3Out)
-  );
+  return 1 - introSegment(elapsedMs, delayMs, INTRO.grayDurationMs, power3Out);
 }
 
 export function introZoom(elapsedMs: number): number {

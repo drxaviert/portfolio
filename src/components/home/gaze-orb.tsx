@@ -294,7 +294,9 @@ export function GazeOrb({
     >
       <div
         ref={eyesRef}
-        className={expressive ? "orb-face absolute inset-0" : "absolute inset-0"}
+        className={
+          expressive ? "orb-face absolute inset-0" : "absolute inset-0"
+        }
       >
         <Eye style={eye(EYE_LEFT[0])} />
         <Eye style={eye(EYE_LEFT[1])} />

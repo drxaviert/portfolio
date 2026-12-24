@@ -126,7 +126,13 @@ function Value({ children }: { children: ReactNode }) {
   );
 }
 
-function CopyButton({ getMarkdown, label }: { getMarkdown: () => string; label: string }) {
+function CopyButton({
+  getMarkdown,
+  label,
+}: {
+  getMarkdown: () => string;
+  label: string;
+}) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -152,7 +158,11 @@ function CopyButton({ getMarkdown, label }: { getMarkdown: () => string; label: 
       className="ds-focus ds-hit ds-demo-press relative inline-flex min-h-9 shrink-0 items-center rounded-md bg-surface-container px-3 text-xs-plus font-medium text-on-surface shadow-card"
     >
       <span aria-live="polite">
-        {state === "copied" ? "Copied" : state === "failed" ? "Copy failed" : "Copy markdown"}
+        {state === "copied"
+          ? "Copied"
+          : state === "failed"
+            ? "Copy failed"
+            : "Copy markdown"}
       </span>
     </button>
   );
@@ -263,7 +273,9 @@ function RadiusSpecimen({ values }: { values: Values }) {
               className={`h-20 bg-surface-container-high shadow-card ${r.cls}`}
               aria-hidden="true"
             />
-            <p className="mt-2 font-mono text-xs-plus text-on-surface">{r.cls}</p>
+            <p className="mt-2 font-mono text-xs-plus text-on-surface">
+              {r.cls}
+            </p>
             <Value>{values[r.token] ?? ""}</Value>
           </div>
         ))}
@@ -358,7 +370,11 @@ function MotionSpecimen({ values }: { values: Values }) {
                     Look here
                   </button>
                   {pings > 0 && (
-                    <span key={pings} className="ds-demo-ring" aria-hidden="true" />
+                    <span
+                      key={pings}
+                      className="ds-demo-ring"
+                      aria-hidden="true"
+                    />
                   )}
                 </div>
               )}
@@ -458,7 +474,10 @@ function PhaseControl({
   return (
     <div className="flex flex-wrap items-start gap-x-8 gap-y-4 rounded-lg bg-surface-container-low p-4 shadow-card">
       <div className="ds-phases min-w-0">
-        <p id="ds-phase-label" className="mb-2 text-sm font-medium text-on-surface">
+        <p
+          id="ds-phase-label"
+          className="mb-2 text-sm font-medium text-on-surface"
+        >
           Preview phase
         </p>
         <div
@@ -511,7 +530,8 @@ export function DesignSystemDoc() {
     if (!el) return {};
     const cs = getComputedStyle(el);
     const out: Values = {};
-    for (const name of TOKEN_NAMES) out[name] = cs.getPropertyValue(name).trim();
+    for (const name of TOKEN_NAMES)
+      out[name] = cs.getPropertyValue(name).trim();
     return out;
   }, []);
 
@@ -539,8 +559,7 @@ export function DesignSystemDoc() {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const line =
-        root.getBoundingClientRect().top + root.clientHeight * 0.3;
+      const line = root.getBoundingClientRect().top + root.clientHeight * 0.3;
       const atEnd = root.scrollTop + root.clientHeight >= root.scrollHeight - 2;
       let current = SECTIONS[0].id;
       for (const s of SECTIONS) {
@@ -566,7 +585,9 @@ export function DesignSystemDoc() {
     event.preventDefault();
     const el = document.getElementById(`ds-${id}`);
     if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
     el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     el.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
   };
@@ -624,7 +645,10 @@ export function DesignSystemDoc() {
                 >
                   {section.title}
                 </h2>
-                <CopyButton getMarkdown={markdown(section)} label={section.title} />
+                <CopyButton
+                  getMarkdown={markdown(section)}
+                  label={section.title}
+                />
               </header>
 
               <div className="space-y-8">

@@ -36,8 +36,9 @@ describe("12fps quantisation", () => {
 
 describe("boil variants", () => {
   it("swaps every BOIL_EVERY_FRAMES frames and cycles through all variants", () => {
-    const seen = Array.from({ length: BOIL_EVERY_FRAMES * BOIL_VARIANTS * 2 }, (_, f) =>
-      variantAt(f),
+    const seen = Array.from(
+      { length: BOIL_EVERY_FRAMES * BOIL_VARIANTS * 2 },
+      (_, f) => variantAt(f),
     );
 
     expect(seen.slice(0, BOIL_EVERY_FRAMES)).toEqual(
@@ -156,10 +157,22 @@ describe("state machine", () => {
   });
 
   it("letters write in one per frame and drop out one per frame", () => {
-    const on = [4, 5, 6].map((f) => poseOf({ phase: "drawing", frame: f }, 3).letters);
-    const off = [0, 1, 2].map((f) => poseOf({ phase: "erasing", frame: f }, 3).letters);
+    const on = [4, 5, 6].map(
+      (f) => poseOf({ phase: "drawing", frame: f }, 3).letters,
+    );
+    const off = [0, 1, 2].map(
+      (f) => poseOf({ phase: "erasing", frame: f }, 3).letters,
+    );
 
-    expect(on).toEqual([[0, 1], [0, 2], [0, 3]]);
-    expect(off).toEqual([[1, 3], [2, 3], [3, 3]]);
+    expect(on).toEqual([
+      [0, 1],
+      [0, 2],
+      [0, 3],
+    ]);
+    expect(off).toEqual([
+      [1, 3],
+      [2, 3],
+      [3, 3],
+    ]);
   });
 });

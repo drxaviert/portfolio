@@ -290,7 +290,8 @@
 
 .ds-demo-chip {
   width: 3rem;
-  transition: transform var(--duration-medium-5) var(--ease-emphasized-decelerate);
+  transition: transform var(--duration-medium-5)
+    var(--ease-emphasized-decelerate);
 }
 
 .ds-demo-track[data-on="true"] .ds-demo-chip {
@@ -303,7 +304,8 @@
   border: 2px solid var(--primary);
   border-radius: inherit;
   pointer-events: none;
-  animation: ds-attend var(--duration-long-1) var(--ease-emphasized-standard) both;
+  animation: ds-attend var(--duration-long-1) var(--ease-emphasized-standard)
+    both;
 }
 
 @keyframes ds-attend {
@@ -337,7 +339,8 @@
     transparent
   );
   pointer-events: none;
-  animation: ds-drift var(--duration-ambient-1) var(--ease-standard) infinite alternate;
+  animation: ds-drift var(--duration-ambient-1) var(--ease-standard) infinite
+    alternate;
 }
 
 @keyframes ds-drift {

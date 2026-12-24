@@ -54,17 +54,21 @@
  *   node scripts/worktree-clean.mjs --fetch     # git fetch origin first
  *   node scripts/worktree-clean.mjs --no-stale  # skip stale folder quarantine
  */
-import { execFileSync } from 'node:child_process';
-import fs from 'node:fs';
-import path from 'node:path';
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 
 const args = new Set(process.argv.slice(2));
-const dryRun = args.has('--dry-run');
-const includeStale = !args.has('--no-stale');
-const doFetch = args.has('--fetch');
+const dryRun = args.has("--dry-run");
+const includeStale = !args.has("--no-stale");
+const doFetch = args.has("--fetch");
 
 const run = (cmd, argv, opts = {}) =>
-  execFileSync(cmd, argv, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...opts });
+  execFileSync(cmd, argv, {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    ...opts,
+  });
 
 const runQuiet = (cmd, argv, opts = {}) => {
   try {
@@ -74,33 +78,41 @@ const runQuiet = (cmd, argv, opts = {}) => {
   }
 };
 
-const git = (root, ...argv) => run('git', ['-C', root, ...argv]);
-const gitQuiet = (root, ...argv) => runQuiet('git', ['-C', root, ...argv]);
+const git = (root, ...argv) => run("git", ["-C", root, ...argv]);
+const gitQuiet = (root, ...argv) => runQuiet("git", ["-C", root, ...argv]);
 const oneLine = (text) =>
   text
-    .split('\n')
+    .split("\n")
     .map((l) => l.trim())
     .filter(Boolean)
-    .join(' ');
-const toPosix = (p) => p.replace(/\\/g, '/');
-const norm = (p) => toPosix(path.resolve(p)).toLowerCase().replace(/\/+$/, '');
+    .join(" ");
+const toPosix = (p) => p.replace(/\\/g, "/");
+const norm = (p) => toPosix(path.resolve(p)).toLowerCase().replace(/\/+$/, "");
 
 function main() {
   const cwd = process.cwd();
-  const currentRoot = toPosix(run('git', ['-C', cwd, 'rev-parse', '--show-toplevel']).trim());
+  const currentRoot = toPosix(
+    run("git", ["-C", cwd, "rev-parse", "--show-toplevel"]).trim(),
+  );
   const worktrees = parseWorktrees(cwd);
   // `git worktree list` prints the main checkout first; it is the anchor for
   // shared state such as .claude/worktrees.
   const mainRoot = worktrees[0]?.path || currentRoot;
 
-  if (doFetch && !dryRun) run('git', ['-C', mainRoot, 'fetch', 'origin', '--quiet']);
-  if (!gitQuiet(mainRoot, 'rev-parse', '--verify', 'origin/main')) {
-    fail('origin/main not found. Run `git fetch origin` first.');
+  if (doFetch && !dryRun)
+    run("git", ["-C", mainRoot, "fetch", "origin", "--quiet"]);
+  if (!gitQuiet(mainRoot, "rev-parse", "--verify", "origin/main")) {
+    fail("origin/main not found. Run `git fetch origin` first.");
   }
-  const originMain = git(mainRoot, 'rev-parse', 'origin/main').trim();
+  const originMain = git(mainRoot, "rev-parse", "origin/main").trim();
 
   const quarantine = path.join(
-    process.env.ORCA_QUARANTINE_ROOT || path.join(process.env.USERPROFILE || process.env.HOME || mainRoot, 'orca', 'quarantine'),
+    process.env.ORCA_QUARANTINE_ROOT ||
+      path.join(
+        process.env.USERPROFILE || process.env.HOME || mainRoot,
+        "orca",
+        "quarantine",
+      ),
     `portfolio-${new Date().toISOString().slice(0, 10)}`,
   );
 
@@ -113,14 +125,16 @@ function main() {
   // Move `dir` into the quarantine. Returns true on success. A failed move
   // (folder held by a process) is reported with the likely holders and the
   // folder is left where it is.
-  const quarantineFolder = (dir, kind, name, label = 'stale') => {
+  const quarantineFolder = (dir, kind, name, label = "stale") => {
     let dest = path.join(quarantine, kind, name);
     if (fs.existsSync(dest)) dest = `${dest}-${Date.now()}`;
     try {
       fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.renameSync(dir, dest);
     } catch (err) {
-      console.log(`  could not move ${dir} to quarantine (${err.code || oneLine(String(err.message))}); left in place`);
+      console.log(
+        `  could not move ${dir} to quarantine (${err.code || oneLine(String(err.message))}); left in place`,
+      );
       reportHolders(dir);
       held.push(dir);
       return false;
@@ -132,27 +146,29 @@ function main() {
 
   console.log(`repo: ${mainRoot}`);
   console.log(`quarantine: ${quarantine}`);
-  console.log(dryRun ? 'mode: dry run' : 'mode: clean');
+  console.log(dryRun ? "mode: dry run" : "mode: clean");
 
   const registered = new Set(worktrees.map((w) => norm(w.path)));
 
   for (const wt of worktrees) {
     if (!fs.existsSync(wt.path)) continue;
 
-    const branch = wt.branch ? wt.branch.replace('refs/heads/', '') : '(detached)';
+    const branch = wt.branch
+      ? wt.branch.replace("refs/heads/", "")
+      : "(detached)";
     // Exclusions run before the merge check so a clean main checkout can never
     // be mistaken for finished feature work. `git worktree list` prints the
     // main checkout first; its branch may be something other than main, so the
     // path check is separate from the branch check.
     const protectedReason =
       norm(wt.path) === norm(mainRoot)
-        ? 'main checkout'
+        ? "main checkout"
         : norm(wt.path) === norm(currentRoot)
-          ? 'current worktree'
-          : branch === 'main'
-            ? 'main branch'
+          ? "current worktree"
+          : branch === "main"
+            ? "main branch"
             : wt.head === originMain
-              ? 'fresh at origin/main'
+              ? "fresh at origin/main"
               : null;
     if (protectedReason) {
       skipped.push(`${wt.path} [${branch}] ${protectedReason}`);
@@ -161,7 +177,9 @@ function main() {
     // A locked worktree belongs to a live session (e.g. a Claude agent). Never
     // unlock it; say why it stays.
     if (wt.locked !== null) {
-      skipped.push(`${wt.path} [${branch}] locked${wt.locked ? ` (${wt.locked})` : ''}`);
+      skipped.push(
+        `${wt.path} [${branch}] locked${wt.locked ? ` (${wt.locked})` : ""}`,
+      );
       continue;
     }
     const mergedBy = mergedReason(mainRoot, wt.head, branch);
@@ -170,28 +188,42 @@ function main() {
       continue;
     }
 
-    const status = (gitQuiet(wt.path, 'status', '--porcelain', '-uall') || '').split('\n').filter(Boolean);
-    const modified = status.filter((l) => !l.startsWith('?? '));
+    const status = (gitQuiet(wt.path, "status", "--porcelain", "-uall") || "")
+      .split("\n")
+      .filter(Boolean);
+    const modified = status.filter((l) => !l.startsWith("?? "));
     // git on Windows lists files behind a junction as untracked. They live in the
     // link's target (e.g. main's node_modules), so they are never moved or
     // quarantined; the link itself is unlinked below.
-    const untrackedAll = status.filter((l) => l.startsWith('?? ')).map((l) => l.slice(3));
+    const untrackedAll = status
+      .filter((l) => l.startsWith("?? "))
+      .map((l) => l.slice(3));
     const untracked = untrackedAll.filter((rel) => !crossesLink(wt.path, rel));
     if (untracked.length < untrackedAll.length) {
-      console.log(`  ignoring ${untrackedAll.length - untracked.length} untracked path(s) behind a link in ${wt.path} (not moved)`);
+      console.log(
+        `  ignoring ${untrackedAll.length - untracked.length} untracked path(s) behind a link in ${wt.path} (not moved)`,
+      );
     }
     if (modified.length) {
-      skipped.push(`${wt.path} [${branch}] ${modified.length} modified file(s)`);
+      skipped.push(
+        `${wt.path} [${branch}] ${modified.length} modified file(s)`,
+      );
       continue;
     }
 
     if (untracked.length) {
       if (dryRun) {
-        for (const rel of untracked) console.log(`  would quarantine ${wt.path}/${rel}`);
+        for (const rel of untracked)
+          console.log(`  would quarantine ${wt.path}/${rel}`);
       } else {
         for (const rel of untracked) {
           const src = path.join(wt.path, rel);
-          const dest = path.join(quarantine, 'artifacts', path.basename(wt.path), rel);
+          const dest = path.join(
+            quarantine,
+            "artifacts",
+            path.basename(wt.path),
+            rel,
+          );
           fs.mkdirSync(path.dirname(dest), { recursive: true });
           fs.renameSync(src, dest);
           quarantined.push(`${wt.path}/${rel}`);
@@ -202,7 +234,7 @@ function main() {
     if (dryRun) {
       console.log(`  would remove ${wt.path} [${branch}] (${mergedBy})`);
       console.log(
-        `    fallback if git cannot delete the folder (long path / not empty): move it to ${toPosix(path.join(quarantine, 'removed-worktrees', path.basename(wt.path)))}, then git worktree prune`,
+        `    fallback if git cannot delete the folder (long path / not empty): move it to ${toPosix(path.join(quarantine, "removed-worktrees", path.basename(wt.path)))}, then git worktree prune`,
       );
       removed.push(wt.path);
       continue;
@@ -211,26 +243,53 @@ function main() {
     // Unlink symlinks/junctions first (link only) so nothing can follow one out
     // of the worktree into a shared target such as main's node_modules.
     const links = detachLinks(wt.path);
-    if (links.length) console.log(`  unlinked ${links.length} link(s) inside ${wt.path} (targets untouched)`);
+    if (links.length)
+      console.log(
+        `  unlinked ${links.length} link(s) inside ${wt.path} (targets untouched)`,
+      );
 
     let refusal = null;
     try {
-      run('git', ['-C', mainRoot, '-c', `core.longpaths=${process.env.WORKTREE_CLEAN_NO_LONGPATHS ? 'false' : 'true'}`, 'worktree', 'remove', wt.path]);
+      run("git", [
+        "-C",
+        mainRoot,
+        "-c",
+        `core.longpaths=${process.env.WORKTREE_CLEAN_NO_LONGPATHS ? "false" : "true"}`,
+        "worktree",
+        "remove",
+        wt.path,
+      ]);
     } catch (err) {
-      refusal = String(err.stderr || err.message || 'unknown error').trim();
+      refusal = String(err.stderr || err.message || "unknown error").trim();
     }
     // The exit code alone is not enough: git can unregister a worktree and still
     // fail to delete the folder. Re-check registration and the folder.
-    let stillRegistered = parseWorktrees(mainRoot).some((w) => norm(w.path) === norm(wt.path));
+    let stillRegistered = parseWorktrees(mainRoot).some(
+      (w) => norm(w.path) === norm(wt.path),
+    );
     let folderLeft = fs.existsSync(wt.path);
-    if (folderLeft && (!stillRegistered || DELETE_FAILURE.test(refusal || ''))) {
+    if (
+      folderLeft &&
+      (!stillRegistered || DELETE_FAILURE.test(refusal || ""))
+    ) {
       // The worktree passed every finished check above and git never got
       // --force, so what is left is a deletion problem (long path, not empty,
       // locked file). Moving the folder aside is safe and recoverable.
-      console.log(`  git left ${wt.path} on disk${refusal ? ` (${oneLine(refusal).slice(0, 160)})` : ''}; moving it to quarantine`);
-      if (quarantineFolder(wt.path, 'removed-worktrees', path.basename(wt.path), 'worktree')) {
-        runQuiet('git', ['-C', mainRoot, 'worktree', 'prune']);
-        stillRegistered = parseWorktrees(mainRoot).some((w) => norm(w.path) === norm(wt.path));
+      console.log(
+        `  git left ${wt.path} on disk${refusal ? ` (${oneLine(refusal).slice(0, 160)})` : ""}; moving it to quarantine`,
+      );
+      if (
+        quarantineFolder(
+          wt.path,
+          "removed-worktrees",
+          path.basename(wt.path),
+          "worktree",
+        )
+      ) {
+        runQuiet("git", ["-C", mainRoot, "worktree", "prune"]);
+        stillRegistered = parseWorktrees(mainRoot).some(
+          (w) => norm(w.path) === norm(wt.path),
+        );
         folderLeft = fs.existsSync(wt.path);
         refusal = null;
       }
@@ -240,19 +299,24 @@ function main() {
       console.log(`  removed ${wt.path} [${branch}] (${mergedBy})`);
     } else if (!stillRegistered) {
       unregistered.push(wt.path);
-      console.log(`  unregistered ${wt.path} [${branch}] but the folder is still on disk; see the holder report above, re-run once it is free`);
+      console.log(
+        `  unregistered ${wt.path} [${branch}] but the folder is still on disk; see the holder report above, re-run once it is free`,
+      );
       if (refusal) console.log(`    git: ${oneLine(refusal)}`);
     } else {
-      skipped.push(`${wt.path} [${branch}] refused: ${oneLine(refusal || 'still registered')}`);
+      skipped.push(
+        `${wt.path} [${branch}] refused: ${oneLine(refusal || "still registered")}`,
+      );
     }
   }
 
-  if (!dryRun) runQuiet('git', ['-C', mainRoot, 'worktree', 'prune']);
+  if (!dryRun) runQuiet("git", ["-C", mainRoot, "worktree", "prune"]);
 
-  const staleRoot = path.join(mainRoot, '.claude', 'worktrees');
+  const staleRoot = path.join(mainRoot, ".claude", "worktrees");
   if (includeStale && fs.existsSync(staleRoot)) {
     for (const entry of fs.readdirSync(staleRoot, { withFileTypes: true })) {
-      if (!entry.isDirectory() || !/^agent-[0-9a-f]+$/.test(entry.name)) continue;
+      if (!entry.isDirectory() || !/^agent-[0-9a-f]+$/.test(entry.name))
+        continue;
       const dir = toPosix(path.join(staleRoot, entry.name));
       if (registered.has(norm(dir))) continue;
       if (hasLiveGit(dir)) continue; // still a real worktree
@@ -264,7 +328,7 @@ function main() {
         console.log(`  would quarantine stale ${dir}`);
         continue;
       }
-      quarantineFolder(dir, 'stale-claude-worktrees', entry.name);
+      quarantineFolder(dir, "stale-claude-worktrees", entry.name);
     }
   }
 
@@ -279,11 +343,13 @@ function main() {
     for (const root of workspaceRoots) {
       if (!fs.existsSync(root)) continue;
       for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
-        if (!entry.isDirectory() || !/^[a-z0-9._-]+$/i.test(entry.name)) continue;
+        if (!entry.isDirectory() || !/^[a-z0-9._-]+$/i.test(entry.name))
+          continue;
         const dir = toPosix(path.join(root, entry.name));
-        if (registered.has(norm(dir)) || norm(dir) === norm(currentRoot)) continue;
+        if (registered.has(norm(dir)) || norm(dir) === norm(currentRoot))
+          continue;
         if (hasLiveGit(dir)) continue;
-        if (!fs.existsSync(path.join(dir, 'package.json'))) continue; // not a checkout
+        if (!fs.existsSync(path.join(dir, "package.json"))) continue; // not a checkout
         if (!isRecoverable(mainRoot, dir)) {
           skipped.push(`${dir} stale folder holds content not in git`);
           continue;
@@ -292,25 +358,37 @@ function main() {
           console.log(`  would quarantine stale ${dir}`);
           continue;
         }
-        quarantineFolder(dir, 'stale-workspaces', entry.name);
+        quarantineFolder(dir, "stale-workspaces", entry.name);
       }
     }
   }
 
-  const branches = (gitQuiet(mainRoot, 'for-each-ref', '--format=%(refname:short)', 'refs/heads') || '')
-    .split('\n')
+  const branches = (
+    gitQuiet(
+      mainRoot,
+      "for-each-ref",
+      "--format=%(refname:short)",
+      "refs/heads",
+    ) || ""
+  )
+    .split("\n")
     .filter(Boolean);
   // Only worktrees that still hold a .git count as checked out. Orca leaves
   // plain copies behind after it drops a worktree registration, and the branch
   // loop below must not mistake those folders for a live checkout.
   const checkedOut = new Set(
-    worktrees.filter((w) => fs.existsSync(path.join(w.path, '.git'))).map((w) => w.branch).filter(Boolean),
+    worktrees
+      .filter((w) => fs.existsSync(path.join(w.path, ".git")))
+      .map((w) => w.branch)
+      .filter(Boolean),
   );
 
   let branchesDeleted = 0;
   for (const branch of branches) {
-    if (branch === 'main' || checkedOut.has(`refs/heads/${branch}`)) continue;
-    const tip = (gitQuiet(mainRoot, 'rev-parse', `refs/heads/${branch}`) || '').trim();
+    if (branch === "main" || checkedOut.has(`refs/heads/${branch}`)) continue;
+    const tip = (
+      gitQuiet(mainRoot, "rev-parse", `refs/heads/${branch}`) || ""
+    ).trim();
     const mergedBy = mergedReason(mainRoot, tip || branch, branch);
     if (!mergedBy) {
       skipped.push(`branch ${branch} not merged`);
@@ -321,7 +399,7 @@ function main() {
       branchesDeleted++;
       continue;
     }
-    const soft = runQuiet('git', ['-C', mainRoot, 'branch', '-d', branch]);
+    const soft = runQuiet("git", ["-C", mainRoot, "branch", "-d", branch]);
     if (soft !== null) {
       branchesDeleted++;
       console.log(`  deleted branch ${branch} (${mergedBy})`);
@@ -330,20 +408,22 @@ function main() {
     // Squash-merged branches are not ancestors of origin/main, so -d refuses.
     // -D is only reached after a merge proof: every patch upstream, or a merged
     // PR whose headRefOid equals the branch tip.
-    runQuiet('git', ['-C', mainRoot, 'branch', '-D', branch]);
+    runQuiet("git", ["-C", mainRoot, "branch", "-D", branch]);
     branchesDeleted++;
     console.log(`  deleted branch ${branch} (force; ${mergedBy})`);
   }
 
-  console.log('');
+  console.log("");
   console.log(
-    `${dryRun ? 'Would remove' : 'Removed'} ${removed.length} worktree(s), ` +
-      (unregistered.length ? `${unregistered.length} unregistered with folder left, ` : '') +
-      (held.length ? `${held.length} folder(s) held by a process, ` : '') +
+    `${dryRun ? "Would remove" : "Removed"} ${removed.length} worktree(s), ` +
+      (unregistered.length
+        ? `${unregistered.length} unregistered with folder left, `
+        : "") +
+      (held.length ? `${held.length} folder(s) held by a process, ` : "") +
       `${branchesDeleted} branch(es), quarantined ${quarantined.length} item(s).`,
   );
   if (skipped.length) {
-    console.log('Kept:');
+    console.log("Kept:");
     for (const line of skipped) console.log(`  - ${line}`);
   }
 }
@@ -356,7 +436,7 @@ const DELETE_FAILURE =
 /** True when any component of `root/rel` is a symlink or junction. */
 function crossesLink(root, rel) {
   let current = root;
-  for (const part of rel.replace(/\/$/, '').split('/')) {
+  for (const part of rel.replace(/\/$/, "").split("/")) {
     current = path.join(current, part);
     try {
       if (fs.lstatSync(current).isSymbolicLink()) return true;
@@ -373,11 +453,11 @@ function crossesLink(root, rel) {
  * as no checkout so the stale pass can quarantine the folder.
  */
 function hasLiveGit(dir) {
-  const dotGit = path.join(dir, '.git');
+  const dotGit = path.join(dir, ".git");
   if (!fs.existsSync(dotGit)) return false;
   try {
     if (!fs.statSync(dotGit).isFile()) return true;
-    const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(dotGit, 'utf8'));
+    const m = /^gitdir:\s*(.+)$/m.exec(fs.readFileSync(dotGit, "utf8"));
     return m ? fs.existsSync(m[1].trim()) : true;
   } catch {
     return true;
@@ -425,14 +505,14 @@ function detachLinks(dir) {
 function reportHolders(dir) {
   const needle = toPosix(path.resolve(dir)).toLowerCase();
   const out =
-    process.platform === 'win32'
-      ? runQuiet('powershell', [
-          '-NoProfile',
-          '-Command',
+    process.platform === "win32"
+      ? runQuiet("powershell", [
+          "-NoProfile",
+          "-Command",
           "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine } | ForEach-Object { $_.ProcessId.ToString() + ' ' + $_.Name + ' ' + $_.CommandLine }",
         ])
-      : runQuiet('ps', ['-eo', 'pid,args']);
-  const hits = (out || '')
+      : runQuiet("ps", ["-eo", "pid,args"]);
+  const hits = (out || "")
     .split(/\r?\n/)
     .filter(
       (l) =>
@@ -442,7 +522,9 @@ function reportHolders(dir) {
     )
     .map((l) => l.trim().slice(0, 220));
   if (hits.length) {
-    console.log(`    likely holder(s) of ${dir} (not killed; close them and re-run):`);
+    console.log(
+      `    likely holder(s) of ${dir} (not killed; close them and re-run):`,
+    );
     for (const h of hits) console.log(`      ${h}`);
   } else {
     console.log(
@@ -452,18 +534,20 @@ function reportHolders(dir) {
 }
 
 function parseWorktrees(mainRoot) {
-  const raw = git(mainRoot, 'worktree', 'list', '--porcelain');
+  const raw = git(mainRoot, "worktree", "list", "--porcelain");
   return raw
     .split(/\r?\n\r?\n/)
     .map((block) => block.split(/\r?\n/))
-    .filter((lines) => lines[0]?.startsWith('worktree '))
+    .filter((lines) => lines[0]?.startsWith("worktree "))
     .map((lines) => ({
-      path: toPosix(lines[0].slice('worktree '.length)),
-      head: (lines.find((l) => l.startsWith('HEAD ')) || '').slice(5).trim(),
-      branch: (lines.find((l) => l.startsWith('branch ')) || '').slice(7).trim(),
+      path: toPosix(lines[0].slice("worktree ".length)),
+      head: (lines.find((l) => l.startsWith("HEAD ")) || "").slice(5).trim(),
+      branch: (lines.find((l) => l.startsWith("branch ")) || "")
+        .slice(7)
+        .trim(),
       // null when unlocked; otherwise the (possibly empty) lock reason.
       locked: (() => {
-        const l = lines.find((x) => x === 'locked' || x.startsWith('locked '));
+        const l = lines.find((x) => x === "locked" || x.startsWith("locked "));
         return l === undefined ? null : l.slice(6).trim();
       })(),
     }));
@@ -471,9 +555,13 @@ function parseWorktrees(mainRoot) {
 
 function isAncestor(root, ref, ancestor) {
   try {
-    execFileSync('git', ['-C', root, 'merge-base', '--is-ancestor', ref, ancestor], {
-      stdio: 'ignore',
-    });
+    execFileSync(
+      "git",
+      ["-C", root, "merge-base", "--is-ancestor", ref, ancestor],
+      {
+        stdio: "ignore",
+      },
+    );
     return true;
   } catch {
     return false;
@@ -482,10 +570,10 @@ function isAncestor(root, ref, ancestor) {
 
 /** True when `ref` is an ancestor of, or patch-equivalent to, origin/main. */
 function isMerged(root, ref) {
-  if (isAncestor(root, ref, 'origin/main')) return true;
-  const cherry = gitQuiet(root, 'cherry', 'origin/main', ref);
+  if (isAncestor(root, ref, "origin/main")) return true;
+  const cherry = gitQuiet(root, "cherry", "origin/main", ref);
   if (cherry === null) return false;
-  return !cherry.split(/\r?\n/).some((line) => line.startsWith('+'));
+  return !cherry.split(/\r?\n/).some((line) => line.startsWith("+"));
 }
 
 let ghWarned = false;
@@ -496,7 +584,10 @@ let ghWarned = false;
  */
 function mergedPrs(root, branch) {
   const warn = (why) => {
-    if (!ghWarned) console.warn(`worktree-clean: gh unavailable (${why}); squash-merge check skipped, using git history only`);
+    if (!ghWarned)
+      console.warn(
+        `worktree-clean: gh unavailable (${why}); squash-merge check skipped, using git history only`,
+      );
     ghWarned = true;
     return null;
   };
@@ -504,24 +595,41 @@ function mergedPrs(root, branch) {
   let raw;
   const fixture = process.env.WORKTREE_CLEAN_GH_FIXTURE;
   if (fixture) {
-    const map = JSON.parse(fs.readFileSync(fixture, 'utf8'));
-    if (map.__error) return warn('fixture error');
+    const map = JSON.parse(fs.readFileSync(fixture, "utf8"));
+    if (map.__error) return warn("fixture error");
     raw = JSON.stringify(map[branch] || []);
   } else {
     try {
-      raw = run('gh', ['pr', 'list', '--state', 'merged', '--head', branch, '--json', 'number,headRefOid,mergedAt'], {
-        cwd: root,
-        timeout: 30000,
-      });
+      raw = run(
+        "gh",
+        [
+          "pr",
+          "list",
+          "--state",
+          "merged",
+          "--head",
+          branch,
+          "--json",
+          "number,headRefOid,mergedAt",
+        ],
+        {
+          cwd: root,
+          timeout: 30000,
+        },
+      );
     } catch (err) {
-      return warn(err.code === 'ENOENT' ? 'not installed' : oneLine(String(err.stderr || err.message || 'failed')).slice(0, 80));
+      return warn(
+        err.code === "ENOENT"
+          ? "not installed"
+          : oneLine(String(err.stderr || err.message || "failed")).slice(0, 80),
+      );
     }
   }
   try {
     const list = JSON.parse(raw);
-    return Array.isArray(list) ? list : warn('unexpected output');
+    return Array.isArray(list) ? list : warn("unexpected output");
   } catch {
-    return warn('unparseable output');
+    return warn("unparseable output");
   }
 }
 
@@ -533,8 +641,8 @@ function mergedPrs(root, branch) {
  * commits after the merge.
  */
 function mergedReason(root, ref, branch) {
-  if (isMerged(root, ref)) return 'merged into origin/main';
-  if (!branch || branch === '(detached)') return null;
+  if (isMerged(root, ref)) return "merged into origin/main";
+  if (!branch || branch === "(detached)") return null;
   const prs = mergedPrs(root, branch);
   const hit = prs && prs.find((pr) => pr && pr.headRefOid === ref);
   return hit ? `squash-merged via #${hit.number}` : null;
@@ -546,11 +654,17 @@ function mergedReason(root, ref, branch) {
  * disk. Build output and node_modules are ignored; they are reproducible.
  */
 function isRecoverable(root, dir) {
-  const roots = ['src', 'specs', 'docs', 'scripts', path.join('content', 'work')];
+  const roots = [
+    "src",
+    "specs",
+    "docs",
+    "scripts",
+    path.join("content", "work"),
+  ];
   const files = [];
   const walk = (current) => {
     for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
-      if (entry.name === 'node_modules' || entry.name === '.next') continue;
+      if (entry.name === "node_modules" || entry.name === ".next") continue;
       const full = path.join(current, entry.name);
       if (entry.isDirectory()) walk(full);
       else if (entry.isFile()) files.push(full);
@@ -561,25 +675,30 @@ function isRecoverable(root, dir) {
     if (fs.existsSync(full)) walk(full);
   }
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isFile() && !entry.name.endsWith('.tsbuildinfo')) files.push(path.join(dir, entry.name));
+    if (entry.isFile() && !entry.name.endsWith(".tsbuildinfo"))
+      files.push(path.join(dir, entry.name));
   }
   if (!files.length) return true;
 
-  const hashes = (gitInput(root, ['hash-object', '--stdin-paths'], files.join('\n')) || '')
+  const hashes = (
+    gitInput(root, ["hash-object", "--stdin-paths"], files.join("\n")) || ""
+  )
     .split(/\r?\n/)
     .filter(Boolean);
   if (hashes.length !== files.length) return false;
-  const checked = gitInput(root, ['cat-file', '--batch-check'], `${hashes.join('\n')}\n`) || '';
-  return !checked.split(/\r?\n/).some((line) => line.endsWith(' missing'));
+  const checked =
+    gitInput(root, ["cat-file", "--batch-check"], `${hashes.join("\n")}\n`) ||
+    "";
+  return !checked.split(/\r?\n/).some((line) => line.endsWith(" missing"));
 }
 
 /** git with stdin, since `run` deliberately ignores it elsewhere. */
 function gitInput(root, argv, input) {
   try {
-    return execFileSync('git', ['-C', root, ...argv], {
-      encoding: 'utf8',
+    return execFileSync("git", ["-C", root, ...argv], {
+      encoding: "utf8",
       input,
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: ["pipe", "pipe", "pipe"],
     });
   } catch {
     return null;

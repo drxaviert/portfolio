@@ -2,7 +2,10 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(join(__dirname, "work-list.css"), "utf8").replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
+const css = readFileSync(join(__dirname, "work-list.css"), "utf8")
+  .replace(/\s+/g, " ")
+  .replace(/\( /g, "(")
+  .replace(/ \)/g, ")");
 const layout = readFileSync(join(__dirname, "../../app/layout.tsx"), "utf8");
 
 describe("server-markup entrance hold", () => {

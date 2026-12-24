@@ -155,9 +155,7 @@ export function beginNavBlur(
 
     // One read, one write per frame. getBoundingClientRect includes the
     // flight's transform, so this is the bar's real vertical velocity.
-    const top = position
-      ? position()
-      : element.getBoundingClientRect().top;
+    const top = position ? position() : element.getBoundingClientRect().top;
     const speed =
       Math.abs(top - lastTop) * (FRAME_MS / Math.max(1, now - lastNow));
     lastTop = top;

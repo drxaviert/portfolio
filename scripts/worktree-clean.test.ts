@@ -85,7 +85,9 @@ describe("worktree-clean safety", () => {
         .filter((line) => line.startsWith("would remove "))
         .map((line) => line.slice("would remove ".length).toLowerCase());
 
-      expect(removals.some((line) => line.startsWith(posix(merged)))).toBe(true);
+      expect(removals.some((line) => line.startsWith(posix(merged)))).toBe(
+        true,
+      );
       for (const protectedPath of [repo, current, fresh, detached]) {
         expect(
           removals.some((line) => line.startsWith(posix(protectedPath))),
@@ -121,7 +123,14 @@ describe("worktree-clean refusal reasons", () => {
       commitFile(locked, "locked.txt", "locked work");
       git(repo, "merge", "--no-ff", "-m", "merge locked", "locked");
       git(repo, "push", "origin", "main");
-      git(repo, "worktree", "lock", "--reason", "claude agent (pid 42)", locked);
+      git(
+        repo,
+        "worktree",
+        "lock",
+        "--reason",
+        "claude agent (pid 42)",
+        locked,
+      );
 
       for (const flags of [["--dry-run"], []]) {
         const stdout = execFileSync(process.execPath, [scriptPath, ...flags], {
@@ -132,7 +141,9 @@ describe("worktree-clean refusal reasons", () => {
         expect(stdout).not.toMatch(/would remove .*locked/i);
         expect(stdout).not.toMatch(/^\s+removed .*locked/im);
         expect(fs.existsSync(locked)).toBe(true);
-        expect(git(repo, "worktree", "list", "--porcelain")).toMatch(/^locked /m);
+        expect(git(repo, "worktree", "list", "--porcelain")).toMatch(
+          /^locked /m,
+        );
       }
     } finally {
       git(repo, "worktree", "unlock", locked);
@@ -172,11 +183,17 @@ describe("worktree-clean squash-merge detection", () => {
     return { wt, tip };
   }
 
-  function runClean(repo: string, root: string, fixture: unknown, flags: string[]) {
+  function runClean(
+    repo: string,
+    root: string,
+    fixture: unknown,
+    flags: string[],
+  ) {
     const file = path.join(root, "gh.json");
     fs.writeFileSync(file, JSON.stringify(fixture));
     const cwd = path.join(root, "runner");
-    if (!fs.existsSync(cwd)) git(repo, "worktree", "add", "--detach", cwd, "origin/main");
+    if (!fs.existsSync(cwd))
+      git(repo, "worktree", "add", "--detach", cwd, "origin/main");
     return execFileSync(process.execPath, [scriptPath, ...flags], {
       cwd,
       encoding: "utf8",
@@ -212,7 +229,13 @@ describe("worktree-clean squash-merge detection", () => {
 
       const dry = runClean(repo, root, fixture, ["--dry-run"]);
       expect(dry).toMatch(/would remove .*sq-good.*squash-merged via #11/);
-      for (const keep of ["sq-extra", "sq-open", "sq-none", "sq-dirty", "sq-stale-tip"]) {
+      for (const keep of [
+        "sq-extra",
+        "sq-open",
+        "sq-none",
+        "sq-dirty",
+        "sq-stale-tip",
+      ]) {
         expect(dry).not.toMatch(new RegExp(`would remove .*${keep}`));
         expect(dry).not.toMatch(new RegExp(`would delete branch ${keep}`));
       }
@@ -228,7 +251,13 @@ describe("worktree-clean squash-merge detection", () => {
         expect(fs.existsSync(keep.wt)).toBe(true);
       }
       expect(branches(repo)).toEqual(
-        expect.arrayContaining(["sq-extra", "sq-open", "sq-none", "sq-dirty", "sq-stale-tip"]),
+        expect.arrayContaining([
+          "sq-extra",
+          "sq-open",
+          "sq-none",
+          "sq-dirty",
+          "sq-stale-tip",
+        ]),
       );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
@@ -248,7 +277,9 @@ describe("worktree-clean squash-merge detection", () => {
         "sq-orphan-extra": [{ number: 22, headRefOid: b.tip }],
       };
       const out = runClean(repo, root, fixture, []);
-      expect(out).toMatch(/deleted branch sq-orphan \(force; squash-merged via #21\)/);
+      expect(out).toMatch(
+        /deleted branch sq-orphan \(force; squash-merged via #21\)/,
+      );
       expect(branches(repo)).not.toContain("sq-orphan");
       expect(branches(repo)).toContain("sq-orphan-extra");
       expect(out).toMatch(/branch sq-orphan-extra not merged/);
@@ -284,7 +315,10 @@ describe("worktree-clean squash-merge detection", () => {
       const detached = path.join(root, "det");
       git(repo, "worktree", "add", "--detach", detached, sq.tip);
       const file = path.join(root, "gh.json");
-      fs.writeFileSync(file, JSON.stringify({ "sq-current": [{ number: 31, headRefOid: sq.tip }] }));
+      fs.writeFileSync(
+        file,
+        JSON.stringify({ "sq-current": [{ number: 31, headRefOid: sq.tip }] }),
+      );
       const out = execFileSync(process.execPath, [scriptPath, "--dry-run"], {
         cwd: sq.wt,
         encoding: "utf8",
@@ -339,7 +373,12 @@ describe("worktree-clean long paths, junctions and busy folders", () => {
     return wt;
   }
 
-  const clean = (repo: string, quarantine: string, flags: string[], env: Record<string, string> = {}) =>
+  const clean = (
+    repo: string,
+    quarantine: string,
+    flags: string[],
+    env: Record<string, string> = {},
+  ) =>
     execFileSync(process.execPath, [scriptPath, ...flags], {
       cwd: repo,
       encoding: "utf8",
@@ -352,7 +391,8 @@ describe("worktree-clean long paths, junctions and busy folders", () => {
     try {
       const wt = mergedWorktree(repo, root, "deep");
       let deep = path.join(wt, "node_modules");
-      while (deep.length < 330) deep = path.join(deep, "nested_dir_with_a_long_name");
+      while (deep.length < 330)
+        deep = path.join(deep, "nested_dir_with_a_long_name");
       fs.mkdirSync(deep, { recursive: true });
       fs.writeFileSync(path.join(deep, "f.txt"), "x");
       // Windows: the path itself is what git cannot delete (WORKTREE_CLEAN_NO_LONGPATHS
@@ -369,7 +409,9 @@ describe("worktree-clean long paths, junctions and busy folders", () => {
       expect(dry).toMatch(/fallback .*removed-worktrees/);
       expect(fs.existsSync(wt)).toBe(true);
 
-      const out = clean(repo, quarantine, [], { WORKTREE_CLEAN_NO_LONGPATHS: "1" });
+      const out = clean(repo, quarantine, [], {
+        WORKTREE_CLEAN_NO_LONGPATHS: "1",
+      });
       expect(out).toMatch(/quarantined worktree/);
       expect(fs.existsSync(wt)).toBe(false);
       expect(git(repo, "worktree", "list")).not.toMatch(/deep/);
@@ -391,7 +433,9 @@ describe("worktree-clean long paths, junctions and busy folders", () => {
 
       clean(repo, quarantine, []);
       expect(fs.existsSync(wt)).toBe(false);
-      expect(fs.readFileSync(path.join(target, "SENTINEL.txt"), "utf8")).toBe("keep");
+      expect(fs.readFileSync(path.join(target, "SENTINEL.txt"), "utf8")).toBe(
+        "keep",
+      );
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
     }
@@ -460,7 +504,9 @@ describe("worktree-clean detached HEAD worktrees (pf-h2p.33)", () => {
       const out = run(repo, quarantine, []);
       expect(out).toMatch(/removed .*det-merged \[\(detached\)\]/);
       expect(fs.existsSync(wt)).toBe(false);
-      expect(git(repo, "worktree", "list", "--porcelain")).not.toMatch(/det-merged/);
+      expect(git(repo, "worktree", "list", "--porcelain")).not.toMatch(
+        /det-merged/,
+      );
       expect(git(repo, "for-each-ref", "refs/heads")).not.toMatch(/det-merged/);
     } finally {
       fs.rmSync(root, { recursive: true, force: true });
@@ -506,7 +552,13 @@ describe("worktree-clean detached HEAD worktrees (pf-h2p.33)", () => {
       expect(fs.existsSync(path.join(wt, "scratch.txt"))).toBe(true);
       run(repo, quarantine, []);
       expect(fs.existsSync(wt)).toBe(false);
-      const moved = path.join(quarantine, `portfolio-${new Date().toISOString().slice(0, 10)}`, "artifacts", "det-untracked", "scratch.txt");
+      const moved = path.join(
+        quarantine,
+        `portfolio-${new Date().toISOString().slice(0, 10)}`,
+        "artifacts",
+        "det-untracked",
+        "scratch.txt",
+      );
       expect(fs.readFileSync(moved, "utf8")).toBe("keep me");
     } finally {
       fs.rmSync(root, { recursive: true, force: true });

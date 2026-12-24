@@ -622,9 +622,7 @@ describe("edge blur", () => {
     const animated = recorded.filter(
       (r) =>
         Array.isArray(r.keyframes) &&
-        (r.keyframes as Record<string, unknown>[]).some(
-          (k) => "--car-re" in k,
-        ),
+        (r.keyframes as Record<string, unknown>[]).some((k) => "--car-re" in k),
     );
     expect(animated.length).toBe(edgeCards.length);
     expect(recorded.some((r) => hasProp(r, "filter"))).toBe(false);

@@ -207,7 +207,8 @@ export function HeadSlingshot({
       bounds: () => viewport(),
       origin: () => ({ x: 0, y: 0 }),
       active: () => host.dataset.headAway === "true" && phase !== "return",
-      immovable: () => phase === "press" || phase === "drag" || prefersReducedMotion(),
+      immovable: () =>
+        phase === "press" || phase === "drag" || prefersReducedMotion(),
       integrates: () => phase === "flight",
       wake: () => {
         if (phase !== "rest") return;
@@ -270,7 +271,7 @@ export function HeadSlingshot({
       if (on) host.dataset.headAway = "true";
       else delete host.dataset.headAway;
       clone.dataset.active = on ? "true" : "false";
-    ring.dataset.away = on ? "true" : "false";
+      ring.dataset.away = on ? "true" : "false";
       labelSlot(on);
       if (on) {
         slotTracker.start();
@@ -583,9 +584,7 @@ export function HeadSlingshot({
         return;
       }
 
-      const velocity = reducedRun
-        ? null
-        : launchVelocity(pullNow(cfg), cfg);
+      const velocity = reducedRun ? null : launchVelocity(pullNow(cfg), cfg);
 
       if (!velocity) {
         if (!grabbedAway) {
@@ -932,7 +931,12 @@ export function HeadSlingshot({
       window.clearTimeout(ringTimer);
       ringTimer = window.setTimeout(syncRing, 0);
     };
-    const ringEvents = ["pointerover", "pointerout", "focusin", "focusout"] as const;
+    const ringEvents = [
+      "pointerover",
+      "pointerout",
+      "focusin",
+      "focusout",
+    ] as const;
     const pressEvents = ["pointerup", "pointercancel"] as const;
 
     ringEvents.forEach((name) => host.addEventListener(name, queueRing));
@@ -952,7 +956,9 @@ export function HeadSlingshot({
     return () => {
       window.clearTimeout(ringTimer);
       ringEvents.forEach((name) => host.removeEventListener(name, queueRing));
-      pressEvents.forEach((name) => window.removeEventListener(name, queueRing));
+      pressEvents.forEach((name) =>
+        window.removeEventListener(name, queueRing),
+      );
       host.removeEventListener("pointerdown", queueRing, true);
       unregisterWorld();
       window.removeEventListener("blur", onBlur);

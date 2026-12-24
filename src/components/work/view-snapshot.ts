@@ -132,7 +132,10 @@ export function trackScrollOffsets(element: HTMLElement) {
     }
   };
 
-  element.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  element.addEventListener("scroll", onScroll, {
+    capture: true,
+    passive: true,
+  });
 
   return {
     read: () =>

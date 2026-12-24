@@ -21,7 +21,7 @@ describe("phone reading rhythm", () => {
     const gaps = Object.fromEntries(
       [
         ...read("app/globals.css").matchAll(
-          /--gap-([a-z]+): calc\(var\(--spacing\) \* (\d+)\)/g,
+          /--gap-([a-z]+):\s*calc\(\s*var\(--spacing\)\s*\*\s*(\d+)\s*\)/g,
         ),
       ].map(([, name, steps]) => [name, Number(steps) * 4]),
     );
@@ -60,7 +60,9 @@ describe("phone reading rhythm", () => {
   });
 
   it("gives a lone figure and a row the same gap, and a row's figures no second one", () => {
-    expect(base).toMatch(/\n\.wd-fig \{[^}]*margin: var\(--reader-gap-fig\) 0 0;/);
+    expect(base).toMatch(
+      /\n\.wd-fig \{[^}]*margin: var\(--reader-gap-fig\) 0 0;/,
+    );
     expect(base).toMatch(
       /\n\.wd-fig-row \{[^}]*margin-top: var\(--reader-gap-fig\);/,
     );

@@ -50,7 +50,13 @@ export function P5Sketch({
     const host = hostRef.current;
     if (!host) return;
     let cancelled = false;
-    let instance: { remove: () => void; loop: () => void; noLoop: () => void; resizeCanvas: (w: number, h: number) => void; redraw: () => void } | null = null;
+    let instance: {
+      remove: () => void;
+      loop: () => void;
+      noLoop: () => void;
+      resizeCanvas: (w: number, h: number) => void;
+      redraw: () => void;
+    } | null = null;
     const cleanups: Array<() => void> = [];
 
     skipP5Translations();

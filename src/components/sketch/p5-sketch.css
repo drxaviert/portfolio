@@ -53,7 +53,9 @@
   color: var(--on-surface-variant);
   font-size: var(--text-xs);
   cursor: pointer;
-  transition: color 120ms ease-out, background-color 120ms ease-out;
+  transition:
+    color 120ms ease-out,
+    background-color 120ms ease-out;
 }
 
 .p5-sketch__copy:hover {

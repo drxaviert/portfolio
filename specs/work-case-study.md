@@ -3,6 +3,7 @@
 Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the same frame (`PlayReader`, same header).
 
 ## Content
+
 - Footer with a mouse (pf-h2p.48): hover and click are the label text and each title line over its own width (focus ring: one box around both), not the half-width cell; phones keep the cell.
 - Back row: Breadcrumb ("Home / Work / <title>"; "Home / Work" below 768), then the header band (`IntroBand` over the shared
   `PageHeader`: title, hairline, Type / Year / Client; below 768 one row, Type at the start, Year and Client hugging their text at the end edge Next project uses, a missing fact closes up), the MDX body, and a Previous / Next footer (`ProjectNav` in `parts.tsx`; `prevWork` / `nextWork`). No hero image.
@@ -10,6 +11,7 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 - Figures, contact-sheet tiles and step-figure slots open the media zoom (`specs/media-zoom.md`); bare MDX `<Media>` tags do not.
 
 ## Geometry (layout v4; see `docs/design-system/spacing-layout.md`, Reader)
+
 - From 768 the reader is the drawer's shared grid (`--wd-grid-cols`: meta 80 | content | aside 200; `docs/design-system/drawer-grid.md`),
   scaled by `--fit`. Breadcrumb, Year, title, media, body and h2 labels share one left edge. Below 768: one column.
 - Header cells: Type at the start, Year and Client flush right on Next project's edge, each as wide as its own text so the visible Year to Client gap is 24px (16 at 320) at every width. A value too long for its space stays one line and ticks like the breadcrumb (`Ticker`; `motion.md`); the client gives way first. Reduced motion wraps it. Prose cols 1-2 (68ch cap), h2 `1 / -1` above its block,
@@ -18,6 +20,7 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   below 768 it is 32px, figures sit 24px apart (stacked rows too) and the footer keeps 56px (`spacing-layout.md`, Phone reading rhythm).
 
 ## Actions and states
+
 - Footer: one row across 1-12 under one hairline, shared by content (pf-h2p.48): a short title keeps its width, two
   long ones split it, Previous flush left and Next flush right. Titles and labels stay on one line; from 768 a title over its
   share ticks (`Ticker`), and wraps under reduced motion. Below 768 a name's window is about a word and a half (10ch);
@@ -47,6 +50,7 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 - Reduced motion: opacity-only, no cascade, no per-item animation, no line draw.
 
 ## Video controls (pf-2qb.9)
+
 - Opt-in per clip: `"controls": true` in `content/media/<id>.json` (Growth Factors, NIOD main film, Oceanly | Attitude, Metaview, Eroxon). Every other clip stays a muted loop with no bar. Every clip with controls (bar or native) starts muted (pf-3x9.105); an unmute carries to the lightbox and the study's other clips, and is forgotten once the study unmounts. If the browser refuses autoplay the clip stays paused on the poster with the bar forced visible. Starting one inline clip that has sound pauses the others.
 - Case-study video slots (`Figure`, `MediaSlot`) draw a transport bar over opted-in clips: play/pause, current time, scrubber, total, and mute when `hasAudio`. HLS clips keep native controls.
 - Intro (pf-3x9.107): the bar is up from the clip's first frame and enters with it, then fades 3s after the clip is playing and at rest; once per open, the 3s restarts if scrolled away before the end. Native (HLS) controls excluded.

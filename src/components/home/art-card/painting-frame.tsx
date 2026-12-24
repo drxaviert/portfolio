@@ -40,7 +40,7 @@ export function PaintingFrame({
   children,
   className = "",
   shred,
-}:PaintingFrameProps) {
+}: PaintingFrameProps) {
   return (
     <div
       className={`painting-frame ${className}`.trim()}

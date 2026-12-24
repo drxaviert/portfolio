@@ -119,7 +119,9 @@ describe("reader content", () => {
   it("shows Current in the Year cell for an ongoing study", () => {
     renderReader(<p>Case-study body</p>, workMeta("personal"));
 
-    expect(document.querySelector(".wd-cell-year")).toHaveTextContent("Current");
+    expect(document.querySelector(".wd-cell-year")).toHaveTextContent(
+      "Current",
+    );
   });
 
   it("puts the shared Breadcrumb above the article, before the column", () => {
@@ -259,7 +261,9 @@ describe("reader content", () => {
     const css = reader();
     const nav = css.match(/\.wd-projnav \{[^}]*\}/)?.[0] ?? "";
     const wide =
-      css.match(/@media \(min-width: 768px\) \{\n  \.wd-projnav[\s\S]*?\n\}\n/)?.[0] ?? "";
+      css.match(
+        /@media \(min-width: 768px\) \{\n  \.wd-projnav[\s\S]*?\n\}\n/,
+      )?.[0] ?? "";
 
     expect(nav).toContain("border-top: 1px solid");
     expect(nav).not.toContain("grid-template-columns");

@@ -116,10 +116,9 @@ describe("squash and stretch", () => {
 
       const { axis } = shapeAxis(body);
       // The axis has no direction, so compare modulo PI.
-      const wrapped = Math.atan2(
-        Math.sin(2 * (axis - prev)),
-        Math.cos(2 * (axis - prev)),
-      ) / 2;
+      const wrapped =
+        Math.atan2(Math.sin(2 * (axis - prev)), Math.cos(2 * (axis - prev))) /
+        2;
 
       if (i > 10) expect(Math.abs(wrapped)).toBeLessThan(0.2);
       prev = axis;
@@ -141,7 +140,8 @@ describe("squash and stretch", () => {
     const speeds = [0, 0.1, 0.2, 0.35, 0.5, 0.65, 0.8, 1].map((f) => f * ref);
     const ms = speeds.map((s) => shapeAxis(settled(s, 0)).m);
 
-    for (let i = 1; i < ms.length; i++) expect(ms[i]).toBeGreaterThan(ms[i - 1]);
+    for (let i = 1; i < ms.length; i++)
+      expect(ms[i]).toBeGreaterThan(ms[i - 1]);
 
     // Mid speed is well short of the cap, and the top half still moves a lot.
     const cap = Math.log(1 + cfg.stretchAmount);
@@ -181,7 +181,8 @@ describe("squash and stretch", () => {
 
     for (let i = 0; i < 90; i++) {
       stepShape(body, DT, cfg);
-      if (Math.sign(body.ip) !== Math.sign(prevIp) && body.ip !== 0) crossed = true;
+      if (Math.sign(body.ip) !== Math.sign(prevIp) && body.ip !== 0)
+        crossed = true;
       prevIp = body.ip;
     }
 
@@ -282,7 +283,9 @@ describe("round while spinning (pf-5lp.54)", () => {
   };
 
   it("a spinning head at speed has the identity speed stretch", () => {
-    const body = run(newBody({ x: 300, y: 100, vx: 1800, vy: -300, omega: 20 }));
+    const body = run(
+      newBody({ x: 300, y: 100, vx: 1800, vy: -300, omega: 20 }),
+    );
 
     expect(Math.hypot(body.p, body.q)).toBeLessThan(1e-9);
     for (const [i, v] of shapeMatrix(body, cfg).entries()) {
@@ -293,13 +296,25 @@ describe("round while spinning (pf-5lp.54)", () => {
   it("a non-spinning fast head still stretches", () => {
     const body = run(newBody({ x: 300, y: 100, vx: 1800 }));
 
-    expect(shapeAxis(body).m).toBeGreaterThan(Math.log(1 + cfg.stretchAmount) * 0.9);
+    expect(shapeAxis(body).m).toBeGreaterThan(
+      Math.log(1 + cfg.stretchAmount) * 0.9,
+    );
   });
 
   it("a spinning roller does not flatten; a non-spinning one does", () => {
     const floor = BOUNDS.height - cfg.radius;
-    const spin = run(newBody({ x: 300, y: floor, vx: 300, grounded: true, omega: 300 / cfg.radius }));
-    const still = run(newBody({ x: 300, y: floor, vx: 300, grounded: true, omega: 0 }));
+    const spin = run(
+      newBody({
+        x: 300,
+        y: floor,
+        vx: 300,
+        grounded: true,
+        omega: 300 / cfg.radius,
+      }),
+    );
+    const still = run(
+      newBody({ x: 300, y: floor, vx: 300, grounded: true, omega: 0 }),
+    );
 
     expect(Math.hypot(spin.p, spin.q)).toBeLessThan(1e-9);
     expect(shapeAxis(still).m).toBeGreaterThan(0.01);
@@ -307,7 +322,13 @@ describe("round while spinning (pf-5lp.54)", () => {
 
   it("impact squash still lands on a spinning head, along the wall normal", () => {
     const floor = BOUNDS.height - cfg.radius;
-    const body = newBody({ x: 300, y: floor - 1, vx: 300, vy: 1600, omega: 25 });
+    const body = newBody({
+      x: 300,
+      y: floor - 1,
+      vx: 300,
+      vy: 1600,
+      omega: 25,
+    });
 
     stepFlight(body, BOUNDS, 1 / 240, cfg);
 

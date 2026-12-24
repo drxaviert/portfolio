@@ -218,7 +218,12 @@ function readPalette(wash: number, lab: boolean): readonly Colors[] | null {
 
       return [
         { base: pb, mid: pr, top: lav, lab: true },
-        { base: mixLab(pb, pr, 0.5), mid: mixLab(pr, lav, 0.5), top: lav, lab: true },
+        {
+          base: mixLab(pb, pr, 0.5),
+          mid: mixLab(pr, lav, 0.5),
+          top: lav,
+          lab: true,
+        },
       ];
     }
   }
@@ -495,9 +500,18 @@ export function CosmicSky() {
           // never on how wide the window is.
           const u = ((grid.first + x) * auroraScale) / SKY_REF_WIDTH;
           const swing =
-            0.1 * Math.sin(u * 6.283 * curtain.folds + t * curtain.rate + curtain.phase) +
-            0.05 * Math.sin(u * 6.283 * curtain.folds * 2.2 - t * curtain.rate * 1.4) +
-            0.022 * Math.sin(u * 6.283 * curtain.folds * 4.6 + t * curtain.rate * 2.1);
+            0.1 *
+              Math.sin(
+                u * 6.283 * curtain.folds + t * curtain.rate + curtain.phase,
+              ) +
+            0.05 *
+              Math.sin(
+                u * 6.283 * curtain.folds * 2.2 - t * curtain.rate * 1.4,
+              ) +
+            0.022 *
+              Math.sin(
+                u * 6.283 * curtain.folds * 4.6 + t * curtain.rate * 2.1,
+              );
           const edge = (curtain.hem + swing * fold) * h;
           // Two wide swells drifting sideways at different speeds.
           const swell =
@@ -508,7 +522,9 @@ export function CosmicSky() {
           // The pulse and the side fade repeat every reference width (the
           // pulse every PULSE_SPAN), so any window width sees the same sky.
           const pulse =
-            1 + 0.45 * Math.exp(-((wrapDelta(u, pulsePos, PULSE_SPAN) / 0.14) ** 2));
+            1 +
+            0.45 *
+              Math.exp(-((wrapDelta(u, pulsePos, PULSE_SPAN) / 0.14) ** 2));
           const sides = 0.65 + 0.35 * Math.abs(Math.sin(Math.PI * u));
           const a = alpha * bright * curtain.weight * swell * pulse * sides;
 
@@ -517,7 +533,17 @@ export function CosmicSky() {
           const length = (edge + curtain.reach * h) * (1 + 0.05 * swell);
 
           rawCtx.globalAlpha = Math.min(1, a);
-          rawCtx.drawImage(sprite, 0, 0, 1, SPRITE_ROWS, x, edge - length, 1, length);
+          rawCtx.drawImage(
+            sprite,
+            0,
+            0,
+            1,
+            SPRITE_ROWS,
+            x,
+            edge - length,
+            1,
+            length,
+          );
         }
       });
 
@@ -540,7 +566,13 @@ export function CosmicSky() {
 
       auroraCtx.clearRect(0, 0, w, h);
 
-      if (!rawCtx || !padCtx || !levelCtx || !("filter" in levelCtx) || blurMax <= 0.05) {
+      if (
+        !rawCtx ||
+        !padCtx ||
+        !levelCtx ||
+        !("filter" in levelCtx) ||
+        blurMax <= 0.05
+      ) {
         auroraCtx.drawImage(raw.canvas, 0, 0);
         return;
       }
@@ -566,7 +598,10 @@ export function CosmicSky() {
 
         for (let i = 0; i <= steps; i += 1) {
           const y = (i / steps) * h;
-          const f = Math.pow(Math.min(1, Math.max(0, (hemY - y) / hemY)), curve);
+          const f = Math.pow(
+            Math.min(1, Math.max(0, (hemY - y) / hemY)),
+            curve,
+          );
           const weight = Math.max(0, 1 - Math.abs(f * (BLUR_LEVELS - 1) - k));
 
           if (weight > 0) used = true;
@@ -579,7 +614,8 @@ export function CosmicSky() {
 
         levelCtx.globalCompositeOperation = "source-over";
         levelCtx.clearRect(0, 0, w, h);
-        levelCtx.filter = radius > 0.05 ? `blur(${radius.toFixed(2)}px)` : "none";
+        levelCtx.filter =
+          radius > 0.05 ? `blur(${radius.toFixed(2)}px)` : "none";
         levelCtx.drawImage(padded.canvas, -p, -p);
         levelCtx.filter = "none";
         levelCtx.globalCompositeOperation = "destination-in";
@@ -621,7 +657,11 @@ export function CosmicSky() {
             const x = sx + offsetX;
             const y = starSceneY(star);
             const base =
-              star.baseAlpha * twinkle(star, t, depth) * tuning.starBrightness * lift * alpha;
+              star.baseAlpha *
+              twinkle(star, t, depth) *
+              tuning.starBrightness *
+              lift *
+              alpha;
 
             if (base < 0.01) continue;
 
@@ -639,7 +679,13 @@ export function CosmicSky() {
               const size = (star.radius + soft.soften) * 2.6;
 
               ctx.globalAlpha = a;
-              ctx.drawImage(glowSprites[star.layer], x - size / 2, y - size / 2, size, size);
+              ctx.drawImage(
+                glowSprites[star.layer],
+                x - size / 2,
+                y - size / 2,
+                size,
+                size,
+              );
               ctx.globalAlpha = 1;
             } else {
               ctx.fillStyle = `rgba(${color[0]},${color[1]},${color[2]},${a.toFixed(3)})`;
@@ -666,7 +712,8 @@ export function CosmicSky() {
             headX - shooting.dx * tail,
             headY - shooting.dy * tail,
           );
-          const peak = 0.34 * Math.sin(Math.PI * p) * alpha * tuning.starBrightness;
+          const peak =
+            0.34 * Math.sin(Math.PI * p) * alpha * tuning.starBrightness;
 
           gradient.addColorStop(0, `rgba(230,238,255,${peak.toFixed(3)})`);
           gradient.addColorStop(1, "rgba(230,238,255,0)");
@@ -675,7 +722,10 @@ export function CosmicSky() {
           starsCtx.lineCap = "round";
           starsCtx.beginPath();
           starsCtx.moveTo(headX, headY);
-          starsCtx.lineTo(headX - shooting.dx * tail, headY - shooting.dy * tail);
+          starsCtx.lineTo(
+            headX - shooting.dx * tail,
+            headY - shooting.dy * tail,
+          );
           starsCtx.stroke();
         }
       }
@@ -686,7 +736,10 @@ export function CosmicSky() {
       const reduced = reducedQuery.matches;
       const tuning = getSkyTuning();
       const listening = html.dataset.listening === "true";
-      const phase = resolvePhase(parsePhase(html.dataset.phase), tuning.phaseOverride);
+      const phase = resolvePhase(
+        parsePhase(html.dataset.phase),
+        tuning.phaseOverride,
+      );
       const target = SKY_PHASE_PRESET[phase];
 
       // A phase change is a snap: the theme switch is one view-transition
@@ -889,7 +942,12 @@ export function CosmicSky() {
         data-cosmic-sky=""
         data-fallback={fallback ? "" : undefined}
         className="cosmic-sky pointer-events-none fixed inset-x-0 top-0"
-        style={{ ...timing, height: SKY_SCENE_HEIGHT, maskImage: mask, WebkitMaskImage: mask }}
+        style={{
+          ...timing,
+          height: SKY_SCENE_HEIGHT,
+          maskImage: mask,
+          WebkitMaskImage: mask,
+        }}
       >
         <canvas ref={auroraRef} className="cosmic-sky-canvas" />
         <canvas ref={starsRef} className="cosmic-sky-canvas" />
@@ -899,7 +957,12 @@ export function CosmicSky() {
         aria-hidden="true"
         data-cosmic-sky-top=""
         className="cosmic-sky cosmic-sky--top pointer-events-none fixed inset-x-0 top-0"
-        style={{ ...timing, height: SKY_SCENE_HEIGHT, maskImage: mask, WebkitMaskImage: mask }}
+        style={{
+          ...timing,
+          height: SKY_SCENE_HEIGHT,
+          maskImage: mask,
+          WebkitMaskImage: mask,
+        }}
       >
         <canvas ref={topStarsRef} className="cosmic-sky-canvas" />
       </div>

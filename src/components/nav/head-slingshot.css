@@ -70,7 +70,10 @@
   --slot-hover-ms: 180ms;
   --slot-turn-ms: 520ms;
   --slot-press-ms: 100ms;
-  --slot-ease: var(--ease-emphasized-decelerate, cubic-bezier(0.23, 1, 0.32, 1));
+  --slot-ease: var(
+    --ease-emphasized-decelerate,
+    cubic-bezier(0.23, 1, 0.32, 1)
+  );
 }
 
 .head-sling-ring {
@@ -197,6 +200,9 @@
    speed when not spinning), so the pose here keeps its translate and rotate
    and drops its scale. The face (eyes, brows, shiver) is untouched. */
 .head-sling-clone .gaze-orb {
-  transform: translate(calc(var(--orb-u, 1px) * var(--tx)), calc(var(--orb-u, 1px) * var(--ty)))
+  transform: translate(
+      calc(var(--orb-u, 1px) * var(--tx)),
+      calc(var(--orb-u, 1px) * var(--ty))
+    )
     rotate(var(--rot));
 }

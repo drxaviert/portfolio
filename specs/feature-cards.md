@@ -4,6 +4,7 @@ Route: `/` (the homepage carousel and, below 768, the stacked card). Shipped in 
 Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature-cards.css), a copy of the prototype's own code; covers resolved in `home-screen.tsx`.
 
 ## Content
+
 - Cover media in the carousel cards, variant C (bleed), chosen by Dat. A (overlay), B (hover reveal) and the inset small-card mode were rejected.
 - Same architecture as the prototype: the faces are portaled into the carousel's empty `.car-content` boxes, so a step never re-renders them and the carousel's step-mode `transition: none` does not reach them. Before hydration each slide server-renders a static stand-in face (poster + title, no video, `face.tsx` FaceFallback); the portal faces replace it in the same commit.
 - Covers: from `workCardMedia(work, "card")` (src/lib/work.ts), the drawer's rule (thumb clip, else thumb still, else cover still). The poster is the full-size jpg; the main card plays the full `mp4` encode (1920x1080), not the 480p canvas clip the drawer rows use, because the main card is ~745x411 CSS px at 1440 (~1490 wide at DPR 2) and the 480p clip upscaled soft over its sharp poster (pf-3x9.50). Muted, inline; a drawn-scene cover is a flat dark frame.
@@ -15,10 +16,12 @@ Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature
 - The carousel loops natively; there is no "More work soon" card.
 
 ## Actions
+
 - ArrowLeft / ArrowRight step the carousel once focus is inside it (a card link); body focus does nothing.
 - Click a peek to step to it.
 
 ## States
+
 - Entering main: clip inset, title and edge glow fade in on `--duration-medium-8` /
   `--ease-emphasized-decelerate`.
 - Title leaving main: `--duration-short-2` / `--ease-accelerate`.
@@ -36,5 +39,6 @@ Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature
 - 390: stacked card only (no carousel), 7px inset on all sides.
 
 ## Not verified
+
 - Safari, phones, the light phase, live-drag resize, reduced motion.
 - First-load entrance (pf-3x9.77): the card body fades from 0.01 (so the title counts for LCP), but the media frame holds at 0 for the card's own delay (`entrance-soft-hold`, `home-entrance.css`) so no faint preview ghost shows before the card; first entrance only, reduced motion unaffected.

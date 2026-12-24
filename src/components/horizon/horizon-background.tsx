@@ -57,7 +57,6 @@ function listenTint(blob: 1 | 2, boost: number): string {
   return `color-mix(in srgb, var(--horizon-${blob}) calc(var(--horizon-${blob}-alpha) * var(--horizon-base-strength, 1) * max(0, ${boost} * var(--horizon-${blob}-listen-damp, 1) - 1) * 100%), transparent)`;
 }
 
-
 /** 900x420 at -200/860 and 1000x460 at 700/820 in the 1440 frame. */
 function blobBox(blob: 1 | 2): CSSProperties {
   return {

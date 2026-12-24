@@ -47,7 +47,9 @@ const protectedListed = RETIRED_MEDIA_IDS.filter((id) =>
   (PROTECTED_MEDIA_IDS as readonly string[]).includes(id),
 );
 if (protectedListed.length > 0) {
-  throw new Error(`protected id in the retired list: ${protectedListed.join(", ")}`);
+  throw new Error(
+    `protected id in the retired list: ${protectedListed.join(", ")}`,
+  );
 }
 
 const PREFIXES = RETIRED_MEDIA_IDS.map((id) => `media/${id}/`);
@@ -144,7 +146,9 @@ function formatBytes(bytes: number): string {
 
 export function assertAllowed(key: string): void {
   if (!PREFIXES.some((prefix) => key.startsWith(prefix))) {
-    throw new Error(`refusing key outside the ${PREFIXES.length} approved prefixes: ${key}`);
+    throw new Error(
+      `refusing key outside the ${PREFIXES.length} approved prefixes: ${key}`,
+    );
   }
   if (key.slice(key.lastIndexOf("/") + 1).startsWith("audio.")) {
     throw new Error(`refusing music key: ${key}`);
@@ -191,7 +195,8 @@ export function findOrphans(
     if (match === null) return false;
     const [, id, rest] = match;
     if ((PROTECTED_MEDIA_IDS as readonly string[]).includes(id)) return false;
-    if (rest.slice(rest.lastIndexOf("/") + 1).startsWith("audio.")) return false;
+    if (rest.slice(rest.lastIndexOf("/") + 1).startsWith("audio."))
+      return false;
     const keys = referenced.get(id);
     if (keys === undefined) return false;
     return !keys.has(key);
@@ -272,7 +277,10 @@ async function runOrphans(
   }
 
   await deleteObjects(client, bucket, orphans);
-  const remaining = findOrphans(await listAll(client, bucket), manifests).length;
+  const remaining = findOrphans(
+    await listAll(client, bucket),
+    manifests,
+  ).length;
   if (remaining > 0) throw new Error(`${remaining} orphan(s) still remain`);
   console.log(`deleted ${totals.count} orphan(s); 0 remain.`);
   return 0;
@@ -334,9 +342,14 @@ async function deleteObjects(
     );
     if ((result.Errors ?? []).length > 0) {
       const names = (result.Errors ?? [])
-        .map((error) => `${error.Key ?? "?"}: ${error.Message ?? error.Code ?? "unknown error"}`)
+        .map(
+          (error) =>
+            `${error.Key ?? "?"}: ${error.Message ?? error.Code ?? "unknown error"}`,
+        )
         .join("; ");
-      throw new Error(`delete failed for ${result.Errors?.length} object(s): ${names}`);
+      throw new Error(
+        `delete failed for ${result.Errors?.length} object(s): ${names}`,
+      );
     }
     console.log(
       `  delete   ${batch.length} object(s) (${start + batch.length}/${objects.length})`,

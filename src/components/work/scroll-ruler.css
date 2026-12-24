@@ -178,9 +178,7 @@
   border-radius: var(--radius-lg);
   /* Cards and menus are flat fills with a shadow, never a stroke. */
   background: var(--surface-container-highest);
-  box-shadow:
-    var(--shadow-card),
-    var(--shadow-ambient-popover);
+  box-shadow: var(--shadow-card), var(--shadow-ambient-popover);
   opacity: 0;
   transform: translateX(6px);
   transition:

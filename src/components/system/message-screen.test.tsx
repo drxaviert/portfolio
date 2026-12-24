@@ -45,7 +45,9 @@ describe("message screen", () => {
     expect(document.querySelector("[data-nav-slot]")).toBeNull();
     // The one landmark is the phone's breadcrumb, never the site nav.
     expect(
-      screen.getAllByRole("navigation").map((nav) => nav.ariaLabel ?? nav.getAttribute("aria-label")),
+      screen
+        .getAllByRole("navigation")
+        .map((nav) => nav.ariaLabel ?? nav.getAttribute("aria-label")),
     ).toEqual(["Breadcrumb"]);
   });
 

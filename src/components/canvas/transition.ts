@@ -278,8 +278,7 @@ export function closeFadeProgress(elapsedMs: number): number {
 export function closeSiblingFadeProgress(elapsedMs: number): number {
   return power3InOut(
     clamp01(
-      (elapsedMs -
-        TRANSITION.closeSiblingFadeDelayMs) /
+      (elapsedMs - TRANSITION.closeSiblingFadeDelayMs) /
         TRANSITION.closeSiblingFadeMs,
     ),
   );
@@ -307,8 +306,7 @@ export function closeScrollOffset(
   elapsedMs: number,
 ): number {
   return (
-    focusScroll +
-    (fromScroll - focusScroll) * closeShrinkProgress(elapsedMs)
+    focusScroll + (fromScroll - focusScroll) * closeShrinkProgress(elapsedMs)
   );
 }
 

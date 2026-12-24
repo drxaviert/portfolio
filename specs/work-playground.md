@@ -5,6 +5,7 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
 ("Drag canvas - Motion & Stills").
 
 ## On the page
+
 - Full-bleed drag canvas; bottom pill with the breadcrumb (Home / Work / Work Playground) and hint.
   On a phone (`mq.phoneNav`) the pill is at the top, short of the viewer's close button, and the nav dock
   has the bottom; the caption sits above the dock. In landscape the dock leaves while a tile is open.
@@ -12,6 +13,7 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
   and, on a phone on its side, clears the pill and the caption.
 
 ## Actions
+
 - Breadcrumb Home closes the drawer; Work steps back to `/work`.
 - Esc: an open popover (theme row/menu) first, then an open viewer, then a selected tile;
   on the idle grid it leaves like the drawer's own Esc.
@@ -21,6 +23,7 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
   buttons (hidden until focused, always there for a screen reader) wrap. Closing lands on the current work's tile.
 
 ## States
+
 - Swipe strip (`viewer-swipe.ts`, `bind-viewer-swipe.ts`, `strip-media.tsx`): the current work and one neighbour a
   side, picture only; a clip loads and plays once its work is current and the strip has stopped. No history entry or
   URL per work. Not on a mouse-only device. Reduced motion: a swipe swaps the work in place. Values: motion.md.

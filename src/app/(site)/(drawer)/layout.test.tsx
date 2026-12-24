@@ -47,7 +47,11 @@ afterEach(() => {
 describe("work layout", () => {
   it("keeps the homepage's edge blur mounted under the drawer", async () => {
     const layout = await SiteLayout({
-      children: <DrawerLayout><p>study</p></DrawerLayout>,
+      children: (
+        <DrawerLayout>
+          <p>study</p>
+        </DrawerLayout>
+      ),
     });
     const { container } = render(<ThemeProvider>{layout}</ThemeProvider>);
 
@@ -61,7 +65,9 @@ describe("work layout", () => {
 describe("shared HomeScreen", () => {
   it("keeps one HomeScreen instance across / and /work", async () => {
     const home = await SiteLayout({ children: <Home /> });
-    const { container, rerender } = render(<ThemeProvider>{home}</ThemeProvider>);
+    const { container, rerender } = render(
+      <ThemeProvider>{home}</ThemeProvider>,
+    );
     const main = container.querySelector("main[data-entrance-shipped]");
 
     expect(main).not.toBeNull();
@@ -79,7 +85,9 @@ describe("shared HomeScreen", () => {
     // Same node, not a second copy: the card, carousel and player keep their
     // state through the drawer instead of remounting.
     expect(screen.getByText("study")).toBeInTheDocument();
-    expect(container.querySelectorAll("main[data-entrance-shipped]")).toHaveLength(1);
+    expect(
+      container.querySelectorAll("main[data-entrance-shipped]"),
+    ).toHaveLength(1);
     expect(container.querySelector("main[data-entrance-shipped]")).toBe(main);
     expect(container.querySelectorAll(".wd-edge-blur")).toHaveLength(2);
 
