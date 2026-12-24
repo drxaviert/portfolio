@@ -537,6 +537,40 @@
 }
 
 /*
+ * The 12px label floor (pf-h2p.72). A fit surface paints its text at
+ * size * fit, so below a fit of 1 a 12px label painted at 10.7px. Inside every
+ * fit surface the two small type tokens are divided back by that surface's fit,
+ * so `text-xs` and `var(--text-xs)` paint at 12px; at a fit of 1 (1440 x 910
+ * and up) they are the plain values. rem stays, so a raised browser font still
+ * grows them. Below 768 nothing is scaled. A new fit surface goes in one of
+ * these two lists. docs/design-system/fit-scale.md
+ */
+@media (min-width: 768px) {
+  [data-home-frame],
+  .wd-nav-dock[data-nav-state="home"] {
+    --text-xs: calc(0.75rem / var(--home-fit));
+    --text-xs-plus: max(0.8125rem, calc(0.75rem / var(--home-fit)));
+  }
+
+  .wd-expand-layer,
+  .wd-work-thumb-clip,
+  .wd-message-column,
+  .wd-nav-dock[data-nav-state="reader"] {
+    --text-xs: calc(0.75rem / var(--fit));
+    --text-xs-plus: max(0.8125rem, calc(0.75rem / var(--fit)));
+  }
+}
+
+/* The pinned phone nav is zoomed by --home-fit in every state, and a phone on
+   its side can be 768 wide or more. */
+@media (min-width: 768px) and (orientation: landscape) and (max-height: 500px) {
+  .wd-nav-dock[data-nav-state] {
+    --text-xs: calc(0.75rem / var(--home-fit));
+    --text-xs-plus: max(0.8125rem, calc(0.75rem / var(--home-fit)));
+  }
+}
+
+/*
  * Primitive palette.
  *
  * The raw layer: one token per colour the four phases actually use, named by
