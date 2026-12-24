@@ -12,6 +12,9 @@ import type { CanvasItem, InfiniteCanvasHandle } from "./infinite-canvas";
  * Written against the code before those three moved out of the effect.
  */
 
+/** The tile scene the renderer last drew, for mesh scale and paint order. */
+const drawn = vi.hoisted(() => ({ tiles: [] as unknown[] }));
+
 vi.mock("three", async (importOriginal) => {
   const actual = await importOriginal<typeof import("three")>();
 
@@ -26,7 +29,9 @@ vi.mock("three", async (importOriginal) => {
     setClearColor() {}
     setSize() {}
     setRenderTarget() {}
-    render() {}
+    render(scene: { children: unknown[] }) {
+      if (scene.children.length > 1) drawn.tiles = scene.children;
+    }
     initTexture() {}
     getContext() {
       return {};
@@ -41,6 +46,7 @@ vi.mock("three", async (importOriginal) => {
 const WIDTH = 1440;
 const HEIGHT = 900;
 let reducedMotion = false;
+let motionChanged: (event: { matches: boolean }) => void = () => {};
 
 beforeEach(() => {
   reducedMotion = false;
@@ -59,7 +65,9 @@ beforeEach(() => {
       return query.includes("reduced-motion") && reducedMotion;
     },
     media: query,
-    addEventListener() {},
+    addEventListener(_type: string, listener: typeof motionChanged) {
+      if (query.includes("reduced-motion")) motionChanged = listener;
+    },
     removeEventListener() {},
   }));
   // The WebGL probe, and the 2D swatch that reads the edge tint.
@@ -151,7 +159,7 @@ function run(ms: number): void {
   });
 }
 
-function mount({ reduced = false } = {}) {
+function mount({ reduced = false, amplitude = 0.06 } = {}) {
   reducedMotion = reduced;
   const handle = createRef<InfiniteCanvasHandle>();
   const onOpen = vi.fn();
@@ -161,7 +169,7 @@ function mount({ reduced = false } = {}) {
       items={items}
       paused={paused}
       lens={{ mode: "flat", strength: 0, boost: 0, vignette: 0 }}
-      breath={{ amplitude: 0.06, periodMs: 5000 }}
+      breath={{ amplitude, periodMs: 5000 }}
       hover={{ scale: 1.08 }}
       onOpen={onOpen}
       onCanvasOpened={() => {}}
@@ -169,11 +177,12 @@ function mount({ reduced = false } = {}) {
   );
   const view = render(canvas(false));
   const pause = () => view.rerender(canvas(true));
+  const resume = () => view.rerender(canvas(false));
   run(6000);
   const surface = view.container.querySelector<HTMLDivElement>(".cv-surface")!;
   const tag = view.container.querySelector<HTMLSpanElement>(".cv-hover-tag")!;
 
-  return { surface, tag, handle, onOpen, pause };
+  return { surface, tag, handle, onOpen, pause, resume };
 }
 
 /** Whole on-screen tiles, nearest the middle first, as their centres. */
@@ -429,5 +438,281 @@ describe("canvas keyboard focus", () => {
     pause();
     expect(surface.dataset.tileFocus).toBeUndefined();
     expect(handle.current!.tileSelected()).toBe(false);
+  });
+});
+
+/** Each tile's drawn scale over its resting size, and its paint order. */
+function meshes() {
+  return (drawn.tiles as THREE.Mesh[]).map((mesh) => ({
+    scale: mesh.scale.x,
+    order: mesh.renderOrder,
+  }));
+}
+
+/** Close to a tile and land, as the focus viewer does after an open. */
+function closeToTile(handle: InfiniteCanvasHandle, index: number): void {
+  act(() => {
+    handle.closeTo(index);
+  });
+  run(1500);
+  act(() => {
+    handle.landClose();
+  });
+}
+
+/** Enter on the keyboard selection, as the viewer then holds the canvas. */
+function openSelected(surface: HTMLDivElement): void {
+  key(surface, "Enter");
+  run(1500);
+}
+
+describe("canvas tile interaction edges", () => {
+  it("paints the lifted tile over its siblings and draws it larger", () => {
+    // Without the breath, only the lift changes a tile's size.
+    const { surface } = mount({ amplitude: 0 });
+    const [first] = tiles();
+
+    pointer(surface, "pointermove", first.x, first.y);
+    run(600);
+
+    const lifted = meshes().filter((mesh) => mesh.order === 1);
+    expect(lifted).toHaveLength(1);
+    const rest = meshes().filter((mesh) => mesh.order === 0);
+    expect(lifted[0].scale).toBeGreaterThan(
+      Math.max(...rest.map((mesh) => mesh.scale)),
+    );
+  });
+
+  it("drops the lift while the arrow keys pan under a resting pointer", () => {
+    const { surface } = mount();
+    const [first] = tiles();
+
+    pointer(surface, "pointermove", first.x, first.y);
+    run(600);
+    key(surface, "ArrowRight");
+    run(100);
+
+    expect(proto().hoverIndex).toBe(-1);
+    expect(surface.dataset.hover).toBeUndefined();
+  });
+
+  it("a live resize while hovered rebuilds without a stale lift", () => {
+    const { surface } = mount();
+    const [first] = tiles();
+    pointer(surface, "pointermove", first.x, first.y);
+    run(600);
+    const before = drawn.tiles[0];
+
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+      new DOMRect(0, 0, 900, 700),
+    );
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+      configurable: true,
+      get: () => 900,
+    });
+    act(() => {
+      window.dispatchEvent(new Event("resize"));
+    });
+    // The rebuild itself takes the cursor; the next sample commits it again.
+    run(32);
+    expect(drawn.tiles[0]).not.toBe(before);
+    expect(surface.dataset.hover).toBeUndefined();
+
+    run(600);
+    // One lifted tile if the pointer is still over one, none otherwise.
+    const lifted = meshes().filter((mesh) => mesh.order === 1);
+    expect(lifted).toHaveLength(proto().hoverIndex === -1 ? 0 : 1);
+  });
+
+  it("a theme change keeps the lift, cursor and selection", async () => {
+    const { surface, tag } = mount();
+    const [first] = tiles();
+    pointer(surface, "pointermove", first.x, first.y);
+    run(600);
+
+    await act(async () => {
+      document.documentElement.dataset.phase = "night";
+    });
+    run(100);
+
+    expect(proto().hoverIndex).toBe(first.index);
+    expect(proto().hoverLevel).toBe(1);
+    expect(surface.dataset.hover).toBe("true");
+    expect(tag.dataset.visible).toBe("true");
+
+    tabTo(surface);
+    await act(async () => {
+      document.documentElement.dataset.phase = "day";
+    });
+    run(100);
+    expect(surface.dataset.tileFocus).toBe("true");
+    delete document.documentElement.dataset.phase;
+  });
+
+  it("unmounting while hovered stops the loop and ignores the pointer", () => {
+    const { surface, tag, handle } = mount();
+    const [first] = tiles();
+    pointer(surface, "pointermove", first.x, first.y);
+    run(100);
+    const api = handle.current!;
+
+    cleanup();
+    const frames = vi.spyOn(window, "requestAnimationFrame");
+    pointer(surface, "pointermove", first.x, first.y);
+    run(600);
+
+    expect(frames).not.toHaveBeenCalled();
+    expect(api.tileSelected()).toBe(false);
+    expect(tag.dataset.visible).toBeUndefined();
+  });
+
+  it("the exit takes the tag and cursor at once", () => {
+    const { surface, tag, handle } = mount();
+    const [first] = tiles();
+    pointer(surface, "pointermove", first.x, first.y);
+    run(600);
+
+    act(() => {
+      void handle.current!.exit();
+    });
+
+    expect(surface.dataset.hover).toBeUndefined();
+    expect(tag.dataset.visible).toBeUndefined();
+  });
+
+  it("holds the breath back for the settle delay after a key glide", () => {
+    const { surface } = mount();
+    tabTo(surface);
+    run(4000);
+
+    key(surface, "ArrowRight");
+    run(900);
+
+    expect(proto().breathAmplitude).toBeLessThan(0.001);
+  });
+
+  it("restarts the breath from rest after a close lands", () => {
+    const { surface, handle, pause, resume } = mount();
+    tabTo(surface);
+    run(4000);
+    openSelected(surface);
+    pause();
+    run(100);
+    closeToTile(handle.current!, tiles()[0].index);
+    resume();
+    run(32);
+
+    expect(proto().transition).toBe("idle");
+    expect(proto().breathAmplitude).toBeLessThan(0.001);
+  });
+
+  it("returns the tiles to rest when reduced motion turns on", () => {
+    mount();
+    run(4000);
+    const widths = () => new Set(meshes().map((mesh) => mesh.scale));
+    expect(widths().size).toBeGreaterThan(1);
+
+    act(() => motionChanged({ matches: true }));
+    run(32);
+
+    expect(widths().size).toBe(1);
+  });
+
+  it("Escape takes the lift with the selection", () => {
+    const { surface } = mount();
+    tabTo(surface);
+
+    key(surface, "Escape");
+    run(600);
+
+    expect(proto().hoverIndex).toBe(-1);
+  });
+
+  it("Escape during a glide stops the scroll where it is", () => {
+    const { surface } = mount();
+    tabTo(surface);
+    key(surface, "ArrowRight");
+    run(300);
+
+    key(surface, "Escape");
+    const stopped = { ...proto().scroll };
+    run(900);
+
+    expect(proto().scroll.x).toBeCloseTo(stopped.x, 0);
+  });
+
+  it("leaves modified arrows alone", () => {
+    const { surface } = mount();
+    tabTo(surface);
+    const selected = proto().hoverIndex;
+
+    for (const modifier of ["altKey", "ctrlKey", "metaKey"] as const) {
+      key(surface, "ArrowRight", { [modifier]: true });
+      run(900);
+      expect(proto().hoverIndex).toBe(selected);
+    }
+  });
+
+  it("an open takes the scroll over from a running glide", () => {
+    const { surface, onOpen } = mount();
+    tabTo(surface);
+    key(surface, "ArrowRight");
+    run(100);
+
+    openSelected(surface);
+
+    const index = onOpen.mock.calls[0]?.[0];
+    const opened = proto().rects.find(
+      (r) => r.index === index && Math.abs(r.left + r.width / 2 - 720) < 2,
+    );
+    expect(opened).toBeDefined();
+  });
+
+  it("paints a closing tile over every sibling", () => {
+    const { surface, handle, pause } = mount();
+    tabTo(surface);
+    openSelected(surface);
+    pause();
+    run(100);
+
+    act(() => {
+      // A close the canvas flies itself keeps the loop running while paused.
+      handle.current!.closeTo(tiles()[0].index, undefined, true);
+    });
+    run(100);
+
+    expect(proto().transition).toBe("closing");
+    expect(meshes().filter((mesh) => mesh.order === 2)).toHaveLength(1);
+  });
+
+  it("every arrow press finds a tile, over gaps and the wrap", () => {
+    const { surface } = mount();
+    tabTo(surface);
+
+    for (const arrow of ["ArrowRight", "ArrowDown"]) {
+      for (let press = 0; press < 8; press += 1) {
+        const from = { ...proto().scroll };
+        key(surface, arrow);
+        run(900);
+        expect(proto().scroll).not.toEqual(from);
+      }
+    }
+  });
+
+  it("the next keyboard focus lands on the tile the viewer closed to", () => {
+    const { surface, handle, pause, resume } = mount();
+    const target = tiles()[3];
+    tabTo(surface);
+    openSelected(surface);
+    act(() => surface.blur());
+    pause();
+    run(100);
+    closeToTile(handle.current!, target.index);
+    resume();
+    run(100);
+
+    tabTo(surface);
+
+    expect(proto().hoverIndex).toBe(target.index);
   });
 });
