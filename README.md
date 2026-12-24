@@ -47,10 +47,10 @@ instead of the terminal.
 | `pnpm typecheck`    | `tsc --noEmit`                                                       |
 | `pnpm test`         | Vitest, once. Tests sit next to the code.                            |
 | `pnpm build`        | Production build. Do not run it while a dev server is using `.next`. |
-| `pnpm format:check` | Prettier, no writes. Not run in CI.                                  |
+| `pnpm format:check` | Prettier, no writes.                                                 |
 
-CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build on pushes to `main` and on
-pull requests.
+CI (`.github/workflows/ci.yml`) runs the format check, lint, typecheck, tests and build on pushes to
+`main` and on pull requests.
 
 ## Where things live
 

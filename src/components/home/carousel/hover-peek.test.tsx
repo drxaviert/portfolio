@@ -1804,7 +1804,7 @@ describe("peek css", () => {
     // own `--car-rf` too, so the edge can change hands during a step without
     // waiting for the landing.
     const lastFrame =
-      /\.car-row\[data-peeking\] \.car-slide\[data-slot="2"\] \.car-frame,\s*\.car-row\[data-peeking\] \.car-slide\[data-peek-out\] \.car-frame,\s*\.car-slide\[data-edge-right\] \.car-frame\s*\{[^}]*right:\s*var\(--car-r\)[^}]*mask-image:\s*linear-gradient\(\s*to left,\s*rgb\(0 0 0 \/ calc\(1 - var\(--car-fade\) \* var\(--car-rf\)\)\)\s*calc\(var\(--car-shadow-pad\) \+ var\(--car-ov, 0px\)\),\s*#000\s*calc\(var\(--car-shadow-pad\) \+ var\(--car-ov, 0px\) \+ var\(--peek-fade-right, 33px\)\)/;
+      /\.car-row\[data-peeking\] \.car-slide\[data-slot="2"\] \.car-frame,\s*\.car-row\[data-peeking\] \.car-slide\[data-peek-out\] \.car-frame,\s*\.car-slide\[data-edge-right\] \.car-frame\s*\{[^}]*right:\s*var\(--car-r\)[^}]*mask-image:\s*linear-gradient\(\s*to left,\s*rgb\(0 0 0 \/ calc\(1 - var\(--car-fade\) \* var\(--car-rf\)\)\)\s*calc\(var\(--car-shadow-pad\) \+ var\(--car-ov, 0px\)\),\s*#000\s*calc\(\s*var\(--car-shadow-pad\)\s*\+\s*var\(--car-ov, 0px\)\s*\+\s*var\(--peek-fade-right, 33px\)\s*\)/;
     expect(css).toMatch(lastFrame);
 
     // The box that grows carries the pad and its negative margin, and the host

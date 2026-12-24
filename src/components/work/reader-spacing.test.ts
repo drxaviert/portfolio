@@ -21,7 +21,7 @@ describe("phone reading rhythm", () => {
     const gaps = Object.fromEntries(
       [
         ...read("app/globals.css").matchAll(
-          /--gap-([a-z]+): calc\(var\(--spacing\) \* (\d+)\)/g,
+          /--gap-([a-z]+):\s*calc\(\s*var\(--spacing\)\s*\*\s*(\d+)\s*\)/g,
         ),
       ].map(([, name, steps]) => [name, Number(steps) * 4]),
     );

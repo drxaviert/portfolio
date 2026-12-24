@@ -11,3 +11,5 @@ next-env.d.ts
 docs/
 opencode.json
 .mcp.json
+# Written by `pnpm post --post`; its frontmatter is not Prettier's shape.
+content/posts/
