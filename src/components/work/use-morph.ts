@@ -55,6 +55,7 @@ import {
   riseTiming,
   startGrow,
 } from "./rise";
+import { revealLeadS } from "./entrance-variant";
 
 /**
  * The one drawer over every `/work*` URL: the panel, its backdrop and its two
@@ -629,19 +630,28 @@ export function useDrawerMorph(
         // The reveal is a Web Animation on the same clock as the flight, not a
         // timer, so a time scale (the speed slider) moves both together.
         m.revealClock?.cancel();
-        const clock = panel.animate([{ opacity: 1 }, { opacity: 1 }], {
-          duration: Math.max(timing.seconds - REVEAL_LEAD_S, 0) * 1000,
-        });
-        m.revealClock = clock;
-        void clock.finished.then(
-          () => {
-            if (m.generation === generation && mountedRef.current) {
-              setReveal("on");
-            }
-          },
-          () => undefined,
-        );
-        if (mode === "resume") setReveal("on");
+        const revealMs =
+          Math.max(
+            timing.seconds - revealLeadS(REVEAL_LEAD_S, timing.seconds),
+            0,
+          ) * 1000;
+        if (revealMs === 0 || mode === "resume") {
+          // No lead to wait out (the preview's with-panel entrance), or a resume.
+          setReveal("on");
+        } else {
+          const clock = panel.animate([{ opacity: 1 }, { opacity: 1 }], {
+            duration: revealMs,
+          });
+          m.revealClock = clock;
+          void clock.finished.then(
+            () => {
+              if (m.generation === generation && mountedRef.current) {
+                setReveal("on");
+              }
+            },
+            () => undefined,
+          );
+        }
 
         panel.style.transformOrigin = "50% 0";
         panel.style.transform = `translate(0px, ${rise.liveY}px)`;
@@ -669,17 +679,22 @@ export function useDrawerMorph(
 
       const timing = capsuleTiming(panel);
 
-      if (mode === "entry") {
+      const capsuleRevealMs =
+        Math.max(
+          timing.duration - revealLeadS(REVEAL_LEAD_S, timing.duration),
+          0,
+        ) * 1000;
+
+      if (mode === "entry" && capsuleRevealMs === 0) {
+        setReveal("on");
+      } else if (mode === "entry") {
         // The content starts arriving under the landing panel rather than after
         // it, so the drawer is readable at the moment the flight ends.
-        m.revealTimer = window.setTimeout(
-          () => {
-            if (m.generation === generation && mountedRef.current) {
-              setReveal("on");
-            }
-          },
-          Math.max(timing.duration - REVEAL_LEAD_S, 0) * 1000,
-        );
+        m.revealTimer = window.setTimeout(() => {
+          if (m.generation === generation && mountedRef.current) {
+            setReveal("on");
+          }
+        }, capsuleRevealMs);
       } else {
         setReveal("on");
       }
