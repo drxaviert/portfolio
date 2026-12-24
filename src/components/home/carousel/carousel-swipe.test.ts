@@ -321,13 +321,22 @@ describe("slide maths", () => {
     const planned = [
       entity(0, [0, 300], [-312, 300]),
       entity(1, [312, 90], [0, 300]),
-      // Off the row at both ends, and a seam copy: neither counts.
+      // Off the row at both ends: does not count.
       entity(2, [900, 90], [1200, 90]),
-      entity(3, [0, 90], [5000, 90], true),
     ];
     // Card 1: top edge 312, far edge 312 + 90 -> 300: max(312, 102) = 312.
     expect(dragTravel(planned, 600)).toBe(312);
     expect(dragTravel([], 600)).toBe(0);
+  });
+
+  // Swipes back caught twice, then dragged forward: the cards with somewhere to
+  // go are both seam copies, and the finger's scale came from the one 32px card.
+  it("counts a seam copy, so a caught wrap does not outrun the finger", () => {
+    const planned = [
+      entity(0, [710, 79], [742, 64]),
+      entity(1, [300, 220], [0, 580], true),
+    ];
+    expect(dragTravel(planned, 803)).toBe(300);
   });
 
   it("finishes on the spring: from the drawn progress to the target, from a standstill", () => {

@@ -138,7 +138,10 @@ export function releaseDrag(p: number, along: number): "commit" | "cancel" {
  * The distance (px) a one-slot step moves the card that goes furthest: the
  * finger distance that is one whole step. A card is followed by either of its
  * edges (a card that grows moves them at different speeds), and only cards
- * with something inside the row count.
+ * with something inside the row count. A seam copy is a card like any other: a
+ * slide that catches a wrap in flight can have nothing but copies left to move,
+ * and leaving them out made 20px of finger throw them half the stack
+ * (pf-3x9.144). From rest a copy never has the furthest to go.
  */
 export function dragTravel(planned: Entity[], rowLength: number): number {
   const inside = (p: { x: number; w: number }) =>
@@ -146,7 +149,6 @@ export function dragTravel(planned: Entity[], rowLength: number): number {
   let travel = 0;
 
   for (const e of planned) {
-    if (e.ghost) continue;
     if (!inside(e.from) && !inside(e.to)) continue;
     travel = Math.max(
       travel,

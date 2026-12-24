@@ -24,11 +24,6 @@ import type { Entity, Pose } from "./carousel-math";
 /** The style property a card's length lives on (AXIS.size in carousel-math). */
 export type AxisSize = "width" | "height";
 
-/** A card's box length along the axis, as written by restStyle / playEntity. */
-export function boxLength(el: HTMLElement, size: AxisSize): number {
-  return Number.parseFloat(el.style[size]);
-}
-
 /** Puts a card at rest: slot box, no clip. */
 export function restStyle(
   el: HTMLElement,

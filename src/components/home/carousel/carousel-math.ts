@@ -820,6 +820,160 @@ export function retarget(
   return out;
 }
 
+// ---------------------------------------------------------- plan to rest
+
+/** True while any part of a card is nearer than the waiting places past the ends. */
+function inView(g: Geometry, { x, w }: Pose): boolean {
+  return x < g.rowWidth + g.gap - 0.5 && x + w > -g.gap + 0.5;
+}
+
+/**
+ * The one plan to rest (pf-3x9.144). Every run that ends a step early (a caught
+ * slide let go, a reversal that has to finish the run it is in, a frozen step
+ * released, the peek turning round) gets its ends from here, on either axis:
+ * from the cards as `drawn` (each entity's pose in `from`, seam copies
+ * included) to the rest arrangement of `offset`, moved by the peek's `shift`.
+ *
+ * The cards on screen are a strip in a fixed order, and the plan never changes
+ * that order. It finds the run of neighbours in the strip that are also
+ * neighbours in the arrangement and lands them; what is left of them leaves
+ * through the left end, what is right of them through the right, and slots
+ * nobody on screen can take are filled by cards queued up past the ends. An
+ * item drawn twice (a wrap) lands whichever copy is in that place, so a card on
+ * its way out is never flown back over the others.
+ *
+ * Why it cannot cross: every pair of neighbours starts in order and ends in
+ * order, at least one gap apart where the plan chose the place, and all cards
+ * share one progress, so they are in order on every frame between.
+ *
+ * Returns every item's real card once (`from` equals `to` when it only waits
+ * past the end) plus the seam copies that take part.
+ */
+export function restPlan(
+  g: Geometry,
+  n: number,
+  offset: number,
+  drawn: Entity[],
+  shift = 0,
+): Entity[] {
+  const wait = offRight(g);
+  const exit = exitLeft(g);
+  const landing = g.slots
+    .slice(0, slotCount(n, g.slots.length))
+    .map((pose, slot): { item: number; to: Pose } => ({
+      item: mod(offset + slot, n),
+      to: { x: pose.x + shift, w: pose.w },
+    }));
+  const last = landing[landing.length - 1].to;
+  const strip = drawn
+    .filter((e) => inView(g, e.from))
+    .sort((a, b) => a.from.x - b.from.x);
+  const taken = new Set(strip.map(entityKey));
+
+  /** Lands strip[at, at + count) on the slots from `slot` on; null if it cannot. */
+  const build = (slot: number, at: number, count: number): Entity[] | null => {
+    const after = slot + count;
+    const out: Entity[] = [];
+
+    const enter = (index: number, from: Pose): boolean => {
+      const { item, to } = landing[index];
+      const ghost = taken.has(entityKey({ item, ghost: false }));
+      if (ghost && taken.has(entityKey({ item, ghost: true }))) return false;
+      out.push({ item, ghost, from, to });
+      return true;
+    };
+
+    // What the landing cards push out. Through the left end a card keeps its
+    // width (a push, not a shrink); through the right it narrows to the waiting
+    // width, both as a step does.
+    let x = -g.gap;
+    for (let i = at - 1; i >= 0; i--) {
+      const { from } = strip[i];
+      x -= from.w;
+      out.push({ ...strip[i], to: { x, w: from.w }, edgeLeft: true });
+      x -= g.gap;
+    }
+    x = Math.max(wait.x, last.x + last.w + g.gap);
+    for (let i = at + count; i < strip.length; i++) {
+      out.push({ ...strip[i], to: { x, w: wait.w }, edgeLeft: undefined });
+      x += wait.w + g.gap;
+    }
+
+    for (let i = 0; i < count; i++) {
+      out.push({
+        ...strip[at + i],
+        to: landing[slot + i].to,
+        edgeLeft: undefined,
+      });
+    }
+
+    // Cards that come in queue up behind the strip, out of sight.
+    let left = strip.length > 0 ? strip[0].from.x : last.x;
+    for (let i = slot - 1; i >= 0; i--) {
+      left = Math.min(left - g.gap - exit.w, exit.x);
+      if (!enter(i, { x: left, w: exit.w })) return null;
+    }
+    const end = strip[strip.length - 1]?.from;
+    let right = end ? end.x + end.w + g.gap : wait.x;
+    for (let i = after; i < landing.length; i++) {
+      right = Math.max(right, wait.x);
+      if (!enter(i, { x: right, w: wait.w })) return null;
+      right += wait.w + g.gap;
+    }
+
+    return out;
+  };
+
+  let best: { plan: Entity[]; count: number; travel: number } | null = null;
+  const consider = (slot: number, at: number, count: number) => {
+    const plan = build(slot, at, count);
+    if (!plan) return;
+    const travel = plan.reduce(
+      (sum, e) => (inView(g, e.from) ? sum + Math.abs(e.to.x - e.from.x) : sum),
+      0,
+    );
+    if (
+      !best ||
+      count > best.count ||
+      (count === best.count && travel < best.travel)
+    )
+      best = { plan, count, travel };
+  };
+
+  for (let slot = 0; slot < landing.length; slot++) {
+    for (let at = 0; at < strip.length; at++) {
+      let count = 0;
+      while (
+        slot + count < landing.length &&
+        strip[at + count]?.item === landing[slot + count].item
+      )
+        count++;
+      // A card between the ones that land and the ones that enter could only
+      // leave by crossing one of them.
+      const leftBlocked = at > 0 && slot > 0;
+      const rightBlocked =
+        at + count < strip.length && slot + count < landing.length;
+      if (count > 0 && !leftBlocked && !rightBlocked) consider(slot, at, count);
+    }
+  }
+  // Nothing on screen can stay: the whole strip leaves through one end and the
+  // arrangement follows it in from the other.
+  if (!best) {
+    consider(0, strip.length, 0);
+    consider(landing.length, 0, 0);
+  }
+
+  const chosen = best as { plan: Entity[] } | null;
+  if (!chosen) return restEntities(g, n, offset);
+
+  const placed = new Set(chosen.plan.map(entityKey));
+  const parked = Array.from({ length: n }, (_, item) => item)
+    .filter((item) => !placed.has(entityKey({ item, ghost: false })))
+    .map((item): Entity => ({ item, ghost: false, from: wait, to: wait }));
+
+  return [...chosen.plan, ...parked];
+}
+
 /**
  * The left edge's strength over a run, for a card leaving through the left
  * end: how far its left edge has crossed the column's edge (x = 0), over the

@@ -24,7 +24,7 @@ import { RingLayers } from "../ring-hover";
 import { BlurStack } from "@/components/work/blur-stack";
 import { FaceFallback, posterNear } from "../feature-cards/face";
 import { rectZoom } from "../layout-zoom";
-import { boxLength, restStyle, playEntity } from "./carousel-dom";
+import { restStyle, playEntity } from "./carousel-dom";
 import {
   AXIS,
   EMPTY_GEOMETRY,
@@ -41,6 +41,7 @@ import {
   leadRate,
   leftMaskKeys,
   restEntities,
+  restPlan,
   retargetSpec,
   planIsClean,
   planStep,
@@ -56,6 +57,7 @@ import {
 import type {
   Bezier,
   Ease,
+  EaseSpec,
   Entity,
   Geometry,
   Orientation,
@@ -129,6 +131,8 @@ type Tween = {
   settling?: boolean;
   /** True when this run lands in the hover peek's arrangement, not at rest. */
   peek?: boolean;
+  /** How far in it was held still (freezeMotion): its clock is cancelled. */
+  heldAt?: number;
 };
 
 /**
@@ -138,11 +142,44 @@ type Tween = {
  * start the next run from poses ahead of the ones on screen (a visible jump).
  */
 function elapsedOf(run: Tween, now: number): number {
+  if (run.heldAt !== undefined) return run.heldAt;
   const time = run.animations[run.animations.length - 1]?.currentTime;
   return typeof time === "number" && Number.isFinite(time)
     ? time
     : now - run.t0;
 }
+
+/** A run's motion, as `leadRate` reads the drawn speed off it. */
+type Motion = NonNullable<Parameters<typeof leadRate>[0]>;
+
+function motionOf(run: Tween, now = performance.now()): Motion {
+  return {
+    entities: run.entities,
+    elapsed: elapsedOf(run, now),
+    duration: run.duration,
+    ease: run.ease,
+  };
+}
+
+/**
+ * A held slide's motion: the finger scrubs its plan on a straight line, so at
+ * `along` px/ms it is a run that covers the slide's travel at that speed,
+ * played backwards when the finger is coming back.
+ */
+function fingerMotion(drag: DragRun, p: number, along: number): Motion | null {
+  if (along === 0) return null;
+  const duration = drag.travel / Math.abs(along);
+  const back = along < 0;
+  return {
+    entities: drag.run.entities,
+    elapsed: (back ? 1 - p : p) * duration,
+    duration,
+    ease: back ? (t) => 1 - t : (t) => t,
+  };
+}
+
+/** One run's clock: every animation of it shares these two. */
+type Timing = { duration: number; easing: string };
 
 type PeekState = {
   open: boolean;
@@ -168,7 +205,7 @@ function idlePeek(): PeekState {
   };
 }
 
-const FALLBACK_EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
+const FALLBACK_EASE = bezierSpec([0.16, 1, 0.3, 1]);
 const CROSSFADE_MS = 120;
 /** How long a released step waits for a slow navigation before it lets go. */
 const HELD_GRACE_MS = 1500;
@@ -242,6 +279,13 @@ function supportsLinearEasing(): boolean {
     typeof CSS.supports === "function" &&
     CSS.supports("animation-timing-function", "linear(0, 1)")
   );
+}
+
+/** A curve as this browser can play it: what it draws and what we plan from. */
+function playable(spec: EaseSpec): EaseSpec {
+  return spec.css.startsWith("linear(") && !supportsLinearEasing()
+    ? FALLBACK_EASE
+    : spec;
 }
 
 /**
@@ -914,152 +958,142 @@ export function HomeCarousel({
    */
   function glideTo(peekAfter: boolean) {
     const running = tween.current;
+    if (!running || running.settling || geometry.current.rowWidth === 0) return;
+    if (typeof rowRef.current?.animate !== "function") return;
+
+    glideToRest(peekAfter, motionOf(running));
+  }
+
+  /**
+   * Every card of a run as it is drawn this instant, off the run's own clock
+   * (`elapsedOf`), the same reading a step retargets from. Not off the computed
+   * `--car-x`: inside the home's fit zoom Firefox gives that length zoomed, so
+   * writing it back moved every card.
+   */
+  function drawnEntities(running: Tween): Entity[] {
+    const { entities, elapsed, duration, ease } = motionOf(running);
+    return sampleEntities(entities, elapsed, duration, ease).map((entity) => {
+      const element = elements.current.get(entityKey(entity));
+      return {
+        ...entity,
+        edgeBlurFrom: undefined,
+        // A card still losing the peek's left fade carries on from there.
+        peekFrom:
+          entity.peekFrom && element
+            ? { fade: read(element, "--car-lf") }
+            : undefined,
+      };
+    });
+  }
+
+  /**
+   * The one way a run is cut short (pf-3x9.144): the cards go from where they
+   * are drawn to the rest (or peek) arrangement of the current offset, on the
+   * plan every such run shares (`restPlan`: nobody changes places, a card on its
+   * way out keeps going, a seam copy lands where it is), at the speed of
+   * `moving` (null: they are held still). The faces, the stack's blur and the
+   * edge treatments ride the same run, as they do on a step.
+   */
+  function glideToRest(peekAfter: boolean, moving: Motion | null) {
+    const running = tween.current;
     const row = rowRef.current;
-    if (!running || running.settling || !row) return;
-    if (typeof row.animate !== "function") return;
+    if (!running || !row) return;
 
     const at = offsetRef.current;
     const g = geometry.current;
-    if (g.rowWidth === 0) return;
+    const shift = peekAfter ? peekLayout(g).shift : 0;
+    const planned = restPlan(g, n, at, drawnEntities(running), shift);
+    const spec = playable(
+      retargetSpec(leadRate(moving, planned, SETTLE_MS, g.rowWidth)),
+    );
+    const timing = { duration: SETTLE_MS, easing: spec.css };
 
-    const layout = peekLayout(g);
-    const shift = peekAfter ? layout.shift : 0;
+    // What is drawn now, read before the run is cancelled.
     const fadeNow = read(row, "--car-fade");
     const maskNow = read(row, "--car-rm");
-    // The right edge's own strength as it is drawn now: a run that turns back
-    // to rest carries this on to zero instead of dropping back to full.
-    const rightItem = slotOrder(n, at)[slotsN - 2];
-    const rightEl = elements.current.get(`m${rightItem}`);
-    const rfNow = rightEl && !peekAfter ? read(rightEl, "--car-rf") : 0;
+    const facesNow = vertical ? drawnFaces() : null;
+    const blurFrom = vertical ? blurNow() : 0;
+    // The peek's right edge is the run's own only when it was landing peeking.
+    const rightEl = elements.current.get(`m${slotOrder(n, at)[slotsN - 2]}`);
+    const rightNow = rightEl && running.peek ? read(rightEl, "--car-rf") : 0;
+    const keepPeek = peekAfter || peek.current.open;
+    // The peek's own cards carry its right edge.
+    const edges = edgesOf(planned, g.rowWidth, keepPeek);
 
-    // Start from the poses drawn this instant, read off the cards themselves,
-    // not from the clock: the animation's timeline can lag the wall clock by a
-    // frame or more under load, and a clock-based start would jump.
-    const drawnPoses = new Map<string, { x: number; w: number }>();
-    for (const entity of running.entities) {
-      const element = elements.current.get(entityKey(entity));
-      if (!element) continue;
-
-      const box = boxLength(element, axis.size);
-      const crop = read(element, "--car-r");
-
-      drawnPoses.set(entityKey(entity), {
-        x: read(element, "--car-x"),
-        w: Number.isFinite(box) ? Math.max(box - crop, 1) : entity.from.w,
-      });
-    }
-
-    const planned = running.entities.map((entity) => {
-      const pose = drawnPoses.get(entityKey(entity));
-      const slot = slotOf(entity.item, at, n);
-      const dest = slotPose(g, slot);
-      const visible = slot < slotsN;
-      // A card that is already on its way out through an end stays on that
-      // course: the row's shift moves the ones on screen, it does not send a
-      // card back across the row to a slot it was leaving. Only a wrap has a
-      // seam copy, so the pair identifies it.
-      const leaving =
-        !entity.ghost &&
-        running.entities.some(
-          (other) => other.ghost && other.item === entity.item,
-        );
-      const to = leaving
-        ? entity.to
-        : { x: dest.x + (visible ? shift : 0), w: dest.w };
-
-      return {
-        ...entity,
-        from: pose ? { x: pose.x, w: pose.w } : entity.from,
-        to,
-      };
+    cancelTween();
+    flushSync(() => {
+      setGhosts(planned.filter((e) => e.ghost).map((e) => e.item));
+      setEdgeLeft(edges.left.map((e) => e.item));
+      setEdgeRight(edges.right.map((e) => e.item));
     });
 
-    // The same retarget curve every other re-aim plays (see retargetEase).
-    const nowMs = performance.now();
-    const spec = retargetSpec(
-      leadRate(
-        {
-          entities: running.entities,
-          elapsed: elapsedOf(running, nowMs),
-          duration: running.duration,
-          ease: running.ease,
-        },
-        // The plan's starts are the drawn poses, so its travel is what is left.
-        planned,
-        SETTLE_MS,
-        g.rowWidth,
-      ),
-    );
-    const easing =
-      spec.css.startsWith("linear(") && !supportsLinearEasing()
-        ? FALLBACK_EASING
-        : spec.css;
-
-    const keepPeek = peekAfter || peek.current.open;
-    cancelTween();
-
-    const animations: Animation[] = [];
-    // Seam copies are played too: a ghost carries its item in from the far end
-    // and the real card takes the same pose when the run lands, so hiding it
-    // early would leave that slot empty for the rest of the glide.
-    for (const entity of planned) {
+    const moves = planned.filter((entity) => {
+      if (entity.from.x !== entity.to.x || entity.from.w !== entity.to.w)
+        return true;
+      // Not moving: written down where it is, since its inline pose is still the
+      // start of the run just cancelled.
       const element = elements.current.get(entityKey(entity));
-      if (!element) continue;
-      if (entity.from.x === entity.to.x && entity.from.w === entity.to.w) {
-        continue;
-      }
+      if (element)
+        restStyle(element, entity.to, entity.to.x < g.rowWidth, axis.size);
+      return false;
+    });
+    const animations = [
+      ...playCards(moves, timing, 0),
+      ...playEdges(edges, timing),
+    ];
 
+    if (facesNow) {
       animations.push(
-        ...playEntity(element, entity, {
-          duration: SETTLE_MS,
-          easing,
-          blur: { edgeBlur: 0, rowWidth: g.rowWidth },
-          size: axis.size,
-        }),
+        ...playFaces(planned, timing, (key) => facesNow.get(key) ?? 0),
       );
+      if (blurFrom > 0) animations.push(...playBlur(blurFrom, timing, false));
     }
 
     if (keepPeek) {
-      // Turning onto the peek keeps the row's own edge mask for the glide and
-      // fades it out as the cards' masks take over, so the ends never switch
-      // treatment in one frame; turning back to rest leaves it off and lets the
-      // cards' masks fade out with `--car-fade`.
+      // It lands peeking, or the peek is still on while the row glides to rest:
+      // keep the peek's own edge treatment and let the copy finish its move on
+      // this glide instead of a step mask that would have to be swapped for it.
       row.dataset.peeking = "";
       row.dataset.mask = "";
       row.style.setProperty("--car-fade", String(fadeNow));
-      if (peekAfter) {
+      if (peekAfter && !running.peek) {
+        // Turning onto the peek keeps the row's own edge mask for the glide and
+        // fades it out as the cards' masks take over, so the ends never switch
+        // treatment in one frame.
         row.dataset.stepping = "";
         row.style.setProperty("--car-rm", String(maskNow));
         animations.push(
           row.animate(
             { "--car-rm": [maskNow, 0] },
-            { duration: SETTLE_MS, easing, fill: "both" },
+            { ...timing, fill: "both" },
           ),
         );
       }
+      // The right edge follows too: in from nothing, on from where it is drawn,
+      // or out as the peek goes.
+      if (rightEl) {
+        animations.push(
+          rightEl.animate(
+            { "--car-rf": [rightNow, peekAfter ? 1 : 0] },
+            { ...timing, fill: "both" },
+          ),
+        );
+      }
+      if (peekAfter || peek.current.els)
+        drivePeek(peekAfter, timing.duration, timing.easing);
+    } else {
+      row.dataset.stepping = "";
+      animations.push(playMask(row, planned, timing, maskNow, fadeNow));
     }
 
-    // The right edge follows the pointer too: a run turned onto the peek ramps
-    // the arriving card's edge in from nothing, one turned back to rest takes it
-    // out from where it is drawn.
-    if (rightEl && keepPeek) {
-      animations.push(
-        rightEl.animate(
-          { "--car-rf": [rfNow, peekAfter ? 1 : 0] },
-          { duration: SETTLE_MS, easing, fill: "both" },
-        ),
-      );
-    }
-
-    if (peekAfter !== peek.current.open || (peekAfter && !peek.current.els)) {
-      drivePeek(peekAfter, SETTLE_MS, easing);
-    }
-
-    const clock = row.animate({ opacity: [1, 1] }, { duration: SETTLE_MS });
+    const clock = row.animate(
+      { opacity: [1, 1] },
+      { duration: timing.duration },
+    );
     const started: Tween = {
       entities: planned,
       t0: performance.now(),
-      duration: SETTLE_MS,
+      duration: timing.duration,
       ease: spec.fn,
       animations: [...animations, clock],
       settling: true,
@@ -1067,6 +1101,7 @@ export function HomeCarousel({
     };
 
     tween.current = started;
+    announce("start");
     clock.onfinish = () => {
       if (tween.current === started) settle(true);
     };
@@ -1143,14 +1178,200 @@ export function HomeCarousel({
     step(-1, false);
   }
 
+  /** Plays every card of a plan on one timing (see playEntity). */
+  function playCards(
+    planned: Entity[],
+    timing: Timing,
+    edgeBlur: number,
+  ): Animation[] {
+    return planned.flatMap((entity) => {
+      const element = elements.current.get(entityKey(entity));
+      if (!element) return [];
+
+      return playEntity(element, entity, {
+        ...timing,
+        blur: { edgeBlur, rowWidth: geometry.current.rowWidth },
+        size: axis.size,
+      });
+    });
+  }
+
+  /** The cards a plan takes past the row's ends, which carry its edges. */
+  function edgesOf(
+    planned: Entity[],
+    rowWidth: number,
+    peeking: boolean,
+  ): { left: Entity[]; right: Entity[] } {
+    return {
+      // Every card the run pushes out through the left end takes the peek's
+      // left edge for the run (a step of two or three pushes out more than one).
+      // (The stack's bottom end has no such card: its step mask, which fades the
+      // cards leaving through the bottom, is all it takes there.)
+      left: vertical ? [] : planned.filter((e) => e.edgeLeft && !e.ghost),
+      // Every card whose drawn far end (right; the stack's top) crosses the
+      // column's far edge takes the peek's right edge for the run (the same fade
+      // and blur copy the peek gives its right-most card), unless this run lands
+      // in the peek, whose own cards carry it.
+      right: planned.filter(
+        (e) =>
+          !e.ghost &&
+          !e.edgeLeft &&
+          !peeking &&
+          // A card that stays wholly past the edge is cut by the row's clip.
+          Math.min(e.from.x, e.to.x) < rowWidth &&
+          crossesRight(e, rowWidth),
+      ),
+    };
+  }
+
+  /** Plays the edge treatment of the cards a run takes past the row's ends. */
+  function playEdges(
+    edges: { left: Entity[]; right: Entity[] },
+    timing: Timing,
+  ): Animation[] {
+    // A card the run pushes out through the left end carries the peek's left
+    // edge for the run: its own fade (the frame mask, on `--car-le`) and the
+    // progressive blur copy, anchored to the column's edge. Their strength is
+    // how far the card has crossed that edge (edgeLeftKeys), on the run's own
+    // easing, so it is nothing while the card still rests on the edge and the
+    // full Peek fade width once it is that far past: the edge never shows a
+    // hard cut on the first frames, nor pops at the click.
+    const g = geometry.current;
+    const s = latest.current.settings;
+    const animations: Animation[] = [];
+    const fadeWidth = Math.max(
+      8,
+      Math.round((Math.round(g.slots[slotsN - 1].w) * s.peekFade) / 100),
+    );
+    for (const entity of edges.left) {
+      const el = elements.current.get(`m${entity.item}`);
+      if (!el) continue;
+      const keys = edgeLeftKeys(entity.from.x, entity.to.x, fadeWidth);
+      animations.push(
+        el.animate(
+          keys.map((k) => ({ offset: k.offset, "--car-le": k.value })),
+          { ...timing, fill: "both" },
+        ),
+      );
+      const layer = el.querySelector<HTMLElement>("[data-peek-blur]");
+      if (layer) {
+        animations.push(
+          layer.animate(
+            keys.map((k) => ({ offset: k.offset, opacity: k.value })),
+            { ...timing, fill: "both" },
+          ),
+        );
+      }
+    }
+
+    // The right edge: the peek's own fade (`--car-fade` times `--car-rf`) and
+    // blur copy on every card crossing it, their strength how far the card's
+    // drawn right end is past the column's edge (edgeRightKeys), on the run's
+    // easing. The mask stays on the card for the whole run and its strength
+    // reaches 0 as the card lands, so nothing is switched at the settle.
+    const rightFade = Math.max(
+      8,
+      Math.round((Math.round(g.slots[axis.edgeSlot].w) * s.peekFade) / 100),
+    );
+    for (const entity of edges.right) {
+      const el = elements.current.get(`m${entity.item}`);
+      if (!el) continue;
+      // The box the card is laid out in for the run (its wider end), which the
+      // column anchor measures the drawn end from.
+      el.style.setProperty(
+        "--car-box",
+        `${Math.max(entity.from.w, entity.to.w)}px`,
+      );
+      const keys = edgeRightKeys(
+        entity.from.x + entity.from.w,
+        entity.to.x + entity.to.w,
+        g.rowWidth,
+        rightFade,
+      );
+      animations.push(
+        el.animate(
+          keys.map((k) => ({ offset: k.offset, "--car-re": k.value })),
+          { ...timing, fill: "both" },
+        ),
+      );
+      const layer = el.querySelector<HTMLElement>("[data-peek-blur]");
+      if (layer) {
+        animations.push(
+          layer.animate(
+            keys.map((k) => ({ offset: k.offset, opacity: k.value })),
+            { ...timing, fill: "both" },
+          ),
+        );
+      }
+    }
+
+    return animations;
+  }
+
+  /**
+   * The step mask's strength over a run: how far past the column's left edge the
+   * furthest card is (leftMaskKeys), on while a card is cut by the edge and off
+   * the moment the arriving card is home. It carries on from the strength drawn
+   * now, the peek's included, so it never pops.
+   */
+  function playMask(
+    row: HTMLElement,
+    planned: Entity[],
+    timing: Timing,
+    maskNow: number,
+    fadeNow: number,
+  ): Animation {
+    return row.animate(
+      leftMaskKeys(planned, latest.current.settings.edgeWidth).map(
+        (k, index) => ({
+          offset: k.offset,
+          "--car-rm":
+            index === 0 ? Math.max(maskNow, fadeNow, k.value) : k.value,
+        }),
+      ),
+      { ...timing, fill: "both" },
+    );
+  }
+
+  /**
+   * The stack's faces: every property of a card's face that differs between the
+   * card being the main one and not (the media inset, the caption strip, the
+   * corner radius and the title's opacity) is derived in css from the one number
+   * `--fc-m` (feature-cards.css). It rides the run like the card's pose: same
+   * duration, same easing, so the finger scrubs it and a cancel returns it. The
+   * card that lands in the main slot, real or seam copy, ends as the main one.
+   */
+  function playFaces(
+    planned: Entity[],
+    timing: Timing,
+    from: (key: string, entity: Entity) => number,
+  ): Animation[] {
+    const main = slotPose(geometry.current, 0);
+    const lead = slotOrder(n, offsetRef.current)[0];
+    // Of an item drawn twice, the copy that ends in the main slot.
+    const landing = planned.filter(
+      (e) => e.item === lead && e.to.x === main.x && e.to.w === main.w,
+    );
+    const lands = landing.find((e) => e.ghost) ?? landing[0];
+    return planned.flatMap((entity) => {
+      const key = entityKey(entity);
+      const face = mainOf(key);
+      if (!face) return [];
+      const to = entity === lands ? 1 : 0;
+      return playFace(face, from(key, entity), to, timing) ?? [];
+    });
+  }
+
   /**
    * Ends the running step.
    *
    * A run that reached its end (the clock's own finish) lands at once: the
    * cards are already there. A run that is cut short (a hard back, a reader
    * that never reported) glides to rest on the retarget curve instead of
-   * jumping, and further soft releases while it glides are ignored. Reduced
-   * motion lands at once, since it never moves anything.
+   * jumping (`glideToRest`), and further soft releases while it glides are
+   * ignored. `moving` hands over the speed the cards are drawn at; without it
+   * they are held still and start from a standstill. Reduced motion lands at
+   * once, since it never moves anything.
    */
   /**
    * Where a card's main-ness (0 small, 1 main) lives, by entity key (the stack
@@ -1238,10 +1459,14 @@ export function HomeCarousel({
     );
   }
 
-  function settle(instant = false, peekTo?: boolean, carry = false) {
+  function settle(
+    instant = false,
+    peekTo?: boolean,
+    moving: Motion | null = null,
+  ) {
     const running = tween.current;
     if (!running) return;
-    if (running.settling && !instant && !carry) return;
+    if (running.settling && !instant && !moving) return;
 
     const row = rowRef.current;
     const at = offsetRef.current;
@@ -1250,7 +1475,6 @@ export function HomeCarousel({
     // A run aimed at the peek arrangement lands there, so the peek is already
     // showing when the step ends and nothing replays it.
     const peekAfter = peekTo ?? !!running.peek;
-    const shift = peekAfter ? peekLayout(g).shift : 0;
 
     const land = () => {
       // The seam copies go in the next commit, but their animations are already
@@ -1288,128 +1512,7 @@ export function HomeCarousel({
       return;
     }
 
-    // Read where each card is drawn this instant, not from the clock: a frozen
-    // step has cancelled its animations, so the clock alone would be ahead.
-    const planned = restEntities(g, n, at).map((entity) => {
-      const element = elements.current.get(`m${entity.item}`);
-      if (!element) return entity;
-
-      const slot = slotOf(entity.item, at, n);
-
-      return {
-        ...entity,
-        to:
-          peekAfter && slot < slotsN
-            ? { x: entity.to.x + shift, w: entity.to.w }
-            : entity.to,
-        from: {
-          x: read(element, "--car-x"),
-          w: boxLength(element, axis.size) || entity.to.w,
-        },
-      };
-    });
-
-    const fadeNow = read(row, "--car-fade");
-    // The stack's faces go home with the cards (pf-ay5.26): their drawn
-    // `--fc-m`, read before the run is cancelled.
-    const facesNow = vertical ? drawnFaces() : null;
-    const blurFrom = vertical ? blurNow() : 0;
-    cancelTween();
-    // The seam copies are stand-ins: the cards they copy glide to rest.
-    for (const [key, element] of elements.current) {
-      if (key.startsWith("g")) element.style.visibility = "hidden";
-    }
-
-    // The cards are held still (a frozen or cut-short step), so the retarget
-    // curve starts from a standstill.
-    const spec = retargetSpec(
-      carry
-        ? leadRate(
-            {
-              entities: running.entities,
-              elapsed: elapsedOf(running, performance.now()),
-              duration: running.duration,
-              ease: running.ease,
-            },
-            planned,
-            SETTLE_MS,
-            g.rowWidth,
-          )
-        : 0,
-    );
-    const easing =
-      spec.css.startsWith("linear(") && !supportsLinearEasing()
-        ? FALLBACK_EASING
-        : spec.css;
-    const animations: Animation[] = [];
-
-    for (const entity of planned) {
-      const element = elements.current.get(`m${entity.item}`);
-      if (!element) continue;
-      if (entity.from.x === entity.to.x && entity.from.w === entity.to.w) {
-        continue;
-      }
-
-      animations.push(
-        ...playEntity(element, entity, {
-          duration: SETTLE_MS,
-          easing,
-          blur: { edgeBlur: 0, rowWidth: g.rowWidth },
-          size: axis.size,
-        }),
-      );
-    }
-
-    if (facesNow) {
-      const lead = `m${slotOrder(n, at)[0]}`;
-      for (const [key, from] of facesNow) {
-        const face = mainOf(key);
-        if (face) {
-          const anim = playFace(face, from, key === lead ? 1 : 0, {
-            duration: SETTLE_MS,
-            easing,
-          });
-          if (anim) animations.push(anim);
-        }
-      }
-    }
-    if (vertical && blurFrom > 0) {
-      animations.push(
-        ...playBlur(blurFrom, { duration: SETTLE_MS, easing }, false),
-      );
-    }
-
-    const keepPeek = peekAfter || peek.current.open;
-    if (keepPeek) {
-      // It lands peeking, or the peek is still on while the row glides to rest:
-      // keep the peek's own edge treatment and let the copy finish its move on
-      // this glide instead of a step mask that would have to be swapped for it.
-      row.dataset.peeking = "";
-      row.style.setProperty("--car-fade", String(fadeNow));
-      if (peekAfter) {
-        drivePeek(true, SETTLE_MS, easing);
-      } else if (peek.current.els) {
-        drivePeek(false, SETTLE_MS, easing);
-      }
-    } else {
-      row.dataset.stepping = "";
-    }
-    const clock = row.animate({ opacity: [1, 1] }, { duration: SETTLE_MS });
-    const started: Tween = {
-      entities: planned,
-      t0: performance.now(),
-      duration: SETTLE_MS,
-      ease: spec.fn,
-      animations: [...animations, clock],
-      settling: true,
-      peek: peekAfter,
-    };
-
-    tween.current = started;
-    announce("start");
-    clock.onfinish = () => {
-      if (tween.current === started) settle(true);
-    };
+    glideToRest(peekAfter, moving);
   }
 
   function firstCard(at: number): HTMLElement | null {
@@ -1634,24 +1737,30 @@ export function HomeCarousel({
       offsetRef.current = prev;
       pendingStep.current = { k, viaKeyboard };
       const before = tween.current;
-      settle(false, undefined, true);
+      settle(false, undefined, before ? motionOf(before) : null);
       if (tween.current !== before) return;
       pendingStep.current = null;
       offsetRef.current = next;
       applyRest(prev);
     }
 
-    if (wasOpen && k < 0 && prevDrawn) {
+    // The peeked item, when this step brings it in as a seam copy. If its own
+    // card is still on screen (a step off the peek turned straight round), that
+    // card simply comes back and there is nothing to hand over (pf-3x9.144).
+    const peeked = wasOpen && k < 0 && prevDrawn ? peekOf(n, prev) : -1;
+    const handoff = planned.some((e) => e.ghost && e.item === peeked)
+      ? peeked
+      : -1;
+    if (handoff >= 0 && prevDrawn) {
       // Stepping back off the peek: the peeked card is already drawn at the
       // left, so it must not wrap round (the plan would send the card off the
       // right and animate a seam copy in from the left, leaving the real card
       // sitting in the right-hand slot). The card itself takes over the copy's
       // pose in this same frame - the copy hides as the card appears there -
       // and runs to the wide slot with every other card.
-      const item = peekOf(n, prev);
       const pose = { x: prevDrawn.x, w: prevDrawn.w };
       planned = planned.flatMap((e) => {
-        if (e.item !== item) return [e];
+        if (e.item !== handoff) return [e];
         if (!e.ghost) return [];
         return [
           { ...e, ghost: false, from: pose, peekFrom: { fade: s.hoverFade } },
@@ -1662,7 +1771,6 @@ export function HomeCarousel({
     // A card that was already leaving the peek keeps losing its left fade on
     // this run, from the strength it is drawn at (planned entities arrive with
     // the fade of the run they came from, which may be stale).
-    const handoff = wasOpen && k < 0 && prevDrawn ? peekOf(n, prev) : -1;
     planned = planned.map((e) => {
       if (e.ghost) return e;
       const fade = drawnFades.get(e.item);
@@ -1688,7 +1796,7 @@ export function HomeCarousel({
     // retarget curve at the lead card's drawn speed: no velocity jump at the
     // click (a plan that snapped to rest has nothing moving). A step from rest
     // takes the configured ease, a held key a straight line.
-    const spec =
+    const spec = playable(
       held || drag
         ? bezierSpec(LINEAR_BEZIER)
         : running
@@ -1696,50 +1804,22 @@ export function HomeCarousel({
               snapped
                 ? 0
                 : leadRate(
-                    {
-                      entities: running.entities,
-                      elapsed: elapsedOf(running, now),
-                      duration: running.duration,
-                      ease: running.ease,
-                    },
+                    motionOf(running, now),
                     planned,
                     duration,
                     g.rowWidth,
                   ),
             )
-          : easeSpec(s.ease, s.custom);
-    const ease = spec.fn;
-    const easing =
-      spec.css.startsWith("linear(") && !supportsLinearEasing()
-        ? FALLBACK_EASING
-        : spec.css;
-
-    // Every card the step pushes out through the left end takes the peek's
-    // left edge for the run (a step of two or three pushes out more than one).
-    // (The stack's bottom end has no such card: its step mask, which fades the
-    // cards leaving through the bottom, is all it takes there.)
-    const leaving = vertical
-      ? []
-      : planned.filter((e) => e.edgeLeft && !e.ghost);
-
-    // Every card whose drawn far end (right; the stack's top) crosses the
-    // column's far edge takes the peek's right edge for the run (the same fade and blur copy the peek
-    // gives its right-most card), unless this run lands in the peek, whose own
-    // cards carry it.
-    const crossing = planned.filter(
-      (e) =>
-        !e.ghost &&
-        !e.edgeLeft &&
-        !peekAfter &&
-        // A card that stays wholly past the edge is cut by the row's clip.
-        Math.min(e.from.x, e.to.x) < g.rowWidth &&
-        crossesRight(e, g.rowWidth),
+          : easeSpec(s.ease, s.custom),
     );
+    const ease = spec.fn;
+    const easing = spec.css;
+
+    const edges = edgesOf(planned, g.rowWidth, peekAfter);
 
     // The stack's faces (pf-ay5.26): how far each card is drawn into the main
     // slot right now (`--fc-m`, 0 to 1), read before the run in flight is
     // cancelled so a retarget carries on from what is on screen.
-    const leadMain = vertical ? slotOrder(n, next)[0] : -1;
     const leadWas = vertical ? slotOrder(n, prev)[0] : -1;
     const faceFrom = vertical ? drawnFaces() : new Map<string, number>();
     const blurFrom = vertical ? blurNow() : 0;
@@ -1748,13 +1828,13 @@ export function HomeCarousel({
 
     cancelTween();
     flushSync(() => {
-      setEdgeRight(crossing.map((e) => e.item));
+      setEdgeRight(edges.right.map((e) => e.item));
       setOffset(next);
       setGhosts(planned.filter((e) => e.ghost).map((e) => e.item));
       // The right edge of the arrangement the run is leaving keeps the treatment
       // for the length of the run, fading out with it (see the peek block below).
       setPeekOut(peekAfter && wasOpen ? outItem : null);
-      setEdgeLeft(leaving.map((e) => e.item));
+      setEdgeLeft(edges.left.map((e) => e.item));
       // A slide announces when it commits (dragEnd), not while it is held.
       if (!viaKeyboard && !drag)
         setAnnouncement(`Showing ${items[next].title}`);
@@ -1775,50 +1855,22 @@ export function HomeCarousel({
     // in this task, so the whole row shares one start time and one curve. The
     // wide featured card still covers far more ground than the narrow slots in
     // the same 900ms, so it reads louder early; that is travel, not sequencing.
-    for (const entity of planned) {
-      const element = elements.current.get(entityKey(entity));
-      if (!element) continue;
+    // The whole-card filter is for a card past the near end that carries no edge
+    // layer; the stack has none, and its far end is the edge layer's (edgesOf),
+    // same as the row's right end.
+    animations.push(
+      ...playCards(planned, { duration, easing }, vertical ? 0 : s.edgeBlur),
+    );
 
-      animations.push(
-        ...playEntity(element, entity, {
-          duration: duration,
-          easing,
-          // The whole-card filter is for a card past the near end that carries
-          // no edge layer; the stack has none, and its far end is the edge
-          // layer's (crossing, above), same as the row's right end.
-          blur: {
-            edgeBlur: vertical ? 0 : s.edgeBlur,
-            rowWidth: g.rowWidth,
-          },
-          size: axis.size,
-        }),
-      );
-    }
-
-    // Every property of a card's face that differs between the card being the
-    // main one and not (the media inset, the caption strip, the corner radius
-    // and the title's opacity) is derived in css from the one number `--fc-m`
-    // (feature-cards.css). It rides this run like the card's pose: same
-    // duration, same easing, so the finger scrubs it and a cancel returns it.
     if (vertical) {
-      const lands = (e: Entity) => {
-        if (e.item !== leadMain) return 0;
-        // A wrap runs the card twice: the ghost lands in the main slot, the
-        // real card leaves to the parked pose.
-        return e.ghost || !planned.some((o) => o.ghost && o.item === e.item)
-          ? 1
-          : 0;
-      };
-      for (const entity of planned) {
-        const key = entityKey(entity);
-        const face = mainOf(key);
-        if (!face) continue;
-        const from =
-          faceFrom.get(key) ??
-          (!entity.ghost && entity.item === leadWas ? 1 : 0);
-        const anim = playFace(face, from, lands(entity), { duration, easing });
-        if (anim) animations.push(anim);
-      }
+      animations.push(
+        ...playFaces(
+          planned,
+          { duration, easing },
+          (key, e) =>
+            faceFrom.get(key) ?? (!e.ghost && e.item === leadWas ? 1 : 0),
+        ),
+      );
       animations.push(...playBlur(blurFrom, { duration, easing }, true));
     }
 
@@ -1869,95 +1921,13 @@ export function HomeCarousel({
     } else {
       row.dataset.stepping = "";
 
-      // Same duration, start and curve as the cards, and its strength is how
-      // far past the column's left edge the furthest card is (leftMaskKeys): on
-      // while a card is cut by the edge, off the moment the arriving card is
-      // home. From a peek it carries on from the peek's own strength (the
-      // row's ends were faded by the cards' masks), so it never pops.
+      // Same duration, start and curve as the cards.
       animations.push(
-        row.animate(
-          leftMaskKeys(planned, s.edgeWidth).map((k, index) => ({
-            offset: k.offset,
-            "--car-rm":
-              index === 0 ? Math.max(maskNow, fadeNow, k.value) : k.value,
-          })),
-          { duration: duration, easing, fill: "both" },
-        ),
+        playMask(row, planned, { duration, easing }, maskNow, fadeNow),
       );
     }
 
-    // A card the step pushes out through the left end carries the peek's left
-    // edge for the run: its own fade (the frame mask, on `--car-le`) and the
-    // progressive blur copy, anchored to the column's edge. Their strength is
-    // how far the card has crossed that edge (edgeLeftKeys), on the run's own
-    // easing, so it is nothing while the card still rests on the edge and the
-    // full Peek fade width once it is that far past: the edge never shows a
-    // hard cut on the first frames, nor pops at the click.
-    const fadeWidth = Math.max(
-      8,
-      Math.round((Math.round(g.slots[slotsN - 1].w) * s.peekFade) / 100),
-    );
-    for (const entity of leaving) {
-      const el = elements.current.get(`m${entity.item}`);
-      if (!el) continue;
-      const keys = edgeLeftKeys(entity.from.x, entity.to.x, fadeWidth);
-      animations.push(
-        el.animate(
-          keys.map((k) => ({ offset: k.offset, "--car-le": k.value })),
-          { duration: duration, easing, fill: "both" },
-        ),
-      );
-      const layer = el.querySelector<HTMLElement>("[data-peek-blur]");
-      if (layer) {
-        animations.push(
-          layer.animate(
-            keys.map((k) => ({ offset: k.offset, opacity: k.value })),
-            { duration: duration, easing, fill: "both" },
-          ),
-        );
-      }
-    }
-
-    // The right edge: the peek's own fade (`--car-fade` times `--car-rf`) and
-    // blur copy on every card crossing it, their strength how far the card's
-    // drawn right end is past the column's edge (edgeRightKeys), on the run's
-    // easing. The mask stays on the card for the whole run and its strength
-    // reaches 0 as the card lands, so nothing is switched at the settle.
-    const rightFade = Math.max(
-      8,
-      Math.round((Math.round(g.slots[axis.edgeSlot].w) * s.peekFade) / 100),
-    );
-    for (const entity of crossing) {
-      const el = elements.current.get(`m${entity.item}`);
-      if (!el) continue;
-      // The box the card is laid out in for the run (its wider end), which the
-      // column anchor measures the drawn end from.
-      el.style.setProperty(
-        "--car-box",
-        `${Math.max(entity.from.w, entity.to.w)}px`,
-      );
-      const keys = edgeRightKeys(
-        entity.from.x + entity.from.w,
-        entity.to.x + entity.to.w,
-        g.rowWidth,
-        rightFade,
-      );
-      animations.push(
-        el.animate(
-          keys.map((k) => ({ offset: k.offset, "--car-re": k.value })),
-          { duration: duration, easing, fill: "both" },
-        ),
-      );
-      const layer = el.querySelector<HTMLElement>("[data-peek-blur]");
-      if (layer) {
-        animations.push(
-          layer.animate(
-            keys.map((k) => ({ offset: k.offset, opacity: k.value })),
-            { duration: duration, easing, fill: "both" },
-          ),
-        );
-      }
-    }
+    animations.push(...playEdges(edges, { duration, easing }));
 
     // Stepping forward with the peek open: the previous card slides back out to
     // the left with the row instead of vanishing. (A step that lands peeking
@@ -2077,12 +2047,6 @@ export function HomeCarousel({
     const { run } = drag;
     const commit = outcome === "commit";
     const to = commit ? 1 : 0;
-    const landCancel = () => {
-      if (tween.current !== run) return;
-      if (drag.grabbed) settle(false, undefined, true);
-      else settle(true);
-    };
-
     if (commit) setAnnouncement(`Showing ${items[drag.next].title}`);
     else {
       offsetRef.current = drag.prev;
@@ -2090,14 +2054,22 @@ export function HomeCarousel({
       flushSync(() => setOffset(drag.prev));
     }
 
+    // Released before it commits: a slide that began at rest runs its own plan
+    // back to where it began. One that caught the cards moving did not begin at
+    // rest, so it goes home from here, at the finger's speed, instead of
+    // backing up to the catch first.
+    if (!commit && drag.grabbed) {
+      settle(false, undefined, fingerMotion(drag, p, along));
+      return;
+    }
+
     const remaining = Math.abs(to - p);
     if (remaining < 0.002) {
-      if (commit) settle(true);
-      else landCancel();
+      settle(true);
       return;
     }
     if (!supportsLinearEasing()) {
-      settle(false, undefined, true);
+      settle(false, undefined, motionOf(run));
       return;
     }
 
@@ -2118,7 +2090,6 @@ export function HomeCarousel({
       animation.currentTime = time;
     }
     run.ease = curve.fn;
-    if (!commit) clock.onfinish = landCancel;
     for (const animation of run.animations) animation.play();
   }
 
@@ -2430,6 +2401,8 @@ export function HomeCarousel({
 
     if (running.length === 0 && !hover.els) return;
 
+    if (tween.current)
+      tween.current.heldAt = elapsedOf(tween.current, performance.now());
     running.forEach(freezeAnimation);
     for (const { el, x, r } of poses) {
       el.style.setProperty("--car-x", `${x}px`);

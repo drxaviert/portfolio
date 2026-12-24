@@ -6,6 +6,7 @@ import {
   OVERLAY_CLOSING_EVENT,
   OVERLAY_OPENED_EVENT,
 } from "@/components/work/overlay-exit";
+import { easeSpec } from "./carousel-math";
 import { HOVER_INTENT_MS } from "./hover-peek";
 import { HomeCarousel } from "./home-carousel";
 import type { CarouselItem } from "./home-carousel";
@@ -1412,7 +1413,13 @@ describe("held motion without a reader", () => {
         !el.hasAttribute("data-ghost") &&
         el.getAttribute("aria-label")?.endsWith(": Titles"),
     )!;
-    titles.style.setProperty("--car-x", "310px");
+    // A tenth of the way through the run: its clock is the last animation, and
+    // the cards are drawn off it.
+    Object.assign(recorded[recorded.length - 1], { currentTime: 90 });
+    const quick = easeSpec("quick", [0, 0, 1, 1]).fn;
+    const start = Number.parseFloat(titles.style.getPropertyValue("--car-x"));
+    const drawn = start * (1 - quick(0.1));
+    expect(drawn).toBeGreaterThan(100);
     const host = titles.querySelector<HTMLElement>(".car-host")!;
     host.addEventListener("click", (event) => event.preventDefault());
     fireEvent.click(host);
@@ -1426,7 +1433,9 @@ describe("held motion without a reader", () => {
 
     // The hard back releases the step: it eases to rest instead of snapping.
     expect(row(container)).toHaveAttribute("data-stepping");
-    expect(titles.style.getPropertyValue("--car-x")).toBe("310px");
+    expect(
+      Number.parseFloat(titles.style.getPropertyValue("--car-x")),
+    ).toBeCloseTo(drawn, 6);
     const runs = recorded
       .slice(mark)
       .filter(
@@ -1438,7 +1447,9 @@ describe("held motion without a reader", () => {
     expect(runs.length).toBeGreaterThan(0);
     const titlesRun = runs.find((r) => r.target === titles)!;
     expect(titlesRun).toBeDefined();
-    expect(titlesRun.keyframes["--car-x"]).toEqual(["310px", "0px"]);
+    const [from, to] = titlesRun.keyframes["--car-x"] as string[];
+    expect(Number.parseFloat(from)).toBeCloseTo(drawn, 6);
+    expect(to).toBe("0px");
     for (const r of runs) {
       expect(r.options.duration).toBe(350);
       expect(r.options.easing).toMatch(/^linear[(]/);
