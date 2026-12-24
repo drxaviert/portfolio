@@ -29,7 +29,7 @@ import type { Ease, Entity } from "./carousel-math";
  *     drag never opens the work or jumps to a card. (A tap that lands on a
  *     moving carousel is caught in home-carousel.tsx onActivate, pf-h2p.32.1.)
  *
- * SLIDE (the axis table's `drag` flag, on for the stack): the cards follow the
+ * SLIDE (the axis table's `drag` flag, on for both layouts; the row's by touch): the cards follow the
  * finger. Once the axis locks, the plan for a one-slot step is built paused and
  * scrubbed by `p = clamp(finger distance from the lock point / travel, 0, 1)`,
  * a LINEAR map, where `travel` is the furthest any visible card edge moves in
@@ -39,8 +39,8 @@ import type { Ease, Entity } from "./carousel-math";
  * p >= COMMIT_PROGRESS or a flick of FLICK_PX_PER_MS in the drag direction,
  * else cancels, and a flick back cancels from anywhere; either way the same animations carry on from the drawn state
  * at the finger's release speed on the engine's retarget spring (dragEase).
- * Where slide is off (reduced motion, a plan that would stack cards, the
- * horizontal row) the threshold step above is the whole gesture.
+ * Where slide is off (reduced motion, a plan that would stack cards) the
+ * threshold step above is the whole gesture.
  */
 
 /**
@@ -264,7 +264,10 @@ type Gesture = {
   samples: Sample[];
   /** The furthest the finger has been from where it landed. */
   far: number;
-  /** Slide: direction (+1 down/right, -1 up/left); 0 until it starts. */
+  /**
+   * Slide: the way the FINGER went (+1 down/right, -1 up/left); 0 until it
+   * starts. The step it asks for is stepFor(k).
+   */
   k: -1 | 0 | 1;
   /** Slide: where along the axis the cards started following the finger. */
   origin: number;
@@ -287,6 +290,10 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
   let swallowTimer = 0;
 
   const log = (line: string) => handlers.log?.(line);
+
+  /** The row reads a finger moving LEFT as forward; the stack, DOWN. */
+  const stepFor = (axis: SwipeAxis | null, finger: -1 | 1): -1 | 1 =>
+    handlers.leftIsForward && axis === "x" ? (-finger as -1 | 1) : finger;
 
   /** Ends a slide in flight by springing back (a gesture that was dropped). */
   function dropSlide(g: Gesture) {
@@ -353,12 +360,12 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
       // Back through the lock point and past it: the step the other way, planned
       // from the cards as they are drawn now (no jump).
       const k = -g.k as -1 | 1;
-      const travel = drag.begin(k);
+      const travel = drag.begin(stepFor(g.axis, k));
       if (travel !== null) {
         g.k = k;
         g.travel = travel;
         signed = -signed;
-        log(`slide turned ${k > 0 ? "forward" : "back"}`);
+        log(`slide turned ${stepFor(g.axis, k) > 0 ? "forward" : "back"}`);
       } else signed = 0;
     }
     g.p = dragProgress(signed, g.travel);
@@ -398,7 +405,7 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
       if (drag) {
         const along = g.axis === "x" ? dx : dy;
         const k = along > 0 ? 1 : -1;
-        const travel = drag.begin(k);
+        const travel = drag.begin(stepFor(g.axis, k));
         g.origin = g.axis === "x" ? event.clientX : event.clientY;
         if (travel === null || travel < SWIPE.MIN_TRAVEL_PX) {
           g.declined = true;
@@ -407,7 +414,7 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
           g.k = k;
           g.travel = travel;
           log(
-            `slide ${g.axis} ${k > 0 ? "forward" : "back"} travel ${Math.round(travel)}px`,
+            `slide ${g.axis} ${stepFor(g.axis, k) > 0 ? "forward" : "back"} travel ${Math.round(travel)}px`,
           );
         }
       }
@@ -441,11 +448,7 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
       return;
     }
 
-    // The row reads a finger moving LEFT as forward; the stack, DOWN.
-    const sign = handlers.leftIsForward && g.axis === "x" ? -1 : 1;
-    const travel =
-      sign * (g.axis === "x" ? event.clientX - g.x0 : event.clientY - g.y0);
-    const v = sign * releaseVelocity(g.samples, g.axis, event.timeStamp);
+    const speed = releaseVelocity(g.samples, g.axis, event.timeStamp);
 
     if (g.k !== 0 && handlers.drag) {
       // Slide: draw the last place the finger was, then let go from there.
@@ -453,7 +456,7 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
       g.frame = 0;
       g.at = g.axis === "x" ? event.clientX : event.clientY;
       frame(g);
-      const along = v * g.k;
+      const along = speed * g.k;
       const outcome = releaseDrag(g.p, along);
       log(
         `slide ${g.axis} p ${g.p.toFixed(2)} v ${along.toFixed(2)}px/ms -> ${outcome}`,
@@ -463,6 +466,10 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
       return;
     }
 
+    const sign = stepFor(g.axis, 1);
+    const travel =
+      sign * (g.axis === "x" ? event.clientX - g.x0 : event.clientY - g.y0);
+    const v = sign * speed;
     const by = swipeStep(travel, v);
     log(
       `swipe ${g.axis} travel ${Math.round(travel)}px v ${v.toFixed(2)}px/ms -> ${

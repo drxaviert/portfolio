@@ -712,6 +712,8 @@ export function HomeCarousel({
   }
 
   function applyRest(at: number) {
+    // At rest the row's faces are their `data-main` again (see scrubsFaces).
+    if (!vertical) delete rowRef.current?.dataset.scrub;
     const g = geometry.current;
 
     items.forEach((_, index) => {
@@ -1010,7 +1012,7 @@ export function HomeCarousel({
     // What is drawn now, read before the run is cancelled.
     const fadeNow = read(row, "--car-fade");
     const maskNow = read(row, "--car-rm");
-    const facesNow = vertical ? drawnFaces() : null;
+    const facesNow = scrubsFaces() ? drawnFaces() : null;
     const blurFrom = vertical ? blurNow() : 0;
     // The peek's right edge is the run's own only when it was landing peeking.
     const rightEl = elements.current.get(`m${slotOrder(n, at)[slotsN - 2]}`);
@@ -1373,8 +1375,8 @@ export function HomeCarousel({
    * once, since it never moves anything.
    */
   /**
-   * Where a card's main-ness (0 small, 1 main) lives, by entity key (the stack
-   * only). A real card's is its face's `--fc-m`. A seam copy (ghost) is the card
+   * Where a card's main-ness (0 small, 1 main) lives, by entity key (a row that
+   * scrubsFaces). A real card's is its face's `--fc-m`. A seam copy (ghost) is the card
    * that ENTERS on a backward step, and its face is mounted by the feature
    * cards after the step has started, so there is no face to animate when the
    * run is built (pf-ay5.28): its main-ness lives on its slide, `--fc-sm`, which
@@ -1387,6 +1389,15 @@ export function HomeCarousel({
     if (key.startsWith("g")) return { el: slide, prop: "--fc-sm" };
     const face = slide.querySelector<HTMLElement>(".fc-face");
     return face ? { el: face, prop: "--fc-m" } : null;
+  }
+
+  /**
+   * Whether the faces are on the run (`data-scrub`, feature-cards.css): always
+   * on the stack; on the row only from a finger's slide until it is back at
+   * rest, so a tap, a click and a key keep the row's own face transitions.
+   */
+  function scrubsFaces(): boolean {
+    return vertical || rowRef.current?.dataset.scrub !== undefined;
   }
 
   /** Every real card's drawn `--fc-m` (0 small, 1 main) right now. */
@@ -1820,13 +1831,18 @@ export function HomeCarousel({
     // The stack's faces (pf-ay5.26): how far each card is drawn into the main
     // slot right now (`--fc-m`, 0 to 1), read before the run in flight is
     // cancelled so a retarget carries on from what is on screen.
-    const leadWas = vertical ? slotOrder(n, prev)[0] : -1;
-    const faceFrom = vertical ? drawnFaces() : new Map<string, number>();
+    // A row starting a slide has nothing drawn to read: its faces are (all but)
+    // where their transition was taking them, the arrangement being left.
+    const faces = scrubsFaces() || drag;
+    const leadWas = faces ? slotOrder(n, prev)[0] : -1;
+    const faceFrom = scrubsFaces() ? drawnFaces() : new Map<string, number>();
     const blurFrom = vertical ? blurNow() : 0;
 
     closePeeks();
 
     cancelTween();
+    // Before the slots change, so no face starts a transition of its own.
+    if (faces && rowRef.current) rowRef.current.dataset.scrub = "";
     flushSync(() => {
       setEdgeRight(edges.right.map((e) => e.item));
       setOffset(next);
@@ -1862,7 +1878,7 @@ export function HomeCarousel({
       ...playCards(planned, { duration, easing }, vertical ? 0 : s.edgeBlur),
     );
 
-    if (vertical) {
+    if (faces) {
       animations.push(
         ...playFaces(
           planned,
@@ -1871,8 +1887,9 @@ export function HomeCarousel({
             faceFrom.get(key) ?? (!e.ghost && e.item === leadWas ? 1 : 0),
         ),
       );
-      animations.push(...playBlur(blurFrom, { duration, easing }, true));
     }
+    if (vertical)
+      animations.push(...playBlur(blurFrom, { duration, easing }, true));
 
     if (peekAfter) {
       // The peek stays on through the step: its own edge masks stand in for the
@@ -1973,7 +1990,11 @@ export function HomeCarousel({
         run: started,
         prev,
         next,
-        travel: dragTravel(planned, g.rowWidth),
+        // In the finger's px: the plan is in the frame's own, which the home's
+        // fit zoom (a landscape phone) paints smaller.
+        travel:
+          dragTravel(planned, g.rowWidth) *
+          rectZoom(row, row.getBoundingClientRect()),
         grabbed: !!running,
       };
     }
@@ -2578,6 +2599,7 @@ export function HomeCarousel({
           className="car-row"
           style={rowStyle}
           data-orientation={orientation}
+          data-scrub={vertical ? "" : undefined}
           data-slots={usedSlots < slotsN ? usedSlots : undefined}
         >
           <div ref={guideRef} aria-hidden="true" className="car-guide">

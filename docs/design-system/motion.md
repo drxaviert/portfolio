@@ -1980,7 +1980,7 @@ Every number is in `SWIPE` (`carousel-swipe.ts`). Distances are on a 412x915 sta
 
 - **Landed is measured, not timed:** `mainAway` reads the arriving card's drawn pose off the run. The second tap of a double-tap on a small card comes while that card is still far out, so it stays a catch and opens nothing.
 - **Opening on a landing card pauses the run** (`freezeMotion`) instead of cancelling it with its values written down, which would leave a face stuck half main.
-- The landscape row shares the flick speed; its 40px commit is unchanged. The canvas viewer keeps its own commit values (`VIEWER_SWIPE`, 0.5 and 0.5px/ms).
+- The landscape row is the same slide since pf-3x9.147 (below). The canvas viewer keeps its own commit values (`VIEWER_SWIPE`, 0.5 and 0.5px/ms).
 
 ## Work drawer carries the nav (2026-12-11, pf-3x9.110, pf-3x9.111)
 
@@ -1990,6 +1990,24 @@ Every number is in `SWIPE` (`carousel-swipe.ts`). Distances are on a 412x915 sta
 - **Ends:** the frame loop stops when the panel's flight settles, when the next flight interrupts it, or on resize (completes it); then the inline transform is cleared.
 - **Known gap:** a close with no landing box has no panel edge to follow, so the nav flies home on its own timing. Safari and real devices untested; the loop is main-thread.
 - **Debug tool:** the time warp maps `Animation.startTime` between the virtual and real clocks (docs/motion-debugging.md); this fixed the instant 0.1x close flight (pf-3x9.73).
+
+### The landscape row follows the finger (pf-3x9.147)
+
+Touch on the horizontal row (a landscape phone, and a touch screen from 768px up) is the same slide: same
+`SWIPE`, same plan, same release through `dragEnd` / `restPlan`. A mouse drag still does nothing.
+
+- **Threshold.** Was 40px on release. Now the shared rule: 0.28 of a step (about 114px plus the lock at
+  915x412, a step being 406px there) or a flick of 0.3px/ms, and a flick back cancels. The 40px
+  `COMMIT_PX` still applies where nothing follows (reduced motion).
+- **Direction.** Finger left is forward. The slide keeps the finger's direction and asks for the step
+  through one function (`stepFor`, `carousel-swipe.ts`).
+- **Units.** Travel is planned in the frame's px and the home's fit zoom paints it smaller, so it is
+  converted to the finger's px once (`rectZoom`, in `step`).
+- **Faces.** The row's faces normally change on css transitions, which a finger cannot scrub. From a slide
+  until the row is at rest it carries `data-scrub`, the same `--fc-m` rule the stack always has. Taps,
+  clicks and keys from rest are untouched.
+- **Scrolling.** `touch-action: pan-y pinch-zoom` on coarse pointers: a vertical drag is the page's.
+- Verified in Chromium touch emulation only (915x412).
 
 ## Work Playground — drag release glide (pf-9cv.28)
 

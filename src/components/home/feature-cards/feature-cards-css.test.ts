@@ -30,7 +30,7 @@ describe("feature-cards.css scoping", () => {
 // pf-ay5.26: on the phone stack a face's main-ness is ONE number (`--fc-m`) the
 // carousel animates on the step's run. A css transition on the face or title is
 // a second clock a finger cannot scrub or cancel, so none may apply there.
-describe("phone stack face progress", () => {
+describe("scrubbed face progress", () => {
   const css = readFileSync(
     join(__dirname, "feature-cards.css"),
     "utf8",
@@ -42,14 +42,12 @@ describe("phone stack face progress", () => {
       .find((block) => block.startsWith(`${selector} {`)) ?? "";
 
   it("derives inset, strip, radius and title opacity from --fc-m with no transition", () => {
-    const face = rule('.car-row[data-orientation="vertical"] .fc-face');
+    const face = rule(".car-row[data-scrub] .fc-face");
     for (const prop of ["--fc-i", "--fc-bottom", "--fc-r"])
       expect(face, prop).toMatch(new RegExp(`${prop}: calc\\([^;]*--fc-m`));
     expect(face).toContain("transition: none");
 
-    const title = rule(
-      '.car-row[data-orientation="vertical"] .fc-face .fc-title',
-    );
+    const title = rule(".car-row[data-scrub] .fc-face .fc-title");
     expect(title).toContain("--fc-m");
     expect(title).toContain("transition: none");
   });
@@ -71,7 +69,7 @@ describe("phone stack face progress", () => {
   it("lets a seam copy's face follow its slide's main-ness, over data-main", () => {
     const flat = css.replace(/\s+/g, " ");
     expect(flat).toContain(
-      '.car-row[data-orientation="vertical"] .car-slide[data-ghost] .fc-face { --fc-m: var(--fc-sm); }',
+      ".car-row[data-scrub] .car-slide[data-ghost] .fc-face { --fc-m: var(--fc-sm); }",
     );
     expect(flat).toMatch(
       /@property --fc-sm \{ syntax: "<number>"; inherits: true;/,
