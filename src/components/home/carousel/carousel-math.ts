@@ -40,6 +40,15 @@ export const VISIBLE_SLOTS = AXIS.horizontal.slots;
 /** Slot gap in px. Mirrors `calc(var(--spacing) * 3)` in home-carousel.css. */
 export const GAP = 12;
 
+/**
+ * The furthest one step travels, in slots: a click on the last visible card.
+ * step() clamps joined presses to it, and the posters are fetched ahead by it
+ * (feature-cards/face.tsx posterAhead).
+ */
+export function maxStep(slots: number): number {
+  return slots - 1;
+}
+
 export function mod(a: number, n: number): number {
   return ((a % n) + n) % n;
 }

@@ -38,6 +38,7 @@ import {
   edgeRightKeys,
   entityKey,
   keyStep,
+  maxStep,
   leadRate,
   leftMaskKeys,
   restEntities,
@@ -1573,7 +1574,8 @@ export function HomeCarousel({
     const queued = pendingStep.current;
     pendingStep.current = null;
     if (queued && tween.current?.settling) {
-      k = Math.max(1 - slotsN, Math.min(slotsN - 1, queued.k + k));
+      const most = maxStep(slotsN);
+      k = Math.max(-most, Math.min(most, queued.k + k));
       viaKeyboard = viaKeyboard || queued.viaKeyboard;
     }
 

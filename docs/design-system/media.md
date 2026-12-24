@@ -203,6 +203,24 @@ with no poster uses the flat `cover.placeholder` surface. New card variants reus
 second still. Local fixtures: regenerate `media/local/**/poster.jpg` from `video.mp4`'s first frame
 (ffmpeg `-frames:v 1`) so a local poster equals the clip's first frame, as in production.
 
+### Carousel posters: fetched one step ahead (pf-3x9.146)
+
+A card must have its poster before the step that shows it, or it is blank for the length of the request.
+One rule for every layout (`face.tsx`):
+
+| Tier | Slots | When | How |
+| --- | --- | --- | --- |
+| Now (`posterNear`) | the visible slots, the next one, the last | with the page | the front card eager, the rest lazy |
+| Ahead (`posterAhead`) | everything within `maxStep` (slots - 1) either way | once the front card's poster has loaded or failed | eager, `fetchpriority="low"` |
+
+- `maxStep` (`carousel-math.ts`) is also what `step()` clamps joined presses to: change the travel and the
+  fetching follows.
+- `navigator.connection.saveData`: nothing ahead. Posters only; no video is fetched for this.
+- First load, local media: 2 more posters on the phone stack, 4 more on the row.
+- A failed poster shows the grey media tile (below) and is not retried.
+- Known gap: on a network slower than the reach (a second far step, or a held key, inside one request) the
+  arriving card shows its plain surface until the poster lands. There is no loading placeholder.
+
 ## Adaptive streaming (HLS)
 
 A clip **longer than 20 s** is encoded as an adaptive ladder instead of one MP4 (`shouldUseHls`
