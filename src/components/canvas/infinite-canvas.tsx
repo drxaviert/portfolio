@@ -40,6 +40,7 @@ import {
 import { EXIT, exitEndMs, exitOpacity, exitTileDelay } from "./exit";
 import { deferTeardown } from "./teardown";
 import { createDebugSnapshot } from "./debug-snapshot";
+import { createTileBreathing } from "./tile-breathing";
 import {
   TRANSITION,
   canClose,
@@ -61,12 +62,7 @@ import {
 } from "./transition";
 import { LENS, lensProject, lensTargetStrength } from "./lens";
 import type { LensMode } from "./lens";
-import {
-  BREATH,
-  breathEnvelope,
-  breathPhase,
-  easeBreathLevel,
-} from "./breathing";
+import { BREATH } from "./breathing";
 import type { BreathSettings } from "./breathing";
 import { hoverIntentReady, hoverValue, retargetHover } from "./hover";
 import type { HoverSettings } from "./hover";
@@ -803,13 +799,15 @@ export const InfiniteCanvas = forwardRef<
     let lensBase = 0;
     let lensApplied = 0;
     let lensWanted = 0;
-    /** Breathing stays at rest until the canvas has been settled for a beat. */
-    let breathIdleSince = 0;
-    let breathActive = false;
-    let breathLevel = 0;
-    let breathAmplitude = 0;
-    let breathIdleMs = 0;
-    let breathSample = 1;
+    const breathing = createTileBreathing({
+      planes: () => planes,
+      breathRef,
+      hoverRef,
+      pausedRef,
+      introEnded: () => introEndedFlag,
+      phase: () => transition.phase,
+      reduced: () => reduced,
+    });
     /** Pointer hover, sampled once per frame through the inverse lens. */
     let hoverPoint: { x: number; y: number } | null = null;
     let hoverDirty = false;
@@ -889,10 +887,10 @@ export const InfiniteCanvas = forwardRef<
       exit: () => exit,
       openLeave: () => openLeave,
       transition: () => transition,
-      breathActive: () => breathActive,
-      breathAmplitude: () => breathAmplitude,
-      breathIdleMs: () => breathIdleMs,
-      breathSample: () => breathSample,
+      breathActive: breathing.active,
+      breathAmplitude: breathing.amplitude,
+      breathIdleMs: breathing.idleMs,
+      breathSample: breathing.sample,
       hoveredPlane: () => hoveredPlane,
       renderedFrames: () => renderedFrames,
       hiddenPlane: () => hiddenPlane,
@@ -1666,94 +1664,6 @@ export const InfiniteCanvas = forwardRef<
       }
 
       return active;
-    }
-
-    function resetBreathScales(): void {
-      for (const plane of planes) {
-        plane.mesh.scale.set(plane.tileWidth, plane.tileHeight, 1);
-      }
-    }
-
-    /**
-     * The whole tile breathes around its centre while the canvas is settled.
-     * The grid col/row keys the phase, so a wrap across the seam cannot jump.
-     * The level is the only thing that fades; the phase keeps running, and a
-     * move takes the level to 0 over a short fade instead of freezing it.
-     */
-    function updateBreathing(
-      now: number,
-      moving: boolean,
-      dtMs: number,
-    ): boolean {
-      const idle =
-        introEndedFlag && transition.phase === "idle" && !pausedRef.current;
-
-      if (!idle) {
-        breathLevel = 0;
-        breathIdleSince = now;
-        breathActive = false;
-        breathAmplitude = 0;
-        breathIdleMs = 0;
-        return false;
-      }
-
-      if (!breathIdleSince) breathIdleSince = now;
-
-      const settings = breathRef.current;
-      const config = {
-        ...BREATH,
-        amplitude: settings.amplitude,
-        periodMs: settings.periodMs,
-      };
-
-      if (reduced) {
-        breathLevel = 0;
-        breathIdleSince = now;
-        breathActive = false;
-        breathAmplitude = 0;
-        breathIdleMs = 0;
-        resetBreathScales();
-        return false;
-      }
-
-      const idleMs = now - breathIdleSince;
-      const envelope = breathEnvelope(idleMs, {
-        moving,
-        enabled: true,
-        reduced: false,
-        config,
-      });
-
-      breathLevel = easeBreathLevel(breathLevel, envelope, dtMs, config);
-
-      const amplitude = settings.amplitude * breathLevel;
-      const hoverScale = Math.max(1, hoverRef.current.scale);
-
-      for (const plane of planes) {
-        const scale =
-          1 +
-          amplitude * Math.sin(breathPhase(now, plane.col, plane.row, config));
-        const hover = 1 + (hoverScale - 1) * plane.hoverLevel;
-
-        plane.mesh.scale.set(
-          plane.tileWidth * scale * hover,
-          plane.tileHeight * scale * hover,
-          1,
-        );
-      }
-
-      breathActive = !moving;
-      breathAmplitude = amplitude;
-      breathIdleMs = moving ? 0 : idleMs;
-      breathSample = planes[0]
-        ? 1 +
-          amplitude *
-            Math.sin(breathPhase(now, planes[0].col, planes[0].row, config))
-        : 1;
-
-      if (moving) breathIdleSince = now;
-
-      return !moving;
     }
 
     function setHoverCursor(active: boolean): void {
@@ -2542,10 +2452,7 @@ export const InfiniteCanvas = forwardRef<
       // points at the frame before the open. Restart it here: otherwise the
       // first unpaused idle frame sees seconds of "idle" time and jumps the
       // grid to full breathing amplitude in one frame.
-      breathIdleSince = 0;
-      breathLevel = 0;
-      breathActive = false;
-      breathAmplitude = 0;
+      breathing.restartClock();
       if (closedIndex >= 0) {
         canvasMedia.restoreAndRelease(closedIndex);
       }
@@ -2808,7 +2715,7 @@ export const InfiniteCanvas = forwardRef<
         panIsDragging() ||
         panSpeed() > BREATH.settleSpeed;
       const hovering = updateHover(now, breathMoving);
-      const breathing = updateBreathing(now, breathMoving, dtMs);
+      const breathingNow = breathing.update(now, breathMoving, dtMs);
 
       canvasMedia.uploadFallback(now);
       renderedFrames += 1;
@@ -2832,7 +2739,7 @@ export const InfiniteCanvas = forwardRef<
         hovering ||
         edgeUpdated;
 
-      if (!viewerWaitSettled && (otherActive || breathing)) {
+      if (!viewerWaitSettled && (otherActive || breathingNow)) {
         raf = requestAnimationFrame(renderFrame);
       } else {
         last = 0;
