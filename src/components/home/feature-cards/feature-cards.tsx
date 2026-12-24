@@ -96,11 +96,6 @@ function keyFor(element: HTMLElement) {
   return key;
 }
 
-/**
- * Finds the empty boxes the shipped layout already draws, so the prototype can
- * fill them without editing home-cards.tsx or home-carousel.tsx. Blur copies
- * and seam ghosts are filled too, otherwise the peek would show a bare surface.
- */
 /** The visitor asked their browser to save data: fetch nothing ahead. */
 function savesData() {
   const conn = (
@@ -109,6 +104,11 @@ function savesData() {
   return !!conn?.saveData;
 }
 
+/**
+ * Finds the empty boxes the shipped layout already draws, so the prototype can
+ * fill them without editing home-cards.tsx or home-carousel.tsx. Blur copies
+ * and seam ghosts are filled too, otherwise the peek would show a bare surface.
+ */
 function findTargets(root: HTMLElement): Target[] {
   const targets: Target[] = [];
 
