@@ -74,6 +74,25 @@ Surfaces today: `.wd-expand-layer` (drawer-shell.css, **zoom**, see the rule abo
    and lay it out by rules 1 to 3. Do not write `scale: var(--fit)` or `zoom: var(--fit)` anywhere
    else.
 
+## The 12px label floor (pf-h2p.72)
+
+A fit surface paints text at `size * fit`, so at the 0.89 floor a 12px label painted at 10.7px.
+`globals.css` redeclares the two small type tokens on every fit surface, so `text-xs` and
+`var(--text-xs)` paint at 12px there with no per-label rule.
+
+| Surface | Divided by |
+|---|---|
+| `[data-home-frame]`, home dock, the pinned phone nav from 768 | `--home-fit` |
+| `.wd-expand-layer`, `.wd-work-thumb-clip`, `.wd-message-column`, reader dock | `--fit` |
+
+- `--text-xs` = `0.75rem / fit`; `--text-xs-plus` = the larger of 13px and that. rem stays, so browser
+  font size still applies.
+- At a fit of 1 (1440 x 910 and up) and below 768 nothing changes. At 1440 x 900 (fit 0.989) a
+  label goes from 11.87px to 12px.
+- A new fit surface joins one of the two lists. A literal `12px` or `0.75rem` inside a fit surface
+  does not get the floor; use the token.
+- Sizes from 14px up are not corrected. Faux-UI drawings (10-11px) are artwork, not labels.
+
 ## Decisions worth knowing
 
 - **Individual `scale`, not a wrapper or `transform`, for the dock.** The dock's flight
