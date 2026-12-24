@@ -1,12 +1,14 @@
 "use client";
 
 import { useLayoutEffect } from "react";
+import { ENTER_WITH_PANEL } from "./enter-with-panel";
 import { tagStagger } from "./entrance-stagger";
 import { READER_SCROLL_ID } from "./parts";
 
 /**
- * Numbers the reader's entrance beats (entrance-stagger.ts). It renders
- * nothing: on mount, and again when the study changes, it walks the scroll
+ * Releases the reader's entrance and numbers its beats (entrance-stagger.ts).
+ * A case study has none: it enters all at once (enter-with-panel.ts) and is only
+ * released. It renders nothing: on mount, and again when the study changes, it walks the scroll
  * column in reading order and gives each rendered beat its number in
  * `--wd-enter-i`. entrance.css turns the number into the delay.
  *
@@ -26,6 +28,11 @@ export function ReaderStagger({ slug }: { slug: string }) {
     const scroll = document.getElementById(READER_SCROLL_ID);
 
     if (!scroll) return;
+
+    if (scroll.classList.contains(ENTER_WITH_PANEL)) {
+      scroll.dataset.stagger = "";
+      return;
+    }
 
     const all = (selector: string) =>
       Array.from(scroll.querySelectorAll<HTMLElement>(selector));

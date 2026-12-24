@@ -1,5 +1,7 @@
 "use client";
 
+import { ENTER_WITH_PANEL } from "./enter-with-panel";
+
 /**
  * A static copy of a live overlay subtree, for the frame or two a motion needs
  * it after React has already swapped the real one out.
@@ -18,6 +20,7 @@
 export function snapshotElement<T extends HTMLElement>(element: T): T {
   const clone = element.cloneNode(true) as T;
 
+  freezeEntrance(element, clone);
   freezeVideos(element, clone);
 
   for (const node of clone.querySelectorAll<HTMLElement>("[id]")) {
@@ -36,6 +39,37 @@ export function snapshotElement<T extends HTMLElement>(element: T): T {
   clone.setAttribute("inert", "");
 
   return clone;
+}
+
+/**
+ * A copy plays no entrance (drawer-shell.css), so one taken while the page is
+ * still entering showed every block at full. Write what each block shows right
+ * now onto its copy. Only for the entrance that starts with the open
+ * (enter-with-panel.ts), and only while the source is in the document: a
+ * detached element has no animations to read.
+ */
+export function freezeEntrance(source: HTMLElement, clone: HTMLElement): void {
+  if (typeof source.getAnimations !== "function") return;
+
+  const entering = new Set<Element>();
+  for (const animation of source.getAnimations({ subtree: true })) {
+    const effect = animation.effect as KeyframeEffect | null;
+    const name = (animation as CSSAnimation).animationName ?? "";
+    if (!effect?.target || effect.pseudoElement) continue;
+    if (!name.startsWith("wd-enter-")) continue;
+    if (effect.target.closest(`.${ENTER_WITH_PANEL}`)) {
+      entering.add(effect.target);
+    }
+  }
+  if (entering.size === 0) return;
+
+  const copies = clone.querySelectorAll<HTMLElement>("*");
+  source.querySelectorAll("*").forEach((element, index) => {
+    if (!entering.has(element)) return;
+
+    const { opacity, transform, filter } = getComputedStyle(element);
+    Object.assign(copies[index].style, { opacity, transform, filter });
+  });
 }
 
 /**

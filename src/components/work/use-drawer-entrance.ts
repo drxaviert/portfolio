@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, type RefObject } from "react";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import { ENTER_WITH_PANEL } from "./enter-with-panel";
 
 type DrawerEntrance = {
   /**
@@ -55,6 +56,7 @@ export function useDrawerEntrance(
 
     const reduce = prefersReducedMotion();
     const swapped = root.closest("[data-enter]") !== null;
+    const withPanel = root.closest(`.${ENTER_WITH_PANEL}`) !== null;
     let entered = layer.dataset.phase === "open" && !swapped && !playOnRest;
 
     if (swapped && root.closest("[data-hold]")) {
@@ -91,6 +93,10 @@ export function useDrawerEntrance(
 
       if (phase === "closing" || phase === "closed") {
         entered = false;
+        // Mid-close the entrance may still be running: undoing it here would
+        // show every block at full for the exit. A reopen arms it again, which
+        // changes nothing while it is still set.
+        if (withPanel && phase === "closing") return;
         delete root.dataset.workHold;
         reset(root);
       }

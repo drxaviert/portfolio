@@ -104,6 +104,21 @@
   }
 }
 
+/*
+ * The with-panel entrance (pf-3x9.150): a text case study and About enter all at
+ * once, on the panel's first frame. No lead, and no beat: a cap of 0 puts every
+ * block on beat 0. The class sits on the page's scroll column
+ * (enter-with-panel.ts), and use-morph.ts reads it to release the content with
+ * the flight. The step stays: the read-more's own reveal runs on it. Duration,
+ * curve, rise and blur are the shared ones above, a phone's shorter ones
+ * included, and a swap still waits for the page that leaves (--wd-swap-out).
+ */
+.wd-enter-with-panel {
+  --wd-enter-lead: 0ms;
+  --wd-enter-cap: 0;
+  --wd-enter-list-cap: 0;
+}
+
 /* The scroll column is invisible for the whole morph, then joins the content
    entrance: instantly, because the items below animate on their own. `closing`
    always wins over a reveal that already happened. */
@@ -225,7 +240,7 @@
 @media (prefers-reduced-motion: no-preference) {
   html[data-js]:not([data-js-late])
     .wd-expand-layer[data-reveal="on"]
-    .wd-reader-scroll:not(.about-reader, [data-stagger])
+    .wd-reader-scroll:not(.wd-enter-with-panel, [data-stagger])
     :is(
       .wd-cells,
       .wd-intro-title,
@@ -235,6 +250,32 @@
       .wd-reader-main > .wd-projnav
     ) {
     opacity: 0;
+  }
+}
+
+/*
+ * The case study's hold, on the column itself. The opacity above is no hold for
+ * a block whose animation runs (an animation outranks it): with a late bundle
+ * the study faded in at first paint, vanished when the fade ended and came back
+ * at hydration. So nothing plays under a held column, and the study enters once,
+ * when it is released. 0.01, not 0, for LCP, as below.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-js]:not([data-js-late])
+    .wd-expand-layer[data-reveal="on"]:not([data-phase="closing"])
+    .wd-enter-with-panel:not(.about-reader, [data-stagger]) {
+    opacity: 0.01;
+  }
+
+  html[data-js]:not([data-js-late])
+    .wd-expand-layer[data-reveal="on"]
+    .wd-enter-with-panel:not(.about-reader, [data-stagger])
+    *,
+  html[data-js]:not([data-js-late])
+    .wd-expand-layer[data-reveal="on"]
+    .wd-enter-with-panel:not(.about-reader, [data-stagger])
+    *::before {
+    animation: none;
   }
 }
 

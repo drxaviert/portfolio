@@ -55,7 +55,7 @@ import {
   riseTiming,
   startGrow,
 } from "./rise";
-import { revealLeadS } from "./entrance-variant";
+import { entersWithPanel } from "./enter-with-panel";
 
 /**
  * The one drawer over every `/work*` URL: the panel, its backdrop and its two
@@ -120,9 +120,18 @@ type Morph = ReturnType<typeof animate>;
 export const FADE_S = CLOSE.fadeS;
 /**
  * The content entrance starts this long before the panel lands, so reading does
- * not wait for the flight: 600ms into the 900ms open, 60ms into a phone's 360ms.
+ * not wait for the flight: 700ms into the 1000ms rise, 60ms into a phone's 360ms.
+ * A page that enters with the panel does not wait at all (enter-with-panel.ts).
  */
 const REVEAL_LEAD_S = 0.3;
+
+/** How long into an open of `seconds` this panel's content is released, in ms. */
+function releaseMs(panel: HTMLElement, seconds: number): number {
+  if (entersWithPanel(panel)) return 0;
+
+  return Math.max(seconds - REVEAL_LEAD_S, 0) * 1000;
+}
+
 /** From this viewport width the drawer is the desktop one: the rise open and close. */
 const DESKTOP_MIN = 768;
 
@@ -630,17 +639,14 @@ export function useDrawerMorph(
         // The reveal is a Web Animation on the same clock as the flight, not a
         // timer, so a time scale (the speed slider) moves both together.
         m.revealClock?.cancel();
-        const revealMs =
-          Math.max(
-            timing.seconds - revealLeadS(REVEAL_LEAD_S, timing.seconds),
-            0,
-          ) * 1000;
-        if (revealMs === 0 || mode === "resume") {
-          // No lead to wait out (the preview's with-panel entrance), or a resume.
+        const release =
+          mode === "resume" ? 0 : releaseMs(panel, timing.seconds);
+        if (release === 0) {
+          // In this same commit, so the content and the rise share a first frame.
           setReveal("on");
         } else {
           const clock = panel.animate([{ opacity: 1 }, { opacity: 1 }], {
-            duration: revealMs,
+            duration: release,
           });
           m.revealClock = clock;
           void clock.finished.then(
@@ -679,24 +685,17 @@ export function useDrawerMorph(
 
       const timing = capsuleTiming(panel);
 
-      const capsuleRevealMs =
-        Math.max(
-          timing.duration - revealLeadS(REVEAL_LEAD_S, timing.duration),
-          0,
-        ) * 1000;
-
-      if (mode === "entry" && capsuleRevealMs === 0) {
+      const release = mode === "resume" ? 0 : releaseMs(panel, timing.duration);
+      if (release === 0) {
         setReveal("on");
-      } else if (mode === "entry") {
+      } else {
         // The content starts arriving under the landing panel rather than after
         // it, so the drawer is readable at the moment the flight ends.
         m.revealTimer = window.setTimeout(() => {
           if (m.generation === generation && mountedRef.current) {
             setReveal("on");
           }
-        }, capsuleRevealMs);
-      } else {
-        setReveal("on");
+        }, release);
       }
 
       setPose(panel, flipFrom(box, layoutBox(panel)));
@@ -761,9 +760,12 @@ export function useDrawerMorph(
       panel?.style.removeProperty("transform");
 
       const samePage = historyRef.current.route === route;
-      setSettledRoute(
-        mode === "resume" && samePage && arrivedRef.current ? route : null,
-      );
+      const back = mode === "resume" && samePage && arrivedRef.current;
+      // Settling stops the entrance, so a page that entered with the panel only
+      // stays settled if it was: its blocks may still be on their way in, and
+      // they play on by themselves.
+      const playsOn = panel !== null && entersWithPanel(panel);
+      setSettledRoute((settled) => (back ? (playsOn ? settled : route) : null));
       historyRef.current.route = route;
       historyRef.current.popped = false;
       historyRef.current.prev = null;
@@ -1297,8 +1299,10 @@ export function useDrawerMorph(
       // Nothing here may reopen it - only a real re-entry signal (a click, or
       // the route coming back) does that. The layer stays laid out (it is
       // hidden by `visibility`, not `display`) so the next open's FLIP still
-      // measures the panel.
-      commit("closed");
+      // measures the panel. The reveal goes back to pending here for the same
+      // reason: an open that releases its content at once would otherwise go from
+      // "on" to "on", and nothing would enter.
+      commit("closed", "pending");
     })();
 
     m.closing = closing;

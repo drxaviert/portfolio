@@ -13,6 +13,7 @@ import "./reader.css";
 import "./entrance.css";
 import "./drawer-grid.css";
 
+import { ENTER_WITH_PANEL } from "./enter-with-panel";
 import { ReaderStagger } from "./reader-stagger";
 
 export { READER_SCROLL_ID } from "./parts";
@@ -38,7 +39,10 @@ export function Reader({ meta, children }: ReaderProps) {
       <RuleSpotlight />
       <ReaderStagger slug={meta.slug} />
 
-      <div id={READER_SCROLL_ID} className="wd-reader-scroll">
+      <div
+        id={READER_SCROLL_ID}
+        className={`wd-reader-scroll ${ENTER_WITH_PANEL}`}
+      >
         <div className="wd-reader-back-row">
           <Breadcrumb title={meta.title} titled />
         </div>

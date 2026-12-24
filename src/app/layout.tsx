@@ -78,12 +78,6 @@ const TIER_SCRIPT: string = DEV
 const SKY_ANCHOR_SCRIPT: string = DEV
   ? require("@/components/dev/sky-anchor-script").SKY_ANCHOR_SCRIPT
   : "";
-const ENTRANCE_SCRIPT: string = DEV
-  ? require("@/components/dev/entrance-switch/variants").ENTRANCE_SCRIPT
-  : "";
-const EntranceSwitchLoader: (() => ReactNode) | null = DEV
-  ? require("@/components/dev/entrance-switch/loader").EntranceSwitchLoader
-  : null;
 const MotionDebugLoader: (() => ReactNode) | null = DEV
   ? require("@/components/dev/motion-debug/loader").MotionDebugLoader
   : null;
@@ -104,9 +98,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <script dangerouslySetInnerHTML={{ __html: TIME_WARP_SCRIPT }} />
         )}
         {DEV && <script dangerouslySetInnerHTML={{ __html: FIT_MIN_SCRIPT }} />}
-        {DEV && (
-          <script dangerouslySetInnerHTML={{ __html: ENTRANCE_SCRIPT }} />
-        )}
         {DEV && <script dangerouslySetInnerHTML={{ __html: TIER_SCRIPT }} />}
         {DEV && (
           <script dangerouslySetInnerHTML={{ __html: SKY_ANCHOR_SCRIPT }} />
@@ -126,7 +117,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 mounted by `/` itself (app/(site)/page.tsx), not here. */}
             <NavDock />
             {MotionDebugLoader && <MotionDebugLoader />}
-            {EntranceSwitchLoader && <EntranceSwitchLoader />}
           </PersistentPlayerProvider>
         </ThemeProvider>
         <Analytics />

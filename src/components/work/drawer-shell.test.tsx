@@ -17,6 +17,7 @@ import { Activity, createRef, useImperativeHandle, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { DrawerShell } from "./drawer-shell";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
+import { ENTER_WITH_PANEL } from "./enter-with-panel";
 import { flipFrom } from "./morph";
 import type { Box } from "./morph";
 import { requestReaderClose } from "@/components/nav/nav-flight";
@@ -584,6 +585,30 @@ describe("DrawerShell", () => {
     });
   });
 
+  it("releases a with-panel page with the flight, any other near its landing", () => {
+    // pf-3x9.150: a case study and About enter on the panel's first frame.
+    mocks.animate.mockReturnValue({
+      finished: new Promise(() => {}),
+      complete: vi.fn(),
+      stop: vi.fn(),
+      cancel: vi.fn(),
+    });
+
+    const study = renderDrawer(
+      STUDY,
+      <div className={ENTER_WITH_PANEL}>
+        <Study />
+      </div>,
+    );
+    expect(layerElement()).toHaveAttribute("data-phase", "opening");
+    expect(layerElement()).toHaveAttribute("data-reveal", "on");
+    study.unmount();
+
+    renderDrawer(STUDY, <Study />);
+    expect(layerElement()).toHaveAttribute("data-phase", "opening");
+    expect(layerElement()).toHaveAttribute("data-reveal", "pending");
+  });
+
   it("grows out of the nav's Work capsule when the index opens", async () => {
     mocks.animate.mockReturnValue({
       finished: new Promise(() => {}),
@@ -660,6 +685,8 @@ describe("DrawerShell", () => {
     await waitFor(() =>
       expect(layerElement()).toHaveAttribute("data-phase", "closed"),
     );
+    // Nothing is released while it is closed, so the next open enters again.
+    expect(layerElement()).toHaveAttribute("data-reveal", "pending");
   });
 
   it("steps back to the index on Esc from a study", async () => {
