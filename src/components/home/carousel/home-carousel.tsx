@@ -64,6 +64,7 @@ import type {
 } from "./carousel-math";
 import {
   SHORT_VIEWPORT_QUERY,
+  SWIPE,
   bindSwipe,
   claimsAxis,
   dragEase,
@@ -131,8 +132,6 @@ type Tween = {
   settling?: boolean;
   /** True when this run lands in the hover peek's arrangement, not at rest. */
   peek?: boolean;
-  /** How far in it was held still (freezeMotion): its clock is cancelled. */
-  heldAt?: number;
 };
 
 /**
@@ -142,7 +141,6 @@ type Tween = {
  * start the next run from poses ahead of the ones on screen (a visible jump).
  */
 function elapsedOf(run: Tween, now: number): number {
-  if (run.heldAt !== undefined) return run.heldAt;
   const time = run.animations[run.animations.length - 1]?.currentTime;
   return typeof time === "number" && Number.isFinite(time)
     ? time
@@ -2378,8 +2376,8 @@ export function HomeCarousel({
   /**
    * The reader is about to open over the row, so whatever motion is running (a
    * peek, a reveal or retract, a step) is held exactly where it is drawn:
-   * animations are cancelled with their current values written down, and the
-   * clicked card does not move. The row goes back to rest only once the reader
+   * a step is paused, a peek's animations are cancelled with their current values
+   * written down, and the clicked card does not move. The row goes back to rest only once the reader
    * covers it (releaseMotion).
    */
   function freezeMotion() {
@@ -2397,13 +2395,19 @@ export function HomeCarousel({
     }));
     const fade = row ? read(row, "--car-fade") : 0;
     const mask = row ? read(row, "--car-rm") : 0;
-    const running = [...hover.anims, ...(tween.current?.animations ?? [])];
 
-    if (running.length === 0 && !hover.els) return;
+    if (hover.anims.length === 0 && !tween.current && !hover.els) return;
 
-    if (tween.current)
-      tween.current.heldAt = elapsedOf(tween.current, performance.now());
-    running.forEach(freezeAnimation);
+    hover.anims.forEach(freezeAnimation);
+    // A step is paused, not cancelled: its cards, faces and edges stay drawn as
+    // they are, and nothing is written onto elements the landing would have to
+    // clean up (a face left with its half-way `--fc-m` stays half main).
+    // Setting the time pins it now instead of at the next frame.
+    for (const animation of tween.current?.animations ?? []) {
+      const time = animation.currentTime;
+      animation.pause();
+      animation.currentTime = time;
+    }
     for (const { el, x, r } of poses) {
       el.style.setProperty("--car-x", `${x}px`);
       el.style.setProperty("--car-r", `${r}px`);
@@ -2453,13 +2457,38 @@ export function HomeCarousel({
   }
 
   /**
-   * Touching a moving carousel catches it (pf-h2p.32.1). Read at the press, not
-   * at the click: by the click the step may have landed. Touch only: a mouse
+   * How far (px) the card this run brings to the main slot is still drawn from
+   * its place, the edge with the furthest to go. The run's curve spends its last
+   * quarter on the final few pixels, so the card has landed to the eye well
+   * before the clock says so.
+   */
+  function mainAway(running: Tween): number {
+    const lead = slotOrder(n, offsetRef.current)[0];
+    const home = slotPose(geometry.current, 0);
+    const away = drawnEntities(running)
+      .filter((e) => e.item === lead)
+      .map(({ from }) =>
+        Math.max(
+          Math.abs(from.x - home.x),
+          Math.abs(from.x + from.w - home.x - home.w),
+        ),
+      );
+    return Math.min(...away);
+  }
+
+  /**
+   * Touching a moving carousel catches it (pf-h2p.32.1), until the main card has
+   * landed to the eye (SWIPE.CATCH_PX): from there a tap on it is a tap
+   * (pf-3x9.145). Read at the press, not at the click: by the click the step may
+   * have landed. The second tap of a double-tap on a small card comes while the
+   * new main card is still far out, so it stays a catch. Touch only: a mouse
    * click mid-step keeps the desktop behaviour.
    */
   function onPressCapture(event: ReactPointerEvent<HTMLElement>) {
     caughtMoving.current =
-      event.pointerType !== "mouse" && tween.current !== null;
+      event.pointerType !== "mouse" &&
+      tween.current !== null &&
+      mainAway(tween.current) > SWIPE.CATCH_PX;
   }
 
   function onActivate(event: MouseEvent<HTMLElement>, index: number) {

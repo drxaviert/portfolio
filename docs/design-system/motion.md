@@ -1140,7 +1140,7 @@ With a tile open, a finger (or pen) drags the open work and the next one comes i
 | --- | --- |
 | Lock | 8px, sideways only (`SWIPE.LOCK_PX`); vertical pans and pinches stay the browser's (`touch-action: pan-y pinch-zoom`) |
 | Track | 1:1, no easing. Past the first or last work: iOS rubber band, 0.55 and falling |
-| Commit | half the way to the neighbour, or a flick of 0.5px/ms in the drag's own direction (the home carousel's values). Flicking back cancels. A finger still for 90ms before it lifts has no flick |
+| Commit | half the way to the neighbour, or a flick of 0.5px/ms in the drag's own direction (`VIEWER_SWIPE`). Flicking back cancels. A finger still for 90ms before it lifts has no flick |
 | Finish | spring, stiffness 320, damping 36, mass 1 (critically damped, 0.35s response), seeded with the release speed; no bounce |
 | Spacing | half the screen + half the wider of the two frames + 16px, so no neighbour shows at rest at any mix of ratios |
 | Not claimed | 24px at each screen edge (the browser's back swipe), links and buttons, a second finger, a page that is pinch-zoomed in |
@@ -1962,9 +1962,25 @@ Every run that is cut short ends through one function, `glideToRest` (`home-caro
 
 ## Home carousel - phone slide + touch-action (2026-12-19)
 
-- **Slide constants** (`SWIPE`, `carousel-swipe.ts`): `LOCK_PX` 8, `CLICK_PX` 6, `COMMIT_PROGRESS` 0.5 (share of a one-slot step), `FLICK_PX_PER_MS` 0.5, `FLIP_PX` 2 (turn-round past the lock point), `MIN_TRAVEL_PX` 16 (shorter steps are not followed). Progress is linear with the finger; release continues on the retarget spring from the drawn poses.
+- **Slide constants** (`SWIPE`, `carousel-swipe.ts`): `LOCK_PX` 8, `CLICK_PX` 6, `COMMIT_PROGRESS` 0.28 (share of a one-slot step), `FLICK_PX_PER_MS` 0.3, `STILL_MS` 90, `CATCH_PX` 8, `FLIP_PX` 2 (turn-round past the lock point), `MIN_TRAVEL_PX` 16 (shorter steps are not followed). Progress is linear with the finger; release continues on the retarget spring from the drawn poses.
 - **Top edge blur:** the vertical stack reuses the right-edge primitive (`AXIS.edgeSlot` = 2); fade width is 40% of the top slot (peek fade rule), blur strength from the peek blur setting.
 - **Decision: touch-action.** `claimsAxis` lets the whole stack claim vertical drags (`touch-action: none`) because a stack that only claims on its cards leaves dead strips that scroll the page. A short viewport (`max-height: 467.98px`, landscape phones) opts out so the page can scroll; `overscroll-behavior: none` on the phone home stops pull-to-refresh. Reduced motion: crossfade, no tracking. Known gap: real iOS Safari unverified.
+
+### Phone feel (2026-12-24, pf-3x9.145, preview awaiting Dat)
+
+Every number is in `SWIPE` (`carousel-swipe.ts`). Distances are on a 412x915 stack, where a step is 592px, and include the 8px axis lock.
+
+| | Before | Now |
+| --- | --- | --- |
+| Slow drag commits at | 0.5 of the step, 304px | 0.28 of the step, 174px |
+| Flick commits at | 0.5px/ms | 0.3px/ms |
+| Flick back after a long drag | commits past half | cancels from anywhere |
+| Finger rests, then lifts | kept the speed of its last moves | no speed after 90ms still |
+| Tap on the main card during a step | ignored until the run ends (900ms) | opens once the card is drawn within 8px of home (about 650ms; about 770ms for a two-slot step) |
+
+- **Landed is measured, not timed:** `mainAway` reads the arriving card's drawn pose off the run. The second tap of a double-tap on a small card comes while that card is still far out, so it stays a catch and opens nothing.
+- **Opening on a landing card pauses the run** (`freezeMotion`) instead of cancelling it with its values written down, which would leave a face stuck half main.
+- The landscape row shares the flick speed; its 40px commit is unchanged. The canvas viewer keeps its own commit values (`VIEWER_SWIPE`, 0.5 and 0.5px/ms).
 
 ## Work drawer carries the nav (2026-12-11, pf-3x9.110, pf-3x9.111)
 

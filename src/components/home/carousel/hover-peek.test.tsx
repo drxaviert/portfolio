@@ -118,6 +118,7 @@ beforeEach(() => {
       options,
       onfinish: null,
       cancel: vi.fn(),
+      pause: vi.fn(),
     };
     recorded.push(record);
     return record as unknown as Animation;
@@ -1262,7 +1263,7 @@ describe("left hover peek", () => {
     expect(titles.style.getPropertyValue("--car-x")).toBe("310px");
     for (const r of inFlight)
       expect(
-        (r as unknown as { cancel: ReturnType<typeof vi.fn> }).cancel,
+        (r as unknown as { pause: ReturnType<typeof vi.fn> }).pause,
       ).toHaveBeenCalled();
     expect(row(container)).toHaveAttribute("data-stepping");
     expect(cardLeft("klaris")).toBe(ROW.left + 310);

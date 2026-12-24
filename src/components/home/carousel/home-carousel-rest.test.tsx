@@ -1,5 +1,6 @@
-import { act, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { OVERLAY_CLOSING_EVENT } from "@/components/work/overlay-exit";
 import { STACK_TOLERANCE, cubicBezier } from "./carousel-math";
 import { HomeCarousel } from "./home-carousel";
 import type { CarouselItem } from "./home-carousel";
@@ -323,10 +324,87 @@ function setup(side: Side) {
     );
   };
 
-  return { play, drag, press, atRest };
+  /** Taps the card in `slot`; true when the browser would follow its link. */
+  const tap = (slot: number): boolean => {
+    const host = row.querySelector(
+      `.car-slide[data-slot="${slot}"]:not([data-ghost]) .car-host`,
+    )!;
+    let opens = false;
+    // The link itself goes nowhere in a test.
+    const stop = (event: Event) => {
+      opens = !event.defaultPrevented;
+      event.preventDefault();
+    };
+    window.addEventListener("click", stop);
+    act(() => {
+      const down = new MouseEvent("pointerdown", { bubbles: true });
+      Object.defineProperty(down, "pointerType", { value: "touch" });
+      host.dispatchEvent(down);
+    });
+    fireEvent.click(host, { detail: 1 });
+    window.removeEventListener("click", stop);
+    return opens;
+  };
+
+  return { row, drawn, play, drag, press, tap, atRest };
 }
 
 // ------------------------------------------------------------------ the runs
+
+describe("a tap on the main card while it lands (pf-3x9.145)", () => {
+  for (const slot of [1, 2])
+    it(`catches until the card from slot ${slot} is within 8px of home, then opens`, () => {
+      // One stack per moment: a tap that opens holds the run.
+      const at = (ms: number) => {
+        const stack = setup("vertical");
+        stack.tap(slot);
+        stack.play(ms, "step");
+        const [main] = stack.drawn().filter((card) => card.w > 100);
+        const away = Math.max(
+          Math.abs(main.x),
+          Math.abs(main.x + main.w - 580),
+        );
+        const opens = stack.tap(0);
+        cleanup();
+        playing = [];
+        return { away, opens };
+      };
+      const moments = [96, 200, 304, 400, 504, 600, 704, 800, 880].map(at);
+      for (const { away, opens } of moments) expect(opens).toBe(away <= 8);
+      // Both sides of the line, and well before the run is over.
+      expect(moments.some(({ opens }) => opens)).toBe(true);
+      // An accidental double-tap comes within ~300ms.
+      expect(moments.slice(0, 3).some(({ opens }) => opens)).toBe(false);
+    });
+
+  it("leaves the cards at rest and unmarked after a study opened on a landing card", () => {
+    const stack = setup("vertical");
+    stack.tap(1);
+    stack.play(720, "step");
+    expect(stack.tap(0)).toBe(true);
+    act(() => void window.dispatchEvent(new Event(OVERLAY_CLOSING_EVENT)));
+    stack.atRest("Titles");
+    // Nothing half-way is left written on a face or a card.
+    expect(stack.row.innerHTML).not.toMatch(/--fc-s?m/);
+    expect(playing).toHaveLength(0);
+  });
+});
+
+/** Every carousel number the phone answers a finger with, at this stack. */
+describe("how far a slow drag has to go (pf-3x9.145)", () => {
+  for (const [by, first] of [
+    [160, "Systems"],
+    [172, "Titles"],
+    [-160, "Systems"],
+    [-172, "Print"],
+  ] as const)
+    it(`${by}px of 592 ends on ${first}`, () => {
+      const stack = setup("vertical");
+      stack.drag(by, "slow");
+      stack.play(1500, "slow");
+      stack.atRest(first);
+    });
+});
 
 describe("a caught stack let go before it commits", () => {
   for (const first of [400, -400])
