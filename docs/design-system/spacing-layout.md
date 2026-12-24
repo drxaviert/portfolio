@@ -603,3 +603,8 @@ above the fold and in its composed slot:
 Card widths, top-row height, gaps and type are unchanged. Not applied to the
 tablet frame or to a phone on its side. Dev compare: `/?homefit=b` keeps the
 proportions and shrinks under the floor (to 0.75) instead; `?homefit=a` resets.
+
+Cost: the card band gets wider than the 16:9 posters (`object-fit: cover`,
+centred), so a poster loses more of its top and bottom the shorter the band is
+(at 280 about a third to a half of its height is cut, against 10 to 20% at
+1440 x 900). Keep a poster's subject in its middle band.
