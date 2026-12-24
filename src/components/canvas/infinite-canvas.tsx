@@ -3673,12 +3673,7 @@ export const InfiniteCanvas = forwardRef<
       for (const item of items) {
         const url = textureUrl(item.media);
         const image = from.posters.get(url);
-        if (!image) continue;
-
-        const entry = ensureTexture(url);
-        entry.texture.image = image;
-        entry.texture.needsUpdate = true;
-        entry.loaded = true;
+        if (image) canvasMedia.seedPoster(url, image);
       }
     }
 
@@ -3700,13 +3695,6 @@ export const InfiniteCanvas = forwardRef<
       // Nothing was shown yet, so the next visit is still the first one.
       if (introElapsed < 0 || planes.length === 0) return;
 
-      const posters = new Map<string, HTMLImageElement>();
-      for (const [url, entry] of textures) {
-        if (entry.loaded) {
-          posters.set(url, entry.texture.image as HTMLImageElement);
-        }
-      }
-
       // With a tile open on the canvas, the visitor's place is the one the
       // close would land on: the scroll from before the open.
       const open = transition.phase !== "idle" && !transition.viewerOwned;
@@ -3717,7 +3705,7 @@ export const InfiniteCanvas = forwardRef<
         open
           ? { x: transition.fromScrollX, y: transition.fromScrollY }
           : scrollRef.current,
-        posters,
+        canvasMedia.loadedPosters(),
       );
     }
 

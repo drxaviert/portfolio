@@ -51,6 +51,8 @@ export function createMediaManager({
   return {
     // Tile textures, for building planes and timing the intro.
     ensureTexture: tiles.ensure,
+    seedPoster: tiles.seedPoster,
+    loadedPosters: tiles.loadedPosters,
     videoTexture: videos.boundTexture,
     texturesLoadedMs: tiles.loadMs,
     startedAt: tiles.startedAt,

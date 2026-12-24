@@ -452,6 +452,44 @@ describe("media manager video lifecycle", () => {
     expect(clicked.material.uniforms.uDecodeVideo.value).toBe(0);
   });
 
+  it("draws a seeded poster at once and still loads its file", () => {
+    const { media } = setup({ count: 1 });
+    const image = document.createElement("img");
+
+    media.seedPoster("/v0.jpg", image);
+
+    const texture = media.ensureTexture("/v0.jpg");
+    expect(texture.loaded).toBe(true);
+    expect(texture.texture.image).toBe(image);
+    expect(loads.filter((load) => load.url === "/v0.jpg")).toHaveLength(1);
+  });
+
+  it("keeps a seeded poster when its file fails to load", () => {
+    const { media } = setup({ count: 1 });
+    const image = document.createElement("img");
+
+    media.seedPoster("/v0.jpg", image);
+    loads[0].fail();
+
+    expect(media.loadedPosters()).toEqual(new Map([["/v0.jpg", image]]));
+  });
+
+  it("hands on only the images of loaded posters", () => {
+    const { media } = setup({ count: 2 });
+    expect(media.loadedPosters().size).toBe(0);
+
+    const image = document.createElement("img");
+    media.ensureTexture("/v0.jpg").texture.image = image;
+    loads[0].done();
+
+    const posters = media.loadedPosters();
+    expect([...posters]).toEqual([["/v0.jpg", image]]);
+
+    // A copy: disposing the scene does not change what was handed on.
+    media.releaseTextures();
+    expect(posters.get("/v0.jpg")).toBe(image);
+  });
+
   it("sends each poster to the GPU when it arrives", () => {
     const { renderer } = setup({ count: 1 });
 

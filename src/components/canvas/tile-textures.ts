@@ -72,6 +72,28 @@ export function createTileTextures(env: MediaEnv) {
     return entry;
   }
 
+  /**
+   * A poster decoded on an earlier visit is drawn from the first frame. The
+   * load `ensureTexture` starts still runs and replaces it when it lands.
+   */
+  function seedPoster(url: string, image: HTMLImageElement): void {
+    const entry = ensureTexture(url);
+    entry.texture.image = image;
+    entry.texture.needsUpdate = true;
+    entry.loaded = true;
+  }
+
+  /** The decoded images only, never textures: these outlive the scene. */
+  function loadedPosters(): Map<string, HTMLImageElement> {
+    const posters = new Map<string, HTMLImageElement>();
+    for (const [url, entry] of textures) {
+      if (entry.loaded) {
+        posters.set(url, entry.texture.image as HTMLImageElement);
+      }
+    }
+    return posters;
+  }
+
   function applyPosterTexture(itemIndex: number): void {
     const poster = textures.get(
       items[itemIndex] ? textureUrl(items[itemIndex].media) : "",
@@ -110,6 +132,8 @@ export function createTileTextures(env: MediaEnv) {
 
   return {
     ensure: ensureTexture,
+    seedPoster,
+    loadedPosters,
     get: (url: string): TextureEntry | undefined => textures.get(url),
     applyPosterTexture,
     applyPosterToPlane,
