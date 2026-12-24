@@ -102,3 +102,39 @@ describe("direct load of an index or section (playOnRest)", () => {
     }
   });
 });
+
+describe("a return (the shell's data-return)", () => {
+  function mountReturn(phase: string) {
+    const layer = document.createElement("div");
+    layer.className = "wd-expand-layer";
+    layer.dataset.phase = phase;
+    const view = document.createElement("div");
+    view.dataset.return = "";
+    layer.append(view);
+    document.body.append(layer);
+    const utils = render(<Probe playOnRest />, { container: view });
+    return { layer, root: utils.getByTestId("root") };
+  }
+
+  it("never plays, and nothing stays hidden", async () => {
+    for (const phase of ["open", "opening"]) {
+      const { layer, root } = mountReturn(phase);
+
+      layer.dataset.phase = "open";
+      await act(async () => {});
+      expect(root.dataset.plays).toBeUndefined();
+      expect(root.dataset.workPending).toBeUndefined();
+    }
+  });
+
+  it("is an ordinary entrance once the drawer has closed and reopens", async () => {
+    const { layer, root } = mountReturn("open");
+
+    layer.dataset.phase = "closing";
+    await act(async () => {});
+    layer.dataset.phase = "opening";
+    await act(async () => {});
+    expect(root.dataset.plays).toBe("1");
+    expect(root.dataset.inFlight).toBe("true");
+  });
+});

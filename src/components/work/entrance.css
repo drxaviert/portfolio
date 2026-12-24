@@ -59,8 +59,11 @@
   /* An index page armed as the drawer starts opening waits this long, so the
      panel is visibly growing first (work-list.css). */
   --wd-enter-lead: var(--duration-medium-5);
-  /* A study leaving for the index, and the index entrance's wait for it. */
-  --wd-swap-out: var(--duration-short-4);
+  /* The one study exit (drawer-shell.css): its duration and drop, and the
+     index entrance's wait for it.
+     --wd-exit-override is the dev-only ?exit=<ms>. */
+  --wd-swap-out: var(--wd-exit-override, var(--duration-medium-5));
+  --wd-exit-drop: 16px;
   /* The defocus: arriving content, and content that leaves. */
   --wd-defocus: blur(10px);
   --wd-defocus-out: blur(8px);
@@ -91,7 +94,8 @@
     --wd-enter-step: var(--duration-stagger-1);
     --wd-enter-cap: 4;
     --wd-enter-list-cap: 4;
-    --wd-swap-out: var(--duration-short-1);
+    --wd-swap-out: var(--wd-exit-override, var(--duration-short-6));
+    --wd-exit-drop: 12px;
   }
 }
 

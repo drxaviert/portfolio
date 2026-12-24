@@ -515,7 +515,7 @@ describe("DrawerShell", () => {
       expect(incoming).not.toHaveAttribute("data-enter");
       expect(incoming).not.toHaveAttribute("data-hold");
       expect(outgoing).toHaveAttribute("data-leave", "index");
-      expect(outgoing).toHaveAttribute("data-cover");
+      expect(outgoing).toHaveAttribute("data-wait");
     });
 
     it("keeps the plain fade on a first visit, which has an intro", async () => {
@@ -523,7 +523,7 @@ describe("DrawerShell", () => {
 
       expect(incoming).toHaveAttribute("data-enter");
       expect(outgoing).toHaveAttribute("data-leave", "");
-      expect(outgoing).not.toHaveAttribute("data-cover");
+      expect(outgoing).not.toHaveAttribute("data-wait");
     });
 
     it("fades only the study under reduced motion", async () => {
@@ -532,20 +532,34 @@ describe("DrawerShell", () => {
       const { incoming, outgoing } = await swapToCanvas();
 
       expect(incoming).not.toHaveAttribute("data-enter");
-      expect(outgoing).toHaveAttribute("data-leave", "");
-      expect(outgoing).toHaveAttribute("data-cover");
+      expect(outgoing).toHaveAttribute("data-leave", "index");
+      expect(outgoing).toHaveAttribute("data-wait");
       // The stylesheet's fade, so the hold below covers it too.
       expect(outgoing.animate).not.toHaveBeenCalled();
     });
 
-    it("holds the exit until the canvas has drawn", () => {
+    // The study must paint over whatever the canvas stacks: the open viewer
+    // (z-index 20) and the reader's chrome (30), both from the first frame.
+    it("stacks the leaving study over the whole destination", async () => {
+      rememberCanvas();
+      const { incoming, outgoing } = await swapToCanvas();
       const css = readFileSync(
         join(process.cwd(), "src", "components", "work", "drawer-shell.css"),
         "utf8",
-      );
+      ).replace(/\r\n/g, "\n");
 
+      // The destination is its own stacking context ...
+      const isolated =
+        /\n(\.wd-drawer-stack:has[^{]*?)\{\s*isolation: isolate;/.exec(css);
+      expect(incoming.matches(isolated![1].trim())).toBe(true);
+      expect(outgoing.matches(isolated![1].trim())).toBe(false);
+      // ... under a copy that carries the panel's surface and sits above it.
+      expect(css).toMatch(/\.wd-drawer-view\[data-leave\] \{[^}]*z-index: 1;/);
       expect(css).toMatch(
-        /\.wd-drawer-stack:not\(:has\(\[data-restored\]\)\) > \.wd-drawer-view\[data-cover\] \{\s*animation-play-state: paused;/,
+        /\.wd-drawer-view\[data-leave="index"\] \{\s*background: var\(--surface-container-low\);/,
+      );
+      expect(css).toMatch(
+        /\.wd-drawer-view\[data-leave="index"\]\[data-wait\] \{\s*animation-play-state: paused;/,
       );
     });
   });
@@ -1175,6 +1189,105 @@ describe("DrawerShell", () => {
       expect(mocks.push).toHaveBeenCalledWith("/work", { scroll: false }),
     );
     expect(mocks.back).not.toHaveBeenCalled();
+  });
+
+  describe("returning to the index from a study", () => {
+    type View = Awaited<ReturnType<typeof renderOpen>>;
+
+    function go(view: View, pathname: string) {
+      mocks.pathname = pathname;
+      window.history.replaceState({ workOverlay: true }, "", pathname);
+      view.rerender(
+        <DrawerShell>
+          {pathname === "/work" ? <RowIndex /> : <Study />}
+        </DrawerShell>,
+      );
+    }
+
+    function RowIndex() {
+      return (
+        <div>
+          <h1 id="wd-drawer-title" tabIndex={-1}>
+            Work
+          </h1>
+          <ul>
+            <li>
+              <a href={STUDY}>Systems in motion</a>
+            </li>
+          </ul>
+        </div>
+      );
+    }
+
+    const current = () =>
+      document.querySelector<HTMLElement>(".wd-drawer-view:not([data-leave])")!;
+
+    it("marks the return and focuses the row that was opened", async () => {
+      const view = await renderOpen("/work", <RowIndex />);
+
+      expect(current()).not.toHaveAttribute("data-return");
+      go(view, STUDY);
+      go(view, "/work");
+
+      expect(current()).toHaveAttribute("data-return", "");
+      expect(current()).not.toHaveAttribute("data-hold");
+      await waitFor(() =>
+        expect(document.activeElement).toBe(current().querySelector("li a")),
+      );
+    });
+
+    it("is not a return for an index this drawer never showed", async () => {
+      const view = await renderOpen(STUDY, <Study />);
+
+      go(view, "/work");
+
+      expect(current()).not.toHaveAttribute("data-return");
+      expect(current()).toHaveAttribute("data-hold");
+      await waitFor(() =>
+        expect(document.activeElement).toBe(current().querySelector("h1")),
+      );
+    });
+
+    it("is a return the second time after a direct study load", async () => {
+      const view = await renderOpen(STUDY, <Study />);
+
+      go(view, "/work");
+      go(view, STUDY);
+      go(view, "/work");
+
+      expect(current()).toHaveAttribute("data-return");
+    });
+
+    it("keeps the row through Next project", async () => {
+      const view = await renderOpen("/work", <RowIndex />);
+
+      go(view, STUDY);
+      go(view, "/work/klaris");
+      go(view, "/work");
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(current().querySelector("li a")),
+      );
+    });
+
+    it("is not a return from another section", async () => {
+      const view = await renderOpen("/work", <RowIndex />);
+
+      go(view, "/about");
+      go(view, "/work");
+
+      expect(current()).not.toHaveAttribute("data-return");
+    });
+
+    it("drops the mark when the drawer closes, so a reopen plays", async () => {
+      const view = await renderOpen("/work", <RowIndex />);
+
+      go(view, STUDY);
+      go(view, "/work");
+      await act(async () => requestReaderClose());
+
+      await waitFor(() => expect(current()).not.toHaveAttribute("data-return"));
+    });
   });
 
   /**

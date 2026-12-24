@@ -191,7 +191,7 @@ describe("drawer motion values", () => {
     expect(index).not.toMatch(/\.wd-index-scroll \{\s*opacity: 0;/);
     // Rows are held until the entrance is armed on the reveal beat.
     expect(list).toMatch(
-      /\[data-phase="opening"\]:not\(\[data-reveal="settled"\]\)\s*:is\(\.wd-work-column, \.about-entrance\):not\(\[data-work-anim="on"\]\)\s*:is\(\.wd-work-row-item, \.wd-section-copy, \.wd-breadcrumb, \.wd-index-header, \.wd-work-pill, .*?\) \{\s*opacity: 0;/,
+      /\[data-phase="opening"\]:not\(\[data-reveal="settled"\]\)\s*:is\(\.wd-work-column, \.about-entrance\):not\(\[data-work-anim="on"\], \[data-return\] \*\)\s*:is\(\.wd-work-row-item, \.wd-section-copy, \.wd-breadcrumb, \.wd-index-header, \.wd-work-pill, .*?\) \{\s*opacity: 0;/,
     );
     // The rows play the case study's entrance: rise + defocus, 80ms apart.
     expect(list).toMatch(/wd-enter-fade var\(--wd-enter-duration, 900ms\)/);
@@ -202,6 +202,22 @@ describe("drawer motion values", () => {
     // Armed as the open starts, after a 300ms lead.
     expect(list).toMatch(/\[data-work-lead\] \{\s*--work-enter-lead: var\(--wd-enter-lead, 300ms\);/);
     expect(entrance).toMatch(/--wd-enter-lead: var\(--duration-medium-5\);/);
+  });
+
+  it("goes back with the study's exit alone, over an index at rest", () => {
+    const shell = read("drawer-shell.css");
+
+    // The leaving study covers what it leaves over; its motion is the exit's.
+    expect(shell).toMatch(
+      /\.wd-drawer-view\[data-leave="index"\] \{\s*background: var\(--surface-container-low\);\s*animation: wd-study-out var\(--wd-swap-out, 300ms\) var\(--ease-decelerate\) both;/,
+    );
+    // The dev-only ?exit=<ms> re-times the exit and the wait for it together.
+    expect(entrance).toMatch(
+      /--wd-swap-out: var\(--wd-exit-override, var\(--duration-medium-5\)\);/,
+    );
+    expect(entrance).toMatch(
+      /--wd-swap-out: var\(--wd-exit-override, var\(--duration-short-6\)\);/,
+    );
   });
 
   it("runs the content entrance on the carousel's step", () => {

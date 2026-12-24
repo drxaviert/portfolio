@@ -279,7 +279,10 @@
 @media (prefers-reduced-motion: no-preference) {
   /* Held only until the entrance is armed (the first frame of the open). */
   .wd-expand-layer[data-phase="opening"]:not([data-reveal="settled"])
-    :is(.wd-work-column, .about-entrance):not([data-work-anim="on"])
+    :is(.wd-work-column, .about-entrance):not(
+      [data-work-anim="on"],
+      [data-return] *
+    )
     :is(
       .wd-work-row-item,
       .wd-section-copy,
@@ -382,7 +385,7 @@
      for it. Set at mount and kept until the drawer closes, so the delay never
      changes under a running animation. */
   :is(.wd-work-column, .about-entrance)[data-work-hold] {
-    --work-hold: var(--wd-swap-out, 160ms);
+    --work-hold: var(--wd-swap-out, 300ms);
   }
 }
 

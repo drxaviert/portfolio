@@ -42,6 +42,9 @@ type DrawerEntrance = {
  * carried to the root as `data-work-hold`, which delays the entrance by the
  * exit's duration (work-list.css). A layout effect, so the first painted frame
  * already holds the entrance's 0 state.
+ *
+ * `data-return` (a study handing back to an index already seen) never plays:
+ * going back has no entrance. A close ends that, so the next open plays.
  */
 export function useDrawerEntrance(
   rootRef: RefObject<HTMLElement | null>,
@@ -55,7 +58,9 @@ export function useDrawerEntrance(
 
     const reduce = prefersReducedMotion();
     const swapped = root.closest("[data-enter]") !== null;
-    let entered = layer.dataset.phase === "open" && !swapped && !playOnRest;
+    let entered =
+      root.closest("[data-return]") !== null ||
+      (layer.dataset.phase === "open" && !swapped && !playOnRest);
 
     if (swapped && root.closest("[data-hold]")) {
       root.dataset.workHold = "";

@@ -20,6 +20,7 @@ import {
 import { DrawerActionsProvider, useEscToClose } from "./drawer-actions";
 import { DrawerRestoreContext } from "./drawer-restore-context";
 import { CLOSE } from "./close-choreography";
+import { EXIT_WAIT_CAP_MS, holdStudyExit } from "./study-exit";
 import { DRAWER_TITLE_ID } from "./drawer-title";
 import {
   capsuleElement,
@@ -52,8 +53,6 @@ const ESC_BURST_MS = 350;
 
 /** A swap copy is dropped after this even if its exit never ends. */
 const COPY_CAP_MS = 600;
-/** A copy waiting for the page under it to draw: the wait can be that much longer. */
-const COVER_CAP_MS = 3000;
 
 /**
  * The one drawer: `/work` and every `/work/<slug>` are this panel.
@@ -76,10 +75,10 @@ function leavesStudyForIndex(from: string, to: string): boolean {
 }
 
 /**
- * A study going back to a page that is already drawn as it was left (the
- * canvas, pf-h2p.67): the study exits over it and nothing fades in.
+ * A study going back to the canvas as it was left (pf-h2p.67): a page that is
+ * already there, so the study exits over it and nothing fades in.
  */
-function uncoversPage(from: string, to: string): boolean {
+function uncoversCanvas(from: string, to: string): boolean {
   return studySection(from) !== null && canvasReturnsAt(to);
 }
 
@@ -156,6 +155,22 @@ export function DrawerShell({
   const [enteringKey, setEnteringKey] = useState<string | null>(null);
   /** The incoming view follows a study's exit: its entrance waits for it. */
   const [holdEntrance, setHoldEntrance] = useState(false);
+  /*
+   * A return: a study handing the drawer back to an index this drawer has
+   * already shown. Going back plays no entrance: the view is marked
+   * `data-return`, which useDrawerEntrance and the hold in work-list.css read,
+   * it does not crossfade in, and only the study animates, out over it. One
+   * rule for /work and /play and for every way back (breadcrumb, nav, Esc,
+   * backdrop, browser Back).
+   */
+  const [shownIndexes, setShownIndexes] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  const [returnKey, setReturnKey] = useState<string | null>(null);
+  /** The row a study was opened from: it takes focus on the return. */
+  const [origin, setOrigin] = useState<{ index: string; href: string } | null>(
+    null,
+  );
   /** The view that landed under a close still running: held out of sight. */
   const [lateKey, setLateKey] = useState<string | null>(null);
   const viewRef = useRef<HTMLDivElement | null>(null);
@@ -174,21 +189,44 @@ export function DrawerShell({
   // panel empty, then faded back in. Adjusting state during render is React's
   // documented pattern for derived state; the DOM copy itself is taken by the
   // layout-effect cleanup below, before the next view paints.
+  const shut = phase === "closing" || phase === "closed";
+
   if (view.key !== pathname) {
+    const stepsBack = leavesStudyForIndex(view.key, pathname);
+    // `/work` asked for again after a study was closed away is a fresh open.
+    const returns = !shut && stepsBack && shownIndexes.has(pathname);
+    // The destination is already as it was left: nothing under the study moves.
+    const atRest = returns || uncoversCanvas(view.key, pathname);
+
     setView({ key: pathname, node: children });
-    setEnteringKey(uncoversPage(view.key, pathname) ? null : pathname);
-    setHoldEntrance(leavesStudyForIndex(view.key, pathname) && !reduce);
+    setEnteringKey(atRest ? null : pathname);
+    setHoldEntrance(stepsBack && !atRest && !reduce);
+    setReturnKey(returns ? pathname : null);
     setLateKey(phase === "closing" ? pathname : null);
-  } else if (lateKey !== null && phase !== "closing") {
-    setLateKey(null);
+
+    if (studySection(view.key) === null) {
+      setShownIndexes((shown) => new Set(shown).add(view.key));
+
+      // Opened from its own index: remember the row. Study to study keeps it.
+      const section = studySection(pathname);
+      if (section !== null) {
+        setOrigin(
+          section === view.key ? { index: section, href: pathname } : null,
+        );
+      }
+    }
+  } else {
+    if (lateKey !== null && phase !== "closing") setLateKey(null);
+    // Once the drawer goes, its next open is an open: the entrance plays.
+    if (returnKey !== null && shut) setReturnKey(null);
   }
 
   // The swap effects below fire on `view.key` alone; the route and the motion
   // preference they read at that moment travel in a ref, declared first so it
   // is current when they run.
-  const latest = useRef({ pathname, reduce });
+  const latest = useRef({ pathname, reduce, returnKey });
   useLayoutEffect(() => {
-    latest.current = { pathname, reduce };
+    latest.current = { pathname, reduce, returnKey };
   });
 
   // Freeze the view that is about to go, and remember where it was scrolled.
@@ -238,14 +276,12 @@ export function DrawerShell({
 
     if (!stack || !copy) return;
 
-    // A study leaving for the index, or uncovering the canvas, exits on its own
-    // beat (drawer-shell.css), timed by the stylesheet; every other swap keeps
-    // the plain fade below.
+    // A study leaving for an index or for the canvas plays the one study exit
+    // (drawer-shell.css), reduced motion's fade included; every other swap
+    // keeps the plain fade below.
     const { pathname, reduce } = latest.current;
-    const uncovers = uncoversPage(exit.key, pathname);
-    const studyExit =
-      (leavesStudyForIndex(exit.key, pathname) || uncovers) && !reduce;
-    if (uncovers) copy.setAttribute("data-cover", "");
+    const uncovers = uncoversCanvas(exit.key, pathname);
+    const studyExit = uncovers || leavesStudyForIndex(exit.key, pathname);
 
     // Under a close the old view is already on its way out: the copy carries
     // that exit on from the moment it has reached, or there is nothing left of
@@ -256,9 +292,7 @@ export function DrawerShell({
       copy.style.setProperty("--wd-exit-delay", `${-Math.round(elapsed)}ms`);
     }
 
-    // A covering copy is always the stylesheet's: it holds until the page under
-    // it has drawn, reduced motion's plain fade included.
-    const byStylesheet = studyExit || uncovers || elapsed !== null;
+    const byStylesheet = studyExit || elapsed !== null;
     const leave = elapsed !== null ? "late" : studyExit ? "index" : "";
     copy.setAttribute("data-leave", leave);
     stack.append(copy);
@@ -277,9 +311,24 @@ export function DrawerShell({
         });
 
     const done = () => copy.remove();
+    // A study exit holds until the page under it is drawn (study-exit.ts); the
+    // uncovered canvas says so itself, an index is drawn as soon as it lands.
+    const cancelHold =
+      leave === "index"
+        ? holdStudyExit(
+            copy,
+            () =>
+              !uncovers || !!viewRef.current?.querySelector("[data-restored]"),
+          )
+        : null;
+    // The backstop outlasts the wait and the exit, the dev-only ?exit=
+    // included (an inline style read: no flush).
+    const slowed = parseFloat(
+      document.documentElement.style.getPropertyValue("--wd-exit-override"),
+    );
     const timer = window.setTimeout(
       done,
-      uncovers ? COVER_CAP_MS : COPY_CAP_MS,
+      (cancelHold ? EXIT_WAIT_CAP_MS : 0) + COPY_CAP_MS + (slowed || 0),
     );
     const running = fade ? [fade] : [];
     const onEnd = (event: Event) => {
@@ -304,6 +353,7 @@ export function DrawerShell({
       window.clearTimeout(timer);
       copy.removeEventListener("animationend", onEnd);
       copy.removeEventListener("animationcancel", onEnd);
+      cancelHold?.();
       for (const animation of running) animation.cancel();
       done();
     };
@@ -459,23 +509,43 @@ export function DrawerShell({
   // The content's first heading takes focus when the drawer lands, and again
   // whenever the content swaps, so a keyboard user is never left on a node that
   // has just been unmounted (the outgoing copy is inert and about to go).
-  const focusTitle = useCallback(() => {
-    requestAnimationFrame(() => {
-      const panel = panelRef.current;
-      // Content that comes back with its own dialog up (the canvas's work,
-      // left open) keeps the focus in it.
-      (
-        panel?.querySelector<HTMLElement>('.cv-viewer[aria-modal="true"]') ??
-        panel?.querySelector<HTMLElement>(`#${DRAWER_TITLE_ID}`)
-      )?.focus({ preventScroll: true });
-    });
-  }, [panelRef]);
+  // A return lands on the row that was opened instead, where the visitor was.
+  // The list kept its scroll position, so the focus does not move it, and the
+  // ring shows only for a visitor moving by keyboard.
+  const returnHref =
+    returnKey === view.key && origin?.index === view.key ? origin.href : null;
+  const focusView = useCallback(
+    (rowHref: string | null) => {
+      requestAnimationFrame(() => {
+        const panel = panelRef.current;
+        const row = rowHref
+          ? viewRef.current?.querySelector<HTMLElement>(
+              `li a[href="${rowHref}"]`,
+            )
+          : null;
+        // Content that comes back with its own dialog up (the canvas's work,
+        // left open) keeps the focus in it.
+        const target =
+          row ??
+          panel?.querySelector<HTMLElement>('.cv-viewer[aria-modal="true"]') ??
+          panel?.querySelector<HTMLElement>(`#${DRAWER_TITLE_ID}`);
+        // `focusVisible` is not yet in TypeScript's DOM lib.
+        const options: FocusOptions & { focusVisible?: boolean } = {
+          preventScroll: true,
+        };
+        if (row) options.focusVisible = navigatingByKeyboard();
+
+        target?.focus(options);
+      });
+    },
+    [panelRef],
+  );
 
   useEffect(() => {
     if (phase !== "open") return;
 
-    focusTitle();
-  }, [focusTitle, phase, view.key]);
+    focusView(returnHref);
+  }, [focusView, phase, returnHref, view.key]);
 
   return (
     <div
@@ -516,6 +586,7 @@ export function DrawerShell({
                 className="wd-drawer-view"
                 data-enter={enteringKey === view.key ? "" : undefined}
                 data-late={lateKey === view.key ? "" : undefined}
+                data-return={returnKey === view.key ? "" : undefined}
                 data-hold={
                   enteringKey === view.key && holdEntrance ? "" : undefined
                 }

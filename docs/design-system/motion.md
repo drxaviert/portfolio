@@ -588,6 +588,35 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 - `src/components/work/ruler-model.ts` — `activeTick`, the crossing rule
 - `src/components/theme/theme-toggle.tsx` `ICON_SETTLE_DURATION`, `ICON_SETTLE_EASING` — the constants and both eases it reuses
 
+## Leaving a study: one exit, no entrance (pf-h2p.64, pf-h2p.67)
+
+Rule: **going back never plays an entrance. Only the study being left animates out.** One rule, in
+`DrawerShell` and `useDrawerEntrance`, for Back button, breadcrumb, nav Work/Play, Esc, backdrop and
+browser Back/Forward, on `/work`, `/play` and the canvas (`/work/work-playground`).
+
+- **Return** = a study hands the open drawer back to an index this drawer has already shown. The shell
+  marks the view `data-return`: no view crossfade, no row entrance, no hold. Header, filters, rows
+  and rules are at rest at the kept scroll position from their first frame.
+- **Canvas** = a study going back to a canvas this session has seen (`canvasReturnsAt`): settled at
+  the remembered pan, or with its work still open, no fade, no intro.
+- **Exit** (one primitive, `[data-leave="index"]`, `wd-study-out`): the study's copy goes `opacity`
+  1 to 0, `--wd-exit-drop` down (16px; phone 12px), 8px blur (none on touch), over `--wd-swap-out`
+  (300ms `--duration-medium-5`; phone 180ms `--duration-short-6`), `--ease-decelerate` so movement
+  shows from the first frames.
+- **Layering.** The copy carries the panel's surface; the destination is `isolation: isolate` under
+  it, so nothing it stacks (viewer z 20, canvas chrome z 30) paints over the exit.
+- **Clock** (`study-exit.ts`): the copy is held whole (`data-wait`) until the destination is drawn
+  (canvas: `data-restored`; an index: on landing) and frames flow (3 in a row under 40ms apart,
+  48ms in all). Caps: 40 drawn frames on a slow device, 4s overall. Without the hold, mounting the
+  destination (frames 100ms+ apart) spent the whole exit unpainted and the page popped.
+- Reduced motion: the same hold, then a plain 160ms opacity fade.
+- Focus returns to the opened row at once (no row: the title); ring for keyboard only. Input is never
+  blocked: the copy takes no pointer events.
+- Not a return (the full entrance plays): first visit (including after a direct study load), from
+  another section, a drawer that has closed since. A new drawer index gets the rule for free.
+- **Slow the exit (dev only):** `?exit=1000` (50 to 5000; remembered for the tab, `?exit=reset`
+  clears). It replaces `--wd-swap-out` on every route, desktop, phone and reduced motion.
+
 ## Work drawer — study hand-off
 
 "Next project" swaps the article, not the drawer. It is a plain link push. `DrawerShell` takes a copy of the outgoing view, fades the copy out over the incoming view, and the incoming view fades in. The panel, its shadow, the backdrop and the nav stay put: no FLIP, no close, no nav flight. The new study starts at its top and plays the drawer's content cascade (see "Work drawer — content cascade"). Back and Forward use the same swap.
@@ -601,8 +630,8 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
 | Close after a swap | panel `transform`, nav `transform` | 300ms | 100ms | `ease` | the capsule, like every close |
 | Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
-| Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
-| Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + `--work-hold` (160ms, from `data-hold`) + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
+| Study → index, index not shown yet (else: return, above) | leaving study (copy) `opacity`, `transform`, `filter` | 300ms (phone 180ms) | 0 after the hold | `--ease-decelerate` | the one study exit (above); breadcrumb, Esc and Back alike |
+| Study → index, index not shown yet (else: return, above) | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + `--work-hold` (`--wd-swap-out`, from `data-hold`) + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
 | Any section → `/work` | breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
 | Direct load of `/work`, `/play`, `/about`, `/design-system` | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 + 80ms stagger (copy 80ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no 300ms lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
 

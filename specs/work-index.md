@@ -17,6 +17,13 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   title, pills, list, each on its own line.
   On open both enter (300ms lead), then the rows 80ms apart (motion.md "Work index"); on a phone 60ms, then 40ms apart, 440ms in all, no blur.
 
+## Return from a study
+
+- Breadcrumb, nav Work, Esc, backdrop, browser Back: no entrance. The list is already there at the
+  old scroll position, focus on the opened row (ring for keyboard only); only the study animates out
+  over it (300ms, phone 180ms, once frames flow). Same for `/play`. See motion.md "Leaving a study".
+- Full entrance still: first visit, from another section, and after the drawer has closed.
+
 ## Filter pills
 
 - Below 768 the pills sit on their own line 32px under the title and 24px above the first row, start on the rows' 16px text

@@ -194,47 +194,50 @@
 }
 
 /*
- * A study leaving over a page that is already there (the canvas): the copy is
- * the whole page, surface included, and the page under it stays inside its own
- * stacking context so none of its chrome shows through before the exit does.
+ * The one study exit: a study leaving for /work, /play or the canvas
+ * (data-leave="index", drawer-shell.tsx). The entrance run backwards, to 0,
+ * --wd-exit-drop down and the exit defocus, over --wd-swap-out (both in
+ * entrance.css), on the decelerating curve so the movement shows at once.
+ *
+ * The copy is the whole page, surface included, over everything the destination
+ * stacks: the destination keeps its own stacking context, so an open viewer
+ * (z-index 20) or the canvas chrome (30) can never paint over the exit. It is
+ * held whole until the destination is drawn and frames flow (data-wait,
+ * study-exit.ts), so none of the exit is spent on mounting.
  */
-.wd-drawer-view[data-cover] {
+.wd-drawer-view[data-leave="index"] {
   background: var(--surface-container-low);
+  animation: wd-study-out var(--wd-swap-out, 300ms) var(--ease-decelerate) both;
 }
 
-.wd-drawer-stack:has(> [data-cover]) > .wd-drawer-view:not([data-leave]) {
+.wd-drawer-stack:has(> [data-leave="index"])
+  > .wd-drawer-view:not([data-leave]) {
   isolation: isolate;
 }
 
-/* The exit starts once the canvas has drawn what it will reveal: a traversal
-   has it at once, a link push mounts it a few frames later. */
-.wd-drawer-stack:not(:has([data-restored])) > .wd-drawer-view[data-cover] {
+/* Reduced motion: the same hold, a plain fade. */
+@media (prefers-reduced-motion: reduce) {
+  .wd-drawer-view[data-leave="index"] {
+    animation: wd-view-fade var(--wd-exit-override, var(--duration-short-4))
+      var(--ease-accelerate) both;
+  }
+}
+
+.wd-drawer-view[data-leave="index"][data-wait] {
   animation-play-state: paused;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wd-drawer-view[data-cover] {
-    animation: wd-view-fade var(--duration-short-4) var(--ease-accelerate) both;
+@keyframes wd-study-out {
+  to {
+    opacity: 0;
+    transform: translateY(var(--wd-exit-drop, 16px));
+    filter: var(--wd-defocus-out, blur(8px));
   }
 }
 
 @keyframes wd-view-fade {
   to {
     opacity: 0;
-  }
-}
-
-/*
- * A study leaving for the index (or uncovering the canvas): the entrance run backwards (opacity to 0, 7px
- * down, 8px blur: wd-work-soft's own values) and shorter, --wd-swap-out (160ms;
- * a phone's is in entrance.css) on the accelerating exit curve, because it is
- * leaving. The index's entrance holds for the same token (work-list.css), so it reads
- * exit, then enter. Reduced motion never sets data-leave="index": the shell
- * keeps its opacity-only fade.
- */
-@media (prefers-reduced-motion: no-preference) {
-  .wd-drawer-view[data-leave="index"] {
-    animation: wd-view-out var(--wd-swap-out, 160ms) var(--ease-accelerate) both;
   }
 }
 

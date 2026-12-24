@@ -106,7 +106,9 @@ describe("phone entrance (pf-h2p.35)", () => {
 
   /** A duration token's value in ms (globals.css). */
   function ms(value: string): number {
-    const name = value.match(/^var\((--[\w-]+)\)$/)?.[1];
+    const name = value.match(
+      /^var\((?:--wd-exit-override, var\()?(--[\w-]+)\)+$/,
+    )?.[1];
     if (!name) return parseFloat(value);
     const globals = readFileSync(
       join(process.cwd(), "src", "app", "globals.css"),
@@ -137,7 +139,7 @@ describe("phone entrance (pf-h2p.35)", () => {
       ms(t["--wd-swap-out"]) +
         beats * ms(t["--wd-enter-step"]) +
         ms(t["--wd-enter-duration"]),
-    ).toBeLessThanOrEqual(480);
+    ).toBeLessThanOrEqual(560);
     // The panel lands before the last block does.
     expect(ms(t["--wd-open-duration"])).toBeLessThan(440);
   });
