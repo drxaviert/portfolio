@@ -41,7 +41,9 @@ const FocusViewer = dynamic(
 );
 const PerfHud =
   process.env.NODE_ENV !== "production"
-    ? dynamic(() => import("@/components/canvas/perf-hud").then((m) => m.PerfHud))
+    ? dynamic(() =>
+        import("@/components/canvas/perf-hud").then((m) => m.PerfHud),
+      )
     : null;
 
 const LOCKED_LENS: LensSettings = {
@@ -66,7 +68,24 @@ type ViewerState = {
   openRect?: Box;
   /** The media is the focused WebGL plane; the viewer is chrome only. */
   canvasOwned?: boolean;
+  /** Mounted already open, on a return to the canvas (pf-h2p.67). */
+  restored?: "canvas" | "slide";
 };
+
+/** The viewer the canvas was left with, if a work was open full screen. */
+function returnedViewer(items: CanvasItem[]): ViewerState | null {
+  const open = readCanvasReturn()?.open;
+  if (!open) return null;
+
+  const index = items.findIndex((item) => item.key === open.key);
+  if (index < 0) return null;
+
+  return {
+    index,
+    canvasOwned: true,
+    restored: open.slide ? "slide" : "canvas",
+  };
+}
 
 /** The Navigation API, where the browser has it (not in TS's DOM lib yet). */
 type TraverseEvent = Event & {
@@ -175,9 +194,14 @@ export function CanvasReader({
   /** `?edgeblur=off`: the prototype's A/B view without the effect. */
   edgeBlur?: boolean;
 }) {
-  const [viewer, setViewer] = useState<ViewerState | null>(null);
+  // A work left full screen is open again, from the same save the canvas reads.
+  const [viewer, setViewer] = useState<ViewerState | null>(() =>
+    returnedViewer(items),
+  );
   const [viewerClosing, setViewerClosing] = useState(false);
-  const [viewerStepped, setViewerStepped] = useState(false);
+  const [viewerStepped, setViewerStepped] = useState(
+    () => viewer?.restored === "slide",
+  );
   const [canvasPending, setCanvasPending] = useState(false);
   /** "settled": a return visit, the chrome is simply there. */
   // Read at mount so a return visit never paints a hidden pill first.
@@ -214,7 +238,14 @@ export function CanvasReader({
   // drops its exit state; the canvas restores where it was, with no intro.
   if (active !== wasActive) {
     setWasActive(active);
-    if (active) setLeaving(null);
+    if (active) {
+      const back = returnedViewer(items);
+      setLeaving(null);
+      setViewer(back);
+      setViewerStepped(back?.restored === "slide");
+      setViewerClosing(false);
+      setCanvasPending(false);
+    }
     // The hidden copy must not replay the chrome entrance when shown again.
     else setChrome((now) => (now === "in" ? "settled" : now));
   }
@@ -526,6 +557,10 @@ export function CanvasReader({
     [],
   );
 
+  const showItem = useCallback((index: number) => {
+    canvasRef.current?.viewerShows(index);
+  }, []);
+
   const markViewerReady = useCallback(() => {
     canvasRef.current?.handoff();
   }, []);
@@ -592,6 +627,8 @@ export function CanvasReader({
           onReopenLanded={markViewerReopenLanded}
           onClosed={closeViewer}
           onProject={leaveQuick}
+          onShow={showItem}
+          restored={shownViewer?.restored}
           takeStill={takeStill}
           measureStage={measureStage}
           onStep={() => {

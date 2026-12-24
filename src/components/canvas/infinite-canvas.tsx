@@ -96,9 +96,11 @@ import {
 import {
   readCanvasReturn,
   returnBox,
+  returnOpenTile,
   returnScroll,
   saveCanvasReturn,
   type CanvasReturn,
+  type ReturnOpen,
   type ReturnGrid,
   type ReturnSize,
 } from "./return-memory";
@@ -175,6 +177,8 @@ export type InfiniteCanvasHandle = {
   fadeOpen: () => Promise<void> | null;
   /** A keyboard-selected tile is lifted (Esc clears it, not the route). */
   tileSelected: () => boolean;
+  /** The item the viewer shows now, which a step or swipe moves on. */
+  viewerShows: (index: number) => void;
 };
 
 export type LensSettings = {
@@ -426,6 +430,7 @@ export const InfiniteCanvas = forwardRef<
     exit: () => null,
     fadeOpen: () => null,
     tileSelected: () => false,
+    viewerShows: () => {},
   });
   const wakeRef = useRef<() => void>(() => {});
   const pickRef = useRef<(x: number, y: number) => void>(() => {});
@@ -2499,6 +2504,31 @@ export const InfiniteCanvas = forwardRef<
       return false;
     }
 
+    /** The settled canvas-owned open: `focused` is the media, the rest gone. */
+    function poseOpenPlane(focused: Plane, index: number | null): void {
+      const t = transition;
+
+      for (const plane of planes) {
+        resetPlaneToTile(plane);
+
+        if (plane === focused) {
+          plane.mesh.visible = true;
+          plane.mesh.scale.set(t.focusWidth, t.focusHeight, 1);
+          plane.material.uniforms.uPlaneSizes.value.set(
+            t.focusWidth,
+            t.focusHeight,
+          );
+          plane.material.uniforms.uZoom.value = 1;
+          if (index !== null) canvasMedia.bindFocused(plane, index);
+          plane.opacity = 1;
+        } else {
+          plane.opacity = 0;
+        }
+
+        plane.material.uniforms.uOpacity.value = plane.opacity;
+      }
+    }
+
     /** Put a plane back at its resting tile size and texture crop. */
     function resetPlaneToTile(plane: Plane): void {
       plane.mesh.visible = true;
@@ -3213,25 +3243,7 @@ export const InfiniteCanvas = forwardRef<
         // Canvas-owned opened view: the focused plane is the media.
         loadingIndex = null;
 
-        for (const plane of planes) {
-          resetPlaneToTile(plane);
-
-          if (plane === t.plane) {
-            plane.mesh.visible = true;
-            plane.mesh.scale.set(t.focusWidth, t.focusHeight, 1);
-            plane.material.uniforms.uPlaneSizes.value.set(
-              t.focusWidth,
-              t.focusHeight,
-            );
-            plane.material.uniforms.uZoom.value = 1;
-            if (index !== null) canvasMedia.bindFocused(plane, index);
-            plane.opacity = 1;
-          } else {
-            plane.opacity = 0;
-          }
-
-          plane.material.uniforms.uOpacity.value = plane.opacity;
-        }
+        poseOpenPlane(t.plane, index);
 
         hiddenPlane = null;
       } else if (t.phase === "closing" && !t.viewerOwned) {
@@ -3627,6 +3639,11 @@ export const InfiniteCanvas = forwardRef<
     api.exit = startExit;
     api.fadeOpen = startOpenLeave;
     api.tileSelected = () => keyboardFocused && focusedPlane !== null;
+    /** Only read with a tile open, so a stale value cannot leak. */
+    let viewerItem: number | null = null;
+    api.viewerShows = (index) => {
+      viewerItem = index;
+    };
 
     function returnGrid(): ReturnGrid {
       return {
@@ -3686,11 +3703,99 @@ export const InfiniteCanvas = forwardRef<
       // Not movement: a jump here would read as a fast drag to the lens.
       lastScroll = { ...scroll };
       placePlanes();
+      restoreOpen(from);
       renderScene();
       updateDebug();
       // What covers the canvas holds its exit until this (drawer-shell.css).
       hostElement.dataset.restored = "";
       onIntroStartRef.current?.(true);
+    }
+
+    /**
+     * A work left full screen is open again on the first frame: the settled
+     * open state, with no press, glide or grow. The reader mounts the viewer
+     * from the same save, and every later close runs as usual.
+     */
+    function restoreOpen(from: CanvasReturn): void {
+      const at = returnOpenTile(from, returnGrid(), scrollRef.current);
+      if (at === null || !from.open) return;
+
+      const plane = planes[at];
+      const index = plane.itemIndex;
+      const media = items[index].media;
+      const { slide, image } = from.open;
+      const focus = fitBox(media.width, media.height, width, height);
+      const fromScrollX = scrollRef.current.x;
+      const fromScrollY = scrollRef.current.y;
+
+      transition = {
+        ...idleTransition(),
+        phase: "open",
+        startedAt: performance.now(),
+        index,
+        plane,
+        target: plane,
+        fromScrollX,
+        fromScrollY,
+        // Where the open had glided to; a close retraces it.
+        toScrollX: centrePlaneScroll(plane.baseX, fromScrollX, halfX),
+        toScrollY: centrePlaneScroll(plane.baseY, fromScrollY, halfY),
+        fromCameraZ: CAMERA_Z,
+        tileWidth: plane.tileWidth,
+        tileHeight: plane.tileHeight,
+        restWidth: plane.tileWidth,
+        restHeight: plane.tileHeight,
+        focusWidth: focus.width,
+        focusHeight: focus.height,
+        viewerOwned: slide,
+      };
+      viewerItem = index;
+
+      if (slide) {
+        // The DOM viewer is the media, over an empty stage (releaseOpen).
+        for (const other of planes) {
+          other.opacity = 0;
+          other.material.uniforms.uOpacity.value = 0;
+        }
+        return;
+      }
+
+      scrollRef.current.x = transition.toScrollX;
+      scrollRef.current.y = transition.toScrollY;
+      lastScroll = { x: transition.toScrollX, y: transition.toScrollY };
+      placePlanes();
+      // The focus box is flat; the warp returns with the close.
+      lensApplied = 0;
+      lensWanted = 0;
+      postMaterial.uniforms.uStrength.value = 0;
+      setVignette(0);
+
+      canvasMedia.bindForOpen(plane);
+      poseOpenPlane(plane, index);
+      if (image) canvasMedia.seedFocusImage(index, image);
+      canvasOwnedRef.current = true;
+      canvasMedia.warm(index);
+      canvasMedia.resumeOpenVideo(index);
+      canvasMedia.scheduleImageUpgrade(index);
+    }
+
+    /** The place to come back to for a work that is open, or opening. */
+    function openForReturn(): ReturnOpen | null {
+      const t = transition;
+      if ((t.phase !== "open" && t.phase !== "opening") || !t.plane) {
+        return null;
+      }
+
+      const index = t.viewerOwned ? (viewerItem ?? t.index) : t.index;
+      const item = items[index];
+      if (!item) return null;
+
+      return {
+        key: item.key,
+        slide: t.viewerOwned,
+        tile: { x: t.plane.baseX, y: t.plane.baseY },
+        image: t.viewerOwned ? undefined : canvasMedia.focusImage(index),
+      };
     }
 
     function rememberPosition(): void {
@@ -3708,6 +3813,7 @@ export const InfiniteCanvas = forwardRef<
           ? { x: transition.fromScrollX, y: transition.fromScrollY }
           : scrollRef.current,
         canvasMedia.loadedPosters(),
+        openForReturn(),
       );
     }
 
@@ -3765,6 +3871,7 @@ export const InfiniteCanvas = forwardRef<
       api.exit = () => null;
       api.fadeOpen = () => null;
       api.tileSelected = () => false;
+      api.viewerShows = () => {};
 
       // Synchronous: what the visitor could see or hear. Nothing decodes or
       // paints after this.

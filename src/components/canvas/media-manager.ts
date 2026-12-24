@@ -75,6 +75,8 @@ export function createMediaManager({
     resumeOpenVideo: videos.resumeOpen,
     scheduleImageUpgrade: images.schedule,
     cancelImageUpgrade: images.cancel,
+    focusImage: images.image,
+    seedFocusImage: images.seed,
     /** After a resize, the sharpest ready texture goes back on the open plane. */
     bindFocused(plane: Plane, index: number): void {
       const upgraded = images.get(index);

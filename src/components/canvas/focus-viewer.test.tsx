@@ -213,9 +213,8 @@ describe("FocusViewer close focus", () => {
       />,
     );
 
-    const button = container.querySelector<HTMLButtonElement>(
-      ".cv-viewer__close",
-    );
+    const button =
+      container.querySelector<HTMLButtonElement>(".cv-viewer__close");
     expect(button).not.toBeNull();
     button!.focus();
     expect(document.activeElement).toBe(button);
@@ -431,4 +430,45 @@ describe("FocusViewer swipe", () => {
     fireEvent.click(root.querySelector('[data-side="previous"]')!);
     expect(root).toHaveAttribute("aria-label", "Linksys");
   });
+});
+
+describe("FocusViewer mounted already open (pf-h2p.67)", () => {
+  it.each(["canvas", "slide"] as const)(
+    "is settled at once, with focus, and no new open (%s)",
+    (restored) => {
+      const onReady = vi.fn();
+      const onShow = vi.fn();
+
+      render(
+        <FocusViewer
+          items={[item]}
+          initialIndex={0}
+          canvasOwned
+          restored={restored}
+          onReady={onReady}
+          onShow={onShow}
+          onClosed={vi.fn()}
+        />,
+      );
+      act(() => {
+        vi.advanceTimersByTime(8100);
+      });
+
+      const dialog = document.querySelector<HTMLElement>(".cv-viewer")!;
+      const frame = dialog.querySelector<HTMLElement>(
+        ".cv-viewer__frame[data-current]",
+      )!;
+      expect(dialog.hasAttribute("data-settled")).toBe(true);
+      expect(dialog.hasAttribute("data-ready")).toBe(true);
+      expect(dialog.hasAttribute("data-zooming")).toBe(false);
+      expect(dialog.hasAttribute("data-canvas-owned")).toBe(
+        restored === "canvas",
+      );
+      expect(frame.style.opacity).toBe("1");
+      expect(document.activeElement).toBe(dialog);
+      expect(onShow).toHaveBeenLastCalledWith(0);
+      // The canvas restored itself; no second hand-off.
+      expect(onReady).not.toHaveBeenCalled();
+    },
+  );
 });

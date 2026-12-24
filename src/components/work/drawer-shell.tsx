@@ -461,9 +461,13 @@ export function DrawerShell({
   // has just been unmounted (the outgoing copy is inert and about to go).
   const focusTitle = useCallback(() => {
     requestAnimationFrame(() => {
-      panelRef.current
-        ?.querySelector<HTMLElement>(`#${DRAWER_TITLE_ID}`)
-        ?.focus({ preventScroll: true });
+      const panel = panelRef.current;
+      // Content that comes back with its own dialog up (the canvas's work,
+      // left open) keeps the focus in it.
+      (
+        panel?.querySelector<HTMLElement>('.cv-viewer[aria-modal="true"]') ??
+        panel?.querySelector<HTMLElement>(`#${DRAWER_TITLE_ID}`)
+      )?.focus({ preventScroll: true });
     });
   }, [panelRef]);
 

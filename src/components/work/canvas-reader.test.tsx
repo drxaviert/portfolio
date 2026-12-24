@@ -13,6 +13,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CanvasItem } from "@/components/canvas/infinite-canvas";
 import type { ImageMedia } from "@/lib/media-types";
 import type { WorkMeta } from "@/lib/work";
+import {
+  resetCanvasReturn,
+  saveCanvasReturn,
+} from "@/components/canvas/return-memory";
 import { CanvasReader } from "./canvas-reader";
 import {
   DrawerActionsProvider,
@@ -79,6 +83,7 @@ vi.mock("@/components/canvas/infinite-canvas", async () => {
         ref,
         () => ({
           releaseOpen,
+          viewerShows: () => {},
           rectForIndex: () => null,
           reveal: () => {},
           handoff: () => {},
@@ -115,15 +120,26 @@ vi.mock("@/components/canvas/infinite-canvas", async () => {
 
 vi.mock("@/components/canvas/focus-viewer", () => ({
   FocusViewer: ({
+    open,
+    canvasOwned,
+    restored,
     onClosing,
     onClosed,
     onStep,
   }: {
+    open?: boolean;
+    canvasOwned?: boolean;
+    restored?: string;
     onClosing?: (index: number) => void;
     onClosed?: () => void;
     onStep?: () => void;
   }) => (
-    <div data-focus-viewer>
+    <div
+      data-focus-viewer
+      data-open={open || undefined}
+      data-canvas-owned={canvasOwned || undefined}
+      data-restored={restored}
+    >
       <div className="cv-viewer__frame" />
       <p className="cv-viewer__caption">Caption</p>
       <span className="cv-viewer__close" />
@@ -267,7 +283,7 @@ beforeEach(() => {
 
 describe("CanvasReader breadcrumb bar", () => {
   it("puts the shared breadcrumb and the hint in one bottom chip", () => {
-    renderReader();
+    renderViewerReader();
 
     const bar = bottomBar();
     expect(bar).toHaveClass("cv-reader__pill");
@@ -321,7 +337,7 @@ describe("CanvasReader breadcrumb bar", () => {
   });
 
   it("keeps the breadcrumb's glide animation inside the chip", () => {
-    renderReader();
+    renderViewerReader();
 
     const bar = bottomBar();
     const home = within(bar).getByRole("link", { name: "Home" });
@@ -340,7 +356,7 @@ describe("CanvasReader breadcrumb bar", () => {
   });
 
   it("drops the Cathy Dolle credit", () => {
-    renderReader();
+    renderViewerReader();
 
     expect(screen.queryByText(/Cathy Dolle/)).toBeNull();
     expect(document.querySelector(".cv-reader__credit")).toBeNull();
@@ -606,7 +622,7 @@ describe("CanvasReader bottom bar stacking", () => {
 
 describe("CanvasReader edge blur", () => {
   it("passes the edge blur and viewer suppression to the canvas", () => {
-    renderReader();
+    renderViewerReader();
 
     const stage = document.querySelector("[data-canvas-stage]");
     expect(stage).toHaveAttribute("data-edge-blur", "on");
@@ -783,7 +799,7 @@ describe("CanvasReader browser Back (Navigation API)", () => {
 
   it("lets a non-cancelable traversal through without the exit", () => {
     const navigation = stubNavigation();
-    renderReader();
+    renderViewerReader();
 
     const passed = traverse(navigation, { cancelable: false });
 
@@ -794,7 +810,7 @@ describe("CanvasReader browser Back (Navigation API)", () => {
   it("lets Back through during an exit already running", () => {
     const navigation = stubNavigation();
     heldExit();
-    renderReader();
+    renderViewerReader();
 
     fireEvent.keyDown(window, { key: "Escape" });
     const passed = traverse(navigation);
@@ -829,11 +845,57 @@ describe("CanvasReader browser Back (Navigation API)", () => {
 
 describe("CanvasReader bottom pill ring", () => {
   it("is a ring host with the home cards' ring layers", () => {
-    renderReader();
+    renderViewerReader();
 
     const bar = document.querySelector(".cv-reader__bottom-bar");
     expect(bar).toHaveClass("ring-host");
     expect(bar?.querySelector(".ring-frame .ring-glow")).not.toBeNull();
     expect(bar?.querySelector(".ring-surface")).not.toBeNull();
+  });
+});
+
+describe("CanvasReader return with a work left open (pf-h2p.67)", () => {
+  afterEach(resetCanvasReturn);
+
+  function leftWith(open: { key: string; slide: boolean } | null) {
+    saveCanvasReturn(
+      { box: "", width: 1, height: 1 },
+      {
+        layoutKey: "",
+        pitchX: 1,
+        pitchY: 1,
+        halfX: 1,
+        halfY: 1,
+        tiles: [],
+      },
+      { x: 0, y: 0 },
+      new Map(),
+      open && { ...open, tile: { x: 0, y: 0 } },
+    );
+  }
+
+  const viewer = () =>
+    document.querySelector<HTMLElement>("[data-focus-viewer]")!;
+  const reader = () => document.querySelector<HTMLElement>(".cv-reader")!;
+
+  it.each([
+    ["the canvas's own open", false, "canvas"],
+    ["a stepped-to slide", true, "slide"],
+  ])("mounts with the viewer already up: %s", (_, slide, restored) => {
+    leftWith({ key: viewerItem.key, slide });
+    renderViewerReader();
+
+    expect(viewer()).toHaveAttribute("data-open");
+    expect(viewer()).toHaveAttribute("data-restored", restored);
+    expect(reader()).toHaveAttribute("data-viewing");
+    expect(reader().hasAttribute("data-canvas-viewing")).toBe(!slide);
+  });
+
+  it("returns closed when it was closed before leaving", () => {
+    leftWith(null);
+    renderViewerReader();
+
+    expect(viewer()).not.toHaveAttribute("data-open");
+    expect(reader()).not.toHaveAttribute("data-viewing");
   });
 });

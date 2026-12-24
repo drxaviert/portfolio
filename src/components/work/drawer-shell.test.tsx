@@ -15,6 +15,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Activity, createRef, useImperativeHandle, useState } from "react";
 import type { ReactNode, RefObject } from "react";
+import { DRAWER_TITLE_ID } from "./drawer-title";
 import { DrawerShell } from "./drawer-shell";
 import {
   resetCanvasReturn,
@@ -449,6 +450,28 @@ describe("DrawerShell", () => {
         new Map(),
       );
     }
+
+    it("leaves focus in a work the canvas comes back with open", async () => {
+      rememberCanvas();
+      const view = await renderOpen(STUDY, <Study />);
+
+      mocks.pathname = CANVAS;
+      window.history.replaceState({ keep: true }, "", CANVAS);
+      view.rerender(
+        <DrawerShell>
+          <div>
+            <h1 id={DRAWER_TITLE_ID} tabIndex={-1}>
+              Canvas
+            </h1>
+            <div className="cv-viewer" aria-modal="true" tabIndex={-1} />
+          </div>
+        </DrawerShell>,
+      );
+
+      await waitFor(() =>
+        expect(document.activeElement).toHaveClass("cv-viewer"),
+      );
+    });
 
     async function swapToCanvas(from = STUDY) {
       const view = await renderOpen(from, <Study />);

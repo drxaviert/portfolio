@@ -214,6 +214,8 @@ export function FocusViewer({
   takeStill,
   measureStage,
   onProject,
+  onShow,
+  restored,
 }: {
   items: CanvasItem[];
   initialIndex: number;
@@ -259,7 +261,15 @@ export function FocusViewer({
    * (the navigation to the case study).
    */
   onProject?: (go: () => void) => void;
+  /** The item on show, as the viewer opens, steps or swipes. */
+  onShow?: (index: number) => void;
+  /**
+   * Open as it was left (a return to the canvas): settled at once, with no
+   * zoom or chrome entrance. "slide": the DOM holds the media.
+   */
+  restored?: "canvas" | "slide";
 }) {
+  const slideBack = restored === "slide";
   const count = items.length;
   const [strip, setStrip] = useState(() => openStrip(initialIndex, count));
   const index = strip.current.index;
@@ -274,7 +284,7 @@ export function FocusViewer({
     serverViewport,
   );
   const [closing, setClosing] = useState(false);
-  const [stepped, setStepped] = useState(false);
+  const [stepped, setStepped] = useState(slideBack);
   const reduce = useReducedMotion();
   const [ready, setReady] = useState(reduce || canvasOwned);
   const [zooming, setZooming] = useState(false);
@@ -282,8 +292,8 @@ export function FocusViewer({
   // The opened video starts only after the zoom lands, so a playing 1080p
   // layer is never rastered while the frame is being transformed. A still
   // layer carries the flight and hands over on the first presented frame.
-  const [playback, setPlayback] = useState(reduce);
-  const [videoVisible, setVideoVisible] = useState(reduce);
+  const [playback, setPlayback] = useState(reduce || slideBack);
+  const [videoVisible, setVideoVisible] = useState(reduce || slideBack);
   const [posterVisible, setPosterVisible] = useState(true);
   /** The clip's exact live frame, so the still and playback start together. */
   const [posterSrc, setPosterSrc] = useState<string | null>(null);
@@ -291,11 +301,7 @@ export function FocusViewer({
   /** The opened piece as the canvas last drew it, once a swipe takes it over. */
   const [still, setStill] = useState<CanvasStill | null>(null);
   const [touched, setTouched] = useState(false);
-  const coarse = useSyncExternalStore(
-    subscribeCoarse,
-    readCoarse,
-    () => false,
-  );
+  const coarse = useSyncExternalStore(subscribeCoarse, readCoarse, () => false);
 
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -304,11 +310,11 @@ export function FocusViewer({
       dispatch({ type: "open", index: initialIndex });
       setStill(null);
       setClosing(false);
-      setStepped(false);
+      setStepped(slideBack);
       setReady(reduce || canvasOwned);
       setZooming(false);
-      setPlayback(reduce);
-      setVideoVisible(reduce);
+      setPlayback(reduce || slideBack);
+      setVideoVisible(reduce || slideBack);
       setPosterVisible(true);
       setPosterSrc(null);
     }
@@ -318,10 +324,7 @@ export function FocusViewer({
   // open has landed, so their posters never compete with it.
   const landed = !pending && ready && !zooming;
   const neighbours =
-    open &&
-    !reduce &&
-    (coarse || touched) &&
-    (landed || closing || stepped);
+    open && !reduce && (coarse || touched) && (landed || closing || stepped);
   if (neighbours !== strip.neighbours) {
     dispatch({ type: "neighbours", on: neighbours });
   }
@@ -662,14 +665,17 @@ export function FocusViewer({
             const image = new Image();
             image.src = src;
 
-            void image.decode().catch(() => undefined).then(() => {
-              if (run.cancelled || closingRef.current) return;
-              setPosterSrc(src);
-              // Let React swap the still, then paint it once before the FLIP.
-              run.poster = requestAnimationFrame(() => {
-                run.poster = requestAnimationFrame(finish);
+            void image
+              .decode()
+              .catch(() => undefined)
+              .then(() => {
+                if (run.cancelled || closingRef.current) return;
+                setPosterSrc(src);
+                // Let React swap the still, then paint it once before the FLIP.
+                run.poster = requestAnimationFrame(() => {
+                  run.poster = requestAnimationFrame(finish);
+                });
               });
-            });
           } catch {
             // Canvas capture is best-effort; the manifest poster is the
             // fallback and the clip starts from the top to match it.
@@ -719,15 +725,7 @@ export function FocusViewer({
       finish();
     }
     return cleanup;
-  }, [
-    canvasOwned,
-    media,
-    onReady,
-    open,
-    openRect,
-    reduce,
-    startAt,
-  ]);
+  }, [canvasOwned, media, onReady, open, openRect, reduce, startAt]);
 
   // The still stays on top until the clip has presented its first frame, so
   // the first expensive video raster happens behind identical content.
@@ -758,23 +756,26 @@ export function FocusViewer({
   }, [media, posterVisible, videoVisible]);
 
   /** A rect in viewport space -> the frame's translate/scale FLIP values. */
-  const flipToRect = useCallback((rect: Box) => {
-    const frame = frameRef.current;
-    if (!frame) return null;
+  const flipToRect = useCallback(
+    (rect: Box) => {
+      const frame = frameRef.current;
+      if (!frame) return null;
 
-    const scale = viewScale();
-    const width = frame.offsetWidth || 1;
-    const height = frame.offsetHeight || 1;
-    const centreX = frame.offsetLeft + width / 2;
-    const centreY = frame.offsetTop + height / 2;
+      const scale = viewScale();
+      const width = frame.offsetWidth || 1;
+      const height = frame.offsetHeight || 1;
+      const centreX = frame.offsetLeft + width / 2;
+      const centreY = frame.offsetTop + height / 2;
 
-    return {
-      x: (rect.left + rect.width / 2) / scale - centreX - stripOffset(),
-      y: (rect.top + rect.height / 2) / scale - centreY,
-      scaleX: rect.width / scale / width,
-      scaleY: rect.height / scale / height,
-    };
-  }, [stripOffset, viewScale]);
+      return {
+        x: (rect.left + rect.width / 2) / scale - centreX - stripOffset(),
+        y: (rect.top + rect.height / 2) / scale - centreY,
+        scaleX: rect.width / scale / width,
+        scaleY: rect.height / scale / height,
+      };
+    },
+    [stripOffset, viewScale],
+  );
 
   // onClosed commits the overlay as aria-hidden + inert, so focus has to leave
   // it first; the refocus effect below then lands on the canvas surface.
@@ -1080,6 +1081,10 @@ export function FocusViewer({
   }, [open]);
 
   useEffect(() => {
+    if (open) onShow?.(index);
+  }, [index, onShow, open]);
+
+  useEffect(() => {
     return () => {
       closeTokenRef.current += 1;
       frameFlightRef.current?.cancel();
@@ -1196,9 +1201,10 @@ export function FocusViewer({
       data-closing={closing || undefined}
       data-hidden={!open || undefined}
       data-ready={chromeVisible || undefined}
+      data-settled={(open && restored) || undefined}
       data-zooming={zooming || undefined}
       data-pending={pending || undefined}
-      data-canvas-owned={canvasOwned && !domMedia || undefined}
+      data-canvas-owned={(canvasOwned && !domMedia) || undefined}
       data-strip={strip.neighbours || undefined}
       data-start-at={startAt !== undefined ? startAt.toFixed(2) : "none"}
       role="dialog"

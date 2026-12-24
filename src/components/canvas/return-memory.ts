@@ -5,6 +5,8 @@
  * leaving goes through. A later scene that finds a save skips the intro and
  * starts settled at that position. Module memory on purpose: a soft navigation
  * keeps it, a full reload drops it and plays the intro again.
+ *
+ * A work left open full screen is part of the place: it comes back open.
  */
 
 import { nearestPeriodic, wrapCoordinate } from "./wrap";
@@ -31,6 +33,20 @@ export type ReturnGrid = {
  */
 export type ReturnSize = { box: string; width: number; height: number };
 
+/** The work that was open full screen when the canvas was left. */
+export type ReturnOpen = {
+  key: string;
+  /**
+   * The viewer had stepped or swiped on to a DOM slide. Otherwise the canvas's
+   * own focused plane was the media.
+   */
+  slide: boolean;
+  /** Which copy of the tile was open: its resting centre in the saved layout. */
+  tile: ReturnPoint;
+  /** The opened still's sharper image, so it does not come back soft. */
+  image?: HTMLImageElement;
+};
+
 export type CanvasReturn = {
   size: ReturnSize;
   layoutKey: string;
@@ -41,6 +57,7 @@ export type CanvasReturn = {
   anchor: { key: string; dx: number; dy: number } | null;
   /** Decoded posters by URL, so the tiles are drawn on the first frame. */
   posters: ReadonlyMap<string, HTMLImageElement>;
+  open: ReturnOpen | null;
 };
 
 let saved: CanvasReturn | null = null;
@@ -78,6 +95,7 @@ export function saveCanvasReturn(
   grid: ReturnGrid,
   scroll: ReturnPoint,
   posters: ReadonlyMap<string, HTMLImageElement>,
+  open: ReturnOpen | null = null,
 ): void {
   let anchor: CanvasReturn["anchor"] = null;
   let best = Infinity;
@@ -99,6 +117,7 @@ export function saveCanvasReturn(
     cells: { x: scroll.x / grid.pitchX, y: scroll.y / grid.pitchY },
     anchor,
     posters,
+    open,
   };
 }
 
@@ -143,6 +162,40 @@ export function returnScroll(
     best = distance;
     result = { x, y };
   }
+
+  return result;
+}
+
+/**
+ * The copy of the opened tile to reopen on `grid` at `scroll`: the same one in
+ * an unchanged layout, else the one nearest the view centre. Null when the item
+ * is gone.
+ */
+export function returnOpenTile(
+  from: CanvasReturn,
+  grid: ReturnGrid,
+  scroll: ReturnPoint,
+): number | null {
+  const { open } = from;
+  if (!open) return null;
+
+  const same = from.layoutKey === grid.layoutKey;
+  let result: number | null = null;
+  let best = Infinity;
+
+  grid.tiles.forEach((tile, i) => {
+    if (tile.key !== open.key) return;
+
+    const distance =
+      same && tile.baseX === open.tile.x && tile.baseY === open.tile.y
+        ? -1
+        : wrap(tile.baseX + scroll.x, grid.halfX) ** 2 +
+          wrap(tile.baseY + scroll.y, grid.halfY) ** 2;
+
+    if (distance >= best) return;
+    best = distance;
+    result = i;
+  });
 
   return result;
 }

@@ -91,14 +91,7 @@ export function createFocusImages(env: MediaEnv) {
             return;
           }
 
-          texture.colorSpace = THREE.SRGBColorSpace;
-          texture.minFilter = THREE.LinearMipmapLinearFilter;
-          texture.magFilter = THREE.LinearFilter;
-          texture.generateMipmaps = true;
-          texture.anisotropy = Math.min(
-            4,
-            renderer.capabilities.getMaxAnisotropy(),
-          );
+          configure(texture);
 
           // Upload once, after the motion, then swap the focused plane.
           if (perfEnabled) {
@@ -138,6 +131,23 @@ export function createFocusImages(env: MediaEnv) {
     };
 
     loadSource(primary, fallback);
+  }
+
+  function configure(texture: THREE.Texture): void {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = true;
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  }
+
+  /** A return to an open still: the sharp image is already decoded. */
+  function seedFocusTexture(index: number, image: HTMLImageElement): void {
+    const texture = new THREE.Texture(image);
+    configure(texture);
+    texture.needsUpdate = true;
+    focusTextures.set(index, texture);
+    applyFocusTexture(index, texture);
   }
 
   function cancelFocusUpgrade(): void {
@@ -203,6 +213,9 @@ export function createFocusImages(env: MediaEnv) {
     cancel: cancelFocusUpgrade,
     get: (index: number): THREE.Texture | undefined => focusTextures.get(index),
     count: (): number => focusTextures.size,
+    image: (index: number): HTMLImageElement | undefined =>
+      focusTextures.get(index)?.image as HTMLImageElement | undefined,
+    seed: seedFocusTexture,
     release: disposeFocusTexture,
     dispose(): void {
       for (const texture of focusTextures.values()) {

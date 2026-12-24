@@ -3,6 +3,7 @@ import {
   canvasReturnsAt,
   readCanvasReturn,
   resetCanvasReturn,
+  returnOpenTile,
   returnScroll,
   saveCanvasReturn,
   type ReturnGrid,
@@ -88,5 +89,35 @@ describe("canvas return memory", () => {
       x: -150,
       y: 75,
     });
+  });
+
+  it("remembers a work left open, and forgets it once it was closed", () => {
+    const open = { key: "k3", slide: false, tile: { x: 0, y: 0 } };
+    saveCanvasReturn(SIZE, grid("a", 200), { x: 0, y: 0 }, posters, open);
+    expect(readCanvasReturn()!.open).toEqual(open);
+
+    saveCanvasReturn(SIZE, grid("a", 200), { x: 0, y: 0 }, posters);
+    expect(readCanvasReturn()!.open).toBeNull();
+  });
+
+  it("reopens the same copy of a repeated tile, else the nearest one", () => {
+    const keys = Array.from({ length: 24 }, (_, i) =>
+      i === 0 || i === 14 ? "twice" : `k${i}`,
+    );
+    const before = grid("a", 200, keys);
+    const { baseX: x, baseY: y } = before.tiles[0];
+    saveCanvasReturn(SIZE, before, { x: 0, y: 0 }, posters, {
+      key: "twice",
+      slide: false,
+      tile: { x, y },
+    });
+    const saved = readCanvasReturn()!;
+    // Copy 14 is by the centre; the one that was open still wins.
+    expect(returnOpenTile(saved, before, { x: 0, y: 0 })).toBe(0);
+    // Another layout has no such copy: the one near the centre.
+    expect(returnOpenTile(saved, grid("b", 130, keys), { x: 0, y: 0 })).toBe(
+      14,
+    );
+    expect(returnOpenTile(saved, grid("b", 130), { x: 0, y: 0 })).toBeNull();
   });
 });
