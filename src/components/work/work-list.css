@@ -318,7 +318,8 @@
   /* The case study's entrance (entrance.css, which owns every value and the
      phone's shorter ones): the rise and the defocus on the
      carousel's 900ms step, 80ms apart in reading order. Armed as the open
-     starts, it waits a 300ms lead so the panel is visibly growing first. The
+     starts, it waits a 300ms lead so the panel is visibly growing first (About
+     takes no lead and no beat: entrance.css, .wd-enter-with-panel). The
      Breadcrumb and the Motion/3D pill go together on the lead; the rows follow
      80ms apart. */
   :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
