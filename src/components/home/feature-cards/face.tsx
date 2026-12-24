@@ -12,6 +12,7 @@ import {
 } from "react";
 import { FallbackImg } from "@/components/media/fallback-img";
 import { focalStyle } from "@/lib/media-focal";
+import { maxStep } from "../carousel/carousel-math";
 import type { MediaFocal } from "@/lib/media-types";
 import "./feature-cards.css";
 
@@ -77,6 +78,19 @@ export function FaceFallback({
  */
 export function posterNear(slot: number, total: number, slots: number) {
   return slot <= slots || slot >= total - 1;
+}
+
+/**
+ * Whether a card is within one step of the screen (pf-3x9.146), so its poster
+ * is worth having before the step starts: every card the furthest step could
+ * bring into view, either way round the ring. Fetching at the step's start left
+ * the arriving card blank for as long as the request took. One rule for every
+ * layout; the client applies it once the front poster is in
+ * (feature-cards.tsx), never on a Save-Data connection.
+ */
+export function posterAhead(slot: number, total: number, slots: number) {
+  const reach = maxStep(slots);
+  return slot < slots + reach || slot >= total - reach;
 }
 
 /**
@@ -495,6 +509,7 @@ export function Face({
   enter = false,
   hold = false,
   near = true,
+  ahead = false,
 }: {
   title: string;
   cover: Cover;
@@ -514,6 +529,8 @@ export function Face({
   hold?: boolean;
   /** The poster is needed soon (posterNear); false defers its fetch. */
   near?: boolean;
+  /** Within a step's reach (posterAhead): fetched outright, not lazily. */
+  ahead?: boolean;
 }) {
   // The clip has painted its first frame since it mounted.
   const [shown, setShown] = useState(false);
@@ -562,7 +579,10 @@ export function Face({
               // Only the main card's poster is the first paint; the rest load
               // lazily, so the hidden orientation (the row on a phone, the
               // stack on a desktop) fetches nothing (pf-h2p.32.3).
-              loading={main ? "eager" : "lazy"}
+              // A card within reach is mostly parked off screen, where lazy
+              // waits until it shows: ask outright, behind everything else.
+              loading={main || ahead ? "eager" : "lazy"}
+              fetchPriority={ahead && !main ? "low" : undefined}
             />
             {playing && cover.video ? (
               <Video

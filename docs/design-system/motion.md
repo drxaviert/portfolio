@@ -1984,8 +1984,10 @@ Every number is in `SWIPE` (`carousel-swipe.ts`). Distances are on a 412x915 sta
 | Tap on the main card during a step | ignored until the run ends (900ms) | opens once the card is drawn within 8px of home (about 650ms; about 770ms for a two-slot step) |
 
 - **Landed is measured, not timed:** `mainAway` reads the arriving card's drawn pose off the run. The second tap of a double-tap on a small card comes while that card is still far out, so it stays a catch and opens nothing.
+- **One guard for every pointer (pf-3x9.149).** A press on the main card does not open it when it caught the cards moving (above, now the mouse too) or when it is the second click of a double-click: `event.detail > 1`, the browser's own count, so it follows the reader's OS speed with no number of ours. A double-click on the main card at rest has already opened it on the first click. Keys (`detail` 0) and modified clicks are untouched. A hover peek opening or closing under a card that had landed is not a catch (`Tween.landed`).
+- A second click that lands on another small card still steps: it cannot be told from quick clicking along the row.
 - **Opening on a landing card pauses the run** (`freezeMotion`) instead of cancelling it with its values written down, which would leave a face stuck half main.
-- The landscape row shares the flick speed; its 40px commit is unchanged. The canvas viewer keeps its own commit values (`VIEWER_SWIPE`, 0.5 and 0.5px/ms).
+- The landscape row is the same slide since pf-3x9.147 (below). The canvas viewer keeps its own commit values (`VIEWER_SWIPE`, 0.5 and 0.5px/ms).
 
 ## Work drawer carries the nav (2026-12-11, pf-3x9.110, pf-3x9.111)
 
@@ -1995,6 +1997,24 @@ Every number is in `SWIPE` (`carousel-swipe.ts`). Distances are on a 412x915 sta
 - **Ends:** the frame loop stops when the panel's flight settles, when the next flight interrupts it, or on resize (completes it); then the inline transform is cleared.
 - **Known gap:** a close with no landing box has no panel edge to follow, so the nav flies home on its own timing. Safari and real devices untested; the loop is main-thread.
 - **Debug tool:** the time warp maps `Animation.startTime` between the virtual and real clocks (docs/motion-debugging.md); this fixed the instant 0.1x close flight (pf-3x9.73).
+
+### The landscape row follows the finger (pf-3x9.147)
+
+Touch on the horizontal row (a landscape phone, and a touch screen from 768px up) is the same slide: same
+`SWIPE`, same plan, same release through `dragEnd` / `restPlan`. A mouse drag still does nothing.
+
+- **Threshold.** Was 40px on release. Now the shared rule: 0.28 of a step (about 114px plus the lock at
+  915x412, a step being 406px there) or a flick of 0.3px/ms, and a flick back cancels. The 40px
+  `COMMIT_PX` still applies where nothing follows (reduced motion).
+- **Direction.** Finger left is forward. The slide keeps the finger's direction and asks for the step
+  through one function (`stepFor`, `carousel-swipe.ts`).
+- **Units.** Travel is planned in the frame's px and the home's fit zoom paints it smaller, so it is
+  converted to the finger's px once (`rectZoom`, in `step`).
+- **Faces.** The row's faces normally change on css transitions, which a finger cannot scrub. From a slide
+  until the row is at rest it carries `data-scrub`, the same `--fc-m` rule the stack always has. Taps,
+  clicks and keys from rest are untouched.
+- **Scrolling.** `touch-action: pan-y pinch-zoom` on coarse pointers: a vertical drag is the page's.
+- Verified in Chromium touch emulation only (915x412).
 
 ## Work Playground — drag release glide (pf-9cv.28)
 

@@ -11,12 +11,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type {
-  CSSProperties,
-  KeyboardEvent,
-  MouseEvent,
-  PointerEvent as ReactPointerEvent,
-} from "react";
+import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { EntranceCell } from "../entrance-cell";
 import type { EntranceVariant } from "../entrance-cell";
@@ -38,6 +33,7 @@ import {
   edgeRightKeys,
   entityKey,
   keyStep,
+  maxStep,
   leadRate,
   leftMaskKeys,
   restEntities,
@@ -132,6 +128,8 @@ type Tween = {
   settling?: boolean;
   /** True when this run lands in the hover peek's arrangement, not at rest. */
   peek?: boolean;
+  /** True for a peek opening or closing under a main card already landed. */
+  landed?: boolean;
 };
 
 /**
@@ -655,7 +653,7 @@ export function HomeCarousel({
   );
   const stepRef = useRef<(by: -1 | 1) => void>(() => {});
   const dragRun = useRef<DragRun | null>(null);
-  // A touch landed while a step or a spring-back was in flight (pf-h2p.32.1).
+  // A press landed while a step or a spring-back was in flight (pf-h2p.32.1).
   const caughtMoving = useRef(false);
   const dragApi = useRef({
     begin: (() => null) as (k: -1 | 1) => number | null,
@@ -711,6 +709,8 @@ export function HomeCarousel({
   }
 
   function applyRest(at: number) {
+    // At rest the row's faces are their `data-main` again (see scrubsFaces).
+    if (!vertical) delete rowRef.current?.dataset.scrub;
     const g = geometry.current;
 
     items.forEach((_, index) => {
@@ -959,7 +959,12 @@ export function HomeCarousel({
     if (!running || running.settling || geometry.current.rowWidth === 0) return;
     if (typeof rowRef.current?.animate !== "function") return;
 
+    // The pointer reaching for a card that has landed moves the peek, and the
+    // card with it: that is not a step still under way (onPressCapture).
+    const landed = running.landed || mainAway(running) <= SWIPE.CATCH_PX;
     glideToRest(peekAfter, motionOf(running));
+    if (tween.current && tween.current !== running)
+      tween.current.landed = landed;
   }
 
   /**
@@ -1009,7 +1014,7 @@ export function HomeCarousel({
     // What is drawn now, read before the run is cancelled.
     const fadeNow = read(row, "--car-fade");
     const maskNow = read(row, "--car-rm");
-    const facesNow = vertical ? drawnFaces() : null;
+    const facesNow = scrubsFaces() ? drawnFaces() : null;
     const blurFrom = vertical ? blurNow() : 0;
     // The peek's right edge is the run's own only when it was landing peeking.
     const rightEl = elements.current.get(`m${slotOrder(n, at)[slotsN - 2]}`);
@@ -1372,8 +1377,8 @@ export function HomeCarousel({
    * once, since it never moves anything.
    */
   /**
-   * Where a card's main-ness (0 small, 1 main) lives, by entity key (the stack
-   * only). A real card's is its face's `--fc-m`. A seam copy (ghost) is the card
+   * Where a card's main-ness (0 small, 1 main) lives, by entity key (a row that
+   * scrubsFaces). A real card's is its face's `--fc-m`. A seam copy (ghost) is the card
    * that ENTERS on a backward step, and its face is mounted by the feature
    * cards after the step has started, so there is no face to animate when the
    * run is built (pf-ay5.28): its main-ness lives on its slide, `--fc-sm`, which
@@ -1386,6 +1391,15 @@ export function HomeCarousel({
     if (key.startsWith("g")) return { el: slide, prop: "--fc-sm" };
     const face = slide.querySelector<HTMLElement>(".fc-face");
     return face ? { el: face, prop: "--fc-m" } : null;
+  }
+
+  /**
+   * Whether the faces are on the run (`data-scrub`, feature-cards.css): always
+   * on the stack; on the row only from a finger's slide until it is back at
+   * rest, so a tap, a click and a key keep the row's own face transitions.
+   */
+  function scrubsFaces(): boolean {
+    return vertical || rowRef.current?.dataset.scrub !== undefined;
   }
 
   /** Every real card's drawn `--fc-m` (0 small, 1 main) right now. */
@@ -1573,7 +1587,8 @@ export function HomeCarousel({
     const queued = pendingStep.current;
     pendingStep.current = null;
     if (queued && tween.current?.settling) {
-      k = Math.max(1 - slotsN, Math.min(slotsN - 1, queued.k + k));
+      const most = maxStep(slotsN);
+      k = Math.max(-most, Math.min(most, queued.k + k));
       viaKeyboard = viaKeyboard || queued.viaKeyboard;
     }
 
@@ -1818,13 +1833,18 @@ export function HomeCarousel({
     // The stack's faces (pf-ay5.26): how far each card is drawn into the main
     // slot right now (`--fc-m`, 0 to 1), read before the run in flight is
     // cancelled so a retarget carries on from what is on screen.
-    const leadWas = vertical ? slotOrder(n, prev)[0] : -1;
-    const faceFrom = vertical ? drawnFaces() : new Map<string, number>();
+    // A row starting a slide has nothing drawn to read: its faces are (all but)
+    // where their transition was taking them, the arrangement being left.
+    const faces = scrubsFaces() || drag;
+    const leadWas = faces ? slotOrder(n, prev)[0] : -1;
+    const faceFrom = scrubsFaces() ? drawnFaces() : new Map<string, number>();
     const blurFrom = vertical ? blurNow() : 0;
 
     closePeeks();
 
     cancelTween();
+    // Before the slots change, so no face starts a transition of its own.
+    if (faces && rowRef.current) rowRef.current.dataset.scrub = "";
     flushSync(() => {
       setEdgeRight(edges.right.map((e) => e.item));
       setOffset(next);
@@ -1860,7 +1880,7 @@ export function HomeCarousel({
       ...playCards(planned, { duration, easing }, vertical ? 0 : s.edgeBlur),
     );
 
-    if (vertical) {
+    if (faces) {
       animations.push(
         ...playFaces(
           planned,
@@ -1869,8 +1889,9 @@ export function HomeCarousel({
             faceFrom.get(key) ?? (!e.ghost && e.item === leadWas ? 1 : 0),
         ),
       );
-      animations.push(...playBlur(blurFrom, { duration, easing }, true));
     }
+    if (vertical)
+      animations.push(...playBlur(blurFrom, { duration, easing }, true));
 
     if (peekAfter) {
       // The peek stays on through the step: its own edge masks stand in for the
@@ -1971,7 +1992,11 @@ export function HomeCarousel({
         run: started,
         prev,
         next,
-        travel: dragTravel(planned, g.rowWidth),
+        // In the finger's px: the plan is in the frame's own, which the home's
+        // fit zoom (a landscape phone) paints smaller.
+        travel:
+          dragTravel(planned, g.rowWidth) *
+          rectZoom(row, row.getBoundingClientRect()),
         grabbed: !!running,
       };
     }
@@ -2462,13 +2487,16 @@ export function HomeCarousel({
 
   /**
    * How far (px) the card this run brings to the main slot is still drawn from
-   * its place, the edge with the furthest to go. The run's curve spends its last
+   * where the run lands it (beside the peek, if it lands peeking), the edge with
+   * the furthest to go. The run's curve spends its last
    * quarter on the final few pixels, so the card has landed to the eye well
    * before the clock says so.
    */
   function mainAway(running: Tween): number {
     const lead = slotOrder(n, offsetRef.current)[0];
-    const home = slotPose(geometry.current, 0);
+    const rest = slotPose(geometry.current, 0);
+    const shift = running.peek ? peekLayout(geometry.current).shift : 0;
+    const home = { x: rest.x + shift, w: rest.w };
     const away = drawnEntities(running)
       .filter((e) => e.item === lead)
       .map(({ from }) =>
@@ -2481,37 +2509,40 @@ export function HomeCarousel({
   }
 
   /**
-   * Touching a moving carousel catches it (pf-h2p.32.1), until the main card has
-   * landed to the eye (SWIPE.CATCH_PX): from there a tap on it is a tap
-   * (pf-3x9.145). Read at the press, not at the click: by the click the step may
-   * have landed. The second tap of a double-tap on a small card comes while the
-   * new main card is still far out, so it stays a catch. Touch only: a mouse
-   * click mid-step keeps the desktop behaviour.
+   * Pressing a moving carousel catches it (pf-h2p.32.1), by finger or mouse,
+   * until the main card has landed to the eye (SWIPE.CATCH_PX): from there a
+   * tap or a click on it is one (pf-3x9.145). Read at the press, not at the
+   * click: by the click the step may have landed.
    */
-  function onPressCapture(event: ReactPointerEvent<HTMLElement>) {
+  function onPressCapture() {
+    const run = tween.current;
     caughtMoving.current =
-      event.pointerType !== "mouse" &&
-      tween.current !== null &&
-      mainAway(tween.current) > SWIPE.CATCH_PX;
+      run !== null && !run.landed && mainAway(run) > SWIPE.CATCH_PX;
   }
 
   function onActivate(event: MouseEvent<HTMLElement>, index: number) {
     const slot = slotOf(index, offsetRef.current, n);
     const action = clickAction(slot, items[index].kind);
-    const caught = caughtMoving.current && event.detail !== 0;
+    // Two ways a press on the main card is not a request to open it, for any
+    // pointer: it caught the cards moving (a step running, or the spring-back
+    // after a cancelled swipe), so the card under it was not the one aimed at;
+    // or it is the second click of a double-click (the browser's own count, so
+    // the reader's OS speed), whose first one brought this card here
+    // (pf-3x9.149). A double-click on the main card at rest has opened it on
+    // the first. A key (detail 0) is neither.
+    const caught =
+      event.detail !== 0 && (event.detail > 1 || caughtMoving.current);
     caughtMoving.current = false;
 
     if (action.type === "open") {
-      // A tap that caught the cards moving (a step running, or the spring-back
-      // after a cancelled swipe) only catches them: they land where they were
-      // going and nothing opens. The card under the finger was not the one
-      // the visitor aimed at.
+      // A modified click opens a tab or a window, as anywhere.
+      if (isModified(event)) return;
       if (caught) {
         event.preventDefault();
         return;
       }
       // The morph measures the card where it is drawn, so hold it there.
-      if (!isModified(event)) freezeMotion();
+      freezeMotion();
       return;
     }
 
@@ -2576,6 +2607,7 @@ export function HomeCarousel({
           className="car-row"
           style={rowStyle}
           data-orientation={orientation}
+          data-scrub={vertical ? "" : undefined}
           data-slots={usedSlots < slotsN ? usedSlots : undefined}
         >
           <div ref={guideRef} aria-hidden="true" className="car-guide">

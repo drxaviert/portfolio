@@ -27,9 +27,9 @@ export const AXIS = {
   // right end of the row, the top of the stack): its length is what the fade and
   // blur width is a share of, and it is the card that holds the edge layer.
   // `drag`: the swipe slides (the cards follow the finger, carousel-swipe.ts)
-  // instead of stepping on release. On for the phone stack; the row turns it on
-  // with this one flag.
-  horizontal: { slots: 4, size: "width", edgeSlot: 2, drag: false },
+  // instead of stepping on release. The row's is touch only (a landscape phone
+  // or a tablet; bindSwipe touchOnly).
+  horizontal: { slots: 4, size: "width", edgeSlot: 2, drag: true },
   vertical: { slots: 3, size: "height", edgeSlot: 2, drag: true },
 } as const satisfies Record<
   Orientation,
@@ -39,6 +39,15 @@ export const AXIS = {
 export const VISIBLE_SLOTS = AXIS.horizontal.slots;
 /** Slot gap in px. Mirrors `calc(var(--spacing) * 3)` in home-carousel.css. */
 export const GAP = 12;
+
+/**
+ * The furthest one step travels, in slots: a click on the last visible card.
+ * step() clamps joined presses to it, and the posters are fetched ahead by it
+ * (feature-cards/face.tsx posterAhead).
+ */
+export function maxStep(slots: number): number {
+  return slots - 1;
+}
 
 export function mod(a: number, n: number): number {
   return ((a % n) + n) % n;
