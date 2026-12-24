@@ -41,6 +41,7 @@ import { EXIT, exitEndMs, exitOpacity, exitTileDelay } from "./exit";
 import { deferTeardown } from "./teardown";
 import { createDebugSnapshot } from "./debug-snapshot";
 import { createTileBreathing } from "./tile-breathing";
+import { createTileHover } from "./tile-hover";
 import {
   TRANSITION,
   canClose,
@@ -64,9 +65,7 @@ import { LENS, lensProject, lensTargetStrength } from "./lens";
 import type { LensMode } from "./lens";
 import { BREATH } from "./breathing";
 import type { BreathSettings } from "./breathing";
-import { hoverIntentReady, hoverValue, retargetHover } from "./hover";
 import type { HoverSettings } from "./hover";
-import { projectLabel } from "./items";
 import { textureUrl } from "./media-sources";
 import type { CanvasTransition, Plane } from "./media-types";
 import { createMediaManager } from "./media-manager";
@@ -234,16 +233,8 @@ function hasWebgl(): boolean {
   return supported;
 }
 
-/** Gap the hover tag keeps from the canvas's right and bottom edges. */
-const HOVER_LABEL_INSET = 12;
 /** The clicked tile's hold size while its full-res source loads. */
 const OPEN_PRESS_SCALE = 0.94;
-/**
- * During a close the featured plane is the one leaving the focus. It must
- * paint after every sibling for the whole shrink, or a sibling whose plane
- * overlaps the large focus rect can cover the media being closed.
- */
-const CLOSE_TARGET_RENDER_ORDER = 2;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -808,14 +799,25 @@ export const InfiniteCanvas = forwardRef<
       phase: () => transition.phase,
       reduced: () => reduced,
     });
-    /** Pointer hover, sampled once per frame through the inverse lens. */
-    let hoverPoint: { x: number; y: number } | null = null;
-    let hoverDirty = false;
-    let hoverWasAllowed = false;
-    let hoveredPlane: Plane | null = null;
-    /** The tile the pointer is resting on, waiting out the 200ms intent. */
-    let hoverIntentPlane: Plane | null = null;
-    let hoverIntentAt = 0;
+    const hover = createTileHover({
+      items,
+      planes: () => planes,
+      containerRef,
+      labelRef: hoverLabelRef,
+      pausedRef,
+      introEnded: () => introEndedFlag,
+      transition: () => transition,
+      leaving: () => exit !== null,
+      reduced: () => reduced,
+      planeAt,
+      warm: canvasMedia.warm,
+      wake,
+      keyboardSelected: () => keyboardFocused && focusedPlane !== null,
+      focusedPlane: () => focusedPlane,
+      gliding: () => keyGlide !== null,
+      clearKeyboardFocus,
+      dropKeyboardFocus,
+    });
     /**
      * The keyboard's tile selection. The canvas is one focusable region, so
      * the selection is visual only: the focused plane takes the hover lift,
@@ -891,7 +893,7 @@ export const InfiniteCanvas = forwardRef<
       breathAmplitude: breathing.amplitude,
       breathIdleMs: breathing.idleMs,
       breathSample: breathing.sample,
-      hoveredPlane: () => hoveredPlane,
+      hoveredPlane: hover.hoveredPlane,
       renderedFrames: () => renderedFrames,
       hiddenPlane: () => hiddenPlane,
       projectPlaneWarped,
@@ -914,9 +916,7 @@ export const InfiniteCanvas = forwardRef<
 
     function buildPlanes(): void {
       disposePlanes();
-      hoveredPlane = null;
-      hoverDirty = true;
-      setHoverCursor(false);
+      hover.dropPlane();
 
       const grid = gridMetrics(width, height);
       baseWidth = grid.baseWidth;
@@ -1249,21 +1249,8 @@ export const InfiniteCanvas = forwardRef<
       return hit ? (planeByMesh.get(hit.object) ?? null) : null;
     }
 
-    /** A still pointer already has a raycast plane from the hover sampler. */
-    function planeForPointer(x: number, y: number): Plane | null {
-      if (
-        hoveredPlane &&
-        hoverPoint &&
-        Math.hypot(hoverPoint.x - x, hoverPoint.y - y) < 3
-      ) {
-        return hoveredPlane;
-      }
-
-      return planeAt(x, y);
-    }
-
     function pick(x: number, y: number): void {
-      const plane = planeForPointer(x, y);
+      const plane = hover.planeForPointer(x, y);
       if (plane) void openPlane(plane);
     }
 
@@ -1666,15 +1653,6 @@ export const InfiniteCanvas = forwardRef<
       return active;
     }
 
-    function setHoverCursor(active: boolean): void {
-      const surface = containerRef.current;
-
-      if (!surface) return;
-
-      if (active) surface.dataset.hover = "true";
-      else delete surface.dataset.hover;
-    }
-
     function setTileFocusAttribute(active: boolean): void {
       const surface = containerRef.current;
 
@@ -1684,62 +1662,11 @@ export const InfiniteCanvas = forwardRef<
       else delete surface.dataset.tileFocus;
     }
 
-    /** The tag's size, measured when its text changes. */
-    let hoverLabelWidth = 0;
-    let hoverLabelHeight = 0;
-
-    /**
-     * Show or hide the pointer tag. Showing names the plane's project (the
-     * viewer chip's label) and re-clamps, since the name sets the tag's width.
-     */
-    function setHoverLabel(visible: boolean, plane?: Plane | null): void {
-      const label = hoverLabelRef.current;
-
-      if (!label) return;
-
-      if (!visible) {
-        delete label.dataset.visible;
-        return;
-      }
-
-      const item = plane ? items[plane.itemIndex] : undefined;
-      if (item) {
-        const text = projectLabel(item.project);
-        if (label.textContent !== text) {
-          label.textContent = text;
-          hoverLabelWidth = label.offsetWidth;
-          hoverLabelHeight = label.offsetHeight;
-        }
-      }
-      if (hoverPoint) positionHoverLabel(hoverPoint.x, hoverPoint.y);
-      label.dataset.visible = "true";
-    }
-
-    /** Move the tag with the pointer, clamped inside the canvas surface. */
-    function positionHoverLabel(clientX: number, clientY: number): void {
-      const surface = containerRef.current;
-      const label = hoverLabelRef.current;
-
-      if (!surface || !label) return;
-
-      const rect = surface.getBoundingClientRect();
-      const x = Math.min(
-        Math.max(0, clientX - rect.left + 14),
-        Math.max(0, rect.width - hoverLabelWidth - HOVER_LABEL_INSET),
-      );
-      const y = Math.min(
-        Math.max(0, clientY - rect.top + 18),
-        Math.max(0, rect.height - hoverLabelHeight - HOVER_LABEL_INSET),
-      );
-
-      label.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    }
-
-    /** Leaving or changing tiles cancels a pending intent immediately. */
-    function cancelHoverIntent(): void {
-      hoverIntentPlane = null;
-      setHoverLabel(false);
-      setHoverCursor(false);
+    function dropKeyboardFocus(): void {
+      keyboardFocused = false;
+      focusedPlane = null;
+      keyGlide = null;
+      setTileFocusAttribute(false);
     }
 
     function clearKeyboardFocus(): void {
@@ -1749,7 +1676,7 @@ export const InfiniteCanvas = forwardRef<
       focusedPlane = null;
       keyGlide = null;
       setTileFocusAttribute(false);
-      hoverDirty = true;
+      hover.markDirty();
       wake();
     }
 
@@ -1767,8 +1694,8 @@ export const InfiniteCanvas = forwardRef<
       keyboardFocused = true;
       focusedPlane = plane;
       setTileFocusAttribute(true);
-      cancelHoverIntent();
-      hoverDirty = true;
+      hover.cancelIntent();
+      hover.markDirty();
       wake();
     }
 
@@ -1797,7 +1724,7 @@ export const InfiniteCanvas = forwardRef<
       const toY = centrePlaneScroll(next.baseY, scroll.y, halfY);
 
       focusedPlane = next;
-      hoverDirty = true;
+      hover.markDirty();
 
       if (reduced) {
         scroll.x = toX;
@@ -1829,139 +1756,6 @@ export const InfiniteCanvas = forwardRef<
       if (progress >= 1) keyGlide = null;
 
       return true;
-    }
-
-    /**
-     * One raycast per frame at the last pointer position, through the inverse
-     * lens. Only the idle state hovers; each plane's tween retargets from its
-     * current value so fast passes and interruptions never jump. Keyboard
-     * focus borrows the same lift, so the selected tile is the lifted one.
-     */
-    function updateHover(now: number, moving: boolean): boolean {
-      const keyboard =
-        !exit &&
-        keyboardFocused &&
-        focusedPlane !== null &&
-        introEndedFlag &&
-        transition.phase === "idle" &&
-        !pausedRef.current;
-      const allowed =
-        !exit &&
-        !keyboard &&
-        !keyGlide &&
-        introEndedFlag &&
-        transition.phase === "idle" &&
-        !pausedRef.current &&
-        !moving;
-
-      if (allowed !== hoverWasAllowed) {
-        hoverWasAllowed = allowed;
-        hoverDirty = true;
-      }
-
-      if (hoverDirty) {
-        hoverDirty = false;
-
-        const next = keyboard
-          ? focusedPlane
-          : allowed && hoverPoint
-            ? planeAt(hoverPoint.x, hoverPoint.y)
-            : null;
-
-        if (next !== hoveredPlane) {
-          if (hoveredPlane) {
-            hoveredPlane.hover = retargetHover(hoveredPlane.hover, 0, now);
-          }
-
-          hoveredPlane = next;
-
-          if (next) {
-            next.hover = retargetHover(next.hover, 1, now);
-            canvasMedia.warm(next.itemIndex);
-
-            // The lift starts now; the cursor and label wait out the intent.
-            if (!keyboard) {
-              hoverIntentPlane = next;
-              hoverIntentAt = now;
-            }
-            setHoverLabel(false);
-            setHoverCursor(false);
-          } else {
-            cancelHoverIntent();
-          }
-        }
-      }
-
-      if (hoverIntentPlane) {
-        if (!allowed || keyboard || hoverIntentPlane !== hoveredPlane) {
-          cancelHoverIntent();
-        } else if (hoverIntentReady(hoverIntentAt, now)) {
-          hoverIntentPlane = null;
-          setHoverCursor(true);
-          setHoverLabel(true, hoveredPlane);
-
-          if (perfEnabled) {
-            markPerf("cursor-change", { hover: true });
-          }
-        }
-      }
-
-      const intentPending = hoverIntentPlane !== null;
-      const closeTarget =
-        transition.phase === "closing" ? transition.target : null;
-      let active = false;
-
-      for (const plane of planes) {
-        if (reduced) {
-          plane.hoverLevel = 0;
-          plane.hover = { from: 0, to: 0, startedAt: now, durationMs: 0 };
-          plane.mesh.renderOrder =
-            closeTarget && plane === closeTarget
-              ? CLOSE_TARGET_RENDER_ORDER
-              : 0;
-          continue;
-        }
-
-        plane.hoverLevel = hoverValue(plane.hover, now);
-
-        if (
-          plane.hover.durationMs > 0 &&
-          now < plane.hover.startedAt + plane.hover.durationMs
-        ) {
-          active = true;
-        }
-
-        plane.mesh.renderOrder = closeTarget
-          ? plane === closeTarget
-            ? CLOSE_TARGET_RENDER_ORDER
-            : 0
-          : plane === hoveredPlane || plane.hoverLevel > 0.001
-            ? 1
-            : 0;
-      }
-
-      return active || intentPending;
-    }
-
-    function clearHoverNow(): void {
-      if (perfEnabled) markPerf("hover-clear");
-      hoverPoint = null;
-      hoverDirty = false;
-      hoverWasAllowed = false;
-      hoveredPlane = null;
-      keyboardFocused = false;
-      focusedPlane = null;
-      keyGlide = null;
-      hoverIntentPlane = null;
-      setTileFocusAttribute(false);
-      setHoverLabel(false);
-      setHoverCursor(false);
-
-      for (const plane of planes) {
-        plane.hover = { from: 0, to: 0, startedAt: 0, durationMs: 0 };
-        plane.hoverLevel = 0;
-        plane.mesh.renderOrder = 0;
-      }
     }
 
     function handoff(): void {
@@ -2515,10 +2309,7 @@ export const InfiniteCanvas = forwardRef<
       // The lifted tile settles on its own tween; only the label and cursor
       // go at once, since nothing under the pointer can be opened now.
       clearKeyboardFocus();
-      hoverPoint = null;
-      hoverDirty = true;
-      setHoverLabel(false);
-      setHoverCursor(false);
+      hover.dismiss();
       setLeaving(true);
       wake();
 
@@ -2714,7 +2505,7 @@ export const InfiniteCanvas = forwardRef<
         gliding ||
         panIsDragging() ||
         panSpeed() > BREATH.settleSpeed;
-      const hovering = updateHover(now, breathMoving);
+      const hovering = hover.update(now, breathMoving);
       const breathingNow = breathing.update(now, breathMoving, dtMs);
 
       canvasMedia.uploadFallback(now);
@@ -3157,7 +2948,7 @@ export const InfiniteCanvas = forwardRef<
       if (event.button !== 0 || pausedRef.current || !introEndedFlag) return;
       if (!canOpen(transition.phase)) return;
 
-      const plane = planeForPointer(event.clientX, event.clientY);
+      const plane = hover.planeForPointer(event.clientX, event.clientY);
       if (plane) {
         canvasMedia.warm(plane.itemIndex);
       }
@@ -3170,31 +2961,12 @@ export const InfiniteCanvas = forwardRef<
     // centred (or hovered) before Enter can open it.
     const onPreloadFocus = () => {
       if (pausedRef.current || !introEndedFlag) return;
-      const plane = focusCandidate ?? hoveredPlane ?? centrePlane();
+      const plane = focusCandidate ?? hover.hoveredPlane() ?? centrePlane();
       if (plane) {
         canvasMedia.warm(plane.itemIndex);
       }
     };
     surface?.addEventListener("focus", onPreloadFocus);
-
-    const onHoverPointerMove = (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
-
-      // A moving pointer means pointer mode: the keyboard selection hands the
-      // surface back to continuous pan and pointer hover.
-      clearKeyboardFocus();
-
-      hoverPoint = { x: event.clientX, y: event.clientY };
-      positionHoverLabel(event.clientX, event.clientY);
-      hoverDirty = true;
-      wake();
-    };
-    const onHoverPointerLeave = () => {
-      hoverPoint = null;
-      cancelHoverIntent();
-      hoverDirty = true;
-      wake();
-    };
 
     const onSurfacePointerDown = () => {
       clearKeyboardFocus();
@@ -3276,10 +3048,10 @@ export const InfiniteCanvas = forwardRef<
       capture: true,
       passive: true,
     });
-    surface?.addEventListener("pointermove", onHoverPointerMove, {
+    surface?.addEventListener("pointermove", hover.onPointerMove, {
       passive: true,
     });
-    surface?.addEventListener("pointerleave", onHoverPointerLeave, {
+    surface?.addEventListener("pointerleave", hover.onPointerLeave, {
       passive: true,
     });
     surface?.addEventListener("focus", onSurfaceFocus);
@@ -3291,7 +3063,7 @@ export const InfiniteCanvas = forwardRef<
     centerRef.current = openCentred;
     restoreRef.current = revealPlane;
     pauseVideosRef.current = canvasMedia.pauseAll;
-    clearHoverRef.current = clearHoverNow;
+    clearHoverRef.current = hover.clearNow;
     api.rectForIndex = rectForIndex;
     api.reveal = revealPlane;
     api.handoff = handoff;
@@ -3325,8 +3097,8 @@ export const InfiniteCanvas = forwardRef<
       tintProbe?.remove();
       surface?.removeEventListener("pointerdown", onPreloadPointerDown);
       surface?.removeEventListener("focus", onPreloadFocus);
-      surface?.removeEventListener("pointermove", onHoverPointerMove);
-      surface?.removeEventListener("pointerleave", onHoverPointerLeave);
+      surface?.removeEventListener("pointermove", hover.onPointerMove);
+      surface?.removeEventListener("pointerleave", hover.onPointerLeave);
       surface?.removeEventListener("pointerdown", onSurfacePointerDown, true);
       surface?.removeEventListener("wheel", onSurfaceWheel, true);
       surface?.removeEventListener("focus", onSurfaceFocus);
