@@ -39,6 +39,7 @@ import {
 } from "./intro";
 import { EXIT, exitEndMs, exitOpacity, exitTileDelay } from "./exit";
 import { deferTeardown } from "./teardown";
+import { createDebugSnapshot } from "./debug-snapshot";
 import {
   TRANSITION,
   canClose,
@@ -58,7 +59,6 @@ import {
   resolveRebindIndices,
   viewerOpenNeedsFrames,
 } from "./transition";
-import type { TransitionPhase } from "./transition";
 import { LENS, lensProject, lensTargetStrength } from "./lens";
 import type { LensMode } from "./lens";
 import {
@@ -72,7 +72,7 @@ import { hoverIntentReady, hoverValue, retargetHover } from "./hover";
 import type { HoverSettings } from "./hover";
 import { projectLabel } from "./items";
 import { textureUrl } from "./media-sources";
-import type { CanvasTransition, MediaDebug, Plane } from "./media-types";
+import type { CanvasTransition, Plane } from "./media-types";
 import { createMediaManager } from "./media-manager";
 import { projectPlaneRect } from "./projection";
 import { adjacentCell, keyboardGlideProgress } from "./keyboard-nav";
@@ -248,73 +248,6 @@ const OPEN_PRESS_SCALE = 0.94;
  * overlaps the large focus rect can cover the media being closed.
  */
 const CLOSE_TARGET_RENDER_ORDER = 2;
-
-type CanvasDebug = MediaDebug & {
-  mode: "webgl";
-  planes: number;
-  drawCalls: number;
-  textures: number;
-  cameraZ: number;
-  panSpeed: number;
-  introEnded: boolean;
-  introMs: number;
-  gap: number;
-  gray: number;
-  introZoom: number;
-  /** The running exit: clock, length, tiles fading in place, brightest tile. */
-  exit?: { ms: number; endMs: number; tiles: number; maxOpacity: number };
-  /** Leaving with the tile open: clock, focused plane, the rest (hidden). */
-  openLeave?: { ms: number; focused: number; others: number };
-  lens: "flat" | "globe";
-  lensApplied: number;
-  lensTarget: number;
-  rtWidth: number;
-  rtHeight: number;
-  rtSamples: number;
-  edgeBlur: boolean;
-  edgeBlurAmount: number;
-  edgeBlurRadius: number;
-  edgeBlurDepth: number;
-  rects: {
-    index: number;
-    id: string;
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  }[];
-  breathActive: boolean;
-  breathAmplitude: number;
-  breathIdleMs: number;
-  breathSample: number;
-  renderedFrames: number;
-  hoverIndex: number;
-  hoverLevel: number;
-  transition: TransitionPhase;
-  transitionMs: number;
-  waitingForViewer: boolean;
-  prepared: boolean;
-  viewerOwned: boolean;
-  targetWidth: number;
-  targetHeight: number;
-  targetOpacity: number;
-  targetZoom: number;
-  scroll: { x: number; y: number };
-  /** The in-flight transition's scroll path and plane base (dev tracing). */
-  openScroll: { x: number; y: number } | null;
-  openTarget: { x: number; y: number } | null;
-  openBase: { x: number; y: number } | null;
-  openRect: {
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  } | null;
-  /** Wrap half-periods, so a trace can compare equivalent scroll targets. */
-  half: { x: number; y: number };
-  dragging: boolean;
-  hidden: boolean;
-};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
@@ -929,82 +862,44 @@ export const InfiniteCanvas = forwardRef<
     });
     let transition = idleTransition();
 
-    const debug: CanvasDebug | null =
-      process.env.NODE_ENV === "production"
-        ? null
-        : {
-            mode: "webgl",
-            planes: 0,
-            drawCalls: 0,
-            textures: 0,
-            texturesLoaded: 0,
-            texturesTotal: 0,
-            textureLoadMs: null,
-            cameraZ: CAMERA_Z,
-            panSpeed: 0,
-            introEnded: false,
-            introMs: -1,
-            gap: INTRO_GAP,
-            gray: 1,
-            introZoom: INTRO.zoomFrom,
-            lens: "flat",
-            lensApplied: 0,
-            lensTarget: 0,
-            rtWidth: 0,
-            rtHeight: 0,
-            rtSamples: 0,
-            edgeBlur: edgeBlurEnabled,
-            edgeBlurAmount: edgeAmount,
-            edgeBlurRadius: 0,
-            edgeBlurDepth: 0,
-            rects: [],
-            breathActive: false,
-            breathAmplitude: 0,
-            breathIdleMs: 0,
-            breathSample: 1,
-            renderedFrames: 0,
-            hoverIndex: -1,
-            hoverLevel: 0,
-            transition: "idle",
-            transitionMs: 0,
-            waitingForViewer: false,
-            prepared: false,
-            viewerOwned: false,
-            targetWidth: 0,
-            targetHeight: 0,
-            targetOpacity: 0,
-            targetZoom: 1,
-            scroll: { x: 0, y: 0 },
-            openScroll: null,
-            openTarget: null,
-            openBase: null,
-            openRect: null,
-            half: { x: 0, y: 0 },
-            dragging: false,
-            hidden: false,
-            videosPlaying: 0,
-            videoEntries: 0,
-            videoTextures: 0,
-            videoPlanesBound: 0,
-            videoUploads: 0,
-            focusVideo: null,
-            focusTextures: 0,
-          };
-
-    if (debug) {
-      (window as Window & { __canvasProto?: CanvasDebug }).__canvasProto =
-        debug;
-      // Dev-only: scripts/capture-canvas-loop.mjs sets the pan offset directly,
-      // frame by frame, instead of synthesising pointer events.
-      (
-        window as Window & {
-          __canvasSetScroll?: (x: number, y: number) => void;
-        }
-      ).__canvasSetScroll = (x, y) => {
-        scrollRef.current.x = x;
-        scrollRef.current.y = y;
-      };
-    }
+    const debugSnapshot = createDebugSnapshot({
+      items,
+      planes: () => planes,
+      renderer,
+      camera,
+      renderTarget,
+      compositeMaterial,
+      edgeDepth,
+      edgeBlurEnabled,
+      edgeAmount: () => edgeAmount,
+      lensRef,
+      lensApplied: () => lensApplied,
+      lensWanted: () => lensWanted,
+      scrollRef,
+      panSpeed,
+      panIsDragging,
+      pitchX: () => pitchX,
+      baseWidth: () => baseWidth,
+      halfX: () => halfX,
+      halfY: () => halfY,
+      introEnded: () => introEndedFlag,
+      introElapsed: () => introElapsed,
+      introGray: () => introGrayValue,
+      introZoom: () => introZoomValue,
+      exit: () => exit,
+      openLeave: () => openLeave,
+      transition: () => transition,
+      breathActive: () => breathActive,
+      breathAmplitude: () => breathAmplitude,
+      breathIdleMs: () => breathIdleMs,
+      breathSample: () => breathSample,
+      hoveredPlane: () => hoveredPlane,
+      renderedFrames: () => renderedFrames,
+      hiddenPlane: () => hiddenPlane,
+      projectPlaneWarped,
+      writeMediaDebug: canvasMedia.writeDebug,
+    });
+    const debug = debugSnapshot.debug;
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -1127,112 +1022,7 @@ export const InfiniteCanvas = forwardRef<
     }
 
     function updateDebug(): void {
-      if (!debug) return;
-
-      debug.planes = planes.length;
-      debug.drawCalls = renderer.info.render.calls;
-      debug.textures = renderer.info.memory.textures;
-      debug.cameraZ = camera.position.z;
-      debug.panSpeed = Number(panSpeed().toFixed(2));
-      debug.introEnded = introEndedFlag;
-      debug.introMs = Math.round(introElapsed);
-      debug.gap = Number(pitchX ? (pitchX - baseWidth).toFixed(1) : INTRO_GAP);
-      debug.gray = Number(introGrayValue.toFixed(3));
-      debug.introZoom = Number(introZoomValue.toFixed(3));
-      debug.exit = exit
-        ? {
-            ms: Math.round(exit.elapsed),
-            endMs: exit.endMs,
-            tiles: exit.tiles,
-            maxOpacity: Number(
-              Math.max(0, ...planes.map((plane) => plane.opacity)).toFixed(3),
-            ),
-          }
-        : undefined;
-      debug.openLeave = openLeave
-        ? {
-            ms: Math.round(performance.now() - openLeave.startedAt),
-            focused: Number((transition.plane?.opacity ?? -1).toFixed(3)),
-            others: Number(
-              Math.max(
-                0,
-                ...planes
-                  .filter((plane) => plane !== transition.plane)
-                  .map((plane) => plane.opacity),
-              ).toFixed(3),
-            ),
-          }
-        : undefined;
-      debug.lens = lensRef.current.mode;
-      debug.lensApplied = Number(lensApplied.toFixed(3));
-      debug.lensTarget = Number(lensWanted.toFixed(3));
-      debug.rtWidth = renderTarget.width;
-      debug.rtHeight = renderTarget.height;
-      debug.rtSamples = renderTarget.samples;
-      debug.edgeBlur = edgeBlurEnabled;
-      debug.edgeBlurAmount = Number(edgeAmount.toFixed(3));
-      debug.edgeBlurRadius = Number(
-        (compositeMaterial?.uniforms.uEdgeRadius.value ?? 0).toFixed(2),
-      );
-      debug.edgeBlurDepth = Number(edgeDepth.x.toFixed(4));
-      debug.rects = planes
-        .filter((plane) => plane.mesh.visible && plane.opacity > 0.5)
-        .map((plane) => {
-          const rect = projectPlaneWarped(plane);
-
-          return {
-            index: plane.itemIndex,
-            id: items[plane.itemIndex]?.media.id ?? "",
-            left: Number(rect.left.toFixed(1)),
-            top: Number(rect.top.toFixed(1)),
-            width: Number(rect.width.toFixed(1)),
-            height: Number(rect.height.toFixed(1)),
-          };
-        });
-      debug.breathActive = breathActive;
-      debug.breathAmplitude = Number(breathAmplitude.toFixed(4));
-      debug.breathIdleMs = Math.round(breathIdleMs);
-      debug.breathSample = Number(breathSample.toFixed(6));
-      debug.renderedFrames = renderedFrames;
-      debug.hoverIndex = hoveredPlane ? hoveredPlane.itemIndex : -1;
-      debug.hoverLevel = hoveredPlane
-        ? Number(hoveredPlane.hoverLevel.toFixed(3))
-        : 0;
-      debug.transition = transition.phase;
-      debug.transitionMs =
-        transition.phase === "idle"
-          ? 0
-          : Math.round(performance.now() - transition.startedAt);
-      debug.waitingForViewer = transition.waitingForViewer;
-      debug.prepared = transition.prepared;
-      debug.viewerOwned = transition.viewerOwned;
-
-      const target = transition.target ?? transition.plane;
-      debug.targetWidth = target ? Number(target.mesh.scale.x.toFixed(1)) : 0;
-      debug.targetHeight = target ? Number(target.mesh.scale.y.toFixed(1)) : 0;
-      debug.targetOpacity = target ? Number(target.opacity.toFixed(3)) : 0;
-      debug.targetZoom = target
-        ? Number(target.material.uniforms.uZoom.value.toFixed(3))
-        : 1;
-      debug.scroll.x = scrollRef.current.x;
-      debug.scroll.y = scrollRef.current.y;
-      debug.half.x = halfX;
-      debug.half.y = halfY;
-
-      const opened = transition.phase === "idle" ? null : transition.plane;
-      debug.openScroll =
-        transition.phase === "idle"
-          ? null
-          : { x: transition.fromScrollX, y: transition.fromScrollY };
-      debug.openTarget =
-        transition.phase === "idle"
-          ? null
-          : { x: transition.toScrollX, y: transition.toScrollY };
-      debug.openBase = opened ? { x: opened.baseX, y: opened.baseY } : null;
-      debug.openRect = opened ? projectPlaneWarped(opened) : null;
-      debug.dragging = panIsDragging();
-      debug.hidden = hiddenPlane !== null;
-      canvasMedia.writeDebug(debug, transition.plane);
+      debugSnapshot.update();
     }
 
     function projectPlane(plane: Plane): Box {
