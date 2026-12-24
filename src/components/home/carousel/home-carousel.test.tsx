@@ -214,6 +214,25 @@ describe("clicks", () => {
     for (const record of running) expect(record.pause).toHaveBeenCalled();
   });
 
+  // pf-3x9.149: the browser's click count says which click is the second half
+  // of a double-click, at whatever speed the reader's system allows.
+  it("does not open the card a double-click brought forward", () => {
+    render(<HomeCarousel items={ITEMS} />);
+    fireEvent.click(host("Titles"), { detail: 1 });
+
+    // Still on its way, and again once it has landed (a slow double-click).
+    expect(fireEvent.click(host("Titles"), { detail: 2 })).toBe(false);
+    finishStep();
+    expect(fireEvent.click(host("Titles"), { detail: 2 })).toBe(false);
+
+    // A separate click, a key, and a modified click are as ever.
+    expect(fireEvent.click(host("Titles"), { detail: 1 })).toBe(true);
+    expect(fireEvent.click(host("Titles"), { detail: 0 })).toBe(true);
+    expect(fireEvent.click(host("Titles"), { detail: 2, ctrlKey: true })).toBe(
+      true,
+    );
+  });
+
   it("leaves the placeholder inert in the first slot", () => {
     render(<HomeCarousel items={ITEMS} />);
 

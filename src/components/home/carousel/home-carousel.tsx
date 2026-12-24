@@ -133,6 +133,8 @@ type Tween = {
   settling?: boolean;
   /** True when this run lands in the hover peek's arrangement, not at rest. */
   peek?: boolean;
+  /** True for a peek opening or closing under a main card already landed. */
+  landed?: boolean;
 };
 
 /**
@@ -656,7 +658,7 @@ export function HomeCarousel({
   );
   const stepRef = useRef<(by: -1 | 1) => void>(() => {});
   const dragRun = useRef<DragRun | null>(null);
-  // A touch landed while a step or a spring-back was in flight (pf-h2p.32.1).
+  // A press landed while a step or a spring-back was in flight (pf-h2p.32.1).
   const caughtMoving = useRef(false);
   const dragApi = useRef({
     begin: (() => null) as (k: -1 | 1) => number | null,
@@ -962,7 +964,12 @@ export function HomeCarousel({
     if (!running || running.settling || geometry.current.rowWidth === 0) return;
     if (typeof rowRef.current?.animate !== "function") return;
 
+    // The pointer reaching for a card that has landed moves the peek, and the
+    // card with it: that is not a step still under way (onPressCapture).
+    const landed = running.landed || mainAway(running) <= SWIPE.CATCH_PX;
     glideToRest(peekAfter, motionOf(running));
+    if (tween.current && tween.current !== running)
+      tween.current.landed = landed;
   }
 
   /**
@@ -2485,13 +2492,16 @@ export function HomeCarousel({
 
   /**
    * How far (px) the card this run brings to the main slot is still drawn from
-   * its place, the edge with the furthest to go. The run's curve spends its last
+   * where the run lands it (beside the peek, if it lands peeking), the edge with
+   * the furthest to go. The run's curve spends its last
    * quarter on the final few pixels, so the card has landed to the eye well
    * before the clock says so.
    */
   function mainAway(running: Tween): number {
     const lead = slotOrder(n, offsetRef.current)[0];
-    const home = slotPose(geometry.current, 0);
+    const rest = slotPose(geometry.current, 0);
+    const shift = running.peek ? peekLayout(geometry.current).shift : 0;
+    const home = { x: rest.x + shift, w: rest.w };
     const away = drawnEntities(running)
       .filter((e) => e.item === lead)
       .map(({ from }) =>
@@ -2504,37 +2514,40 @@ export function HomeCarousel({
   }
 
   /**
-   * Touching a moving carousel catches it (pf-h2p.32.1), until the main card has
-   * landed to the eye (SWIPE.CATCH_PX): from there a tap on it is a tap
-   * (pf-3x9.145). Read at the press, not at the click: by the click the step may
-   * have landed. The second tap of a double-tap on a small card comes while the
-   * new main card is still far out, so it stays a catch. Touch only: a mouse
-   * click mid-step keeps the desktop behaviour.
+   * Pressing a moving carousel catches it (pf-h2p.32.1), by finger or mouse,
+   * until the main card has landed to the eye (SWIPE.CATCH_PX): from there a
+   * tap or a click on it is one (pf-3x9.145). Read at the press, not at the
+   * click: by the click the step may have landed.
    */
-  function onPressCapture(event: ReactPointerEvent<HTMLElement>) {
+  function onPressCapture() {
+    const run = tween.current;
     caughtMoving.current =
-      event.pointerType !== "mouse" &&
-      tween.current !== null &&
-      mainAway(tween.current) > SWIPE.CATCH_PX;
+      run !== null && !run.landed && mainAway(run) > SWIPE.CATCH_PX;
   }
 
   function onActivate(event: MouseEvent<HTMLElement>, index: number) {
     const slot = slotOf(index, offsetRef.current, n);
     const action = clickAction(slot, items[index].kind);
-    const caught = caughtMoving.current && event.detail !== 0;
+    // Two ways a press on the main card is not a request to open it, for any
+    // pointer: it caught the cards moving (a step running, or the spring-back
+    // after a cancelled swipe), so the card under it was not the one aimed at;
+    // or it is the second click of a double-click (the browser's own count, so
+    // the reader's OS speed), whose first one brought this card here
+    // (pf-3x9.149). A double-click on the main card at rest has opened it on
+    // the first. A key (detail 0) is neither.
+    const caught =
+      event.detail !== 0 && (event.detail > 1 || caughtMoving.current);
     caughtMoving.current = false;
 
     if (action.type === "open") {
-      // A tap that caught the cards moving (a step running, or the spring-back
-      // after a cancelled swipe) only catches them: they land where they were
-      // going and nothing opens. The card under the finger was not the one
-      // the visitor aimed at.
+      // A modified click opens a tab or a window, as anywhere.
+      if (isModified(event)) return;
       if (caught) {
         event.preventDefault();
         return;
       }
       // The morph measures the card where it is drawn, so hold it there.
-      if (!isModified(event)) freezeMotion();
+      freezeMotion();
       return;
     }
 
