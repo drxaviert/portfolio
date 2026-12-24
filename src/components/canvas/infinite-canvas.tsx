@@ -41,6 +41,7 @@ import { EXIT, exitEndMs, exitOpacity, exitTileDelay } from "./exit";
 import { deferTeardown } from "./teardown";
 import { createDebugSnapshot } from "./debug-snapshot";
 import { createTileBreathing } from "./tile-breathing";
+import { createTileFocus } from "./tile-focus";
 import { createTileHover } from "./tile-hover";
 import {
   TRANSITION,
@@ -70,7 +71,6 @@ import { textureUrl } from "./media-sources";
 import type { CanvasTransition, Plane } from "./media-types";
 import { createMediaManager } from "./media-manager";
 import { projectPlaneRect } from "./projection";
-import { adjacentCell, keyboardGlideProgress } from "./keyboard-nav";
 import { usePan } from "./use-pan";
 import { centrePlaneScroll, planePosition } from "./wrap";
 import {
@@ -799,6 +799,24 @@ export const InfiniteCanvas = forwardRef<
       phase: () => transition.phase,
       reduced: () => reduced,
     });
+    const tileFocus = createTileFocus({
+      planes: () => planes,
+      cols: () => cols,
+      rows: () => rows,
+      halfX: () => halfX,
+      halfY: () => halfY,
+      containerRef,
+      scrollRef,
+      pausedRef,
+      introEnded: () => introEndedFlag,
+      phase: () => transition.phase,
+      reduced: () => reduced,
+      centrePlane,
+      panHalt,
+      wake,
+      cancelHoverIntent: () => hover.cancelIntent(),
+      markHoverDirty: () => hover.markDirty(),
+    });
     const hover = createTileHover({
       items,
       planes: () => planes,
@@ -812,31 +830,12 @@ export const InfiniteCanvas = forwardRef<
       planeAt,
       warm: canvasMedia.warm,
       wake,
-      keyboardSelected: () => keyboardFocused && focusedPlane !== null,
-      focusedPlane: () => focusedPlane,
-      gliding: () => keyGlide !== null,
-      clearKeyboardFocus,
-      dropKeyboardFocus,
+      keyboardSelected: tileFocus.selected,
+      focusedPlane: tileFocus.plane,
+      gliding: tileFocus.gliding,
+      clearKeyboardFocus: tileFocus.clear,
+      dropKeyboardFocus: tileFocus.drop,
     });
-    /**
-     * The keyboard's tile selection. The canvas is one focusable region, so
-     * the selection is visual only: the focused plane takes the hover lift,
-     * arrows step it, Enter opens it and Escape clears it. A pointer press or
-     * pointer move hands the surface back to continuous pan and pointer hover.
-     */
-    let lastInput: "keyboard" | "pointer" = "pointer";
-    let keyboardFocused = false;
-    let focusedPlane: Plane | null = null;
-    /** The tile a viewer close should focus when the surface takes focus back. */
-    let focusCandidate: Plane | null = null;
-    /** The 700ms power3.inOut scroll step between adjacent focused tiles. */
-    let keyGlide: {
-      fromX: number;
-      fromY: number;
-      toX: number;
-      toY: number;
-      startedAt: number;
-    } | null = null;
     let renderedFrames = 0;
 
     const idleTransition = (): CanvasTransition => ({
@@ -1123,7 +1122,7 @@ export const InfiniteCanvas = forwardRef<
       // chrome mounts immediately but stays hidden; no DOM media or full-res
       // decode runs on this path.
       panHalt();
-      keyGlide = null;
+      tileFocus.stopGlide();
       canvasOwnedRef.current = true;
 
       const focus = fitBox(media.width, media.height, width, height);
@@ -1277,7 +1276,7 @@ export const InfiniteCanvas = forwardRef<
 
     function openCentred(): void {
       const plane =
-        keyboardFocused && focusedPlane ? focusedPlane : centrePlane();
+        (tileFocus.selected() ? tileFocus.plane() : null) ?? centrePlane();
       if (plane) void openPlane(plane);
     }
 
@@ -1651,111 +1650,6 @@ export const InfiniteCanvas = forwardRef<
       }
 
       return active;
-    }
-
-    function setTileFocusAttribute(active: boolean): void {
-      const surface = containerRef.current;
-
-      if (!surface) return;
-
-      if (active) surface.dataset.tileFocus = "true";
-      else delete surface.dataset.tileFocus;
-    }
-
-    function dropKeyboardFocus(): void {
-      keyboardFocused = false;
-      focusedPlane = null;
-      keyGlide = null;
-      setTileFocusAttribute(false);
-    }
-
-    function clearKeyboardFocus(): void {
-      if (!keyboardFocused && !focusedPlane && !keyGlide) return;
-
-      keyboardFocused = false;
-      focusedPlane = null;
-      keyGlide = null;
-      setTileFocusAttribute(false);
-      hover.markDirty();
-      wake();
-    }
-
-    function focusTileFromCentre(): void {
-      if (pausedRef.current || !introEndedFlag) return;
-
-      const plane =
-        focusCandidate && planes.includes(focusCandidate)
-          ? focusCandidate
-          : centrePlane();
-
-      focusCandidate = null;
-      if (!plane) return;
-
-      keyboardFocused = true;
-      focusedPlane = plane;
-      setTileFocusAttribute(true);
-      hover.cancelIntent();
-      hover.markDirty();
-      wake();
-    }
-
-    function startKeyGlide(dx: number, dy: number): void {
-      if (!focusedPlane) return;
-
-      // Gap cells between clusters hold no plane; step over them.
-      let cell = { col: focusedPlane.col, row: focusedPlane.row };
-      let next: Plane | null = null;
-      for (let step = 0; step < Math.max(cols, rows) && !next; step += 1) {
-        cell = adjacentCell(cell, dx, dy, cols, rows);
-        next =
-          planes.find(
-            (plane) => plane.col === cell.col && plane.row === cell.row,
-          ) ?? null;
-      }
-
-      if (!next) return;
-
-      // The key step owns the scroll while it runs; a held arrow must not add
-      // pan velocity on top of it.
-      panHalt();
-
-      const scroll = scrollRef.current;
-      const toX = centrePlaneScroll(next.baseX, scroll.x, halfX);
-      const toY = centrePlaneScroll(next.baseY, scroll.y, halfY);
-
-      focusedPlane = next;
-      hover.markDirty();
-
-      if (reduced) {
-        scroll.x = toX;
-        scroll.y = toY;
-        keyGlide = null;
-        wake();
-        return;
-      }
-
-      keyGlide = {
-        fromX: scroll.x,
-        fromY: scroll.y,
-        toX,
-        toY,
-        startedAt: performance.now(),
-      };
-      wake();
-    }
-
-    function updateKeyGlide(now: number): boolean {
-      if (!keyGlide) return false;
-
-      const progress = keyboardGlideProgress(keyGlide.startedAt, now);
-      scrollRef.current.x =
-        keyGlide.fromX + (keyGlide.toX - keyGlide.fromX) * progress;
-      scrollRef.current.y =
-        keyGlide.fromY + (keyGlide.toY - keyGlide.fromY) * progress;
-
-      if (progress >= 1) keyGlide = null;
-
-      return true;
     }
 
     function handoff(): void {
@@ -2228,7 +2122,7 @@ export const InfiniteCanvas = forwardRef<
       // The viewer returns focus to the canvas surface. The tile that was
       // open is the one to continue from, so a keyboard close lands on it
       // instead of whichever tile happens to sit at the centre.
-      focusCandidate = target;
+      tileFocus.setCandidate(target);
 
       // The tile is already at its resting transform; show it before the DOM
       // viewer unmounts so the hand-back has no blank frame.
@@ -2308,7 +2202,7 @@ export const InfiniteCanvas = forwardRef<
       introCamera = camera.position.z;
       // The lifted tile settles on its own tween; only the label and cursor
       // go at once, since nothing under the pointer can be opened now.
-      clearKeyboardFocus();
+      tileFocus.clear();
       hover.dismiss();
       setLeaving(true);
       wake();
@@ -2494,7 +2388,7 @@ export const InfiniteCanvas = forwardRef<
       const exitActive = updateExit(now);
       const edgeUpdated = updateEdgeBlur(dtMs);
       const transitionRunning = updateTransition(now);
-      const gliding = updateKeyGlide(now);
+      const gliding = tileFocus.update(now);
       const moving = panTick(now);
       const zooming = updateCamera(dt);
       const fading = updatePlanes(dt, now);
@@ -2961,90 +2855,22 @@ export const InfiniteCanvas = forwardRef<
     // centred (or hovered) before Enter can open it.
     const onPreloadFocus = () => {
       if (pausedRef.current || !introEndedFlag) return;
-      const plane = focusCandidate ?? hover.hoveredPlane() ?? centrePlane();
+      const plane =
+        tileFocus.candidate() ?? hover.hoveredPlane() ?? centrePlane();
       if (plane) {
         canvasMedia.warm(plane.itemIndex);
       }
     };
     surface?.addEventListener("focus", onPreloadFocus);
 
-    const onSurfacePointerDown = () => {
-      clearKeyboardFocus();
-    };
-
-    const onSurfaceWheel = () => {
-      clearKeyboardFocus();
-    };
-
-    const onSurfaceFocus = () => {
-      if (lastInput === "keyboard") focusTileFromCentre();
-    };
-
-    const onSurfaceBlur = () => {
-      clearKeyboardFocus();
-    };
-
-    // Capture before usePan's React handler: while a tile is focused, arrows
-    // step the selection and Escape clears it. With no tile focused, the same
-    // keys fall through to the continuous pan.
-    const onGridKeyDown = (event: KeyboardEvent) => {
-      if (!keyboardFocused || pausedRef.current) return;
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
-
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        clearKeyboardFocus();
-        return;
-      }
-
-      if (
-        event.key !== "ArrowLeft" &&
-        event.key !== "ArrowRight" &&
-        event.key !== "ArrowUp" &&
-        event.key !== "ArrowDown"
-      ) {
-        return;
-      }
-
-      if (!introEndedFlag || transition.phase !== "idle") return;
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      if (event.repeat) return;
-
-      const dx =
-        event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-      const dy =
-        event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-
-      startKeyGlide(dx, dy);
-    };
-
-    // Focus follows the input that asked for it. A Tab focus selects a tile;
-    // a click focus leaves the surface in continuous pan.
-    const onWindowPointerDown = () => {
-      lastInput = "pointer";
-    };
-    const onWindowKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key === "Tab" ||
-        event.key === "Enter" ||
-        event.key === "Escape" ||
-        event.key === "ArrowLeft" ||
-        event.key === "ArrowRight" ||
-        event.key === "ArrowUp" ||
-        event.key === "ArrowDown"
-      ) {
-        lastInput = "keyboard";
-      }
-    };
-
-    window.addEventListener("pointerdown", onWindowPointerDown, true);
-    window.addEventListener("keydown", onWindowKeyDown, true);
-    surface?.addEventListener("pointerdown", onSurfacePointerDown, true);
-    surface?.addEventListener("wheel", onSurfaceWheel, {
+    window.addEventListener("pointerdown", tileFocus.onWindowPointerDown, true);
+    window.addEventListener("keydown", tileFocus.onWindowKeyDown, true);
+    surface?.addEventListener(
+      "pointerdown",
+      tileFocus.onSurfacePointerDown,
+      true,
+    );
+    surface?.addEventListener("wheel", tileFocus.onSurfaceWheel, {
       capture: true,
       passive: true,
     });
@@ -3054,9 +2880,9 @@ export const InfiniteCanvas = forwardRef<
     surface?.addEventListener("pointerleave", hover.onPointerLeave, {
       passive: true,
     });
-    surface?.addEventListener("focus", onSurfaceFocus);
-    surface?.addEventListener("blur", onSurfaceBlur);
-    surface?.addEventListener("keydown", onGridKeyDown, true);
+    surface?.addEventListener("focus", tileFocus.onSurfaceFocus);
+    surface?.addEventListener("blur", tileFocus.onSurfaceBlur);
+    surface?.addEventListener("keydown", tileFocus.onGridKeyDown, true);
 
     wakeRef.current = wake;
     pickRef.current = pick;
@@ -3074,7 +2900,7 @@ export const InfiniteCanvas = forwardRef<
     api.landClose = landClose;
     api.exit = startExit;
     api.fadeOpen = startOpenLeave;
-    api.tileSelected = () => keyboardFocused && focusedPlane !== null;
+    api.tileSelected = tileFocus.selected;
 
     resize();
 
@@ -3099,13 +2925,21 @@ export const InfiniteCanvas = forwardRef<
       surface?.removeEventListener("focus", onPreloadFocus);
       surface?.removeEventListener("pointermove", hover.onPointerMove);
       surface?.removeEventListener("pointerleave", hover.onPointerLeave);
-      surface?.removeEventListener("pointerdown", onSurfacePointerDown, true);
-      surface?.removeEventListener("wheel", onSurfaceWheel, true);
-      surface?.removeEventListener("focus", onSurfaceFocus);
-      surface?.removeEventListener("blur", onSurfaceBlur);
-      surface?.removeEventListener("keydown", onGridKeyDown, true);
-      window.removeEventListener("pointerdown", onWindowPointerDown, true);
-      window.removeEventListener("keydown", onWindowKeyDown, true);
+      surface?.removeEventListener(
+        "pointerdown",
+        tileFocus.onSurfacePointerDown,
+        true,
+      );
+      surface?.removeEventListener("wheel", tileFocus.onSurfaceWheel, true);
+      surface?.removeEventListener("focus", tileFocus.onSurfaceFocus);
+      surface?.removeEventListener("blur", tileFocus.onSurfaceBlur);
+      surface?.removeEventListener("keydown", tileFocus.onGridKeyDown, true);
+      window.removeEventListener(
+        "pointerdown",
+        tileFocus.onWindowPointerDown,
+        true,
+      );
+      window.removeEventListener("keydown", tileFocus.onWindowKeyDown, true);
 
       wakeRef.current = () => {};
       pickRef.current = () => {};

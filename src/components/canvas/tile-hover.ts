@@ -273,6 +273,7 @@ export function createTileHover(env: TileHoverEnv) {
     hoverDirty = true;
     env.wake();
   };
+
   const onHoverPointerLeave = () => {
     hoverPoint = null;
     cancelHoverIntent();
