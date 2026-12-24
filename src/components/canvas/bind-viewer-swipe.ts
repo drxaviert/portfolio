@@ -201,7 +201,7 @@ export function bindViewerSwipe(root: HTMLElement, host: SwipeHost) {
     const room = host.room();
 
     if (!host.follows()) {
-      const by = swipeStep(travel, velocity);
+      const by = swipeStep(travel, velocity, VIEWER_SWIPE.FLICK_PX_PER_MS);
       if (by > 0 && room.previous > 0) host.step(-1);
       if (by < 0 && room.next > 0) host.step(1);
       return;

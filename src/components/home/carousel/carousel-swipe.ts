@@ -37,25 +37,36 @@ import type { Ease, Entity } from "./carousel-math";
  * A drag past one slot holds at p = 1. Turning back through zero re-plans the
  * step the other way from where the cards are drawn. On release it COMMITS at
  * p >= COMMIT_PROGRESS or a flick of FLICK_PX_PER_MS in the drag direction,
- * else cancels; either way the same animations carry on from the drawn state
+ * else cancels, and a flick back cancels from anywhere; either way the same animations carry on from the drawn state
  * at the finger's release speed on the engine's retarget spring (dragEase).
  * Where slide is off (reduced motion, a plan that would stack cards, the
  * horizontal row) the threshold step above is the whole gesture.
  */
 
+/**
+ * Every number that decides how the carousel answers a finger, in one place
+ * (tuned for the phone in pf-3x9.145).
+ */
 export const SWIPE = {
   /** Travel that decides which axis a gesture is on. */
   LOCK_PX: 8,
   /** Travel along the axis that commits a step on release. */
   COMMIT_PX: 40,
-  /** Release speed that commits a step whatever the travel. */
-  FLICK_PX_PER_MS: 0.5,
+  /** Release speed that decides a step whatever the travel. */
+  FLICK_PX_PER_MS: 0.3,
   /** The window the release speed is read over. */
   SAMPLE_MS: 100,
+  /** A finger still for this long before it lifts has no speed: no flick. */
+  STILL_MS: 90,
   /** A drag longer than this is not a tap. */
   CLICK_PX: 6,
+  /**
+   * How near its place the main card must be drawn for a touch to be a tap on
+   * it and not a catch: under the lock distance, nothing reads as moving.
+   */
+  CATCH_PX: 8,
   /** Slide: the share of a one-slot step a release commits at. */
-  COMMIT_PROGRESS: 0.5,
+  COMMIT_PROGRESS: 0.28,
   /** Slide: how far back past the lock point the finger turns the drag round. */
   FLIP_PX: 2,
   /** Slide: a step that moves less than this is not worth following. */
@@ -90,11 +101,18 @@ export function lockAxis(dx: number, dy: number): SwipeAxis | null {
 /**
  * Release velocity along `axis`, px/ms, sampled back from the last move over
  * SAMPLE_MS using the events' own timestamps (never the wall clock): the oldest
- * sample still inside the window against the newest one.
+ * sample still inside the window against the newest one. A finger at rest sends
+ * no moves, so `liftedAt` (the release's timestamp) tells a finger that stopped
+ * first from one that left moving.
  */
-export function releaseVelocity(samples: Sample[], axis: SwipeAxis): number {
+export function releaseVelocity(
+  samples: Sample[],
+  axis: SwipeAxis,
+  liftedAt?: number,
+): number {
   const last = samples[samples.length - 1];
   if (!last) return 0;
+  if (liftedAt !== undefined && liftedAt - last.t > SWIPE.STILL_MS) return 0;
   let first = last;
   for (let i = samples.length - 2; i >= 0; i--) {
     if (last.t - samples[i].t > SWIPE.SAMPLE_MS) break;
@@ -110,8 +128,12 @@ export function releaseVelocity(samples: Sample[], axis: SwipeAxis): number {
  * decides the direction when there is one (a finger that reverses at the end
  * goes the way it was last moving); otherwise the travel does.
  */
-export function swipeStep(travel: number, velocity: number): -1 | 0 | 1 {
-  const flick = Math.abs(velocity) >= SWIPE.FLICK_PX_PER_MS;
+export function swipeStep(
+  travel: number,
+  velocity: number,
+  flickSpeed: number = SWIPE.FLICK_PX_PER_MS,
+): -1 | 0 | 1 {
+  const flick = Math.abs(velocity) >= flickSpeed;
   if (flick) return velocity > 0 ? 1 : -1;
   if (Math.abs(travel) >= SWIPE.COMMIT_PX) return travel > 0 ? 1 : -1;
   return 0;
@@ -126,19 +148,24 @@ export function dragProgress(delta: number, travel: number): number {
 /**
  * What a slide release does. `p` is the progress it is released at, `along`
  * the release speed in px/ms in the direction the drag went (negative: the
- * finger was coming back). Progress commits on its own; a flick commits from
- * anywhere.
+ * finger was coming back). A flick decides on its own, either way: with the
+ * commit this near the start, most drags pass it, and flicking back has to stay
+ * a way out. Without a flick the progress decides.
  */
 export function releaseDrag(p: number, along: number): "commit" | "cancel" {
-  if (p >= SWIPE.COMMIT_PROGRESS) return "commit";
-  return along >= SWIPE.FLICK_PX_PER_MS ? "commit" : "cancel";
+  if (Math.abs(along) >= SWIPE.FLICK_PX_PER_MS)
+    return along > 0 ? "commit" : "cancel";
+  return p >= SWIPE.COMMIT_PROGRESS ? "commit" : "cancel";
 }
 
 /**
  * The distance (px) a one-slot step moves the card that goes furthest: the
  * finger distance that is one whole step. A card is followed by either of its
  * edges (a card that grows moves them at different speeds), and only cards
- * with something inside the row count.
+ * with something inside the row count. A seam copy is a card like any other: a
+ * slide that catches a wrap in flight can have nothing but copies left to move,
+ * and leaving them out made 20px of finger throw them half the stack
+ * (pf-3x9.144). From rest a copy never has the furthest to go.
  */
 export function dragTravel(planned: Entity[], rowLength: number): number {
   const inside = (p: { x: number; w: number }) =>
@@ -146,7 +173,6 @@ export function dragTravel(planned: Entity[], rowLength: number): number {
   let travel = 0;
 
   for (const e of planned) {
-    if (e.ghost) continue;
     if (!inside(e.from) && !inside(e.to)) continue;
     travel = Math.max(
       travel,
@@ -419,7 +445,7 @@ export function bindSwipe(row: HTMLElement, handlers: SwipeHandlers) {
     const sign = handlers.leftIsForward && g.axis === "x" ? -1 : 1;
     const travel =
       sign * (g.axis === "x" ? event.clientX - g.x0 : event.clientY - g.y0);
-    const v = sign * releaseVelocity(g.samples, g.axis);
+    const v = sign * releaseVelocity(g.samples, g.axis, event.timeStamp);
 
     if (g.k !== 0 && handlers.drag) {
       // Slide: draw the last place the finger was, then let go from there.

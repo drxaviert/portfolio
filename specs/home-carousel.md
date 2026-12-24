@@ -20,7 +20,8 @@ Route `/`. Desktop (`md` and up) is a horizontal row; the phone (<768px) section
 - Reduced motion: nothing moves; the changed slots crossfade (`CROSSFADE_MS`).
 - Live resize: `sync()` re-measures and lands every card at rest. The offset is kept in `sharedOffset` (`home-carousel.tsx`), so when the other orientation comes into view it shows the same work. The drawer does not remount the homepage.
 - Wrap at both ends uses seam copies (ghosts) that fly in from the far end.
-- A reversal that cannot be re-aimed without stacking cards glides the run home (350ms), then plays the step from rest; further presses join it. Cards never jump.
+- A reversal that cannot be re-aimed without stacking cards glides the run home (350ms), then plays the step from rest; further presses join it.
+- Any run cut short (that reversal, a caught slide let go, the peek turning round, a frozen step released) goes home on one plan, `restPlan` through `glideToRest`: cards keep their order, so none jump or cross. See `docs/design-system/motion.md`, "one plan to rest" (pf-3x9.144).
 
 ## Phone (<768px): vertical stack
 
@@ -31,8 +32,8 @@ One engine, orientation-parametrised (`AXIS` in `carousel-math.ts`); the phone u
 - Peek cards show the work's poster (the clip's first frame) cropped to the card, from the same `<img>` the card keeps as it becomes the main card; no video mounts in a peek, titles stay hidden (opacity 0) on non-main cards. Missing poster: flat placeholder.
 - Keyboard: Up/Right forward, Down/Left back.
 - Vertical only (decision, Dat 2026-12-21, pf-h2p.32.8): up/down swipes step; a sideways drag is ignored and left to the browser (`stepAxis: "y"`, `touch-action: pan-x pinch-zoom`).
-- A tap that lands while a step or a spring-back is running only catches it: the cards land and nothing opens (`onActivate`, pf-h2p.32.1). Keyboard activation is unaffected.
-- Slide (`carousel-swipe.ts`): the stack follows the finger on linear progress. Axis lock 8px; click suppression past 6px; commit at progress >= 0.5 or a flick >= 0.5px/ms; release continues on the retarget spring from the drawn poses; a new touch grabs it mid-step.
+- A tap on the main card while a step or a spring-back is running only catches it, until the card is drawn within 8px of home; from there it opens (`mainAway`, pf-h2p.32.1, pf-3x9.145). Keyboard activation is unaffected.
+- Slide (`carousel-swipe.ts`): the stack follows the finger on linear progress. Axis lock 8px; click suppression past 6px; commit at progress >= 0.28 or a flick >= 0.3px/ms, and a flick back cancels (`SWIPE`, pf-3x9.145); release continues on the retarget spring from the drawn poses; a new touch grabs it mid-step, and if that slide is let go early the cards go home from where they are, at the finger's speed.
 - Step progress (pf-ay5.26): the card poses, frame size, media inset / caption strip / corner radius and title opacity are all one progress value. A card face's main-ness is `--fc-m` (0 to 1, `feature-cards.css`), animated on the step's own run, so the finger scrubs it 1:1 and a cancel returns it exactly; no css transition on the phone stack's faces. Procedure: `docs/design-system/motion.md` "Gesture-scrubbed step".
 - Inset on all four sides while a card is revealed (pf-ay5.27): the stack reveals a card from its bottom (the face is laid out at the main card's length, the crop comes off the top). The face's clip top is `--fc-top` = crop + `--fc-i`, the crop read from layout (`--car-wide` minus the slot, `--fc-crop`), so the top inset opens from the card's visible top edge with the left, right and bottom on the same `--fc-m`. At rest the crop is 0.
 - Touch: `claimsAxis` makes the whole stack claim vertical drags (`touch-action: pan-x pinch-zoom`) unless the viewport is short (max-height 467.98px), where the page scrolls (`manipulation`).

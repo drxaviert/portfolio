@@ -1140,7 +1140,7 @@ With a tile open, a finger (or pen) drags the open work and the next one comes i
 | --- | --- |
 | Lock | 8px, sideways only (`SWIPE.LOCK_PX`); vertical pans and pinches stay the browser's (`touch-action: pan-y pinch-zoom`) |
 | Track | 1:1, no easing. Past the first or last work: iOS rubber band, 0.55 and falling |
-| Commit | half the way to the neighbour, or a flick of 0.5px/ms in the drag's own direction (the home carousel's values). Flicking back cancels. A finger still for 90ms before it lifts has no flick |
+| Commit | half the way to the neighbour, or a flick of 0.5px/ms in the drag's own direction (`VIEWER_SWIPE`). Flicking back cancels. A finger still for 90ms before it lifts has no flick |
 | Finish | spring, stiffness 320, damping 36, mass 1 (critically damped, 0.35s response), seeded with the release speed; no bounce |
 | Spacing | half the screen + half the wider of the two frames + 16px, so no neighbour shows at rest at any mix of ratios |
 | Not claimed | 24px at each screen edge (the browser's back swipe), links and buttons, a second finger, a page that is pinch-zoomed in |
@@ -1927,9 +1927,30 @@ Every path that re-aims a carousel run in flight (arrow, click, held key, the pe
 - **Drawn time:** the next run is planned from the poses on screen, read at the run's own clock animation's `currentTime` (`elapsedOf`), not `performance.now() - t0`. Under main-thread load the animation timeline lags the wall clock, and the wall clock plans from poses a frame or more ahead of what is painted.
 - **Row mask** (`leftMaskKeys`): the strength of `--car-rm` is `min(1, overhang / edgeWidth) * min(1, visible / MASK_SLIVER)` (28px, 16px) of the card most past the column's left edge, keyed at the exact crossings and played on the run's own easing. It is 0 while every card is inside the column and falls to 0 as the arriving card gets home. It replaced the time envelope (ease in, hold full from 35% to 65%, ease out), which dimmed the first ~26px of the arriving card while the leaving card's last sliver still overlapped it.
 - **Evidence (1440px, `?speed` 0.25x, headless, per frame):** arriving card inside the column within 14px of its edge while the mask is on: forward 331 to 0 virtual ms (peak strength 1.00 to 0), back 231 to 17 ms (0.96 to 0.12). Lead-card speed jump at a same-direction click 150ms apart: 34-125% before, 0-17% after; at 4x CPU throttle 34-65% before, 4-12% after (the clock-lag fix).
-- **No snap on a reversal:** when the plan from the drawn poses would stack cards (a reversal after several in-flight same-direction steps), `step()` no longer jumps them to rest (`planStep`'s old fallback). The run in flight glides home from where it is drawn, at the speed it is drawn at (`settle(false, undefined, true)`, `SETTLE_MS` 350 on the retarget spring), and the step plays from rest when it lands (`pendingStep`). A press during that glide joins the queued step (two forwards are one step of two, a reversal cancels it). Probed per frame at 100ms gaps (LR, LLR, LLLR, LLLLLR, LLLRR, LLLRRR, RRRL, RRRRRL, RRRLL, LRLRLR, RLLLR; wrap ends included; 4x CPU; 1024px): the old path teleported four cards 300-500px, now none move more than 200px in a frame.
+- **No snap on a reversal:** when the plan from the drawn poses would stack cards (a reversal after several in-flight same-direction steps), `step()` no longer jumps them to rest (`planStep`'s old fallback). The run in flight glides home from where it is drawn, at the speed it is drawn at (`glideToRest`, `SETTLE_MS` 350 on the retarget spring; see "one plan to rest" below), and the step plays from rest when it lands (`pendingStep`). A press during that glide joins the queued step (two forwards are one step of two, a reversal cancels it). Probed per frame at 100ms gaps (LR, LLR, LLLR, LLLLLR, LLLRR, LLLRRR, RRRL, RRRRRL, RRRLL, LRLRLR, RLLLR; wrap ends included; 4x CPU; 1024px): the old path teleported four cards 300-500px. (The first version of the glide still popped and crossed cards; pf-3x9.144 replaced its plan.)
 - **Known gaps:** a reversal flips the lead card's velocity (intrinsic, it starts from a standstill on the bell) and costs the 350ms glide before the new step starts. A window resize mid-slide lands every card at rest in one frame (`sync()`); the final layout is correct and nothing overlaps. Reduced motion is untouched (crossfade).
 - **Source:** `carousel-math.ts` (`retargetEase`, `retargetSpec`, `leadRate`, `leftMaskKeys`), `home-carousel.tsx` (`step`, `glideTo`, `settle`, `elapsedOf`), tests `carousel-retarget.test.ts`.
+
+## Home carousel - one plan to rest (2026-12-24, pf-3x9.144)
+
+Every run that is cut short ends through one function, `glideToRest` (`home-carousel.tsx`), on one plan, `restPlan` (`carousel-math.ts`), on both axes. Callers only say where it lands (rest or peek) and how fast the cards are moving.
+
+| Who cuts a run short | Lands | Speed handed over |
+| --- | --- | --- |
+| A reversal that cannot be re-aimed (`step`) | rest / peek of the offset it was heading to | the run's (`motionOf`) |
+| A caught slide let go before it commits (`dragEnd`) | the offset before the slide | the finger's (`fingerMotion`) |
+| The peek turning round (`glideTo`) | peek or rest | the run's |
+| A frozen step released (`releaseGently`) | rest | none, it starts still |
+
+- **The rule: nobody changes places.** The cards on screen are a strip in a fixed order. `restPlan` finds the neighbours in the strip that are also neighbours in the arrangement and lands them, sends what is left of them out through the left end and what is right of them out through the right, and fills empty slots from queues past the ends. If nothing on screen can stay, the whole strip leaves through one end and the arrangement follows it in from the other.
+- **Why cards cannot cross:** neighbours start in order and end in order, and all cards share one progress, so they are in order on every frame between.
+- **Seam copies are real cards here.** Whichever copy of an item is drawn in the right place lands; the other keeps leaving. The old settle hid the copies and re-aimed the real cards from their parked place, which flew them across the row.
+- **Drawn pose:** the run's entities sampled at its own clock (`drawnEntities`, `elapsedOf`, `heldAt` for a frozen run), never the element's box alone (that skips the crop `--car-r`, so a 91px card popped to 580px) and never the computed `--car-x` (Firefox returns it zoomed inside the home's fit zoom).
+- **Same dressing as a step:** faces (`playFaces`), row mask (`playMask`) and edge fades (`playEdges`) are the players a step uses, so nothing switches off when a run is cut short.
+- **Finger scale:** `dragTravel` counts seam copies. A slide that caught a wrap could have only copies left to move, and 20px of finger threw them half the stack.
+- **Adding a path that ends a run early:** call `settle(false, peekTo, moving)`. Do not plan poses in the caller.
+- **Tests:** `carousel-rest.test.ts` (the plan, 400 random sequences on both axes), `home-carousel-rest.test.tsx` (the component on a small Web Animations stand-in: no input or landing changes what is drawn, no two cards overlap on any frame).
+- **Known gaps:** a list with no more items than slots is not covered by the random test. A step back taken while the peek is still opening starts from the peek copy's drawn pose, which can overlap the row by up to ~60px for a few frames. A step back that lands peeking brings the 4th card and the one leaving behind it to within ~20px of each other at the right edge, inside the fade (an ordinary step, left as it was).
 
 ## Home carousel - the right edge is one primitive (2026-12-08, pf-3x9.97)
 
@@ -1941,9 +1962,25 @@ Every path that re-aims a carousel run in flight (arrow, click, held key, the pe
 
 ## Home carousel - phone slide + touch-action (2026-12-19)
 
-- **Slide constants** (`SWIPE`, `carousel-swipe.ts`): `LOCK_PX` 8, `CLICK_PX` 6, `COMMIT_PROGRESS` 0.5 (share of a one-slot step), `FLICK_PX_PER_MS` 0.5, `FLIP_PX` 2 (turn-round past the lock point), `MIN_TRAVEL_PX` 16 (shorter steps are not followed). Progress is linear with the finger; release continues on the retarget spring from the drawn poses.
+- **Slide constants** (`SWIPE`, `carousel-swipe.ts`): `LOCK_PX` 8, `CLICK_PX` 6, `COMMIT_PROGRESS` 0.28 (share of a one-slot step), `FLICK_PX_PER_MS` 0.3, `STILL_MS` 90, `CATCH_PX` 8, `FLIP_PX` 2 (turn-round past the lock point), `MIN_TRAVEL_PX` 16 (shorter steps are not followed). Progress is linear with the finger; release continues on the retarget spring from the drawn poses.
 - **Top edge blur:** the vertical stack reuses the right-edge primitive (`AXIS.edgeSlot` = 2); fade width is 40% of the top slot (peek fade rule), blur strength from the peek blur setting.
 - **Decision: touch-action.** `claimsAxis` lets the whole stack claim vertical drags (`touch-action: none`) because a stack that only claims on its cards leaves dead strips that scroll the page. A short viewport (`max-height: 467.98px`, landscape phones) opts out so the page can scroll; `overscroll-behavior: none` on the phone home stops pull-to-refresh. Reduced motion: crossfade, no tracking. Known gap: real iOS Safari unverified.
+
+### Phone feel (2026-12-24, pf-3x9.145, preview awaiting Dat)
+
+Every number is in `SWIPE` (`carousel-swipe.ts`). Distances are on a 412x915 stack, where a step is 592px, and include the 8px axis lock.
+
+| | Before | Now |
+| --- | --- | --- |
+| Slow drag commits at | 0.5 of the step, 304px | 0.28 of the step, 174px |
+| Flick commits at | 0.5px/ms | 0.3px/ms |
+| Flick back after a long drag | commits past half | cancels from anywhere |
+| Finger rests, then lifts | kept the speed of its last moves | no speed after 90ms still |
+| Tap on the main card during a step | ignored until the run ends (900ms) | opens once the card is drawn within 8px of home (about 650ms; about 770ms for a two-slot step) |
+
+- **Landed is measured, not timed:** `mainAway` reads the arriving card's drawn pose off the run. The second tap of a double-tap on a small card comes while that card is still far out, so it stays a catch and opens nothing.
+- **Opening on a landing card pauses the run** (`freezeMotion`) instead of cancelling it with its values written down, which would leave a face stuck half main.
+- The landscape row shares the flick speed; its 40px commit is unchanged. The canvas viewer keeps its own commit values (`VIEWER_SWIPE`, 0.5 and 0.5px/ms).
 
 ## Work drawer carries the nav (2026-12-11, pf-3x9.110, pf-3x9.111)
 

@@ -1,8 +1,8 @@
 /**
  * The focus viewer's touch swipe, as numbers: where every item sits on the
  * strip, how a drag resists past an end, and what a release does. The axis
- * lock, the flick speed and the release sampling are the home carousel's
- * (carousel-swipe.ts), so a flick means the same thing on both.
+ * lock and the release sampling are the home carousel's (carousel-swipe.ts);
+ * what commits is the viewer's own, since the carousel's is tuned for its stack.
  *
  * ORDER, in one place: `items` order (the canvas's CANVAS_MEDIA: projects in
  * cluster order), the one the arrow keys already step through. The keys wrap;
@@ -14,7 +14,6 @@
  * the strip at any moment and carry on from where it is drawn.
  */
 
-import { SWIPE } from "@/components/home/carousel/carousel-swipe";
 import { FIT, fitBox } from "./transition";
 
 export const VIEWER_SWIPE = {
@@ -27,6 +26,10 @@ export const VIEWER_SWIPE = {
   CATCH_PX: 8,
   /** A finger still for this long before it lifts placed the item: no flick. */
   STILL_MS: 90,
+  /** Release speed (px/ms) that commits whatever the travel. */
+  FLICK_PX_PER_MS: 0.5,
+  /** The share of the way to the neighbour a release commits at. */
+  COMMIT_PROGRESS: 0.5,
   /** iOS's rubber band: how much of the first pixel past an end is followed. */
   RUBBER: 0.55,
   /**
@@ -173,14 +176,18 @@ export function releaseStep({
   velocity: number;
   room: SwipeRoom;
 }): -1 | 0 | 1 {
-  if (Math.abs(velocity) >= SWIPE.FLICK_PX_PER_MS) {
+  if (Math.abs(velocity) >= VIEWER_SWIPE.FLICK_PX_PER_MS) {
     if (Math.sign(travel) !== Math.sign(velocity)) return 0;
     if (velocity < 0) return room.next > 0 ? 1 : 0;
     return room.previous > 0 ? -1 : 0;
   }
 
-  if (room.next > 0 && -offset >= room.next * SWIPE.COMMIT_PROGRESS) return 1;
-  if (room.previous > 0 && offset >= room.previous * SWIPE.COMMIT_PROGRESS) {
+  if (room.next > 0 && -offset >= room.next * VIEWER_SWIPE.COMMIT_PROGRESS)
+    return 1;
+  if (
+    room.previous > 0 &&
+    offset >= room.previous * VIEWER_SWIPE.COMMIT_PROGRESS
+  ) {
     return -1;
   }
   return 0;

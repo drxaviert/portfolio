@@ -25,6 +25,7 @@ type Recorded = {
   keyframes: Frames;
   options: { duration?: number; easing?: string; delay?: number };
   cancel: ReturnType<typeof vi.fn>;
+  pause: ReturnType<typeof vi.fn>;
   onfinish: (() => void) | null;
 };
 
@@ -60,6 +61,7 @@ beforeEach(() => {
       keyframes,
       options,
       cancel: vi.fn(),
+      pause: vi.fn(),
       onfinish: null,
     };
     recorded.push(record);
@@ -199,7 +201,7 @@ describe("clicks", () => {
     expect(recorded).toHaveLength(0);
   });
 
-  it("finishes a running step before the first card opens", () => {
+  it("holds a running step still before the first card opens", () => {
     render(<HomeCarousel items={ITEMS} />);
 
     fireEvent.click(host("Titles"));
@@ -209,7 +211,7 @@ describe("clicks", () => {
     const notPrevented = fireEvent.click(host("Titles"));
 
     expect(notPrevented).toBe(true);
-    for (const record of running) expect(record.cancel).toHaveBeenCalled();
+    for (const record of running) expect(record.pause).toHaveBeenCalled();
   });
 
   it("leaves the placeholder inert in the first slot", () => {
