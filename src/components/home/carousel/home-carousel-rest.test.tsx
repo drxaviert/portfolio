@@ -277,12 +277,13 @@ function setup(side: Side) {
     }
   };
 
-  const pointer = (type: string, y: number, t: number) => {
+  // `at` is along the side's own swipe axis: up/down on the stack, else left/right.
+  const pointer = (type: string, at: number, t: number) => {
     const event = new MouseEvent(type, {
       bubbles: true,
       cancelable: true,
-      clientX: 100,
-      clientY: y,
+      clientX: side === "vertical" ? 100 : at,
+      clientY: side === "vertical" ? at : 100,
     });
     Object.defineProperties(event, {
       pointerId: { value: 1 },
@@ -473,4 +474,24 @@ describe("a burst of arrows turned round", () => {
         row.play(3000, keys);
         row.atRest(first);
       });
+});
+
+// pf-3x9.147: a landscape phone's row follows the finger on the same slide.
+describe("the row follows a finger", () => {
+  it("steps forward for a drag to the left, scrubbing the cards", () => {
+    const row = setup("horizontal");
+    row.drag(-400, "left");
+    row.play(2000, "release");
+    row.atRest("Titles");
+  });
+
+  it("goes back for a drag to the right, and springs back a short one", () => {
+    const row = setup("horizontal");
+    row.drag(40, "short");
+    row.play(2000, "spring back");
+    row.atRest("Systems");
+    row.drag(400, "right");
+    row.play(2000, "release");
+    row.atRest("Print");
+  });
 });

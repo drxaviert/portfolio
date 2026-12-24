@@ -23,6 +23,7 @@ import {
   clearFrames,
   Face,
   FeatureCardsReady,
+  posterAhead,
   posterNear,
   resetClip,
 } from "./face";
@@ -65,6 +66,8 @@ type Target = {
   peek: boolean;
   /** Its poster is needed soon (posterNear in face.tsx); else it is deferred. */
   posterNear: boolean;
+  /** Within a step's reach (posterAhead). */
+  posterAhead: boolean;
 };
 
 /**
@@ -91,6 +94,14 @@ function keyFor(element: HTMLElement) {
     keys.set(element, key);
   }
   return key;
+}
+
+/** The visitor asked their browser to save data: fetch nothing ahead. */
+function savesData() {
+  const conn = (
+    navigator as Navigator & { connection?: { saveData?: boolean } }
+  ).connection;
+  return !!conn?.saveData;
 }
 
 /**
@@ -143,6 +154,11 @@ function findTargets(root: HTMLElement): Target[] {
         posterNear:
           slide.hasAttribute("data-ghost") ||
           posterNear(Number(slide.dataset.slot), total, AXIS[showing].slots),
+        posterAhead: posterAhead(
+          Number(slide.dataset.slot),
+          total,
+          AXIS[showing].slots,
+        ),
       });
     }
   }
@@ -162,6 +178,7 @@ function findTargets(root: HTMLElement): Target[] {
       peek: false,
       near: false,
       posterNear: true,
+      posterAhead: false,
     });
   }
 
@@ -172,7 +189,7 @@ function signature(targets: Target[]) {
   return targets
     .map(
       (t) =>
-        `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}:${t.peek}:${t.near}:${t.posterNear}`,
+        `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}:${t.peek}:${t.near}:${t.posterNear}:${t.posterAhead}`,
     )
     .join("|");
 }
@@ -450,6 +467,30 @@ export function FeatureCards({
     };
   }, []);
 
+  // Posters one step ahead (pf-3x9.146, posterAhead) wait for the front card's,
+  // which is the first paint, so they never compete with it.
+  const [fetchAhead, setFetchAhead] = useState(false);
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || fetchAhead || savesData()) return;
+    const check = () => {
+      const front = targets.find((t) => t.front);
+      if (!front) return;
+      const poster = front.element.querySelector("img");
+      if (!poster || poster.complete) setFetchAhead(true);
+    };
+    // load and error do not bubble: listen on the way down.
+    root.addEventListener("load", check, true);
+    root.addEventListener("error", check, true);
+    // Already in (cached, or before hydration): no event is coming.
+    const frame = requestAnimationFrame(check);
+    return () => {
+      cancelAnimationFrame(frame);
+      root.removeEventListener("load", check, true);
+      root.removeEventListener("error", check, true);
+    };
+  }, [targets, fetchAhead]);
+
   // The cards the user is likely to hover or click next (the visible side cards
   // and the peek) keep a mounted <video> paused on its first frame, so a hover
   // only calls play(): no new element to load, revalidate and decode, which was
@@ -460,10 +501,7 @@ export function FeatureCards({
   const [warm, setWarm] = useState(false);
   useEffect(() => {
     const root = rootRef.current;
-    const conn = (
-      navigator as Navigator & { connection?: { saveData?: boolean } }
-    ).connection;
-    if (!root || !wide || conn?.saveData || !canHover()) return;
+    if (!root || !wide || savesData() || !canHover()) return;
     const over = (event: PointerEvent) => {
       if (!isHoverPointer(event)) return;
       if (!(event.target as Element | null)?.closest(".car-row")) return;
@@ -526,7 +564,8 @@ export function FeatureCards({
               main={target.lead}
               enter={target.ghost}
               hold={target.eligible || target.peek}
-              near={target.posterNear}
+              near={target.posterNear || (fetchAhead && target.posterAhead)}
+              ahead={fetchAhead && target.posterAhead}
             />
           );
           return createPortal(

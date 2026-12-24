@@ -583,3 +583,58 @@ describe("slide gesture", () => {
     expect(drag.end).not.toHaveBeenCalled();
   });
 });
+
+// pf-3x9.147: the landscape row follows the finger, and reads LEFT as forward.
+describe("slide on the row (finger left is forward)", () => {
+  let dispose: (() => void) | undefined;
+  afterEach(() => {
+    dispose?.();
+    vi.unstubAllGlobals();
+  });
+
+  function run(toX: number) {
+    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => {
+      cb();
+      return 1;
+    });
+    const row = document.createElement("div");
+    const card = document.createElement("a");
+    row.append(card);
+    document.body.append(row);
+    const drag = {
+      begin: vi.fn(() => 200),
+      scrub: vi.fn(),
+      end: vi.fn(),
+    } satisfies DragHandlers;
+    const bound = bindSwipe(row, {
+      step: vi.fn(),
+      drag,
+      claimsVertical: () => true,
+      stepAxis: "x",
+      leftIsForward: true,
+      touchOnly: true,
+    });
+    dispose = () => {
+      bound.dispose();
+      row.remove();
+    };
+    const at = (type: Parameters<typeof pointer>[0], x: number, t: number) =>
+      pointer(type, card, { x, y: 50, t });
+    const sign = Math.sign(toX - 300);
+    at("pointerdown", 300, 0);
+    at("pointermove", 300 + sign * 10, 100);
+    at("pointermove", toX, 400);
+    at("pointerup", toX, 600);
+    return drag;
+  }
+
+  it.each([
+    ["left", 190, 1],
+    ["right", 410, -1],
+  ])("a drag %s (to x=%s) plans that step and commits it", (_, toX, by) => {
+    const drag = run(toX as number);
+    expect(drag.begin).toHaveBeenCalledWith(by);
+    expect(drag.scrub).toHaveBeenLastCalledWith(0.5);
+    expect(drag.end).toHaveBeenCalledWith("commit", 0.5, expect.closeTo(0));
+  });
+});

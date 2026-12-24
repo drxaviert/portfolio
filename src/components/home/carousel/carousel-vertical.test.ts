@@ -72,7 +72,7 @@ describe("vertical axis table", () => {
       slots: 4,
       size: "width",
       edgeSlot: 2,
-      drag: false,
+      drag: true,
     });
   });
 
