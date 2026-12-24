@@ -1,4 +1,3 @@
-/* eslint-disable @next/next/no-html-link-for-pages -- DOM fixtures, not routes */
 import { act, render } from "@testing-library/react";
 import { useRef } from "react";
 import { describe, expect, it } from "vitest";
@@ -110,7 +109,6 @@ describe("a return (the shell's data-return)", () => {
     layer.className = "wd-expand-layer";
     layer.dataset.phase = phase;
     const view = document.createElement("div");
-    view.dataset.enter = "";
     view.dataset.return = "";
     layer.append(view);
     document.body.append(layer);
@@ -118,22 +116,15 @@ describe("a return (the shell's data-return)", () => {
     return { layer, root: utils.getByTestId("root") };
   }
 
-  it("plays the return once, with no panel lead", () => {
-    const { root } = mountReturn("open");
+  it("never plays, and nothing stays hidden", async () => {
+    for (const phase of ["open", "opening"]) {
+      const { layer, root } = mountReturn(phase);
 
-    expect(root.dataset.plays).toBe("1");
-    expect(root.dataset.inFlight).toBe("false");
-    expect(root.dataset.workReturn).toBe("");
-    expect(root.dataset.workPending).toBeUndefined();
-  });
-
-  it("plays once, without the lead, for a return made in flight", async () => {
-    const { layer, root } = mountReturn("opening");
-
-    layer.dataset.phase = "open";
-    await act(async () => {});
-    expect(root.dataset.plays).toBe("1");
-    expect(root.dataset.inFlight).toBe("false");
+      layer.dataset.phase = "open";
+      await act(async () => {});
+      expect(root.dataset.plays).toBeUndefined();
+      expect(root.dataset.workPending).toBeUndefined();
+    }
   });
 
   it("is an ordinary entrance once the drawer has closed and reopens", async () => {
@@ -143,46 +134,7 @@ describe("a return (the shell's data-return)", () => {
     await act(async () => {});
     layer.dataset.phase = "opening";
     await act(async () => {});
-    expect(root.dataset.plays).toBe("2");
+    expect(root.dataset.plays).toBe("1");
     expect(root.dataset.inFlight).toBe("true");
-    expect(root.dataset.workReturn).toBeUndefined();
-  });
-
-  it("holds the opened row still", () => {
-    const layer = document.createElement("div");
-    layer.className = "wd-expand-layer";
-    layer.dataset.phase = "open";
-    const view = document.createElement("div");
-    view.dataset.return = "/work/a";
-    layer.append(view);
-    document.body.append(layer);
-
-    function List() {
-      const ref = useRef<HTMLUListElement | null>(null);
-      useDrawerEntrance(ref, {
-        play: () => {},
-        reset: () => {},
-        playOnRest: true,
-      });
-
-      return (
-        <ul ref={ref}>
-          <li>
-            <a href="/work/a">a</a>
-          </li>
-          <li>
-            <a href="/work/b">b</a>
-          </li>
-        </ul>
-      );
-    }
-
-    const utils = render(<List />, { container: view });
-    const rows = [...view.querySelectorAll("li")];
-
-    expect(rows[0]).toHaveAttribute("data-work-stay");
-    expect(rows[1]).not.toHaveAttribute("data-work-stay");
-    utils.unmount();
-    expect(rows[0]).not.toHaveAttribute("data-work-stay");
   });
 });

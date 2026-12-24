@@ -13,10 +13,7 @@ function read(name: string) {
   return readFileSync(
     join(process.cwd(), "src", "components", "work", name),
     "utf8",
-  )
-    .replace(/\s+/g, " ")
-    .replace(/\( /g, "(")
-    .replace(/ \)/g, ")");
+  ).replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
 }
 
 const shell = read("drawer-shell.css");
@@ -56,7 +53,9 @@ function reducedMotionBlock(css: string) {
 
 describe("drawer motion values", () => {
   it("pins the backdrop and content fades by name", () => {
-    expect(shell).toMatch(/--wd-backdrop-in: 320ms var\(--ease-decelerate\);/);
+    expect(shell).toMatch(
+      /--wd-backdrop-in: 320ms var\(--ease-decelerate\);/,
+    );
     // The close fades run on the close flight's own Stripe timing (carousel-
     // step.ts): backdrop 300ms ease, content 260ms ease (~86% of the 300ms).
     expect(shell).toMatch(
@@ -64,9 +63,7 @@ describe("drawer motion values", () => {
     );
     expect(shell).toMatch(/--wd-content-out: 260ms var\(--ease-default\);/);
     // The desktop shadow crossfade lands with the 300ms close flight.
-    expect(shell).toContain(
-      "transition: box-shadow var(--duration-medium-5) var(--ease-default);",
-    );
+    expect(shell).toContain("transition: box-shadow var(--duration-medium-5) var(--ease-default);");
 
     expect(shell).toContain(
       "animation: wd-backdrop-in var(--wd-backdrop-in) both;",
@@ -78,9 +75,7 @@ describe("drawer motion values", () => {
   });
 
   it("gives the thumb pair the same 150ms ease-in exit", () => {
-    expect(reader).toMatch(
-      /--wd-actions-out: var\(--duration-short-3\) var\(--ease-accelerate\);/,
-    );
+    expect(reader).toMatch(/--wd-actions-out: var\(--duration-short-3\) var\(--ease-accelerate\);/);
     expect(reader).toContain("transition: opacity var(--wd-actions-out);");
   });
 
@@ -108,9 +103,7 @@ describe("drawer motion values", () => {
       /\[data-reveal="on"\]:not\(\[data-phase="closing"\]\) \.wd-ruler \{\s*opacity: 1;\s*filter: none;\s*transition:\s*opacity var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\),\s*filter var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\);\s*transition-delay: var\(--wd-ruler-enter-delay\);/,
     );
     // Out: its own 160ms ease-out, not the thumbs' 150ms ease-in.
-    expect(reader).toMatch(
-      /--wd-ruler-out: var\(--duration-short-4\) var\(--ease-decelerate\);/,
-    );
+    expect(reader).toMatch(/--wd-ruler-out: var\(--duration-short-4\) var\(--ease-decelerate\);/);
     expect(reader).toMatch(
       /\[data-phase="closing"\] \.wd-ruler \{\s*transition:\s*opacity var\(--wd-ruler-out\),\s*filter var\(--wd-ruler-out\);/,
     );
@@ -150,8 +143,12 @@ describe("drawer motion values", () => {
   it("runs the blur reveal on one even beat, in reading order", () => {
     // The move and the defocus share the drawer's curve and 900ms (carousel-
     // step.ts); the beat below is what orders the cascade.
-    expect(entrance).toMatch(/--wd-enter-ease: var\(--ease-step-quick\);/);
-    expect(entrance).toMatch(/--wd-enter-blur-ease: var\(--ease-step-quick\);/);
+    expect(entrance).toMatch(
+      /--wd-enter-ease: var\(--ease-step-quick\);/,
+    );
+    expect(entrance).toMatch(
+      /--wd-enter-blur-ease: var\(--ease-step-quick\);/,
+    );
     expect(entrance).toMatch(/--wd-enter-duration: 900ms;/);
     expect(entrance).toMatch(
       /@keyframes wd-enter-fade \{\s*from \{\s*opacity: 0;\s*transform: translateY\(10px\);\s*\}\s*to \{\s*opacity: 1;\s*transform: none;/,
@@ -196,14 +193,6 @@ describe("drawer motion values", () => {
     expect(list).toMatch(
       /\[data-phase="opening"\]:not\(\[data-reveal="settled"\]\)\s*:is\(\.wd-work-column, \.about-entrance\):not\(\[data-work-anim="on"\], \[data-return\] \*\)\s*:is\(\.wd-work-row-item, \.wd-section-copy, \.wd-breadcrumb, \.wd-index-header, \.wd-work-pill, .*?\) \{\s*opacity: 0;/,
     );
-    // A return is timed from one setting, in fractions that sum to it.
-    const entrance = read("entrance.css");
-    expect(entrance).toMatch(
-      /--wd-return-duration: var\(--wd-return-override, var\(--duration-long-4\)\);/,
-    );
-    expect(entrance).toMatch(
-      /\[data-work-return\] \{\s*--wd-enter-duration: calc\(var\(--wd-return-duration\) \* 0\.7\);\s*--wd-enter-step: calc\(var\(--wd-return-duration\) \* 0\.05\);\s*--wd-enter-list-cap: 4;/,
-    );
     // The rows play the case study's entrance: rise + defocus, 80ms apart.
     expect(list).toMatch(/wd-enter-fade var\(--wd-enter-duration, 900ms\)/);
     expect(list).toMatch(/wd-enter-defocus var\(--wd-enter-duration, 900ms\)/);
@@ -211,10 +200,24 @@ describe("drawer motion values", () => {
       /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*min\(var\(--work-enter-i, 0\) \+ 1, var\(--wd-enter-list-cap, 999\)\) \*\s*var\(--wd-enter-step, 80ms\)\s*\);/,
     );
     // Armed as the open starts, after a 300ms lead.
-    expect(list).toMatch(
-      /\[data-work-lead\] \{\s*--work-enter-lead: var\(--wd-enter-lead, 300ms\);/,
-    );
+    expect(list).toMatch(/\[data-work-lead\] \{\s*--work-enter-lead: var\(--wd-enter-lead, 300ms\);/);
     expect(entrance).toMatch(/--wd-enter-lead: var\(--duration-medium-5\);/);
+  });
+
+  it("goes back with the study's exit alone, over an index at rest", () => {
+    const shell = read("drawer-shell.css");
+
+    // The leaving study covers what it leaves over; its motion is the exit's.
+    expect(shell).toMatch(
+      /\.wd-drawer-view\[data-leave\]\[data-over\] \{\s*z-index: 100;\s*background: var\(--surface-container-low\);\s*\}/,
+    );
+    // The dev-only ?exit=<ms> re-times the exit and the wait for it together.
+    expect(entrance).toMatch(
+      /--wd-swap-out: var\(--wd-exit-override, var\(--duration-short-4\)\);/,
+    );
+    expect(entrance).toMatch(
+      /--wd-swap-out: var\(--wd-exit-override, var\(--duration-short-1\)\);/,
+    );
   });
 
   it("runs the content entrance on the carousel's step", () => {

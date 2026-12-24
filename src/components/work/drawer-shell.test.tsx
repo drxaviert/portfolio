@@ -1089,7 +1089,7 @@ describe("DrawerShell", () => {
       go(view, STUDY);
       go(view, "/work");
 
-      expect(current()).toHaveAttribute("data-return", STUDY);
+      expect(current()).toHaveAttribute("data-return", "");
       expect(current()).not.toHaveAttribute("data-hold");
       await waitFor(() =>
         expect(document.activeElement).toBe(current().querySelector("li a")),

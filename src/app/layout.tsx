@@ -79,8 +79,8 @@ const TIER_SCRIPT: string = DEV
 const SKY_ANCHOR_SCRIPT: string = DEV
   ? require("@/components/dev/sky-anchor-script").SKY_ANCHOR_SCRIPT
   : "";
-const RETURN_SCRIPT: string = DEV
-  ? require("@/components/dev/return-script").RETURN_SCRIPT
+const EXIT_SCRIPT: string = DEV
+  ? require("@/components/dev/exit-script").EXIT_SCRIPT
   : "";
 const MotionDebugLoader: (() => ReactNode) | null = DEV
   ? require("@/components/dev/motion-debug/loader").MotionDebugLoader
@@ -103,7 +103,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         )}
         {DEV && <script dangerouslySetInnerHTML={{ __html: FIT_MIN_SCRIPT }} />}
         {DEV && <script dangerouslySetInnerHTML={{ __html: TIER_SCRIPT }} />}
-        {DEV && <script dangerouslySetInnerHTML={{ __html: RETURN_SCRIPT }} />}
+        {DEV && <script dangerouslySetInnerHTML={{ __html: EXIT_SCRIPT }} />}
         {DEV && (
           <script dangerouslySetInnerHTML={{ __html: SKY_ANCHOR_SCRIPT }} />
         )}

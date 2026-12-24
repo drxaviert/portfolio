@@ -19,9 +19,9 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 
 ## Return from a study
 
-- Breadcrumb, nav Work, Esc, backdrop, browser Back: a softer, shorter entrance (about 1s, 0.5s on a
-  phone). The opened row stays put while the others come in; old scroll position, focus on that row
-  (ring for keyboard only). Same for `/play`. See motion.md "Work index, return from a study".
+- Breadcrumb, nav Work, Esc, backdrop, browser Back: no entrance. The list is already there at the
+  old scroll position, focus on the opened row (ring for keyboard only); only the study animates out
+  over it. Same for `/play`. See motion.md "Work index, return from a study".
 - Full entrance still: first visit, from another section, and after the drawer has closed.
 
 ## Filter pills

@@ -43,10 +43,8 @@ type DrawerEntrance = {
  * exit's duration (work-list.css). A layout effect, so the first painted frame
  * already holds the entrance's 0 state.
  *
- * `data-return` (a study handing back to an index already seen) plays too, as
- * the softer return: the root is marked `data-work-return` (work-list.css times
- * it from --wd-return-duration), with no lead for the panel, and the row the
- * study was opened from is marked `data-work-stay`, so it does not move.
+ * `data-return` (a study handing back to an index already seen) never plays:
+ * going back has no entrance. A close ends that, so the next open plays.
  */
 export function useDrawerEntrance(
   rootRef: RefObject<HTMLElement | null>,
@@ -60,27 +58,9 @@ export function useDrawerEntrance(
 
     const reduce = prefersReducedMotion();
     const swapped = root.closest("[data-enter]") !== null;
-    // A return to this page (the shell's mark). A close ends it: the next
-    // open is an ordinary entrance.
-    const back = root.closest("[data-return]");
-    let returning = back !== null;
-    let arriving = returning;
-    let entered = layer.dataset.phase === "open" && !swapped && !playOnRest;
-    const stayHref = back?.getAttribute("data-return");
-    const stay = stayHref
-      ? root.querySelector(`li a[href="${stayHref}"]`)?.closest("li")
-      : null;
-
-    if (returning) {
-      root.dataset.workReturn = "";
-      stay?.setAttribute("data-work-stay", "");
-    }
-
-    const endReturn = () => {
-      returning = false;
-      delete root.dataset.workReturn;
-      stay?.removeAttribute("data-work-stay");
-    };
+    let entered =
+      root.closest("[data-return]") !== null ||
+      (layer.dataset.phase === "open" && !swapped && !playOnRest);
 
     if (swapped && root.closest("[data-hold]")) {
       root.dataset.workHold = "";
@@ -95,14 +75,14 @@ export function useDrawerEntrance(
 
       // A close that turned round on this very page (use-morph.ts): its content
       // comes back from where it was, and nothing enters a second time.
-      if (layer.dataset.reveal === "settled" && !arriving) {
+      if (layer.dataset.reveal === "settled") {
         if (phase === "opening" || phase === "open") entered = true;
       }
 
       if (phase === "opening") {
         if (entered) return;
         entered = true;
-        if (!reduce) play(root, !returning);
+        if (!reduce) play(root, true);
         return;
       }
 
@@ -117,13 +97,11 @@ export function useDrawerEntrance(
       if (phase === "closing" || phase === "closed") {
         entered = false;
         delete root.dataset.workHold;
-        endReturn();
         reset(root);
       }
     };
 
     apply();
-    arriving = false;
 
     const observer = new MutationObserver(apply);
     observer.observe(layer, {
@@ -134,7 +112,6 @@ export function useDrawerEntrance(
     return () => {
       observer.disconnect();
       delete root.dataset.workHold;
-      endReturn();
       reset(root);
     };
   }, [rootRef, play, onOpen, reset, playOnRest]);

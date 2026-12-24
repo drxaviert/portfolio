@@ -144,10 +144,11 @@ export function DrawerShell({
   const [holdEntrance, setHoldEntrance] = useState(false);
   /*
    * A return: a study handing the drawer back to an index this drawer has
-   * already shown. The view is marked `data-return` (its value is the opened
-   * row's href), and useDrawerEntrance plays the shorter, softer entrance
-   * around that row. One rule for /work and /play and for every way back
-   * (breadcrumb, nav, Esc, backdrop, browser Back).
+   * already shown. Going back plays no entrance: the view is marked
+   * `data-return`, which useDrawerEntrance and the hold in work-list.css read,
+   * it does not crossfade in, and only the study animates, out over it. One
+   * rule for /work and /play and for every way back (breadcrumb, nav, Esc,
+   * backdrop, browser Back).
    */
   const [shownIndexes, setShownIndexes] = useState<ReadonlySet<string>>(
     () => new Set(),
@@ -183,7 +184,7 @@ export function DrawerShell({
     const returns = !shut && stepsBack && shownIndexes.has(pathname);
 
     setView({ key: pathname, node: children });
-    setEnteringKey(pathname);
+    setEnteringKey(returns ? null : pathname);
     setHoldEntrance(stepsBack && !returns && !reduce);
     setReturnKey(returns ? pathname : null);
     setLateKey(phase === "closing" ? pathname : null);
@@ -261,11 +262,9 @@ export function DrawerShell({
     if (!stack || !copy) return;
 
     // A study leaving for the index exits on its own beat (drawer-shell.css),
-    // timed by the stylesheet (a return has its own length); every other swap
-    // keeps the plain fade below.
+    // timed by the stylesheet; every other swap keeps the plain fade below.
     const { pathname, reduce, returnKey } = latest.current;
     const toIndex = leavesStudyForIndex(exit.key, pathname) && !reduce;
-    const returning = toIndex && returnKey === pathname;
 
     // Under a close the old view is already on its way out: the copy carries
     // that exit on from the moment it has reached, or there is nothing left of
@@ -277,9 +276,9 @@ export function DrawerShell({
     }
 
     const byStylesheet = toIndex || elapsed !== null;
-    const leave =
-      elapsed !== null ? "late" : returning ? "return" : toIndex ? "index" : "";
+    const leave = elapsed !== null ? "late" : toIndex ? "index" : "";
     copy.setAttribute("data-leave", leave);
+    copy.toggleAttribute("data-over", returnKey === pathname);
     stack.append(copy);
     // Only now does the copy have a layout box, so this is the first moment a
     // scroll offset can be written without the browser clamping it to 0. It
@@ -296,8 +295,12 @@ export function DrawerShell({
         });
 
     const done = () => copy.remove();
-    // The backstop outlasts the longest exit (a return set by ?return=).
-    const timer = window.setTimeout(done, returning ? 1200 : 600);
+    // The backstop outlasts the exit, the dev-only ?exit= included (an inline
+    // style read: no flush).
+    const slowed = parseFloat(
+      document.documentElement.style.getPropertyValue("--wd-exit-override"),
+    );
+    const timer = window.setTimeout(done, 600 + (slowed || 0));
     const running = fade ? [fade] : [];
     const onEnd = (event: Event) => {
       if (event.target === copy) done();
@@ -549,9 +552,7 @@ export function DrawerShell({
                 className="wd-drawer-view"
                 data-enter={enteringKey === view.key ? "" : undefined}
                 data-late={lateKey === view.key ? "" : undefined}
-                data-return={
-                  returnKey === view.key ? (returnHref ?? "") : undefined
-                }
+                data-return={returnKey === view.key ? "" : undefined}
                 data-hold={
                   enteringKey === view.key && holdEntrance ? "" : undefined
                 }
