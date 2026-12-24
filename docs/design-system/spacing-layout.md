@@ -588,3 +588,18 @@ Why: only two cases are measured (see "Derived in JS"); the rest stay CSS so the
 - [ ] Any new overlay has a slot in "Layer order".
 - [ ] Touch targets are at least 44px on coarse pointers (the +6px pad counts).
 - [ ] Any new derived value is listed under "Derived relationships".
+
+## Short desktop windows (pf-h2p.72)
+
+`--home-fit` stops at `--fit-min`, so under about 810px of height the home
+artboard no longer fits. The laptop and desktop frames (`minBandH` in
+`src/lib/home-frames.ts`) then give up height in this order, keeping the nav
+above the fold and in its composed slot:
+
+1. Block padding (`--home-pad-y`), from the frame's `padY` down to 16.
+2. Card band (`--home-band-h`), from `band.h` down to `minBandH` (260).
+3. Below that (about 570px of window) the page scrolls, as before.
+
+Card widths, top-row height, gaps and type are unchanged. Not applied to the
+tablet frame or to a phone on its side. Dev compare: `/?homefit=b` keeps the
+proportions and shrinks under the floor (to 0.75) instead; `?homefit=a` resets.

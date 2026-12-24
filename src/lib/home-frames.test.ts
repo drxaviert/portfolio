@@ -3,6 +3,7 @@ import { BP } from "./breakpoints";
 import {
   FRAMES,
   FRAME_GAP,
+  HOME_FIT_ATTR,
   NAV_H,
   TIER_OFF_ATTR,
   frameAt,
@@ -10,6 +11,7 @@ import {
   homeFitAt,
   homeFitExpr,
   homeFramesCss,
+  shortFrameAt,
 } from "./home-frames";
 
 const FIT_MIN = 0.89;
@@ -130,7 +132,7 @@ describe("generated frame css", () => {
   const css = homeFramesCss();
 
   it("emits one media block per frame, ascending, with no max-width", () => {
-    const starts = [...css.matchAll(/@media \(min-width: (\d+)px\)/g)].map(
+    const starts = [...css.matchAll(/@media \(min-width: (\d+)px\) \{/g)].map(
       (m) => Number(m[1]),
     );
     expect(starts).toEqual(FRAMES.map((f) => f.minWidth));
@@ -138,20 +140,15 @@ describe("generated frame css", () => {
   });
 
   it("derives each dock slot from the frame (top, left, width)", () => {
-    expect(css).toContain(
-      "top: max(852px, calc(50dvh / var(--home-fit) + 370px));",
-    );
+    // Above the band: the top cards and two gaps; centred, less the nav.
+    const top = (above: number) =>
+      `top: max(calc(var(--home-pad-y) + ${above}px + var(--home-band-h)), calc(50dvh / var(--home-fit) + (${above - NAV_H}px + var(--home-band-h)) / 2));`;
+    expect(css).toContain(top(244));
+    expect(css).toContain(top(280));
+    expect(css).toContain(top(300));
     expect(css).toContain("left: max(32px, calc(50% - 352px));");
     expect(css).toContain("width: min(704px, 100% - 64px);");
-    // desktop: 60 + 716 = 776; 716 - 780 / 2 = 326
-    expect(css).toContain(
-      "top: max(776px, calc(50dvh / var(--home-fit) + 326px));",
-    );
     expect(css).toContain("left: max(32px, calc(50% - 568px));");
-    // laptop: 48 + 256 + 12 + 384 + 12 = 712; 664 - 728 / 2 = 300
-    expect(css).toContain(
-      "top: max(712px, calc(50dvh / var(--home-fit) + 300px));",
-    );
     expect(css).toContain("left: max(32px, calc(50% - 528px));");
     expect(css).toContain("width: min(1056px, 100% - 64px);");
   });
@@ -195,8 +192,45 @@ describe("generated frame css", () => {
   it("gates only the laptop frame in development, at zero specificity", () => {
     const dev = homeFramesCss({ dev: true });
     expect(dev).toContain(`html[${TIER_OFF_ATTR}="off"]`);
-    // The gate appears on the laptop block's three rules only.
-    expect(dev.match(new RegExp(`${TIER_OFF_ATTR}`, "g"))).toHaveLength(3);
+    // On the laptop rules only: three in its frame block, two short-window.
+    expect(dev.match(new RegExp(`${TIER_OFF_ATTR}`, "g"))).toHaveLength(5);
     expect(dev).toContain(":not(:where(");
+  });
+});
+
+describe("short desktop windows (pf-h2p.72)", () => {
+  const sizes = [
+    [1280, 632],
+    [1280, 720],
+    [1366, 657],
+    [1536, 730],
+    [1024, 600],
+  ] as const;
+
+  it("keeps the nav above the fold without going under the floor", () => {
+    for (const [vw, vh] of sizes) {
+      const { fit, navBottom } = shortFrameAt(frameAt(vw)!, vw, vh);
+      expect(navBottom, `${vw}x${vh}`).toBeLessThanOrEqual(vh);
+      expect(fit, `${vw}x${vh}`).toBeGreaterThanOrEqual(
+        Math.min(FIT_MIN, vw / frameAt(vw)!.designW),
+      );
+    }
+  });
+
+  it("leaves 1440x900 and taller as composed", () => {
+    for (const vh of [900, 1080, 1440]) {
+      const frame = byId("desktop");
+      expect(shortFrameAt(frame, 1440, vh)).toMatchObject({
+        padY: frame.padY,
+        bandH: frame.band.h,
+      });
+    }
+  });
+
+  it("flexes only off the phone nav, and ships no compare gate", () => {
+    const css = homeFramesCss();
+    expect(css).toContain("(min-width: 1280px) and (min-height: 500.02px)");
+    expect(css).not.toContain(HOME_FIT_ATTR);
+    expect(homeFramesCss({ dev: true })).toContain(`[${HOME_FIT_ATTR}="b"]`);
   });
 });
