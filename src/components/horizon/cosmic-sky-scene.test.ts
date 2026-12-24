@@ -32,21 +32,29 @@ describe("sky scene", () => {
 
   it("keeps the scene's middle under the window's middle when centred", () => {
     for (const w of widths) {
-      expect(w / 2 - sceneOffsetX(w, "center")).toBeCloseTo(SKY_REF_WIDTH / 2, 9);
+      expect(w / 2 - sceneOffsetX(w, "center")).toBeCloseTo(
+        SKY_REF_WIDTH / 2,
+        9,
+      );
     }
   });
 
   it("never reads the window for a star's scene position, and tile 0 is the original pool", () => {
     const pos = () =>
       createStarTiles().map(({ tile, stars }) =>
-        stars.slice(0, 50).map((s) => [starSceneX(s, tile, 0, false), starSceneY(s)]),
+        stars
+          .slice(0, 50)
+          .map((s) => [starSceneX(s, tile, 0, false), starSceneY(s)]),
       );
 
     expect(pos()).toEqual(pos());
 
     const [star] = createStarPool();
 
-    expect(starSceneX(star, 0, 0, false)).toBeCloseTo(star.x * SKY_REF_WIDTH, 9);
+    expect(starSceneX(star, 0, 0, false)).toBeCloseTo(
+      star.x * SKY_REF_WIDTH,
+      9,
+    );
     expect(starSceneY(star)).toBeCloseTo(star.y * SKY_SCENE_HEIGHT, 9);
   });
 
@@ -64,7 +72,10 @@ describe("sky scene", () => {
   it("draws a star at the same scene x at every width, at every time (pf-5lp.44)", () => {
     const n = starCount(3.5);
     const tiles = createStarTiles();
-    const wide = [400, 768, 1023, 1279, 1280, 1439, 1440, 1441, 1920, 2559, 2880, 3440, 3840, 4319, 4320, 4321, 5120, 5760, 7199, 7200, 7680, 8000];
+    const wide = [
+      400, 768, 1023, 1279, 1280, 1439, 1440, 1441, 1920, 2559, 2880, 3440,
+      3840, 4319, 4320, 4321, 5120, 5760, 7199, 7200, 7680, 8000,
+    ];
     const times = [0, 1, 60, 600, 3600, 86400];
 
     for (const anchor of ["center", "left"] as const) {
@@ -85,7 +96,11 @@ describe("sky scene", () => {
 
           return out;
         };
-        const maps = wide.map((w) => ({ w, o: sceneOffsetX(w, anchor), m: seen(w) }));
+        const maps = wide.map((w) => ({
+          w,
+          o: sceneOffsetX(w, anchor),
+          m: seen(w),
+        }));
 
         for (let i = 0; i < maps.length; i += 1) {
           for (let j = i + 1; j < maps.length; j += 1) {
@@ -115,7 +130,11 @@ describe("sky scene", () => {
 
         for (const { tile, stars } of tiles) {
           for (const s of stars.slice(0, n)) {
-            for (const x of starSceneXs(starSceneX(s, tile, 600, true), -o, w - o)) {
+            for (const x of starSceneXs(
+              starSceneX(s, tile, 600, true),
+              -o,
+              w - o,
+            )) {
               cols[Math.min(cols.length - 1, Math.floor((x + o) / 480))] += 1;
             }
           }

@@ -245,7 +245,13 @@ export function stretchFraction(speed: number, cfg: SlingConfig): number {
  * instant of impact is exactly the flat squash; that spring then relaxes (with
  * a wobble) while the tight speed spring takes the head to the outgoing stretch.
  */
-export function impact(body: Body, nx: number, ny: number, speed: number, cfg: SlingConfig) {
+export function impact(
+  body: Body,
+  nx: number,
+  ny: number,
+  speed: number,
+  cfg: SlingConfig,
+) {
   const s =
     Math.min(cfg.squashAmount * cfg.deformStrength, 0.6) *
     Math.min(speed / cfg.squashRefSpeed, 1);
@@ -280,7 +286,10 @@ export function shapeTarget(body: Body, cfg: SlingConfig): Vec {
   const gate = spinGate(body.omega, cfg);
   const m = Math.log(
     1 +
-      cfg.stretchAmount * cfg.deformStrength * stretchFraction(speed, cfg) * gate,
+      cfg.stretchAmount *
+        cfg.deformStrength *
+        stretchFraction(speed, cfg) *
+        gate,
   );
   const t =
     speed > 1e-3
@@ -289,7 +298,10 @@ export function shapeTarget(body: Body, cfg: SlingConfig): Vec {
 
   // Rolling on the floor: a slight flattening at the contact (long along the floor).
   if (body.grounded) {
-    const roll = Math.min(Math.abs(body.vx) / Math.max(cfg.rollFlattenSpeed, 1), 1);
+    const roll = Math.min(
+      Math.abs(body.vx) / Math.max(cfg.rollFlattenSpeed, 1),
+      1,
+    );
 
     t.x += Math.log(1 + cfg.rollFlatten * cfg.deformStrength) * roll * gate;
   }
@@ -355,7 +367,12 @@ export function snapShape(body: Body): void {
 }
 
 /** One fixed physics step of the flight. Mutates `body`; true once asleep. */
-export function flightStep(body: Body, bounds: Bounds, dt: number, cfg: SlingConfig): boolean {
+export function flightStep(
+  body: Body,
+  bounds: Bounds,
+  dt: number,
+  cfg: SlingConfig,
+): boolean {
   const r = cfg.radius;
   const left = r;
   const right = Math.max(left, bounds.width - r);
@@ -481,9 +498,12 @@ export function stepReturn(
   while (remaining > 1e-6) {
     const slice = Math.min(cfg.step, remaining);
 
-    body.vx += (cfg.returnStiffness * (target.x - body.x) - c * body.vx) * slice;
-    body.vy += (cfg.returnStiffness * (target.y - body.y) - c * body.vy) * slice;
-    body.omega += (cfg.returnStiffness * (0 - body.angle) - c * body.omega) * slice;
+    body.vx +=
+      (cfg.returnStiffness * (target.x - body.x) - c * body.vx) * slice;
+    body.vy +=
+      (cfg.returnStiffness * (target.y - body.y) - c * body.vy) * slice;
+    body.omega +=
+      (cfg.returnStiffness * (0 - body.angle) - c * body.omega) * slice;
     body.x += body.vx * slice;
     body.y += body.vy * slice;
     body.angle += body.omega * slice;

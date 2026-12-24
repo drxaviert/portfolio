@@ -153,7 +153,11 @@
 @media (hover: hover) and (pointer: fine) {
   .about-text .wd-link:hover {
     color: var(--on-surface);
-    background-color: color-mix(in oklab, var(--nav-hover-fill) 55%, transparent);
+    background-color: color-mix(
+      in oklab,
+      var(--nav-hover-fill) 55%,
+      transparent
+    );
     text-decoration-color: transparent;
   }
 }

@@ -302,10 +302,16 @@
    * smaller the gap. The reader maps its steps onto these below 768
    * (reader.css); from 768 it keeps its own values.
    */
-  --gap-label: calc(var(--spacing) * 2); /* 8: a label or caption and its thing */
+  --gap-label: calc(
+    var(--spacing) * 2
+  ); /* 8: a label or caption and its thing */
   --gap-text: calc(var(--spacing) * 4); /* 16: paragraph to paragraph */
-  --gap-figure: calc(var(--spacing) * 6); /* 24: figure to figure, block in copy */
-  --gap-section: calc(var(--spacing) * 8); /* 32: header to body, a new section */
+  --gap-figure: calc(
+    var(--spacing) * 6
+  ); /* 24: figure to figure, block in copy */
+  --gap-section: calc(
+    var(--spacing) * 8
+  ); /* 32: header to body, a new section */
   --gap-page: calc(var(--spacing) * 14); /* 56: the end of the piece */
   /* The reader's grid from 768: the home content column, 12 columns and 12px
      gaps. Prose, notes, figures and Previous/Next place on its lines. */
@@ -460,7 +466,9 @@
     );
     /* The document scrolls on home and the message screens: keyboard focus
        stops above the dock there too (the drawer's boxes set their own). */
-    scroll-padding-bottom: calc(var(--nav-bottom-space) + var(--wd-panel-inset));
+    scroll-padding-bottom: calc(
+      var(--nav-bottom-space) + var(--wd-panel-inset)
+    );
   }
 }
 

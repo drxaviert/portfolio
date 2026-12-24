@@ -213,9 +213,8 @@ describe("FocusViewer close focus", () => {
       />,
     );
 
-    const button = container.querySelector<HTMLButtonElement>(
-      ".cv-viewer__close",
-    );
+    const button =
+      container.querySelector<HTMLButtonElement>(".cv-viewer__close");
     expect(button).not.toBeNull();
     button!.focus();
     expect(document.activeElement).toBe(button);

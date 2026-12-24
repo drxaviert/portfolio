@@ -14,7 +14,8 @@ function awayRules() {
   ].map((m) => ({ selector: m[1].trim(), body: m[2] }));
 }
 
-const HIDES = /opacity\s*:\s*0|pointer-events\s*:\s*none|visibility|display\s*:\s*none/;
+const HIDES =
+  /opacity\s*:\s*0|pointer-events\s*:\s*none|visibility|display\s*:\s*none/;
 
 describe("music control is independent of the away state (pf-5lp.55)", () => {
   it("never hides or disables the whole orb shell, which holds the satellite", () => {

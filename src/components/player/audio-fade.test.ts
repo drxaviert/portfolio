@@ -18,7 +18,8 @@ function rig(options: { running?: boolean; graph?: boolean } = {}) {
 
   const read = () =>
     ramp
-      ? ramp.target + (ramp.from - ramp.target) * Math.exp(-(time - ramp.t0) / ramp.tau)
+      ? ramp.target +
+        (ramp.from - ramp.target) * Math.exp(-(time - ramp.t0) / ramp.tau)
       : base;
 
   const param = {

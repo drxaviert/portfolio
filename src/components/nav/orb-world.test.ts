@@ -188,11 +188,16 @@ describe("advanceOrbs", () => {
     const nav = newBody({ x: 290, y: 100, vx: 600 });
 
     registerOrb(
-      entryFor("stage", stage, { origin: () => ({ x: 300, y: 0 }) }, { v: "rest" })
-        .entry,
+      entryFor(
+        "stage",
+        stage,
+        { origin: () => ({ x: 300, y: 0 }) },
+        { v: "rest" },
+      ).entry,
     );
     registerOrb(
-      entryFor("nav", nav, { bounds: () => ({ width: 1000, height: 300 }) }).entry,
+      entryFor("nav", nav, { bounds: () => ({ width: 1000, height: 300 }) })
+        .entry,
     );
     advanceOrbs(1, 1 / 60);
 
@@ -206,8 +211,12 @@ describe("advanceOrbs", () => {
     const nav = newBody({ x: 20, y: 50, vx: 600 });
 
     registerOrb(
-      entryFor("stage", stage, { origin: () => ({ x: 20, y: 0, scale: 0.5 }) }, { v: "rest" })
-        .entry,
+      entryFor(
+        "stage",
+        stage,
+        { origin: () => ({ x: 20, y: 0, scale: 0.5 }) },
+        { v: "rest" },
+      ).entry,
     );
     registerOrb(entryFor("nav", nav).entry);
     nav.y = 50;

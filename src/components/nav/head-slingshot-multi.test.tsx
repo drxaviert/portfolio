@@ -33,7 +33,12 @@ afterEach(cleanup);
 
 async function launch(link: HTMLElement) {
   fireEvent.pointerDown(link, { clientX: 0, clientY: 0, pointerId: 1 });
-  fireEvent.pointerMove(window, { buttons: 1, clientX: 100, clientY: 0, pointerId: 1 });
+  fireEvent.pointerMove(window, {
+    buttons: 1,
+    clientX: 100,
+    clientY: 0,
+    pointerId: 1,
+  });
   await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
   fireEvent.pointerUp(window, { clientX: 100, clientY: 0, pointerId: 1 });
   await new Promise((resolve) => setTimeout(resolve, 100));

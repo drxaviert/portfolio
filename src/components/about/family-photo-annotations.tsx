@@ -89,42 +89,45 @@ export function FamilyPhotoAnnotations({ children }: { children: ReactNode }) {
   const reducedRef = useRef(false);
   const loop = useRef<FrameRequestCallback>(() => {});
 
-  const render = useCallback((index: number) => {
-    const face = FAMILY_FACES[index];
-    const node = nodes.current[index];
-    const set = strokes[index];
-    const state = states.current[index];
-    const count = Array.from(face.label).length;
-    const pose = poseOf(state, count);
-    const variant = reducedRef.current ? 0 : variantAt(clock.current.frame);
+  const render = useCallback(
+    (index: number) => {
+      const face = FAMILY_FACES[index];
+      const node = nodes.current[index];
+      const set = strokes[index];
+      const state = states.current[index];
+      const count = Array.from(face.label).length;
+      const pose = poseOf(state, count);
+      const variant = reducedRef.current ? 0 : variantAt(clock.current.frame);
 
-    if (!node.group) return;
-    node.group.dataset.phase = state.phase;
-    node.group.style.visibility = pose.visible ? "visible" : "hidden";
+      if (!node.group) return;
+      node.group.dataset.phase = state.phase;
+      node.group.style.visibility = pose.visible ? "visible" : "hidden";
 
-    for (const name of ["shaft", "head", "circle"] as const) {
-      const path = node.paths[name];
+      for (const name of ["shaft", "head", "circle"] as const) {
+        const path = node.paths[name];
 
-      if (!path) continue;
-      if (shownVariant.current[index] !== variant) {
-        path.setAttribute("d", set[name][variant]);
+        if (!path) continue;
+        if (shownVariant.current[index] !== variant) {
+          path.setAttribute("d", set[name][variant]);
+        }
+        path.setAttribute("stroke-dashoffset", String(pose.offsets[name]));
       }
-      path.setAttribute("stroke-dashoffset", String(pose.offsets[name]));
-    }
 
-    if (shownVariant.current[index] !== variant) {
-      node.text?.setAttribute("rotate", set.rotate[variant].join(" "));
-      node.text?.setAttribute("dy", liftToDy(set.lift[variant]).join(" "));
-      shownVariant.current[index] = variant;
-    }
+      if (shownVariant.current[index] !== variant) {
+        node.text?.setAttribute("rotate", set.rotate[variant].join(" "));
+        node.text?.setAttribute("dy", liftToDy(set.lift[variant]).join(" "));
+        shownVariant.current[index] = variant;
+      }
 
-    node.letters.forEach((letter, i) => {
-      letter?.setAttribute(
-        "visibility",
-        i >= pose.letters[0] && i < pose.letters[1] ? "visible" : "hidden",
-      );
-    });
-  }, [strokes]);
+      node.letters.forEach((letter, i) => {
+        letter?.setAttribute(
+          "visibility",
+          i >= pose.letters[0] && i < pose.letters[1] ? "visible" : "hidden",
+        );
+      });
+    },
+    [strokes],
+  );
 
   const renderAll = useCallback(() => {
     FAMILY_FACES.forEach((_, i) => render(i));
@@ -384,7 +387,10 @@ function AnnotationGroup({
       data-phase="idle"
       style={{ visibility: "hidden" }}
     >
-      <g className="family-annotations__marks" filter="url(#family-annotation-rough)">
+      <g
+        className="family-annotations__marks"
+        filter="url(#family-annotation-rough)"
+      >
         {(["shaft", "head", "circle"] as const).map((name) => (
           <path
             key={name}

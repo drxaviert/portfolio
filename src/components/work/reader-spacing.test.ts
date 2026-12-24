@@ -60,7 +60,9 @@ describe("phone reading rhythm", () => {
   });
 
   it("gives a lone figure and a row the same gap, and a row's figures no second one", () => {
-    expect(base).toMatch(/\n\.wd-fig \{[^}]*margin: var\(--reader-gap-fig\) 0 0;/);
+    expect(base).toMatch(
+      /\n\.wd-fig \{[^}]*margin: var\(--reader-gap-fig\) 0 0;/,
+    );
     expect(base).toMatch(
       /\n\.wd-fig-row \{[^}]*margin-top: var\(--reader-gap-fig\);/,
     );

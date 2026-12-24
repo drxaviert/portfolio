@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   SLING_DEFAULTS as cfg,
-
   classifyPress,
   launchVelocity,
   newBody,
@@ -121,7 +120,9 @@ describe("head slingshot physics", () => {
       expect(peaks[i]).toBeLessThan(peaks[i - 1]);
     }
     // The last visible bounce is already tiny: the cutoff cannot be seen.
-    expect((cfg.bounceCutoff * cfg.bounceCutoff) / (2 * cfg.gravity)).toBeLessThan(0.5);
+    expect(
+      (cfg.bounceCutoff * cfg.bounceCutoff) / (2 * cfg.gravity),
+    ).toBeLessThan(0.5);
   });
 
   it("the return spring settles on the slot", () => {
@@ -135,7 +136,6 @@ describe("head slingshot physics", () => {
     expect(done).toBe(true);
   });
 });
-
 
 describe("shipped deform strength", () => {
   it("defaults to 0.4x", () => {

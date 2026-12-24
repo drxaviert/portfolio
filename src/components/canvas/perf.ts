@@ -182,9 +182,7 @@ export function markPerf(name: string, detail?: PhaseDetail): void {
     lastOpenStart = at;
     lastOpenEnd = 0;
     lastOpenKind =
-      detail?.kind === "image" || detail?.kind === "video"
-        ? detail.kind
-        : null;
+      detail?.kind === "image" || detail?.kind === "video" ? detail.kind : null;
     firstOpenFrameMarked = false;
   } else if (
     openCount > 0 &&
@@ -282,7 +280,10 @@ export function startPerf(): void {
         cap(events, 240);
       }
     });
-    eventObserver.observe({ type: "event", durationThreshold: 16 } as PerformanceObserverInit);
+    eventObserver.observe({
+      type: "event",
+      durationThreshold: 16,
+    } as PerformanceObserverInit);
     observers.push(eventObserver);
   } catch {
     // Ignore.
@@ -380,12 +381,14 @@ function patchHistory(): () => void {
   window.addEventListener("popstate", onPop);
   window.addEventListener("hashchange", onHash);
 
-  const navigation = (window as unknown as {
-    navigation?: {
-      addEventListener?: (name: string, handler: () => void) => void;
-      removeEventListener?: (name: string, handler: () => void) => void;
-    };
-  }).navigation;
+  const navigation = (
+    window as unknown as {
+      navigation?: {
+        addEventListener?: (name: string, handler: () => void) => void;
+        removeEventListener?: (name: string, handler: () => void) => void;
+      };
+    }
+  ).navigation;
   const onEntry = () => record("navigation", location.href);
   navigation?.addEventListener?.("currententrychange", onEntry);
 
@@ -406,20 +409,15 @@ export function instrumentWebGL(
   glInstrumented.add(gl);
 
   const webgl2Ext = gl.getExtension("EXT_disjoint_timer_query_webgl2") as
-    | (Record<string, unknown> & { TIME_ELAPSED_EXT: number })
-    | null;
+    (Record<string, unknown> & { TIME_ELAPSED_EXT: number }) | null;
   const legacyExt = webgl2Ext
     ? null
     : (gl.getExtension("EXT_disjoint_timer_query") as
-        | (Record<string, unknown> & { TIME_ELAPSED_EXT: number })
-        | null);
+        (Record<string, unknown> & { TIME_ELAPSED_EXT: number }) | null);
   const ext = webgl2Ext ?? legacyExt;
   const mode: "webgl2" | "ext" = webgl2Ext ? "webgl2" : "ext";
 
-  const detailFor = (
-    kind: string,
-    args: unknown[],
-  ): PhaseDetail => {
+  const detailFor = (kind: string, args: unknown[]): PhaseDetail => {
     const detail: PhaseDetail = {};
     if (kind === "texImage2D") {
       if (args.length >= 9) {
@@ -512,7 +510,11 @@ export function instrumentWebGL(
   };
 
   const endGpuQuery = (
-    token: { query: unknown; ext: Record<string, unknown>; mode: string } | null,
+    token: {
+      query: unknown;
+      ext: Record<string, unknown>;
+      mode: string;
+    } | null,
     entry: PerfGl,
   ) => {
     if (!token) return;
@@ -653,9 +655,7 @@ export function getPerfSnapshot(): PerfSnapshot {
   const windowEnd = hasOpen ? openEnd + 900 : startedAt;
 
   const inWindowFrames = hasOpen
-    ? frames.filter(
-        (frame) => frame.at >= windowStart && frame.at <= windowEnd,
-      )
+    ? frames.filter((frame) => frame.at >= windowStart && frame.at <= windowEnd)
     : [];
   const worst = [...inWindowFrames]
     .sort((a, b) => b.delta - a.delta)
@@ -691,7 +691,8 @@ export function getPerfSnapshot(): PerfSnapshot {
   );
   const openLoaf = loafs.filter(
     (entry) =>
-      entry.startTime <= windowEnd && entry.startTime + entry.duration >= windowStart,
+      entry.startTime <= windowEnd &&
+      entry.startTime + entry.duration >= windowStart,
   );
 
   const hasReact =
@@ -706,7 +707,9 @@ export function getPerfSnapshot(): PerfSnapshot {
     hasOpen &&
     (openGl.texImage2D + openGl.texSubImage2D + openGl.compile + openGl.link >
       0 ||
-      inWindowPhases.some((phase) => /texture|hi-res|shader/i.test(phase.name)));
+      inWindowPhases.some((phase) =>
+        /texture|hi-res|shader/i.test(phase.name),
+      ));
   const hasVideo =
     hasOpen &&
     (inWindowPhases.some((phase) => /video|play/i.test(phase.name)) ||
@@ -799,8 +802,7 @@ function attributeFrame(frame: PerfFrame): PerfWorstFrame {
       name: entry.name,
       duration: entry.duration,
       processing: entry.processingEnd - entry.processingStart,
-      presentation:
-        entry.startTime + entry.duration - entry.processingEnd,
+      presentation: entry.startTime + entry.duration - entry.processingEnd,
       inputDelay: entry.processingStart - entry.startTime,
     })),
     longtasks: overlappingLongtasks,
@@ -815,7 +817,8 @@ export function getPerfReport(): Record<string, unknown> {
   const openStart = lastOpenStart;
   const openEnd = lastOpenEnd;
   const windowStart = openStart > 0 ? openStart : startedAt;
-  const windowEnd = openStart > 0 ? (openEnd || openStart + 2500) + 900 : startedAt + 60000;
+  const windowEnd =
+    openStart > 0 ? (openEnd || openStart + 2500) + 900 : startedAt + 60000;
   const gl = glEntries.filter(
     (entry) => entry.at >= windowStart && entry.at <= windowEnd,
   );
@@ -845,14 +848,18 @@ export function getPerfReport(): Record<string, unknown> {
     ),
     loaf: loafs.filter(
       (entry) =>
-        entry.startTime <= windowEnd && entry.startTime + entry.duration >= windowStart,
+        entry.startTime <= windowEnd &&
+        entry.startTime + entry.duration >= windowStart,
     ),
     events: events.filter(
       (entry) =>
-        entry.startTime <= windowEnd && entry.startTime + entry.duration >= windowStart,
+        entry.startTime <= windowEnd &&
+        entry.startTime + entry.duration >= windowStart,
     ),
     longtasks: longtasks.filter(
-      (entry) => entry.startTime <= windowEnd && entry.startTime + entry.duration >= windowStart,
+      (entry) =>
+        entry.startTime <= windowEnd &&
+        entry.startTime + entry.duration >= windowStart,
     ),
     gl,
     glSummary,

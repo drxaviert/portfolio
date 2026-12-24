@@ -47,30 +47,70 @@ export const COLOR_GROUPS: { label: string; roles: ColorRole[] }[] = [
     roles: [
       { token: "--surface", cls: "bg-surface", use: "Page and card ground" },
       { token: "--surface-dim", cls: "bg-surface-dim", use: "Recessed ground" },
-      { token: "--surface-bright", cls: "bg-surface-bright", use: "Raised ground" },
-      { token: "--surface-container-low", cls: "bg-surface-container-low", use: "Inset panels" },
-      { token: "--surface-container", cls: "bg-surface-container", use: "Default container" },
-      { token: "--surface-container-high", cls: "bg-surface-container-high", use: "Raised container" },
-      { token: "--surface-container-highest", cls: "bg-surface-container-highest", use: "Top of the stack" },
+      {
+        token: "--surface-bright",
+        cls: "bg-surface-bright",
+        use: "Raised ground",
+      },
+      {
+        token: "--surface-container-low",
+        cls: "bg-surface-container-low",
+        use: "Inset panels",
+      },
+      {
+        token: "--surface-container",
+        cls: "bg-surface-container",
+        use: "Default container",
+      },
+      {
+        token: "--surface-container-high",
+        cls: "bg-surface-container-high",
+        use: "Raised container",
+      },
+      {
+        token: "--surface-container-highest",
+        cls: "bg-surface-container-highest",
+        use: "Top of the stack",
+      },
     ],
   },
   {
     label: "Content and edges",
     roles: [
       { token: "--on-surface", cls: "bg-on-surface", use: "Primary text" },
-      { token: "--on-surface-variant", cls: "bg-on-surface-variant", use: "Secondary text" },
+      {
+        token: "--on-surface-variant",
+        cls: "bg-on-surface-variant",
+        use: "Secondary text",
+      },
       { token: "--outline", cls: "bg-outline", use: "Strong dividers" },
-      { token: "--outline-variant", cls: "bg-outline-variant", use: "Quiet dividers" },
+      {
+        token: "--outline-variant",
+        cls: "bg-outline-variant",
+        use: "Quiet dividers",
+      },
     ],
   },
   {
     label: "Accents",
     roles: [
-      { token: "--primary", cls: "bg-primary", use: "Phase accent, focus ring" },
+      {
+        token: "--primary",
+        cls: "bg-primary",
+        use: "Phase accent, focus ring",
+      },
       { token: "--on-primary", cls: "bg-on-primary", use: "Text on primary" },
       { token: "--secondary", cls: "bg-secondary", use: "Second accent" },
-      { token: "--toggle-track", cls: "bg-toggle-track", use: "Theme toggle track" },
-      { token: "--toggle-selected", cls: "bg-toggle-selected", use: "Theme toggle selection" },
+      {
+        token: "--toggle-track",
+        cls: "bg-toggle-track",
+        use: "Theme toggle track",
+      },
+      {
+        token: "--toggle-selected",
+        cls: "bg-toggle-selected",
+        use: "Theme toggle selection",
+      },
     ],
   },
   {
@@ -221,8 +261,16 @@ export const SECTIONS: DocSection[] = [
         head: ["Layer", "Tokens", "Who may read it"],
         rows: [
           ["Primitive", "`--palette-<hue>-<step>`", "phase blocks only"],
-          ["Role", "`--surface`, `--on-surface`, `--primary`", "the Tailwind bridge, CSS that needs a raw var"],
-          ["Bridge", "`--color-<role>` in `@theme inline`", "Tailwind utilities"],
+          [
+            "Role",
+            "`--surface`, `--on-surface`, `--primary`",
+            "the Tailwind bridge, CSS that needs a raw var",
+          ],
+          [
+            "Bridge",
+            "`--color-<role>` in `@theme inline`",
+            "Tailwind utilities",
+          ],
           ["Recipe", "a component’s classes or CSS", "nothing reads it"],
         ],
       },
@@ -243,15 +291,28 @@ export const SECTIONS: DocSection[] = [
       {
         kind: "pairs",
         rows: [
-          { avoid: "`bg-[#f7f7f7]`", prefer: "`bg-surface-container-low`", why: "A role survives every phase; a hex does not." },
-          { avoid: "`if (phase === 'night')` in a component", prefer: "add a role, set it per phase", why: "Components never branch on phase." },
-          { avoid: "`border` on a card", prefer: "`shadow-card`", why: "The ring is the edge; strokes double it." },
+          {
+            avoid: "`bg-[#f7f7f7]`",
+            prefer: "`bg-surface-container-low`",
+            why: "A role survives every phase; a hex does not.",
+          },
+          {
+            avoid: "`if (phase === 'night')` in a component",
+            prefer: "add a role, set it per phase",
+            why: "Components never branch on phase.",
+          },
+          {
+            avoid: "`border` on a card",
+            prefer: "`shadow-card`",
+            why: "The ring is the edge; strokes double it.",
+          },
         ],
       },
     ],
     tokens: {
       head: ["Role", "Tailwind class", "Resolved"],
-      rows: (r) => COLOR_ROLES.map((c) => [`\`${c.token}\``, `\`${c.cls}\``, r(c.token)]),
+      rows: (r) =>
+        COLOR_ROLES.map((c) => [`\`${c.token}\``, `\`${c.cls}\``, r(c.token)]),
     },
   },
   {
@@ -274,16 +335,33 @@ export const SECTIONS: DocSection[] = [
       {
         kind: "pairs",
         rows: [
-          { avoid: "`text-[13px]`", prefer: "`text-xs-plus`", why: "Every size is a named step." },
-          { avoid: "`font-bold` (700)", prefer: "`font-semibold`", why: "The family ships three weights in use." },
-          { avoid: "`leading-[22px]`", prefer: "a `--leading-*` token or a unitless value", why: "Unitless leading scales with the size." },
+          {
+            avoid: "`text-[13px]`",
+            prefer: "`text-xs-plus`",
+            why: "Every size is a named step.",
+          },
+          {
+            avoid: "`font-bold` (700)",
+            prefer: "`font-semibold`",
+            why: "The family ships three weights in use.",
+          },
+          {
+            avoid: "`leading-[22px]`",
+            prefer: "a `--leading-*` token or a unitless value",
+            why: "Unitless leading scales with the size.",
+          },
         ],
       },
     ],
     tokens: {
       head: ["Step", "Tailwind class", "Resolved", "px"],
       rows: (r) =>
-        TYPE_STEPS.map((s) => [`\`${s.token}\``, `\`${s.cls}\``, r(s.token), toPx(r(s.token))]),
+        TYPE_STEPS.map((s) => [
+          `\`${s.token}\``,
+          `\`${s.cls}\``,
+          r(s.token),
+          toPx(r(s.token)),
+        ]),
     },
   },
   {
@@ -298,16 +376,36 @@ export const SECTIONS: DocSection[] = [
         kind: "table",
         head: ["Kind of page", "Strategy", "Mechanism"],
         rows: [
-          ["Composition", "Fixed geometry scaled to fit", "`--fit` zoom: `min(1, 100vw / 1440, 100dvh / 910)`"],
-          ["Reading page", "Fluid", "`clamp()` widths and Tailwind breakpoints"],
-          ["Fixed overlay", "Anchored to a named layer", "the z-index order in the layout docs"],
+          [
+            "Composition",
+            "Fixed geometry scaled to fit",
+            "`--fit` zoom: `min(1, 100vw / 1440, 100dvh / 910)`",
+          ],
+          [
+            "Reading page",
+            "Fluid",
+            "`clamp()` widths and Tailwind breakpoints",
+          ],
+          [
+            "Fixed overlay",
+            "Anchored to a named layer",
+            "the z-index order in the layout docs",
+          ],
         ],
       },
       {
         kind: "pairs",
         rows: [
-          { avoid: "`mt-[13px]`", prefer: "`mt-3` or `mt-4`", why: "One 4px step keeps rhythm." },
-          { avoid: "a layout that only works at 390, 700, 1000, 1440", prefer: "`clamp()` and `--fit`", why: "The window is always being dragged." },
+          {
+            avoid: "`mt-[13px]`",
+            prefer: "`mt-3` or `mt-4`",
+            why: "One 4px step keeps rhythm.",
+          },
+          {
+            avoid: "a layout that only works at 390, 700, 1000, 1440",
+            prefer: "`clamp()` and `--fit`",
+            why: "The window is always being dragged.",
+          },
         ],
       },
     ],
@@ -332,24 +430,49 @@ export const SECTIONS: DocSection[] = [
         kind: "table",
         head: ["Thing", "Edge", "Radius"],
         rows: [
-          ["Card, menu, reader panel", "`shadow-card` ring, no border", "`--radius-lg`"],
+          [
+            "Card, menu, reader panel",
+            "`shadow-card` ring, no border",
+            "`--radius-lg`",
+          ],
           ["Nav item, menu row, tooltip", "none", "`--radius-md`"],
-          ["Divider inside a surface", "`1px solid var(--outline-variant)`", "none"],
-          ["Focused control", "`2px solid var(--primary)`, offset 2px", "its own"],
-          ["Forced-colours mode", "`1px solid CanvasText` replaces the ring", "unchanged"],
+          [
+            "Divider inside a surface",
+            "`1px solid var(--outline-variant)`",
+            "none",
+          ],
+          [
+            "Focused control",
+            "`2px solid var(--primary)`, offset 2px",
+            "its own",
+          ],
+          [
+            "Forced-colours mode",
+            "`1px solid CanvasText` replaces the ring",
+            "unchanged",
+          ],
         ],
       },
       {
         kind: "pairs",
         rows: [
-          { avoid: "`border border-gray-200` on a card", prefer: "`shadow-card`", why: "One ring token covers every phase." },
-          { avoid: "`rounded-[10px]`", prefer: "`rounded-lg` or `rounded-md`", why: "Four radius steps cover the site." },
+          {
+            avoid: "`border border-gray-200` on a card",
+            prefer: "`shadow-card`",
+            why: "One ring token covers every phase.",
+          },
+          {
+            avoid: "`rounded-[10px]`",
+            prefer: "`rounded-lg` or `rounded-md`",
+            why: "Four radius steps cover the site.",
+          },
         ],
       },
     ],
     tokens: {
       head: ["Radius", "Tailwind class", "Resolved"],
-      rows: (r) => RADII.map((x) => [`\`${x.token}\``, `\`${x.cls}\``, r(x.token)]),
+      rows: (r) =>
+        RADII.map((x) => [`\`${x.token}\``, `\`${x.cls}\``, r(x.token)]),
     },
   },
   {
@@ -363,7 +486,12 @@ export const SECTIONS: DocSection[] = [
       {
         kind: "table",
         head: ["Job", "Tells the visitor", "Tokens", "Example"],
-        rows: MOTION_JOBS.map((j) => [j.job, j.says, `\`${j.tokens}\``, j.example]),
+        rows: MOTION_JOBS.map((j) => [
+          j.job,
+          j.says,
+          `\`${j.tokens}\``,
+          j.example,
+        ]),
       },
       {
         kind: "p",
@@ -381,9 +509,21 @@ export const SECTIONS: DocSection[] = [
       {
         kind: "pairs",
         rows: [
-          { avoid: "`transition: all`", prefer: "name the property", why: "`all` animates things we did not mean to." },
-          { avoid: "a copied `cubic-bezier(...)`", prefer: "an `--ease-*` token", why: "Curves are chosen by job, once." },
-          { avoid: "no reduced-motion branch", prefer: "keep the state change, drop the travel", why: "The change still has to read." },
+          {
+            avoid: "`transition: all`",
+            prefer: "name the property",
+            why: "`all` animates things we did not mean to.",
+          },
+          {
+            avoid: "a copied `cubic-bezier(...)`",
+            prefer: "an `--ease-*` token",
+            why: "Curves are chosen by job, once.",
+          },
+          {
+            avoid: "no reduced-motion branch",
+            prefer: "keep the state change, drop the travel",
+            why: "The change still has to read.",
+          },
         ],
       },
     ],
@@ -398,19 +538,47 @@ export const SECTIONS: DocSection[] = [
     blocks: [
       {
         kind: "p",
-        text: "A reviewer scores seven criteria from 1 to 3 and writes the evidence beside each score, once per branch, after approval and before the PR. Passing means no 1. A 2 passes; its gap becomes a follow-up. Evidence cites a class, token or value, never \"feels balanced\".",
+        text: 'A reviewer scores seven criteria from 1 to 3 and writes the evidence beside each score, once per branch, after approval and before the PR. Passing means no 1. A 2 passes; its gap becomes a follow-up. Evidence cites a class, token or value, never "feels balanced".',
       },
       {
         kind: "table",
         head: ["Criterion", "A 3 looks like", "Evidence example"],
         rows: [
-          ["Hierarchy", "Size, weight and surface step down in order; removing colour keeps the order", "`text-title` / `font-semibold`; body `text-sm`; meta `text-xs text-on-surface-variant`"],
-          ["Rhythm and spacing", "One gap per level, derived from tokens", "rows `py-3`, groups `gap-8`"],
-          ["Type", "Tokens throughout, unitless leading, balanced wrapping", "`text-sm` reading copy at `leading-prose`"],
-          ["Colour and phase", "Roles only, checked in all four phases, `shadow-card` for edges", "`bg-surface-container` + `text-on-surface`"],
-          ["Motion job-fit", "Job named, tokens used, exit shorter than entrance", "feedback: `--duration-short-3` + `--ease-decelerate`"],
-          ["States and a11y", "All states, focus ring with offset, 44px coarse hit area", "`outline: var(--focus-ring-w) solid var(--primary)` offset 2px"],
-          ["Responsive resize", "Compositions scale by `--fit`, reading pages clamp, no jump through a drag", "checked by dragging 1440 to 390"],
+          [
+            "Hierarchy",
+            "Size, weight and surface step down in order; removing colour keeps the order",
+            "`text-title` / `font-semibold`; body `text-sm`; meta `text-xs text-on-surface-variant`",
+          ],
+          [
+            "Rhythm and spacing",
+            "One gap per level, derived from tokens",
+            "rows `py-3`, groups `gap-8`",
+          ],
+          [
+            "Type",
+            "Tokens throughout, unitless leading, balanced wrapping",
+            "`text-sm` reading copy at `leading-prose`",
+          ],
+          [
+            "Colour and phase",
+            "Roles only, checked in all four phases, `shadow-card` for edges",
+            "`bg-surface-container` + `text-on-surface`",
+          ],
+          [
+            "Motion job-fit",
+            "Job named, tokens used, exit shorter than entrance",
+            "feedback: `--duration-short-3` + `--ease-decelerate`",
+          ],
+          [
+            "States and a11y",
+            "All states, focus ring with offset, 44px coarse hit area",
+            "`outline: var(--focus-ring-w) solid var(--primary)` offset 2px",
+          ],
+          [
+            "Responsive resize",
+            "Compositions scale by `--fit`, reading pages clamp, no jump through a drag",
+            "checked by dragging 1440 to 390",
+          ],
         ],
       },
     ],
@@ -420,7 +588,9 @@ export const SECTIONS: DocSection[] = [
 function mdTable(head: string[], rows: string[][]): string {
   const line = (cells: string[]) =>
     `| ${cells.map((c) => c.replace(/\|/g, "\\|")).join(" | ")} |`;
-  return [line(head), line(head.map(() => "---")), ...rows.map(line)].join("\n");
+  return [line(head), line(head.map(() => "---")), ...rows.map(line)].join(
+    "\n",
+  );
 }
 
 function renderBlock(b: Block): string {
@@ -442,7 +612,10 @@ function renderBlock(b: Block): string {
 }
 
 /** The section as markdown. Token values come from `resolve` at copy time. */
-export function sectionMarkdown(section: DocSection, resolve: Resolver): string {
+export function sectionMarkdown(
+  section: DocSection,
+  resolve: Resolver,
+): string {
   const parts = [`## ${section.title}`, ...section.blocks.map(renderBlock)];
   if (section.tokens) {
     parts.push(mdTable(section.tokens.head, section.tokens.rows(resolve)));

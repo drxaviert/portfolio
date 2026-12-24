@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  HOVER,
-  hoverIntentReady,
-  hoverValue,
-  retargetHover,
-} from "./hover";
+import { HOVER, hoverIntentReady, hoverValue, retargetHover } from "./hover";
 import type { HoverTween } from "./hover";
 
 const LIFT: HoverTween = {
@@ -35,9 +30,7 @@ describe("hoverValue", () => {
 
     expect(lowered.durationMs).toBe(HOVER.outMs);
     expect(hoverValue(lowered, HOVER.inMs)).toBe(1);
-    expect(
-      hoverValue(lowered, HOVER.inMs + HOVER.outMs),
-    ).toBe(0);
+    expect(hoverValue(lowered, HOVER.inMs + HOVER.outMs)).toBe(0);
   });
 });
 

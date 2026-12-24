@@ -3,6 +3,7 @@
 Route: the one drawer over every `/work*` URL (`src/components/work/drawer-shell.tsx`, `use-morph.ts`, `rise.ts`). Opens from a home card, the nav Work capsule or any in-page link; a direct load rests open, no flight.
 
 ## Open: rise from below (768 and up, pf-3x9.124)
+
 - The panel starts fully below the viewport, opaque, at scale 0.97 (`riseStartScale` raises it, never past 0.98, so the nav never overhangs the panel at 768 to 1037) and rises to rest while it grows to 1.
 - Timing B, from tokens at run time: `--duration-long-4` (1000ms) on `--ease-emphasized-decelerate`. The home cards fade out on it.
 - The nav waits at home until the panel's top reaches its row, then rides the panel's edge (the drawer carries the nav). Content reveals 300ms before the landing, on the flight's own clock, so the speed slider scales flight and reveal together.
@@ -10,6 +11,7 @@ Route: the one drawer over every `/work*` URL (`src/components/work/drawer-shell
 - On a phone (`mq.phoneNav`) the nav is the bottom dock and stands still over the panel, open and close. Under 768 the panel grows out of the dock's Work item in 360ms, its content arriving with it (440ms in all, no blur; `motion-tokens.md` "Phone entrance"), and returns to it; with no capsule on screen the close scales to 0.95 and fades. On its side from 768 it rises as above. Reduced motion (the OS setting): no rise, 120ms panel and nav fades.
 
 ## Close paths (all one procedure)
+
 - Logo / breadcrumb Home, Esc, backdrop click, Work capsule: `close()`. On a study, Esc and backdrop step back to the index first; a second press closes.
 - Browser Back/Forward out of the drawer: the Navigation API intercept plays `playBackExit()` on a ghost copy of the layer.
 - Close: the rise reversed from the live pose (300ms, `ease`, nav carried home, cards back). A direct `/work` load closes the same way.
@@ -19,14 +21,17 @@ Route: the one drawer over every `/work*` URL (`src/components/work/drawer-shell
 - All go through `close-choreography.ts`: `planClose` -> `stageContent` -> `startFlight`.
 
 ## States
+
 `closed` -> `opening` -> `open` -> `closing` -> `closed`; every transition goes through `commit` (bumps the generation, stops the flight and the grow). Focus returns to the Work capsule, or to the study's card when the capsule is off screen.
 
 ## Name and focus (pf-h2p.40)
+
 - The dialog is named by the page's h1 and the h1 takes focus (no scroll, no ring) on landing and after every swap. One id for every page, `DRAWER_TITLE_ID` (`drawer-title.ts`); `PageHeader` has it by default, a page drawing its own h1 (the canvas) sets it with `tabIndex={-1}`.
 - `dialog-title.test.tsx` runs every page file under `(drawer)` through the shell; a new page must be added there.
 - Tab cycles panel -> nav -> panel. Not `aria-modal`: the nav has to stay in the accessibility tree.
 
 ## Archived and known gaps
+
 - The home cards are inert until a close lands (pf-3x9.127), so a card tapped during the flight does nothing. A close always replaces its entry with `/` (nothing sets `workOverlay` any more), so opening and closing a section from home leaves two home entries.
 - Dev server only: a direct load of `/work/work-playground` loses the title's focus when React re-renders that page's streamed boundary. The production build keeps it.
 - The capsule open is archived at tag/branch `archive/drawer-capsule-open`; how to restore it is in `docs/design-system/motion.md`. Its flight remains only as the fallback for a page with no home row for the nav.

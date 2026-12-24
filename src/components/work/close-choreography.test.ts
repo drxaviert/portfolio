@@ -28,7 +28,11 @@ describe("planClose", () => {
   });
 
   it("caps a copy longer when it has a content stage", () => {
-    const sequenced = planClose({ reduce: false, hasLayer: true, opening: false });
+    const sequenced = planClose({
+      reduce: false,
+      hasLayer: true,
+      opening: false,
+    });
     const opening = planClose({ reduce: false, hasLayer: true, opening: true });
 
     expect(closeCapMs(sequenced)).toBeGreaterThan(closeCapMs(opening));

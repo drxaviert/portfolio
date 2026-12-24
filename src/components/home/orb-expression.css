@@ -47,7 +47,10 @@
    * `rotate` properties, which compose with it (pose first, then the loop on
    * top). The slingshot's squash and stretch sits on an ancestor wrapper
    * (.head-sling-shape), so the three never fight. */
-  transform: translate(calc(var(--orb-u, 1px) * var(--tx)), calc(var(--orb-u, 1px) * var(--ty)))
+  transform: translate(
+      calc(var(--orb-u, 1px) * var(--tx)),
+      calc(var(--orb-u, 1px) * var(--ty))
+    )
     rotate(var(--rot)) scale(var(--sx), var(--sy));
   transition:
     transform var(--orb-dur) var(--orb-ease),
@@ -90,11 +93,13 @@
 /* One tremor for the head, shaped by the three amplitudes. */
 @keyframes orb-jitter {
   from {
-    translate: calc(var(--orb-u, 1px) * var(--jit-x) * -1) calc(var(--orb-u, 1px) * var(--jit-y) * -1);
+    translate: calc(var(--orb-u, 1px) * var(--jit-x) * -1)
+      calc(var(--orb-u, 1px) * var(--jit-y) * -1);
     rotate: calc(var(--jit-rot) * -1deg);
   }
   to {
-    translate: calc(var(--orb-u, 1px) * var(--jit-x)) calc(var(--orb-u, 1px) * var(--jit-y));
+    translate: calc(var(--orb-u, 1px) * var(--jit-x))
+      calc(var(--orb-u, 1px) * var(--jit-y));
     rotate: calc(var(--jit-rot) * 1deg);
   }
 }
@@ -127,7 +132,8 @@
 
 /* The face (the gaze spring owns its inline transform; this is `translate`). */
 .gaze-orb .orb-face {
-  translate: calc(var(--orb-u, 1px) * var(--face-x)) calc(var(--orb-u, 1px) * var(--face-y));
+  translate: calc(var(--orb-u, 1px) * var(--face-x))
+    calc(var(--orb-u, 1px) * var(--face-y));
   transition: translate var(--orb-dur) var(--orb-ease);
 }
 
@@ -260,13 +266,15 @@
 .gaze-orb[data-expression="scared-wince"] .orb-eye {
   scale: 0.55;
   rotate: calc(var(--m) * -47deg);
-  translate: calc(var(--m) * -1.61 * var(--orb-u, 1px)) calc(var(--orb-u, 1px) * 1);
+  translate: calc(var(--m) * -1.61 * var(--orb-u, 1px))
+    calc(var(--orb-u, 1px) * 1);
 }
 
 .gaze-orb[data-expression="scared-wince"] .orb-eye::after {
   opacity: 1;
   rotate: calc(var(--m) * 94deg);
-  translate: calc(var(--m) * -3.98 * var(--orb-u, 1px)) calc(var(--orb-u, 1px) * 3.73);
+  translate: calc(var(--m) * -3.98 * var(--orb-u, 1px))
+    calc(var(--orb-u, 1px) * 3.73);
 }
 
 /* ---------- C. Darting: restless pupils, sweat bead, leaning back ---------- */
@@ -295,18 +303,54 @@
 
 /* Fast darts, then holds; each hop eases out. --dart scales the reach. */
 @keyframes orb-dart {
-  0%, 12% { translate: calc(var(--orb-u, 1px) * var(--dart) * -1) 0; animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  16%, 40% { translate: calc(var(--orb-u, 1px) * var(--dart)) calc(var(--orb-u, 1px) * var(--dart) * -0.25); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  44%, 56% { translate: calc(var(--orb-u, 1px) * var(--dart) * -0.3) calc(var(--orb-u, 1px) * var(--dart) * 0.3); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  60%, 84% { translate: calc(var(--orb-u, 1px) * var(--dart)) calc(var(--orb-u, 1px) * var(--dart) * 0.1); animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1); }
-  88%, 100% { translate: calc(var(--orb-u, 1px) * var(--dart) * -1) 0; }
+  0%,
+  12% {
+    translate: calc(var(--orb-u, 1px) * var(--dart) * -1) 0;
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  16%,
+  40% {
+    translate: calc(var(--orb-u, 1px) * var(--dart))
+      calc(var(--orb-u, 1px) * var(--dart) * -0.25);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  44%,
+  56% {
+    translate: calc(var(--orb-u, 1px) * var(--dart) * -0.3)
+      calc(var(--orb-u, 1px) * var(--dart) * 0.3);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  60%,
+  84% {
+    translate: calc(var(--orb-u, 1px) * var(--dart))
+      calc(var(--orb-u, 1px) * var(--dart) * 0.1);
+    animation-timing-function: cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+  88%,
+  100% {
+    translate: calc(var(--orb-u, 1px) * var(--dart) * -1) 0;
+  }
 }
 
 @keyframes orb-sweat {
-  0% { opacity: 0; scale: 0.4; translate: 0 calc(var(--orb-u, 1px) * -0.8); }
-  18% { opacity: 1; scale: 1; translate: 0 0; }
-  62% { opacity: 1; translate: 0 calc(var(--orb-u, 1px) * 2.4); }
-  100% { opacity: 0; translate: 0 calc(var(--orb-u, 1px) * 5); }
+  0% {
+    opacity: 0;
+    scale: 0.4;
+    translate: 0 calc(var(--orb-u, 1px) * -0.8);
+  }
+  18% {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+  62% {
+    opacity: 1;
+    translate: 0 calc(var(--orb-u, 1px) * 2.4);
+  }
+  100% {
+    opacity: 0;
+    translate: 0 calc(var(--orb-u, 1px) * 5);
+  }
 }
 
 /* ---------- D. Cower: worried brows, glancing up, small and pale ---------- */

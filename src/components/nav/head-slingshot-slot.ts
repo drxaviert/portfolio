@@ -122,7 +122,12 @@ export function createSlotTracker(
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ["style", "class", "data-nav-state", "data-nav-leaving"],
+        attributeFilter: [
+          "style",
+          "class",
+          "data-nav-state",
+          "data-nav-leaving",
+        ],
       });
       window.addEventListener("resize", onWindow);
       window.addEventListener("scroll", onWindow, { passive: true });

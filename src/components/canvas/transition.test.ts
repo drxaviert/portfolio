@@ -108,7 +108,9 @@ describe("transition timeline", () => {
     expect(closeShrinkProgress(TRANSITION.closeCrossFadeMs)).toBe(0);
     expect(closeShrinkProgress(500)).toBeCloseTo(0.5, 6);
     expect(
-      closeShrinkProgress(TRANSITION.closeCrossFadeMs + TRANSITION.closeShrinkMs),
+      closeShrinkProgress(
+        TRANSITION.closeCrossFadeMs + TRANSITION.closeShrinkMs,
+      ),
     ).toBe(1);
     expect(
       closeFadeProgress(
@@ -122,8 +124,7 @@ describe("transition timeline", () => {
   });
 
   it("lands the shrink, lens and scroll at 800ms, then finishes the grid tail before close", () => {
-    const landing =
-      TRANSITION.closeCrossFadeMs + TRANSITION.closeShrinkMs;
+    const landing = TRANSITION.closeCrossFadeMs + TRANSITION.closeShrinkMs;
 
     expect(closeShrinkProgress(landing)).toBe(1);
     expect(closeFadeProgress(landing)).toBe(1);
@@ -132,8 +133,7 @@ describe("transition timeline", () => {
     // the sibling fade tail is still running behind it.
     expect(TRANSITION.closeTotalMs).toBeGreaterThan(landing);
     expect(TRANSITION.closeTotalMs).toBe(
-      TRANSITION.closeSiblingFadeDelayMs +
-        TRANSITION.closeSiblingFadeMs,
+      TRANSITION.closeSiblingFadeDelayMs + TRANSITION.closeSiblingFadeMs,
     );
     expect(closeComplete(landing)).toBe(false);
     expect(closeComplete(TRANSITION.closeTotalMs)).toBe(true);
@@ -262,11 +262,7 @@ describe("close return glide", () => {
     expect(open.from - open.to).toBeCloseTo((oldFrom - oldTo) * scale, 9);
     // The plain translation would leave the opened plane 1000px off centre.
     expect(
-      planePosition(
-        nextBase,
-        oldTo + previousBase - nextBase,
-        halfPeriod,
-      ),
+      planePosition(nextBase, oldTo + previousBase - nextBase, halfPeriod),
     ).toBeCloseTo(1000, 6);
     // Mid-animation poses keep the plain shift; the caller recentres only the
     // held open.
@@ -355,7 +351,10 @@ describe("pickCloseTarget", () => {
   // Host-local rects in a 1408x828 panel (a 1440x860 window, 16px inset).
   const W = 1408;
   const H = 828;
-  type P = { id: string; rect: { left: number; top: number; width: number; height: number } };
+  type P = {
+    id: string;
+    rect: { left: number; top: number; width: number; height: number };
+  };
   const plane = (id: string, left: number, top: number): P => ({
     id,
     rect: { left, top, width: 108, height: 70 },
@@ -382,7 +381,10 @@ describe("pickCloseTarget", () => {
 
   it("falls back to the largest fully visible copy when the opened tile is clipped", () => {
     const opened = plane("opened", -20, 400);
-    const small = { id: "small", rect: { left: 50, top: 50, width: 40, height: 30 } };
+    const small = {
+      id: "small",
+      rect: { left: 50, top: 50, width: 40, height: 30 },
+    };
     const big = plane("big", 700, 300);
     expect(
       pickCloseTarget(opened, [opened, small, big], opened, rectOf, W, H),

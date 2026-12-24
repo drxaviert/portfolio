@@ -13,8 +13,7 @@ beforeEach(() => {
     (el: Element) =>
       ({
         width:
-          el.classList.contains("wd-ticker-text") &&
-          el.textContent!.length > 10
+          el.classList.contains("wd-ticker-text") && el.textContent!.length > 10
             ? "300px"
             : "100px",
       }) as CSSStyleDeclaration,

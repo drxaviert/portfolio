@@ -34,7 +34,8 @@
   --frame-mount-pad: clamp(2px, 1.1 * var(--frame-cqh), 4px);
   --frame-face-shadow:
     inset 0 1px 0 var(--frame-bevel-top),
-    inset 0 -2px 3px var(--frame-bevel-bottom), 0 2px 2px var(--art-frame-shadow-near),
+    inset 0 -2px 3px var(--frame-bevel-bottom),
+    0 2px 2px var(--art-frame-shadow-near),
     0 18px 30px -18px var(--art-frame-shadow-far);
   --frame-lip: 2px solid var(--frame-lip-color);
   --frame-lip-shadow:

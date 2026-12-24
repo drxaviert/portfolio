@@ -23,18 +23,39 @@ export function FallbackPainting() {
       <defs>
         <linearGradient id={sky} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" style={{ stopColor: "var(--art-fallback-sky-0)" }} />
-          <stop offset="0.62" style={{ stopColor: "var(--art-fallback-sky-1)" }} />
+          <stop
+            offset="0.62"
+            style={{ stopColor: "var(--art-fallback-sky-1)" }}
+          />
           <stop offset="1" style={{ stopColor: "var(--art-fallback-sky-2)" }} />
         </linearGradient>
         <linearGradient id={water} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" style={{ stopColor: "var(--art-fallback-water-0)" }} />
-          <stop offset="1" style={{ stopColor: "var(--art-fallback-water-1)" }} />
+          <stop
+            offset="0"
+            style={{ stopColor: "var(--art-fallback-water-0)" }}
+          />
+          <stop
+            offset="1"
+            style={{ stopColor: "var(--art-fallback-water-1)" }}
+          />
         </linearGradient>
       </defs>
 
       <rect width="400" height="300" fill={`url(#${sky})`} />
-      <circle cx="292" cy="78" r="31" style={{ fill: "var(--art-fallback-sun)" }} opacity="0.9" />
-      <circle cx="292" cy="78" r="43" style={{ fill: "var(--art-fallback-sun)" }} opacity="0.18" />
+      <circle
+        cx="292"
+        cy="78"
+        r="31"
+        style={{ fill: "var(--art-fallback-sun)" }}
+        opacity="0.9"
+      />
+      <circle
+        cx="292"
+        cy="78"
+        r="43"
+        style={{ fill: "var(--art-fallback-sun)" }}
+        opacity="0.18"
+      />
 
       <path
         d="M0 168 C 52 138 96 144 136 158 C 184 175 218 142 262 148 C 310 154 350 136 400 156 L400 208 L0 208 Z"

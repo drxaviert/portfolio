@@ -377,7 +377,9 @@
 }
 
 /* Moving to a neighbour in a warm group: the outgoing label drops at once. */
-[data-tooltip-warm="true"]:has(.segment:hover) .segment:not(:hover) .segment-tooltip {
+[data-tooltip-warm="true"]:has(.segment:hover)
+  .segment:not(:hover)
+  .segment-tooltip {
   transition-duration: 0s;
 }
 
@@ -624,7 +626,6 @@
 ::view-transition-new(theme-phase-row) {
   animation: none;
 }
-
 
 /*
  * The named groups above lift the track out of the root snapshot, so its own

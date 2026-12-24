@@ -74,10 +74,7 @@ export function drawOffOffset(stroke: StrokeName, frame: number) {
 }
 
 export function lettersOnVisible(frame: number, letterCount: number) {
-  return Math.min(
-    letterCount,
-    Math.max(0, frame - LETTERS_ON_START + 1),
-  );
+  return Math.min(letterCount, Math.max(0, frame - LETTERS_ON_START + 1));
 }
 
 export function lettersOffVisible(frame: number, letterCount: number) {

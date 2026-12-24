@@ -39,8 +39,13 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const kind =
-    payload.kind === "image" ? "image" : payload.kind === "video" ? "video" : null;
-  if (!kind) return new Response("kind must be image or video", { status: 400 });
+    payload.kind === "image"
+      ? "image"
+      : payload.kind === "video"
+        ? "video"
+        : null;
+  if (!kind)
+    return new Response("kind must be image or video", { status: 400 });
 
   const temperature = payload.temperature === "warm" ? "warm" : "cold";
   const dir = path.join(process.cwd(), ".perf-reports");

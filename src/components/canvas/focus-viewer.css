@@ -312,7 +312,8 @@ img.cv-viewer__still {
 }
 
 .cv-viewer[data-ready] .cv-viewer__close {
-  animation: cv-viewer-chrome-in var(--duration-short-6) var(--ease-decelerate) var(--duration-short-9) forwards;
+  animation: cv-viewer-chrome-in var(--duration-short-6) var(--ease-decelerate)
+    var(--duration-short-9) forwards;
 }
 
 .cv-viewer[data-ready][data-closing] .cv-viewer__close {

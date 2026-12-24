@@ -4,14 +4,14 @@ Dat Tran's portfolio site: motion, 3D and creative-code work, with a few interac
 
 ## Routes
 
-| Route | What is there |
-| --- | --- |
-| `/` | Homepage: now-playing card, Daily Art card and the Selected work carousel. Below 768px, a stacked carousel. |
-| `/work`, `/work/<slug>` | Study index and case studies, in a drawer over the homepage. |
-| `/play`, `/play/<slug>` | Daily Art and Stressball Orb. |
-| `/about` | Bio and photo. |
-| `/design-system` | Tokens, type and motion. Dev only; 404 in production. |
-| `/dev/*` | Prototypes and tools. Dev only. |
+| Route                   | What is there                                                                                               |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `/`                     | Homepage: now-playing card, Daily Art card and the Selected work carousel. Below 768px, a stacked carousel. |
+| `/work`, `/work/<slug>` | Study index and case studies, in a drawer over the homepage.                                                |
+| `/play`, `/play/<slug>` | Daily Art and Stressball Orb.                                                                               |
+| `/about`                | Bio and photo.                                                                                              |
+| `/design-system`        | Tokens, type and motion. Dev only; 404 in production.                                                       |
+| `/dev/*`                | Prototypes and tools. Dev only.                                                                             |
 
 ## Stack
 
@@ -41,28 +41,28 @@ instead of the terminal.
 
 ## Checks
 
-| Command | What it does |
-| --- | --- |
-| `pnpm lint` | ESLint |
-| `pnpm typecheck` | `tsc --noEmit` |
-| `pnpm test` | Vitest, once. Tests sit next to the code. |
-| `pnpm build` | Production build. Do not run it while a dev server is using `.next`. |
-| `pnpm format:check` | Prettier, no writes. Not run in CI. |
+| Command             | What it does                                                         |
+| ------------------- | -------------------------------------------------------------------- |
+| `pnpm lint`         | ESLint                                                               |
+| `pnpm typecheck`    | `tsc --noEmit`                                                       |
+| `pnpm test`         | Vitest, once. Tests sit next to the code.                            |
+| `pnpm build`        | Production build. Do not run it while a dev server is using `.next`. |
+| `pnpm format:check` | Prettier, no writes. Not run in CI.                                  |
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests and build on pushes to `main` and on
 pull requests.
 
 ## Where things live
 
-| Path | What |
-| --- | --- |
-| `src/app` | Routes, layouts and `globals.css` (all design tokens) |
-| `src/components`, `src/lib` | UI and framework-free modules. `@/*` maps to `src/*`. |
-| `content/` | Study MDX and media manifests |
-| `scripts/` | Media pipeline, Daily Art tools, worktree cleanup |
-| [`docs/design-system/`](./docs/design-system/README.md) | Tokens, motion, layout, media, decisions |
-| `specs/` | One short spec per feature |
-| [`docs/beads.md`](./docs/beads.md) | Task tracking. Open work lives in beads (`bd ready`). |
+| Path                                                    | What                                                  |
+| ------------------------------------------------------- | ----------------------------------------------------- |
+| `src/app`                                               | Routes, layouts and `globals.css` (all design tokens) |
+| `src/components`, `src/lib`                             | UI and framework-free modules. `@/*` maps to `src/*`. |
+| `content/`                                              | Study MDX and media manifests                         |
+| `scripts/`                                              | Media pipeline, Daily Art tools, worktree cleanup     |
+| [`docs/design-system/`](./docs/design-system/README.md) | Tokens, motion, layout, media, decisions              |
+| `specs/`                                                | One short spec per feature                            |
+| [`docs/beads.md`](./docs/beads.md)                      | Task tracking. Open work lives in beads (`bd ready`). |
 
 ## Theme
 

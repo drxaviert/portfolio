@@ -46,7 +46,5 @@ export function keyboardGlideProgress(
 ): number {
   if (durationMs <= 0) return 1;
 
-  return power3InOut(
-    Math.min(1, Math.max(0, (now - startedAt) / durationMs)),
-  );
+  return power3InOut(Math.min(1, Math.max(0, (now - startedAt) / durationMs)));
 }

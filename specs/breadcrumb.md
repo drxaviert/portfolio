@@ -5,6 +5,7 @@ Shared drawer chrome: `src/components/work/breadcrumb.tsx` + `breadcrumb.css`. I
 the section panels and the play reader.
 
 ## Segments
+
 - `Home / <Section>` and, when a `title` is passed, `Home / <Section> / <title>`.
 - `titled` (the page draws its own h1): below 768 the current segment is hidden, so the trail is
   `Home / <Section>` or `Home`; the full trail returns at 768. The canvas draws no title and keeps it.
@@ -14,6 +15,7 @@ the section panels and the play reader.
   underline 4px below the baseline. The ticker copy is `aria-hidden`, so the title reads once.
 
 ## Long titles
+
 - The ticker is the shared `Ticker` (`ticker.tsx`, `ticker.css`), also used by a study's facts (`work-case-study.md`).
 - Box: 240px max in the 32px row, or less: the title is the one item that shrinks, so on a phone
   it takes what the row has left and ticks instead of running off the screen (pf-h2p.32). A title that fits stays one text, with no mask and no motion.
@@ -27,5 +29,6 @@ the section panels and the play reader.
   goes back to one line (right fade) while a tile is open. Toggling the setting switches at once.
 
 ## States
+
 - Route change swaps the title and rebuilds the run at the new width.
 - Leaving the drawer cancels the run with the component.

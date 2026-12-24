@@ -100,7 +100,12 @@ export function CanvasProto({
   const copyTimer = useRef(0);
 
   const openViewer = useCallback(
-    (index: number, startAt?: number, openRect?: Box, canvasOwned?: boolean) => {
+    (
+      index: number,
+      startAt?: number,
+      openRect?: Box,
+      canvasOwned?: boolean,
+    ) => {
       setViewerClosing(false);
       setCanvasPending(Boolean(canvasOwned));
       setViewer({ index, startAt, openRect, canvasOwned });

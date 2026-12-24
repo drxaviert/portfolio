@@ -5,6 +5,7 @@ cursor-follow preview, `useHoverThumb` (`hover-thumb.tsx`, pf-h2p.46). `/play` r
 row styles, but its one entry has no media, so it has no preview.
 
 ## Behavior
+
 - Hovering a row (fine pointer) shows that study's media in one shared box:
   `480 x 360` design px at the study's own ratio, scaled by `--fit`. Videos
   play only on the front slot; reduced motion keeps the poster.
@@ -20,6 +21,7 @@ row styles, but its one entry has no media, so it has no preview.
   shipped surface-container fill and divider behaviour.
 
 ## States
+
 - Idle: the box is hidden; no placeholder and no margin panel.
 - Row current: enters at 0.6 -> 1 opacity and 0.96 -> 1 scale over 200ms;
   row changes crossfade the two stacked images.
@@ -31,6 +33,7 @@ row styles, but its one entry has no media, so it has no preview.
 - Scrolling the item from under the cursor hides it; a click or Back starts hidden.
 
 ## Reduced motion and touch
+
 - Reduced motion: the follow snaps; the box is opacity-only over 120ms.
 - Touch, `hover: none` or a coarse pointer: no follow preview (gated on `(hover: hover) and (pointer: fine)`; clip `display: none`), and a finger on a hybrid laptop never opens it.
 - Below 768 every row carries its own 72 x 54 still instead (`specs/work-index.md`, pf-h2p.38). This

@@ -10,12 +10,7 @@
 export type SkyPhase = "day" | "dawn" | "dusk" | "night";
 export type SkyPhaseOverride = SkyPhase | "auto";
 
-export const SKY_PHASES: readonly SkyPhase[] = [
-  "day",
-  "dawn",
-  "dusk",
-  "night",
-];
+export const SKY_PHASES: readonly SkyPhase[] = ["day", "dawn", "dusk", "night"];
 
 export type SkyStrengths = {
   stars: number;
@@ -389,7 +384,11 @@ export function starSceneX(
 export function starSceneXs(x: number, from: number, to: number): number[] {
   const xs: number[] = [];
 
-  for (let m = Math.ceil((from - x) / SKY_PERIOD); x + m * SKY_PERIOD <= to; m += 1) {
+  for (
+    let m = Math.ceil((from - x) / SKY_PERIOD);
+    x + m * SKY_PERIOD <= to;
+    m += 1
+  ) {
     xs.push(x + m * SKY_PERIOD);
   }
 
@@ -427,7 +426,9 @@ export function auroraGrid(windowWidth: number, anchor: SkyAnchor): AuroraGrid {
 
 /** Signed distance from `u` to the nearest copy of a pulse at `centre` that repeats every `period`. */
 export function wrapDelta(u: number, centre: number, period: number): number {
-  return (((u - centre + period / 2) % period) + period) % period - period / 2;
+  return (
+    ((((u - centre + period / 2) % period) + period) % period) - period / 2
+  );
 }
 
 /** Twinkle multiplier on alpha: 1 at the bright end, (1 - depth) at the dim end. */

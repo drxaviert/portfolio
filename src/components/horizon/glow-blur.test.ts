@@ -21,7 +21,8 @@ function evalCss(width: number): number {
 
 describe("glowBlurFactor", () => {
   it("is 1 from the desktop breakpoint up (1440 and wider unchanged)", () => {
-    for (const w of [BP.xl, 1440, 1920, 3840]) expect(glowBlurFactor(w)).toBe(1);
+    for (const w of [BP.xl, 1440, 1920, 3840])
+      expect(glowBlurFactor(w)).toBe(1);
   });
 
   it("keeps the old step values in the middle of each lower tier", () => {
@@ -60,7 +61,9 @@ describe("glowBlurFactor", () => {
   });
 
   it("the CSS fallback's calc evaluates to glowBlurFactor at every width", () => {
-    for (const w of [320, 640, 700, 768, 896, 1023, 1024, 1152, 1200, 1280, 1440, 3440, 7680]) {
+    for (const w of [
+      320, 640, 700, 768, 896, 1023, 1024, 1152, 1200, 1280, 1440, 3440, 7680,
+    ]) {
       expect(evalCss(w)).toBeCloseTo(glowBlurFactor(w), 9);
     }
   });

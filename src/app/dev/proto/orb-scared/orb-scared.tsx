@@ -154,7 +154,9 @@ function Live() {
     <section className="mx-auto w-full max-w-[720px] px-4">
       <div className="sticky top-4 z-10">
         <HeadSlingshot
-          phaseExpressions={pick === "none" ? NO_EXPRESSIONS : ORB_PHASE_MAPS[pick]}
+          phaseExpressions={
+            pick === "none" ? NO_EXPRESSIONS : ORB_PHASE_MAPS[pick]
+          }
         >
           <HomeNav />
         </HeadSlingshot>
@@ -162,10 +164,10 @@ function Live() {
       <div className="mt-10 rounded-lg bg-surface-container-low p-4 text-xs">
         <div className="text-sm font-medium">Try it live</div>
         <p className="mt-1 text-on-surface-variant">
-          Pull the head back from its slot and release. The combo is the
-          cower look while pulled, hands off to the wince on release, and eases
-          to neutral once the head is rolling slowly or at rest. Singles play
-          the same expression through pull and flight.
+          Pull the head back from its slot and release. The combo is the cower
+          look while pulled, hands off to the wince on release, and eases to
+          neutral once the head is rolling slowly or at rest. Singles play the
+          same expression through pull and flight.
         </p>
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2" role="radiogroup">
           {PICKS.map((entry) => (

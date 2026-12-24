@@ -288,7 +288,9 @@ export function ArtCard({ art }: ArtCardProps) {
         <ArtScene key={art.date} art={art} onOpen={openDialog} />
       </div>
 
-      {dialogOpen && ArtDialog ? <ArtDialog art={art} open onClose={closeDialog} /> : null}
+      {dialogOpen && ArtDialog ? (
+        <ArtDialog art={art} open onClose={closeDialog} />
+      ) : null}
     </article>
   );
 }

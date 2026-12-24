@@ -292,9 +292,7 @@ function measureSide(side: HTMLElement) {
   return {
     whole: name / scale <= whole,
     min: Math.ceil(label / scale),
-    empty: widest
-      ? Math.max(0, Math.floor((painted - widest) / scale))
-      : 0,
+    empty: widest ? Math.max(0, Math.floor((painted - widest) / scale)) : 0,
   };
 }
 

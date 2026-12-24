@@ -291,11 +291,7 @@ export function FocusViewer({
   /** The opened piece as the canvas last drew it, once a swipe takes it over. */
   const [still, setStill] = useState<CanvasStill | null>(null);
   const [touched, setTouched] = useState(false);
-  const coarse = useSyncExternalStore(
-    subscribeCoarse,
-    readCoarse,
-    () => false,
-  );
+  const coarse = useSyncExternalStore(subscribeCoarse, readCoarse, () => false);
 
   if (open !== wasOpen) {
     setWasOpen(open);
@@ -318,10 +314,7 @@ export function FocusViewer({
   // open has landed, so their posters never compete with it.
   const landed = !pending && ready && !zooming;
   const neighbours =
-    open &&
-    !reduce &&
-    (coarse || touched) &&
-    (landed || closing || stepped);
+    open && !reduce && (coarse || touched) && (landed || closing || stepped);
   if (neighbours !== strip.neighbours) {
     dispatch({ type: "neighbours", on: neighbours });
   }
@@ -662,14 +655,17 @@ export function FocusViewer({
             const image = new Image();
             image.src = src;
 
-            void image.decode().catch(() => undefined).then(() => {
-              if (run.cancelled || closingRef.current) return;
-              setPosterSrc(src);
-              // Let React swap the still, then paint it once before the FLIP.
-              run.poster = requestAnimationFrame(() => {
-                run.poster = requestAnimationFrame(finish);
+            void image
+              .decode()
+              .catch(() => undefined)
+              .then(() => {
+                if (run.cancelled || closingRef.current) return;
+                setPosterSrc(src);
+                // Let React swap the still, then paint it once before the FLIP.
+                run.poster = requestAnimationFrame(() => {
+                  run.poster = requestAnimationFrame(finish);
+                });
               });
-            });
           } catch {
             // Canvas capture is best-effort; the manifest poster is the
             // fallback and the clip starts from the top to match it.
@@ -719,15 +715,7 @@ export function FocusViewer({
       finish();
     }
     return cleanup;
-  }, [
-    canvasOwned,
-    media,
-    onReady,
-    open,
-    openRect,
-    reduce,
-    startAt,
-  ]);
+  }, [canvasOwned, media, onReady, open, openRect, reduce, startAt]);
 
   // The still stays on top until the clip has presented its first frame, so
   // the first expensive video raster happens behind identical content.
@@ -758,23 +746,26 @@ export function FocusViewer({
   }, [media, posterVisible, videoVisible]);
 
   /** A rect in viewport space -> the frame's translate/scale FLIP values. */
-  const flipToRect = useCallback((rect: Box) => {
-    const frame = frameRef.current;
-    if (!frame) return null;
+  const flipToRect = useCallback(
+    (rect: Box) => {
+      const frame = frameRef.current;
+      if (!frame) return null;
 
-    const scale = viewScale();
-    const width = frame.offsetWidth || 1;
-    const height = frame.offsetHeight || 1;
-    const centreX = frame.offsetLeft + width / 2;
-    const centreY = frame.offsetTop + height / 2;
+      const scale = viewScale();
+      const width = frame.offsetWidth || 1;
+      const height = frame.offsetHeight || 1;
+      const centreX = frame.offsetLeft + width / 2;
+      const centreY = frame.offsetTop + height / 2;
 
-    return {
-      x: (rect.left + rect.width / 2) / scale - centreX - stripOffset(),
-      y: (rect.top + rect.height / 2) / scale - centreY,
-      scaleX: rect.width / scale / width,
-      scaleY: rect.height / scale / height,
-    };
-  }, [stripOffset, viewScale]);
+      return {
+        x: (rect.left + rect.width / 2) / scale - centreX - stripOffset(),
+        y: (rect.top + rect.height / 2) / scale - centreY,
+        scaleX: rect.width / scale / width,
+        scaleY: rect.height / scale / height,
+      };
+    },
+    [stripOffset, viewScale],
+  );
 
   // onClosed commits the overlay as aria-hidden + inert, so focus has to leave
   // it first; the refocus effect below then lands on the canvas surface.
@@ -1198,7 +1189,7 @@ export function FocusViewer({
       data-ready={chromeVisible || undefined}
       data-zooming={zooming || undefined}
       data-pending={pending || undefined}
-      data-canvas-owned={canvasOwned && !domMedia || undefined}
+      data-canvas-owned={(canvasOwned && !domMedia) || undefined}
       data-strip={strip.neighbours || undefined}
       data-start-at={startAt !== undefined ? startAt.toFixed(2) : "none"}
       role="dialog"

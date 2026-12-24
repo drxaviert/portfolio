@@ -18,9 +18,9 @@ import { FamilyPhotoAnnotations } from "./family-photo-annotations";
 const group = (container: HTMLElement, id: string) => {
   const i = FAMILY_FACES.findIndex((f) => f.id === id);
 
-  return container.querySelectorAll<SVGGElement>(
-    ".family-annotations__group",
-  )[i];
+  return container.querySelectorAll<SVGGElement>(".family-annotations__group")[
+    i
+  ];
 };
 
 describe("FamilyPhotoAnnotations", () => {

@@ -488,7 +488,9 @@ describe("vertical far-end (top) edge treatment", () => {
         ),
       ).not.toBeNull();
     }
-    expect(container.querySelectorAll(".car-stack-blur .wd-blur-band")).toHaveLength(12);
+    expect(
+      container.querySelectorAll(".car-stack-blur .wd-blur-band"),
+    ).toHaveLength(12);
     unmount();
     const horizontal = render(<HomeCarousel items={ITEMS} />);
     expect(horizontal.container.querySelector(".car-stack-blur")).toBeNull();
