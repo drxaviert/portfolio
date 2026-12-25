@@ -189,6 +189,7 @@ export function WorkList({
   useDrawerEntrance(rootRef, {
     play: playEntrance,
     reset: resetEntrance,
+    onClosing: resetHover,
     playOnRest: true,
   });
 

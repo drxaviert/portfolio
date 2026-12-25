@@ -19,7 +19,10 @@ export function bootTimeWarp(): void {
     if (/[?&]speed(=|&|$)/.test(window.location.search)) {
       window.localStorage.setItem(ON_KEY, "1");
     }
-    if (window.localStorage.getItem(ON_KEY) !== "1") return;
+    // A frame of the index-entrance compare page asks through its name, so
+    // the shared flag (and every other tab) stays off (pf-3x9.161).
+    const compareFrame = /^index-entrance=.*:frame$/.test(window.name);
+    if (!compareFrame && window.localStorage.getItem(ON_KEY) !== "1") return;
   } catch {
     return;
   }

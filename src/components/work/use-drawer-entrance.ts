@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, type RefObject } from "react";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import { applyIndexEntrance } from "@/components/dev/index-entrance";
 import { ENTER_WITH_PANEL } from "./enter-with-panel";
 
 type DrawerEntrance = {
@@ -15,6 +16,11 @@ type DrawerEntrance = {
   onOpen?: (root: HTMLElement) => void;
   /** The drawer is closing or the view is going: undo what `play` set. */
   reset: (root: HTMLElement) => void;
+  /**
+   * A with-panel page starts to close: its entrance plays on, so `reset` waits,
+   * but anything else the view shows (a hover preview) goes now.
+   */
+  onClosing?: () => void;
   /**
    * Whether a view that mounts while the drawer is already open and was not
    * brought in by a swap (a direct load, a soft open) plays. A view that a
@@ -46,13 +52,16 @@ type DrawerEntrance = {
  */
 export function useDrawerEntrance(
   rootRef: RefObject<HTMLElement | null>,
-  { play, onOpen, reset, playOnRest }: DrawerEntrance,
+  { play, onOpen, reset, onClosing, playOnRest }: DrawerEntrance,
 ) {
   useLayoutEffect(() => {
     const root = rootRef.current;
     const layer = root?.closest<HTMLElement>(".wd-expand-layer");
 
     if (!root || !layer) return;
+
+    // Dev-only compare of the index entrance (pf-3x9.161).
+    if (process.env.NODE_ENV === "development") applyIndexEntrance(root);
 
     const reduce = prefersReducedMotion();
     const swapped = root.closest("[data-enter]") !== null;
@@ -100,7 +109,10 @@ export function useDrawerEntrance(
         // Mid-close the entrance may still be running: undoing it here would
         // show every block at full for the exit. A reopen arms it again, which
         // changes nothing while it is still set.
-        if (withPanel && phase === "closing") return;
+        if (withPanel && phase === "closing") {
+          onClosing?.();
+          return;
+        }
         delete root.dataset.workHold;
         reset(root);
       }
@@ -119,5 +131,5 @@ export function useDrawerEntrance(
       delete root.dataset.workHold;
       reset(root);
     };
-  }, [rootRef, play, onOpen, reset, playOnRest]);
+  }, [rootRef, play, onOpen, reset, onClosing, playOnRest]);
 }
