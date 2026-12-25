@@ -16,8 +16,6 @@
  * in a production build), so neither ships.
  */
 export const PARALLAX_KEY = "dev:parallax";
-/** On <html>: which option is on, for the switch's own binding. */
-export const PARALLAX_ATTR = "data-parallax-option";
 
 type Option = { travel?: number; ease?: string };
 
@@ -53,8 +51,6 @@ export function applyParallax(
 
   set("--parallax-travel", option.travel);
   set("--parallax-ease", option.ease);
-  if (choice === null) root.removeAttribute("data-parallax-option");
-  else root.setAttribute("data-parallax-option", choice);
 }
 
 export const PARALLAX_SCRIPT = `(function(){try{var k=${JSON.stringify(PARALLAX_KEY)};var q=new URLSearchParams(location.search).get("parallax");if(q==="reset")sessionStorage.removeItem(k);else if(q!==null)sessionStorage.setItem(k,q||"current");(${applyParallax.toString()})(sessionStorage.getItem(k),${JSON.stringify(PARALLAX_OPTIONS)});}catch(e){}})();`;
