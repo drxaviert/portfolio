@@ -49,6 +49,16 @@ describe("shipped home entrance", () => {
     expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2420);
   });
 
+  it("declares no variable that nothing reads (pf-3x9.168)", () => {
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const declared = [...rules.matchAll(/^\s*(--[\w-]+):/gm)].map((m) => m[1]);
+    const unread = new Set(
+      declared.filter((name) => !new RegExp(`var\\(${name}[,)]`).test(rules)),
+    );
+    // The horizon shader reads this one (readSoftRadius).
+    expect([...unread]).toEqual(["--soft-softness"]);
+  });
+
   it("keeps the TS beat in step with the css token (pf-5lp.62)", () => {
     expect(Number(css.match(/--entrance-beat: (\d+)ms/)?.[1])).toBe(BEAT_MS);
     // Every shipped start and duration is a multiple of the beat.

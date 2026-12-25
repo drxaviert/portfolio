@@ -62,9 +62,6 @@ Every curve and duration here is either a shipped token in `src/app/globals.css`
 
 The shipped home entrance runs on one beat, `--entrance-beat` 220ms, in `home-entrance.css`
 (`[data-entrance-shipped]`): every length and start is a whole number of beats ("Home page entrance — Soft focus").
-The other variables in that file's first block (`--scale-*`, `--rise-*`, `--ring-*`, `--sky-*`, `--clear-*`, `--step-*`,
-`--grain-*`, `--grow-*`, `--breath-*`, `--mist-*`, `--dawn-*`) are left from variants that no longer exist; no rule
-reads them.
 
 Reduced motion uses `--entrance-reduced-duration` (`var(--duration-short-2)`, 120ms).
 
