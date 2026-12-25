@@ -14,7 +14,7 @@ runs at that size.
 | Which size? | A named step | `--text-xs` to `--text-4xl`, plus `--text-title` and `--text-title-sm` |
 | Which weight? | 400, 500 or 600 | `font-normal`, `font-medium`, `font-semibold` |
 | Which leading? | Unitless, from the shared tokens | `--leading-display` 1.25 for titles, `--leading-display-sm` 1.3 for 18-24px titles, `--leading-prose` 1.7 for reading copy, `--leading-caption` 1.42 for captions and notes; UI chrome sets its own |
-| Smaller than 12px? | No; 12px is the floor | `--text-xs` |
+| Smaller than 12px? | No; 12px is the floor, painted: fit surfaces divide the token by their fit ([fit-scale.md](fit-scale.md#the-12px-label-floor-pf-h2p72)) | `--text-xs` |
 
 ## How the scale works
 

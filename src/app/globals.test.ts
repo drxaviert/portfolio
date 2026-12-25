@@ -119,3 +119,35 @@ describe("phase palettes", () => {
     },
   );
 });
+
+describe("12px label floor on fit surfaces (pf-h2p.72)", () => {
+  const css = globals.replace(/\r\n/g, "\n");
+  /** The rule that redeclares the small type tokens from one fit variable. */
+  const rule = (fit: string) =>
+    css.match(
+      new RegExp(
+        `\\n  ([^{}]*?) \\{\\n    --text-xs: calc\\(0\\.75rem / var\\(${fit}\\)\\);\\n    --text-xs-plus: max\\(0\\.8125rem, calc\\(0\\.75rem / var\\(${fit}\\)\\)\\);`,
+      ),
+    )?.[1] ?? "";
+
+  it("divides the home surfaces by --home-fit", () => {
+    expect(rule("--home-fit")).toContain("[data-home-frame]");
+    expect(rule("--home-fit")).toContain('[data-nav-state="home"]');
+  });
+
+  it("divides every --fit surface by --fit", () => {
+    for (const surface of [
+      ".wd-expand-layer",
+      ".wd-work-thumb-clip",
+      ".wd-message-column",
+      '.wd-nav-dock[data-nav-state="reader"]',
+    ]) {
+      expect(rule("--fit"), surface).toContain(surface);
+    }
+  });
+
+  it("leaves the root tokens plain", () => {
+    expect(css).toContain("--text-xs: 0.75rem;");
+    expect(css).toContain("--text-xs-plus: 0.8125rem;");
+  });
+});
