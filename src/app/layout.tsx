@@ -78,12 +78,6 @@ const TIER_SCRIPT: string = DEV
 const SKY_ANCHOR_SCRIPT: string = DEV
   ? require("@/components/dev/sky-anchor-script").SKY_ANCHOR_SCRIPT
   : "";
-const INDEX_ENTRANCE: { script: string; css: string } | null = DEV
-  ? {
-      script: require("@/components/dev/index-entrance").INDEX_ENTRANCE_SCRIPT,
-      css: require("@/components/dev/index-entrance").INDEX_ENTRANCE_CSS,
-    }
-  : null;
 const MotionDebugLoader: (() => ReactNode) | null = DEV
   ? require("@/components/dev/motion-debug/loader").MotionDebugLoader
   : null;
@@ -107,14 +101,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {DEV && <script dangerouslySetInnerHTML={{ __html: TIER_SCRIPT }} />}
         {DEV && (
           <script dangerouslySetInnerHTML={{ __html: SKY_ANCHOR_SCRIPT }} />
-        )}
-        {INDEX_ENTRANCE && (
-          <>
-            <style dangerouslySetInnerHTML={{ __html: INDEX_ENTRANCE.css }} />
-            <script
-              dangerouslySetInnerHTML={{ __html: INDEX_ENTRANCE.script }}
-            />
-          </>
         )}
       </head>
       <body>

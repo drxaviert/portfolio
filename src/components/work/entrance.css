@@ -11,7 +11,8 @@
  *                            (use-morph.ts REVEAL_LEAD_S): 80ms a beat, breadcrumb,
  *                            title, meta, then the body blocks, 9 beats at most, so
  *                            everything below the first viewport shares the last
- *   index pages              the same moves, on work-list.css's clock
+ *   index pages              the same moves as a shorter cascade, on their own four
+ *                            tokens (--wd-index-enter-*, below; work-list.css)
  *
  * With no panel rise (a direct load, a page swapped into the open drawer) there
  * is nothing to wait for and it starts at 0.
@@ -36,15 +37,18 @@
   --wd-enter-blur-ease: var(--ease-step-quick);
   --wd-enter-duration: 900ms;
   --wd-fade-reduced: 120ms ease-out;
-  /* One beat, and how many of them a Play study (cap) and an index list (list-cap)
-     may count before the rest share the last one. The desktop list has no cap
-     (motion-tokens.md): 999 is "never reached". */
+  /* One beat, and how many of them a Play study may count before the rest share
+     the last one. */
   --wd-enter-step: var(--duration-stagger-2);
   --wd-enter-cap: 9;
-  --wd-enter-list-cap: 999;
-  /* An index page armed as the drawer starts opening waits this long, so the
-     panel is visibly growing first (work-list.css). */
-  --wd-enter-lead: var(--duration-medium-5);
+  /* The index entrance, on /work and /play alike (Dat's pick, pf-3x9.161). The
+     lead is the wait when the page is armed as the drawer starts opening, so the
+     panel is visibly growing first. The rows past the cap share its beat, so none
+     is still blank when a visitor scrolls early (work-list.css). */
+  --wd-index-enter-lead: 100ms;
+  --wd-index-enter-step: 60ms;
+  --wd-index-enter-cap: 6;
+  --wd-index-enter-duration: 800ms;
   /* A study leaving for the index, and the index entrance's wait for it. */
   --wd-swap-out: var(--duration-short-4);
   /* The defocus: arriving content, and content that leaves. */
@@ -73,11 +77,13 @@
   (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
   .wd-reader-panel {
     --wd-open-duration: var(--duration-medium-7);
-    --wd-enter-lead: 60ms;
     --wd-enter-duration: var(--duration-short-7);
     --wd-enter-step: var(--duration-stagger-1);
     --wd-enter-cap: 4;
-    --wd-enter-list-cap: 4;
+    --wd-index-enter-lead: 60ms;
+    --wd-index-enter-step: var(--duration-stagger-1);
+    --wd-index-enter-cap: 4;
+    --wd-index-enter-duration: var(--duration-short-7);
     --wd-swap-out: var(--duration-short-1);
   }
 }
@@ -93,17 +99,15 @@
 
 /*
  * The with-panel entrance (pf-3x9.150): a text case study and About enter all at
- * once, on the panel's first frame. No lead, and no beat: a cap of 0 puts every
- * block on beat 0. The class sits on the page's scroll column
+ * once, on the panel's first frame. No beat: a cap of 0 puts every block on
+ * beat 0. The class sits on the page's scroll column
  * (enter-with-panel.ts), and use-morph.ts reads it to release the content with
  * the flight. The step stays: the read-more's own reveal runs on it. Duration,
  * curve, rise and blur are the shared ones above, a phone's shorter ones
  * included, and a swap still waits for the page that leaves (--wd-swap-out).
  */
 .wd-enter-with-panel {
-  --wd-enter-lead: 0ms;
   --wd-enter-cap: 0;
-  --wd-enter-list-cap: 0;
 }
 
 /* The scroll column is invisible for the whole morph, then joins the content

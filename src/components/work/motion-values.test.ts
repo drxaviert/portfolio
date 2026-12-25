@@ -186,7 +186,7 @@ describe("drawer motion values", () => {
     );
   });
 
-  it("enters the index rows on the case study beat", () => {
+  it("enters the index rows on the index tokens, capped (pf-3x9.161)", () => {
     const index = read("work-index.css");
     const list = read("work-list.css");
 
@@ -196,17 +196,30 @@ describe("drawer motion values", () => {
     expect(list).toMatch(
       /\[data-phase="opening"\]:not\(\[data-reveal="settled"\]\)\s*:is\(\.wd-work-column, \.about-entrance\):not\(\[data-work-anim="on"\]\)\s*:is\(\.wd-work-row-item, \.wd-section-copy, \.wd-breadcrumb, \.wd-index-header, \.wd-work-pill, .*?\) \{\s*opacity: 0;/,
     );
-    // The rows play the case study's entrance: rise + defocus, 80ms apart.
-    expect(list).toMatch(/wd-enter-fade var\(--wd-enter-duration, 900ms\)/);
-    expect(list).toMatch(/wd-enter-defocus var\(--wd-enter-duration, 900ms\)/);
+    // The rows play the case study's entrance, rise + defocus, and draw their
+    // hairlines, all three on the index's own length.
+    const length =
+      "var\\(--work-enter-duration, var\\(--wd-enter-duration\\)\\)";
+    expect(list).toMatch(new RegExp(`wd-enter-fade ${length}`));
+    expect(list).toMatch(new RegExp(`wd-enter-defocus ${length}`));
+    expect(list).toMatch(/wd-rule-draw var\(--work-enter-duration\)/);
     expect(list).toMatch(
-      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*min\(var\(--work-enter-i, 0\) \+ 1, var\(--wd-enter-list-cap, 999\)\) \*\s*var\(--wd-enter-step, 80ms\)\s*\);/,
+      /\.wd-work-column \{\s*--work-enter-duration: var\(--wd-index-enter-duration\);/,
     );
-    // Armed as the open starts, after a 300ms lead.
     expect(list).toMatch(
-      /\[data-work-lead\] \{\s*--work-enter-lead: var\(--wd-enter-lead, 300ms\);/,
+      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*min\(var\(--work-enter-i, 0\) \+ 1, var\(--wd-index-enter-cap\)\) \*\s*var\(--wd-index-enter-step\)\s*\);/,
     );
-    expect(entrance).toMatch(/--wd-enter-lead: var\(--duration-medium-5\);/);
+    // Armed as the open starts, after the lead.
+    expect(list).toMatch(
+      /\.wd-work-column\[data-work-lead\] \{\s*--work-enter-lead: var\(--wd-index-enter-lead\);/,
+    );
+    // Dat's pick: the last row starts at 460ms, however long the list is.
+    expect(entrance).toMatch(
+      /--wd-index-enter-lead: 100ms;\s*--wd-index-enter-step: 60ms;\s*--wd-index-enter-cap: 6;\s*--wd-index-enter-duration: 800ms;/,
+    );
+    // The step and the length the read-more, the studies and About share.
+    expect(entrance).toMatch(/--wd-enter-duration: 900ms;/);
+    expect(entrance).toMatch(/--wd-enter-step: var\(--duration-stagger-2\);/);
   });
 
   it("runs the content entrance on the carousel's step", () => {

@@ -23,10 +23,8 @@ export function MotionDebugLoader() {
 
   useEffect(() => {
     // The warp boots from a head script that only runs when the flag is set.
-    // The index-entrance compare page drives its frames' speed without the panel.
-    const compareFrame = /^index-entrance=.*:frame$/.test(window.name);
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOn("__timeWarp" in window && !compareFrame);
+    setOn("__timeWarp" in window);
     const onKey = (e: KeyboardEvent) => {
       if (!(e.altKey && e.shiftKey && e.code === "KeyS")) return;
       e.preventDefault();

@@ -128,10 +128,13 @@ describe("phone entrance (pf-h2p.35)", () => {
     const t = phone();
     const beats = Number(t["--wd-enter-cap"]);
 
-    expect(t["--wd-enter-list-cap"]).toBe(t["--wd-enter-cap"]);
+    // An index page and every other page run on one phone beat.
+    for (const name of ["step", "cap", "duration"]) {
+      expect(t[`--wd-index-enter-${name}`]).toBe(t[`--wd-enter-${name}`]);
+    }
     expect(ms(t["--wd-enter-step"])).toBe(40);
     expect(
-      ms(t["--wd-enter-lead"]) +
+      ms(t["--wd-index-enter-lead"]) +
         beats * ms(t["--wd-enter-step"]) +
         ms(t["--wd-enter-duration"]),
     ).toBe(440);
@@ -153,7 +156,9 @@ describe("phone entrance (pf-h2p.35)", () => {
     );
     const lead = parseFloat(morph.match(/REVEAL_LEAD_S = ([\d.]+)/)![1]) * 1000;
 
-    expect(ms(t["--wd-open-duration"]) - lead).toBe(ms(t["--wd-enter-lead"]));
+    expect(ms(t["--wd-open-duration"]) - lead).toBe(
+      ms(t["--wd-index-enter-lead"]),
+    );
   });
 
   it("drops the blur on phones and on any touch screen", () => {
@@ -177,7 +182,7 @@ describe("phone entrance (pf-h2p.35)", () => {
       );
 
       expect(source, file).not.toMatch(
-        /--wd-(enter-(step|cap|list-cap|lead|duration)|open-duration|swap-out|defocus[\w-]*):/,
+        /--wd-((index-)?enter-(step|cap|lead|duration)|open-duration|swap-out|defocus[\w-]*):/,
       );
     }
   });

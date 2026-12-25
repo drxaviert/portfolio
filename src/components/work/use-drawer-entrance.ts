@@ -2,8 +2,6 @@
 
 import { useLayoutEffect, type RefObject } from "react";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
-import { applyIndexEntrance } from "@/components/dev/index-entrance";
-import { ENTER_WITH_PANEL } from "./enter-with-panel";
 
 type DrawerEntrance = {
   /**
@@ -14,11 +12,11 @@ type DrawerEntrance = {
   play: (root: HTMLElement, inFlight: boolean) => void;
   /** Runs on every observation of `open`, entrance or not (measuring). */
   onOpen?: (root: HTMLElement) => void;
-  /** The drawer is closing or the view is going: undo what `play` set. */
+  /** The drawer has closed or the view is going: undo what `play` set. */
   reset: (root: HTMLElement) => void;
   /**
-   * A with-panel page starts to close: its entrance plays on, so `reset` waits,
-   * but anything else the view shows (a hover preview) goes now.
+   * The drawer starts to close. The entrance plays on, so `reset` waits; anything
+   * else the view shows (a hover preview) goes now.
    */
   onClosing?: () => void;
   /**
@@ -49,6 +47,9 @@ type DrawerEntrance = {
  * carried to the root as `data-work-hold`, which delays the entrance by the
  * exit's duration (work-list.css). A layout effect, so the first painted frame
  * already holds the entrance's 0 state.
+ *
+ * A close never drops the entrance and a reopen never restarts it, on any page:
+ * it plays on under the exit, and is undone once the drawer is closed.
  */
 export function useDrawerEntrance(
   rootRef: RefObject<HTMLElement | null>,
@@ -60,12 +61,8 @@ export function useDrawerEntrance(
 
     if (!root || !layer) return;
 
-    // Dev-only compare of the index entrance (pf-3x9.161).
-    if (process.env.NODE_ENV === "development") applyIndexEntrance(root);
-
     const reduce = prefersReducedMotion();
     const swapped = root.closest("[data-enter]") !== null;
-    const withPanel = root.closest(`.${ENTER_WITH_PANEL}`) !== null;
     const resting = layer.dataset.phase === "open" && !swapped;
     // The bundle came so late that data-js-late had already let the server's
     // markup show: it is on screen, so it does not enter over itself.
@@ -104,15 +101,15 @@ export function useDrawerEntrance(
         return;
       }
 
-      if (phase === "closing" || phase === "closed") {
-        // Mid-close the entrance may still be running: undoing it here would
-        // show every block at full for the exit. It stays entered, so a reopen
-        // finds it as it is: arming it again would restart a scrolled list, or
-        // change the delays under a running cascade.
-        if (withPanel && phase === "closing") {
-          onClosing?.();
-          return;
-        }
+      // The entrance may still be running: undoing it here would show every
+      // block at full for the exit. It stays entered too, so a reopen finds it
+      // where it is: arming it again would restart a scrolled list.
+      if (phase === "closing") {
+        onClosing?.();
+        return;
+      }
+
+      if (phase === "closed") {
         entered = false;
         delete root.dataset.workHold;
         reset(root);

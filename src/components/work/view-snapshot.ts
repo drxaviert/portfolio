@@ -1,7 +1,5 @@
 "use client";
 
-import { ENTER_WITH_PANEL } from "./enter-with-panel";
-
 /**
  * A static copy of a live overlay subtree, for the frame or two a motion needs
  * it after React has already swapped the real one out.
@@ -49,10 +47,10 @@ const FROZEN = ["opacity", "transform", "filter"] as const;
  * still entering would show every block at full. Write what each part shows
  * right now onto its copy: the blocks, the rules drawn as `::before` (through
  * custom properties, a pseudo-element takes no inline style), and the view's own
- * fade-in when a second swap follows the first. Only for the entrance that
- * starts with the open (enter-with-panel.ts), and only while the source is in the
- * document: a detached element has no animations to read, which is why every
- * copy is taken before React removes the page.
+ * fade-in when a second swap follows the first. A block still waiting for its beat
+ * counts: it shows at 0. Only while the source is in the document: a detached
+ * element has no animations to read, which is why every copy is taken before
+ * React removes the page.
  */
 export function freezeEntrance(source: HTMLElement, clone: HTMLElement): void {
   if (typeof source.getAnimations !== "function") return;
@@ -65,15 +63,9 @@ export function freezeEntrance(source: HTMLElement, clone: HTMLElement): void {
     const name = (animation as CSSAnimation).animationName ?? "";
     if (!target) continue;
 
-    if (name === "wd-view-in") {
-      if (target.querySelector(`.${ENTER_WITH_PANEL}`)) blocks.add(target);
-    } else if (
-      /^wd-(enter|rule)-/.test(name) &&
-      target.closest(`.${ENTER_WITH_PANEL}`)
-    ) {
-      if (!effect.pseudoElement) blocks.add(target);
-      else if (effect.pseudoElement === "::before") rules.add(target);
-    }
+    if (!/^wd-(view-in$|enter-|rule-)/.test(name)) continue;
+    if (!effect.pseudoElement) blocks.add(target);
+    else if (effect.pseudoElement === "::before") rules.add(target);
   }
   if (blocks.size === 0 && rules.size === 0) return;
 

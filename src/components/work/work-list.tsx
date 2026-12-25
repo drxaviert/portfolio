@@ -163,8 +163,9 @@ export function WorkList({
       const stagger = markEntranceRows(rowRefs.current, scrollRef.current);
 
       if (stagger > 0) {
-        // The 300ms lead lets the panel visibly grow before the first row. A list
-        // restored scrolled down starts at once, as it does inside an open drawer.
+        // The lead (entrance.css) lets the panel visibly grow before the first row.
+        // A list restored scrolled down starts at once, as it does inside an open
+        // drawer.
         if (inFlight && (scrollRef.current?.scrollTop ?? 0) === 0) {
           root.dataset.workLead = "";
         } else {

@@ -21,7 +21,6 @@ import { DrawerActionsProvider, useEscToClose } from "./drawer-actions";
 import { DrawerRestoreContext } from "./drawer-restore-context";
 import { CLOSE } from "./close-choreography";
 import { DRAWER_TITLE_ID } from "./drawer-title";
-import { ENTER_WITH_PANEL } from "./enter-with-panel";
 import {
   capsuleElement,
   drawerSectionOf,
@@ -180,19 +179,12 @@ export function DrawerShell({
   });
 
   // Copy the view that is about to go while it is still in the document, as Back
-  // does (use-morph.ts): mid-entrance, the copy shows what the view showed. Only
-  // for a page that enters with the panel. An index page is copied in the cleanup
-  // below, after it has taken its own entrance off: copied before that, one that
-  // was still held would show at full.
+  // does (use-morph.ts): mid-entrance, the copy shows what the view showed.
   const copyRef = useRef<HTMLElement | null>(null);
   const copyLeaving = useCallback((nextKey: string) => {
     const leaving = viewRef.current;
     copyRef.current =
-      leaving &&
-      isDrawerPath(nextKey) &&
-      leaving.querySelector(`.${ENTER_WITH_PANEL}`)
-        ? snapshotElement(leaving)
-        : null;
+      leaving && isDrawerPath(nextKey) ? snapshotElement(leaving) : null;
   }, []);
 
   // Hand that copy over, and remember where the view was scrolled.
@@ -215,6 +207,7 @@ export function DrawerShell({
 
       const copy = copyRef.current;
       copyRef.current = null;
+      if (!copy) return;
 
       // Only a swap between drawer views (the index, a study, a section
       // panel) gets a copy. The drawer closing, or the shell being hidden
@@ -228,7 +221,7 @@ export function DrawerShell({
 
       exitRef.current = {
         key: view.key,
-        copy: copy ?? snapshotElement(element),
+        copy,
         scroll: tracker.read(),
       };
     };

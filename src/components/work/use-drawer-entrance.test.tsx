@@ -15,6 +15,10 @@ function Probe({ playOnRest }: { playOnRest: boolean }) {
     reset: (root) => {
       delete root.dataset.played;
     },
+    onClosing: () => {
+      const root = ref.current!;
+      root.dataset.closings = String(Number(root.dataset.closings ?? 0) + 1);
+    },
     playOnRest,
   });
 
@@ -63,6 +67,44 @@ describe("useDrawerEntrance", () => {
 
   it("plays at rest when asked to", () => {
     expect(mount("open", false, true).root.dataset.played).toBe("yes");
+  });
+});
+
+describe("a close and a reopen (pf-3x9.151)", () => {
+  const to = async (layer: HTMLElement, phase: string) => {
+    layer.dataset.phase = phase;
+    await act(async () => {});
+  };
+
+  it("plays on through a close, and a reopen does not play it again", async () => {
+    const { layer, root } = mount("opening", false);
+
+    await to(layer, "closing");
+    expect(root.dataset.played).toBe("yes");
+    expect(root.dataset.closings).toBe("1");
+
+    await to(layer, "opening");
+    await to(layer, "open");
+    expect(root.dataset.plays).toBe("1");
+  });
+
+  it("is undone once the drawer is closed, so the next open plays it", async () => {
+    const { layer, root } = mount("opening", false);
+
+    await to(layer, "closing");
+    await to(layer, "closed");
+    expect(root.dataset.played).toBeUndefined();
+
+    await to(layer, "opening");
+    expect(root.dataset.plays).toBe("2");
+  });
+
+  it("does not play a page that arrives under a close until the drawer turns round", async () => {
+    const { layer, root } = mount("closing", true);
+    expect(root.dataset.played).toBeUndefined();
+
+    await to(layer, "opening");
+    expect(root.dataset.plays).toBe("1");
   });
 });
 
