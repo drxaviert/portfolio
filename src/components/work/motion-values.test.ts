@@ -147,9 +147,9 @@ describe("drawer motion values", () => {
     expect(reduced).not.toContain("transition-duration");
   });
 
-  it("runs the blur reveal on one even beat, in reading order", () => {
+  it("runs the blur reveal on the drawer's curve, with no beat", () => {
     // The move and the defocus share the drawer's curve and 900ms (carousel-
-    // step.ts); the beat below is what orders the cascade.
+    // step.ts), and every block starts together (enter-with-panel.ts).
     expect(entrance).toMatch(/--wd-enter-ease: var\(--ease-step-quick\);/);
     expect(entrance).toMatch(/--wd-enter-blur-ease: var\(--ease-step-quick\);/);
     expect(entrance).toMatch(/--wd-enter-duration: 900ms;/);
@@ -159,13 +159,6 @@ describe("drawer motion values", () => {
     expect(entrance).toMatch(
       /animation:\s*wd-enter-fade var\(--wd-enter-duration\) var\(--wd-enter-ease\)\s*backwards,\s*wd-enter-defocus var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\)\s*backwards;/,
     );
-
-    // One 80ms beat, numbered in reading order (reader-stagger.tsx), capped.
-    expect(entrance).toMatch(/--wd-enter-cap: 9;/);
-    expect(entrance).toMatch(
-      /min\(\s*var\(--wd-enter-i, 0\),\s*var\(--wd-enter-cap\)\s*\)/,
-    );
-    expect(entrance).not.toMatch(/--wd-enter-delay: \d+ms/);
     expect(entrance).not.toContain("wd-hero");
   });
 
@@ -179,11 +172,9 @@ describe("drawer motion values", () => {
   it("plays the study-to-study entrance from its first frame", () => {
     const entrance = read("entrance.css");
 
-    // No head start: the incoming article takes the open's own beat whole.
+    // No head start and no wait.
     expect(entrance).not.toContain("--wd-beat-lead");
-    expect(entrance).toMatch(
-      /animation-delay:\s*var\(--wd-enter-delay, 0ms\),\s*var\(--wd-enter-delay, 0ms\);/,
-    );
+    expect(entrance).not.toContain("animation-delay");
   });
 
   it("enters the index rows on the case study beat", () => {

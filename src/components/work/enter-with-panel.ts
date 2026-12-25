@@ -1,13 +1,14 @@
 /**
- * The with-panel entrance (pf-3x9.150): on a text case study and on About,
- * everything enters at once, on the frame the panel starts to rise.
+ * The with-panel entrance (pf-3x9.150, .160): on every text study, under /work or
+ * /play, and on About, everything enters at once, on the frame the panel starts to
+ * rise.
  *
  * One class on the page's scroll column says so, and both halves of the
  * entrance read it: entrance.css sets the lead and the beat caps to 0 under it,
  * and use-morph.ts releases the content with the flight. A page takes the
  * entrance by wearing the class; it carries no timing of its own.
  *
- * With no beats there is nothing for a script to number, so a case study's server
+ * With no beats there is nothing for a script to number, so a study's server
  * markup enters from first paint and hydration adds nothing. About is still held
  * until hydration (use-drawer-entrance.ts): its paragraphs are re-broken there
  * (even-rag.tsx), which must not happen to text that is already showing.

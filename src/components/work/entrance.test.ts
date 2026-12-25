@@ -10,17 +10,6 @@ const css = readFileSync(
   .replace(/\( /g, "(")
   .replace(/ \)/g, ")");
 
-/** The breadcrumb's animation-delay, in ms: the cascade's first beat. */
-function leadDelay(): number {
-  const rule = css.match(
-    /\.wd-expand-layer\[data-reveal="on"\]\s+\.wd-reader-scroll:not\(\.about-reader\)\s+\.wd-reader-back-row\s+\.wd-breadcrumb \{[^}]*animation-delay: (?:calc\()?(\d+)ms/,
-  );
-
-  expect(rule).not.toBeNull();
-
-  return Number(rule![1]);
-}
-
 describe("entrance tokens", () => {
   it("load with the shell, so no page can open without them", () => {
     // /play imported the sheets that read them and not this one: opened first,
@@ -31,24 +20,6 @@ describe("entrance tokens", () => {
     );
 
     expect(shell).toContain('import "./entrance.css";');
-  });
-});
-
-describe("entrance cascade", () => {
-  it("derives every block's delay from its beat number, step token and cap", () => {
-    // No hand-written ms per block: min(i, cap) * step, one rule for all.
-    expect(css).toContain(
-      "--wd-enter-delay: calc( min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--wd-enter-step) );"
-        .replace(/\( /g, "(")
-        .replace(/ \)/g, ")"),
-    );
-    expect(css).toMatch(/--wd-enter-cap: 9;/);
-    expect(css).toMatch(/--wd-enter-step: var\(--duration-stagger-2\);/);
-    expect(css).not.toMatch(/--wd-enter-delay: \d+ms/);
-  });
-
-  it("starts with the breadcrumb on beat 0", () => {
-    expect(leadDelay()).toBe(0);
   });
 });
 
@@ -82,12 +53,6 @@ describe("blur timing", () => {
     expect(css).toMatch(/--wd-defocus: blur\(10px\);/);
     expect(css).toMatch(
       /@keyframes wd-enter-defocus \{\s*from \{\s*filter: var\(--wd-defocus, blur\(10px\)\);\s*\}\s*to \{\s*filter: none;/,
-    );
-  });
-
-  it("holds the blur on the same beat as the fade", () => {
-    expect(textRule()).toMatch(
-      /animation-delay:\s*var\(--wd-enter-delay, 0ms\),\s*var\(--wd-enter-delay, 0ms\);/,
     );
   });
 });
@@ -145,7 +110,7 @@ describe("phone entrance (pf-h2p.35)", () => {
     expect(ms(t["--wd-open-duration"])).toBeLessThan(440);
   });
 
-  it("releases a study at the index's lead (use-morph.ts REVEAL_LEAD_S)", () => {
+  it("releases an index page at its lead (use-morph.ts REVEAL_LEAD_S)", () => {
     const t = phone();
     const morph = readFileSync(
       join(process.cwd(), "src", "components", "work", "use-morph.ts"),
@@ -184,10 +149,10 @@ describe("phone entrance (pf-h2p.35)", () => {
 });
 
 describe("LCP block", () => {
-  /** The first two paragraphs' own rule. */
-  function firstParagraphRule(): string {
+  /** The body blocks' own rule. */
+  function bodyRule(): string {
     const rule = css.match(
-      /\.wd-expand-layer\[data-reveal="on"\]\s+\.wd-prose:not\(\.about-prose\)\s+> \.wd-p:nth-of-type\(-n \+ 2\) \{[^}]*\}/,
+      /\.wd-expand-layer\[data-reveal="on"\]\s+\.wd-prose:not\(\.about-prose\)\s+> \* \{[^}]*\}/,
     )?.[0];
 
     expect(rule).toBeTruthy();
@@ -196,36 +161,28 @@ describe("LCP block", () => {
   }
 
   it("keeps the full fade and defocus, fading from 0.01 so it counts for LCP", () => {
-    // One of the first two paragraphs is the largest text above the fold on a
-    // direct load. Chrome ignores opacity 0, so the fade starts at 1%: unseen,
+    // The opening media or one of the first paragraphs is the largest thing above
+    // the fold on a direct load. Chrome ignores opacity 0, so the fade starts at 1%: unseen,
     // but painted at first paint. The blur must still play (it was dropped).
     expect(css).toMatch(
       /@keyframes wd-enter-fade-lcp \{\s*from \{\s*opacity: 0\.01;\s*transform: translateY\(10px\);/,
     );
 
-    const rule = firstParagraphRule();
+    const rule = bodyRule();
     expect(rule).toContain("wd-enter-fade-lcp");
     expect(rule).toContain("wd-enter-defocus");
-    // Beat and curves come from the shared rule; only the name changes.
+    // The curves come from the shared rule; only the name changes.
     expect(rule).not.toMatch(/animation:/);
   });
 });
 
 describe("header band and next-study entrance (pf-3x9.28)", () => {
-  it("numbers the header rule with the labels, before the values", () => {
-    // The rule carries the same beat number as the kickers (reader-stagger.tsx),
-    // and takes its delay from the shared rule like every block.
+  it("brings the header rule, the labels and the next-study link in too", () => {
     expect(css).toMatch(
-      /:is\(\.wd-intro-title, \.wd-cells, \.wd-cell \.wd-kicker,/,
+      /\.wd-cells::before \{ transform-origin: left center; animation: wd-rule-draw/,
     );
     expect(css).toMatch(
-      /\.wd-cells::before \{ transform-origin: left center; animation: wd-rule-draw[^}]*animation-delay: var\(--wd-enter-delay, 0ms\);/,
-    );
-  });
-
-  it("closes the cascade with the next-study link as the last numbered beat", () => {
-    expect(css).toMatch(
-      /\.wd-reader-main > \.wd-projnav\) \{ --wd-enter-delay: calc\(/,
+      /:is\(\.wd-cell \.wd-kicker, \.wd-reader-main > \.wd-projnav\) \{ animation: wd-enter-fade/,
     );
   });
 
@@ -242,11 +199,10 @@ describe("header band and next-study entrance (pf-3x9.28)", () => {
 });
 
 describe("study breadcrumb entrance", () => {
-  it("rides the cascade's 0ms slot on the reveal, with the same fade and defocus", () => {
+  it("rides the reveal, with the same fade and defocus", () => {
     expect(css).toMatch(
-      /data-reveal="on"\]\s+\.wd-reader-scroll:not\(\.about-reader\)\s+\.wd-reader-back-row\s+\.wd-breadcrumb \{[^}]*wd-enter-fade[^}]*wd-enter-defocus[^}]*animation-delay: 0ms, 0ms/,
+      /data-reveal="on"\]\s+\.wd-reader-scroll:not\(\.about-reader\)\s+\.wd-reader-back-row\s+\.wd-breadcrumb \{[^}]*wd-enter-fade[^}]*wd-enter-defocus/,
     );
-    expect(leadDelay()).toBe(0);
   });
 });
 

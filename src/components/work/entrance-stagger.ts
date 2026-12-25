@@ -7,10 +7,9 @@
  *
  *   delay = base + min(i, cap) * var(--duration-stagger-2)
  *
- * Work index rows tag `--work-enter-i` (work-list.css, no cap: the list is the
- * beat). The Play reader tags `--wd-enter-i` (entrance.css, capped). Same counter,
- * two property names. A case study and About have no beats: they enter all at
- * once, with the panel (enter-with-panel.ts).
+ * Index rows tag `--work-enter-i` (work-list.css, no cap on the desktop: the list
+ * is the beat). A study, under /work or /play, and About have no beats: they enter
+ * all at once, with the panel (enter-with-panel.ts).
  */
 
 export type StaggerOptions = {
@@ -20,17 +19,7 @@ export type StaggerOptions = {
   attr?: string;
   /** Beats before this number are left untagged; counting starts here. */
   from?: number;
-  /**
-   * A beat with no rendered element (display: none) does not take a number, so
-   * a hidden block leaves no gap in the rhythm. Reads computed style, so it is
-   * opt-in.
-   */
-  skipHidden?: boolean;
 };
-
-function rendered(el: HTMLElement): boolean {
-  return getComputedStyle(el).display !== "none";
-}
 
 /**
  * Tags `beats` in order and returns how many beats got a number.
@@ -38,13 +27,12 @@ function rendered(el: HTMLElement): boolean {
  */
 export function tagStagger(
   beats: readonly (readonly (HTMLElement | null)[])[],
-  { prop, attr, from = 0, skipHidden = false }: StaggerOptions,
+  { prop, attr, from = 0 }: StaggerOptions,
 ): number {
   let n = 0;
 
   beats.forEach((beat, b) => {
-    const els = beat.filter((el): el is HTMLElement => el !== null);
-    const live = skipHidden ? els.filter(rendered) : els;
+    const live = beat.filter((el): el is HTMLElement => el !== null);
 
     if (b < from || live.length === 0) return;
 

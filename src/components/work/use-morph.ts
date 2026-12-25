@@ -121,7 +121,8 @@ export const FADE_S = CLOSE.fadeS;
 /**
  * The content entrance starts this long before the panel lands, so reading does
  * not wait for the flight: 700ms into the 1000ms rise, 60ms into a phone's 360ms.
- * A page that enters with the panel does not wait at all (enter-with-panel.ts).
+ * A study and About do not wait at all: they enter with the panel
+ * (enter-with-panel.ts). This is the index pages' and the canvas study's.
  */
 const REVEAL_LEAD_S = 0.3;
 
