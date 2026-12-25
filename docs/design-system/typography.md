@@ -158,8 +158,7 @@ Sizes are tokens; leading is the literal listed unless it is a token.
   through the reader's resize step. The server sends the plain paragraph (`text-wrap: pretty`), and it
   stays plain if the browser wraps somewhere unplanned.
 - **Visible text never re-breaks by itself**: a paragraph already on screen as plain text when the
-  script or a font is ready (reduced motion direct load, slow device; on a direct load the dev server
-  also replaces the server HTML with a client render) stays plain until its column
+  script or a font is ready (reduced motion direct load, slow device) stays plain until its column
   changes width or it is mounted again. A paragraph already evened is re-measured if a late font
   changes its glyph widths, since the font swap moves the text anyway.
 - **Known limits**: such a held paragraph keeps the plain right edge; line spacing differs a little

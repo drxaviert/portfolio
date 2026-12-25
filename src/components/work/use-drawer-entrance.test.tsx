@@ -87,6 +87,25 @@ describe("direct load of an index or section (playOnRest)", () => {
     ).toBeUndefined();
   });
 
+  it("does not play over markup the 3s release has already shown (pf-3x9.153)", async () => {
+    document.documentElement.setAttribute("data-js-late", "");
+    try {
+      const { layer, root } = mount("open", false, true);
+      expect(root.dataset.played).toBeUndefined();
+      expect(root.dataset.workPending).toBeUndefined();
+
+      // The attribute stays set: later views and opens still enter.
+      expect(mount("open", true, true).root.dataset.played).toBe("yes");
+      layer.dataset.phase = "closed";
+      await act(async () => {});
+      layer.dataset.phase = "opening";
+      await act(async () => {});
+      expect(root.dataset.played).toBe("yes");
+    } finally {
+      document.documentElement.removeAttribute("data-js-late");
+    }
+  });
+
   it("never plays under reduced motion", () => {
     const original = window.matchMedia;
 

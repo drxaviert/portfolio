@@ -1,45 +1,31 @@
 /*
- * The reader's content entrance: the blur reveal (Dat's pick from the T9/T14
- * comparison), on an even beat.
+ * The reader's content entrance. Every block makes the same move: opacity 0 and
+ * a 10px rise to nothing, out of a 10px blur, 900ms on the home carousel's step
+ * curve (carousel-step.ts), for the move and the defocus alike.
  *
- * It is a handoff from the panel, not a second entrance. The drawer releases it
- * at the reveal (75% through the panel's 480ms flight, when the panel is
- * visually settled); nothing starts while the panel is still travelling.
+ * When it starts is the page's:
  *
- * Then every block makes the same move - opacity 0 + 10px rise to nothing,
- * 800ms on easeOutQuint - while the text also comes out of a 10px blur on a
- * gentler curve of its own. One curve for everything front-loaded the blur:
- * 8px was down to 2.4px by 200ms and 0.4px by 400ms, so the text snapped sharp
- * while the opacity was barely half way, which read as a cut rather than a
- * fade. The defocus now runs the full 800ms on CSS ease, so it is still soft
- * (2px) when the fade is at 96% and settles without a step:
+ *   text case study, About   all at once, on the first frame of the panel's rise
+ *                            ("The with-panel entrance", below)
+ *   Play study               a cascade, released 300ms before the panel lands
+ *                            (use-morph.ts REVEAL_LEAD_S): 80ms a beat, breadcrumb,
+ *                            title, meta, then the body blocks, 9 beats at most, so
+ *                            everything below the first viewport shares the last
+ *   index pages              the same moves, on work-list.css's clock
  *
- *   beat     80ms between consecutive blocks, no sub-steps
- *   order    breadcrumb, title, subtitle, meta, then the body blocks
- *   cap      9 beats (720ms); everything below the first viewport arrives with the
- *            last visible block
- *   LCP      the first two paragraphs are the largest text above the fold on
- *            a direct load; they fade from 0.01 (not 0) so they count for LCP
- *            at first paint, and otherwise keep the full blur reveal
- *   window   720 + 900 = 1620ms from the reveal
- *   hand-off "Next project" keeps the drawer and runs this same entrance from
- *            its first frame: the outgoing body has already left on the close
- *            fade and nothing here is shortened
+ * With no panel rise (a direct load, a page swapped into the open drawer) there
+ * is nothing to wait for and it starts at 0.
  *
- * A direct load has no panel flight, so it starts at 0; closing mid-entrance
- * only fades the scroll column out. Items animate opacity, transform and a
- * small filter, and nothing keeps a filter or transform afterwards (fill is
- * `backwards`, so the base style is the end state).
+ * The first two paragraphs are the largest text above the fold on a direct load;
+ * they fade from 0.01, not 0, so they count for LCP at first paint.
  *
- * Reduced motion replaces the entrance with one 120ms ease-out opacity pass on
+ * Items animate opacity, transform and a small filter, and nothing keeps a
+ * filter or transform afterwards (fill is `backwards`, so the base style is the
+ * end state). Reduced motion replaces it with one 120ms ease-out opacity pass on
  * the scroll column, no blur, no delays.
  *
  * The values here are the desktop's. A phone re-times the same tokens in one
  * block below ("The phone entrance").
- *
- * The whole entrance runs on the home carousel's step timing (carousel-step.ts,
- * the values below): 900ms on its curve for the move and the blur, so the
- * content lands with the panel's own flight.
  */
 
 .wd-reader-panel {
@@ -50,7 +36,7 @@
   --wd-enter-blur-ease: var(--ease-step-quick);
   --wd-enter-duration: 900ms;
   --wd-fade-reduced: 120ms ease-out;
-  /* One beat, and how many of them a study (cap) and an index list (list-cap)
+  /* One beat, and how many of them a Play study (cap) and an index list (list-cap)
      may count before the rest share the last one. The desktop list has no cap
      (motion-tokens.md): 999 is "never reached". */
   --wd-enter-step: var(--duration-stagger-2);
@@ -74,10 +60,11 @@
  *   open     360ms, was 900 (1000 in landscape). use-morph.ts reads
  *            --wd-open-duration; unset, as on the desktop, it keeps its own
  *   release  60ms after the open starts: the lead here for index pages, the
- *            open less use-morph.ts's 300ms reveal lead for studies
+ *            open less use-morph.ts's 300ms reveal lead for Play studies
  *   beat     40ms, 4 at most (160ms): a phone shows about five blocks
  *   block    220ms
- *   window   60 + 160 + 220 = 440ms from the tap; 380 on a direct load
+ *   window   60 + 160 + 220 = 440ms from the tap; 380 on a direct load. A case
+ *            study and About have no release and no beat: 220ms
  *
  * The second query is the landscape phone: 768 or wider, so it opens with the
  * rise, but it is the same device.
@@ -102,6 +89,21 @@
     --wd-defocus: none;
     --wd-defocus-out: none;
   }
+}
+
+/*
+ * The with-panel entrance (pf-3x9.150): a text case study and About enter all at
+ * once, on the panel's first frame. No lead, and no beat: a cap of 0 puts every
+ * block on beat 0. The class sits on the page's scroll column
+ * (enter-with-panel.ts), and use-morph.ts reads it to release the content with
+ * the flight. The step stays: the read-more's own reveal runs on it. Duration,
+ * curve, rise and blur are the shared ones above, a phone's shorter ones
+ * included, and a swap still waits for the page that leaves (--wd-swap-out).
+ */
+.wd-enter-with-panel {
+  --wd-enter-lead: 0ms;
+  --wd-enter-cap: 0;
+  --wd-enter-list-cap: 0;
 }
 
 /* The scroll column is invisible for the whole morph, then joins the content
@@ -221,11 +223,13 @@
    and sets data-stagger on the column. Until then the blocks are held (a direct
    load renders with the reveal already on), so no beat plays that the numbers
    are about to change. Gated on html[data-js] like the work list's hold, and
-   released by data-js-late after 3s when the bundle fails or is late. */
+   released by data-js-late after 3s when the bundle fails or is late. A
+   with-panel page is never held here: it has no beats to number, so its server
+   markup enters from first paint and the bundle changes nothing. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-js]:not([data-js-late])
     .wd-expand-layer[data-reveal="on"]
-    .wd-reader-scroll:not(.about-reader, [data-stagger])
+    .wd-reader-scroll:not(.wd-enter-with-panel, [data-stagger])
     :is(
       .wd-cells,
       .wd-intro-title,
@@ -246,6 +250,9 @@
  * a fully transparent element out of LCP until it is visible, and 1% is
  * invisible yet painted on the first frame. Only the animation names change;
  * the delays and curves come from the shared rule above.
+ *
+ * On a case study it is the opening media, which can be any block, so all of
+ * them start at 0.01: from 0 its poster only counted after the fade.
  */
 @keyframes wd-enter-fade-lcp {
   from {
@@ -259,6 +266,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .wd-expand-layer[data-reveal="on"]
+    .wd-enter-with-panel
+    .wd-prose:not(.about-prose)
+    > *,
   .wd-expand-layer[data-reveal="on"]
     .wd-prose:not(.about-prose)
     > .wd-p:nth-of-type(-n + 2) {

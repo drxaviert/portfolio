@@ -92,7 +92,7 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | | | `--duration-ambient-1` | `16s` |
 | | | `--duration-ambient-2` | `110s` |
 | `--duration-stagger-1` | `40ms` (`globals.css`, the home ring and step stagger; defined in the phase-independent block with the card sizes, not the scale block) | | |
-| `--duration-stagger-2` | `80ms` (`globals.css`, the content entrance beat: case-study and Play reader blocks, work list and About rows) | | |
+| `--duration-stagger-2` | `80ms` (`globals.css`, the content entrance beat: Play reader blocks, work list rows, the read-more) | | |
 
 Main consumers, at token level: `short-1` ring edge fade/z-index, `short-2` warm tooltip/segment 2 and
 reduced motion, `short-3` pointer chrome, `short-4` spotlight opacity, `short-5`/`short-7` entrance
@@ -297,16 +297,17 @@ The TS-owned constants in "Literal curves in TS" above also stay literal; they r
 
 ## Entrance stagger (content beat)
 
-One procedure for every content entrance (case studies, Play studies, work index, About, `/play`
-drawer rows). Nothing hand-writes a delay in ms.
+One procedure for every staggered content entrance (Play studies, work index, `/play` drawer rows).
+Nothing hand-writes a delay in ms. Text case studies and About do not stagger: see "With-panel
+entrance" below.
 
 - **Step token:** `--wd-enter-step` on `.wd-reader-panel` (`entrance.css`): `--duration-stagger-2`
   (80ms), or `--duration-stagger-1` (40ms, also the home rings and steps) on a phone.
 - **Counter:** `tagStagger` (`src/components/work/entrance-stagger.ts`). A *beat* is the elements
   that land together; beats are numbered 0, 1, 2... in reading order into a custom property, and a
   beat with no rendered element (`display: none`, opt-in `skipHidden`) takes no number, so hidden
-  blocks leave no gap. `markEntranceRows` (work list, About) and `ReaderStagger`
-  (`reader-stagger.tsx`, case-study and Play readers) both call it.
+  blocks leave no gap. `markEntranceRows` (work list) and `ReaderStagger`
+  (`reader-stagger.tsx`, the Play reader) both call it.
 - **Delay:** list rows `lead + hold + min(--work-enter-i + 1, --wd-enter-list-cap) * step`
   (`work-list.css`; on the desktop the cap is 999, never reached: the list is the beat). Reader blocks `min(--wd-enter-i, --wd-enter-cap) * step` (`entrance.css`).
 - **Reader beats:** breadcrumb 0 (literal 0ms), title 1, kickers and header rule 2, values 3, then
@@ -314,7 +315,7 @@ drawer rows). Nothing hand-writes a delay in ms.
 - **Cap:** `--wd-enter-cap: 9` beats (720ms), on `.wd-reader-panel`. The header band takes beats
   1-3, so a first viewport (about 3 to 5 blocks) gets one beat each; blocks below the fold share
   beat 9. Raise it only if a study shows more than about 6 blocks above the fold.
-- **Direct load:** the reveal is already on in the server HTML, so the blocks are held at opacity 0
+- **Direct load (Play study):** the reveal is already on in the server HTML, so the blocks are held at opacity 0
   until `ReaderStagger` sets `data-stagger` on `.wd-reader-scroll` (layout effect, before paint;
   `html[data-js]` gate, released by `data-js-late`). Reduced motion: no stagger, one 120ms fade.
 - **Phone entrance (pf-h2p.35):** one block in `entrance.css` re-times the same tokens below 768 and
@@ -323,7 +324,7 @@ drawer rows). Nothing hand-writes a delay in ms.
   | Token on `.wd-reader-panel` | Desktop | Phone |
   | --- | --- | --- |
   | `--wd-open-duration` (read by `use-morph.ts` and `rise.ts`) | unset: 1000ms rise | `--duration-medium-7` 360ms (was 900ms) |
-  | `--wd-enter-lead` (index pages; studies are released at the open less 300ms) | 300ms | 60ms (studies: 360 - 300 = 60ms) |
+  | `--wd-enter-lead` (index pages; Play studies are released at the open less 300ms) | 300ms | 60ms (Play studies: 360 - 300 = 60ms) |
   | `--wd-enter-step` | 80ms | 40ms |
   | `--wd-enter-cap` / `--wd-enter-list-cap` | 9 / none | 4 / 4 (a phone shows about five blocks) |
   | `--wd-enter-duration` | 900ms | `--duration-short-7` 220ms |
@@ -333,8 +334,37 @@ drawer rows). Nothing hand-writes a delay in ms.
   Whole window: 60 + 160 + 220 = 440ms from the tap, 380ms on a direct load, 480ms study to index.
   Curves, the 10px rise, the order and reduced motion are the desktop's. To retune it, edit that block
   only (`entrance.test.ts` checks the sum and that no page sets its own).
+  A case study and About take only the block length from it: 220ms in all.
 - **New page or block type:** add its elements to the `ReaderStagger` beat list and to the one
   `:is(...)` rule in `entrance.css`. Do not add a per-selector delay.
+
+## With-panel entrance
+
+Text case studies and About enter all at once, on the first frame of the panel's rise (Dat's pick over
+"stagger" and "all at once after the lead", 2026-12-24, pf-3x9.150). The panel is the choreography; the
+content just arrives with it.
+
+- **One source:** the class `wd-enter-with-panel` on the page's scroll column
+  (`src/components/work/enter-with-panel.ts`). `entrance.css` sets `--wd-enter-lead: 0ms`,
+  `--wd-enter-cap: 0` and `--wd-enter-list-cap: 0` under it; `use-morph.ts` (`releaseMs`) releases the
+  content in the same commit as the flight. A new page takes the entrance by wearing the class.
+- **Unchanged:** 900ms on `--ease-step-quick`, the 10px rise, `--wd-defocus`; a phone's 220ms and no blur;
+  reduced motion; `--wd-enter-step` (the read-more's own beat); the swap-out wait, `--wd-swap-out`.
+- **No panel rise** (direct load, or a swap inside the open drawer): everything starts together, at 0.
+- **Interruptions:** the entrance starts with the open, so most closes land inside it. It is never dropped
+  or restarted: it plays on under the exit and through a reopen (`use-drawer-entrance.ts`,
+  `setSettledRoute` in `use-morph.ts`), and a leaving copy is frozen at what each block, drawn
+  rule and the view itself show (`freezeEntrance`, `view-snapshot.ts`). Back and a swap share that one
+  path: both copy the live page, a swap through `BeforeSwap` (`before-swap.ts`), which runs before React
+  removes it.
+- **Direct load:** a study is not held for the bundle. With no beats there is nothing for a script to
+  number, so the server markup enters from first paint and hydration, early or late, changes nothing. That
+  needs the markup to survive hydration: never put state that changes on load in a context above the
+  route (`theme-provider.tsx`, pf-3x9.154). (Held,
+  its title was readable 2.9s later on Slow 4G at 4x CPU.) About is held until hydration
+  (`data-work-pending`, released by `data-js-late` after 3s, and then it does not enter when the bundle comes): `EvenRag` breaks its paragraphs there, and
+  text that is already visible never re-breaks.
+- `enter-with-panel.test.tsx` pins all of this, and that no other page wears the class.
 
 ## Usage
 
@@ -342,7 +372,7 @@ drawer rows). Nothing hand-writes a delay in ms.
 - Animate `transform` and `opacity`. Do not animate layout.
 - Enter on `--ease-emphasized-decelerate`, exit on `--ease-accelerate` or `--ease-default`, and make
   the exit shorter than the entrance.
-- Stagger content entrances on the 80ms beat (`--wd-enter-step`, see "Entrance stagger"); the home rings and steps use the tighter `--duration-stagger-1` (40ms). Exits leave together.
+- Stagger content entrances on the 80ms beat (`--wd-enter-step`, see "Entrance stagger"), or enter with the panel (see "With-panel entrance"); the home rings and steps use the tighter `--duration-stagger-1` (40ms). Exits leave together.
 - Wrap movement in `prefers-reduced-motion: no-preference`, or provide a `reduce` block that keeps the
   state change and drops the movement. Prefer the wrap: a `reduce` reset must be at least as specific
   as every rule it undoes, and one that is not fails silently (the study breadcrumb rose and blurred

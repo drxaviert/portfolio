@@ -5,10 +5,11 @@ import { tagStagger } from "./entrance-stagger";
 import { READER_SCROLL_ID } from "./parts";
 
 /**
- * Numbers the reader's entrance beats (entrance-stagger.ts). It renders
- * nothing: on mount, and again when the study changes, it walks the scroll
- * column in reading order and gives each rendered beat its number in
- * `--wd-enter-i`. entrance.css turns the number into the delay.
+ * Numbers a Play study's entrance beats (entrance-stagger.ts). A case study has
+ * none, so it does not mount this (enter-with-panel.ts). It renders nothing: on
+ * mount, and again when the study changes, it walks the scroll column in reading
+ * order and gives each rendered beat its number in `--wd-enter-i`. entrance.css
+ * turns the number into the delay.
  *
  *   breadcrumb, title, the three kickers (with their rule), the three values,
  *   every body block, the next-study link

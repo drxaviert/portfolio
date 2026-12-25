@@ -150,7 +150,7 @@ Other rules of the same model:
 
 - `PhaseSwitchKind` has a third value, `"instant"`: applied at once, no crossfade. It is used for a change the visitor did not watch: window focus, visibility, back/forward-cache `pageshow`, a boundary timer that fires much later than it was due, and a pick from another tab while hidden. A boundary crossed while watching keeps the 4s fade.
 - Cross-tab: `storage` on `theme` / `theme-day-phase` re-applies the stored choice (a click-length fade when visible). Blocked storage reads as "unknown" and never resets the in-memory pick.
-- Cold load: `ThemeProvider` exposes `hydrated` (false for the server and hydration render). The capsules draw nothing until it is true, then place on the real selection, so there is no flight from the Auto placeholder.
+- Cold load: `useTheme` exposes `hydrated` (false for the server and hydration render). The capsules draw nothing until it is true, then place on the real selection, so there is no flight from the Auto placeholder.
 - Known gaps: pressing during a fade ends it, so the page jumps to the end state (a 4s clock fade is cut short by the press); a middle press or a press that starts a text selection on the very first frame after the pseudo tree appears is not re-routed (the original mouse sequence belongs to `<html>`); keyboard picks are never blocked, but a new transition started over a running one pops that one to its end first.
 
 ## Selection feedback
@@ -438,10 +438,11 @@ A new way into or out of the drawer gets this for free: the open runs through `f
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
 | Any open (768+) | panel `transform` (y), `scale`, `translate`, `border-radius`; nav `transform`; home cards `opacity` | `--duration-long-4` (1000ms) | 0 | `--ease-emphasized-decelerate` (`0.23, 1, 0.32, 1`) | panel just below the viewport at scale 0.97 → rest at 1; cards 1 → 0; nav carried from the panel's top reaching its row |
-| Content reveal | `data-reveal` flips to `on` | duration − 300ms (`REVEAL_LEAD_S`) | 0 | — | on a Web Animation clock beside the flight, so the speed slider scales it with the flight |
+| Content reveal, text case study and About | `data-reveal` flips to `on` | 0 | 0 | — | in the same commit as the flight, so the content and the panel share a first frame (`wd-enter-with-panel`, motion-tokens.md "With-panel entrance") |
+| Content reveal, every other study | `data-reveal` flips to `on` | duration − 300ms (`REVEAL_LEAD_S`) | 0 | — | on a Web Animation clock beside the flight, so the speed slider scales it with the flight |
 | Any close (768+) | panel `transform` (y), `scale`; nav `transform`; home cards `opacity` | `DRAWER_CLOSE_S` (300ms) | `CLOSE.leadMs` (100ms) | `DRAWER_CLOSE_EASE` (CSS `ease`) | current pose → below the viewport at the start scale; nav carried home; cards 0 → 1 |
 | Close with no capsule on screen (under 768) | panel `opacity`, `scale` | 300ms | 100ms | `ease` | 1 → 0, `CLOSE_SCALE` (0.95) about the visible centre |
-| Any open (under 768) | panel FLIP out of the nav's Work capsule; nav `transform` | `--wd-open-duration` (360ms, `entrance.css`; was 900ms) | 0 | `CAROUSEL_EASE` | capsule box → rest; content released at 60ms (pf-h2p.35). A landscape phone keeps the rise, on the same 360ms |
+| Any open (under 768) | panel FLIP out of the nav's Work capsule; nav `transform` | `--wd-open-duration` (360ms, `entrance.css`; was 900ms) | 0 | `CAROUSEL_EASE` | capsule box → rest; content released at 60ms (pf-h2p.35), or with the panel on a text case study and About. A landscape phone keeps the rise, on the same 360ms |
 | Close interrupts the open | panel `transform` | 300ms | 0 | `ease` | retargeted from the live pose, never from zero |
 | Study → study | panel, shadow, backdrop, nav | 0 | — | — | stay put; only the article swaps (see "Work drawer — study hand-off") |
 | Resize mid-open | panel | — | — | — | completes the flight |
@@ -506,14 +507,15 @@ The one nav lives in the root layout and never remounts, so opening a study FLIP
 
 ## Work drawer — content cascade
 
+**Text case studies and About do not cascade.** Every block starts on the first frame of the panel's rise, with the same move as below (900ms, 10px rise, 10px defocus) and no lead or beat. The procedure is "With-panel entrance" in motion-tokens.md (Dat, 2026-12-24, pf-3x9.150). The cascade below is the Play study's.
+
 **Phones** run this cascade and the index entrance on shorter values of the same tokens (440ms in all, 40ms beats, no blur): "Phone entrance" in motion-tokens.md. The numbers below are the desktop's.
 
-The cascade is a handoff from the panel, not a second entrance: it is released at the reveal, 600ms into the 900ms open (300ms before the panel lands). Cover first, then the header, then the body, on one even 80ms beat. The move and the defocus share the drawer's curve and duration; the defocus is one token, `--wd-defocus` (`blur(10px)`).
+The cascade is a handoff from the panel, not a second entrance: it is released at the reveal, 700ms into the 1000ms rise (300ms before the panel lands), header first, then the body, on one even 80ms beat. The move and the defocus share the drawer's curve and duration; the defocus is one token, `--wd-defocus` (`blur(10px)`).
 
-Delays are not written per block: each rendered block takes the next beat number and waits `min(i, 9) * 80ms` (see "Entrance stagger" in motion-tokens.md). Order: breadcrumb 0, title 1, kickers and header rule 2, values 3, each visible body block, then the next-study link. Each block rises 10px and fades on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` and defocuses from `blur(10px)` on the same curve (the cover has no filter).
+Delays are not written per block: each rendered block takes the next beat number and waits `min(i, 9) * 80ms` (see "Entrance stagger" in motion-tokens.md). Order: breadcrumb 0, title 1, kickers and header rule 2, values 3, then each visible body block. Each block rises 10px and fades on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` and defocuses from `blur(10px)` on the same curve.
 
-
-Every block holds its start state (`backwards` fill), so nothing paints at its end state before its beat. The cover carries no filter (blur on the large media was the one measured cost). The keyframes are unchanged from the 800ms version: only the duration and the curve moved, so the cascade still resolves to `filter: none`.
+Every block holds its start state (`backwards` fill), so nothing paints at its end state before its beat.
 
 - `src/components/work/entrance.css` — `--wd-enter-ease` and `--wd-enter-blur-ease`, the drawer's curve for both
 - `src/components/work/entrance.css` `--wd-enter-duration` — 900ms for both
@@ -523,8 +525,8 @@ Every block holds its start state (`backwards` fill), so nothing paints at its e
 - `src/components/work/entrance.css` `--wd-enter-step` — 80ms beat, title
 - `src/components/work/entrance.css` — `min(--wd-enter-i, --wd-enter-cap) * --wd-enter-step`; the phone block
 - `src/components/work/use-morph.ts` — `REVEAL_LEAD_S = 0.3`, the release 300ms before the panel lands
-- `src/components/work/use-morph.ts` — the reveal timer: `CAROUSEL_OPEN_S − REVEAL_LEAD_S` (900 − 300)
-- `src/components/work/use-morph.ts` `useDrawerMorph` — a study hand-off joins this cascade from its first frame
+- `src/components/work/use-morph.ts` `releaseMs` — the release: 0 for a with-panel page, else the open less `REVEAL_LEAD_S` (1000 − 300; 360 − 300 on a phone)
+- `src/components/work/use-morph.ts` `useDrawerMorph` — a study hand-off starts its entrance from its first frame
 
 ## Nav motion blur
 
@@ -541,6 +543,8 @@ Approved in PR #68. A vertical-only blur on the nav dock while it flies between 
 - `src/components/nav/nav-motion-blur.tsx` — `PEAK_PX`, `REFERENCE_SPEED`, the per-frame loop
 
 ## Work reader — scroll ruler
+
+No page mounts the ruler today (checked 2026-12-24); this is how it enters if one does.
 
 The ruler is chrome beside the article, not part of it: it is a sibling of the scroll column, so the column's own entrance and close fades never covered it. It joins the content cascade instead of riding the phase law: held invisible while the content is pending, then the cascade's next beat, blurred at 8px and resolving as the last paragraph does.
 
@@ -594,20 +598,21 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Next project | outgoing view copy `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, then the copy is removed |
+| Next project | outgoing view copy `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, then the copy is removed; mid-entrance it starts from what the page showed (motion-tokens.md "With-panel entrance") |
 | Next project | incoming view `opacity` (`wd-view-in`) | 240ms (`--duration-medium-1`) | 0 | `--ease-emphasized-decelerate` | 0 → 1 |
 | Incoming study | panel, shadow, backdrop, nav | 0 | — | — | stay exactly where they are |
-| Incoming study | content cascade | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the open's cover → title → meta → body cascade, same 80ms beats and 10px defocus |
+| Incoming study | content cascade | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | every block at once, the open's own move (a Play study: its 80ms cascade) |
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
 | Close after a swap | panel `transform`, nav `transform` | 300ms | 100ms | `ease` | the capsule, like every close |
 | Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
 | Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
 | Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + `--work-hold` (160ms, from `data-hold`) + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
+| Any section → `/about` | everything (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | all at once, over the outgoing page's fade |
 | Any section → `/work` | breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
-| Direct load of `/work`, `/play`, `/about`, `/design-system` | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 + 80ms stagger (copy 80ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no 300ms lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
+| Direct load of `/work`, `/play`, `/design-system` (`/about`: all at once, 0) | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 + 80ms stagger (copy 80ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no 300ms lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
 
-**Index entrance clock** (desktop values; a phone's are in motion-tokens.md "Phone entrance"). `/work`, `/play`, `/design-system` and `/about` share one clock (`work-list.css`): armed at `data-phase="opening"`, a 300ms lead, then `wd-enter-fade` (10px rise) + `wd-enter-defocus` (10px blur) on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)`, 80ms per `--work-enter-i` slot. The breadcrumb moves at 300ms and slot 0 at 380ms. `/about` (`SectionEntrance` in `about-reader.tsx`, slots in `about-reader.css`) plays breadcrumb 300, headline slot 0 (380), photo 1, paragraphs 2-4 (first viewport; the rest share slot 4). Its scroll column is not held for the study reveal and `.about-prose` is excluded from the case-study reader cascade (`entrance.css`), which is unchanged for studies. The `wd-work-soft` / 700ms / `--ease-calm` values in older rows of this table are superseded by this.
-| Study opened (click-through or direct load) | study breadcrumb (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | the study's own entrance curve | none under reduced motion (pf-h2p.41); rides the cover's slot on `data-reveal="on"` (entrance.css), in sync with the cascade, so it is not animated twice; the canvas reader's bottom-pill breadcrumb is unchanged |
+**Index entrance clock** (desktop values; a phone's are in motion-tokens.md "Phone entrance"). `/work`, `/play` and `/design-system` share one clock (`work-list.css`): armed at `data-phase="opening"`, a 300ms lead, then `wd-enter-fade` (10px rise) + `wd-enter-defocus` (10px blur) on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)`, 80ms per `--work-enter-i` slot. The breadcrumb moves at 300ms and slot 0 at 380ms. `/about` arms the same entrance (`SectionEntrance` in `about-reader.tsx`) with no lead and no slots: everything starts with the panel (motion-tokens.md "With-panel entrance"). Its scroll column is not held for the study reveal and `.about-prose` is excluded from the case-study reader cascade (`entrance.css`), which is unchanged for studies. The `wd-work-soft` / 700ms / `--ease-calm` values in older rows of this table are superseded by this.
+| Study opened (click-through or direct load) | study breadcrumb (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | the study's own entrance curve | none under reduced motion (pf-h2p.41); starts on `data-reveal="on"` (entrance.css) with the rest of the content, so it is not animated twice; the canvas reader's bottom-pill breadcrumb is unchanged |
 | Study → index, reduced motion | leaving study `opacity` | 160ms (`--duration-short-4`) | 0 | `ease-in` | kept as a quick opacity fade (Dat's decision, pf-h2p.13); no transform or blur |
 
 The shell is one instance for every drawer route (`src/app/(site)/(drawer)/layout.tsx`), so a swap changes only the view inside it.
@@ -796,7 +801,7 @@ One source of truth: `html[data-entrance-start]`, the `performance.now()` moment
 - `html[data-entrance-played]` (existing): the run is over; CSS cancels every entrance animation.
 - `html[data-entrance-start]` (new): when it began. `HomeEntrancePlayed` (`home-entrance.tsx`, `syncEntranceClock`) runs in a layout effect, before the copy's first paint. A copy that mounts mid-run sets each animation's `startTime` to the clock, so it joins at the elapsed time; a copy that mounts after the entrance window renders resting. A swap therefore never restarts, whatever caused it.
 
-Why: in `next dev` (React dev build, Cache Components) React abandons the dehydrated boundary around the page about 500ms after load and client-renders it with no mismatch error (`clearHydrationBoundary` in the commit stack; the context change that forces it is not pinned down, and the theme provider's `hydrated` flag was ruled out). The server `<main>` is deleted and a new one created, so every CSS animation restarted: the replay at about 850ms. React's own effects never ran for the first copy, so the clock cannot be stamped from an effect; the server markup stamps it. A production build keeps the first copy (one `<main>`, no swap), so the fix only changes dev, and a slow device that hydrates late now renders resting instead of replaying.
+Why: React abandoned the dehydrated boundary around the page about 500ms after load and client-rendered it with no mismatch error (`clearHydrationBoundary` in the commit stack). The cause was found later (pf-3x9.154): `ThemeProvider` changed its context value right after the root hydrated, and a context change above a route whose chunk is still loading makes React discard that server markup. It happened in every `next dev` load, and in production on a slow connection. The theme now lives outside context (`useTheme` reads `<html>` in each consumer), so the first copy is kept; the clock below stays as the safeguard. The server `<main>` is deleted and a new one created, so every CSS animation restarted: the replay at about 850ms. React's own effects never ran for the first copy, so the clock cannot be stamped from an effect; the server markup stamps it. A slow device that hydrates late now renders resting instead of replaying.
 
 Rules for any new entrance: start from the server markup, let the clock decide, never gate the replay on a flag held in a component or a StrictMode-sensitive ref. The time-scale panel stays correct: `startTime` goes through the time warp's accessor, so the join lands at the same elapsed time at any speed.
 

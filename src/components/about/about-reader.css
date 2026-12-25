@@ -97,28 +97,11 @@
   }
 }
 
-/* Entrance clock (work-list.css): /about rides the /work index entrance. The
-   breadcrumb leads (300ms), the intro line is slot 0 (380ms), the portrait 1,
-   the paragraphs 2 and on, 80ms apart; slots past the first viewport share the
-   last one. The wrapper is only the trigger's root, so it takes no box. */
+/* Entrance clock: /about arms the /work index's entrance (work-list.css) and
+   enters all at once, with the panel (entrance.css, "The with-panel entrance").
+   The wrapper is only the trigger's root, so it takes no box. */
 .about-entrance {
   display: contents;
-}
-
-.about-entrance .about-photo {
-  --work-enter-i: 1;
-}
-
-.about-entrance .about-text > :nth-child(1) {
-  --work-enter-i: 2;
-}
-
-.about-entrance .about-text > :nth-child(2) {
-  --work-enter-i: 3;
-}
-
-.about-entrance .about-text > :nth-child(n + 3) {
-  --work-enter-i: 4;
 }
 
 /* Links in the about copy take the breadcrumb/nav hover: the same neutral pill
