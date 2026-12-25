@@ -10,11 +10,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import {
-  SCROLL_DURATION_MIN,
-  parseCubicBezier,
-  tweenScrollTop,
-} from "@/components/motion/scroll-tween";
+import { parseTiming, tweenScrollTop } from "@/components/motion/scroll-tween";
+import { parseMs } from "@/lib/motion-tokens";
 import { registerResizeStep } from "@/lib/resize-step";
 import "./read-more.css";
 
@@ -25,8 +22,8 @@ import "./read-more.css";
  * viewport long before the panel is closed). So the scroll is its own tween
  * (scroll-tween.ts): the reader column is pinned at its current height
  * (min-height) so the maximum scroll cannot fall under it, scrollTop runs to
- * min(start, maximum after collapse) on the panel's own duration and
- * cubic-bezier (read from its computed transition, so the two cannot drift),
+ * min(start, maximum after collapse) on the panel's own duration and curve
+ * (read from its computed transition, so the two cannot drift),
  * and the pin is released once both are done. At release the final scrollTop is
  * within the new maximum, so releasing moves nothing. Input, a reopen or unmount
  * cancels (and releases). Reduced motion has no panel transition, so the
@@ -53,11 +50,8 @@ function followCollapse(
 
   column.style.minHeight = `${column.offsetHeight}px`;
   cancelRef.current = tweenScrollTop(scroller, final, {
-    duration: () =>
-      parseFloat(getComputedStyle(panel).transitionDuration) * 1000 ||
-      SCROLL_DURATION_MIN,
-    ease: () =>
-      parseCubicBezier(getComputedStyle(panel).transitionTimingFunction),
+    duration: () => parseMs(getComputedStyle(panel).transitionDuration),
+    ease: () => parseTiming(getComputedStyle(panel).transitionTimingFunction),
     settle: () => panel.offsetHeight < 1 && (rulebox?.offsetHeight ?? 0) < 1,
     onEnd: () => {
       column.style.minHeight = "";
@@ -66,13 +60,21 @@ function followCollapse(
   });
 }
 
+/** Whether the panel's height is in transition right now. */
+function isMoving(panel: HTMLElement | null): boolean {
+  return (
+    typeof panel?.getAnimations === "function" &&
+    panel.getAnimations().length > 0
+  );
+}
+
 /**
  * A disclosure for the long version of a piece of copy. The arrow button
  * toggles a grid-rows height transition; the body mounts on first open (so the
  * p5 sketch inside never measures a zero-height box) and stays mounted after.
  * Each block inside staggers in on the reader's entrance (fade, 10px rise,
- * defocus) and back out in reverse; they are CSS transitions, so a click
- * mid-flight reverses from wherever the blocks are.
+ * defocus) and they all fade out together, with the panel; both are CSS
+ * transitions, so a click mid-flight reverses from wherever the blocks are.
  */
 export function ReadMore({
   label,
@@ -84,11 +86,14 @@ export function ReadMore({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [settled, setSettled] = useState(false);
+  // From the click until the panel's height rests: the moving edge is feathered
+  // (read-more.css). A reversal midway keeps it on.
+  const [moving, setMoving] = useState(false);
   const id = useId();
   const labelsRef = useRef<HTMLSpanElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const cancelFollowRef = useRef<(() => void) | null>(null);
 
   useEffect(() => () => cancelFollowRef.current?.(), []);
@@ -124,10 +129,36 @@ export function ReadMore({
     return () => step.destroy();
   }, []);
 
+  // The copy's own height, for the feather: how much the panel is cutting off is
+  // this less the panel. It changes with the width or late content, not as the
+  // panel moves.
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    const panel = panelRef.current;
+    if (!mounted || !body || !panel) return;
+    const step = registerResizeStep({
+      targets: [body],
+      read: () => body.offsetHeight,
+      write: (height) => panel.style.setProperty("--rm-body", `${height}px`),
+    });
+    step.runInitial();
+    return () => step.destroy();
+  }, [mounted]);
+
+  // The transition's end clears `moving`. This is for a click that starts none:
+  // reduced motion, or two clicks between frames.
+  useEffect(() => {
+    if (!moving) return;
+    const id = requestAnimationFrame(() => {
+      if (!isMoving(panelRef.current)) setMoving(false);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [moving, open]);
+
   // The blocks mount hidden and only then flip, two frames later, so the first
   // open has a closed style to transition from.
   useEffect(() => {
-    if (!open || !mounted) return;
+    if (!open || !mounted || revealed) return;
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => setRevealed(true));
@@ -136,14 +167,15 @@ export function ReadMore({
       cancelAnimationFrame(outer);
       cancelAnimationFrame(inner);
     };
-  }, [open, mounted]);
+  }, [open, mounted, revealed]);
 
   return (
     <div
       className="read-more"
       data-open={open ? "" : undefined}
       data-revealed={revealed ? "" : undefined}
-      data-settled={settled ? "" : undefined}
+      data-moving={moving ? "" : undefined}
+      data-settled={open && !moving ? "" : undefined}
     >
       <button
         ref={toggleRef}
@@ -162,7 +194,7 @@ export function ReadMore({
               cancelFollowRef,
             );
           }
-          setSettled(false);
+          setMoving(true);
           setOpen((o) => !o);
         }}
       >
@@ -227,12 +259,15 @@ export function ReadMore({
         className="read-more__panel"
         inert={!open}
         onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget && open) setSettled(true);
+          // A click in the same frame has already started the way back.
+          if (e.target === e.currentTarget && !isMoving(e.currentTarget)) {
+            setMoving(false);
+          }
         }}
       >
         <div className="read-more__inner">
           {mounted ? (
-            <div className="read-more__body">
+            <div className="read-more__body" ref={bodyRef}>
               {items.map((child, i) => (
                 <div
                   key={i}

@@ -52,7 +52,7 @@ card's container-query text) is the one exception, listed below.
 | `--text-xs` | `0.75rem` (12px) | inherited / set per use | — | `globals.css` | reader rail, captions, margin notes, table head, tooltips (`text-xs`), ruler card, step chips |
 | `--text-xs-plus` | `0.8125rem` (13px) | per use | — | `globals.css` | canvas hover tag (`src/components/canvas/infinite-canvas.css`), canvas empty state, focus-viewer caption (`src/components/canvas/focus-viewer.css`). Live chrome is 13px, not 12 or 14, so it has its own step rather than being snapped |
 | `--text-sm` | `0.875rem` (14px) | inherited | — | `globals.css` | reader code, pre, table |
-| `--text-base` | `1rem` (16px) | inherited | — | `globals.css` | nav labels (`text-base`), theme menu rows, thumb buttons, next-link |
+| `--text-base` | `1rem` (16px) | inherited | — | `globals.css` | nav labels (`text-base`), theme menu rows, next-link |
 | `--text-body` | `1rem` (16px) | `--leading-prose` 1.7 | — | `@theme static` | **body copy, every page and width** (`text-body`): reader paragraphs, lists and meta values, About bio and long story, section-panel, message-screen and design-system prose. No page sets its own body size (pf-h2p.35; About's 14px phone override is gone) |
 | `--text-lg` | `1.125rem` (18px) | inherited | — | `globals.css` | reader `h2` |
 | `--text-xl` | `1.25rem` (20px) | inherited | — | `globals.css` | no shipped consumer found |
@@ -84,7 +84,6 @@ No 700 weight is used in shipped CSS or TSX.
 | `--leading-caption` (1.42) | captions and small notes: reader rail, captions, margin notes, notes list, focus-viewer caption, art dialog day note, ruler card body | `reader.css`, `focus-viewer.css`, `art-card.css`, `scroll-ruler.css` |
 | `--leading-prose` (1.7) | reader paragraphs, subtitle, lists, quotes; work-list summary; art dialog synopsis and note; credit block; message-screen, section-panel and design-system prose (`leading-prose`) | `reader.css`, `work-list.css`, `art-card.css` |
 | `5` (= `1.25rem` on `text-base`) | nav labels, theme menu rows (`leading-5`) | `src/components/home/nav-item-class.ts` `NAV_ITEM_CLASS`; `src/components/theme/theme-toggle.tsx` `ThemeToggle` |
-| `1` | reader thumb buttons | `src/components/work/reader.css` `.wd-reader-actions` |
 | `1.15` | faux-UI headline | `src/components/faux-ui/faux-ui.css` `.fu-phone__title` |
 | `1.3` | faux-UI small line | `src/components/faux-ui/faux-ui.css` `.fu-shot` |
 | `1.35` | ruler card title | `src/components/work/scroll-ruler.css` `.wd-ruler-card-title` |

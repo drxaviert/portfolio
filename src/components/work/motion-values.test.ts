@@ -37,7 +37,6 @@ describe("motion tokens resolve to the shipped literals", () => {
     ["--ease-emphasized-decelerate", "cubic-bezier(0.23, 1, 0.32, 1)"],
     ["--ease-expo-out", "cubic-bezier(0.19, 1, 0.22, 1)"],
     ["--ease-exit-in", "cubic-bezier(0.4, 0, 1, 1)"],
-    ["--ease-canvas-chrome", "cubic-bezier(0.45, 0, 0.55, 1)"],
     ["--duration-short-2", "120ms"],
     ["--duration-medium-1", "240ms"],
     ["--duration-medium-5", "300ms"],
@@ -77,21 +76,11 @@ describe("drawer motion values", () => {
     expect(shell).toContain("transition: opacity var(--wd-content-out);");
   });
 
-  it("gives the thumb pair the same 150ms ease-in exit", () => {
-    expect(reader).toMatch(
-      /--wd-actions-out: var\(--duration-short-3\) var\(--ease-accelerate\);/,
-    );
-    expect(reader).toContain("transition: opacity var(--wd-actions-out);");
-  });
-
   it("blur-fades the scroll ruler as the content cascade's next beat", () => {
     // The ruler is a sibling of the scroll column, so the column's entrance
     // fade never covered it: it floated at opacity 1 over the whole morph and
     // the whole close. It now joins the content cascade, blurred and on its
     // clock, and leaves on the reader chrome's phase law.
-    expect(reader).toMatch(
-      /\.wd-reader-actions,\s*\.wd-ruler \{\s*--wd-actions-in: var\(--duration-medium-1\) var\(--ease-emphasized-decelerate\);\s*--wd-actions-out: var\(--duration-short-3\) var\(--ease-accelerate\);\s*--wd-actions-reduced: var\(--duration-short-2\) var\(--ease-decelerate\);/,
-    );
     // 8px of its own: the article's 10px is for paragraphs, and Dat chose a
     // strength that visibly smears the ticks at the start.
     expect(reader).toMatch(/--wd-ruler-blur: 8px;/);
@@ -107,7 +96,7 @@ describe("drawer motion values", () => {
     expect(reader).toMatch(
       /\[data-reveal="on"\]:not\(\[data-phase="closing"\]\) \.wd-ruler \{\s*opacity: 1;\s*filter: none;\s*transition:\s*opacity var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\),\s*filter var\(--wd-enter-duration\) var\(--wd-enter-blur-ease\);\s*transition-delay: var\(--wd-ruler-enter-delay\);/,
     );
-    // Out: its own 160ms ease-out, not the thumbs' 150ms ease-in.
+    // Out: its own 160ms ease-out.
     expect(reader).toMatch(
       /--wd-ruler-out: var\(--duration-short-4\) var\(--ease-decelerate\);/,
     );
@@ -137,7 +126,7 @@ describe("drawer motion values", () => {
     );
   });
 
-  it("keeps the reduced thumb-pair close at 120ms ease-out", () => {
+  it("keeps the ruler's reduced close at 120ms ease-out", () => {
     const reduced = reducedMotionBlock(reader);
 
     expect(reader).toMatch(
@@ -257,7 +246,6 @@ describe("drawer motion values", () => {
   it("keeps the UA focus ring off the programmatically focused title only", () => {
     expect(header).toMatch(/\.wd-page-title:focus \{\s*outline: none;/);
     // Nothing else loses a ring: the interactive controls keep theirs.
-    expect(reader).toContain(".wd-reader-action:focus-visible {");
     expect(reader).toContain(".wd-rail-top:focus-visible");
   });
 });

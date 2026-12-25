@@ -19,15 +19,18 @@
 /*
  * The laptop tier (>= 1024, pf-5lp.35): each side of the grid keeps the room
  * the "Top" rail needs (64px note gap - 32px inset + 44px label = 76px), so the
- * rail is drawn at every width from 1024 instead of waiting for a 1280
- * container (--wd-grid-w, globals.css, subtracts it twice). Below 1024 and
- * above a 1272 container it is 0 / unused. `html:root` outranks the plain :root
+ * rail keeps its full note gap at every width from 1024 (--wd-grid-w, globals.css,
+ * subtracts it twice). The room is the air too, so none is added. On a tablet
+ * the grid gives nothing up: it is already narrow enough (the nav's gutters) and
+ * the gap shrinks instead (reader.css, .wd-rail). Above a 1272 container the room
+ * is unused. `html:root` outranks the plain :root
  * default in globals.css; `:not([data-tier1024="off"])` is only the dev
  * compare gate (the attribute is never set in production).
  */
 @media (min-width: 1024px) {
   html:root:not([data-tier1024="off"]) {
     --wd-rail-room: 76px;
+    --wd-rail-air: 0px;
   }
 }
 

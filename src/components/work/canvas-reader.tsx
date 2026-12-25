@@ -13,6 +13,7 @@ import type {
   LensSettings,
 } from "@/components/canvas/infinite-canvas";
 import type { Box } from "@/components/work/morph";
+import { readMs, readToken } from "@/lib/motion-tokens";
 import type { WorkMeta } from "@/lib/work";
 import { markPerf, perfEnabled } from "@/components/canvas/perf";
 import { RingHoverPointer } from "@/components/home/ring-pointer";
@@ -107,13 +108,9 @@ const QUICK_FADE_BLUR_PX = 16;
  * its blur (not its 7px drop).
  */
 function quickFade(): { duration: number; easing: string } {
-  const root = getComputedStyle(document.documentElement);
-  const raw = root.getPropertyValue("--duration-short-4").trim();
-  const duration = parseFloat(raw) * (raw.endsWith("ms") ? 1 : 1000);
-
   return {
-    duration: Number.isFinite(duration) ? duration : 160,
-    easing: root.getPropertyValue("--ease-accelerate").trim() || "ease-in",
+    duration: readMs("--duration-short-4") ?? 160,
+    easing: readToken("--ease-accelerate") || "ease-in",
   };
 }
 

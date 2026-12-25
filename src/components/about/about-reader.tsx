@@ -9,7 +9,7 @@ import { SectionEntrance } from "@/components/work/section-entrance";
 import { DRAWER_TITLE_ID } from "@/components/work/drawer-title";
 import { ENTER_WITH_PANEL } from "@/components/work/enter-with-panel";
 import { READER_SCROLL_ID } from "@/components/work/parts";
-import { ReaderMobileActions, ReaderRail } from "@/components/work/reader-rail";
+import { ReaderRail } from "@/components/work/reader-rail";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
 import "@/components/work/entrance.css";
@@ -76,8 +76,6 @@ export function AboutReader({
           </div>
         </SectionEntrance>
       </div>
-
-      <ReaderMobileActions />
     </>
   );
 }

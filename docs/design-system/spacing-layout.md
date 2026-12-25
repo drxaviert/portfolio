@@ -124,11 +124,12 @@ the tablet composition stretched up. Everything that moves at 1024 reads `BP.lg`
 | --- | --- | --- |
 | Home frame | tablet 768x964 (portrait, 560px band) | laptop 1120x824 (the desktop composition, 256px cards, 384px band) |
 | Masonry media row | 2 columns | 3 columns (`MASONRY_QUERIES`, `mq.lg`) |
-| Reader and index "Top" rail | hidden (index and reader hide it under a 1280 container) | drawn at every width: `--wd-rail-room` (76px a side) shrinks the grid and the index column instead of hiding the rail |
+| Reader and index "Top" rail | tablet: drawn in the margin the grid already leaves, with a shorter gap (about 23px at 768, 37px at 1023); a phone has none | the full 64px gap: `--wd-rail-room` (76px a side) shrinks the grid and the index column for it |
 | Daily-painting stage | follows `--card-h` (220) | follows `--card-h` (256) |
 | Horizon blur step | 0.5333 | 0.7111 (`BP.lg` in `horizon-shader.tsx`, `lg:` in `horizon-background.tsx`) |
 
-The rail's room costs grid width where the old step hid it: `--wd-grid-w = min(100cqi - 96px -
+The rail shows on every width but the phone layout's (`--wd-rail-display`, `globals.css`; pf-3x9.169). From 1024 its
+room costs grid width: `--wd-grid-w = min(100cqi - 96px -
 2 * --wd-rail-room, --wd-nav-w - 2 * --wd-nav-outset - 32px)` (the second term is 1024 at 1136 nav; see "Inner-page gutter"), so the reader grid is 870 (design px) at 1024, 956 at 1100, full 1024 from about a
 1272px container (viewport about 1139). Decision for review: the rail at 1024-1138, at the cost of up to
 152px of grid. Compare with the dev toggle below.
@@ -136,7 +137,8 @@ The rail's room costs grid width where the old step hid it: `--wd-grid-w = min(1
 Dev compare: `?tier1024=off` (any route, kept in sessionStorage for the tab; `?tier1024=on` clears it)
 sets `data-tier1024="off"` on `<html>` before first paint (`src/components/dev/tier-script.ts`, mounted
 beside `?fitMin` only when `NODE_ENV === "development"`). With it the laptop frame's rules and the
-drawer's rail room switch off, so 1024-1279 renders as before (tablet frame stretched, no rail at 1024-1138).
+drawer's rail room switch off, so 1024-1279 renders as before (tablet frame stretched; the rail takes the tablet's
+narrower gap).
 The gates are `:not(:where(...))` or `html:not([data-tier1024="off"])` selectors that match everything
 when the attribute is absent; in production the attribute is never set and `homeFramesCss` emits no gate on
 the home frames. The daily-painting stage keeps the card-height fix under the toggle.
@@ -377,7 +379,7 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | Column max width | `582px` (550 measure + 2 × `--reader-gutter` 16px), one centred column | `min(1024px, 100cqi - 96px - 2 * --wd-rail-room)` grid + 2 × `--reader-gutter`; 12 columns, 24px gutter, 63.33px each at 1440, scaled by `--fit` | `reader.css` `.wd-reader-column`; `globals.css` `--wd-grid-w`, `--wd-rail-room`, `--wd-grid-cols`, `--wd-col-gap` |
 | Back row | the column's own box (same max-width, same centre line), no inline padding, so the breadcrumb's first letter (8px overhang + 8px item padding) sits on column 1, the title's left edge | same | `reader.css` `.wd-reader-back-row` |
 | Column padding | inline `--reader-gutter` (16px), top `--wd-intro-gap` (40px; 52px to first content with the breadcrumb's 12px margin), bottom `64px`; the back row owns the nav clearance | same | `reader.css` `.wd-reader-column` |
-| Rail | hidden | drawn from a 1024 viewport at every width (`--wd-rail-room` reserves its 76px a side, `drawer-grid.css`); below 1024 shown while the reader container is >=1280 (`@container (max-width: 1279.98px)` hides it), in the right margin: `left: calc(100% - gutter + --reader-note-gap)`, `width: max-content`, `min-width: 44px` | `reader.css` `.wd-rail` |
+| Rail | hidden, and on a phone on its side (`--wd-rail-display`) | in the right margin, past the content by `--reader-note-gap` (64px) or, on a tablet, by what the margin leaves after the 44px label and `--wd-rail-air` (16px); the margin is measured off the column's box, not `cqi`, which WebKit gives in painted px inside the drawer's `zoom`; `width: max-content`, `min-width: 44px` | `reader.css` `.wd-rail`; `globals.css`; `drawer-grid.css` |
 | Margin note / caption | in the flow | note: c10-12 (`grid-column: 10 / span 3`), top `2px`; caption: the same cells, width `--wd-aside-col` (238px at 1440) at `left: calc(100% + var(--wd-col-gap))`, top `4px` | `reader.css` `.wd-note`, `.wd-caption-margin` |
 | Body / figures | blocks stack in one column | body and plain figures: c3-9; wide figure, media row and contact sheet: 1-12; 2-up row 6+6, 3-up row 4+4+4 (`--wd-col-gap` between) | `reader.css` `.wd-prose > *`, `.wd-fig-*`, `.wd-contact` |
 | Masonry media row (`<Row masonry>`) | one column | 3 columns from 1024, 2 from 768: each figure, in source order, into the currently shortest column at its manifest aspect (no crop); `--wd-col-gap` between columns and between the figures in one column | `masonry.ts`, `masonry-columns.tsx`; `reader.css` `.wd-fig-row[data-masonry]`, `.wd-masonry-col` |
@@ -390,7 +392,6 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | Step bar inset | `12px`, `12px` gap | same | `reader.css` `.wd-step-bar` |
 | Step tab | `30×30`, radius `6px`, `4px` gap | same | `reader.css` `.wd-step-tabs` |
 | Replay chip | `5px 9px` padding, radius `6px`, 44px target | same | `reader.css` `.wd-step-replay` |
-| Thumb targets (`.wd-reader-actions`) | `44×44`, `999px` radius, `16px` minimum inset | hidden (`display: none`; the rail is the way to the top) | `reader.css` |
 | Blur stack | height `calc(var(--wd-nav-inset) + var(--wd-nav-height))`, six bands 1/2/4/8/16/32px | same | `src/components/work/blur-stack.tsx`; `src/components/work/reader.tsx`; `src/components/work/blur-stack.css` `.wd-blur-stack` |
 | Blur band stops | `83.33/100`, `66.67/83.33`, `50/66.67`, `33.33/50`, `16.67/33.33`, `0/16.67` | same | `blur-stack.css` `.wd-blur-band:nth-child(1)` |
 
@@ -476,11 +477,10 @@ stylesheet order; the photo top equals the heading's cap-top.
 | Condition | Where |
 | --- | --- |
 | `375px` | design reference for `--text-title-sm` and card sizes |
-| `min-width: 768px` | `md`: tablet home frame, home carousel, `--fit` zoom, 16px panel inset, rail absent |
-| `min-width: 1024px` | `lg`: laptop home frame, 3-column masonry (`masonry.ts`, `mq.lg`), the rail's room (`drawer-grid.css`, `reader.css`, `work-index.css`), the daily-painting stage follows `--card-h` from 768 |
+| `min-width: 768px` | `md`: tablet home frame, home carousel, `--fit` zoom, 16px panel inset, the "↑ Top" rail (not on a phone on its side) |
+| `min-width: 1024px` | `lg`: laptop home frame, 3-column masonry (`masonry.ts`, `mq.lg`), the rail's room (`drawer-grid.css`), the daily-painting stage follows `--card-h` from 768 |
 | `min-width: 1280px` | `xl`: the 1440 desktop home frame (`--home-fit` capped by its width ratio), 416px carousel, 753/180/83/84 slots, `275×276` cards |
 | `min-width: 768px` | frame lines (`src/components/home/home-layout.tsx`) and, with `(hover: hover) and (pointer: fine)`, the spotlight (`src/components/home/frame-line-spotlight.css` `.frame-spot-root`) |
-| `@container (max-width: 1279.98px)` | the reader's "Top" rail steps out below a 1024 viewport (from 1024 its room is reserved instead; `src/components/work/reader.css`) |
 | `(hover: hover) and (pointer: fine)` | hover states: ring, glide, peek, spotlight, ruler |
 | `(orientation: landscape) and (max-height: 500px)` | landscape phone: the home nav dock is pinned (`nav-dock.css`, responsive.md) |
 | below 768 | `--page-gutter` (16px or the notch inset) for every phone page; home frame pads by 16px + safe areas (responsive.md) |

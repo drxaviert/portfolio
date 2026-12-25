@@ -145,62 +145,49 @@
 /* ------------------------------------------------------------ ways back ---- */
 
 /*
- * The margin rail in the xl composition: "↑ Top" near the foot of the
- * panel, in the right margin past column 12. It uses the margin notes' type and has no surface, so the rail reads
- * as a note beside the article rather than as chrome. The way back to the
- * index is the shared Breadcrumb above the column on every width
- * (breadcrumb.tsx).
+ * The margin rail: "↑ Top" near the foot of the panel, in the right margin past
+ * column 12, on every width but a phone's (--wd-rail-display, globals.css). It
+ * uses the margin notes' type and has no surface, so the rail reads as a note
+ * beside the article rather than as chrome. The way back to the index is the
+ * shared Breadcrumb above the column on every width (breadcrumb.tsx).
  *
  * The rail is the column's own box; its one child is sticky to the foot of the
  * scroll area.
  */
 .wd-rail {
-  display: flex;
+  /* What the column's box adds past its content. */
+  --wd-rail-inset: var(--reader-gutter);
+  /* The panel's inside width, in the drawer's own px. Not 100cqi: inside the
+     drawer's zoom WebKit gives that in painted px, about 11% short, and the label
+     landed on the text. */
+  --wd-rail-panel: calc(100vw / var(--fit) - 2 * var(--wd-panel-inset));
+
+  display: var(--wd-rail-display);
   flex-direction: column;
   justify-content: flex-end;
   position: absolute;
   /* Above the figures, which are positioned later in the DOM and
      would otherwise paint over the rail's label and its click target. */
   z-index: 1;
-  inset-block: 0;
-  /* Below 768 there is no margin: the rail parks one note gap left of the
-     column, off the panel, and the thumb targets are the way up. */
-  right: calc(100% - var(--reader-gutter) + var(--reader-note-gap));
+  /* It stops where the label's sticky offset already holds it, so the taller
+     target below stays inside the column and adds nothing to the scroll. */
+  inset-block: 0 var(--reader-gutter);
+  /* One note gap past the content, or what the margin leaves once the 44px label
+     and its air are in: about 23px at 768, 37px at 1023, 64px from 1024. The
+     margin is measured off the column itself (100%), so it holds whatever the
+     column's width turns out to be. The rail hugs its label: a fixed width
+     reached past the scroller's right edge where the margin is narrower and
+     scrolled sideways. Inside the grid it sat on the figures' cells. */
+  left: calc(
+    100% - var(--wd-rail-inset) +
+      min(
+        var(--reader-note-gap),
+        (var(--wd-rail-panel) - 100%) / 2 + var(--wd-rail-inset) - 44px -
+          var(--wd-rail-air)
+      )
+  );
   width: max-content;
   min-width: 44px;
-}
-
-/* From 768 it sits one note gap past column 12 (the column's box adds its
-   gutter, which is taken back out). It hugs its label: a fixed width reached
-   past the scroller's right edge where the margin is narrower and scrolled
-   sideways. Inside the grid it sat on the figures' cells. */
-@media (min-width: 768px) {
-  .wd-rail {
-    right: auto;
-    left: calc(100% - var(--reader-gutter) + var(--reader-note-gap));
-  }
-}
-
-/* The rail needs the margin past column 12. Below about 1281 the --fit floor
-   (globals.css) holds the drawer at 0.89, so its layout is narrower than 1440
-   and the margin is gone: the rail steps out, as the index rail does
-   (work-index.css, same 1280 container step). Home/End still reach the ends. */
-@container (max-width: 1279.98px) {
-  .wd-rail {
-    display: none;
-  }
-}
-
-/* The laptop tier (>= 1024, pf-5lp.35) keeps the rail at every width: it
-   reserves the margin instead (--wd-rail-room, drawer-grid.css, shrinks the
-   grid by the rail's room each side), so the reader's "Top" is never missing
-   between 1024 and about 1139, where the old step hid it and the thumb button
-   is already gone. `html:not([data-tier1024="off"])` is only the dev compare
-   gate (the attribute is never set in production). */
-@media (min-width: 1024px) {
-  html:not([data-tier1024="off"]) .wd-rail {
-    display: flex;
-  }
 }
 
 .wd-rail-top {
@@ -224,15 +211,19 @@
 }
 
 /* The rail's label keeps its size; the target grows to the 44px floor without
-   moving the sticky box or the text inside it. The item is alone at its end of
-   the rail, so the taller target has nothing to overlap. */
+   moving the sticky box or the text inside it: 44 on the glass, so the drawer's
+   zoom is divided out. It grows leftward, into the gap; to the right it would
+   widen the scroller. The item is alone at its end of the rail, so the taller
+   target has nothing to overlap. */
 .wd-rail-top::after {
+  --target: max(100%, 44px / var(--fit));
+
   content: "";
   position: absolute;
   top: 50%;
-  left: 0;
-  width: max(100%, 44px);
-  height: max(100%, 44px);
+  right: 0;
+  width: var(--target);
+  height: var(--target);
   translate: 0 -50%;
 }
 
@@ -241,22 +232,15 @@
   transition: color var(--duration-short-3) var(--ease-standard);
 }
 
-.wd-rail-top:hover {
-  color: var(--on-surface);
+/* Not on touch, where a tap would leave the hover colour behind. */
+@media (hover: hover) and (pointer: fine) {
+  .wd-rail-top:hover {
+    color: var(--on-surface);
+  }
 }
 
 .wd-rail-top:focus-visible {
   border-radius: 4px;
-  outline: var(--focus-ring-w) solid var(--primary);
-  outline-offset: 2px;
-}
-
-/*
- * The thumb targets keep their own shape: a focus rule that also set a radius
- * would outrank the 999px circle above and turn the button into a rounded
- * square the moment it takes keyboard focus. Only the ring is added here.
- */
-.wd-reader-action:focus-visible {
   outline: var(--focus-ring-w) solid var(--primary);
   outline-offset: 2px;
 }
@@ -270,50 +254,29 @@
  * item is `visibility: hidden`, so it leaves the tab order and the
  * accessibility tree with it.
  */
-.wd-rail-top,
-.wd-reader-action {
+.wd-rail-top {
   opacity: var(--top-fade, 0);
   visibility: visible;
 }
 
-.wd-rail-top[data-visible="false"],
-.wd-reader-action[data-visible="false"] {
+.wd-rail-top[data-visible="false"] {
   visibility: hidden;
   /* An invisible control is not a control: no click target either. */
   pointer-events: none;
 }
 
-/* The narrow-screen thumb targets are not part of the xl design: they are
-   hidden, and the rail is the way to the top. */
-.wd-reader-actions {
-  display: none;
-}
-
-/* In the overlay the thumb buttons are part of the content, so they fade with
-   the scroll column instead of floating over the open and close morphs. Until
-   the fade has played they are present but invisible, so they take no clicks.
-   Pinned values (F5), the scroll column's own law: the entrance curve in at
-   240ms, ease-in out at 150ms, 120ms ease-out under reduced motion.
-
-   The scroll ruler is chrome over the morph for the same reason, but it
-   defocuses as well as fades (its own rules below). It is a sibling of the
-   scroll column (reader.tsx), not inside it, so the column's entrance fade never
-   covered it: measured before this fix, the ruler was
-   painted at opacity 1 on every frame of the opening (17 of 18) and still at 1
-   through the whole close, from +18ms after Esc until the panel unmounted. */
-.wd-reader-actions,
-.wd-ruler {
-  --wd-actions-in: var(--duration-medium-1) var(--ease-emphasized-decelerate);
-  --wd-actions-out: var(--duration-short-3) var(--ease-accelerate);
-  --wd-actions-reduced: var(--duration-short-2) var(--ease-decelerate);
-}
-
 /*
- * The ruler's own exit beat: 160ms ease-out, which starts on the close's first
- * frame and still lands well inside the 300ms close. It is its own value rather
- * than the thumbs' 150ms ease-in because it is a column of ticks leaving with
- * the content, and the hard start of `ease-in` reads as a delayed cut at this
- * length.
+ * The scroll ruler is chrome over the open and close morphs. It is a sibling of
+ * the scroll column (reader.tsx), not inside it, so the column's entrance fade
+ * never covered it: measured before this fix, the ruler was painted at opacity 1
+ * on every frame of the opening (17 of 18) and still at 1 through the whole
+ * close, from +18ms after Esc until the panel unmounted. It fades and defocuses
+ * on its own rules.
+ *
+ * Its exit beat: 160ms ease-out, which starts on the close's first frame and
+ * still lands well inside the 300ms close. Not `ease-in`: this is a column of
+ * ticks leaving with the content, and a hard start reads as a delayed cut at
+ * this length.
  *
  * That first frame is why the measure now skips itself while the phase is
  * `closing` (scroll-ruler.tsx): its forced layout was holding the frame that
@@ -326,6 +289,8 @@
  * strength shows for as long as a paragraph's does.
  */
 .wd-ruler {
+  /* The reduced-motion pass, either direction. */
+  --wd-actions-reduced: var(--duration-short-2) var(--ease-decelerate);
   --wd-ruler-out: var(--duration-short-4) var(--ease-decelerate);
   --wd-ruler-blur: 8px;
   /* One step after the last (capped) beat of the content cascade
@@ -345,22 +310,6 @@
  * at least 16px clear of it (RULER_CLEARANCE, scroll-ruler.tsx) - 8px of bleed
  * never reaches it.
  */
-.wd-expand-layer[data-phase="opening"] .wd-reader-actions {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.wd-expand-layer[data-phase="open"] .wd-reader-actions {
-  opacity: 1;
-  transition: opacity var(--wd-actions-in);
-}
-
-.wd-expand-layer[data-phase="closing"] .wd-reader-actions {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--wd-actions-out);
-}
-
 /*
  * The ruler is held invisible until the content is released, and whenever the
  * drawer is leaving. It is not keyed on the phase: the cascade starts at the
@@ -402,29 +351,14 @@
     filter var(--wd-ruler-out);
 }
 
-/* The container's `pointer-events: none` cannot beat the buttons' own `auto`. */
-.wd-expand-layer[data-phase="opening"] .wd-reader-action,
-.wd-expand-layer[data-phase="closing"] .wd-reader-action {
-  pointer-events: none;
-}
-
 /* Reduced motion keeps the scroll-linked fade as is: it is opacity only and
    moves with the reader's own scroll, never on its own. */
 @media (prefers-reduced-motion: reduce) {
   /*
-   * The thumb pair restates the whole transition, not just its duration: the
-   * base close keeps `ease-in` for normal motion, and a duration-only override
-   * would inherit it (T8 F1). Reduced close is 120ms ease-out.
-   *
    * Reduced motion drops the ruler's defocus entirely: the blur is movement of
    * a kind the design system does not keep, so the ruler's states carry no blur
    * and its fade is opacity only, restated here.
    */
-  .wd-expand-layer[data-phase="open"] .wd-reader-actions,
-  .wd-expand-layer[data-phase="closing"] .wd-reader-actions {
-    transition: opacity var(--wd-actions-reduced);
-  }
-
   .wd-expand-layer[data-reveal="pending"] .wd-ruler,
   .wd-expand-layer[data-phase="closing"] .wd-ruler {
     filter: none;
@@ -1279,7 +1213,8 @@
   background: currentColor;
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 250ms cubic-bezier(0.23, 1, 0.32, 1);
+  transition: transform var(--duration-medium-2)
+    var(--ease-emphasized-decelerate);
   pointer-events: none;
 }
 
@@ -1314,14 +1249,13 @@
 }
 
 /*
- * Forced colours: the panel, the thumb buttons and the step chips are flat
+ * Forced colours: the panel and the step chips are flat
  * fills whose only edge is --shadow-card (no stroke by rule). Windows High
  * Contrast drops shadows, so give them a real CanvasText edge in that mode
  * only; border-box keeps the outer box the same size.
  */
 @media (forced-colors: active) {
   .wd-reader-panel,
-  .wd-reader-action,
   .wd-step-tab,
   .wd-step-replay {
     border: 1px solid CanvasText;

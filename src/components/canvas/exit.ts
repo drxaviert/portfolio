@@ -2,8 +2,8 @@ import { clamp01 } from "./intro";
 
 /**
  * The canvas exit: every tile fades out in place, on its own start time
- * (pf-9cv.26 iteration 4). The fade is the /work index title exit's curve,
- * cubic-bezier(0.4, 0, 1, 1) (work-list.css `wd-work-filter-out`): it holds,
+ * (pf-9cv.26 iteration 4). The fade is the /work filter's exit curve,
+ * cubic-bezier(0.4, 0, 1, 1) (--ease-exit-in, work-filter-motion.ts): it holds,
  * then goes, so each tile reads as one clear "leave".
  *
  * Each visible tile starts at its own delay: ordered top-down by screen
@@ -11,20 +11,21 @@ import { clamp01 } from "./intro";
  * do not fire together. The delay is a pure function of the layout, never
  * Math.random, so the same pose always plays the same exit.
  *
- * The bottom chrome leaves first. Camera, grid spread and grey hold where they
+ * The bottom chrome leaves first, and the route waits for the last tile: 60 +
+ * 170 + 200 = 430ms at most (670 until pf-3x9.164). Camera, grid spread and grey hold where they
  * are, so an exit mid-intro just stops the intro and fades from that pose.
  */
 export const EXIT = {
   /** The chrome goes first, on an accelerating curve: it is leaving. */
-  chromeDurationMs: 200,
+  chromeDurationMs: 120,
   /** The earliest tile starts once the chrome is under way. */
-  tileDelayMs: 100,
+  tileDelayMs: 60,
   /** Visible tiles' start times spread over this window. */
-  spreadMs: 270,
+  spreadMs: 170,
   /** How much of a tile's place in the order is its screen y vs jitter. */
   jitter: 0.45,
   /** One tile's fade, 1 -> 0, on the title exit's ease-in. */
-  fadeMs: 300,
+  fadeMs: 200,
   /** Reduced motion: one opacity pass for grid and chrome. */
   reducedFadeMs: 180,
   /** The route leaves even if frames stop (hidden tab, lost context). */

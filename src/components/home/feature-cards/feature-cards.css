@@ -153,9 +153,8 @@ video.fc-media[data-resume="pending"] {
 
 /*
  * Stepping into or out of the main slot changes only the clip's bottom edge
- * and the title's opacity, on the Continuity tokens (motion-tokens.md:15):
- * --duration-medium-8 (700ms, globals.css:630) on --ease-emphasized-decelerate
- * (:603). The title leaves on --duration-short-2 / --ease-accelerate. No
+ * and the title's opacity, on the Continuity tokens (motion-tokens.md, "Mental model"):
+ * --duration-medium-8 (700ms) on --ease-emphasized-decelerate. The title leaves on --duration-short-2 / --ease-accelerate. No
  * layout; the frame keeps its box.
  * @property makes the custom property itself animatable.
  */

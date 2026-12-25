@@ -65,12 +65,18 @@ export function createEdge(position: number, velocity = 0): GlideEdge {
 
 /**
  * True when the edge has arrived and stopped. The runner uses this to end the
- * rAF loop instead of leaving it spinning on an asymptote.
+ * rAF loop instead of leaving it spinning on an asymptote. A surface larger than
+ * the pill passes tighter limits (motion/edge-pull.ts).
  */
-export function isEdgeAtRest(edge: GlideEdge, target: number): boolean {
+export function isEdgeAtRest(
+  edge: GlideEdge,
+  target: number,
+  restPx: number = GLIDE_REST_PX,
+  restVelocity: number = GLIDE_REST_VELOCITY,
+): boolean {
   return (
-    Math.abs(edge.position - target) <= GLIDE_REST_PX &&
-    Math.abs(edge.velocity) <= GLIDE_REST_VELOCITY
+    Math.abs(edge.position - target) <= restPx &&
+    Math.abs(edge.velocity) <= restVelocity
   );
 }
 

@@ -147,12 +147,10 @@ The carousel remembers its position in memory for the life of the document (`sha
 | Column | below 768 `max-width: 582px` (`550px` measure + `2 × 16px` gutters); from 768 the shared 12-column drawer grid (`min(1024px, 100cqi - 96px)` + `2 × 16px` gutters; 24px gutter, 63.33px columns at 1440), scaled by `--fit` | `reader.css`; `drawer-grid.md` | `--wd-grid-w`, `--wd-grid-cols`, `--wd-col-gap` |
 | Back row | the column's own box (same `max-width`, same centre), no inline padding; top `nav inset + nav height + content gap`; the reading column below starts with `--wd-intro-gap` (40px) | `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--wd-intro-gap` |
 | Column padding | inline `16px`, top `--wd-intro-gap` (40px; 52px to first content including the breadcrumb's 12px margin), bottom `64px` | `reader.css` | `--wd-intro-gap` |
-| Column bottom, no rail | `88px` below 1024 | `reader.css` | — |
 | Body measure | `68ch` | `reader.css` | `--text-base` |
 | Header band (`IntroBand`) | title, hairline across 1-12; Type at the start, Year and Client flush right on Next project's edge at every width (kicker label over value). A `PageHeader` underneath; below 768 the shared phone header, facts in one row (responsive.md) | `parts.tsx`, `page-header.tsx`; `reader.css` `.wd-band`, `page-header.css` | `--reader-gap-*` |
 | Previous / Next (`ProjectNav`) | one row across 1-12 shared by content, titles on one line, ticking past their share from 768; below it capped at `10ch` (a name over by under the fade's length shows whole) ticking inside that window (still with a `--wd-ticker-fade` (24) fade under reduced motion), half the row per side (pf-h2p.48); hover or focus shows the study's thumbnail (`useHoverThumb`) | `parts.tsx`; `project-nav.css` | `--wd-col-gap` |
-| Rail at `lg`+ | right margin past column 12: `left: calc(100% - 16px + --reader-note-gap)`, gap `64px` (was 20px), token defined once in `globals.css` `:root`, `width: max-content`, `min-width: 44px`, `z-index: 1`; the reach-to-top control only | `reader.css` | — |
-| Reach-to-top thumb below `lg` | `44 × 44px`, `999px` radius, `z-index: 1`, bottom-right | `reader.css` | `--surface-container-low`, `--shadow-card` |
+| Rail (every width but a phone's) | right margin past column 12: one `--reader-note-gap` (`64px`) past the content, less where the margin is narrower (about `23px` at 768, `37px` at 1023, `64px` from 1024), `width: max-content`, `min-width: 44px`, `z-index: 1`; the reach-to-top control only | `reader.css` | `--wd-rail-display`, `--wd-rail-air` |
 | Blur stack | height `nav inset + nav height`; six bands `1/2/4/8/16/32px`; `z-index: 1` | `src/components/work/reader.tsx`; `src/components/work/blur-stack.css` `.wd-blur-stack` | `--wd-nav-inset`, `--wd-nav-height` |
 | Blur stack props | `edge="bottom"` sets `data-edge="bottom"` and flips the band masks to build toward the bottom edge (default top); `tint={false}` sets `data-tint="none"` and drops the panel-surface gradient under the bands (the homepage edge bands use it so the glow keeps its colour); `--wd-blur-height` sets the stack height, falling back to `100%` of the containing block | `src/components/work/blur-stack.tsx`; `blur-stack.css` | `--wd-blur-height` |
 | Drawer name and first focus | the page's h1, `DRAWER_TITLE_ID`; `PageHeader` carries it by default, `titleId={null}` or another id for a header outside the drawer (pf-h2p.40) | `src/components/work/drawer-title.ts`; `drawer-shell.tsx`; `page-header.tsx` | — |
@@ -231,7 +229,7 @@ slides as a seamless ticker with a `24px` fade at both edges (`motion.md`); a
 title that fits stays still, and reduced motion keeps one static text with the
 right fade.
 
-The index Breadcrumb's Home link is the panel's first focusable, so the tab trap restarts a stranded heading's navigation on it: Tab from the focused `Work` title reaches it. In the reader it is the first focusable in the scroll column. The reader keeps its reach-to-top controls (the desktop rail's `↑ Top` and the thumb button below `lg`); only the way back moved.
+The index Breadcrumb's Home link is the panel's first focusable, so the tab trap restarts a stranded heading's navigation on it: Tab from the focused `Work` title reaches it. In the reader it is the first focusable in the scroll column. The reader keeps its reach-to-top control, the rail's `↑ Top` (not on a phone); only the way back moved.
 
 ## Layering (z-index)
 
@@ -244,8 +242,7 @@ host, so they stay under their own card rather than under the page.
 | Nav item (above the glide pill) | `1` | `src/components/home/nav-items.css` `.nav-item` |
 | Nav glide pill | `0` | `nav-items.css` `.nav-glide` |
 | Blur stack (over reader content, under nav) | `1` | `src/components/work/blur-stack.css` `.wd-blur-stack` |
-| Reader rail (`lg`+) | `1` | `src/components/work/reader.css` `.wd-rail` |
-| Reader thumb targets (<`lg`) | `1` | `reader.css` `.wd-rail` |
+| Reader rail (every width but a phone's) | `1` | `src/components/work/reader.css` `.wd-rail` |
 | Ruler | `2` | `src/components/work/scroll-ruler.css` `.wd-ruler` |
 | Hovered / focused ring host (card, nav bar) | `1` (transitioned `100ms steps(1)`) | `ring-hover.css` `.ring-host`, `.ring-host:hover`, `.ring-host:focus-visible` |
 | Nav raised while the phase row is open | `2` | `src/components/theme/theme-toggle.css` `.ring-host:has()` |
