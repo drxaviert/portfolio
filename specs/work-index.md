@@ -15,7 +15,11 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 - Title: the shared `PageHeader` "Work", drawn below 768 and read out only from 768, as on `/play`.
 - Top row from 768: breadcrumb ("Home / Work") left, filter pills right. Below 768: breadcrumb ("Home"),
   title, pills, list, each on its own line.
-  On open both enter (300ms lead), then the rows 80ms apart (motion.md "Work index"); on a phone 60ms, then 40ms apart, 440ms in all, no blur.
+- Entrance (Dat's pick, pf-3x9.161; motion-tokens.md "Index entrance"): breadcrumb and pills 100ms after the panel
+  starts, then the rows 60ms apart, 800ms each with their hairlines. From the sixth row on they share one beat, so the
+  last row starts at 460ms and no row is blank on an early scroll. Direct load or swap: no lead. A study's exit first: +160ms.
+  Phone: 60ms, 40ms apart (4 beats), 220ms each, 440ms in all, no blur. Reduced motion: none.
+- Closing mid-entrance: the rows play on, a reopen carries on from there; hover thumbnail and dim go as the close starts.
 
 ## Filter pills
 

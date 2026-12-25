@@ -497,12 +497,9 @@ describe("DrawerShell", () => {
     }
   });
 
-  it.each([
-    ["an index page after it has taken its entrance off", "", null],
-    ["a with-panel page before", ENTER_WITH_PANEL, "on"],
-  ])("copies %s", async (_, className, kept) => {
-    // The index's rows are held at 0 while the drawer opens; its copy must be
-    // taken once the entrance's marker is gone, or they would show at full.
+  it("copies a page before it takes its own entrance off", async () => {
+    // Any page: the copy is told what each part showed (view-snapshot.ts), so it
+    // is taken while the entrance is still there to read.
     function Page() {
       const root = useRef<HTMLDivElement>(null);
       useLayoutEffect(() => {
@@ -512,11 +509,7 @@ describe("DrawerShell", () => {
         return () => void delete element.dataset.workAnim;
       }, []);
 
-      return (
-        <div className={className}>
-          <div ref={root} data-testid="page" />
-        </div>
-      );
+      return <div ref={root} data-testid="page" />;
     }
     const nativeAnimate = Element.prototype.animate;
     Element.prototype.animate = vi.fn(() => ({
@@ -537,7 +530,7 @@ describe("DrawerShell", () => {
         document
           .querySelector("[data-leave] [data-testid=page]")!
           .getAttribute("data-work-anim"),
-      ).toBe(kept);
+      ).toBe("on");
     } finally {
       Element.prototype.animate = nativeAnimate;
     }

@@ -275,7 +275,8 @@
 
 /* `*` does not reach a pseudo-element, so the rules drawn as one blinked out and
    were drawn again in the copy. */
-:is([data-leave], [data-exit-ghost]) .wd-enter-with-panel *::before {
+[data-leave] *::before,
+[data-exit-ghost] .wd-drawer-view *::before {
   animation: none !important;
 }
 

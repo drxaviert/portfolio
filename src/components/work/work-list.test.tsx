@@ -463,6 +463,41 @@ describe("work list entrance stagger", () => {
   });
 });
 
+describe("work list under a close", () => {
+  it("clears the hover preview and the dim, and leaves the entrance playing", async () => {
+    const { container } = render(
+      <div className="wd-expand-layer" data-phase="opening">
+        <ThemeProvider>
+          <WorkList works={works} />
+        </ThemeProvider>
+      </div>,
+    );
+    const layer = container.querySelector<HTMLElement>(".wd-expand-layer")!;
+    const group = container.querySelector(".wd-work-group")!;
+    const column = container.querySelector(".wd-work-column")!;
+    const beats = () =>
+      [...container.querySelectorAll<HTMLElement>(".wd-work-row-item")].map(
+        (row) => row.style.getPropertyValue("--work-enter-i"),
+      );
+
+    layer.dataset.phase = "open";
+    hoverRow(container, 1);
+    await waitFor(() => expect(group).toHaveAttribute("data-work-dim"));
+    const before = beats();
+
+    layer.dataset.phase = "closing";
+    await waitFor(() => expect(group).not.toHaveAttribute("data-work-dim"));
+    expect(container.querySelector("[data-work-current]")).toBeNull();
+    expect(column).toHaveAttribute("data-work-anim", "on");
+
+    // Turned round: the same entrance, on the same beats and the same lead.
+    layer.dataset.phase = "opening";
+    await waitFor(() => expect(column).toHaveAttribute("data-work-lead"));
+    expect(column).toHaveAttribute("data-work-anim", "on");
+    expect(beats()).toEqual(before);
+  });
+});
+
 describe("work list scroll memory", () => {
   function renderOpen() {
     return render(

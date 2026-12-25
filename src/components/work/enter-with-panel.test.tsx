@@ -1,10 +1,7 @@
-import { act, render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ENTER_WITH_PANEL, entersWithPanel } from "./enter-with-panel";
-import { useDrawerEntrance } from "./use-drawer-entrance";
 import { freezeEntrance } from "./view-snapshot";
 
 const source = (file: string) =>
@@ -19,14 +16,24 @@ afterEach(() => {
 });
 
 describe("the with-panel entrance (pf-3x9.150, .160)", () => {
-  it("has no lead and no beat, in one rule", () => {
+  it("has no beat for the scroll ruler to wait on, in one rule", () => {
     const rule = css.match(/ \.wd-enter-with-panel \{([^}]*)\}/)![1];
 
-    expect(rule).toContain("--wd-enter-lead: 0ms;");
-    expect(rule).toContain("--wd-enter-cap: 0;");
-    expect(rule).toContain("--wd-enter-list-cap: 0;");
     // The read-more's reveal runs on the step, and the length is the shared one.
-    expect(rule).not.toMatch(/--wd-enter-(step|duration)|--wd-swap-out/);
+    expect(rule.trim()).toBe("--wd-enter-cap: 0;");
+  });
+
+  it("gives About no lead and no beat: both are an index page's alone", () => {
+    const list = source("work/work-list.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const rules = [...list.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(
+      ([, , body]) => /--wd-index-enter-/.test(body),
+    );
+
+    expect(rules).toHaveLength(3);
+    for (const [, selector] of rules) {
+      expect(selector).toContain(".wd-work-column");
+      expect(selector).not.toContain("about");
+    }
   });
 
   it("is worn by every text study and About, and by nothing else", () => {
@@ -78,45 +85,10 @@ describe("the with-panel entrance (pf-3x9.150, .160)", () => {
   });
 });
 
-describe("an interrupted entrance", () => {
-  function Probe() {
-    const ref = useRef<HTMLDivElement | null>(null);
-    useDrawerEntrance(ref, {
-      play: (root) => void (root.dataset.workAnim = "on"),
-      reset: (root) => void delete root.dataset.workAnim,
-      playOnRest: true,
-    });
-
-    return <div ref={ref} data-testid="root" />;
-  }
-
-  it.each([
-    [ENTER_WITH_PANEL, "on"],
-    ["", undefined],
-  ])("in a column with class %j, a close leaves it %j", async (name, kept) => {
-    const layer = document.createElement("div");
-    layer.className = "wd-expand-layer";
-    layer.dataset.phase = "opening";
-    const column = document.createElement("div");
-    column.className = name;
-    layer.append(column);
-    document.body.append(layer);
-    const root = render(<Probe />, { container: column }).getByTestId("root");
-    expect(root.dataset.workAnim).toBe("on");
-
-    layer.dataset.phase = "closing";
-    await act(async () => {});
-    expect(root.dataset.workAnim).toBe(kept);
-
-    // Off the screen it is undone either way, so the next open plays it.
-    layer.dataset.phase = "closed";
-    await act(async () => {});
-    expect(root.dataset.workAnim).toBeUndefined();
-  });
-
+describe("a copy of an interrupted entrance", () => {
   it("keeps a drawn rule's state in a copy, and never draws it again", () => {
     const live = document.createElement("div");
-    live.innerHTML = `<div class="${ENTER_WITH_PANEL}"><dl class="wd-cells"></dl></div>`;
+    live.innerHTML = `<dl class="wd-cells"></dl>`;
     document.body.append(live);
     const copy = live.cloneNode(true) as HTMLElement;
     const native = window.getComputedStyle;
@@ -149,19 +121,20 @@ describe("an interrupted entrance", () => {
       "scaleX(0.5)",
     );
     expect(source("work/drawer-shell.css")).toMatch(
-      /:is\(\[data-leave\], \[data-exit-ghost\]\) \.wd-enter-with-panel \*::before \{\s*animation: none !important;/,
+      /\[data-leave\] \*::before,\s*\[data-exit-ghost\] \.wd-drawer-view \*::before \{\s*animation: none !important;/,
     );
   });
 
-  it("is frozen on Back's copy at what each block shows", () => {
+  it("shows what each block showed, whatever page it is", () => {
+    // One block mid-fade, one still waiting for its beat, one that has landed.
     const live = document.createElement("div");
-    live.innerHTML = `<div class="${ENTER_WITH_PANEL}"><p style="opacity: 0.4"></p><p></p></div><p style="opacity: 0.4"></p>`;
+    live.innerHTML = `<p style="opacity: 0.4"></p><p style="opacity: 0"></p><p></p>`;
     document.body.append(live);
     const copy = live.cloneNode(true) as HTMLElement;
     copy.querySelectorAll("p").forEach((p) => p.removeAttribute("style"));
-    const [entering, , outside] = live.querySelectorAll("p");
+    const [entering, waiting] = live.querySelectorAll("p");
     live.getAnimations = () =>
-      [entering, outside].map(
+      [entering, waiting].map(
         (target) =>
           ({
             animationName: "wd-enter-fade",
@@ -172,6 +145,6 @@ describe("an interrupted entrance", () => {
     freezeEntrance(live, copy);
 
     const copies = [...copy.querySelectorAll("p")].map((p) => p.style.opacity);
-    expect(copies).toEqual(["0.4", "", ""]);
+    expect(copies).toEqual(["0.4", "0", ""]);
   });
 });

@@ -5,11 +5,11 @@
  * Beats are numbered 0, 1, 2... in reading order and each gets its number in a
  * custom property; CSS turns it into a delay with the shared step token:
  *
- *   delay = base + min(i, cap) * var(--duration-stagger-2)
+ *   delay = base + min(i, cap) * step
  *
- * Index rows tag `--work-enter-i` (work-list.css, no cap on the desktop: the list
- * is the beat). A study, under /work or /play, and About have no beats: they enter
- * all at once, with the panel (enter-with-panel.ts).
+ * Index rows tag `--work-enter-i` (work-list.css, on the --wd-index-enter-*
+ * tokens, capped). A study, under /work or /play, and About have no beats: they
+ * enter all at once, with the panel (enter-with-panel.ts).
  */
 
 export type StaggerOptions = {

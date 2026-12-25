@@ -270,11 +270,10 @@
 /* ---------- Entrance ---------- */
 
 /*
- * Every row gets the A bands' Soft focus at its index slot (80ms apart), on
- * screen or not, so the cascade runs through the whole list. `backwards` holds
- * the 0 start through the stagger delay and lets the final state return to the
- * cascade, so the 40% dim still applies after the animation (the dim bug this
- * replaced).
+ * Every row enters at its index slot, on screen or not, up to the cap; the rest of
+ * the list comes in on the cap's beat. `backwards` holds the 0 start through the
+ * stagger delay and lets the final state return to the cascade, so the 40% dim
+ * still applies after the animation (the dim bug this replaced).
  */
 @media (prefers-reduced-motion: no-preference) {
   /* Held only until the entrance is armed (the first frame of the open). */
@@ -315,13 +314,11 @@
     opacity: 0;
   }
 
-  /* The case study's entrance (entrance.css, which owns every value and the
-     phone's shorter ones): the rise and the defocus on the
-     carousel's 900ms step, 80ms apart in reading order. Armed as the open
-     starts, it waits a 300ms lead so the panel is visibly growing first (About
-     takes no lead and no beat: entrance.css, .wd-enter-with-panel). The
-     Breadcrumb and the Motion/3D pill go together on the lead; the rows follow
-     80ms apart. */
+  /* The case study's rise and defocus, on entrance.css's values. About plays them
+     all at once, on the case study's own length: no lead, no beat. An index page
+     (/work, /play, /design-system) plays them as a cascade on the four
+     --wd-index-enter-* tokens: armed as the open starts, the Breadcrumb and the
+     pills go together on the lead, and the rows follow a step apart. */
   :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
     :is(
       .wd-breadcrumb,
@@ -335,14 +332,18 @@
       .about-text > .read-more
     ) {
     animation:
-      wd-enter-fade var(--wd-enter-duration, 900ms)
-        var(--wd-enter-ease, var(--ease-step-quick)) backwards,
-      wd-enter-defocus var(--wd-enter-duration, 900ms)
-        var(--wd-enter-blur-ease, var(--ease-step-quick)) backwards;
+      wd-enter-fade var(--work-enter-duration, var(--wd-enter-duration))
+        var(--wd-enter-ease) backwards,
+      wd-enter-defocus var(--work-enter-duration, var(--wd-enter-duration))
+        var(--wd-enter-blur-ease) backwards;
     animation-delay: var(--work-enter-delay, 0ms), var(--work-enter-delay, 0ms);
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms)
     );
+  }
+
+  .wd-work-column {
+    --work-enter-duration: var(--wd-index-enter-duration);
   }
 
   /* The dividers draw in with their row (entrance.css, wd-rule-draw): the list
@@ -354,28 +355,21 @@
     .wd-section-copy[data-work-enter]
     .wd-grid-row::before {
     transform-origin: left center;
-    animation: wd-rule-draw var(--wd-enter-duration, 900ms)
-      var(--wd-enter-ease, var(--ease-step-quick)) backwards;
+    animation: wd-rule-draw var(--work-enter-duration) var(--wd-enter-ease)
+      backwards;
     animation-delay: var(--work-enter-delay, 0ms);
   }
 
-  :is(.wd-work-column, .about-entrance)[data-work-lead] {
-    --work-enter-lead: var(--wd-enter-lead, 300ms);
+  .wd-work-column[data-work-lead] {
+    --work-enter-lead: var(--wd-index-enter-lead);
   }
 
-  :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
-    :is(
-      .wd-work-row-item[data-work-enter],
-      .wd-section-copy[data-work-enter],
-      .about-lead,
-      .about-photo,
-      .about-text > .wd-p,
-      .about-text > .read-more
-    ) {
+  .wd-work-column[data-work-anim="on"]
+    :is(.wd-work-row-item, .wd-section-copy)[data-work-enter] {
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms) +
-        min(var(--work-enter-i, 0) + 1, var(--wd-enter-list-cap, 999)) *
-        var(--wd-enter-step, 80ms)
+        min(var(--work-enter-i, 0) + 1, var(--wd-index-enter-cap)) *
+        var(--wd-index-enter-step)
     );
   }
 
