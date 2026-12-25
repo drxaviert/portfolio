@@ -14,6 +14,8 @@ import { BP } from "./breakpoints";
  *   --home-fit            width- and height-driven, floored, width-capped
  *   card size             --card-w / --card-h (now-playing, tracker, art stage)
  *   card band             --home-band-h, --home-cols (the carousel's columns)
+ *   short windows         --home-pad-y and --home-band-h give way to the
+ *                         window's height (frames with a `minBandH`)
  *   frame box + hairlines [data-home-frame] size, padding and line positions
  *   dock slot             .wd-nav-dock[data-nav-state="home"] zoom/top/left/width
  *   edge blur             height, peak and margin follow the frame's column
@@ -28,6 +30,18 @@ import { BP } from "./breakpoints";
 /** Vertical gap between the home column's bands, and the dock's slot height. */
 export const FRAME_GAP = 12;
 export const NAV_H = 64;
+
+/**
+ * Short desktop windows (pf-h2p.72). --home-fit stops at --fit-min, so below
+ * about 810px of height the artboard no longer fits and the nav fell below the
+ * fold. Instead of shrinking text past the floor, the frame gives up height:
+ * first its block padding (down to this), then the card band (down to the
+ * frame's `minBandH`). The dock stays in its composed slot, 12px under the
+ * cards (pf-5lp.33); below the minimum the page scrolls as before.
+ */
+export const SHORT_PAD_Y = 16;
+/** Only where the nav rides in the composition, not on a phone on its side. */
+export const SHORT_MIN_VH = "500.02px";
 
 export type HomeFrame = {
   id: string;
@@ -56,6 +70,8 @@ export type HomeFrame = {
   card: { w: number; h: number };
   /** The card band: its height and the four carousel slot widths (px). */
   band: { h: number; cols: readonly [number, number, number, number] };
+  /** The shortest the band gets on a short window. Omit to keep it fixed. */
+  minBandH?: number;
 };
 
 /**
@@ -90,6 +106,7 @@ export const FRAMES: readonly HomeFrame[] = [
     kind: "box",
     card: { w: 256, h: 256 },
     band: { h: 384, cols: [698, 167, 77, 78] },
+    minBandH: 260,
   },
   {
     id: "desktop",
@@ -102,6 +119,7 @@ export const FRAMES: readonly HomeFrame[] = [
     maxWidth: 1200,
     card: { w: 275, h: 276 },
     band: { h: 416, cols: [753, 180, 83, 84] },
+    minBandH: 260,
   },
 ];
 
@@ -227,6 +245,41 @@ export function frameAt(
   return found;
 }
 
+/** The column's height without the card band: top cards, two gaps and the nav. */
+const fixedH = (frame: HomeFrame) => frame.card.h + 2 * FRAME_GAP + NAV_H;
+
+/**
+ * The numeric short-window geometry (design px at the frame's fit), mirroring
+ * the CSS, for tests and the doc's table. `navBottom` is painted px from the
+ * top of a window at least as tall as the column.
+ */
+export function shortFrameAt(
+  frame: HomeFrame,
+  vw: number,
+  vh: number,
+  fitMin = 0.89,
+) {
+  const fit = homeFitAt(frame, vw, vh, fitMin);
+  const avail = vh / fit;
+  const clamp = (lo: number, v: number, hi: number) =>
+    Math.max(lo, Math.min(v, hi));
+  const flex = frame.minBandH !== undefined;
+  const bandH = flex
+    ? clamp(
+        frame.minBandH!,
+        avail - fixedH(frame) - 2 * SHORT_PAD_Y,
+        frame.band.h,
+      )
+    : frame.band.h;
+  const contentH = fixedH(frame) + bandH;
+  const padY = flex
+    ? clamp(SHORT_PAD_Y, (avail - contentH) / 2, frame.padY)
+    : frame.padY;
+  // The column centres in the frame, which is at least the window's height.
+  const top = Math.max(padY, (avail - contentH) / 2);
+  return { fit, padY, bandH, navBottom: (top + contentH) * fit };
+}
+
 const px = (n: number) => `${n}px`;
 
 function frameBlock(frame: HomeFrame, gate: string): string {
@@ -255,10 +308,21 @@ function frameBlock(frame: HomeFrame, gate: string): string {
           "height: auto;",
           "margin-block: 0;",
         ];
+  const fixed = fixedH(frame);
+  const band = "var(--home-band-h)";
+  // The artboard's height follows the band and the padding.
+  const designH =
+    frame.kind === "box"
+      ? `calc(${px(fixed)} + ${band} + 2 * var(--home-pad-y))`
+      : `calc(${px(g.designH - frame.band.h)} + ${band})`;
+  if (frame.kind === "box") box[3] = `height: ${designH};`;
   const lineTop =
-    frame.kind === "box" ? "0px" : `calc((100% - ${px(g.designH)}) / 2)`;
-  const lineHeight = frame.kind === "box" ? g.designH : g.designH - 1;
-  const edge = `calc((100dvh - ${px(g.contentH)} * ${fit}) / 2)`;
+    frame.kind === "box" ? "0px" : `calc((100% - ${designH}) / 2)`;
+  const lineHeight =
+    frame.kind === "box"
+      ? designH
+      : `calc(${px(g.designH - frame.band.h - 1)} + ${band})`;
+  const edge = `calc((100dvh - (${px(fixed)} + ${band}) * ${fit}) / 2)`;
 
   return `@media (min-width: ${px(frame.minWidth)}) {
   ${root} {
@@ -266,6 +330,7 @@ function frameBlock(frame: HomeFrame, gate: string): string {
     --card-w: ${px(frame.card.w)};
     --card-h: ${px(frame.card.h)};
     --home-band-h: ${px(frame.band.h)};
+    --home-pad-y: ${px(frame.padY)};
     --home-c0: ${c0};
     --home-c1: ${c1};
     --home-c2: ${c2};
@@ -280,15 +345,30 @@ function frameBlock(frame: HomeFrame, gate: string): string {
   }
   ${inside("[data-home-frame]")} {
     ${box.join("\n    ")}
-    padding: ${px(frame.padY)} ${px(frame.padX)};
+    padding: var(--home-pad-y) ${px(frame.padX)};
     --frame-line-top: ${lineTop};
-    --frame-line-height: ${px(lineHeight)};
+    --frame-line-height: ${lineHeight};
   }
   ${inside('.wd-nav-dock[data-nav-state="home"]')} {
     zoom: ${fit};
-    top: max(${px(g.slotTop)}, calc(50dvh / ${fit} + ${px(g.slotOffset - g.contentH / 2)}));
+    top: max(calc(var(--home-pad-y) + ${px(g.slotOffset - frame.band.h)} + ${band}), calc(50dvh / ${fit} + (${px(g.slotOffset - frame.band.h - NAV_H)} + ${band}) / 2));
     left: var(--home-dock-left);
     width: var(--home-dock-width);
+  }
+}`;
+}
+
+/** The short-window overrides for one frame; "" when its band is fixed. */
+function shortBlock(frame: HomeFrame, gate: string): string {
+  if (frame.minBandH === undefined) return "";
+  const root = `html:root${gate ? `:not(:where(${gate}))` : ""}`;
+  const fixed = fixedH(frame);
+  const avail = "100dvh / var(--home-fit)";
+
+  return `@media (min-width: ${px(frame.minWidth)}) and (min-height: ${SHORT_MIN_VH}) {
+  ${root} {
+    --home-band-h: clamp(${px(frame.minBandH)}, ${avail} - ${px(fixed + 2 * SHORT_PAD_Y)}, ${px(frame.band.h)});
+    --home-pad-y: clamp(${px(SHORT_PAD_Y)}, (${avail} - ${px(fixed)} - var(--home-band-h)) / 2, ${px(frame.padY)});
   }
 }`;
 }
@@ -306,13 +386,14 @@ export function homeFramesCss(
   const frames = options.frames ?? FRAMES;
   return [
     mobileStackCss(),
-    ...frames.map((frame) =>
-      frameBlock(
-        frame,
+    ...frames.flatMap((frame) => {
+      const gate =
         options.dev && frame.id === TOGGLED_FRAME_ID
           ? `html[${TIER_OFF_ATTR}="off"]`
-          : "",
-      ),
-    ),
-  ].join("\n");
+          : "";
+      return [frameBlock(frame, gate), shortBlock(frame, gate)];
+    }),
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
