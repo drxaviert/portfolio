@@ -78,12 +78,6 @@ const TIER_SCRIPT: string = DEV
 const SKY_ANCHOR_SCRIPT: string = DEV
   ? require("@/components/dev/sky-anchor-script").SKY_ANCHOR_SCRIPT
   : "";
-const PARALLAX_SCRIPT: string = DEV
-  ? require("@/components/dev/parallax-script").PARALLAX_SCRIPT
-  : "";
-const ParallaxSwitch: (() => ReactNode) | null = DEV
-  ? require("@/components/dev/parallax-switch").ParallaxSwitch
-  : null;
 const MotionDebugLoader: (() => ReactNode) | null = DEV
   ? require("@/components/dev/motion-debug/loader").MotionDebugLoader
   : null;
@@ -108,9 +102,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {DEV && (
           <script dangerouslySetInnerHTML={{ __html: SKY_ANCHOR_SCRIPT }} />
         )}
-        {DEV && (
-          <script dangerouslySetInnerHTML={{ __html: PARALLAX_SCRIPT }} />
-        )}
       </head>
       <body>
         <ThemeProvider>
@@ -126,7 +117,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 mounted by `/` itself (app/(site)/page.tsx), not here. */}
             <NavDock />
             {MotionDebugLoader && <MotionDebugLoader />}
-            {ParallaxSwitch && <ParallaxSwitch />}
           </PersistentPlayerProvider>
         </ThemeProvider>
         <Analytics />

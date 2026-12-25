@@ -2343,7 +2343,7 @@ The procedure, for any edge effect that should exist only while cards move:
 - **Reduced motion: `display: none`.** No video ancestor gets a mask or clip.
 - Verified (headless Chromium, 390x844 touch, per-frame band opacity): key step, swipe commit, partial then cancel, grab mid-settle, rapid swipes, fling, wrap both ends, 667x375, resize across 768: no frame where the box turns hidden while opacity is above 0.02.
 
-## Media parallax (2026-12-25, pf-3x9.165, trial awaiting Dat)
+## Media parallax (2026-12-25, pf-3x9.165)
 
 A picture drifts inside its own frame as the reader scrolls. The frame, the layout and the text do not move.
 It is on case-study figures (images and clips) and the About photo; not on the study header, home cards, step
@@ -2363,7 +2363,8 @@ picture reads as behind its window). `transform` only, `linear`, on the composit
 render, nothing to bind to Lenis. A share of the frame, not px, so every size crops the same and a live resize
 needs nothing.
 
-**Why 0.1.** It crops 4.5% off each side of a figure that is fully in view (inside the usual 5% title-safe
+**Why 0.1.** Dat chose it on 2026-12-25 over a 0.35 in-frame drift (too zoomed in) and a whole-block drift
+(pf-3x9.171); do not turn it up to make the movement louder. It crops 4.5% off each side of a figure that is fully in view (inside the usual 5% title-safe
 margin), and drifts 2 to 4% slower than the page. Lower stops reading on a phone, where a 16:9 figure is about
 210px tall; higher starts to cut type in pieces that otherwise need no opt-out.
 
@@ -2388,9 +2389,6 @@ from the top).
 - Leaving pages: the snapshot of a view stops every animation in it but this one (`drawer-shell.css`). The copy
   keeps the scroll position, so it keeps the pose.
 - Placeholder: the layer inherits the frame's blur, so a late picture replaces it in place.
-
-**Compare strengths** (development only): open any page with `?parallax` for an Off / Subtle / Stronger switch, or
-`?parallax=0.14` for any travel up to 0.4 (`src/components/dev/parallax-script.ts`). Subtle is the shipped token.
 
 **To remove it:** set `--parallax-travel: 0`, or drop `parallax` in `media-parts.tsx` `Figure` and the two classes
 in `about/page.tsx` (keep `overflow: hidden` and `position: relative` on `.about-photo-crop`).
