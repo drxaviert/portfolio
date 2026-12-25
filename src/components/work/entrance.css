@@ -250,6 +250,9 @@
  * a fully transparent element out of LCP until it is visible, and 1% is
  * invisible yet painted on the first frame. Only the animation names change;
  * the delays and curves come from the shared rule above.
+ *
+ * On a case study it is the opening media, which can be any block, so all of
+ * them start at 0.01: from 0 its poster only counted after the fade.
  */
 @keyframes wd-enter-fade-lcp {
   from {
@@ -263,6 +266,10 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .wd-expand-layer[data-reveal="on"]
+    .wd-enter-with-panel
+    .wd-prose:not(.about-prose)
+    > *,
   .wd-expand-layer[data-reveal="on"]
     .wd-prose:not(.about-prose)
     > .wd-p:nth-of-type(-n + 2) {

@@ -68,6 +68,12 @@ describe("the with-panel entrance (pf-3x9.150)", () => {
     );
   });
 
+  it("fades every study block from 0.01, so its opening media counts for LCP", () => {
+    expect(css).toMatch(
+      /\.wd-enter-with-panel \.wd-prose:not\(\.about-prose\) > \*,[^{]*\{ animation-name: wd-enter-fade-lcp, wd-enter-defocus; \}/,
+    );
+  });
+
   it("leaves a Play study its beats", () => {
     document.body.innerHTML = `<div id="${READER_SCROLL_ID}"><h1 class="wd-intro-title"></h1><div class="wd-prose"><p></p></div></div>`;
     const host = document.body.appendChild(document.createElement("div"));
