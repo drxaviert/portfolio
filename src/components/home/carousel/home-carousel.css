@@ -160,6 +160,15 @@
   flex: none;
 }
 
+/* The host is the last box sized by the crop. It inherits and changes every
+   frame a card moves, so it stops here: without this everything under the ring
+   and the clip (the glow, the content, the edge's blur copy) was restyled each
+   frame for a value none of it reads (pf-3x9.159). A part that starts to read
+   the crop must leave this list. */
+.car-host > :is(.ring-frame, .car-clip) {
+  --car-r: 0px;
+}
+
 /* Crops the content to the card's own box (the slot at rest). */
 .car-clip {
   position: absolute;

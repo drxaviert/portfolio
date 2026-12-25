@@ -1960,6 +1960,14 @@ Every run that is cut short ends through one function, `glideToRest` (`home-caro
 - **Responsive:** all lengths are local px inside the home frame zoom, so the fade width (a share of slot 2) scales with it. Below `md` (768px) this row is `display: none` and the vertical stack shows instead, with the same primitive turned to its top edge; there is no peek on touch. Live resize runs `sync()`, which cancels the run and rewrites `--car-row-w`; no `data-edge-right` or `--car-box` survives.
 - **Matrix (pf-3x9.97):** 768, 1024, 1280, 1440, 1920, 2560 at DPR 1; 1440 at DPR 2; reduced motion; light theme; touch at 768; live resize 1440 and 1024 (anchor error 0.01px, row var always equals the row width after the observer).
 
+## Home carousel - what a step costs (2026-12-24, pf-3x9.159)
+
+The cards move on the main thread on purpose (`carousel-dom.ts`: move and crop stay in one frame), so every frame of a step restyles the cards. Measured on production builds, that style work is about half of a frame at 4x CPU; script, layout, paint and compositing are about a tenth each. Its size is the number of elements restyled per frame, so keep that number down:
+
+- **Only cards that move get an animation.** A run writes the cards that stay parked at rest (`restStill`, `home-carousel.tsx`). An animation that goes nowhere still costs its card a style pass every frame. The real card behind a seam copy is the exception: it is the main card already, so it stays visible to a screen reader.
+- **A per-frame property stops where its last reader is.** `--car-r` inherits from the slide to the host, which is sized by it, and is pinned to `0px` on the host's parts (`.car-host > :is(.ring-frame, .car-clip)`). The step's other inherited properties are pinned at `.car-content`. A part that starts to read one must leave the pin.
+- **Tried, no gain:** `--car-r` as a non-inheriting property with explicit `inherit` (fewer elements, slower style), no size container on `.car-clip` (slower), and hiding the row mask, the face transitions, the clips or the row's edge blur copies. Hiding the phone stack's edge blurs won about a tenth more frames at 4x CPU, but it is a visible change.
+
 ## Home carousel - phone slide + touch-action (2026-12-19)
 
 - **Slide constants** (`SWIPE`, `carousel-swipe.ts`): `LOCK_PX` 8, `CLICK_PX` 6, `COMMIT_PROGRESS` 0.28 (share of a one-slot step), `FLICK_PX_PER_MS` 0.3, `STILL_MS` 90, `CATCH_PX` 8, `FLIP_PX` 2 (turn-round past the lock point), `MIN_TRAVEL_PX` 16 (shorter steps are not followed). Progress is linear with the finger; release continues on the retarget spring from the drawn poses.
