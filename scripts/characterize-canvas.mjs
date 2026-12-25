@@ -583,9 +583,168 @@ const SCENARIOS = {
       await sample(run, "close", [50, 200, 1500]);
     },
   },
+  pointer: { play: pointerScenario },
+  "pointer-reduced": { reduced: true, play: pointerScenario },
+  focus: { play: focusScenario },
+  "focus-reduced": { reduced: true, play: focusScenario },
+  "phone-412-reduced": {
+    viewport: ANDROID,
+    touch: true,
+    reduced: true,
+    play: phoneScenario,
+  },
   "phone-390": { viewport: PHONE, touch: true, play: phoneScenario },
   "phone-412": { viewport: ANDROID, touch: true, play: phoneScenario },
 };
+
+/**
+ * What holds focus after each of `count` presses of `key`, so a change to the
+ * page's tab order or to what the surface does on focus shows.
+ */
+async function tabOrder(run, name, key, count) {
+  const order = [];
+
+  for (let i = 0; i < count; i += 1) {
+    await run.page.keyboard.press(key);
+    await step(run, FRAME_MS);
+    order.push(
+      await run.page.evaluate(() => {
+        const element = document.activeElement;
+        const surface = document.querySelector(".cv-surface");
+        const label =
+          element?.getAttribute("aria-label") ??
+          element?.textContent?.trim() ??
+          "";
+
+        return {
+          element: `${element?.tagName}:${label.slice(0, 40)}`,
+          tileFocus: surface?.dataset.tileFocus ?? null,
+          selected: window.__canvasProto.hoverIndex,
+        };
+      }),
+    );
+  }
+
+  run.states[name] = { order };
+}
+
+/** Pointer passes over several tiles, one frame apart and without settling. */
+async function sweep(run, tiles) {
+  for (const tile of tiles) {
+    await run.page.mouse.move(tile.x, tile.y, { steps: 3 });
+    await step(run, FRAME_MS * 2);
+  }
+}
+
+async function pointerScenario(run) {
+  const { mouse } = run.page;
+  const { width, height } = run.page.viewportSize();
+
+  await introDone(run);
+  await step(run, 1500);
+
+  const tiles = [];
+
+  for (let i = 0; i < 6; i += 1) tiles.push(await centreTile(run, i));
+
+  await sweep(run, tiles);
+  await snap(run, "swept");
+  await sample(run, "swept", [100, 400, 900]);
+  await sweep(run, [...tiles].reverse());
+  await mouse.move(width - 3, height - 3);
+  await sample(run, "corner", [50, 500]);
+  await mouse.move(tiles[0].x, tiles[0].y);
+  await sample(run, "rest", [120, 260, 700]);
+  // Off the viewport: the surface gets pointerleave.
+  await mouse.move(-20, -20);
+  await sample(run, "left-window", [50, 300, 900]);
+
+  // Hover while dragging.
+  await mouse.move(tiles[0].x, tiles[0].y);
+  await step(run, 400);
+  await mouse.down();
+
+  for (let i = 1; i <= 8; i += 1) {
+    await mouse.move(tiles[0].x - i * 25, tiles[0].y - i * 12);
+    await sleep(40);
+    await step(run, FRAME_MS);
+  }
+
+  await snap(run, "drag-held");
+  await mouse.up();
+  await sample(run, "drag-released", [100, 600, 2500]);
+
+  // Wheel while resting on a tile.
+  const tile = await centreTile(run);
+
+  await mouse.move(tile.x, tile.y);
+  await sample(run, "before-wheel", [600]);
+  await mouse.wheel(0, 300);
+  await sample(run, "wheel", [50, 300, 800, 2500]);
+
+  await setHidden(run, true);
+  await step(run, 500);
+  await snap(run, "tab-hidden");
+  await setHidden(run, false);
+  await sample(run, "tab-shown", [100, 2500]);
+}
+
+async function focusScenario(run) {
+  const { keyboard, mouse } = run.page;
+
+  await introDone(run);
+  await step(run, 1500);
+  await tabOrder(run, "tab-order", "Tab", 14);
+  await tabOrder(run, "tab-order-back", "Shift+Tab", 14);
+
+  // Walk until the surface itself holds focus.
+  for (let i = 0; i < 30; i += 1) {
+    const there = await run.page.evaluate(() =>
+      document.activeElement?.classList.contains("cv-surface"),
+    );
+
+    if (there) break;
+    await keyboard.press("Tab");
+    await step(run, FRAME_MS);
+  }
+
+  await sample(run, "tabbed", [100, 500, 2500]);
+
+  for (const key of ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"]) {
+    await keyboard.press(key);
+    await sample(run, key, [200, 800]);
+  }
+
+  // A second arrow mid-glide retargets from where the first one got to.
+  await keyboard.press("ArrowRight");
+  await step(run, 200);
+  await keyboard.press("ArrowRight");
+  await sample(run, "double-arrow", [100, 900]);
+
+  // Enter opens mid-glide, then again from rest.
+  await keyboard.press("ArrowDown");
+  await step(run, 200);
+  await keyboard.press("Enter");
+  await settle(run);
+  await sample(run, "open", [150, 1800]);
+  await keyboard.press("Escape");
+  await settle(run);
+  await sample(run, "close", [150, 900, 1800]);
+  await sleep(1200);
+  await sample(run, "returned", [2500]);
+  await keyboard.press("ArrowRight");
+  await sample(run, "after-close-arrow", [900]);
+
+  // Pointer takes over, then the keyboard takes it back.
+  const tile = await centreTile(run, 2);
+
+  await mouse.move(tile.x, tile.y);
+  await sample(run, "pointer-takes-over", [100, 600]);
+  await keyboard.press("ArrowRight");
+  await sample(run, "arrow-after-pointer", [200, 900]);
+  await mouse.wheel(0, 120);
+  await sample(run, "wheel-after-focus", [100, 2500]);
+}
 
 /** A visible tile showing a video, nearest the middle, in page px. */
 async function videoTile(run) {

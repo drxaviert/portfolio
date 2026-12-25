@@ -131,6 +131,8 @@ removed.
 
 ## Work drawer and carousel
 
+A control's role follows what activating it does, from the same function that does it. In the carousel that is `clickAction` (`carousel-math.ts`): "open" is a link named for the study, "step" is a button named "Show <study>", in every layout. Never key a role or a name to the orientation or breakpoint (pf-3x9.155).
+
 The carousel remembers its position in memory for the life of the document (`sharedOffset` in `src/components/home/carousel/home-carousel.tsx`). The drawer does not remount the homepage (`src/app/(site)/layout.tsx` mounts one `HomeScreen`); the remembered offset is what the other orientation adopts when the window or phone crosses 768, so the same work stays in front. A reload starts from the default card. Nothing is persisted to storage.
 
 | Item | Value | Source | Tokens |

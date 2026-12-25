@@ -173,7 +173,7 @@ describe("vertical HomeCarousel markup", () => {
     ).toBeNull();
   });
 
-  it("leaves the horizontal row as it was", () => {
+  it("leaves the horizontal row's layout as it was", () => {
     const { container } = render(<HomeCarousel items={ITEMS} />);
 
     expect(container.querySelectorAll(".car-guide > div")).toHaveLength(4);
@@ -181,8 +181,9 @@ describe("vertical HomeCarousel markup", () => {
       "data-orientation",
       "horizontal",
     );
-    expect(hostOf("Titles")).not.toHaveAttribute("role");
-    expect(hostOf("Titles")).toHaveAttribute("aria-label", "Titles");
+    // Roles and names are one rule for both (home-carousel.test.tsx).
+    expect(hostOf("Titles")).toHaveAttribute("role", "button");
+    expect(hostOf("Titles")).toHaveAttribute("aria-label", "Show Titles");
   });
 });
 
