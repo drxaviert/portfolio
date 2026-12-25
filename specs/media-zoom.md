@@ -8,6 +8,8 @@
 
 **States:** the thumbnail stays visible until the full-res picture decodes (250ms cap), then `data-flying` hides it and the open FLIPs from the thumbnail. Closing flies back to its current rect (from wherever the flight is if the close lands mid-open) and re-shows the thumbnail only after the flight and the seek land. A video keeps time across the flight: seeded from the thumbnail, the thumbnail pauses once the lightbox plays, and on close it seeks to the lightbox time + 300ms. Reduced motion: 150ms crossfade, no flight.
 
+A drifting thumbnail (parallax, pf-3x9.165) shows a cropped, slid picture: the picture inside the lightbox flies from that crop to whole and back on the same clock (`zoom-pose.ts`), so neither end jumps.
+
 **Motion:** see `docs/design-system/motion.md`, "Case-study media zoom".
 
 **Tests:** `src/components/work/media-zoom.test.tsx`.
