@@ -2025,6 +2025,43 @@ One release rule for mouse, trackpad click-drag and touch (`use-pan.ts` `release
 - **Interruptions.** A press that grabs a glide faster than `grabSpeed` stops it and is not a tap. A wheel smaller than `wheelTakeoverPx` leaves a drag glide alone; larger takes over. Reduced motion never glides.
 - **Tests.** `gesture-replay.test.tsx` replays Dat's real traces (`gesture-traces.fixture.ts`, numeric events only); `release-glide.test.tsx`. Untested: Safari, real touch devices, 120Hz.
 
+## Home edge pull (pf-3x9.166)
+
+Scroll past the top or the bottom of the homepage and the composition gives, then snaps home. At most window sizes home does not scroll, so any wheel is past the end; on a window shorter than the composition the browser scrolls first and the pull starts with the first event after the end.
+
+- **One primitive.** `src/components/motion/edge-pull.ts` holds the model and every number (`EDGE_PULL`); `src/components/home/home-pull.tsx` binds it to the homepage.
+- **The model is Apple's.** Input holds a point and moves it by distance, through a rubber band that gives less the further out it is. Let go, the point falls home as `e^(-12.5 t)`: fastest at the first instant, a long soft landing, never past home. The page follows the point on a stiff critically damped spring (`stepEdge`, `glide-spring.ts`) that is never reset, so position and speed carry through a release, a reversal or a new push. 12.5 is macOS' own rate (stiffness 20 / period 1.6 in Chromium's `elastic_overscroll_controller_exponential.cc`).
+- **What moves:** what native scroll moves here, by the same amount: `[data-home-frame]` (cards and hairlines) and the nav dock, which sits in the composition's last row from 768 up. A pinned nav would let the cards slide under it, 12px away. The sky and the edge blur stay still. The vertical hairlines carry on past both window edges by `maxPx`, so their ends never show.
+
+| Value | Number | What it does |
+| --- | --- | --- |
+| `maxPx`, `follow` | 80px, 0.6 | the size: `x / (1 + x / 80)` of 0.6 of the input. One notch gives 29px, a flick 66px, a hard flick 72px |
+| `release` | 12.5 per second | the way home |
+| `track` | response 0.15s, damping ratio 1 | how closely the page follows; it rounds a notch into a movement |
+| `quiet` | 35 to 90ms | with no input, the hold is whole until the first and gone at the second |
+| `inertia` | whole from 0.82 of the recent peak speed, gone at 0.72 | see "Letting go" |
+| `FULL_HEIGHT_PX` (home-pull.tsx) | 900px, cubed | see "Short windows" |
+
+Measured from the furthest point (1440x900, Chromium, generated events), round 2 against now:
+
+| | 50% home | 90% home | settled | overshoot |
+| --- | --- | --- | --- | --- |
+| One notch | 170 → 97ms | 321 → 230ms | 473 → 497ms | 0.03 → 0px |
+| Flick | 377 → 200ms | 692 → 350ms | 940 → 680ms | 0 → 0px |
+| Hard flick | 449 → 164ms | 746 → 309ms | 983 → 646ms | 0 → 0px |
+
+- **Letting go.** A wheel never says when the fingers left, and a trackpad sends inertia for a second or more. Inertia only ever slows down, so the hold loosens as the speed falls away from its recent peak and is whole again when it speeds up. Letting go sooner snaps a little earlier after a flick and makes an uneven drag shake: the current values keep that shake under 3px. A wheel's notches come far apart, so each is a push of its own; once events have come as a stream, a late one is not.
+- **Short windows.** Travel is multiplied by `min(1, height / 900)^3`, live: 800px gets 70%, 700px 47%, 600px 30%. Plain proportion was not enough, because a short window keeps its nav under 20px from the bottom edge. macOS scales its rubber band by the window too.
+- **Rounds.** Round 1 (36px) was too tight. Round 2 set the size Dat liked, on a spring that input only gave speed to: a slow drag stalled at 16px while the fingers kept going, and a flick took 0.7s to come 90% home.
+- **Compare the feel (dev only).** Open `/?pull`, `/?pull=before` or `/?pull=tight`, then switch live with the buttons or the keys 1 (round 2), 2 (new), 3 (tighter: release 18, response 0.12s, 90% home in 0.17s after a notch). `src/components/dev/pull-compare.tsx`, loaded behind a `NODE_ENV` test; a production build does not contain it.
+- **It never competes for input.** The carousel reads no wheel at any width. The listener is passive and never cancels anything. Touch is not read: below 768 the stack steps on every vertical drag, and from 768 the browser has its own answer (pull-to-refresh, the iOS bounce). ctrl+wheel, pinch, shift+wheel, sideways scrolls, a wheel turned with a button held and a box that scrolls by itself are left alone.
+- **Off:** below 768 and on a phone on its side (not `mq.topNav`), until the entrance has played, while the page's scroll is locked (`body` overflow hidden: the drawer from first frame to last, the painting's dialog), on a pinch-zoomed page, and under reduced motion. Off means no new input: a pull already out goes home. A new overlay needs no code here if it locks the page's scroll.
+- **No scrollbar flash.** The nav is the body's child, so nothing clips it: pushed below the window's edge it makes the page taller. Where the page has nothing to scroll, `<html>` holds `overflow: hidden` for the length of the pull. The page's scroll range is never read while a pull is out.
+- **At rest nothing is left:** `translate`, `will-change` and that hold are inline and removed. One `scroll` event is sent on `window`, because the cards moved under a still pointer and whatever caches their boxes (ring glow, hover peek, hairline light, orb gaze) already re-reads on it.
+- **macOS:** `home-pull.css` turns the browser's own vertical bounce off where the pull runs (`overscroll-behavior-y: none`, mouse or trackpad only), so there is one bounce, not two.
+- **What goes past the window's edge** at the peak of a hard flick up: 8px of the nav's 63px at 1440x900, none at 1440x800 and 1024x768, 16px of 57px at 1440x700. One notch hides none, except on a window so short that the nav is already cut off.
+- **Known gaps:** checked with generated wheel events only: fully in Chromium, one notch in Firefox and WebKit builds on Windows. A real trackpad and macOS (Safari included) are untested. A wheel sends no "fingers left" event, so fingers resting on the trackpad, or slowing a lot while still pushing, let the page start home.
+
 ## Covered home (pf-3x9.115.1)
 
 "Home is covered" means a drawer (case study, index, About) has landed and rests over the

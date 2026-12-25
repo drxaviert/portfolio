@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { HorizonLive } from "@/components/horizon/horizon-live";
+import { EDGE_PULL } from "@/components/motion/edge-pull";
 import { SITE_NAME } from "@/lib/site";
 import { HiddenBandImages } from "./band-image-loading";
 import { EntranceCell } from "./entrance-cell";
@@ -10,6 +11,7 @@ import { HomeCarousel } from "./carousel/home-carousel";
 import type { CarouselItem } from "./carousel/home-carousel";
 import { EMPTY_WORK_LABEL } from "./empty-work";
 import { FrameLineSpotlight } from "./frame-line-spotlight";
+import { HomePull } from "./home-pull";
 import { PlayCard, ProjectCard, WorkSlivers } from "./home-cards";
 import { NowPlayingCard } from "./now-playing-card";
 import { RingHoverPointer } from "./ring-pointer";
@@ -121,6 +123,7 @@ export function HomeLayout({
       <div
         data-home-frame=""
         className="relative mx-auto flex w-full max-w-[1200px] flex-1 flex-col px-4 py-4"
+        style={{ "--home-pull-max": `${EDGE_PULL.maxPx}px` } as CSSProperties}
       >
         {/* The four frame hairlines keep main's full-length treatment: the
             verticals run the whole viewport height and the horizontals span
@@ -246,6 +249,8 @@ export function HomeLayout({
         <div aria-hidden="true" className="entrance-soft" />
       ) : null}
       {shipped ? <HomeEntrancePlayed /> : null}
+      {/* Waits for the entrance to have played, so it ships with it. */}
+      {shipped ? <HomePull /> : null}
     </main>
   );
 }
