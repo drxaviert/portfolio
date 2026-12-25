@@ -601,8 +601,9 @@ above the fold and in its composed slot:
 3. Below that (about 570px of window) the page scrolls, as before.
 
 Card widths, top-row height, gaps and type are unchanged. Not applied to the
-tablet frame or to a phone on its side. Dev compare: `/?homefit=b` keeps the
-proportions and shrinks under the floor (to 0.75) instead; `?homefit=a` resets.
+tablet frame or to a phone on its side. Chosen over shrinking the whole
+composition under the floor, which keeps proportions but breaks the text and
+focus-ring floor (pf-5lp.33).
 
 Cost: the card band gets wider than the 16:9 posters (`object-fit: cover`,
 centred), so a poster loses more of its top and bottom the shorter the band is

@@ -43,14 +43,6 @@ export const SHORT_PAD_Y = 16;
 /** Only where the nav rides in the composition, not on a phone on its side. */
 export const SHORT_MIN_VH = "500.02px";
 
-/**
- * Dev-only compare gate: `?homefit=b` sets this attribute on <html>. B keeps
- * the whole composition's proportions and lets --home-fit go under the floor,
- * down to SHORT_B_FLOOR.
- */
-export const HOME_FIT_ATTR = "data-homefit";
-export const SHORT_B_FLOOR = 0.75;
-
 export type HomeFrame = {
   id: string;
   /** The viewport width where this frame starts (a BP value). */
@@ -367,24 +359,17 @@ function frameBlock(frame: HomeFrame, gate: string): string {
 }
 
 /** The short-window overrides for one frame; "" when its band is fixed. */
-function shortBlock(frame: HomeFrame, gate: string, dev: boolean): string {
+function shortBlock(frame: HomeFrame, gate: string): string {
   if (frame.minBandH === undefined) return "";
   const root = `html:root${gate ? `:not(:where(${gate}))` : ""}`;
   const fixed = fixedH(frame);
   const avail = "100dvh / var(--home-fit)";
-  const w = ratio("100vw", frame.designW);
-  const h = ratio("100dvh", fixed + frame.band.h + 2 * SHORT_PAD_Y);
-  const b = `
-  ${root}[${HOME_FIT_ATTR}="b"] {
-    --home-fit: min(${homeFitExpr(frame)}, max(${SHORT_B_FLOOR}, ${h}), ${w});
-    --home-band-h: ${px(frame.band.h)};
-  }`;
 
   return `@media (min-width: ${px(frame.minWidth)}) and (min-height: ${SHORT_MIN_VH}) {
   ${root} {
     --home-band-h: clamp(${px(frame.minBandH)}, ${avail} - ${px(fixed + 2 * SHORT_PAD_Y)}, ${px(frame.band.h)});
     --home-pad-y: clamp(${px(SHORT_PAD_Y)}, (${avail} - ${px(fixed)} - var(--home-band-h)) / 2, ${px(frame.padY)});
-  }${dev ? b : ""}
+  }
 }`;
 }
 
@@ -406,10 +391,7 @@ export function homeFramesCss(
         options.dev && frame.id === TOGGLED_FRAME_ID
           ? `html[${TIER_OFF_ATTR}="off"]`
           : "";
-      return [
-        frameBlock(frame, gate),
-        shortBlock(frame, gate, options.dev === true),
-      ];
+      return [frameBlock(frame, gate), shortBlock(frame, gate)];
     }),
   ]
     .filter(Boolean)

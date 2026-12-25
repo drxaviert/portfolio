@@ -3,7 +3,6 @@ import { BP } from "./breakpoints";
 import {
   FRAMES,
   FRAME_GAP,
-  HOME_FIT_ATTR,
   NAV_H,
   TIER_OFF_ATTR,
   frameAt,
@@ -192,8 +191,8 @@ describe("generated frame css", () => {
   it("gates only the laptop frame in development, at zero specificity", () => {
     const dev = homeFramesCss({ dev: true });
     expect(dev).toContain(`html[${TIER_OFF_ATTR}="off"]`);
-    // On the laptop rules only: three in its frame block, two short-window.
-    expect(dev.match(new RegExp(`${TIER_OFF_ATTR}`, "g"))).toHaveLength(5);
+    // On the laptop rules only: three in its frame block, one short-window.
+    expect(dev.match(new RegExp(`${TIER_OFF_ATTR}`, "g"))).toHaveLength(4);
     expect(dev).toContain(":not(:where(");
   });
 });
@@ -227,10 +226,8 @@ describe("short desktop windows (pf-h2p.72)", () => {
     }
   });
 
-  it("flexes only off the phone nav, and ships no compare gate", () => {
+  it("flexes only off the phone nav", () => {
     const css = homeFramesCss();
     expect(css).toContain("(min-width: 1280px) and (min-height: 500.02px)");
-    expect(css).not.toContain(HOME_FIT_ATTR);
-    expect(homeFramesCss({ dev: true })).toContain(`[${HOME_FIT_ATTR}="b"]`);
   });
 });
