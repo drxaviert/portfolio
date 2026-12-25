@@ -184,10 +184,6 @@ visible; the token is the value.
 | `--cv-chrome-duration` / `--cv-chrome-ease` | `var(--duration-medium-8)` / `var(--ease-calm)` | `src/components/work/canvas-reader.css` |
 | `--phase-enter-delay` | `0ms`, raised to `var(--horizon-transition-duration)` while a phase is switching | `theme-toggle.css` |
 
-The rest of `home-entrance.css`'s first block (`--scale-*`, `--rise-*`, `--ring-*`, `--sky-*`, `--clear-*`,
-`--step-*`, `--grain-*`, `--grow-*`, `--breath-*`, `--mist-*`, `--dawn-*`) belongs to entrance variants that no
-longer exist: no rule reads them.
-
 ## Reading a token from a script
 
 A timing a script plays, but a stylesheet could own, is read from the stylesheet: `readMs`, `readToken`,
