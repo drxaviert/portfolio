@@ -60,6 +60,14 @@ function followCollapse(
   });
 }
 
+/** Whether the panel's height is in transition right now. */
+function isMoving(panel: HTMLElement | null): boolean {
+  return (
+    typeof panel?.getAnimations === "function" &&
+    panel.getAnimations().length > 0
+  );
+}
+
 /**
  * A disclosure for the long version of a piece of copy. The arrow button
  * toggles a grid-rows height transition; the body mounts on first open (so the
@@ -78,11 +86,14 @@ export function ReadMore({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [settled, setSettled] = useState(false);
+  // From the click until the panel's height rests: the moving edge is feathered
+  // (read-more.css). A reversal midway keeps it on.
+  const [moving, setMoving] = useState(false);
   const id = useId();
   const labelsRef = useRef<HTMLSpanElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
   const cancelFollowRef = useRef<(() => void) | null>(null);
 
   useEffect(() => () => cancelFollowRef.current?.(), []);
@@ -118,10 +129,36 @@ export function ReadMore({
     return () => step.destroy();
   }, []);
 
+  // The copy's own height, for the feather: how much the panel is cutting off is
+  // this less the panel. It changes with the width or late content, not as the
+  // panel moves.
+  useLayoutEffect(() => {
+    const body = bodyRef.current;
+    const panel = panelRef.current;
+    if (!mounted || !body || !panel) return;
+    const step = registerResizeStep({
+      targets: [body],
+      read: () => body.offsetHeight,
+      write: (height) => panel.style.setProperty("--rm-body", `${height}px`),
+    });
+    step.runInitial();
+    return () => step.destroy();
+  }, [mounted]);
+
+  // The transition's end clears `moving`. This is for a click that starts none:
+  // reduced motion, or two clicks between frames.
+  useEffect(() => {
+    if (!moving) return;
+    const id = requestAnimationFrame(() => {
+      if (!isMoving(panelRef.current)) setMoving(false);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [moving, open]);
+
   // The blocks mount hidden and only then flip, two frames later, so the first
   // open has a closed style to transition from.
   useEffect(() => {
-    if (!open || !mounted) return;
+    if (!open || !mounted || revealed) return;
     let inner = 0;
     const outer = requestAnimationFrame(() => {
       inner = requestAnimationFrame(() => setRevealed(true));
@@ -130,14 +167,15 @@ export function ReadMore({
       cancelAnimationFrame(outer);
       cancelAnimationFrame(inner);
     };
-  }, [open, mounted]);
+  }, [open, mounted, revealed]);
 
   return (
     <div
       className="read-more"
       data-open={open ? "" : undefined}
       data-revealed={revealed ? "" : undefined}
-      data-settled={settled ? "" : undefined}
+      data-moving={moving ? "" : undefined}
+      data-settled={open && !moving ? "" : undefined}
     >
       <button
         ref={toggleRef}
@@ -156,7 +194,7 @@ export function ReadMore({
               cancelFollowRef,
             );
           }
-          setSettled(false);
+          setMoving(true);
           setOpen((o) => !o);
         }}
       >
@@ -221,12 +259,15 @@ export function ReadMore({
         className="read-more__panel"
         inert={!open}
         onTransitionEnd={(e) => {
-          if (e.target === e.currentTarget && open) setSettled(true);
+          // A click in the same frame has already started the way back.
+          if (e.target === e.currentTarget && !isMoving(e.currentTarget)) {
+            setMoving(false);
+          }
         }}
       >
         <div className="read-more__inner">
           {mounted ? (
-            <div className="read-more__body">
+            <div className="read-more__body" ref={bodyRef}>
               {items.map((child, i) => (
                 <div
                   key={i}

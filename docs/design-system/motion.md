@@ -1791,13 +1791,29 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
 | Close | divider (`.read-more__rule`, line and glow) `opacity`, `filter` | 850ms (`--rm-rule-dur`) | 51ms (`--rm-rule-delay`, 0.06 of the collapse) | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-rule-ease`) | 1 -> 0, `none` -> `blur(4px)` |
 | Close | divider box `grid-template-rows` | 170ms (`--rm-rule-close`, 0.2 of the collapse) | 731ms (`--rm-rule-end` 901ms minus 170ms) | `ease-out` | `1fr` -> `0fr`, ending with the divider |
 | Expand | divider | line draws in (`scaleX`, `--duration-short-9`, decelerate) | with the reveal | - | opacity and blur reset at once, so no blur-in |
-| Reduced motion | block `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat, height animation or draw-in |
+| Either way, while the panel moves | `mask-image` on the panel's foot | the panel's own | 0 | worked out from the edge, not timed | see "The moving edge" |
+| Reduced motion | block `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat, height animation, draw-in or mask |
 | Reduced motion | divider `opacity` | 120ms (`--wd-fade-reduced`) | 51ms on collapse (box closes at 171ms) | `ease-out` | plain fade, no blur or scale; expand fades in over `--duration-short-2` |
 
 - **The close is slower than the open, on purpose.** 850ms (901 with the divider) against the 400ms expand: Dat's pick,
   2026-12-25 (pf-3x9.164). It was 1000ms; 300ms on the site's close was tried and rejected as much too fast. One number
   tunes all of it, `--rm-collapse-duration` in `read-more.css`; `read-more.test.ts` pins it. The exception is recorded in
   motion-tokens.md, "Exits". Do not align it with the other closes.
+- **The moving edge (pf-3x9.164, round 2).** The panel clips with a straight line, and on the close that line ran through
+  copy still at 98 to 40% opacity: it read as a hard cut. While the panel moves (`data-moving`: from the click to the end of
+  its height transition) its foot is masked to a smoothstep, up to `--rm-feather` (72px) deep. The depth is
+  `min(--rm-feather, half the box, the copy already cut off)`, computed in the gradient from the box's own height (`100%`)
+  and the copy's (`--rm-body`, written by `read-more.tsx` when the copy resizes). So it grows out of nothing as the edge
+  starts to cut, shrinks to nothing as the box shuts, has no clock to fall out of step, and a reversal runs it back. The
+  expand uses the same rule; there the edge mostly runs ahead of the blocks and shows only on a phone. The masked box is
+  `--rm-spill` wider each side (32px, a phone's gutter below 768) so the arriving blur and the focus rings are not cut. The
+  divider has its own box and is not touched. Nothing is left at rest: no mask, no margin, no `will-change`.
+  - **Not used:** a defocus on the leaving copy, and an earlier fade. With the feather no line is sliced, a blur on five
+    paragraphs added nothing visible and cost a phone about a fifth of its frames, and an earlier fade would change the
+    approved timing. So no stacked `backdrop-filter` either.
+  - **Cost:** the mask is within the noise at 4x CPU (40 frames in the close with it, 39 without, at 1440). The first
+    close in a freshly started browser drops one longer frame while the GPU builds its shaders: about 110ms on a phone
+    size against 45 without a mask, none after that. A painted gradient instead of a mask was longer (136 to 175ms).
 - **Scroll on collapse.** The closed page is shorter than the viewport, so the browser's max-scroll clamp would end
   a scroll tied to the panel height at about 75% closed. `followCollapse()` pins `.wd-reader-column` at its current
   height (`min-height`) so the clamp cannot fall under the scroll, tweens `scrollTop` to `min(start, max after
@@ -1808,8 +1824,8 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
 - Expand (pf-3x9.43): an in-page reveal, not a drawer open, so it is a transition, not the drawer's armed keyframes, but it runs the drawer entrance's shared values (a study's, not the index pages'): 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`, 10px rise, 10px defocus (`--wd-defocus`), one beat (80ms) per block, 5 at most; a phone's shorter values reach it through the same tokens. Only text blocks defocus (`.read-more__item:has(> .wd-p)`). Figures and the p5
   canvas fade and rise with no filter, because blurring a canvas repaints it every frame.
 - The body mounts hidden and flips `data-revealed` two frames later, so the first open has a closed style to
-  transition from; a click mid-flight reverses from the current values. `data-settled` (the panel's
-  `transitionend`) releases `overflow-y: clip` to `visible` once the height has finished opening.
+  transition from; a click mid-flight reverses from the current values. `data-settled` (open and no longer
+  `data-moving`) releases `overflow-y: clip` to `visible` once the height has finished opening.
 - **Divider.** A 1px `--outline-variant` hairline between the toggle and the long story. The host is the
   case-study rule-spotlight host (`.read-more__rule` is in `RuleSpotlight`'s host list and in the `::after` and
   reduced-motion selectors of `reader.css`; `AboutReader` mounts `RuleSpotlight`), so hovering it lights the same

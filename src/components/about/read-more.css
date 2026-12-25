@@ -210,6 +210,49 @@
   overflow: visible;
 }
 
+/* The moving edge, both ways. The clip above is a straight line through copy that
+   is still readable, so while the panel moves (data-moving, read-more.tsx) its
+   foot is feathered: the lines dissolve into the edge instead of being sliced.
+
+   The feather is worked out from where the edge is, never timed, so it cannot
+   disagree with the panel: it is as deep as the copy already cut off
+   (--rm-body, the copy's height, less the box's own, the 100%), up to
+   --rm-feather, and never more than half the box. It is 0 with the copy whole and
+   0 with the box shut, so it neither pops in nor out, and a reversal just runs it
+   back. The stops are a smoothstep; a straight ramp shows where it starts.
+
+   A mask cuts at its own box, so the box is widened by --rm-spill each side for
+   the arriving blocks' blur and the links' focus rings, and the padding puts the
+   copy back where it was. */
+.read-more {
+  --rm-feather: 72px;
+  /* A phone has no blur, and no more room than its gutter. */
+  --rm-spill: var(--reader-gutter);
+}
+
+@media (min-width: 768px) {
+  .read-more {
+    --rm-spill: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .read-more[data-moving] .read-more__inner {
+    --edge: max(0px, min(var(--rm-feather), 50%, var(--rm-body, 0px) - 100%));
+
+    margin-inline: calc(-1 * var(--rm-spill));
+    padding-inline: var(--rm-spill);
+    mask-image: linear-gradient(
+      to top,
+      transparent,
+      rgb(0 0 0 / 0.16) calc(var(--edge) * 0.25),
+      rgb(0 0 0 / 0.5) calc(var(--edge) * 0.5),
+      rgb(0 0 0 / 0.84) calc(var(--edge) * 0.75),
+      #000 var(--edge)
+    );
+  }
+}
+
 /* The divider between the bio (and the toggle) and the long story: the drawer's
    hairline (1px --outline-variant, as .wd-hr and the row rules). 16px
    (--reader-gap-xs) below the toggle's box, 8px (--reader-gap-2xs) above the

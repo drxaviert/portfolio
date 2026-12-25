@@ -34,3 +34,28 @@ describe("the About disclosure's close", () => {
     expect(literals).toEqual(["850ms"]);
   });
 });
+
+describe("the moving edge (pf-3x9.164)", () => {
+  const moving =
+    /\.read-more\[data-moving\] \.read-more__inner \{([^}]*)\}/.exec(rules)![1];
+
+  it("is feathered only while the panel moves, and never under reduced motion", () => {
+    expect(rules.match(/mask-image/g)).toHaveLength(1);
+    expect(moving).toContain("mask-image: linear-gradient(");
+    expect(rules).toMatch(
+      /@media \(prefers-reduced-motion: no-preference\) \{\s*\.read-more\[data-moving\] \.read-more__inner/,
+    );
+    expect(rules).not.toContain("will-change");
+  });
+
+  it("is as deep as the copy it cuts off, so it cannot pop in or out", () => {
+    expect(moving.replace(/\s+/g, "")).toContain(
+      "--edge:max(0px,min(var(--rm-feather),50%,var(--rm-body,0px)-100%));",
+    );
+  });
+
+  it("widens the masked box and puts the copy back where it was", () => {
+    expect(moving).toContain("margin-inline: calc(-1 * var(--rm-spill));");
+    expect(moving).toContain("padding-inline: var(--rm-spill);");
+  });
+});

@@ -26,7 +26,8 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
   `about-sketch.ts` stay in the repo, unused.
 - Collapse: 850ms strong ease-in-out for the height, the copy (together) and the scroll that follows; the divider
   (line and glow, own `.read-more__rulebox`) fades and blurs 4px one 51ms beat later. Slower than the 400ms expand on
-  purpose (Dat's pick, pf-3x9.164). Reduced motion: plain fades.
+  purpose (Dat's pick, pf-3x9.164). While the panel moves, either way, its bottom edge is feathered (up to 72px), so the
+  copy dissolves into it. Reduced motion: plain fades.
   Photo top aligns with the heading cap-top. Motion detail: `docs/design-system/motion.md`.
 
 ## Family photo annotations (pf-3x9.63)
