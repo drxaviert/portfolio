@@ -152,7 +152,7 @@ describe("HomePull", () => {
     wheel(100);
     run(1);
     expect(offset()).not.toBe(0);
-    expect(Math.abs(offset() - out)).toBeLessThan(2);
+    expect(Math.abs(offset() - out)).toBeLessThan(5);
     run(120);
     expect(frame().style.translate).toBe("");
   });
@@ -200,6 +200,36 @@ describe("HomePull", () => {
     wheel(-100);
     run(5);
     expect(frame().style.translate).toBe("");
+  });
+
+  it("never lets the nav it pushes down make the page scroll", () => {
+    render(<HomePull />);
+    wheel(-100);
+    run(10);
+    expect(root.style.overflow).toBe("hidden");
+
+    // The nav past the window's edge reads as page to scroll. A new gesture
+    // mid-return must not believe it.
+    setPage(940, 900, 0);
+    clock += 300;
+    const out = offset();
+    wheel(100);
+    run(20);
+    expect(offset()).toBeLessThan(out - 10);
+
+    setPage(900, 900, 0);
+    run(200);
+    expect(root.style.overflow).toBe("");
+  });
+
+  it("keeps the scrollbar of a page that has one", () => {
+    setPage(1000, 900, 0);
+    render(<HomePull />);
+    wheel(-100);
+    run(10);
+
+    expect(offset()).toBeGreaterThan(0);
+    expect(root.style.overflow).toBe("");
   });
 
   it("leaves a box that scrolls by itself its wheel", () => {

@@ -62,17 +62,18 @@ function turns(frames: { y: number }[]) {
 }
 
 describe("edge pull", () => {
-  it("gives a little for one wheel notch and is back within half a second", () => {
+  it("gives for one wheel notch and is back in about half a second", () => {
     const frames = play([[0, 100]]);
     const peak = peakOf(frames);
 
-    expect(peak.y).toBeGreaterThan(8);
-    expect(peak.y).toBeLessThan(12);
-    expect(peak.ms).toBeLessThan(150);
-    for (const f of frames.filter(({ ms }) => ms > 500)) {
-      expect(Math.abs(f.y)).toBeLessThan(0.25);
+    expect(peak.y).toBeGreaterThan(25);
+    expect(peak.y).toBeLessThan(32);
+    expect(peak.ms).toBeLessThan(160);
+    for (const f of frames.filter(({ ms }) => ms > 520)) {
+      expect(Math.abs(f.y)).toBeLessThan(peak.y * 0.03);
     }
-    expect(frames.find((f) => f.ms > 700)?.rest).toBe(true);
+    // The runner stops at the first frame that is at rest.
+    expect(frames.find((f) => f.rest)!.ms).toBeLessThan(750);
     // Springs, but never swings the page visibly past its place.
     expect(Math.min(...frames.map((f) => f.y))).toBeGreaterThan(-0.5);
   });
@@ -81,7 +82,7 @@ describe("edge pull", () => {
     const [first] = play([[0, 100]], { fps: 60 });
 
     expect(first.y).toBeGreaterThan(0);
-    expect(first.y).toBeLessThan(3);
+    expect(first.y).toBeLessThan(6);
   });
 
   it("resists more the further out it is and never reaches the maximum", () => {
@@ -99,8 +100,8 @@ describe("edge pull", () => {
     const held = frames.filter((f) => f.ms > 400 && f.ms < 1400);
     const values = held.map((f) => f.y);
 
-    expect(Math.min(...values)).toBeGreaterThan(8);
-    expect(Math.max(...values) - Math.min(...values)).toBeLessThan(1);
+    expect(Math.min(...values)).toBeGreaterThan(30);
+    expect(Math.max(...values) - Math.min(...values)).toBeLessThan(2);
   });
 
   it.each([
@@ -113,7 +114,7 @@ describe("edge pull", () => {
     const peak = peakOf(frames);
     const lastEvent = trace[trace.length - 1][0];
     const nearRest = frames.find(
-      (f) => f.ms > peak.ms && Math.abs(f.y) < 1,
+      (f) => f.ms > peak.ms && Math.abs(f.y) < 3,
     )?.ms;
 
     expect(nearRest).toBeDefined();
@@ -132,8 +133,8 @@ describe("edge pull", () => {
     const before = frames.find((f) => f.ms >= 690)!;
     const again = peakOf(frames.filter((f) => f.ms > 700));
 
-    expect(Math.abs(before.y)).toBeLessThan(6);
-    expect(again.y).toBeGreaterThan(before.y + 8);
+    expect(Math.abs(before.y)).toBeLessThan(20);
+    expect(again.y).toBeGreaterThan(before.y + 25);
   });
 
   it("turns round from where it is, at the speed it has", () => {
@@ -148,7 +149,7 @@ describe("edge pull", () => {
     expect(pull.edge.velocity).toBe(velocity);
 
     const next = stepPull(pull, 1 / 120);
-    expect(Math.abs(pullOffset(next) - before)).toBeLessThan(2);
+    expect(Math.abs(pullOffset(next) - before)).toBeLessThan(5);
 
     const frames = play([
       [0, 100],
@@ -163,8 +164,9 @@ describe("edge pull", () => {
     const at = (fps: number) =>
       play(flick(60), { fps }).find((f) => f.ms >= 400)!.y;
 
-    expect(at(60)).toBeCloseTo(at(120), 0);
-    expect(at(30)).toBeCloseTo(at(120), -0.5);
+    // An event waits for its frame, so a slower screen is a frame behind.
+    expect(Math.abs(at(60) / at(120) - 1)).toBeLessThan(0.04);
+    expect(Math.abs(at(30) / at(120) - 1)).toBeLessThan(0.1);
     // One long frame lands where the short ones do.
     const start = stepPull(feedPull(EDGE_PULL_REST, 100, 0), 1 / 120);
     let short = start;

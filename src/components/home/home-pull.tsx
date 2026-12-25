@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef } from "react";
 import {
   EDGE_PULL,
   EDGE_PULL_REST,
@@ -10,7 +11,7 @@ import {
   stepPull,
   wheelPull,
 } from "@/components/motion/edge-pull";
-import type { EdgePull } from "@/components/motion/edge-pull";
+import type { EdgePull, EdgePullTuning } from "@/components/motion/edge-pull";
 import { DOCK_SELECTOR } from "@/components/nav/nav-flight";
 import { mq } from "@/lib/breakpoints";
 import { isHomeCovered } from "./home-cover";
@@ -25,6 +26,17 @@ import "./home-pull.css";
  * blur are the window's and stay still.
  */
 const MOVES = ["[data-home-frame]", DOCK_SELECTOR];
+
+/**
+ * Dev only: `/?pull` compares three strengths live. The NODE_ENV test folds to
+ * false in a production build, so the import never survives it.
+ */
+const PullCompare =
+  process.env.NODE_ENV === "development"
+    ? dynamic(() =>
+        import("@/components/dev/pull-compare").then((m) => m.PullCompare),
+      )
+    : null;
 
 /** The wake has no frame before it: count one. */
 const FIRST_FRAME_MS = 1000 / 120;
@@ -63,6 +75,10 @@ function inOwnScroller(target: EventTarget | null): boolean {
  */
 export function HomePull() {
   const reduced = useReducedMotion();
+  const tuning = useRef(EDGE_PULL);
+  const pick = useCallback((next: EdgePullTuning) => {
+    tuning.current = next;
+  }, []);
 
   useEffect(() => {
     if (reduced || typeof window.matchMedia !== "function") return;
@@ -107,6 +123,7 @@ export function HomePull() {
         element.style.removeProperty("will-change");
       }
       movers = [];
+      root.style.removeProperty("overflow");
       // The cards moved under a still pointer, like a scroll: whatever caches
       // their boxes (the ring glow, the hover peek, the hairline light, the
       // orb's gaze) re-reads them on this event.
@@ -120,11 +137,12 @@ export function HomePull() {
       pull = stepPull(
         pull,
         (frameAt === null ? FIRST_FRAME_MS : now - frameAt) / 1000,
+        tuning.current,
       );
       frameAt = now;
       if (isPullAtRest(pull)) return rest();
 
-      const offset = `0 ${pullOffset(pull).toFixed(2)}px`;
+      const offset = `0 ${pullOffset(pull, tuning.current).toFixed(2)}px`;
       for (const element of movers) element.style.translate = offset;
       raf = requestAnimationFrame(frame);
     }
@@ -136,6 +154,11 @@ export function HomePull() {
         (selector) => document.querySelector<HTMLElement>(selector) ?? [],
       );
       for (const element of movers) element.style.willChange = "translate";
+      // The nav is the body's child, not <main>'s, so nothing clips it: pushed
+      // past the window's bottom edge it makes the page taller, and a page with
+      // no scrollbar would flash one and narrow. There is nothing to scroll, so
+      // the page is held for the length of the pull.
+      if (range <= 0) root.style.overflow = "hidden";
       raf = requestAnimationFrame(frame);
     }
 
@@ -145,7 +168,8 @@ export function HomePull() {
 
       if (event.timeStamp - wheelAt > EDGE_PULL.gestureGapMs) {
         const page = document.scrollingElement ?? root;
-        range = page.scrollHeight - page.clientHeight;
+        // Not while a pull is out: the nav it pushes down counts as page.
+        if (!raf) range = page.scrollHeight - page.clientHeight;
         elsewhere = inOwnScroller(event.target);
       }
       wheelAt = event.timeStamp;
@@ -153,7 +177,7 @@ export function HomePull() {
       // The page still had somewhere to go: the scroll is the browser's.
       if (px > 0 ? top < range - 1 : top > 0) return;
 
-      pull = feedPull(pull, -px, event.timeStamp);
+      pull = feedPull(pull, -px, event.timeStamp, tuning.current);
       // Inertia that no longer counts adds nothing: stay asleep.
       if (!isPullAtRest(pull)) wake();
     }
@@ -177,5 +201,5 @@ export function HomePull() {
     };
   }, [reduced]);
 
-  return null;
+  return PullCompare ? <PullCompare onPick={pick} /> : null;
 }

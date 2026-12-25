@@ -23,32 +23,48 @@ import type { GlideEdge, GlideSpring } from "@/components/home/glide-spring";
  * Pure: no DOM, no clock. home-pull.tsx binds it to the homepage.
  */
 
-/** Every number of the pull, in one place. Lengths are the surface's own px. */
-export const EDGE_PULL = {
+export type EdgePullTuning = {
   /** The travel the resistance approaches and never reaches. */
-  maxPx: 36,
+  maxPx: number;
   /** Velocity (px/s) that one px of input adds. */
-  gain: 5,
-  /** The way back: settles in about 0.4s, overshoot under 2%. */
-  spring: { stiffness: 180, dampingRatio: 0.8 } satisfies GlideSpring,
+  gain: number;
+  /** The way back. */
+  spring: GlideSpring;
   /** Input is let into the spring over this long, so a notch is not a jolt. */
-  easeInS: 0.04,
+  easeInS: number;
   /** One event counts for at most this much: about one wheel notch. */
-  eventCapPx: 120,
+  eventCapPx: number;
   /** A silence this long ends a gesture. */
-  gestureGapMs: 200,
+  gestureGapMs: number;
   inertia: {
     /** How fast the remembered peak fades: slower than any inertia. */
-    peakFadeS: 2,
+    peakFadeS: number;
     /** From this share of the peak up an event counts in full... */
-    fullFrom: 0.75,
+    fullFrom: number;
     /** ...and at this share or less, not at all. */
-    noneFrom: 0.35,
-  },
+    noneFrom: number;
+  };
   /** Closer than this, and slower, is at rest. */
+  restPx: number;
+  restVelocity: number;
+};
+
+/**
+ * Every number of the pull, in one place. Lengths are the surface's own px. The
+ * first four are one feel and are tuned together: a higher limit alone
+ * barely moves a notch further, that is the gain against the spring.
+ */
+export const EDGE_PULL: EdgePullTuning = {
+  maxPx: 115,
+  gain: 15,
+  spring: { stiffness: 150, dampingRatio: 0.85 },
+  easeInS: 0.06,
+  eventCapPx: 120,
+  gestureGapMs: 200,
+  inertia: { peakFadeS: 2, fullFrom: 0.75, noneFrom: 0.35 },
   restPx: 0.1,
   restVelocity: 4,
-} as const;
+};
 
 /** The spring is stepped in slices no longer than this. */
 const SLICE_S = 1 / 120;
@@ -75,15 +91,20 @@ export const EDGE_PULL_REST: EdgePull = {
 };
 
 /** One input event of `px`, signed the way the surface should give. */
-export function feedPull(pull: EdgePull, px: number, ms: number): EdgePull {
-  const { eventCapPx, gain, inertia, maxPx } = EDGE_PULL;
+export function feedPull(
+  pull: EdgePull,
+  px: number,
+  ms: number,
+  tuning: EdgePullTuning = EDGE_PULL,
+): EdgePull {
+  const { eventCapPx, gain, inertia, maxPx } = tuning;
   const size = Math.min(Math.abs(px), eventCapPx);
 
   if (!(size > 0)) return pull;
 
   const direction = px > 0 ? 1 : -1;
   const carriesOn =
-    direction === pull.direction && ms - pull.lastMs <= EDGE_PULL.gestureGapMs;
+    direction === pull.direction && ms - pull.lastMs <= tuning.gestureGapMs;
   const faded = carriesOn
     ? pull.peak *
       Math.exp(-Math.max(0, ms - pull.lastMs) / 1000 / inertia.peakFadeS)
@@ -112,19 +133,23 @@ export function feedPull(pull: EdgePull, px: number, ms: number): EdgePull {
 }
 
 /** Moves the pull on by `seconds`, whatever the frame rate. */
-export function stepPull(pull: EdgePull, seconds: number): EdgePull {
+export function stepPull(
+  pull: EdgePull,
+  seconds: number,
+  tuning: EdgePullTuning = EDGE_PULL,
+): EdgePull {
   let left = Math.min(Math.max(seconds, 0), MAX_FRAME_S);
   let { edge, drive } = pull;
 
   while (left > 0) {
     const slice = Math.min(left, SLICE_S);
-    const letIn = drive * (1 - Math.exp(-slice / EDGE_PULL.easeInS));
+    const letIn = drive * (1 - Math.exp(-slice / tuning.easeInS));
 
     edge = stepEdge(
       createEdge(edge.position, edge.velocity + letIn),
       0,
       slice,
-      EDGE_PULL.spring,
+      tuning.spring,
     );
     drive -= letIn;
     left -= slice;
@@ -134,10 +159,13 @@ export function stepPull(pull: EdgePull, seconds: number): EdgePull {
 }
 
 /** Where the surface is drawn: the rubber band, always inside +-maxPx. */
-export function pullOffset(pull: EdgePull): number {
+export function pullOffset(
+  pull: EdgePull,
+  tuning: EdgePullTuning = EDGE_PULL,
+): number {
   const x = pull.edge.position;
 
-  return x / (1 + Math.abs(x) / EDGE_PULL.maxPx);
+  return x / (1 + Math.abs(x) / tuning.maxPx);
 }
 
 export function isPullAtRest(pull: EdgePull): boolean {
