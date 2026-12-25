@@ -1,0 +1,41 @@
+/*
+ * The homepage's edge pull (home-pull.tsx). The movement itself is an inline
+ * `translate`, present only while the page is out of place.
+ */
+
+/*
+ * The verticals end at the window's edges, so a pull would show their ends. Each
+ * carries on past both ends by the most the pull can travel (--home-pull-max,
+ * set on the frame from EDGE_PULL.maxPx). At rest <main> clips it.
+ */
+[data-frame-line="v"]::before,
+[data-frame-line="v"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: var(--home-pull-max, 0px);
+  background: inherit;
+}
+
+[data-frame-line="v"]::before {
+  bottom: 100%;
+}
+
+[data-frame-line="v"]::after {
+  top: 100%;
+}
+
+/*
+ * One bounce, not two: where the pull answers a trackpad, the browser's own
+ * vertical rubber band (macOS) is off. Same conditions as home-pull.tsx (mq.topNav,
+ * no reduced motion), plus a mouse or trackpad as the main pointer: a touch
+ * screen keeps its pull-to-refresh and its bounce. Sideways stays the browser's
+ * (swipe back).
+ */
+@media (min-width: 768px) and (orientation: portrait) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference),
+  (min-width: 768px) and (min-height: 500.02px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-home-covered]):has([data-home-root]),
+  :root:not([data-home-covered]):has([data-home-root]) body {
+    overscroll-behavior-y: none;
+  }
+}
