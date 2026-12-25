@@ -2,43 +2,35 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const read = (path: string) =>
-  readFileSync(join(process.cwd(), "src", path), "utf8");
-const css = read("components/about/read-more.css");
-const globals = read("app/globals.css");
+const css = readFileSync(
+  join(process.cwd(), "src/components/about/read-more.css"),
+  "utf8",
+);
+const rules = css.replace(/\/\*[\s\S]*?\*\//g, "");
 
-/** A `--rm-*` alias's token, in ms. */
-function ms(name: string): number {
-  const alias = new RegExp(`${name}: var\\((--[\\w-]+)\\);`).exec(css)?.[1];
-  expect(alias, name).toBeDefined();
-
-  return parseFloat(new RegExp(`${alias}: ([\\d.]+)ms;`).exec(globals)![1]);
-}
-
-describe("the About disclosure's clock", () => {
-  it("closes no slower than it opens, the divider's beat included", () => {
-    const expand =
-      /\.read-more\[data-open\] \.read-more__panel \{[^}]*transition-duration: var\((--[\w-]+)\)/.exec(
-        css,
-      )![1];
-    const open = parseFloat(
-      new RegExp(`${expand}: ([\\d.]+)ms;`).exec(globals)![1],
+describe("the About disclosure's close", () => {
+  it("is Dat's pick, slower than the open on purpose (pf-3x9.164)", () => {
+    // Not a leftover: do not "align" it with the site's 300ms close.
+    expect(rules).toContain("--rm-collapse-duration: 850ms;");
+    expect(rules).toContain(
+      "--rm-collapse-ease: cubic-bezier(0.77, 0, 0.175, 1);",
     );
-    const close = ms("--rm-collapse-duration");
-
-    expect(open).toBe(400);
-    expect(close).toBe(300);
-    expect(close + ms("--rm-rule-delay")).toBeLessThan(open);
-    // The box closes inside the divider's fade, not before the copy has gone.
-    expect(ms("--rm-rule-close")).toBeLessThan(close);
   });
 
-  it("has no duration of its own: every one is a token", () => {
-    const rules = css
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      // A var()'s fallback is for a page without the drawer's tokens.
-      .replace(/var\((--[\w-]+),[^()]*(\([^()]*\))?[^()]*\)/g, "var($1)");
+  it("is tuned by one number: every other part is a share of it", () => {
+    expect(rules).toContain("--rm-rule-dur: var(--rm-collapse-duration);");
+    expect(rules).toContain(
+      "--rm-rule-delay: calc(var(--rm-collapse-duration) * 0.06);",
+    );
+    expect(rules).toContain(
+      "--rm-rule-close: calc(var(--rm-collapse-duration) * 0.2);",
+    );
 
-    expect(rules).not.toMatch(/\b[1-9]\d*m?s\b/);
+    // No other duration is written out; the rest are the scale's tokens. A
+    // var()'s fallback is for a page without the drawer's tokens.
+    const literals = rules
+      .replace(/var\((--[\w-]+),[^()]*(\([^()]*\))?[^()]*\)/g, "var($1)")
+      .match(/\b[1-9]\d*m?s\b/g);
+    expect(literals).toEqual(["850ms"]);
   });
 });

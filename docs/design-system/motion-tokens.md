@@ -62,7 +62,7 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | `--ease-spring-grow` | `cubic-bezier(0.165, 0.84, 0.44, 1)` | `globals.css` | ring grow (`ring-hover.css`) |
 | `--ease-spring-follow` | `cubic-bezier(0.16, 1, 0.3, 1)` | `globals.css` | ring glow follow (`ring-hover.css`) |
 | `--ease-step` | `steps(1)` | `globals.css` | z-index raise (`ring-hover.css`) |
-| `--ease-default` | `ease` (= `cubic-bezier(0.25, 0.1, 0.25, 1)`) | `globals.css` | the site's close: the drawer's backdrop and content out (`drawer-shell.css`), desktop shadow crossfade, the About collapse (`read-more.css`) |
+| `--ease-default` | `ease` (= `cubic-bezier(0.25, 0.1, 0.25, 1)`) | `globals.css` | the site's close: the drawer's backdrop and content out (`drawer-shell.css`), desktop shadow crossfade |
 | `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | `globals.css` | the rows that stay through a /work filter change (`GLIDE_EASE`, `row-glide.ts`) |
 | `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | `globals.css` | /work filter exit (`EASE_OUT`, `work-filter-motion.ts`), the canvas tiles' exit (`easeFade`, `canvas/exit.ts`) |
 | `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view panel rise (`src/components/home/art-card/art-card.css`, Stripe dialog) |
@@ -90,7 +90,7 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | | | `--duration-extra-long-4` | `8200ms` |
 | | | `--duration-ambient-1` | `16s` |
 | | | `--duration-ambient-2` | `110s` |
-| `--duration-stagger-1` | `40ms` (`globals.css`, a phone's content beat, a filtered row's step in, the About divider's beat; defined in the phase-independent block with the card sizes, not the scale block) | | |
+| `--duration-stagger-1` | `40ms` (`globals.css`, a phone's content beat, a filtered row's step in; defined in the phase-independent block with the card sizes, not the scale block) | | |
 | `--duration-stagger-2` | `80ms` (`globals.css`, the content entrance's shared beat: the read-more; the index rows have their own, "Index entrance") | | |
 
 Main consumers, at token level: `short-1` ring edge fade/z-index, `short-2` warm tooltip/segment 2, the
@@ -100,13 +100,13 @@ scrollbar's exit and reduced motion, `short-3` pointer chrome, `short-4` spotlig
 (`work-list.css` `.wd-work-row`, `.wd-work-row-item::before`, `@media (hover: hover) and (pointer: fine)`) and the
 focus-viewer chrome delay (`focus-viewer.css` `.cv-viewer[data-ready] .cv-viewer__close`),
 `medium-1` a filtered row's exit (`--wd-filter-out-duration`), `medium-2` ring glow fade and the underlines,
-`medium-5` every close: drawer, backdrop, About collapse, media zoom; also tooltip delay and shader fade-in,
+`medium-5` the usual close: drawer, backdrop, media zoom, painting full view; also tooltip delay and shader fade-in,
 `medium-7` row segment entrance and the phone drawer open, `medium-8` the canvas pill's rise
 (`canvas-reader.css` `--cv-chrome-duration`) and the feature cards' main slot, `long-1` phase row, theme crossfade,
 the About expand and a filtered row's entrance (`--wd-filter-in-duration`), `long-2` icon settle and the filter's
 glide (`--wd-filter-glide-duration`), `long-3` ring grow, `long-4` ring glow follow and the drawer's rise,
 `extra-long-1` clock-driven crossfade, `ambient-1`/`ambient-2` horizon breathe/drift, `stagger-1` the phone's
-beat, a filtered row's step in and the About divider's beat (40ms); `stagger-2` the 80ms content beat
+beat and a filtered row's step in (40ms); `stagger-2` the 80ms content beat
 (`entrance.css` `--wd-enter-step`, which the read-more runs on).
 
 ### Calm exception: entrances over 700ms
@@ -128,16 +128,23 @@ The usual entrance budget is 700ms. Four surfaces run longer on purpose. The fir
 
 ### Exits
 
-An exit is never slower than its entrance. As built:
+An exit is not slower than its entrance, with one exception that Dat chose. As built:
 
 | Surface | In | Out |
 | --- | --- | --- |
 | Drawer | 1000ms rise, 900ms content | 300ms, content 260ms |
 | Drawer content, study to index | 800ms rows | 160ms |
 | /work filter | 400ms a row, 40ms step | 240ms a row, 16ms step |
-| About "If you're interested" | 400ms height, 900ms blocks | 300ms, the divider 40ms behind |
+| About "If you're interested" (the exception) | 400ms height, 900ms blocks | 850ms, the divider 51ms behind |
 | Work Playground | 1900ms | 430ms |
 | Media zoom, painting full view | 450ms, 700ms | 300ms |
+
+**The exception: the About collapse.** It closes a tall column of text and scrolls the page back with it, so it is
+read as one slow fold, not as a dismissal. Dat tried 300ms on the site's close and rejected it as much too fast
+(2026-12-25, pf-3x9.164), and picked the original 1000ms fold "only a tad faster": **850ms** on
+`cubic-bezier(0.77, 0, 0.175, 1)`, on a desktop and a phone alike. Do not align it with the other closes. To retune
+it, change the one number, `--rm-collapse-duration` in `read-more.css`: the copy, the divider's beat, its box and the
+scroll all follow.
 
 ## Component aliases
 
@@ -164,8 +171,8 @@ visible; the token is the value.
 | `--wd-enter-duration` | `900ms` (literal); `var(--duration-short-7)` on a phone ("Entrance stagger") | `entrance.css` `.wd-reader-panel` |
 | `--wd-index-enter-lead`, `-step`, `-cap`, `-duration` | `100ms`, `60ms`, `6`, `800ms` (literal); a phone's in "Index entrance" | `entrance.css` `.wd-reader-panel` |
 | `--wd-filter-out-duration`, `-out-step`, `-in-duration`, `-in-step`, `-glide-duration` | `medium-1`, `16ms` (literal), `long-1`, `stagger-1`, `long-2`; a phone's in "Filter" | `entrance.css` `.wd-reader-panel`, read by `work-filter.ts` |
-| `--rm-collapse-duration`, `--rm-collapse-ease` | `var(--duration-medium-5)`, `var(--ease-default)` | `src/components/about/read-more.css` |
-| `--rm-rule-delay`, `--rm-rule-close` | `var(--duration-stagger-1)`, `var(--duration-short-2)` | `read-more.css` |
+| `--rm-collapse-duration`, `--rm-collapse-ease` | `850ms`, `cubic-bezier(0.77, 0, 0.175, 1)` (literals: Dat's pick, "Exits") | `src/components/about/read-more.css` |
+| `--rm-rule-delay`, `--rm-rule-close` | 0.06 and 0.2 of `--rm-collapse-duration`: `51ms`, `170ms` | `read-more.css` |
 | `--wd-fade-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `entrance.css`, `src/components/work/drawer-shell.css` |
 | `--wd-actions-in` | `var(--duration-medium-1) var(--ease-emphasized-decelerate)` | `src/components/work/reader.css` |
 | `--wd-actions-out` | `var(--duration-short-3) var(--ease-accelerate)` | `reader.css` |
@@ -263,7 +270,7 @@ Recorded because they appear in more than one file and are not all a scale step:
 | `900ms` | `entrance.css` `--wd-enter-duration` (drawer content), `carousel-settings.ts` `DEFAULT_SETTINGS` (carousel step / drawer open) |
 | `480ms` | `morph.ts` `MORPH_OPEN_S` (nav default open) |
 | `320ms` | `drawer-shell.css` `--wd-backdrop-in` (backdrop in) |
-| `300ms` | `carousel-step.ts` `DRAWER_CLOSE_S` (drawer close: panel and nav), `drawer-shell.css` (backdrop out) (desktop shadow crossfade), both via `--duration-medium-5`, `morph.ts` `MORPH_CLOSE_S` (nav default close), `media-zoom.tsx` `CLOSE_MS`, `read-more.css` (About collapse, via `--duration-medium-5`), `theme-toggle.css` (tooltip delay, via `--duration-medium-5`) |
+| `300ms` | `carousel-step.ts` `DRAWER_CLOSE_S` (drawer close: panel and nav), `drawer-shell.css` (backdrop out) (desktop shadow crossfade), both via `--duration-medium-5`, `morph.ts` `MORPH_CLOSE_S` (nav default close), `media-zoom.tsx` `CLOSE_MS`, `theme-toggle.css` (tooltip delay, via `--duration-medium-5`) |
 | `260ms` | `drawer-shell.css` `--wd-content-out` (drawer content out; also `drawer-shell.css` comment) |
 | `240ms` | `theme-toggle.css` (row exit); `reader.css` reads it as `--duration-medium-1` |
 | `160ms` | `reader.css` (ruler exit, via `--duration-short-4`) |
@@ -315,9 +322,8 @@ The TS-owned constants in "Literal curves in TS" above also stay literal; they r
   node changes on the same frame because it is one image pair.
 - We chose a 700ms entrance budget (`--duration-medium-8`) and recorded the four surfaces that exceed
   it ("Calm exception").
-- We chose to keep close faster than open, everywhere ("Exits"). The drawer closes in 300ms on `ease`, and
-  a surface that closes inside a page takes the same two tokens. The About collapse ran 1000ms against a 400ms
-  open until 2026-12-25 (pf-3x9.164).
+- We chose to keep close faster than open ("Exits"). The drawer closes in 300ms on `ease`. The one exception is
+  the About collapse, 850ms against a 400ms open: Dat's pick after trying it at 300ms.
 - We chose one clock per surface, in CSS, that scripts read. The /work filter kept its own numbers in
   TypeScript, so it stayed at 700ms with a blur on a phone after the phone entrance went to 220ms without one.
 - We chose to keep the state change under reduced motion and drop the movement: one opacity fade,
@@ -479,7 +485,7 @@ Why: the state change must survive; the movement must not.
 - [ ] Curve and duration are `--ease-*` and `--duration-*` tokens, not copied literals.
 - [ ] Only `transform` and `opacity` animate (plus documented exceptions).
 - [ ] Entrances are within `--duration-medium-8`, or listed under "Calm exception".
-- [ ] Exits are shorter than entrances.
+- [ ] Exits are shorter than entrances, or listed as the exception under "Exits".
 - [ ] Under `prefers-reduced-motion`, the state change remains and the movement is gone.
 - [ ] Ambient motion is slow, never blocks input, is paused when reduced, and is the only ambient layer in the view.
 - [ ] The approved result is recorded in `motion.md`.

@@ -34,7 +34,7 @@ Every curve and duration here is either a shipped token in `src/app/globals.css`
 | `--ease-spring-follow` | `cubic-bezier(0.16, 1, 0.3, 1)` | ring glow follow |
 | `--ease-calm` | `cubic-bezier(0.4, 0, 0.2, 1)` | home entrance veil, cards, glow |
 | `--ease-step` | `steps(1)` | z-index raise |
-| `--ease-default` | `ease` | the site's close: drawer backdrop, content out, shadow crossfade, About collapse |
+| `--ease-default` | `ease` | the site's close: drawer backdrop, content out, shadow crossfade |
 | `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | the rows that stay through a /work filter change |
 | `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | /work filter exit, canvas tiles' exit |
 | `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | painting full-view panel rise (Stripe dialog) |
@@ -1627,7 +1627,7 @@ as robotic.
 | Trigger | Property | Duration | Easing | From -> to |
 | --- | --- | --- | --- | --- |
 | "↑ Top" in the rail, any panel, from 1024 | scroller `scrollTop` | 600ms, plus up to 300ms by distance: 675ms at 1000px, 900ms from 4000px | `--ease-scroll-settle`, `cubic-bezier(0.55, 0, 0.1, 1)`, solved in JS (Newton plus bisection) | current -> 0 |
-| About "Show less" | scroller `scrollTop` | the panel's own, 300ms | the panel's own, `ease` | start -> `min(start, max after collapse)` |
+| About "Show less" | scroller `scrollTop` | the panel's own, 850ms | the panel's own, `cubic-bezier(0.77, 0, 0.175, 1)` | start -> `min(start, max after collapse)` |
 
 - **Callers.** Those two are all of them. `ReaderMobileActions`, the thumb button, would be the third, but it is `display: none` at every width, so below 1024 there is no "↑ Top". The scroll ruler uses the browser's own scroll, and no page mounts it.
 - **History.** 900-1200ms on `(0.77, 0, 0.175, 1)` (pf-90n), then 1100-1500ms on today's curve (pf-5lp.28), whose short
@@ -1783,19 +1783,20 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
 | Open | panel `grid-template-rows` | 400ms (`--duration-long-1`) | 0 | `--ease-emphasized-standard` | `0fr` -> `1fr` |
 | Open | block `opacity`, `transform`, `filter` | 900ms (`--wd-enter-duration`; phone 220ms) | 80ms per block (`--wd-enter-step`; phone 40ms), 5 at most | `cubic-bezier(0.25, 0.8, 0.25, 1)` (`--wd-enter-ease`) | 0 / `translateY(10px)` / `--wd-defocus` -> 1 / none / none |
 | Open | divider line `transform` | 200ms (`--duration-short-9`) | 0 | `--ease-decelerate` | `scaleX(0)` -> 1, origin left |
-| Close | block `opacity` | 300ms (`--rm-collapse-duration`) | 0 | `ease` (`--rm-collapse-ease`) | 1 -> 0, every block together |
-| Close | block `transform`, `filter` | 0 | 300ms | - | snapped back once invisible |
-| Close | panel `grid-template-rows` | 300ms (`--rm-collapse-duration`) | 0 | `ease` (`--rm-collapse-ease`) | `1fr` -> `0fr` |
+| Close | block `opacity` | 850ms (`--rm-collapse-duration`) | 0 | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-collapse-ease`) | 1 -> 0, every block together |
+| Close | block `transform`, `filter` | 0 | 850ms | - | snapped back once invisible |
+| Close | panel `grid-template-rows` | 850ms (`--rm-collapse-duration`) | 0 | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-collapse-ease`) | `1fr` -> `0fr` |
 | Close | reader `scrollTop` | the panel's own duration, read from its computed transition | starts on the same frame | the panel's own curve | start -> `min(start, max after collapse)`, see "Shared scroll tween" |
-| Close | divider (`.read-more__rule`, line and glow) `opacity`, `filter` | 300ms (`--rm-rule-dur`) | 40ms (`--rm-rule-delay`, `--duration-stagger-1`) | `ease` (`--rm-rule-ease`) | 1 -> 0, `none` -> `blur(4px)` |
-| Close | divider box `grid-template-rows` | 120ms (`--rm-rule-close`) | 220ms (`--rm-rule-end` 340ms minus 120ms) | `ease-out` | `1fr` -> `0fr`, ending with the divider |
+| Close | divider (`.read-more__rule`, line and glow) `opacity`, `filter` | 850ms (`--rm-rule-dur`) | 51ms (`--rm-rule-delay`, 0.06 of the collapse) | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-rule-ease`) | 1 -> 0, `none` -> `blur(4px)` |
+| Close | divider box `grid-template-rows` | 170ms (`--rm-rule-close`, 0.2 of the collapse) | 731ms (`--rm-rule-end` 901ms minus 170ms) | `ease-out` | `1fr` -> `0fr`, ending with the divider |
 | Expand | divider | line draws in (`scaleX`, `--duration-short-9`, decelerate) | with the reveal | - | opacity and blur reset at once, so no blur-in |
 | Reduced motion | block `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat, height animation or draw-in |
-| Reduced motion | divider `opacity` | 120ms (`--wd-fade-reduced`) | 40ms on collapse (box closes at 160ms) | `ease-out` | plain fade, no blur or scale; expand fades in over `--duration-short-2` |
+| Reduced motion | divider `opacity` | 120ms (`--wd-fade-reduced`) | 51ms on collapse (box closes at 171ms) | `ease-out` | plain fade, no blur or scale; expand fades in over `--duration-short-2` |
 
-- **The close is the site's close.** `--rm-collapse-duration` and `--rm-collapse-ease` are the drawer's 300ms on `ease`,
-  so the whole collapse, the divider's beat included, takes 340ms against the 400ms expand. It ran 1000ms on
-  `cubic-bezier(0.77, 0, 0.175, 1)` until 2026-12-25 (pf-3x9.164); `read-more.test.ts` keeps the close the shorter one.
+- **The close is slower than the open, on purpose.** 850ms (901 with the divider) against the 400ms expand: Dat's pick,
+  2026-12-25 (pf-3x9.164). It was 1000ms; 300ms on the site's close was tried and rejected as much too fast. One number
+  tunes all of it, `--rm-collapse-duration` in `read-more.css`; `read-more.test.ts` pins it. The exception is recorded in
+  motion-tokens.md, "Exits". Do not align it with the other closes.
 - **Scroll on collapse.** The closed page is shorter than the viewport, so the browser's max-scroll clamp would end
   a scroll tied to the panel height at about 75% closed. `followCollapse()` pins `.wd-reader-column` at its current
   height (`min-height`) so the clamp cannot fall under the scroll, tweens `scrollTop` to `min(start, max after
@@ -1816,7 +1817,7 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
   draw-in scale never moves the glow. **Structure:** the divider lives in its own `.read-more__rulebox` >
   `.read-more__rulebox-in` (grid `0fr`/`1fr`, clipped on y), a sibling before the panel, so the panel's clip never
   reaches it. On collapse it is the next step of the copy's exit: the host (line plus `::after` glow as one unit)
-  fades and defocuses 4px one 40ms beat after the blocks, on the same 300ms ease; the line span stays full
+  fades and defocuses 4px one 51ms beat after the blocks, on the same 850ms ease; the line span stays full
   length and snaps back unseen. `followCollapse()` counts the box's height in the distance it tweens and waits for
   both the panel and the box to close. Spacing: [spacing-layout.md](./spacing-layout.md) "About page".
 

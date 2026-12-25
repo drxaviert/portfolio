@@ -166,13 +166,15 @@
   }
 }
 
-/* Collapse (the rest state): the site's close, the drawer's own 300ms on `ease`
-   (drawer-shell.css), for the height, the copy and, through followCollapse() in
-   read-more.tsx, the scroll. It must stay shorter than the expand below, 400ms
-   (read-more.test.ts): it was 1000ms until pf-3x9.164. */
+/* Collapse (the rest state): 850ms on a strong ease-in-out: slow start, fast
+   middle, slow end. Deliberately slower than the 400ms expand below, and not the
+   site's 300ms close: Dat's pick, 2026-12-25, over both 1000ms and 300ms
+   (pf-3x9.164; motion-tokens.md, "Exits"). --rm-collapse-duration is the one
+   number to tune: the height, the copy, the divider's beat and its box all scale
+   with it, and followCollapse() in read-more.tsx runs the scroll on it too. */
 .read-more {
-  --rm-collapse-duration: var(--duration-medium-5);
-  --rm-collapse-ease: var(--ease-default);
+  --rm-collapse-duration: 850ms;
+  --rm-collapse-ease: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 .read-more__panel {
@@ -216,15 +218,16 @@
 
    It sits in its own height box (.read-more__rulebox), outside the panel, so
    the panel's clip never reaches it. On collapse it is the next step of the
-   copy's exit: the blocks all fade at once, with the panel; the divider (line
-   and spotlight glow as one unit) does the same one beat later, with a 4px
-   defocus the blocks do not have. Its box closes (--rm-rule-close) so as to end
-   with the divider, after the line has faded to about 0.1, so the box's clip
-   never cuts a line that can be seen. The whole collapse is 300 + 40 = 340ms. */
+   copy's exit: the blocks all fade at once (no stagger), with the panel; the
+   divider (line and spotlight glow as one unit) does the same one short beat
+   later, with a 4px defocus the blocks do not have. Its box closes
+   (--rm-rule-close) so as to end with the divider, after the line has faded
+   below ~0.05. The beat and the box's close are shares of the collapse, 51ms and
+   170ms of the 850, so the collapse ends 51ms after the copy. */
 .read-more {
-  --rm-rule-delay: var(--duration-stagger-1);
+  --rm-rule-delay: calc(var(--rm-collapse-duration) * 0.06);
   --rm-rule-dur: var(--rm-collapse-duration);
-  --rm-rule-close: var(--duration-short-2);
+  --rm-rule-close: calc(var(--rm-collapse-duration) * 0.2);
   --rm-rule-end: calc(var(--rm-rule-delay) + var(--rm-rule-dur));
   --rm-rule-ease: var(--rm-collapse-ease);
 }
