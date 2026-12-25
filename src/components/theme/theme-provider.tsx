@@ -2,10 +2,8 @@
 
 import {
   createContext,
-  useCallback,
   useContext,
   useEffect,
-  useMemo,
   useSyncExternalStore,
 } from "react";
 import {
@@ -31,7 +29,7 @@ const PHASE_BOUNDARY_BUFFER_MS = 250;
 /** Cap one timer so sleep and clock drift are re-checked at least every 6h. */
 const MAX_PHASE_TIMER_MS = 6 * 60 * 60 * 1000;
 
-type ThemeContextValue = {
+type Theme = {
   /**
    * False for the server render and the hydration render, true once the client
    * has read the real choice. Controls that animate between selections use it
@@ -45,7 +43,16 @@ type ThemeContextValue = {
   setDayPhase: (dayPhase: DayPhase) => void;
 };
 
-const ThemeContext = createContext<ThemeContextValue | null>(null);
+/**
+ * Whether a ThemeProvider is above, and nothing else: its value never changes.
+ * The theme itself is read from <html> by each consumer (useTheme). In a context
+ * it changed right after the root hydrated, from the server's placeholder to the
+ * real choice, and a context change above a part of the page that has not
+ * hydrated yet (its chunk still loading) makes React throw that server markup
+ * away and render it again: on a slow connection the drawer played its entrance
+ * a second time (pf-3x9.154).
+ */
+const ThemeContext = createContext(false);
 
 const MODES: Mode[] = ["day", "night", "auto"];
 const PHASES: Phase[] = ["dawn", "day", "dusk", "night"];
@@ -78,35 +85,19 @@ function subscribeToTheme(onStoreChange: () => void): () => void {
   };
 }
 
+function setMode(next: Mode): void {
+  writeStoredMode(next);
+  // applyMode applies the change as one crossfade and announces it; the
+  // provider's theme-change listener reschedules the boundary timer, so a mode
+  // change never schedules twice.
+  applyMode(next);
+}
+
+function setDayPhase(next: DayPhase): void {
+  applyDayPhase(next);
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const snapshot = useSyncExternalStore(
-    subscribeToTheme,
-    readSnapshot,
-    () => SERVER_SNAPSHOT,
-  );
-  const hydrated = useSyncExternalStore(
-    subscribeNever,
-    () => true,
-    () => false,
-  );
-  const [mode, phase, dayPhase] = snapshot.split(":") as [
-    Mode,
-    Phase,
-    DayPhase,
-  ];
-
-  const setMode = useCallback((next: Mode) => {
-    writeStoredMode(next);
-    // applyMode applies the change as one crossfade and announces it; the
-    // theme-change listener below reschedules the boundary timer, so a mode
-    // change never schedules twice.
-    applyMode(next);
-  }, []);
-
-  const setDayPhase = useCallback((next: DayPhase) => {
-    applyDayPhase(next);
-  }, []);
-
   // Auto and Day follow the clock (see phaseFor). One timer targets the next
   // phase boundary instead of polling every minute; visibility and focus
   // re-evaluate after sleep or a throttled timer.
@@ -253,20 +244,29 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const value = useMemo(
-    () => ({ hydrated, mode, phase, dayPhase, setMode, setDayPhase }),
-    [hydrated, mode, phase, dayPhase, setMode, setDayPhase],
-  );
-
-  return <ThemeContext value={value}>{children}</ThemeContext>;
+  return <ThemeContext value={true}>{children}</ThemeContext>;
 }
 
-export function useTheme(): ThemeContextValue {
-  const context = useContext(ThemeContext);
-
-  if (!context) {
+export function useTheme(): Theme {
+  if (!useContext(ThemeContext)) {
     throw new Error("useTheme must be used within a ThemeProvider");
   }
 
-  return context;
+  const snapshot = useSyncExternalStore(
+    subscribeToTheme,
+    readSnapshot,
+    () => SERVER_SNAPSHOT,
+  );
+  const hydrated = useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+  const [mode, phase, dayPhase] = snapshot.split(":") as [
+    Mode,
+    Phase,
+    DayPhase,
+  ];
+
+  return { hydrated, mode, phase, dayPhase, setMode, setDayPhase };
 }

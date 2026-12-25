@@ -356,7 +356,9 @@ content just arrives with it.
   `setSettledRoute` in `use-morph.ts`), and Back's copy is frozen at what each block shows
   (`freezeEntrance`, `view-snapshot.ts`).
 - **Direct load:** a study is not held for the bundle. With no beats there is nothing for a script to
-  number, so the server markup enters from first paint and hydration, early or late, changes nothing. (Held,
+  number, so the server markup enters from first paint and hydration, early or late, changes nothing. That
+  needs the markup to survive hydration: never put state that changes on load in a context above the
+  route (`theme-provider.tsx`, pf-3x9.154). (Held,
   its title was readable 2.9s later on Slow 4G at 4x CPU.) About is held until hydration
   (`data-work-pending`, released by `data-js-late` after 3s): `EvenRag` breaks its paragraphs there, and
   text that is already visible never re-breaks.
