@@ -2356,10 +2356,11 @@ figures or contact sheets.
 | `.parallax-frame` | the window: clips, never moves, owns the named view timeline `--parallax` |
 | `.parallax-layer` | the picture, the frame's direct child: `100% x (1 + travel)` tall, sliding by exactly `travel` |
 | `--parallax-travel` (`globals.css`) | `0.1`: the travel as a share of the frame's height, and so also the overscan. `0` turns it off |
+| `--parallax-ease` (`globals.css`) | `linear`: how the travel is spent across the crossing |
 
 The layer is flush with the frame's foot as the frame enters at the bottom of the scroll box and flush with its
 head as it leaves at the top, so no scroll position can show an edge, whatever the token. It trails the page (the
-picture reads as behind its window). `transform` only, `linear`, on the compositor: no listener, no React
+picture reads as behind its window). `transform` only, on the compositor: no listener, no React
 render, nothing to bind to Lenis. A share of the frame, not px, so every size crops the same and a live resize
 needs nothing.
 
@@ -2389,8 +2390,19 @@ from the top).
   keeps the scroll position, so it keeps the pose.
 - Placeholder: the layer inherits the frame's blur, so a late picture replaces it in place.
 
-**Compare strengths** (development only): open any page with `?parallax` for an Off / Subtle / Stronger switch, or
-`?parallax=0.14` for any travel up to 0.4 (`src/components/dev/parallax-script.ts`). Subtle is the shipped token.
+**Candidates on trial (round 2, Dat found 0.1 not evident).** Development only: open any page with `?parallax` for an
+Off / Current / A / B switch, or `?parallax=0.14` for any in-frame travel up to 0.6
+(`src/components/dev/parallax-script.ts`, `parallax-trial.ts`). Current is the shipped token.
+
+| | A, deep in-frame | B, whole block |
+| --- | --- | --- |
+| What moves | the picture in its frame: travel `0.35`, ease `cubic-bezier(0.35, 0.05, 0.65, 0.95)` (1.46 times the average speed mid-screen) | the block itself, faster than the page: far `0`, mid `0.07`, near `0.12` of the scroll, by column |
+| Costs | 13% of each side while in view; more pieces shown whole (`WHOLE_IN_A`) | rows sit staggered and gaps open mid-scroll |
+| Limited by | the crop | the 24px gap: `solveDrift` slows a block until 8px is left. A block that shows at both scroll limits holds still |
+
+B (`src/components/media/drift.css`, `drift.ts`) is `offset = speed x (rest - scroll)` on a scroll timeline. Blocks
+that show at the top of the page rest at scroll 0, those that show at its end rest at the last position. Rest, reach
+and speed are measured once per layout, never per frame. When one is picked, the other's code goes.
 
 **To remove it:** set `--parallax-travel: 0`, or drop `parallax` in `media-parts.tsx` `Figure` and the two classes
 in `about/page.tsx` (keep `overflow: hidden` and `position: relative` on `.about-photo-crop`).
