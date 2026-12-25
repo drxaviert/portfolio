@@ -190,7 +190,7 @@ the shipped number, not as a proposal to tokenise.
 | `CLOSE_SCALE` | `0.95` | `morph.ts` |
 | `CAROUSEL_OPEN_S` | `DEFAULT_SETTINGS.duration / 1000` = `0.9` s | `src/components/work/carousel-step.ts` |
 | `CAROUSEL_CLOSE_S` | `0.35` s | `carousel-step.ts` |
-| `HOLD_MS` (feature-card clips) | `1100` ms: the card that left the main slot keeps its `<video>` element this long, paused from the first frame of the glide (not playing through it); `KEEP_FORMER` = 1 | `src/components/home/feature-cards/feature-cards.tsx`, pause in `face.tsx` `Video` |
+| `holdFor(run)` (feature-card clips) | the run's own length, never under the usual 900 ms step's, + `HOLD_MARGIN_MS` `200` ms (`1100` after a one-card step, `1235` after two, `1370` after three): the card that left the main slot keeps its `<video>` element this long, paused from the first frame of the glide (not playing through it); `KEEP_FORMER` = 1 | `src/components/home/feature-cards/feature-cards.tsx`, pause in `face.tsx` `Video` |
 | Seam copy into main | the copy entering slot 0 on a backward step mounts non-main and flips to `data-main` after its style is computed, so `--fc-i`/`--fc-bottom`/`--fc-r` run `--duration-medium-8` (700 ms) / `--ease-emphasized-decelerate` inside the 900 ms glide; no snap when the copy hides at settle | `face.tsx` `Face` `enter`; `feature-cards.css` |
 | `FADE_S` (drawer) | `0.12` s | `src/components/work/use-morph.ts` |
 | `REVEAL_LEAD_S` | `0.3` s | `use-morph.ts` |

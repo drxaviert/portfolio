@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BP, mq } from "./breakpoints";
+import { BP, mq, SHORT_STACK_H } from "./breakpoints";
+import { MOBILE_STACK } from "./home-frames";
 
 const globals = readFileSync(
   join(process.cwd(), "src/app/globals.css"),
@@ -22,6 +23,22 @@ describe("breakpoints", () => {
     expect(mq.lg).toBe("(min-width: 1024px)");
     expect(mq.belowXl).toBe("(max-width: 1279.98px)");
     expect(mq.xl).toBe("(min-width: 1280px)");
+  });
+});
+
+// The phone home scrolls once the stack is at its floor; the drag rule in
+// home-carousel.css and carousel-swipe.ts turns on the same line.
+describe("shortStack", () => {
+  it("is where the stack stops shrinking, and css repeats the query", () => {
+    expect(SHORT_STACK_H).toBe(MOBILE_STACK.minH + MOBILE_STACK.reserve);
+    const css = readFileSync(
+      join(process.cwd(), "src/components/home/carousel/home-carousel.css"),
+      "utf8",
+    );
+    const heights = [...css.matchAll(/@media \(max-height:[^{]*\)/g)];
+    expect(heights.map(([query]) => query)).toEqual([
+      `@media ${mq.shortStack}`,
+    ]);
   });
 });
 

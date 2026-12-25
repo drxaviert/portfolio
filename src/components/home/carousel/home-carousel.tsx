@@ -59,7 +59,6 @@ import type {
   Orientation,
 } from "./carousel-math";
 import {
-  SHORT_VIEWPORT_QUERY,
   SWIPE,
   bindSwipe,
   claimsAxis,
@@ -91,6 +90,7 @@ import {
 import { announceStep } from "../step-events";
 import { useReducedMotion } from "../use-reduced-motion";
 import "./home-carousel.css";
+import { mq } from "@/lib/breakpoints";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 import { isHoverPointer } from "@/lib/hover-capable";
 import type { MediaFocal } from "@/lib/media-types";
@@ -527,6 +527,7 @@ function Slide({
       aria-hidden={ghost || undefined}
       inert={(ghost || offscreen) && !peek}
       data-slot={slot}
+      data-item={item.kind === "work" ? item.slug : undefined}
       data-ghost={ghost ? "" : undefined}
       data-offscreen={offscreen ? "" : undefined}
       data-side={peek ? "left" : undefined}
@@ -720,13 +721,13 @@ export function HomeCarousel({
   // Tells the page a step started or ended, and marks the row for the length of
   // it: the hover ring drops at once instead of retracting over the card's edge
   // (`data-ring-quench`, home-carousel.css).
-  function announce(kind: "start" | "end") {
+  function announce(kind: "start" | "end", runMs = 0) {
     const row = rowRef.current;
     if (row) {
       if (kind === "start") row.dataset.ringQuench = "";
       else delete row.dataset.ringQuench;
     }
-    announceStep(kind);
+    announceStep(kind, runMs);
   }
 
   function cancelTween() {
@@ -1099,7 +1100,7 @@ export function HomeCarousel({
     };
 
     tween.current = started;
-    announce("start");
+    announce("start", started.duration);
     clock.onfinish = () => {
       if (tween.current === started) settle(true);
     };
@@ -1969,7 +1970,7 @@ export function HomeCarousel({
     };
 
     tween.current = started;
-    announce("start");
+    announce("start", started.duration);
     clock.onfinish = () => {
       if (tween.current === started) settle(true);
     };
@@ -2344,7 +2345,7 @@ export function HomeCarousel({
     // rule with no re-bind.
     const short =
       typeof window.matchMedia === "function"
-        ? window.matchMedia(SHORT_VIEWPORT_QUERY)
+        ? window.matchMedia(mq.shortStack)
         : null;
     const bound = bindSwipe(row, {
       step: (by) => stepRef.current(by),

@@ -46,10 +46,10 @@ export function HomeScreen({ playCard }: { playCard: ReactNode }) {
         Number(b.slug === FEATURED_SLUG) - Number(a.slug === FEATURED_SLUG),
     );
   const covers: Record<string, Cover> = Object.fromEntries(
-    works.map((work) => [work.title, coverFor(work)]),
+    works.map((work) => [work.slug, coverFor(work)]),
   );
   const items: CarouselItem[] = works.map((work) => {
-    const cover = covers[work.title];
+    const cover = covers[work.slug];
     return {
       kind: "work" as const,
       slug: work.slug,
