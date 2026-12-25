@@ -244,8 +244,8 @@ host, so they stay under their own card rather than under the page.
 | Nav item (above the glide pill) | `1` | `src/components/home/nav-items.css` `.nav-item` |
 | Nav glide pill | `0` | `nav-items.css` `.nav-glide` |
 | Blur stack (over reader content, under nav) | `1` | `src/components/work/blur-stack.css` `.wd-blur-stack` |
-| Reader rail (`lg`+) | `1` | `src/components/work/reader.css` `.wd-rail` |
-| Reader thumb targets (<`lg`) | `1` | `reader.css` `.wd-rail` |
+| Reader rail (every width but a phone's) | `1` | `src/components/work/reader.css` `.wd-rail` |
+| Reader thumb targets (hidden at every width) | `1` | `reader.css` `.wd-reader-actions` |
 | Ruler | `2` | `src/components/work/scroll-ruler.css` `.wd-ruler` |
 | Hovered / focused ring host (card, nav bar) | `1` (transitioned `100ms steps(1)`) | `ring-hover.css` `.ring-host`, `.ring-host:hover`, `.ring-host:focus-visible` |
 | Nav raised while the phase row is open | `2` | `src/components/theme/theme-toggle.css` `.ring-host:has()` |

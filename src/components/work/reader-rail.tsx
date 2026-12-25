@@ -10,8 +10,8 @@ import { INDEX_SCROLL_ID } from "./work-index-ids";
 /**
  * The reader's reach-to-top controls. The way back to the index is the shared
  * Breadcrumb above the article (breadcrumb.tsx), on every width; these are only
- * the second half of the old pair: "↑ Top" in the desktop margin rail and the
- * thumb-reach button at the panel's foot below 1024px.
+ * the second half of the old pair: "↑ Top" in the margin rail, on every width but
+ * a phone's, and the thumb-reach button, which no width shows.
  */
 
 function ArrowIcon() {
@@ -75,7 +75,7 @@ function TopButton({
   className: string;
   visible: boolean;
   onClick: () => void;
-  /** The desktop rail names the control; the thumb button is icon-only. */
+  /** The rail names the control; the thumb button is icon-only. */
   text?: boolean;
 }) {
   return (
@@ -95,7 +95,7 @@ function TopButton({
 }
 
 /**
- * The desktop rail's "↑ Top", sticky near the foot of the panel. The reader's
+ * The rail's "↑ Top", sticky near the foot of the panel. The reader's
  * scroller is the default; the index-style panels pass their own.
  */
 export function ReaderRail({
@@ -134,7 +134,10 @@ export function IndexRail() {
   );
 }
 
-/** Below 1024px: the 44px "↑ Top" target in the panel's bottom-right corner. */
+/**
+ * The 44px "↑ Top" target in the panel's bottom-right corner. reader.css hides it
+ * at every width.
+ */
 export function ReaderMobileActions() {
   const scrollEl = useScrollEl(READER_SCROLL_ID);
   const buttonRef = useRef<HTMLButtonElement | null>(null);

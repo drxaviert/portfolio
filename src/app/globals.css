@@ -352,9 +352,15 @@
   --wd-nav-max: 1136px;
   --wd-nav-outset: 40px;
   --wd-nav-w: calc(100cqi + 2 * var(--wd-nav-outset) + 32px);
-  /* The margin each side the "Top" rail needs; 0 below 1024, 76px from the
-     laptop tier (drawer-grid.css). */
+  /* The "↑ Top" rail in the panel's right margin (reader.css). Every width shows
+     it but the phone layout's: --wd-rail-display is the one switch, turned off in
+     the phone nav block below. The room is what the grid gives up for it each
+     side, 76px from the laptop tier (drawer-grid.css); under that the margin
+     beside the grid is already wide enough. The air is what stays between the
+     label and the panel's edge, clear of the scrollbar. */
+  --wd-rail-display: flex;
   --wd-rail-room: 0px;
+  --wd-rail-air: 16px;
   /*
    * The display title below 768 (reading pages: case study, Play, messages).
    * 2rem (the 375 reference) from 370px up, easing to 1.75rem at 320 so a long
@@ -446,6 +452,8 @@
  */
 @media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
   :root {
+    /* No "↑ Top" on a phone, upright or on its side. */
+    --wd-rail-display: none;
     --nav-dock-gap: 16px;
     --nav-dock-slack: max(
       0px,

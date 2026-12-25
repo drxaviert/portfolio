@@ -145,62 +145,49 @@
 /* ------------------------------------------------------------ ways back ---- */
 
 /*
- * The margin rail in the xl composition: "↑ Top" near the foot of the
- * panel, in the right margin past column 12. It uses the margin notes' type and has no surface, so the rail reads
- * as a note beside the article rather than as chrome. The way back to the
- * index is the shared Breadcrumb above the column on every width
- * (breadcrumb.tsx).
+ * The margin rail: "↑ Top" near the foot of the panel, in the right margin past
+ * column 12, on every width but a phone's (--wd-rail-display, globals.css). It
+ * uses the margin notes' type and has no surface, so the rail reads as a note
+ * beside the article rather than as chrome. The way back to the index is the
+ * shared Breadcrumb above the column on every width (breadcrumb.tsx).
  *
  * The rail is the column's own box; its one child is sticky to the foot of the
  * scroll area.
  */
 .wd-rail {
-  display: flex;
+  /* What the column's box adds past its content. */
+  --wd-rail-inset: var(--reader-gutter);
+  /* The panel's inside width, in the drawer's own px. Not 100cqi: inside the
+     drawer's zoom WebKit gives that in painted px, about 11% short, and the label
+     landed on the text. */
+  --wd-rail-panel: calc(100vw / var(--fit) - 2 * var(--wd-panel-inset));
+
+  display: var(--wd-rail-display);
   flex-direction: column;
   justify-content: flex-end;
   position: absolute;
   /* Above the figures, which are positioned later in the DOM and
      would otherwise paint over the rail's label and its click target. */
   z-index: 1;
-  inset-block: 0;
-  /* Below 768 there is no margin: the rail parks one note gap left of the
-     column, off the panel, and the thumb targets are the way up. */
-  right: calc(100% - var(--reader-gutter) + var(--reader-note-gap));
+  /* It stops where the label's sticky offset already holds it, so the taller
+     target below stays inside the column and adds nothing to the scroll. */
+  inset-block: 0 var(--reader-gutter);
+  /* One note gap past the content, or what the margin leaves once the 44px label
+     and its air are in: about 23px at 768, 37px at 1023, 64px from 1024. The
+     margin is measured off the column itself (100%), so it holds whatever the
+     column's width turns out to be. The rail hugs its label: a fixed width
+     reached past the scroller's right edge where the margin is narrower and
+     scrolled sideways. Inside the grid it sat on the figures' cells. */
+  left: calc(
+    100% - var(--wd-rail-inset) +
+      min(
+        var(--reader-note-gap),
+        (var(--wd-rail-panel) - 100%) / 2 + var(--wd-rail-inset) - 44px -
+          var(--wd-rail-air)
+      )
+  );
   width: max-content;
   min-width: 44px;
-}
-
-/* From 768 it sits one note gap past column 12 (the column's box adds its
-   gutter, which is taken back out). It hugs its label: a fixed width reached
-   past the scroller's right edge where the margin is narrower and scrolled
-   sideways. Inside the grid it sat on the figures' cells. */
-@media (min-width: 768px) {
-  .wd-rail {
-    right: auto;
-    left: calc(100% - var(--reader-gutter) + var(--reader-note-gap));
-  }
-}
-
-/* The rail needs the margin past column 12. Below about 1281 the --fit floor
-   (globals.css) holds the drawer at 0.89, so its layout is narrower than 1440
-   and the margin is gone: the rail steps out, as the index rail does
-   (work-index.css, same 1280 container step). Home/End still reach the ends. */
-@container (max-width: 1279.98px) {
-  .wd-rail {
-    display: none;
-  }
-}
-
-/* The laptop tier (>= 1024, pf-5lp.35) keeps the rail at every width: it
-   reserves the margin instead (--wd-rail-room, drawer-grid.css, shrinks the
-   grid by the rail's room each side), so the reader's "Top" is never missing
-   between 1024 and about 1139, where the old step hid it and the thumb button
-   is already gone. `html:not([data-tier1024="off"])` is only the dev compare
-   gate (the attribute is never set in production). */
-@media (min-width: 1024px) {
-  html:not([data-tier1024="off"]) .wd-rail {
-    display: flex;
-  }
 }
 
 .wd-rail-top {
@@ -224,15 +211,19 @@
 }
 
 /* The rail's label keeps its size; the target grows to the 44px floor without
-   moving the sticky box or the text inside it. The item is alone at its end of
-   the rail, so the taller target has nothing to overlap. */
+   moving the sticky box or the text inside it: 44 on the glass, so the drawer's
+   zoom is divided out. It grows leftward, into the gap; to the right it would
+   widen the scroller. The item is alone at its end of the rail, so the taller
+   target has nothing to overlap. */
 .wd-rail-top::after {
+  --target: max(100%, 44px / var(--fit));
+
   content: "";
   position: absolute;
   top: 50%;
-  left: 0;
-  width: max(100%, 44px);
-  height: max(100%, 44px);
+  right: 0;
+  width: var(--target);
+  height: var(--target);
   translate: 0 -50%;
 }
 
@@ -241,8 +232,11 @@
   transition: color var(--duration-short-3) var(--ease-standard);
 }
 
-.wd-rail-top:hover {
-  color: var(--on-surface);
+/* Not on touch, where a tap would leave the hover colour behind. */
+@media (hover: hover) and (pointer: fine) {
+  .wd-rail-top:hover {
+    color: var(--on-surface);
+  }
 }
 
 .wd-rail-top:focus-visible {
@@ -283,8 +277,8 @@
   pointer-events: none;
 }
 
-/* The narrow-screen thumb targets are not part of the xl design: they are
-   hidden, and the rail is the way to the top. */
+/* The thumb target (ReaderMobileActions) is hidden at every width: it was left
+   out of the xl design, and the rail is the way to the top wherever there is one. */
 .wd-reader-actions {
   display: none;
 }

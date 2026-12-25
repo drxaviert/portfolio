@@ -1612,10 +1612,11 @@ and its fade is ours to time. Approved 2026-11-30.
 
 "↑ Top" fades with the scroll instead of popping on at a cut-off. Dat approved on 2026-12-01.
 
-- Opacity is `--top-fade`, written by `useShowTop` from `scrollTop` on one rAF per scroll burst (no React render per frame): 0 → 1, linear, over the second half of the threshold, and back on the way up. No CSS transition: the value already moves with the scroll.
-- Threshold: the panel's height × `screens`. Reader (case studies, Play studies): 1 screen, so it fades in from 0.5 to 1 screen. Index-style panels (`/work`, About, Play, Design system): 0.5, so it fades in from 0.25 to 0.5 screen, because the `/work` list on a tall window cannot scroll a whole screen.
+- Opacity is `--top-fade`, written by `useShowTop` from `scrollTop` on one rAF per scroll burst (no React render per frame): 0 → 1, linear, and back on the way up. No CSS transition: the value already moves with the scroll.
+- Threshold: it starts after one panel height of scroll and is full 0.35 of a height later (`topFade`), on every page. Both are clamped to what the page can scroll, so on a short page it still reaches 1 at the very bottom.
 - At 0: `visibility: hidden` and `pointer-events: none`, so it leaves the tab order and the accessibility tree.
 - Reduced motion: unchanged (opacity only, driven by the user's own scroll).
+- Where: every width but the phone layout's (`--wd-rail-display`, pf-3x9.169). Hover colour is for a mouse only.
 - `src/components/work/use-show-top.ts`, `reader-rail.tsx`; `reader.css` (`.wd-rail-top`, `.wd-reader-action`); `work-index.css` (`.wd-index-rail`)
 
 ## Shared scroll tween (2026-12-04, pf-90n; curve pf-5lp.28, length pf-3x9.164)
@@ -1626,10 +1627,10 @@ as robotic.
 
 | Trigger | Property | Duration | Easing | From -> to |
 | --- | --- | --- | --- | --- |
-| "↑ Top" in the rail, any panel, from 1024 | scroller `scrollTop` | 600ms, plus up to 300ms by distance: 675ms at 1000px, 900ms from 4000px | `--ease-scroll-settle`, `cubic-bezier(0.55, 0, 0.1, 1)`, solved in JS (Newton plus bisection) | current -> 0 |
+| "↑ Top" in the rail, any panel, every width but a phone's | scroller `scrollTop` | 600ms, plus up to 300ms by distance: 675ms at 1000px, 900ms from 4000px | `--ease-scroll-settle`, `cubic-bezier(0.55, 0, 0.1, 1)`, solved in JS (Newton plus bisection) | current -> 0 |
 | About "Show less" | scroller `scrollTop` | the panel's own, 850ms | the panel's own, `cubic-bezier(0.77, 0, 0.175, 1)` | start -> `min(start, max after collapse)` |
 
-- **Callers.** Those two are all of them. `ReaderMobileActions`, the thumb button, would be the third, but it is `display: none` at every width, so below 1024 there is no "↑ Top". The scroll ruler uses the browser's own scroll, and no page mounts it.
+- **Callers.** Those two are all of them. `ReaderMobileActions`, the thumb button, would be the third, but it is `display: none` at every width, so a phone has no "↑ Top". The scroll ruler uses the browser's own scroll, and no page mounts it.
 - **History.** 900-1200ms on `(0.77, 0, 0.175, 1)` (pf-90n), then 1100-1500ms on today's curve (pf-5lp.28), whose short
   ease-in and long tail fixed a stop that read as abrupt. The curve is what fixed it, so the length could come down.
 - The length is TS constants (`SCROLL_DURATION_MIN`, `_MAX`, `SCROLL_FULL_PX`): it is worked out per jump and no

@@ -364,15 +364,14 @@ describe("reader content", () => {
   });
 
   it("parks the Top rail in the right margin and hugs its label", () => {
-    const css = reader();
-    const rail = css.match(
-      /@media \(min-width: 768px\) \{\s*\.wd-rail \{[^}]*\}/,
-    )?.[0];
+    const rail = reader().match(/^\.wd-rail \{[^}]*\}/m)?.[0];
 
-    expect(rail).toMatch(/left: calc\(100% - var\(--reader-gutter\)/);
-    expect(css.match(/\.wd-rail \{[^}]*\}/)?.[0]).toMatch(
-      /width: max-content;\s*min-width: 44px;/,
-    );
+    // Measured off the column's own box, never off cqi: WebKit resolves that in
+    // painted px inside the drawer's zoom, and the label landed on the text.
+    expect(rail).toMatch(/left: calc\(\s*100% - var\(--wd-rail-inset\)/);
+    expect(rail).toMatch(/\(var\(--wd-rail-panel\) - 100%\) \/ 2/);
+    expect(rail?.replace(/\/\*[\s\S]*?\*\//g, "")).not.toContain("cqi");
+    expect(rail).toMatch(/width: max-content;\s*min-width: 44px;/);
   });
 
   it("caps the body measure without narrowing the rest of the column", () => {

@@ -15,6 +15,10 @@ const globals = read("app", "globals.css");
 const dockCss = read("components", "nav", "nav-dock.css");
 const indexCss = read("components", "work", "work-index.css");
 
+/** The rail's own numbers, outside the drawer's zoom like the rest here. */
+const NOTE_GAP = 64;
+const LABEL = 44;
+
 function px(token: string): number {
   const m = globals.match(new RegExp(`${token}:\\s*(\\d+(?:\\.\\d+)?)px;`));
   if (!m) throw new Error(`missing ${token}`);
@@ -43,7 +47,12 @@ function model(w: number, h = 900, scrollbar = 0) {
   const rail = w >= 1024 ? RAIL : 0;
   const grid = Math.min(cqi - 96 - 2 * rail, nav - 2 * OUTSET - 32);
   const content = grid + 32; // the rows' box: list, breadcrumb, filter row
-  return { fit, nav, content, left: ((layer - nav) / 2) * fit, w };
+  // "↑ Top" (reader.css, .wd-rail): from the content's edge to the panel's.
+  const air = w >= 1024 ? 0 : px("--wd-rail-air");
+  const edge = (cqi - grid) / 2;
+  const gap = (from: number) => Math.min(NOTE_GAP, from - LABEL - air);
+  const top = { reader: gap(edge), index: gap(edge - 16), edge };
+  return { fit, nav, content, top, left: ((layer - nav) / 2) * fit, w };
 }
 
 describe("inner-page nav and content column share one gutter", () => {
@@ -68,6 +77,20 @@ describe("inner-page nav and content column share one gutter", () => {
           m.content + 2 * OUTSET - 1e-6,
         );
       }
+    }
+  });
+
+  it("leaves the Top rail a gap and the panel's edge clear from 768 to 2560", () => {
+    expect(px("--reader-note-gap")).toBe(NOTE_GAP);
+    for (let w = 768; w <= 2560; w += 1) {
+      const { reader, index, edge } = model(w).top;
+      // The rows stop 16px past the grid, so their text is 16px further off.
+      expect(reader, `w=${w}`).toBeGreaterThanOrEqual(20);
+      expect(index + 16, `w=${w}`).toBeGreaterThanOrEqual(20);
+      expect(reader + LABEL, `w=${w}`).toBeLessThanOrEqual(edge);
+      expect(index + 16 + LABEL, `w=${w}`).toBeLessThanOrEqual(edge + 1e-6);
+      // From the laptop tier it is the full note gap, as it was.
+      if (w >= 1024) expect(Math.min(reader, index)).toBeCloseTo(NOTE_GAP, 5);
     }
   });
 

@@ -5,7 +5,8 @@ import { TIER_OFF_ATTR } from "@/lib/home-frames";
  *
  *   /?tier1024=off    the pre-tier behaviour at 1024-1279 on this tab: the
  *                     tablet home frame stretched up, the drawer without the
- *                     side "Top" rail room
+ *                     side "Top" rail's room (the rail takes the tablet's
+ *                     narrower gap instead)
  *   /?tier1024=on     back to the shipped laptop tier (also `reset` or empty)
  *
  * It sets `data-tier1024="off"` on <html> before first paint (so no flash) and
@@ -14,9 +15,9 @@ import { TIER_OFF_ATTR } from "@/lib/home-frames";
  * are no-ops without it. The layout mounts this script only when NODE_ENV is
  * development (the `DEV` test folds away in a production build), and
  * `homeFramesCss` emits its gate only in development, so neither ships. The
- * static `:not([data-tier1024="off"])` selectors in drawer-grid.css, reader.css
- * and work-index.css do ship, but they are inert in production: nothing sets
- * the attribute there, so they always match.
+ * static `:not([data-tier1024="off"])` selector in drawer-grid.css does ship, but
+ * it is inert in production: nothing sets the attribute there, so it always
+ * matches.
  */
 export const TIER_KEY = "dev:tier1024";
 

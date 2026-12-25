@@ -66,9 +66,9 @@ export function Reader({ meta, children }: ReaderProps) {
         </div>
       </div>
 
-      {/* Below 1024px the reach-to-top button is fixed to the panel's foot,
-          outside the scroll container so it stays put while the article moves.
-          The way back is the shared Breadcrumb at the top, on every width. */}
+      {/* Not shown at any width today (reader.css, .wd-reader-actions): "↑ Top"
+          is the rail above, and a phone has none. Outside the scroll container,
+          so it would stay put while the article moves. */}
       <ReaderMobileActions />
     </>
   );
