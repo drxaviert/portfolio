@@ -98,50 +98,63 @@ export type ScrollTween = {
   ease?: () => ((x: number) => number) | null;
   /** After the time is up, keep the tween until this is true (max 400ms more). */
   settle?: () => boolean;
+  /**
+   * With this, input takes the scroll over instead of ending the tween: it no
+   * longer writes scrollTop, and hands each frame's position here to the end.
+   */
+  onYield?: (top: number) => void;
 };
 
 /**
- * Tweens `el.scrollTop` to `to`. One tween per element: a new call cancels the
+ * Tweens `el.scrollTop` to `to`, or to what it returns on each frame when the
+ * target can move (a resize). One tween per element: a new call cancels the
  * running one and starts from the current position. Wheel, touch, key or pointer
- * input cancels it too, leaving the scroll wherever it is. Reduced motion jumps
- * at once. Returns a cancel function.
+ * input cancels it too, leaving the scroll wherever it is (or see `onYield`).
+ * Reduced motion jumps at once. Returns a cancel function.
  */
 export function tweenScrollTop(
   el: HTMLElement,
-  to: number,
+  to: number | (() => number),
   options: ScrollTween = {},
 ) {
   active.get(el)?.();
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const start = el.scrollTop;
-  if (reduce || start === to) {
-    el.scrollTop = to;
+  const target = typeof to === "function" ? to : () => to;
+  const first = target();
+  if (reduce || start === first) {
+    el.scrollTop = first;
     options.onEnd?.();
     return () => {};
   }
 
   let raf = 0;
   let ended = false;
-  const end = () => {
+  let yielded = false;
+  const finish = () => {
     if (ended) return;
     ended = true;
     cancelAnimationFrame(raf);
-    for (const type of INPUTS) window.removeEventListener(type, end, true);
-    if (active.get(el) === end) active.delete(el);
+    for (const type of INPUTS) window.removeEventListener(type, onInput, true);
+    if (active.get(el) === finish) active.delete(el);
     el.style.scrollBehavior = prevBehavior;
     options.onEnd?.();
   };
+  const onInput = () => {
+    if (options.onYield) yielded = true;
+    else finish();
+  };
   for (const type of INPUTS)
-    window.addEventListener(type, end, { capture: true, passive: true });
-  active.set(el, end);
+    window.addEventListener(type, onInput, { capture: true, passive: true });
+  active.set(el, finish);
   // A CSS scroll-behavior: smooth would animate every rAF write and lag behind
   // the tween. None exists today; this keeps it that way for the tween's length.
   const prevBehavior = el.style.scrollBehavior;
   el.style.scrollBehavior = "auto";
 
   let t0 = -1;
-  let duration = scrollDuration(to - start);
+  let duration = scrollDuration(first - start);
   let ease = resolveScrollEase();
   const tick = (now: number) => {
     if (t0 < 0) {
@@ -151,18 +164,20 @@ export function tweenScrollTop(
     }
     const elapsed = now - t0;
     const x = Math.min(1, elapsed / duration);
-    el.scrollTop = start + (to - start) * ease(x);
+    const end = target();
+    const top = x < 1 ? start + (end - start) * ease(x) : end;
+    if (yielded) options.onYield?.(top);
+    else el.scrollTop = top;
     if (
       x >= 1 &&
       (!options.settle || options.settle() || elapsed > duration + 400)
     ) {
-      el.scrollTop = to;
-      end();
+      finish();
       return;
     }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
 
-  return end;
+  return finish;
 }

@@ -15,19 +15,69 @@ import { parseMs } from "@/lib/motion-tokens";
 import { registerResizeStep } from "@/lib/resize-step";
 import "./read-more.css";
 
+/** An element's height in its own CSS px, fractions kept (offsetHeight rounds). */
+function heightOf(el: Element | null) {
+  return (el && parseFloat(getComputedStyle(el).height)) || 0;
+}
+
+/** Whether the panel's height is in transition right now. */
+function isMoving(panel: HTMLElement | null): boolean {
+  return (
+    typeof panel?.getAnimations === "function" &&
+    panel.getAnimations().length > 0
+  );
+}
+
+/**
+ * How far the page will scroll once the disclosure is closed, read from the real
+ * layout. The height that leaves the disclosure is not the height that leaves the
+ * page: beside a taller photo the page gives up less, or nothing. So the browser
+ * is asked: a negative margin takes the leaving height out of the flow for one
+ * synchronous layout, which is the closed page in any column arrangement, and it
+ * touches nothing that transitions. Pin the column (min-height) first, so that
+ * layout cannot clamp the scroll. Rounded down, so a scroll to it always fits.
+ */
+export function closedScrollMax(
+  scroller: HTMLElement,
+  column: HTMLElement,
+  panel: HTMLElement,
+) {
+  const disclosure = panel.parentElement!;
+  const main = column.querySelector(".wd-reader-main");
+  // The divider's box closes after the panel does, so it counts too.
+  const leaving = heightOf(panel) + heightOf(panel.previousElementSibling);
+  const max = scroller.scrollHeight - scroller.clientHeight;
+  const { paddingTop, paddingBottom } = getComputedStyle(column);
+  const room =
+    heightOf(column) - parseFloat(paddingTop) - parseFloat(paddingBottom);
+
+  disclosure.style.marginBottom = `${-leaving}px`;
+  const closed = heightOf(main);
+  disclosure.style.marginBottom = "";
+
+  return Math.max(0, Math.floor(max - (room - closed)));
+}
+
 /**
  * Scrolls the reader back for the whole length of the collapse. The closing
  * panel shrinks the page, and the browser clamps scrollTop to the new maximum,
- * which ends a scroll tied to the panel's height early (the page fits the
+ * which ends a scroll tied to the panel's height early (the page can fit the
  * viewport long before the panel is closed). So the scroll is its own tween
- * (scroll-tween.ts): the reader column is pinned at its current height
- * (min-height) so the maximum scroll cannot fall under it, scrollTop runs to
- * min(start, maximum after collapse) on the panel's own duration and curve
- * (read from its computed transition, so the two cannot drift),
- * and the pin is released once both are done. At release the final scrollTop is
- * within the new maximum, so releasing moves nothing. Input, a reopen or unmount
- * cancels (and releases). Reduced motion has no panel transition, so the
- * browser's own clamp is already the instant result and nothing runs.
+ * (scroll-tween.ts), to min(start, closedScrollMax) on the panel's own duration
+ * and curve (read from its computed transition, so the two cannot drift).
+ *
+ * The reader column is pinned (min-height) for as long as the page is shorter
+ * than the scroll needs, so nothing is ever clamped in one step:
+ * - on its own, the pin is the column's height at the click, let go once the
+ *   panel and the divider are shut and the scroll is within the closed page;
+ * - input takes the scroll over, and the pin then comes down with the tween's
+ *   position: the reader is free above it and eased back below it;
+ * - a reopen (or another scroll) ends the tween, and the pin waits for the panel
+ *   to rest.
+ *
+ * A resize or a reflow on the way measures the target again. Reduced motion has
+ * no panel transition, so the browser's own clamp is already the instant result
+ * and nothing runs.
  */
 function followCollapse(
   toggle: HTMLElement | null,
@@ -37,34 +87,54 @@ function followCollapse(
   const scroller = toggle?.closest<HTMLElement>(".wd-reader-scroll");
   const column = scroller?.querySelector<HTMLElement>(".wd-reader-column");
   if (!scroller || !column || !panel) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  // The divider's box closes after the panel does, so it counts toward the
-  // height that leaves.
-  const rulebox = panel.previousElementSibling as HTMLElement | null;
-  const h0 = panel.offsetHeight + (rulebox?.offsetHeight ?? 0);
+
   const start = scroller.scrollTop;
-  if (h0 <= 0 || start <= 0) return;
-  const startMax = scroller.scrollHeight - scroller.clientHeight;
-  const final = Math.min(start, Math.max(0, startMax - h0));
-  if (final >= start) return;
-
-  column.style.minHeight = `${column.offsetHeight}px`;
-  cancelRef.current = tweenScrollTop(scroller, final, {
-    duration: () => parseMs(getComputedStyle(panel).transitionDuration),
-    ease: () => parseTiming(getComputedStyle(panel).transitionTimingFunction),
-    settle: () => panel.offsetHeight < 1 && (rulebox?.offsetHeight ?? 0) < 1,
-    onEnd: () => {
-      column.style.minHeight = "";
-      cancelRef.current = null;
-    },
+  const pin = (height: number) => {
+    column.style.minHeight = `${height}px`;
+  };
+  const unpin = () => {
+    column.style.minHeight = "";
+    cancelRef.current = null;
+  };
+  const layout = () =>
+    [
+      scroller.clientWidth,
+      scroller.clientHeight,
+      panel.parentElement?.offsetTop,
+    ].join();
+  const measure = () => ({
+    at: layout(),
+    top: Math.min(start, closedScrollMax(scroller, column, panel)),
+    // What the column's height is over the scroll it allows.
+    over: column.offsetHeight - scroller.scrollHeight + scroller.clientHeight,
   });
-}
 
-/** Whether the panel's height is in transition right now. */
-function isMoving(panel: HTMLElement | null): boolean {
-  return (
-    typeof panel?.getAnimations === "function" &&
-    panel.getAnimations().length > 0
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce || start <= 0) return unpin();
+  pin(column.offsetHeight);
+  let target = measure();
+  // A pixel is rounding: the closed page already holds the scroll as it is.
+  if (start - target.top <= 1) return unpin();
+
+  const rulebox = panel.previousElementSibling as HTMLElement | null;
+  const letGo = () => {
+    if (!isMoving(panel)) return unpin();
+    const frame = requestAnimationFrame(letGo);
+    cancelRef.current = () => cancelAnimationFrame(frame);
+  };
+  cancelRef.current = tweenScrollTop(
+    scroller,
+    () => {
+      if (target.at !== layout()) target = measure();
+      return target.top;
+    },
+    {
+      duration: () => parseMs(getComputedStyle(panel).transitionDuration),
+      ease: () => parseTiming(getComputedStyle(panel).transitionTimingFunction),
+      settle: () => panel.offsetHeight < 1 && (rulebox?.offsetHeight ?? 0) < 1,
+      onYield: (top) => pin(Math.ceil(top) + target.over),
+      onEnd: letGo,
+    },
   );
 }
 
@@ -96,7 +166,14 @@ export function ReadMore({
   const bodyRef = useRef<HTMLDivElement>(null);
   const cancelFollowRef = useRef<(() => void) | null>(null);
 
-  useEffect(() => () => cancelFollowRef.current?.(), []);
+  useEffect(() => {
+    const column = toggleRef.current?.closest<HTMLElement>(".wd-reader-column");
+    const stop = () => cancelFollowRef.current?.();
+    return () => {
+      stop();
+      column?.style.removeProperty("min-height");
+    };
+  }, []);
   const items = Children.toArray(children);
 
   // The underline's length: the longer label's text width, and each label's
