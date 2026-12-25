@@ -602,12 +602,12 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Close after a swap | panel `transform`, nav `transform` | 300ms | 100ms | `ease` | the capsule, like every close |
 | Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
 | Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
-| Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + `--work-hold` (160ms, from `data-hold`) + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
+| Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | `--work-hold` (160ms, from `data-hold`) + 60ms stagger, 6 beats at most; no lead | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
 | Any section → `/about` | everything (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | all at once, over the outgoing page's fade |
-| Any section → `/work` | breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 300ms lead + 80ms stagger | `cubic-bezier(0.25, 0.8, 0.25, 1)` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
-| Direct load of `/work`, `/play`, `/design-system` (`/about`: all at once, 0) | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 + 80ms stagger (copy 80ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no 300ms lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
+| Any section → `/work`, `/play` | breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | 0 + 60ms stagger, 6 beats at most; no lead, the panel is already there | `cubic-bezier(0.25, 0.8, 0.25, 1)` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
+| Direct load of `/work`, `/play`, `/design-system` (`/about`: all at once, 0) | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | 0 + 60ms stagger, 6 beats at most (the `/design-system` copy is slot 1: 120ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
 
-**Index entrance clock** (desktop values; a phone's are in motion-tokens.md "Phone entrance"). `/work`, `/play` and `/design-system` share one clock (`work-list.css`): armed at `data-phase="opening"`, a 300ms lead, then `wd-enter-fade` (10px rise) + `wd-enter-defocus` (10px blur) on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)`, 80ms per `--work-enter-i` slot. The breadcrumb moves at 300ms and slot 0 at 380ms. `/about` arms the same entrance (`SectionEntrance` in `about-reader.tsx`) with no lead and no slots: everything starts with the panel (motion-tokens.md "With-panel entrance"). Its scroll column is not held for the study reveal and `.about-prose` is excluded from the case-study reader cascade (`entrance.css`), which is unchanged for studies. The `wd-work-soft` / 700ms / `--ease-calm` values in older rows of this table are superseded by this.
+**Index entrance clock** (desktop values; a phone's are in motion-tokens.md "Phone entrance"). `/work`, `/play` and `/design-system` share one clock (`work-list.css`): armed at `data-phase="opening"`, a 100ms lead, then `wd-enter-fade` (10px rise) + `wd-enter-defocus` (10px blur) on 800ms `cubic-bezier(0.25, 0.8, 0.25, 1)`, 60ms per `--work-enter-i` slot up to 6 (`--wd-index-enter-*`, motion-tokens.md "Index entrance", pf-3x9.161). The breadcrumb moves at 100ms, slot 0 at 160ms and the last row at 460ms. `/about` arms the same entrance (`SectionEntrance` in `about-reader.tsx`) with no lead and no slots: everything starts with the panel (motion-tokens.md "With-panel entrance"). Its scroll column is not held for the study reveal and `.about-prose` is excluded from the case-study reader cascade (`entrance.css`), which is unchanged for studies. The `wd-work-soft` / 700ms / `--ease-calm` values in older rows of this table are superseded by this.
 | Study opened (click-through or direct load) | study breadcrumb (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | the study's own entrance curve | none under reduced motion (pf-h2p.41); starts on `data-reveal="on"` (entrance.css) with the rest of the content, so it is not animated twice; the canvas reader's bottom-pill breadcrumb is unchanged |
 | Study → index, reduced motion | leaving study `opacity` | 160ms (`--duration-short-4`) | 0 | `ease-in` | kept as a quick opacity fade (Dat's decision, pf-h2p.13); no transform or blur |
 
@@ -905,8 +905,8 @@ The /work index is one list of case studies inside the drawer panel, under the n
 - **Cursor kept.** The preview no longer hides the cursor: it sits clear of the pointer instead. The old `data-work-pointer` / `cursor: none` rules and the colour trail were dropped (the trail flickered in Chromium Night; see pf-3x9.23).
 - **The 0.6 start.** The thumbnail's first painted frame is already 60% opaque, so a fast hover never shows an empty frame. The scale still starts at 0.96 and both run on the same 200ms curve. The exit keeps its 150ms fade.
 - **Dim and dividers.** The 40% dim sits on the row child, not the list item, so the item's `--outline-variant` hairline stays at full opacity. A list-level dim state with an 80ms grace keeps it from flashing between rows, including while a stationary pointer is tracked through a scroll. The current row and the row after it drop their lines so the rounded hover fill never sits on one.
-- **Entrance.** Rows stagger in index order, 80ms apart, counted from the first row in view once the list's scroll is restored (pf-h2p.17); rows above it get no entrance and sit at opacity 1. At scrollTop 0 that is row 0, so with 18 rows the last starts at 1440ms and a quick scroll shows later rows still waiting: that is the cascade. Nothing is held or observed; the server-render hold (`data-work-pending`) is the only gate. The animation uses `fill-mode: backwards`: the from-state holds through the stagger delay and the final state returns to the cascade, so the 40% dim still applies after the animation. (`both` held `opacity: 1` over the dim rule — the dim bug this replaced.)
-- **Ways home.** The shared Breadcrumb and the Motion/3D pill are the list's first entrance beat; the rows follow 80ms apart. In the reader the same component sits above the article and has no entrance of its own: it rides the scroll column's reveal. Neither animates on scroll.
+- **Entrance.** Rows stagger in index order, 60ms apart and 6 beats at most ("Work index — entrance"), counted from the first row in view once the list's scroll is restored (pf-h2p.17); rows above it get no entrance and sit at opacity 1. At scrollTop 0 that is row 0, and every row has started by 460ms, so a quick scroll finds no row still waiting. Nothing is held or observed; the server-render hold (`data-work-pending`) is the only gate. The animation uses `fill-mode: backwards`: the from-state holds through the stagger delay and the final state returns to the cascade, so the 40% dim still applies after the animation. (`both` held `opacity: 1` over the dim rule — the dim bug this replaced.)
+- **Ways home.** The shared Breadcrumb and the filter pills are the list's first entrance beat; the rows follow 60ms apart. In the reader the same component sits above the article and has no entrance of its own: it rides the scroll column's reveal. Neither animates on scroll.
 - **Reduced motion.** The follow snaps to the target instead of easing; the thumbnail is opacity-only over 120ms (no scale), the row dim and divider fades are 120ms, and the entrance does not run.
 - **Touch.** No thumbnail at all: `show` is gated on `(hover: hover) and (pointer: fine)`, and the clip is `display: none` under `hover: none`. The list is the plain links, with the normal cursor.
 
@@ -936,19 +936,20 @@ The index rows join the drawer's open instead of waiting for it to land. The ent
 
 | Item | Starts at (from the open) | Opacity + 10px rise | Defocus |
 | --- | --- | --- | --- |
-| Breadcrumb + Motion/3D pill | 300ms lead | 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` | 900ms, same curve, `blur(10px)` → none |
-| Row *i* (0-based) | 300ms + (*i* + 1) × 80ms | same | same |
+| Breadcrumb + filter pills | 100ms lead | 800ms `cubic-bezier(0.25, 0.8, 0.25, 1)` | 800ms, same curve, `blur(10px)` → none |
+| Row *i* (0-based), its hairline with it | 100ms + min(*i* + 1, 6) × 60ms | same | same |
 
 - **Phone.** Lead 60ms, 40ms beats capped at 4, 220ms, no blur (motion-tokens.md "Phone entrance").
-- **Lead.** `[data-work-lead]` sets `--work-enter-lead` to `--wd-enter-lead` (300ms), so the panel is visibly growing first. An open with no `opening` phase arms at `open`, without the lead.
-- **No cap on the desktop.** Every row staggers by its index (pf-h2p.15). Fill is `backwards`, so the 40% hover dim still applies afterwards.
+- **Lead.** `[data-work-lead]` sets `--work-enter-lead` to `--wd-index-enter-lead` (100ms), so the panel is visibly growing first. An open with no `opening` phase arms at `open`, without the lead.
+- **Capped at 6 beats.** Rows 6 and on share the last one, 460ms after the open, so a visitor who scrolls early finds no blank rows. Dat's decision of 2026-12-25 (pf-3x9.161); it replaces the "no cap" of pf-h2p.15, where row 20 was blank until 1.9s. Fill is `backwards`, so the 40% hover dim still applies afterwards.
+- **Close and reopen.** The rows play on through a close and a reopen, from where they are; the hover preview and the dim go as the close starts (motion-tokens.md "With-panel entrance", Interruptions).
 - **Hold.** Rows, Breadcrumb and pill are held at `opacity: 0` during `opening` only until the entrance is armed.
 - **Restore.** A drawer already `open` at mount does not replay.
 - **Filter.** The Motion/3D filter's re-entry keeps `wd-work-soft`; its rules come later in `work-list.css` and win.
 - **Reduced motion.** No entrance and no hold: the rows are simply visible.
 
 - `src/components/work/work-list.tsx` — arms at `opening`, scale-corrected row measure, `data-work-lead`
-- `src/components/work/work-list.css` — the hold, the two animations, the lead and the 80ms beat
+- `src/components/work/work-list.css` — the hold, the two animations and the beats, on `--wd-index-enter-*` (`entrance.css`)
 - `src/components/work/entrance.css` — `wd-enter-fade` / `wd-enter-defocus` keyframes (imported by `work-list.tsx`)
 
 ## Now-playing card & satellite
@@ -1688,7 +1689,7 @@ list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section and header hairlines: none, they start with their block on the panel's first frame) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
+| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`); an index row's 800ms (`--wd-index-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section and header hairlines: none, they start with their block on the panel's first frame) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
 
 - Transform only. The rule is a `::before` inside the row, so it cannot show before the row's own fade; it starts
   with the row and finishes with it. It cannot lead the text (the row is still at opacity 0), so no negative delay.
@@ -1813,7 +1814,7 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
   moves, and the overlay scrollbar re-measures and hides). Wheel, touch, key or pointer input, a reopen or unmount
   cancels and releases. Reduced motion has no panel transition, so the clamp is already the instant result and
   nothing runs.
-- Expand (pf-3x9.43): an in-page reveal, not a drawer open, so it is a transition, not the drawer's armed keyframes, but it runs the index entrance's values: 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`, 10px rise, 10px defocus (`--wd-defocus`), one beat (80ms) per block, 5 at most; a phone's shorter values reach it through the same tokens. Only text blocks defocus (`.read-more__item:has(> .wd-p)`). Figures and the p5
+- Expand (pf-3x9.43): an in-page reveal, not a drawer open, so it is a transition, not the drawer's armed keyframes, but it runs the drawer entrance's shared values (a study's, not the index pages'): 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`, 10px rise, 10px defocus (`--wd-defocus`), one beat (80ms) per block, 5 at most; a phone's shorter values reach it through the same tokens. Only text blocks defocus (`.read-more__item:has(> .wd-p)`). Figures and the p5
   canvas fade and rise with no filter, because blurring a canvas repaints it every frame.
 - The body mounts hidden and flips `data-revealed` two frames later, so the first open has a closed style to
   transition from; a click mid-flight reverses from the current values. `data-settled` (the panel's

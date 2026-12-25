@@ -92,7 +92,7 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | | | `--duration-ambient-1` | `16s` |
 | | | `--duration-ambient-2` | `110s` |
 | `--duration-stagger-1` | `40ms` (`globals.css`, the home ring and step stagger; defined in the phase-independent block with the card sizes, not the scale block) | | |
-| `--duration-stagger-2` | `80ms` (`globals.css`, the content entrance beat: index rows, the read-more) | | |
+| `--duration-stagger-2` | `80ms` (`globals.css`, the content entrance's shared beat: the read-more; the index rows have their own, "Index entrance") | | |
 
 Main consumers, at token level: `short-1` ring edge fade/z-index, `short-2` warm tooltip/segment 2 and
 reduced motion, `short-3` pointer chrome, `short-4` spotlight opacity, `short-5`/`short-7` entrance
@@ -117,8 +117,9 @@ The usual entrance budget is 700ms. Three surfaces run longer on purpose, all on
 - The listening swell runs 3500ms in / 1200ms out (`--horizon-listen-in` / `--horizon-listen-out`;
   `cosmic-sky.css` `.cosmic-sky`, `horizon-motion.css` `.horizon-listen-layer`) and the edge blur radius ramp reads the
   same two variables (`viewport-edge-blur.css`; `HORIZON_HOME_LISTENING` is the source).
-- The drawer content entrance runs 900ms (`--wd-enter-duration`, `entrance.css`) on the carousel
-  step's own curve, not `--ease-calm`; it is the drawer opening, one surface.
+- The drawer content entrance runs 900ms (`--wd-enter-duration`, `entrance.css`), 800ms on an index page
+  (`--wd-index-enter-duration`), on the carousel step's own curve, not `--ease-calm`; it is the drawer
+  opening, one surface.
 
 The canvas chrome rise and the work-list rows run exactly `--duration-medium-8` (700ms), the budget
 itself.
@@ -155,12 +156,13 @@ visible; the token is the value.
 | `--entrance-reduced-duration` | `var(--duration-short-2)` | `home-entrance.css` |
 | `--wd-enter-ease`, `--wd-enter-blur-ease` | `var(--ease-step-quick)` | `src/components/work/entrance.css` |
 | `--wd-enter-duration` | `900ms` (literal); `var(--duration-short-7)` on a phone ("Entrance stagger") | `entrance.css` `.wd-reader-panel` |
+| `--wd-index-enter-lead`, `-step`, `-cap`, `-duration` | `100ms`, `60ms`, `6`, `800ms` (literal); a phone's in "Index entrance" | `entrance.css` `.wd-reader-panel` |
 | `--wd-fade-reduced` | `120ms ease-out` (literal in `entrance.css`); `var(--duration-short-2) var(--ease-decelerate)` in `src/components/work/drawer-shell.css` | same value, two spellings |
 | `--wd-actions-in` | `var(--duration-medium-1) var(--ease-emphasized-decelerate)` | `src/components/work/reader.css` |
 | `--wd-actions-out` | `140ms var(--ease-accelerate)` (literal `140ms`) | `reader.css` |
 | `--wd-actions-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `reader.css` |
 | `--wd-ruler-out` | `var(--duration-short-4) var(--ease-decelerate)` | `reader.css` |
-| `--wd-ruler-enter-delay` | `calc(480ms + 80ms)` (literal) | `reader.css` |
+| `--wd-ruler-enter-delay` | `calc((var(--wd-enter-cap, 9) + 1) * var(--wd-enter-step, 80ms))`: 800ms, or 80ms on a with-panel page (cap 0). No page mounts the ruler | `reader.css` |
 | `--wd-backdrop-in` | `320ms var(--ease-decelerate)` (literal `320ms`) | `src/components/work/drawer-shell.css` |
 | `--wd-backdrop-out` | `var(--duration-medium-5) var(--ease-default)` (the drawer close) | `drawer-shell.css` |
 | `--wd-content-out` | `260ms var(--ease-default)` (~86% of the 300ms close; literal `260ms`) | `drawer-shell.css` |
@@ -249,7 +251,7 @@ The drawer is two different curves, not one (`motion.md` "Drawer curves" states 
 | --- | --- | --- | --- |
 | Open (768+): panel rise, grow, nav carry, cards fade | `--duration-long-4` = `1000ms` | `--ease-emphasized-decelerate` = `cubic-bezier(0.23, 1, 0.32, 1)` (timing B, pf-3x9.124); read from the tokens at run time | `src/components/work/rise.ts` (`riseTiming`) |
 | Open under 768, and the desktop fallback (no home row for the nav): panel and nav flight out of the capsule | phone `--wd-open-duration` = `360ms`; fallback `DEFAULT_SETTINGS.duration` = `900ms` | `cubic-bezier(0.25, 0.8, 0.25, 1)` (the carousel step's `quick`); this was the capsule open, archived at `archive/drawer-capsule-open` | `src/components/work/carousel-step.ts`; `carousel-settings.ts` |
-| Open: content move and defocus | `900ms` (`--wd-enter-duration`) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | `src/components/work/entrance.css` |
+| Open: content move and defocus | `900ms` (`--wd-enter-duration`); an index page `800ms` (`--wd-index-enter-duration`) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | `src/components/work/entrance.css` |
 | Close: panel sink and nav flight (the rise reversed, from the live pose) | `300ms` (`DRAWER_CLOSE_S`) | `ease` = `cubic-bezier(0.25, 0.1, 0.25, 1)` (`DRAWER_CLOSE_EASE`, Stripe's dialog close) | `carousel-step.ts` |
 | Close: backdrop, shadow | `300ms` | `var(--ease-default)` | `drawer-shell.css` |
 | Close: content out | `260ms` | `var(--ease-default)` | `drawer-shell.css` |
@@ -297,28 +299,52 @@ The TS-owned constants in "Literal curves in TS" above also stay literal; they r
 
 ## Entrance stagger (content beat)
 
-One procedure for every staggered content entrance: the index pages (`/work` and `/play` rows).
-Nothing hand-writes a delay in ms. Text studies, under `/work` or `/play`, and About do not stagger: see
-"With-panel entrance" below.
+Only the index pages stagger: "Index entrance" below. Text studies, under `/work` or `/play`, and About do
+not: see "With-panel entrance". Nothing hand-writes a delay in ms.
 
-- **Step token:** `--wd-enter-step` on `.wd-reader-panel` (`entrance.css`): `--duration-stagger-2`
-  (80ms), or `--duration-stagger-1` (40ms, also the home rings and steps) on a phone.
+- **Shared step:** `--wd-enter-step` on `.wd-reader-panel` (`entrance.css`): `--duration-stagger-2`
+  (80ms), or `--duration-stagger-1` (40ms, also the home rings and steps) on a phone. The read-more's reveal
+  runs on it, not the index pages. `--wd-enter-cap` is read only by the scroll ruler's stylesheet, and no
+  page mounts the ruler.
+
+### Index entrance (`/work`, `/play`)
+
+Dat's pick, 2026-12-25 (pf-3x9.161, "slower still"), over the 300ms lead, 80ms beat, 900ms and no cap it
+had. The cap replaces the earlier "no cap" decision (pf-h2p.15): with a beat for every row, row 20 stayed
+blank until 1.9s, so scrolling early showed empty rows.
+
+- **Four tokens, one place:** on `.wd-reader-panel` (`entrance.css`), read by the one set of list rules in
+  `work-list.css`. Both pages take them by being a `.wd-work-column`; `/design-system` does too, through the
+  same `SectionPanel` (its copy is slot 1).
+
+  | Token | Desktop | Phone | What it is |
+  | --- | --- | --- | --- |
+  | `--wd-index-enter-lead` | 100ms | 60ms | the wait when armed as the drawer opens, so the panel is visibly growing first; 0 on a direct load, a swap, or a list restored scrolled down |
+  | `--wd-index-enter-step` | 60ms | `--duration-stagger-1` 40ms | one beat |
+  | `--wd-index-enter-cap` | 6 | 4 | beats before the rest of the list shares the last one |
+  | `--wd-index-enter-duration` | 800ms | `--duration-short-7` 220ms | each row, and its hairline |
+
 - **Counter:** `tagStagger` (`src/components/work/entrance-stagger.ts`). A *beat* is the elements
   that land together; beats are numbered 0, 1, 2... in reading order into a custom property.
   `markEntranceRows` (work list) calls it.
-- **Delay:** `lead + hold + min(--work-enter-i + 1, --wd-enter-list-cap) * step` (`work-list.css`; on the
-  desktop the cap is 999, never reached: the list is the beat). `--wd-enter-cap` is not a list's: only the
-  scroll ruler's stylesheet reads it, and no page mounts the ruler.
+- **Delay:** `lead + hold + min(--work-enter-i + 1, cap) * step`. The breadcrumb, the phone title and the
+  pills go together on `lead + hold`.
+- **From home at 1440:** first content at 100ms, the last row starts at 460ms and all is at rest at 1260ms, for any
+  number of rows; `/play`, with two, 1020ms. A direct load is 100ms sooner.
+- **Unchanged:** the curve, the 10px rise, `--wd-defocus`, reduced motion (none).
+- **Close, reopen, swap:** the entrance is never dropped or restarted: "Interruptions" below.
+
+### Phone
+
 - **Phone entrance (pf-h2p.35):** one block in `entrance.css` re-times the same tokens below 768 and
   on a landscape phone. No page has a phone timing of its own.
 
   | Token on `.wd-reader-panel` | Desktop | Phone |
   | --- | --- | --- |
   | `--wd-open-duration` (read by `use-morph.ts` and `rise.ts`) | unset: 1000ms rise | `--duration-medium-7` 360ms (was 900ms) |
-  | `--wd-enter-lead` (index pages) | 300ms | 60ms |
   | `--wd-enter-step` | 80ms | 40ms |
-  | `--wd-enter-cap` / `--wd-enter-list-cap` | 9 / none | 4 / 4 (a phone shows about five blocks) |
   | `--wd-enter-duration` | 900ms | `--duration-short-7` 220ms |
+  | `--wd-index-enter-*` | the table above | the table above; the cap is 4 because a phone shows about five blocks |
   | `--wd-swap-out` (study to index: the exit and the index's hold) | 160ms | `--duration-short-1` 100ms |
   | `--wd-defocus`, `--wd-defocus-out` | `blur(10px)`, `blur(8px)` | `none`, and `none` on any `(pointer: coarse)` screen |
 
@@ -337,15 +363,17 @@ pf-3x9.150). The panel is the choreography; the
 content just arrives with it.
 
 - **One source:** the class `wd-enter-with-panel` on the page's scroll column
-  (`src/components/work/enter-with-panel.ts`). `entrance.css` sets `--wd-enter-lead: 0ms`,
-  `--wd-enter-cap: 0` and `--wd-enter-list-cap: 0` under it; `use-morph.ts` (`releaseMs`) releases the
-  content in the same commit as the flight. A new page takes the entrance by wearing the class.
+  (`src/components/work/enter-with-panel.ts`). `use-morph.ts` (`releaseMs`) releases the content in the same
+  commit as the flight. The blocks have no lead and no beat to begin with; those are the index pages'. A new
+  page takes the entrance by wearing the class.
 - **Unchanged:** 900ms on `--ease-step-quick`, the 10px rise, `--wd-defocus`; a phone's 220ms and no blur;
   reduced motion; `--wd-enter-step` (the read-more's own beat); the swap-out wait, `--wd-swap-out`.
 - **No panel rise** (direct load, or a swap inside the open drawer): everything starts together, at 0.
-- **Interruptions:** the entrance starts with the open, so most closes land inside it. It is never dropped
-  or restarted: it plays on under the exit and through a reopen (`use-drawer-entrance.ts`,
-  `setSettledRoute` in `use-morph.ts`), and a leaving copy is frozen at what each block, drawn
+- **Interruptions (every drawer page, the index pages included, pf-3x9.151):** an entrance starts with the
+  open, so most closes land inside it. It is never dropped or restarted: it plays on under the exit and
+  through a reopen (`use-drawer-entrance.ts`, `setSettledRoute` in `use-morph.ts`) and is undone once the
+  drawer is closed. What is not the entrance, the list's hover preview and row dim, goes the moment a close
+  starts (`onClosing`). A leaving copy is frozen at what each block, drawn
   rule and the view itself show (`freezeEntrance`, `view-snapshot.ts`). Back and a swap share that one
   path: both copy the live page, a swap through `BeforeSwap` (`before-swap.ts`), which runs before React
   removes it.
@@ -356,7 +384,8 @@ content just arrives with it.
   its title was readable 2.9s later on Slow 4G at 4x CPU.) About is held until hydration
   (`data-work-pending`, released by `data-js-late` after 3s, and then it does not enter when the bundle comes): `EvenRag` breaks its paragraphs there, and
   text that is already visible never re-breaks.
-- `enter-with-panel.test.tsx` pins all of this, and that no other page wears the class.
+- `enter-with-panel.test.tsx` pins all of this, and that no other page wears the class;
+  `use-drawer-entrance.test.tsx` pins the close and the reopen.
 
 ## Usage
 
@@ -364,7 +393,7 @@ content just arrives with it.
 - Animate `transform` and `opacity`. Do not animate layout.
 - Enter on `--ease-emphasized-decelerate`, exit on `--ease-accelerate` or `--ease-default`, and make
   the exit shorter than the entrance.
-- Stagger content entrances on the 80ms beat (`--wd-enter-step`, see "Entrance stagger"), or enter with the panel (see "With-panel entrance"); the home rings and steps use the tighter `--duration-stagger-1` (40ms). Exits leave together.
+- A study or a page of text enters with the panel (see "With-panel entrance"); an index list staggers on `--wd-index-enter-*` (see "Index entrance"), always capped; the home rings and steps use the tighter `--duration-stagger-1` (40ms). Exits leave together.
 - Wrap movement in `prefers-reduced-motion: no-preference`, or provide a `reduce` block that keeps the
   state change and drops the movement. Prefer the wrap: a `reduce` reset must be at least as specific
   as every rule it undoes, and one that is not fails silently (the study breadcrumb rose and blurred
