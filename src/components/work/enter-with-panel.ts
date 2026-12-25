@@ -15,7 +15,7 @@
  * It starts with the open, so most interruptions land in the middle of it. The
  * running entrance is therefore never dropped or restarted by a close: it plays
  * on under the exit and through a turn-round (use-drawer-entrance.ts,
- * use-morph.ts), and Back's copy keeps the state it had reached
+ * use-morph.ts), and a leaving copy, Back's or a swap's, keeps the state it had reached
  * (view-snapshot.ts).
  */
 export const ENTER_WITH_PANEL = "wd-enter-with-panel";

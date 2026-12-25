@@ -41,34 +41,58 @@ export function snapshotElement<T extends HTMLElement>(element: T): T {
   return clone;
 }
 
+/** What an entrance animates, so what a copy has to be told. */
+const FROZEN = ["opacity", "transform", "filter"] as const;
+
 /**
  * A copy plays no entrance (drawer-shell.css), so one taken while the page is
- * still entering showed every block at full. Write what each block shows right
- * now onto its copy. Only for the entrance that starts with the open
- * (enter-with-panel.ts), and only while the source is in the document: a
- * detached element has no animations to read.
+ * still entering would show every block at full. Write what each part shows
+ * right now onto its copy: the blocks, the rules drawn as `::before` (through
+ * custom properties, a pseudo-element takes no inline style), and the view's own
+ * fade-in when a second swap follows the first. Only for the entrance that
+ * starts with the open (enter-with-panel.ts), and only while the source is in the
+ * document: a detached element has no animations to read, which is why every
+ * copy is taken before React removes the page.
  */
 export function freezeEntrance(source: HTMLElement, clone: HTMLElement): void {
   if (typeof source.getAnimations !== "function") return;
 
-  const entering = new Set<Element>();
+  const blocks = new Set<Element>();
+  const rules = new Set<Element>();
   for (const animation of source.getAnimations({ subtree: true })) {
     const effect = animation.effect as KeyframeEffect | null;
+    const target = effect?.target;
     const name = (animation as CSSAnimation).animationName ?? "";
-    if (!effect?.target || effect.pseudoElement) continue;
-    if (!name.startsWith("wd-enter-")) continue;
-    if (effect.target.closest(`.${ENTER_WITH_PANEL}`)) {
-      entering.add(effect.target);
+    if (!target) continue;
+
+    if (name === "wd-view-in") {
+      if (target.querySelector(`.${ENTER_WITH_PANEL}`)) blocks.add(target);
+    } else if (
+      /^wd-(enter|rule)-/.test(name) &&
+      target.closest(`.${ENTER_WITH_PANEL}`)
+    ) {
+      if (!effect.pseudoElement) blocks.add(target);
+      else if (effect.pseudoElement === "::before") rules.add(target);
     }
   }
-  if (entering.size === 0) return;
+  if (blocks.size === 0 && rules.size === 0) return;
 
-  const copies = clone.querySelectorAll<HTMLElement>("*");
-  source.querySelectorAll("*").forEach((element, index) => {
-    if (!entering.has(element)) return;
+  const copies = [clone, ...clone.querySelectorAll<HTMLElement>("*")];
+  [source, ...source.querySelectorAll("*")].forEach((element, index) => {
+    const copy = copies[index];
 
-    const { opacity, transform, filter } = getComputedStyle(element);
-    Object.assign(copies[index].style, { opacity, transform, filter });
+    if (blocks.has(element)) {
+      const live = getComputedStyle(element);
+      for (const name of FROZEN) copy.style[name] = live[name];
+      delete copy.dataset.enter;
+    }
+    if (rules.has(element)) {
+      const live = getComputedStyle(element, "::before");
+      for (const name of FROZEN) {
+        copy.style.setProperty(`--wd-frozen-${name}`, live[name]);
+      }
+      copy.dataset.frozenRule = "";
+    }
   });
 }
 

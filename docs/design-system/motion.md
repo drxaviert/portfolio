@@ -598,7 +598,7 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Next project | outgoing view copy `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, then the copy is removed |
+| Next project | outgoing view copy `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, then the copy is removed; mid-entrance it starts from what the page showed (motion-tokens.md "With-panel entrance") |
 | Next project | incoming view `opacity` (`wd-view-in`) | 240ms (`--duration-medium-1`) | 0 | `--ease-emphasized-decelerate` | 0 → 1 |
 | Incoming study | panel, shadow, backdrop, nav | 0 | — | — | stay exactly where they are |
 | Incoming study | content cascade | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | every block at once, the open's own move (a Play study: its 80ms cascade) |

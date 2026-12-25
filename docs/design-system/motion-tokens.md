@@ -353,8 +353,10 @@ content just arrives with it.
 - **No panel rise** (direct load, or a swap inside the open drawer): everything starts together, at 0.
 - **Interruptions:** the entrance starts with the open, so most closes land inside it. It is never dropped
   or restarted: it plays on under the exit and through a reopen (`use-drawer-entrance.ts`,
-  `setSettledRoute` in `use-morph.ts`), and Back's copy is frozen at what each block shows
-  (`freezeEntrance`, `view-snapshot.ts`).
+  `setSettledRoute` in `use-morph.ts`), and a leaving copy is frozen at what each block, drawn
+  rule and the view itself show (`freezeEntrance`, `view-snapshot.ts`). Back and a swap share that one
+  path: both copy the live page, a swap through `BeforeSwap` (`before-swap.ts`), which runs before React
+  removes it.
 - **Direct load:** a study is not held for the bundle. With no beats there is nothing for a script to
   number, so the server markup enters from first paint and hydration, early or late, changes nothing. That
   needs the markup to survive hydration: never put state that changes on load in a context above the

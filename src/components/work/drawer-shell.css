@@ -273,6 +273,15 @@
   transition: none !important;
 }
 
+/* A rule that was still being drawn when the copy was taken (view-snapshot.ts
+   freezeEntrance); the blocks carry their state inline. */
+[data-frozen-rule]::before {
+  opacity: var(--wd-frozen-opacity);
+  transform: var(--wd-frozen-transform);
+  transform-origin: left center;
+  filter: var(--wd-frozen-filter);
+}
+
 @keyframes wd-view-in {
   from {
     opacity: 0;

@@ -425,6 +425,71 @@ describe("DrawerShell", () => {
     Element.prototype.animate = nativeAnimate;
   });
 
+  it("leaves mid-entrance from what the page showed, not from full (pf-3x9.157)", async () => {
+    // Only an element still in the document has animations to read, as in a
+    // browser: a copy taken after React removed the view would find none.
+    const proto = Element.prototype;
+    const { animate, getAnimations } = proto;
+    const fade = vi.fn(() => ({
+      finished: new Promise<void>(() => {}),
+      cancel: vi.fn(),
+    }));
+    proto.animate = fade as unknown as Element["animate"];
+    proto.getAnimations = function (this: Element) {
+      if (!this.isConnected || !this.matches(".wd-drawer-view")) return [];
+      const running = (animationName: string, target: Element | null) => ({
+        animationName,
+        effect: { target, pseudoElement: null },
+      });
+
+      return [
+        running("wd-view-in", this),
+        running("wd-enter-fade", this.querySelector("h1")),
+      ] as unknown as Animation[];
+    };
+
+    try {
+      const page = (
+        <DrawerShell>
+          <div className={ENTER_WITH_PANEL}>
+            <Study />
+          </div>
+        </DrawerShell>
+      );
+      mocks.pathname = STUDY;
+      window.history.replaceState({ keep: true }, "", STUDY);
+      const view = render(page);
+      const live = document.querySelector<HTMLElement>(".wd-drawer-view")!;
+      live.style.opacity = "0.5";
+      const title = live.querySelector<HTMLElement>("h1")!;
+      title.style.opacity = "0.3";
+      title.style.transform = "translateY(4px)";
+      title.style.filter = "blur(4px)";
+
+      mocks.pathname = "/about";
+      window.history.replaceState({ keep: true }, "", "/about");
+      view.rerender(
+        <DrawerShell>
+          <Index />
+        </DrawerShell>,
+      );
+
+      const copy = document.querySelector<HTMLElement>("[data-leave]")!;
+      expect(copy.querySelector("h1")).toHaveStyle({
+        opacity: "0.3",
+        transform: "translateY(4px)",
+        filter: "blur(4px)",
+      });
+      expect(fade).toHaveBeenCalledWith(
+        [{ opacity: "0.5" }, { opacity: 0 }],
+        expect.objectContaining({ duration: 160 }),
+      );
+    } finally {
+      proto.animate = animate;
+      proto.getAnimations = getAnimations;
+    }
+  });
+
   it("shows a snapshot's content at rest instead of replaying the entrance", () => {
     // The copy and the ghost still sit under a `data-reveal="on"` layer, so the
     // reader entrance matches their blocks again and restarts them blurred and
