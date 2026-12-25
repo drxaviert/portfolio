@@ -14,6 +14,10 @@ Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as 
 
 - `PlayStudyPage` loads `content/play/<slug>.mdx` through `PLAY_BODIES` and renders it in
   `PlayReader`: breadcrumb ("Home / Play / Title"), rail, intro, prose; no cover, no next link.
+- Enters like a `/work` study (`wd-enter-with-panel`, motion-tokens.md "With-panel entrance", pf-3x9.160): every block on
+  the first frame of the panel's rise; on a direct load, from first paint, whenever the bundle comes; as a swap (the index
+  rows, Back), all together. The index is inert while it rises, so a row never raises a study: only browser Back or Forward
+  from home does. No study has an entrance of its own.
 - MDX uses the work `mdxComponents`, so `<DailyPaintingEmbed />` is available in any body.
 
 ## Daily Art (`/play/daily-art`)

@@ -10,7 +10,7 @@ The shipped motion of the theme toggle, the Day phase row, the home nav's Glide 
 - Calm and ambient entrances use `cubic-bezier(0.4, 0, 0.2, 1)` (`--ease-calm`): it leaves at zero velocity and settles on a long tail, so light and content arrive without anything launching.
 - A theme change is one crossfade of the whole page, not a colour transition per element: everything changes on the same frame because it is the same image pair.
 - The nav that rides the drawer edge is a Web Animation on the panel's timeline (`startCarry` in `nav-dock.tsx`): same duration, easing and start time as the panel's own flight, with a keyframe at the clamp's break, so the compositor drives it and a long main-thread task cannot stall it. Never read a compositor animation's live transform per frame with `getComputedStyle` (it forces a style recalc, 6.5ms of a 12ms frame at 4x CPU, pf-3x9.114); derive the position from the animation's eased progress (`carryFrom` in `morph.ts`) and give the nav blur a sampler instead of `getBoundingClientRect`. The rAF loop is only the fallback, for the first tick before the panel's animation exists or a flight that is not a two-keyframe Web Animation.
-- The drawer rises from below the viewport in `--duration-long-4` (1000ms) on `--ease-emphasized-decelerate` (`cubic-bezier(0.23, 1, 0.32, 1)`), carrying the nav (panel and nav together), and sinks again in 300ms on CSS `ease` (`cubic-bezier(0.25, 0.1, 0.25, 1)`, Stripe's dialog close); its content cascades and the blur resolving on top of that fade both run on the carousel step's open curve, while the nav's own default flight, with no drawer behind it, uses `cubic-bezier(0.32, 0.72, 0, 1)` (`morph.ts`).
+- The drawer rises from below the viewport in `--duration-long-4` (1000ms) on `--ease-emphasized-decelerate` (`cubic-bezier(0.23, 1, 0.32, 1)`), carrying the nav (panel and nav together), and sinks again in 300ms on CSS `ease` (`cubic-bezier(0.25, 0.1, 0.25, 1)`, Stripe's dialog close); its content's fade and the blur resolving on top of it both run on the carousel step's open curve, while the nav's own default flight, with no drawer behind it, uses `cubic-bezier(0.32, 0.72, 0, 1)` (`morph.ts`).
 - Entrances stagger left to right; exits leave together. Nothing waits on the pointer.
 - Elements that remount mid-entrance join the shared entrance clock via the MutationObserver in `home-entrance.tsx`, so a late copy never restarts its own delayed hold (see `specs/home-entrance.md`).
 - Hover never restarts the entrance: it replays the icon settle once from its resting pose and ends at rest.
@@ -438,11 +438,11 @@ A new way into or out of the drawer gets this for free: the open runs through `f
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
 | Any open (768+) | panel `transform` (y), `scale`, `translate`, `border-radius`; nav `transform`; home cards `opacity` | `--duration-long-4` (1000ms) | 0 | `--ease-emphasized-decelerate` (`0.23, 1, 0.32, 1`) | panel just below the viewport at scale 0.97 → rest at 1; cards 1 → 0; nav carried from the panel's top reaching its row |
-| Content reveal, text case study and About | `data-reveal` flips to `on` | 0 | 0 | — | in the same commit as the flight, so the content and the panel share a first frame (`wd-enter-with-panel`, motion-tokens.md "With-panel entrance") |
-| Content reveal, every other study | `data-reveal` flips to `on` | duration − 300ms (`REVEAL_LEAD_S`) | 0 | — | on a Web Animation clock beside the flight, so the speed slider scales it with the flight |
+| Content reveal, text study (`/work`, `/play`) and About | `data-reveal` flips to `on` | 0 | 0 | — | in the same commit as the flight, so the content and the panel share a first frame (`wd-enter-with-panel`, motion-tokens.md "With-panel entrance") |
+| Content reveal, index pages and the canvas study | `data-reveal` flips to `on` | duration − 300ms (`REVEAL_LEAD_S`) | 0 | — | on a Web Animation clock beside the flight, so the speed slider scales it with the flight |
 | Any close (768+) | panel `transform` (y), `scale`; nav `transform`; home cards `opacity` | `DRAWER_CLOSE_S` (300ms) | `CLOSE.leadMs` (100ms) | `DRAWER_CLOSE_EASE` (CSS `ease`) | current pose → below the viewport at the start scale; nav carried home; cards 0 → 1 |
 | Close with no capsule on screen (under 768) | panel `opacity`, `scale` | 300ms | 100ms | `ease` | 1 → 0, `CLOSE_SCALE` (0.95) about the visible centre |
-| Any open (under 768) | panel FLIP out of the nav's Work capsule; nav `transform` | `--wd-open-duration` (360ms, `entrance.css`; was 900ms) | 0 | `CAROUSEL_EASE` | capsule box → rest; content released at 60ms (pf-h2p.35), or with the panel on a text case study and About. A landscape phone keeps the rise, on the same 360ms |
+| Any open (under 768) | panel FLIP out of the nav's Work capsule; nav `transform` | `--wd-open-duration` (360ms, `entrance.css`; was 900ms) | 0 | `CAROUSEL_EASE` | capsule box → rest; content released at 60ms (pf-h2p.35), or with the panel on a text study and About. A landscape phone keeps the rise, on the same 360ms |
 | Close interrupts the open | panel `transform` | 300ms | 0 | `ease` | retargeted from the live pose, never from zero |
 | Study → study | panel, shadow, backdrop, nav | 0 | — | — | stay put; only the article swaps (see "Work drawer — study hand-off") |
 | Resize mid-open | panel | — | — | — | completes the flight |
@@ -505,26 +505,22 @@ The one nav lives in the root layout and never remounts, so opening a study FLIP
 - `src/components/nav/nav-dock.css` `.wd-nav-dock` — home geometry
 - `src/components/nav/nav-dock.css` `.wd-nav-dock[data-nav-state="reader"]` — reader top `panel inset + nav inset`
 
-## Work drawer — content cascade
+## Work drawer — content entrance
 
-**Text case studies and About do not cascade.** Every block starts on the first frame of the panel's rise, with the same move as below (900ms, 10px rise, 10px defocus) and no lead or beat. The procedure is "With-panel entrance" in motion-tokens.md (Dat, 2026-12-24, pf-3x9.150). The cascade below is the Play study's.
+**No study cascades.** On a text study, under `/work` or `/play`, and on About, every block starts on the first frame of the panel's rise, with no lead or beat. The procedure is "With-panel entrance" in motion-tokens.md (Dat, 2026-12-24, pf-3x9.150, pf-3x9.160). Only the index rows still run on a beat ("Entrance stagger" there).
 
-**Phones** run this cascade and the index entrance on shorter values of the same tokens (440ms in all, 40ms beats, no blur): "Phone entrance" in motion-tokens.md. The numbers below are the desktop's.
+**Phones** run the same entrances on shorter values of the same tokens (a study 220ms, an index 440ms in all with 40ms beats, no blur): "Phone entrance" in motion-tokens.md. The numbers below are the desktop's.
 
-The cascade is a handoff from the panel, not a second entrance: it is released at the reveal, 700ms into the 1000ms rise (300ms before the panel lands), header first, then the body, on one even 80ms beat. The move and the defocus share the drawer's curve and duration; the defocus is one token, `--wd-defocus` (`blur(10px)`).
+Each block rises 10px and fades on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` and defocuses from `blur(10px)` (one token, `--wd-defocus`) on the same curve. Body blocks fade from 0.01, not 0, so the opening media or first paragraph counts for LCP.
 
-Delays are not written per block: each rendered block takes the next beat number and waits `min(i, 9) * 80ms` (see "Entrance stagger" in motion-tokens.md). Order: breadcrumb 0, title 1, kickers and header rule 2, values 3, then each visible body block. Each block rises 10px and fades on 900ms `cubic-bezier(0.25, 0.8, 0.25, 1)` and defocuses from `blur(10px)` on the same curve.
-
-Every block holds its start state (`backwards` fill), so nothing paints at its end state before its beat.
+Nothing holds a study's server markup: a direct load enters from first paint, whenever the bundle comes. A hold that waited for a script used to lose to the running animation, so with late JS a Play study faded in, vanished and came back (pf-3x9.152).
 
 - `src/components/work/entrance.css` — `--wd-enter-ease` and `--wd-enter-blur-ease`, the drawer's curve for both
 - `src/components/work/entrance.css` `--wd-enter-duration` — 900ms for both
 - `src/components/work/entrance.css` — `--wd-defocus: blur(10px)`, the keyframe's start
 - `src/components/work/entrance.css` `:is(.wd-cell .wd-kicker` — two animations, fade then defocus
-- `src/components/work/entrance.css` `:is(.wd-intro-title` — both ride the block's beat, no head start
-- `src/components/work/entrance.css` `--wd-enter-step` — 80ms beat, title
-- `src/components/work/entrance.css` — `min(--wd-enter-i, --wd-enter-cap) * --wd-enter-step`; the phone block
-- `src/components/work/use-morph.ts` — `REVEAL_LEAD_S = 0.3`, the release 300ms before the panel lands
+- `src/components/work/entrance.css` `:is(.wd-intro-title` — the same two, with no delay
+- `src/components/work/use-morph.ts` — `REVEAL_LEAD_S = 0.3`, an index page's and the canvas study's release, 300ms before the panel lands
 - `src/components/work/use-morph.ts` `releaseMs` — the release: 0 for a with-panel page, else the open less `REVEAL_LEAD_S` (1000 − 300; 360 − 300 on a phone)
 - `src/components/work/use-morph.ts` `useDrawerMorph` — a study hand-off starts its entrance from its first frame
 
@@ -594,14 +590,14 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 
 ## Work drawer — study hand-off
 
-"Next project" swaps the article, not the drawer. It is a plain link push. `DrawerShell` takes a copy of the outgoing view, fades the copy out over the incoming view, and the incoming view fades in. The panel, its shadow, the backdrop and the nav stay put: no FLIP, no close, no nav flight. The new study starts at its top and plays the drawer's content cascade (see "Work drawer — content cascade"). Back and Forward use the same swap.
+"Next project" swaps the article, not the drawer. It is a plain link push. `DrawerShell` takes a copy of the outgoing view, fades the copy out over the incoming view, and the incoming view fades in. The panel, its shadow, the backdrop and the nav stay put: no FLIP, no close, no nav flight. The new study starts at its top and plays the drawer's content entrance (see "Work drawer — content entrance"). Back and Forward use the same swap.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
 | Next project | outgoing view copy `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, then the copy is removed; mid-entrance it starts from what the page showed (motion-tokens.md "With-panel entrance") |
 | Next project | incoming view `opacity` (`wd-view-in`) | 240ms (`--duration-medium-1`) | 0 | `--ease-emphasized-decelerate` | 0 → 1 |
 | Incoming study | panel, shadow, backdrop, nav | 0 | — | — | stay exactly where they are |
-| Incoming study | content cascade | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | every block at once, the open's own move (a Play study: its 80ms cascade) |
+| Incoming study | content entrance | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | every block at once, the open's own move |
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
 | Close after a swap | panel `transform`, nav `transform` | 300ms | 100ms | `ease` | the capsule, like every close |
 | Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
@@ -1692,7 +1688,7 @@ list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section hairline: its block's `--wd-enter-delay`, `min(i, 9) * 80ms`; header rule: the kickers' beat, after the title and before the values) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
+| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section and header hairlines: none, they start with their block on the panel's first frame) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
 
 - Transform only. The rule is a `::before` inside the row, so it cannot show before the row's own fade; it starts
   with the row and finishes with it. It cannot lead the text (the row is still at opacity 0), so no negative delay.

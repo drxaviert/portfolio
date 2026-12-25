@@ -46,7 +46,7 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   entrance"). Direct load and Previous / Next: the same, with no panel to follow. Closing or reopening mid-entrance carries it on.
 - A direct load enters from first paint, without waiting for the bundle; hydration, early or late, replays nothing. Body blocks fade from 0.01, not 0, so the opening media counts for LCP.
 - Phones: the same in 220ms, no blur; the panel opens in 360ms.
-- Not these: `/play/<slug>` keeps the 80ms cascade, released 300ms before the panel lands; the canvas study has its own intro.
+- `/play/<slug>` enters the same way, through the same class (pf-3x9.160). Not the canvas study: it has its own intro.
 - Reduced motion: opacity-only, no per-item animation, no line draw.
 
 ## Video controls (pf-2qb.9)
