@@ -13,7 +13,14 @@ import { MotionGlobalConfig } from "motion/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Activity, createRef, useImperativeHandle, useState } from "react";
+import {
+  Activity,
+  createRef,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode, RefObject } from "react";
 import { DrawerShell } from "./drawer-shell";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
@@ -487,6 +494,52 @@ describe("DrawerShell", () => {
     } finally {
       proto.animate = animate;
       proto.getAnimations = getAnimations;
+    }
+  });
+
+  it.each([
+    ["an index page after it has taken its entrance off", "", null],
+    ["a with-panel page before", ENTER_WITH_PANEL, "on"],
+  ])("copies %s", async (_, className, kept) => {
+    // The index's rows are held at 0 while the drawer opens; its copy must be
+    // taken once the entrance's marker is gone, or they would show at full.
+    function Page() {
+      const root = useRef<HTMLDivElement>(null);
+      useLayoutEffect(() => {
+        const element = root.current!;
+        element.dataset.workAnim = "on";
+
+        return () => void delete element.dataset.workAnim;
+      }, []);
+
+      return (
+        <div className={className}>
+          <div ref={root} data-testid="page" />
+        </div>
+      );
+    }
+    const nativeAnimate = Element.prototype.animate;
+    Element.prototype.animate = vi.fn(() => ({
+      finished: new Promise<void>(() => {}),
+      cancel: vi.fn(),
+    })) as unknown as Element["animate"];
+    try {
+      const view = await renderOpen("/work", <Page />);
+      mocks.pathname = STUDY;
+      window.history.replaceState({ keep: true }, "", STUDY);
+      view.rerender(
+        <DrawerShell>
+          <Study />
+        </DrawerShell>,
+      );
+
+      expect(
+        document
+          .querySelector("[data-leave] [data-testid=page]")!
+          .getAttribute("data-work-anim"),
+      ).toBe(kept);
+    } finally {
+      Element.prototype.animate = nativeAnimate;
     }
   });
 
