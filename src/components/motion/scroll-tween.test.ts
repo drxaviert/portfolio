@@ -104,6 +104,37 @@ describe("tweenScrollTop", () => {
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
+  it("follows a target that moves on the way (a resize)", () => {
+    let to = 0;
+    tweenScrollTop(el, () => to);
+    frame(0);
+    frame(350);
+    to = 400;
+    frame(400);
+    expect(el.scrollTop).toBeGreaterThan(400);
+    frame(1300);
+    expect(el.scrollTop).toBe(400);
+  });
+
+  it("with onYield, input takes the scroll and the tween goes on reporting", () => {
+    const onYield = vi.fn();
+    const onEnd = vi.fn();
+    tweenScrollTop(el, 0, { onYield, onEnd });
+    frame(0);
+    frame(300);
+    const at = el.scrollTop;
+    expect(onYield).not.toHaveBeenCalled();
+    window.dispatchEvent(new Event("wheel"));
+    frame(350);
+    expect(el.scrollTop).toBe(at);
+    expect(onYield.mock.lastCall?.[0]).toBeLessThan(at);
+    expect(onEnd).not.toHaveBeenCalled();
+    frame(1300);
+    expect(el.scrollTop).toBe(at);
+    expect(onYield).toHaveBeenLastCalledWith(0);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
   it("restarts from the current position without stacking", () => {
     const first = vi.fn();
     tweenScrollTop(el, 0, { onEnd: first });
