@@ -19,7 +19,7 @@ const GRID = Array.from({ length: 30 }, (_, i) => ({
 }));
 
 describe("exit curve", () => {
-  it("fades on the /work title exit's ease-in", () => {
+  it("fades on the /work filter's exit curve", () => {
     expect(easeFade(0)).toBe(0);
     expect(easeFade(1)).toBe(1);
     expect(easeFade(0.5)).toBeCloseTo(cubicBezier(0.4, 0, 1, 1, 0.5), 10);
@@ -31,10 +31,9 @@ describe("exit curve", () => {
 });
 
 describe("one tile: fade in place", () => {
-  it("fades 1 -> 0 over 300ms", () => {
-    expect(EXIT.fadeMs).toBe(300);
+  it("holds, then fades 1 -> 0", () => {
     expect(exitOpacity(0, 0, 1, false)).toBe(1);
-    expect(exitOpacity(150, 0, 1, false)).toBeGreaterThan(0.6);
+    expect(exitOpacity(EXIT.fadeMs / 2, 0, 1, false)).toBeGreaterThan(0.6);
     expect(exitOpacity(EXIT.fadeMs, 0, 1, false)).toBe(0);
   });
 
@@ -77,10 +76,10 @@ describe("per-tile stagger", () => {
       expect(d).toBeGreaterThanOrEqual(EXIT.tileDelayMs);
       expect(d).toBeLessThanOrEqual(EXIT.tileDelayMs + EXIT.spreadMs);
     }
-    expect(EXIT.spreadMs).toBeGreaterThanOrEqual(250);
-    expect(EXIT.spreadMs).toBeLessThanOrEqual(300);
     // Even with centres 0.1-0.9 of the screen, the starts spread widely.
-    expect(Math.max(...delays) - Math.min(...delays)).toBeGreaterThan(150);
+    expect(Math.max(...delays) - Math.min(...delays)).toBeGreaterThan(
+      EXIT.spreadMs / 2,
+    );
   });
 
   it("runs top-down on average", () => {
@@ -95,14 +94,18 @@ describe("per-tile stagger", () => {
 
   it("does not fire a row as one line", () => {
     const top = GRID.flatMap((t, i) => (t.row === 3 ? [delays[i]] : []));
-    expect(Math.max(...top) - Math.min(...top)).toBeGreaterThan(40);
+    expect(Math.max(...top) - Math.min(...top)).toBeGreaterThan(
+      EXIT.spreadMs / 7,
+    );
   });
 
-  it("finishes about 670ms after the chrome starts, quicker than the intro", () => {
+  it("finishes 430ms after the chrome starts, quicker than the intro", () => {
     const worst = exitEndMs(EXIT.tileDelayMs + EXIT.spreadMs, false);
 
     expect(exitEndMs(Math.max(...delays), false)).toBeLessThanOrEqual(worst);
-    expect(worst).toBe(670);
+    expect(worst).toBe(430);
+    // The chrome is gone before the last tiles are.
+    expect(EXIT.chromeDurationMs).toBeLessThan(worst / 2);
     expect(worst).toBeLessThan(INTRO.endMs);
     expect(worst).toBeLessThan(EXIT.capMs);
   });

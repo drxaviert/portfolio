@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   INTRO,
+  INTRO_MS,
   introCameraZ,
   introEnded,
   introGapProgress,
@@ -43,43 +44,79 @@ describe("intro eases", () => {
   });
 });
 
+describe("the reference's choreography, on our clock", () => {
+  // The reference's own ms, as read from its bundle.
+  const REFERENCE = {
+    cameraDelayMs: 1300,
+    cameraDurationMs: 2000,
+    gapDelayMs: 1500,
+    gapDurationMs: 2000,
+    opacityDelayMinMs: 500,
+    opacityDelayMaxMs: 1250,
+    opacityDurationMs: 2000,
+    grayDurationMs: 900,
+    zoomDelayMs: 1250,
+    zoomDurationMs: 2250,
+    endMs: 3500,
+  } as const;
+
+  it("takes 1.9s", () => {
+    expect(INTRO.endMs).toBe(INTRO_MS);
+    expect(INTRO_MS).toBe(1900);
+  });
+
+  it("keeps every beat at its place in the whole, to the ms", () => {
+    for (const [name, at] of Object.entries(REFERENCE)) {
+      const ours = INTRO[name as keyof typeof REFERENCE];
+      expect(
+        Math.abs(ours - (at / REFERENCE.endMs) * INTRO_MS),
+        name,
+      ).toBeLessThanOrEqual(0.5);
+    }
+  });
+});
+
 describe("intro camera", () => {
-  it("holds at 700 until 1.3s, passes 600 halfway, and lands at 500", () => {
+  it("holds at 700 until its beat, passes 600 halfway, and lands at 500", () => {
+    const { cameraDelayMs: from, cameraDurationMs: length } = INTRO;
     expect(introCameraZ(0)).toBe(INTRO.cameraFromZ);
-    expect(introCameraZ(INTRO.cameraDelayMs)).toBe(INTRO.cameraFromZ);
-    expect(introCameraZ(2300)).toBeCloseTo(600, 6);
-    expect(introCameraZ(3300)).toBe(INTRO.cameraToZ);
+    expect(introCameraZ(from)).toBe(INTRO.cameraFromZ);
+    expect(introCameraZ(from + length / 2)).toBeCloseTo(600, 6);
+    expect(introCameraZ(from + length)).toBe(INTRO.cameraToZ);
   });
 });
 
 describe("intro grid gap", () => {
-  it("moves from 8 to the final gap between 1.5s and 3.5s", () => {
+  it("moves from 8 to the final gap over the back half", () => {
+    const { gapDelayMs: from, gapDurationMs: length } = INTRO;
     expect(introGapProgress(0)).toBe(0);
-    expect(introGapProgress(INTRO.gapDelayMs)).toBe(0);
-    expect(introGapProgress(2500)).toBeCloseTo(0.5, 6);
-    expect(introGapProgress(3500)).toBe(1);
+    expect(introGapProgress(from)).toBe(0);
+    expect(introGapProgress(from + length / 2)).toBeCloseTo(0.5, 6);
+    expect(introGapProgress(from + length)).toBe(1);
   });
 });
 
 describe("intro plane values", () => {
   it("staggers opacity by its per-plane delay", () => {
-    expect(introPlaneOpacity(0, 500)).toBe(0);
-    expect(introPlaneOpacity(500, 500)).toBe(0);
-    expect(introPlaneOpacity(1500, 500)).toBeCloseTo(0.875, 6);
-    expect(introPlaneOpacity(2500, 500)).toBe(1);
+    const { opacityDelayMinMs: from, opacityDurationMs: length } = INTRO;
+    expect(introPlaneOpacity(0, from)).toBe(0);
+    expect(introPlaneOpacity(from, from)).toBe(0);
+    expect(introPlaneOpacity(from + length / 2, from)).toBeCloseTo(0.875, 6);
+    expect(introPlaneOpacity(from + length, from)).toBe(1);
   });
 
-  it("takes each tile from grayscale to colour over 900ms from its own delay", () => {
-    expect(introGray(0, 500)).toBe(1);
-    expect(introGray(500, 500)).toBe(1);
-    // Halfway through power3.out is 1 - .5^3 = .875 of the way to colour.
-    expect(introGray(950, 500)).toBeCloseTo(0.125, 6);
-    expect(introGray(1400, 500)).toBe(0);
-    expect(introGray(950, 1250)).toBe(1);
-    expect(introGray(1700, 1250)).toBeCloseTo(0.125, 6);
+  it("takes each tile from grayscale to colour from its own delay", () => {
+    const { grayDurationMs: length } = INTRO;
+    for (const from of [INTRO.opacityDelayMinMs, INTRO.opacityDelayMaxMs]) {
+      expect(introGray(0, from)).toBe(1);
+      expect(introGray(from, from)).toBe(1);
+      // Halfway through power3.out is 1 - .5^3 = .875 of the way to colour.
+      expect(introGray(from + length / 2, from)).toBeCloseTo(0.125, 6);
+      expect(introGray(from + length, from)).toBe(0);
+    }
   });
 
-  it("ends after the last tween, now the 3.5s texture zoom", () => {
+  it("ends with the last tween: nothing is cut off, nothing waits", () => {
     expect(INTRO.endMs).toBe(INTRO.zoomDelayMs + INTRO.zoomDurationMs);
     expect(INTRO.endMs).toBeGreaterThanOrEqual(
       INTRO.gapDelayMs + INTRO.gapDurationMs,
@@ -92,8 +129,11 @@ describe("intro plane values", () => {
   it("settles the texture zoom from 1.3 to 1", () => {
     expect(introZoom(0)).toBe(INTRO.zoomFrom);
     expect(introZoom(INTRO.zoomDelayMs)).toBe(INTRO.zoomFrom);
-    expect(introZoom(2375)).toBeCloseTo(1.15, 6);
-    expect(introZoom(3500)).toBe(1);
+    expect(introZoom(INTRO.zoomDelayMs + INTRO.zoomDurationMs / 2)).toBeCloseTo(
+      1.15,
+      6,
+    );
+    expect(introZoom(INTRO.endMs)).toBe(1);
   });
 
   it("marks the end and the video start at their boundaries", () => {
