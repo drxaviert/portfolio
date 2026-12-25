@@ -1,13 +1,13 @@
-import { FILTER_STAGGER_CAP, type RowMotion } from "./work-filter";
+import type { RowMotion } from "./work-filter";
 
 /**
  * One model for the filter's row motion (pf-3x9.75, pf-3x9.76).
  *
  * Every mounted row is in exactly one phase:
  *
- *   in       moving to rest (wd-work-soft); `present` once it arrives
+ *   in       moving to rest; `present` once it arrives
  *   present  at rest
- *   out      moving to gone (wd-work-filter-out); unmounted once it arrives
+ *   out      moving to gone; unmounted once it arrives
  *
  * A filter click only changes the target set. `select` and `settle` derive
  * every transition from the phases, so an interrupt at any moment is not a case
@@ -64,10 +64,7 @@ export function select(
   let i = 0;
   for (const slug of [...leaving].reverse()) {
     const seen = !visible || visible.has(slug);
-    next[slug] = {
-      phase: "out",
-      i: seen ? Math.min(i, FILTER_STAGGER_CAP) : 0,
-    };
+    next[slug] = { phase: "out", i: seen ? i : 0 };
     if (seen) i += 1;
     changed = true;
   }
@@ -109,7 +106,7 @@ function admit(
   for (const slug of order) {
     if (!want.has(slug) || rows[slug]) continue;
     next ??= { ...rows };
-    next[slug] = { phase: "in", i: Math.min(i, FILTER_STAGGER_CAP) };
+    next[slug] = { phase: "in", i };
     i += 1;
   }
 

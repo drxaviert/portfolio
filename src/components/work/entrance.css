@@ -32,7 +32,7 @@
   --wd-enter-ease: var(--ease-step-quick);
   --wd-enter-blur-ease: var(--ease-step-quick);
   --wd-enter-duration: 900ms;
-  --wd-fade-reduced: 120ms ease-out;
+  --wd-fade-reduced: var(--duration-short-2) var(--ease-decelerate);
   /* The shared beat, which the read-more runs on, and the scroll ruler's cap
      (reader.css). A study's own blocks have no beats. */
   --wd-enter-step: var(--duration-stagger-2);
@@ -45,6 +45,15 @@
   --wd-index-enter-step: 60ms;
   --wd-index-enter-cap: 6;
   --wd-index-enter-duration: 800ms;
+  /* The /work filter, a change inside the open page, so shorter than the entrance
+     above; the rows share its cap. Rows leave, then the ones that arrive enter
+     while the ones that stay glide to their new place. work-filter.ts reads
+     these on each click and plays them. */
+  --wd-filter-out-duration: var(--duration-medium-1);
+  --wd-filter-out-step: 16ms;
+  --wd-filter-in-duration: var(--duration-long-1);
+  --wd-filter-in-step: var(--duration-stagger-1);
+  --wd-filter-glide-duration: var(--duration-long-2);
   /* A study leaving for the index, and the index entrance's wait for it. */
   --wd-swap-out: var(--duration-short-4);
   /* The defocus: arriving content, and content that leaves. */
@@ -64,6 +73,7 @@
  *   block    220ms
  *   window   60 + 160 + 220 = 440ms from the tap; 380 on a direct load. A study
  *            and About have no release and no beat: 220ms
+ *   filter   the same block and beat in; 160ms out, 360ms for the glide
  *
  * The second query is the landscape phone: 768 or wider, so it opens with the
  * rise, but it is the same device.
@@ -79,6 +89,9 @@
     --wd-index-enter-step: var(--duration-stagger-1);
     --wd-index-enter-cap: 4;
     --wd-index-enter-duration: var(--duration-short-7);
+    --wd-filter-out-duration: var(--duration-short-4);
+    --wd-filter-in-duration: var(--duration-short-7);
+    --wd-filter-glide-duration: var(--duration-medium-7);
     --wd-swap-out: var(--duration-short-1);
   }
 }

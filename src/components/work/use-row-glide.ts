@@ -32,11 +32,16 @@ function measure(): { view: DOMRect | null; rows: Map<string, Measured> } {
  * changes with the mounted set. Rects are viewport tops, so a scroll clamp or
  * scroll anchoring is part of the measured move, not a case of its own. A row
  * that is off screen before and after has nothing to show and does not glide;
- * one that was off screen before starts from the edge of the view.
+ * one that was off screen before starts from the edge of the view. `fullMs` is
+ * the length of a full move, asked for when a glide starts.
  */
-export function useRowGlide(key: string): () => void {
+export function useRowGlide(key: string, fullMs: () => number): () => void {
   const before = useRef<Map<string, Measured> | null>(null);
   const running = useRef(new Map<string, Glide>());
+  const fullMsRef = useRef(fullMs);
+  useLayoutEffect(() => {
+    fullMsRef.current = fullMs;
+  });
 
   const snapshot = useCallback(() => {
     before.current = measure().rows;
@@ -75,7 +80,7 @@ export function useRowGlide(key: string): () => void {
       const was = from.get(slug)!;
       const now = after.get(slug)!;
       if (outside(was) && outside(now)) continue;
-      const glide = playGlide(now.row, delta);
+      const glide = playGlide(now.row, delta, fullMsRef.current());
       if (glide) running.current.set(slug, glide);
     }
   }, [key]);
