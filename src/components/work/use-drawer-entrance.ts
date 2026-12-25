@@ -105,14 +105,15 @@ export function useDrawerEntrance(
       }
 
       if (phase === "closing" || phase === "closed") {
-        entered = false;
         // Mid-close the entrance may still be running: undoing it here would
-        // show every block at full for the exit. A reopen arms it again, which
-        // changes nothing while it is still set.
+        // show every block at full for the exit. It stays entered, so a reopen
+        // finds it as it is: arming it again would restart a scrolled list, or
+        // change the delays under a running cascade.
         if (withPanel && phase === "closing") {
           onClosing?.();
           return;
         }
+        entered = false;
         delete root.dataset.workHold;
         reset(root);
       }

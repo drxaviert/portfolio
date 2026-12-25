@@ -7,19 +7,19 @@ import "./compare.css";
 
 const VARIANTS: { id: IndexEntrance; name: string; line: string }[] = [
   {
+    id: "a1",
+    name: "A, slightly slower",
+    line: "One row every 50ms, each taking 700ms.",
+  },
+  {
+    id: "a2",
+    name: "A, slower still",
+    line: "One row every 60ms, each taking 800ms.",
+  },
+  {
     id: "a",
-    name: "A · Tighter cascade",
-    line: "Rows still follow each other, but start sooner and closer together.",
-  },
-  {
-    id: "b",
-    name: "B · With the panel",
-    line: "Everything enters at once, on the frame the panel starts to rise.",
-  },
-  {
-    id: "current",
-    name: "Current",
-    line: "As on the live site: a 300ms wait, then one row every 80ms.",
+    name: "A, as you picked it",
+    line: "One row every 40ms, each taking 600ms.",
   },
 ];
 const SPEEDS = [1, 0.5, 0.25];
@@ -94,7 +94,7 @@ function openTogether(
 export function IndexEntranceCompare() {
   const [page, setPage] = useState<PageName>("Work");
   const [speed, setSpeed] = useState(1);
-  const [withCurrent, setWithCurrent] = useState(false);
+  const [withOriginal, setWithOriginal] = useState(false);
   /** A new run mounts new frames, so every replay starts from a fresh home. */
   const [run, setRun] = useState(0);
   const [preparing, setPreparing] = useState(false);
@@ -102,7 +102,7 @@ export function IndexEntranceCompare() {
   const rowRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(0.4);
 
-  const shown = withCurrent ? VARIANTS : VARIANTS.slice(0, 2);
+  const shown = withOriginal ? VARIANTS : VARIANTS.slice(0, 2);
 
   useEffect(() => {
     const box = rowRef.current?.querySelector(".ie-box");
@@ -113,7 +113,7 @@ export function IndexEntranceCompare() {
   }, []);
 
   // With a third frame they all start over, from home.
-  const framesKey = `${run}-${withCurrent}`;
+  const framesKey = `${run}-${withOriginal}`;
   useEffect(() => {
     usedRef.current = false;
   }, [framesKey]);
@@ -186,10 +186,10 @@ export function IndexEntranceCompare() {
           <label>
             <input
               type="checkbox"
-              checked={withCurrent}
-              onChange={(event) => setWithCurrent(event.target.checked)}
+              checked={withOriginal}
+              onChange={(event) => setWithOriginal(event.target.checked)}
             />
-            Show current
+            Show original A
           </label>
         </fieldset>
         <button
