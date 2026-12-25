@@ -30,10 +30,10 @@ describe("swipe thresholds", () => {
     expect(swipeStep(-39.9, 0.1)).toBe(0);
   });
 
-  it("commits a flick of 0.5px/ms whatever the travel, in the flick's direction", () => {
-    expect(swipeStep(10, 0.49)).toBe(0);
-    expect(swipeStep(10, 0.5)).toBe(1);
-    expect(swipeStep(-10, -0.5)).toBe(-1);
+  it("commits a flick of 0.3px/ms whatever the travel, in the flick's direction", () => {
+    expect(swipeStep(10, 0.29)).toBe(0);
+    expect(swipeStep(10, 0.3)).toBe(1);
+    expect(swipeStep(-10, -0.3)).toBe(-1);
     // A finger that reverses at the end goes the way it was last moving.
     expect(swipeStep(60, -0.8)).toBe(-1);
   });
@@ -52,6 +52,15 @@ describe("swipe thresholds", () => {
     expect(releaseVelocity(samples, "x")).toBe(0);
     expect(releaseVelocity([], "x")).toBe(0);
     expect(releaseVelocity([{ x: 1, y: 1, t: 5 }], "x")).toBe(0);
+  });
+
+  it("has no speed once the finger has rested, since a resting finger sends no moves", () => {
+    const samples: Sample[] = [
+      { x: 0, y: 0, t: 0 },
+      { x: 0, y: 40, t: 50 },
+    ];
+    expect(releaseVelocity(samples, "y", 60)).toBeCloseTo(0.8, 6);
+    expect(releaseVelocity(samples, "y", 50 + SWIPE.STILL_MS + 1)).toBe(0);
   });
 });
 
@@ -294,14 +303,15 @@ describe("slide maths", () => {
     expect(dragProgress(10, 0)).toBe(0);
   });
 
-  it("commits at half a slot or on a flick in the drag direction, else cancels", () => {
-    expect(releaseDrag(0.49, 0)).toBe("cancel");
-    expect(releaseDrag(0.5, 0)).toBe("commit");
-    expect(releaseDrag(0.1, 0.5)).toBe("commit");
-    expect(releaseDrag(0.1, 0.49)).toBe("cancel");
-    // A finger coming back is no flick.
+  it("commits past 0.28 of a slot or on a flick in the drag direction, else cancels", () => {
+    expect(releaseDrag(0.27, 0)).toBe("cancel");
+    expect(releaseDrag(0.28, 0)).toBe("commit");
+    expect(releaseDrag(0.1, 0.3)).toBe("commit");
+    expect(releaseDrag(0.1, 0.29)).toBe("cancel");
+    // A finger drifting back still commits past the point; a flick back cancels.
+    expect(releaseDrag(0.6, -0.1)).toBe("commit");
     expect(releaseDrag(0.1, -0.9)).toBe("cancel");
-    expect(releaseDrag(0.7, -0.9)).toBe("commit");
+    expect(releaseDrag(0.7, -0.9)).toBe("cancel");
   });
 
   const entity = (
@@ -321,13 +331,22 @@ describe("slide maths", () => {
     const planned = [
       entity(0, [0, 300], [-312, 300]),
       entity(1, [312, 90], [0, 300]),
-      // Off the row at both ends, and a seam copy: neither counts.
+      // Off the row at both ends: does not count.
       entity(2, [900, 90], [1200, 90]),
-      entity(3, [0, 90], [5000, 90], true),
     ];
     // Card 1: top edge 312, far edge 312 + 90 -> 300: max(312, 102) = 312.
     expect(dragTravel(planned, 600)).toBe(312);
     expect(dragTravel([], 600)).toBe(0);
+  });
+
+  // Swipes back caught twice, then dragged forward: the cards with somewhere to
+  // go are both seam copies, and the finger's scale came from the one 32px card.
+  it("counts a seam copy, so a caught wrap does not outrun the finger", () => {
+    const planned = [
+      entity(0, [710, 79], [742, 64]),
+      entity(1, [300, 220], [0, 580], true),
+    ];
+    expect(dragTravel(planned, 803)).toBe(300);
   });
 
   it("finishes on the spring: from the drawn progress to the target, from a standstill", () => {
@@ -439,12 +458,12 @@ describe("slide gesture", () => {
     expect(step).not.toHaveBeenCalled();
   });
 
-  it("cancels a slow release at p 0.3", () => {
+  it("cancels a slow release at p 0.2", () => {
     const { card, drag } = setup();
     down(card);
     move(card, 110, 100);
-    move(card, 140, 700);
-    pointer("pointerup", card, { x: 100, y: 140, t: 1500 });
+    move(card, 130, 700);
+    pointer("pointerup", card, { x: 100, y: 130, t: 1500 });
     expect(drag.end).toHaveBeenCalledWith("cancel", expect.any(Number), 0);
   });
 
@@ -562,5 +581,60 @@ describe("slide gesture", () => {
     pointer("pointerup", card, { x: 100, y: 100, t: 40 });
     expect(drag.begin).not.toHaveBeenCalled();
     expect(drag.end).not.toHaveBeenCalled();
+  });
+});
+
+// pf-3x9.147: the landscape row follows the finger, and reads LEFT as forward.
+describe("slide on the row (finger left is forward)", () => {
+  let dispose: (() => void) | undefined;
+  afterEach(() => {
+    dispose?.();
+    vi.unstubAllGlobals();
+  });
+
+  function run(toX: number) {
+    vi.stubGlobal("requestAnimationFrame", (cb: () => void) => {
+      cb();
+      return 1;
+    });
+    const row = document.createElement("div");
+    const card = document.createElement("a");
+    row.append(card);
+    document.body.append(row);
+    const drag = {
+      begin: vi.fn(() => 200),
+      scrub: vi.fn(),
+      end: vi.fn(),
+    } satisfies DragHandlers;
+    const bound = bindSwipe(row, {
+      step: vi.fn(),
+      drag,
+      claimsVertical: () => true,
+      stepAxis: "x",
+      leftIsForward: true,
+      touchOnly: true,
+    });
+    dispose = () => {
+      bound.dispose();
+      row.remove();
+    };
+    const at = (type: Parameters<typeof pointer>[0], x: number, t: number) =>
+      pointer(type, card, { x, y: 50, t });
+    const sign = Math.sign(toX - 300);
+    at("pointerdown", 300, 0);
+    at("pointermove", 300 + sign * 10, 100);
+    at("pointermove", toX, 400);
+    at("pointerup", toX, 600);
+    return drag;
+  }
+
+  it.each([
+    ["left", 190, 1],
+    ["right", 410, -1],
+  ])("a drag %s (to x=%s) plans that step and commits it", (_, toX, by) => {
+    const drag = run(toX as number);
+    expect(drag.begin).toHaveBeenCalledWith(by);
+    expect(drag.scrub).toHaveBeenLastCalledWith(0.5);
+    expect(drag.end).toHaveBeenCalledWith("commit", 0.5, expect.closeTo(0));
   });
 });

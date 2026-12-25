@@ -602,19 +602,6 @@ describe("vertical swipe", () => {
     expect(fireEvent.click(hostOf("Systems"))).toBe(true);
   });
 
-  // pf-h2p.32.1: a tap that catches the stack mid-step must never open a study.
-  it("a tap on the main card while a step runs only catches it", () => {
-    render(<HomeCarousel items={ITEMS} orientation="vertical" />);
-
-    swipe(hostOf("Systems"), [100, 300], [100, 420]);
-    expect(frontTitle()).toBe("Titles");
-    const main = hostOf("Titles");
-    pointer("pointerdown", main, { x: 100, y: 300, t: 400 });
-    expect(fireEvent.click(main, { detail: 1 })).toBe(false);
-    // A keyboard activation (detail 0) is never a catch.
-    expect(fireEvent.click(main, { detail: 0 })).toBe(true);
-  });
-
   it("a tap on a resting stack opens as before", () => {
     render(<HomeCarousel items={ITEMS} orientation="vertical" />);
     const main = hostOf("Systems");
@@ -750,24 +737,24 @@ describe("vertical slide", () => {
     expect(frontTitle()).toBe("Titles");
   });
 
-  it("cancels at p 0.3: back to the same offset, nothing announced", () => {
+  it("cancels at p 0.2: back to the same offset, nothing announced", () => {
     const { container } = mount();
     const small = hostOf("Titles");
 
     pointer("pointerdown", small, { x: 100, y: 100, t: 0 });
     pointer("pointermove", small, { x: 100, y: 110, t: 100 });
     rafFlush();
-    pointer("pointermove", small, { x: 100, y: 200, t: 900 });
+    pointer("pointermove", small, { x: 100, y: 172, t: 900 });
     rafFlush();
-    pointer("pointerup", small, { x: 100, y: 200, t: 1500 });
+    pointer("pointerup", small, { x: 100, y: 172, t: 1500 });
 
     const run = planned();
     expect(frontTitle()).toBe("Systems");
-    // The cancel runs the last 30% of the clock, down to 0.
+    // The cancel runs the last 20% of the clock, down to 0.
     const clock = run[run.length - 1];
-    expect(clock.currentTime).toBeCloseTo(900 * (1 - 90 / 312), 0);
+    expect(clock.currentTime).toBeCloseTo(900 * (1 - 62 / 312), 0);
     expect(run[0].effect.updateTiming.mock.calls[0][0].easing).toMatch(
-      /^linear\(0\.2885 0%, 0\.2885 71\.1/,
+      /^linear\(0\.1987 0%, 0\.1987 80\.1/,
     );
     expect(screen.queryByText(/Showing/)).toBeNull();
 

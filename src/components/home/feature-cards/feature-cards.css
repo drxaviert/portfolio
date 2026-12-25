@@ -379,7 +379,9 @@ video.fc-media[data-resume="pending"] {
 }
 
 /*
- * The phone stack: one progress value per face (pf-ay5.26).
+ * A row a finger can slide (`data-scrub`): one progress value per face
+ * (pf-ay5.26). The phone stack always; the horizontal row from a touch slide
+ * until it is at rest again (pf-3x9.147).
  *
  * Everything that differs between a card being the main one and not (the media
  * inset, the caption strip, the corner radius and the title's opacity) is
@@ -396,7 +398,7 @@ video.fc-media[data-resume="pending"] {
   initial-value: 0;
 }
 
-.car-row[data-orientation="vertical"] .fc-face {
+.car-row[data-scrub] .fc-face {
   --fc-m: 0;
   --fc-i: calc(var(--fc-feature-inset) * var(--fc-m));
   --fc-bottom: calc(var(--fc-b) * var(--fc-m));
@@ -407,7 +409,7 @@ video.fc-media[data-resume="pending"] {
   transition: none;
 }
 
-.car-row[data-orientation="vertical"] .fc-face[data-main] {
+.car-row[data-scrub] .fc-face[data-main] {
   --fc-m: 1;
 }
 
@@ -425,13 +427,13 @@ video.fc-media[data-resume="pending"] {
   initial-value: 0;
 }
 
-.car-row[data-orientation="vertical"] .car-slide[data-ghost] .fc-face {
+.car-row[data-scrub] .car-slide[data-ghost] .fc-face {
   --fc-m: var(--fc-sm);
 }
 
 /* The title shows over the second half of the progress; the media grows over
    it (the frame sits above) while the strip closes. */
-.car-row[data-orientation="vertical"] .fc-face .fc-title {
+.car-row[data-scrub] .fc-face .fc-title {
   opacity: clamp(0, calc((var(--fc-m) - 0.4) / 0.6), 1);
   transition: none;
 }

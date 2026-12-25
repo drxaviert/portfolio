@@ -25,6 +25,7 @@ type Recorded = {
   keyframes: Frames;
   options: { duration?: number; easing?: string; delay?: number };
   cancel: ReturnType<typeof vi.fn>;
+  pause: ReturnType<typeof vi.fn>;
   onfinish: (() => void) | null;
 };
 
@@ -60,6 +61,7 @@ beforeEach(() => {
       keyframes,
       options,
       cancel: vi.fn(),
+      pause: vi.fn(),
       onfinish: null,
     };
     recorded.push(record);
@@ -199,7 +201,7 @@ describe("clicks", () => {
     expect(recorded).toHaveLength(0);
   });
 
-  it("finishes a running step before the first card opens", () => {
+  it("holds a running step still before the first card opens", () => {
     render(<HomeCarousel items={ITEMS} />);
 
     fireEvent.click(host("Titles"));
@@ -209,7 +211,26 @@ describe("clicks", () => {
     const notPrevented = fireEvent.click(host("Titles"));
 
     expect(notPrevented).toBe(true);
-    for (const record of running) expect(record.cancel).toHaveBeenCalled();
+    for (const record of running) expect(record.pause).toHaveBeenCalled();
+  });
+
+  // pf-3x9.149: the browser's click count says which click is the second half
+  // of a double-click, at whatever speed the reader's system allows.
+  it("does not open the card a double-click brought forward", () => {
+    render(<HomeCarousel items={ITEMS} />);
+    fireEvent.click(host("Titles"), { detail: 1 });
+
+    // Still on its way, and again once it has landed (a slow double-click).
+    expect(fireEvent.click(host("Titles"), { detail: 2 })).toBe(false);
+    finishStep();
+    expect(fireEvent.click(host("Titles"), { detail: 2 })).toBe(false);
+
+    // A separate click, a key, and a modified click are as ever.
+    expect(fireEvent.click(host("Titles"), { detail: 1 })).toBe(true);
+    expect(fireEvent.click(host("Titles"), { detail: 0 })).toBe(true);
+    expect(fireEvent.click(host("Titles"), { detail: 2, ctrlKey: true })).toBe(
+      true,
+    );
   });
 
   it("leaves the placeholder inert in the first slot", () => {
