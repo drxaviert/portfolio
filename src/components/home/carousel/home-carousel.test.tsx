@@ -302,6 +302,95 @@ describe("keys", () => {
   });
 });
 
+// pf-3x9.155: a card is announced as what activating it does. One rule
+// (clickAction) for every layout, so both run the same expectations.
+describe.each([
+  { orientation: "horizontal", slots: 4 },
+  { orientation: "vertical", slots: 3 },
+] as const)("roles and names, $orientation", ({ orientation, slots }) => {
+  const WORKS: CarouselItem[] = ["A", "B", "C", "D", "E", "F"].map((title) => ({
+    kind: "work",
+    slug: title.toLowerCase(),
+    title,
+  }));
+
+  /** What assistive tech is offered, front to back. */
+  function exposed(): string[] {
+    return slides()
+      .filter((el) => !el.hasAttribute("inert") && !el.ariaHidden)
+      .sort((a, b) => Number(a.dataset.slot) - Number(b.dataset.slot))
+      .map((el) => {
+        const card = el.querySelector(".car-host")!;
+        return `${card.getAttribute("role") ?? "link"} ${card.getAttribute("aria-label")}`;
+      });
+  }
+  const row = (...titles: string[]) =>
+    titles
+      .slice(0, slots)
+      .map((title, slot) =>
+        slot === 0 ? `link ${title}` : `button Show ${title}`,
+      );
+
+  it("switches as cards become or stop being the front one", () => {
+    render(<HomeCarousel items={WORKS} orientation={orientation} />);
+    const region = screen.getByRole("region", { name: "Selected work" });
+    expect(exposed()).toEqual(row("A", "B", "C", "D"));
+
+    fireEvent.click(host("C"), { detail: 0 });
+    expect(exposed()).toEqual(row("C", "D", "E", "F"));
+    finishStep();
+    expect(exposed()).toEqual(row("C", "D", "E", "F"));
+
+    // Reversed before it lands, then back through the wrap.
+    fireEvent.keyDown(region, { key: "ArrowRight" });
+    fireEvent.keyDown(region, { key: "ArrowLeft" });
+    finishStep();
+    finishStep();
+    expect(exposed()).toEqual(row("C", "D", "E", "F"));
+    for (let i = 0; i < 3; i++) {
+      fireEvent.keyDown(region, { key: "ArrowLeft" });
+      finishStep();
+    }
+    expect(exposed()).toEqual(row("F", "A", "B", "C"));
+  });
+
+  it("keeps every work card a real link to its study", () => {
+    render(<HomeCarousel items={WORKS} orientation={orientation} />);
+
+    for (const { title } of WORKS) {
+      expect(host(title)).toHaveAttribute(
+        "href",
+        `/work/${title.toLowerCase()}`,
+      );
+    }
+  });
+
+  it("steps once per press of Space, and never scrolls or opens on its repeats", () => {
+    render(<HomeCarousel items={WORKS} orientation={orientation} />);
+    const card = host("B");
+    card.focus();
+
+    expect(fireEvent.keyDown(card, { key: " " })).toBe(false);
+    expect(frontTitle()).toBe("B");
+    // The same node, now a link: focus stayed on it.
+    expect(document.activeElement).toBe(card);
+    expect(card).not.toHaveAttribute("role");
+
+    // The key is still down.
+    expect(fireEvent.keyDown(card, { key: " ", repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(card, { key: "Enter", repeat: true })).toBe(false);
+    finishStep();
+    expect(fireEvent.keyDown(card, { key: " ", repeat: true })).toBe(false);
+    expect(frontTitle()).toBe("B");
+
+    // A new press on the front link is the browser's: Space scrolls the page.
+    expect(fireEvent.keyDown(card, { key: " " })).toBe(true);
+    expect(fireEvent.keyDown(card, { key: " ", repeat: true })).toBe(true);
+    expect(fireEvent.keyDown(card, { key: "Enter" })).toBe(true);
+    expect(frontTitle()).toBe("B");
+  });
+});
+
 describe("the wrap seam", () => {
   it("adds a plain copy while the leaving card exits, then drops it", () => {
     const { container } = render(<HomeCarousel items={ITEMS} />);

@@ -432,11 +432,14 @@ function Slide({
   // A card leaving through the left end is not the right edge this run, even
   // when its slot after the wrap is the right-most one (a short ring).
   const edgeBlur = peek || edgeLeft ? "left" : rightEdge ? "right" : null;
-  // A small card on the stack steps the stack, so it is a button to assistive
-  // tech. It stays the one link element the main card is (a role, not a swap):
-  // the card keeps its DOM node, so the face mounted in it, focus and the
-  // running step are not disturbed when it becomes the main card.
-  const stepper = orientation === "vertical" && !first && !ghost;
+  // A card that steps the carousel is a button to assistive tech, one that opens
+  // its study is a link. `clickAction` decides both this and what a click does
+  // (onActivate), in every layout, so the two cannot disagree (pf-3x9.155). It
+  // stays the one link element the main card is (a role, not a swap): the card
+  // keeps its DOM node, so the face mounted in it, focus and the running step
+  // are not disturbed when it becomes the main card. Space: onPressKey.
+  const stepper = !ghost && clickAction(slot, item.kind).type === "step";
+  const label = stepper ? `Show ${item.title}` : item.title;
 
   // The blurred face an edge-blur layer masks (the filter is on this copy, the
   // mask on its wrapper: Chromium paints neither if one element has both). The
@@ -491,22 +494,12 @@ function Slide({
         href={`/work/${item.slug}`}
         {...DRAWER_NAV}
         prefetch={first ? true : undefined}
-        aria-label={stepper ? `Show ${item.title}` : item.title}
+        aria-label={label}
         role={stepper ? "button" : undefined}
         data-work-card={first ? item.slug : undefined}
         data-work-slug={item.slug}
         className={hostClass}
         onClick={(event) => onActivate(event, index)}
-        onKeyDown={
-          stepper
-            ? (event) => {
-                // A link answers Enter; a button also answers Space.
-                if (event.key !== " ") return;
-                event.preventDefault();
-                event.currentTarget.click();
-              }
-            : undefined
-        }
       >
         {body}
       </Link>
@@ -515,7 +508,7 @@ function Slide({
     host = (
       <button
         type="button"
-        aria-label={stepper ? `Show ${item.title}` : item.title}
+        aria-label={label}
         aria-disabled={first || undefined}
         className={hostClass}
         onClick={(event) => onActivate(event, index)}
@@ -644,6 +637,8 @@ export function HomeCarousel({
   const offsetRef = useRef(0);
   const tween = useRef<Tween | null>(null);
   const focusFirst = useRef(false);
+  /** The Space being held down pressed a card (see onPressKey). */
+  const spacePressed = useRef(false);
   const deferredFocus = useRef(false);
   const sectionRef = useRef<HTMLElement>(null);
   /** True while the row is not laid out (the other orientation is showing). */
@@ -2552,7 +2547,35 @@ export function HomeCarousel({
     if (action.type === "step") step(action.by, event.detail === 0);
   }
 
+  /**
+   * Enter and Space, one activation per press. A link answers Enter by itself;
+   * a card with the button role has to answer Space too, without scrolling the
+   * page. The step turns the pressed card into the main one, a link, while the
+   * key is still down, so this lives on the section and not on the card: the
+   * key's repeats must neither open that link nor scroll the page.
+   */
+  function onPressKey(event: KeyboardEvent<HTMLElement>) {
+    if (event.repeat) {
+      if (event.key === "Enter" || spacePressed.current) event.preventDefault();
+      return;
+    }
+
+    spacePressed.current = false;
+    if (event.key !== " " || !(event.target instanceof Element)) return;
+
+    const card = event.target.closest<HTMLElement>('a[role="button"]');
+    if (!card) return;
+
+    event.preventDefault();
+    spacePressed.current = true;
+    card.click();
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === "Enter" || event.key === " ") {
+      onPressKey(event);
+      return;
+    }
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
       return;
 

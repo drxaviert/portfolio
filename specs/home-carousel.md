@@ -5,6 +5,7 @@ Route `/`. Desktop (`md` and up) is a horizontal row; the phone (<768px) section
 ## Inputs (every one goes through `step()` in `home-carousel.tsx`)
 
 - ArrowRight / ArrowLeft with focus on a card: one step. Holding the key glides at 360ms linear (`holdStep`).
+- A card is announced as what activating it does (`clickAction`, the same rule `onActivate` follows, every layout): the front one is a link named for its study, the others are buttons named "Show <study>" (pf-3x9.155). It is one `<a href>` throughout, only its role and name change, so focus, the crawlable link and ctrl/middle-click are kept. Enter and Space both step, once per press; the key's repeats neither open the study nor scroll (`onPressKey`). Parked cards, wrap copies and the peek are not exposed.
 - Click a narrow card: steps to it (1-3 slots). Click the hover-peek card on the left edge: one step back.
 - Pointer entering/leaving the left edge opens/closes the peek (`glideTo` re-aims a run in flight).
 
