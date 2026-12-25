@@ -195,7 +195,7 @@
 
 /*
  * A study leaving for the index: the entrance run backwards (opacity to 0, 7px
- * down, 8px blur: wd-work-soft's own values) and shorter, --wd-swap-out (160ms;
+ * down, 8px blur) and shorter, --wd-swap-out (160ms;
  * a phone's is in entrance.css) on the accelerating exit curve, because it is
  * leaving. The index's entrance holds for the same token (work-list.css), so it reads
  * exit, then enter. Reduced motion never sets data-leave="index": the shell

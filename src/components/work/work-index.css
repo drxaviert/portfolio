@@ -102,23 +102,11 @@
 }
 
 /*
- * A toggle pill: outlined and quiet while off, filled with the ink while on,
- * with a trailing X because the on state is a filter that can be cleared. 32px
- * tall to share the breadcrumb's line.
- *
- * The X sits in a slot that opens and closes with the state (0 -> 24px) so the
- * label slides instead of jumping; the right pad follows 14 -> 10. Both ride
- * --pill-state-ease, the continuity pair from motion-tokens.md: in on
- * --ease-emphasized-decelerate, out on --ease-accelerate. The fill crossfades
- * on the feedback curve.
- *
- * The X is the house 16px / 1.4 icon (theme-toggle.tsx) on the 8px
- * icon-to-label gap; its 10px right pad plus the glyph's 4.5px inner air lands
- * on the label's 14px inset.
+ * A toggle pill: outlined and quiet while off, filled with the ink while on.
+ * 32px tall to share the breadcrumb's line. The fill crossfades on the feedback
+ * curve.
  */
 .wd-work-pill {
-  --pill-state-ease: var(--ease-accelerate);
-
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -138,7 +126,6 @@
     background-color var(--duration-short-4) var(--ease-decelerate),
     border-color var(--duration-short-4) var(--ease-decelerate),
     color var(--duration-short-4) var(--ease-decelerate),
-    padding-right var(--duration-short-4) var(--pill-state-ease),
     transform var(--duration-short-2) var(--ease-standard);
 }
 
@@ -149,7 +136,7 @@
   }
 
   /* A filled chip has no ring to darken, so the fill itself steps 8% toward
-     the surface and the X comes up to the label's ink. */
+     the surface. */
   .wd-work-pill[aria-pressed="true"]:hover {
     border-color: color-mix(in oklab, var(--on-surface) 92%, var(--surface));
     background: color-mix(in oklab, var(--on-surface) 92%, var(--surface));
@@ -157,8 +144,6 @@
 }
 
 .wd-work-pill[aria-pressed="true"] {
-  --pill-state-ease: var(--ease-emphasized-decelerate);
-
   border-color: var(--on-surface);
   background: var(--on-surface);
   color: var(--surface);
@@ -173,8 +158,7 @@
   outline-offset: 2px;
 }
 
-/* Reduced motion: the fill still crossfades (no travel), the slot snaps and
-   the X crossfades in place (the nav's toggle-parity rule). */
+/* Reduced motion: the fill still crossfades, the press does not move. */
 @media (prefers-reduced-motion: reduce) {
   .wd-work-pill {
     transition:
