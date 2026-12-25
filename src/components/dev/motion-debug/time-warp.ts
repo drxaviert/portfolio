@@ -101,6 +101,9 @@ export function bootTimeWarp(): void {
     } else native(id);
   }
   function applyAnim(a: Animation) {
+    // A scroll-driven animation runs on the scroll position, not on time: a
+    // slower rate would change its pose, not its speed.
+    if (a.timeline && a.timeline !== document.timeline) return;
     if (a.playbackRate !== scale) {
       try {
         a.playbackRate = scale;
