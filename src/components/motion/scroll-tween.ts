@@ -1,8 +1,14 @@
+import { parseEase, readToken } from "@/lib/motion-tokens";
+
 /**
  * The site's one programmatic scroll: a rAF tween of an element's scrollTop on
- * an asymmetric ease-in-out: a quick start and a long, soft settle. Native `scrollTo({ behavior: "smooth" })` is a fixed,
- * near-linear browser curve the site cannot shape, and it reads as robotic;
- * this runs the same curve as the About "Show less" collapse.
+ * an asymmetric ease-in-out: a quick start and a long, soft settle. Native
+ * `scrollTo({ behavior: "smooth" })` is a fixed, near-linear browser curve the
+ * site cannot shape, and it reads as robotic.
+ *
+ * Two callers: "↑ Top" (reader-rail.tsx) on the defaults below, and the About
+ * "Show less" (read-more.tsx), which hands in its panel's own duration and curve
+ * so the scroll and the closing panel are one motion.
  */
 
 /**
@@ -22,37 +28,28 @@ export const SCROLL_EASE_TOKEN = "--ease-scroll-settle";
 
 /** The tween curve: the CSS token when it resolves, else SCROLL_EASE. */
 export function resolveScrollEase(): (x: number) => number {
-  if (typeof document !== "undefined") {
-    const raw = getComputedStyle(document.documentElement)
-      .getPropertyValue(SCROLL_EASE_TOKEN)
-      .trim();
-    const parsed = parseCubicBezier(raw);
-    if (parsed) return parsed;
-  }
-  return cubicBezier(...SCROLL_EASE);
+  return (
+    parseTiming(readToken(SCROLL_EASE_TOKEN)) ?? cubicBezier(...SCROLL_EASE)
+  );
 }
 
 /**
- * Duration for a short jump, and the cap, ms. Deliberately not tokens: they sit
- * past --duration-long-4 (1000ms), the top of the duration scale, and are
- * distance-scaled in JS. See docs/design-system/motion.md (pf-5lp.28).
+ * The length of a jump, by distance: SCROLL_DURATION_MIN for a nudge, up to
+ * SCROLL_DURATION_MAX from SCROLL_FULL_PX on, so a long page is not a blur.
+ * They live here, not in the token scale, because the length between them is
+ * worked out per jump and no stylesheet plays it.
+ * docs/design-system/motion.md, "Shared scroll tween".
  */
-export const SCROLL_DURATION_MIN = 1100;
-export const SCROLL_DURATION_MAX = 1500;
-/** Extra ms per px travelled, so a long page is not a blur. */
-export const SCROLL_DURATION_PER_PX = 0.1;
+export const SCROLL_DURATION_MIN = 600;
+export const SCROLL_DURATION_MAX = 900;
+export const SCROLL_FULL_PX = 4000;
 
-/**
- * clamp(1100 + 0.1 * distance, 1100, 1500) ms: 1200ms at 1000px, 1500ms from
- * 4000px up.
- */
+/** 600ms at 0, 675ms at 1000px, 900ms from 4000px up. */
 export function scrollDuration(distance: number) {
-  return Math.min(
-    SCROLL_DURATION_MAX,
-    Math.max(
-      SCROLL_DURATION_MIN,
-      SCROLL_DURATION_MIN + Math.abs(distance) * SCROLL_DURATION_PER_PX,
-    ),
+  const share = Math.min(1, Math.abs(distance) / SCROLL_FULL_PX);
+
+  return (
+    SCROLL_DURATION_MIN + (SCROLL_DURATION_MAX - SCROLL_DURATION_MIN) * share
   );
 }
 
@@ -82,13 +79,11 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number) {
   };
 }
 
-/** The curve from a computed `cubic-bezier(...)` string, or null. */
-export function parseCubicBezier(value: string) {
-  const m = /cubic-bezier\(([^)]+)\)/.exec(value);
-  const p = m?.[1].split(",").map(Number);
-  return p?.length === 4 && p.every(Number.isFinite)
-    ? cubicBezier(p[0], p[1], p[2], p[3])
-    : null;
+/** The curve from a computed timing function (a keyword too), or null. */
+export function parseTiming(value: string) {
+  const points = parseEase(value);
+
+  return points && cubicBezier(...points);
 }
 
 const INPUTS = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
@@ -98,7 +93,7 @@ export type ScrollTween = {
   /** Called once when the tween ends for any reason (done or cancelled). */
   onEnd?: () => void;
   /** Ms; read lazily on the first frame. Default: scrollDuration(distance). */
-  duration?: () => number;
+  duration?: () => number | null;
   /** Read lazily on the first frame. Default: the --ease-scroll-settle token. */
   ease?: () => ((x: number) => number) | null;
   /** After the time is up, keep the tween until this is true (max 400ms more). */

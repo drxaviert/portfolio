@@ -10,11 +10,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import {
-  SCROLL_DURATION_MIN,
-  parseCubicBezier,
-  tweenScrollTop,
-} from "@/components/motion/scroll-tween";
+import { parseTiming, tweenScrollTop } from "@/components/motion/scroll-tween";
+import { parseMs } from "@/lib/motion-tokens";
 import { registerResizeStep } from "@/lib/resize-step";
 import "./read-more.css";
 
@@ -25,8 +22,8 @@ import "./read-more.css";
  * viewport long before the panel is closed). So the scroll is its own tween
  * (scroll-tween.ts): the reader column is pinned at its current height
  * (min-height) so the maximum scroll cannot fall under it, scrollTop runs to
- * min(start, maximum after collapse) on the panel's own duration and
- * cubic-bezier (read from its computed transition, so the two cannot drift),
+ * min(start, maximum after collapse) on the panel's own duration and curve
+ * (read from its computed transition, so the two cannot drift),
  * and the pin is released once both are done. At release the final scrollTop is
  * within the new maximum, so releasing moves nothing. Input, a reopen or unmount
  * cancels (and releases). Reduced motion has no panel transition, so the
@@ -53,11 +50,8 @@ function followCollapse(
 
   column.style.minHeight = `${column.offsetHeight}px`;
   cancelRef.current = tweenScrollTop(scroller, final, {
-    duration: () =>
-      parseFloat(getComputedStyle(panel).transitionDuration) * 1000 ||
-      SCROLL_DURATION_MIN,
-    ease: () =>
-      parseCubicBezier(getComputedStyle(panel).transitionTimingFunction),
+    duration: () => parseMs(getComputedStyle(panel).transitionDuration),
+    ease: () => parseTiming(getComputedStyle(panel).transitionTimingFunction),
     settle: () => panel.offsetHeight < 1 && (rulebox?.offsetHeight ?? 0) < 1,
     onEnd: () => {
       column.style.minHeight = "";
@@ -71,8 +65,8 @@ function followCollapse(
  * toggles a grid-rows height transition; the body mounts on first open (so the
  * p5 sketch inside never measures a zero-height box) and stays mounted after.
  * Each block inside staggers in on the reader's entrance (fade, 10px rise,
- * defocus) and back out in reverse; they are CSS transitions, so a click
- * mid-flight reverses from wherever the blocks are.
+ * defocus) and they all fade out together, with the panel; both are CSS
+ * transitions, so a click mid-flight reverses from wherever the blocks are.
  */
 export function ReadMore({
   label,
