@@ -209,6 +209,9 @@ export function validateManifest(id: string, raw: unknown): MediaManifest {
   if (!isText(raw.caption)) invalid(id, "caption must be a string");
   if (!isText(raw.createdAt)) invalid(id, "createdAt must be a string");
   if (!isText(raw.original)) invalid(id, "original must be a string");
+  if (raw.parallax !== undefined && raw.parallax !== false) {
+    invalid(id, "parallax can only be false (it is on by default)");
+  }
 
   const base = {
     id,
@@ -220,6 +223,7 @@ export function validateManifest(id: string, raw: unknown): MediaManifest {
     original: raw.original,
     ...(raw.focal === undefined ? {} : { focal: readFocal(id, raw.focal) }),
     ...(raw.thumb === undefined ? {} : { thumb: readThumb(id, raw.thumb) }),
+    ...(raw.parallax === false ? { parallax: false as const } : {}),
   };
 
   if (raw.kind === "image") {

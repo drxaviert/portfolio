@@ -24,5 +24,6 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/linksys-cloud-9e9fa67d4e/poster.jpg"
   },
   "duration": 14.8,
-  "hasAudio": true
+  "hasAudio": true,
+  "parallax": false
 }

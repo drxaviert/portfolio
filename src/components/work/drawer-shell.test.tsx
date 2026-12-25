@@ -548,7 +548,8 @@ describe("DrawerShell", () => {
     );
 
     const rule = css.match(
-      /\[data-leave\] \*,\s*\[data-exit-ghost\] \.wd-drawer-view \*\s*\{([^}]*)\}/,
+      // Parallax layers are left out: scroll drives them, and the copy keeps it.
+      /\[data-leave\] \*:not\(\.parallax-layer\),\s*\[data-exit-ghost\] \.wd-drawer-view \*:not\(\.parallax-layer\)\s*\{([^}]*)\}/,
     );
 
     expect(rule).not.toBeNull();

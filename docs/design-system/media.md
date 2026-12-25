@@ -82,6 +82,19 @@ Motion (30) and Urban Decay (38). The other 14 were looked at and read best from
 are wider than the phone crop at any point, Infiniti (49% of the frame against 43%) and Linksys (54%);
 those need a portrait poster, not a focal point.
 
+### Parallax opt-out: pieces shown whole (pf-3x9.165)
+
+A case study's figures drift inside their frames, which crops about 4.5% off each side (motion.md, "Media
+parallax"). A piece with something to read in that strip says so in its manifest, and is drawn whole and
+still:
+
+```json
+"parallax": false
+```
+
+`false` is the only value; `pnpm post --force` keeps it; restart the dev server after adding it. The rule and
+the list of pieces are in motion.md.
+
 ## Thumbnails (pf-h2p.38)
 
 A phone's index row shows a small still (a study's footer has none: Dat, 2026-12-22). Every poster is 1920 wide and is

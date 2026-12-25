@@ -18,15 +18,19 @@ import { StepFigurePanel } from "./step-figure";
 
 /**
  * One manifest in a slot; an image or a video opens in a lightbox on click.
+ * `parallax` is a figure's: a step figure and a contact sheet are read edge to
+ * edge, so they stay whole.
  */
 function MediaSlot({
   id,
   className,
   sizes,
+  parallax = false,
 }: {
   id: string;
   className: string;
   sizes?: string;
+  parallax?: boolean;
 }) {
   const media = getMedia(id);
   const frame = (
@@ -35,6 +39,7 @@ function MediaSlot({
       className={className}
       sizes={sizes}
       controls={media.kind === "video" && media.controls === true}
+      parallax={parallax}
     />
   );
 
@@ -73,6 +78,7 @@ export function Figure({
       <MediaSlot
         id={media}
         className="wd-media"
+        parallax
         sizes={
           wide
             ? "(min-width: 768px) 79vw, 100vw"

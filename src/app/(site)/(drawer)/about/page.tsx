@@ -5,6 +5,7 @@ import { ReadMore } from "@/components/about/read-more";
 import { AboutReader } from "@/components/about/about-reader";
 import { FamilyPhotoAnnotations } from "@/components/about/family-photo-annotations";
 import { Media } from "@/components/media/media";
+import { PARALLAX_FRAME, PARALLAX_LAYER } from "@/components/media/parallax";
 import { Figure } from "@/components/work/media-parts";
 import { getMedia } from "@/lib/media";
 import { pageMetadata } from "@/lib/page-metadata";
@@ -20,6 +21,16 @@ export function generateMetadata(
 }
 
 const ABOUT_PHOTO = "beautyplus-20260923102451269-save-a01b9d7d40";
+
+/** The photo's own shape and focal point, which its frame crops by. */
+function photoVars(): CSSProperties {
+  const { width, height, focal } = getMedia(ABOUT_PHOTO);
+
+  return {
+    "--about-photo-ratio": `${width} / ${height}`,
+    "--about-photo-y": `${focal?.y ?? 50}%`,
+  } as CSSProperties;
+}
 
 /* The word joiner after the hyphen keeps "Toronto-based" on one line. Not a
    non-breaking hyphen: Work Sans has no glyph for it, so a fallback font would
@@ -53,22 +64,22 @@ export default function AboutPage() {
       title={ABOUT_TITLE}
       photo={
         <Figure className="about-photo-fig">
+          {/* The photo and the annotations drawn over it are one parallax
+              layer, so the marks and their targets stay on the faces. */}
           <div
-            className="about-photo-crop"
-            style={
-              {
-                "--about-photo-y": `${getMedia(ABOUT_PHOTO).focal?.y ?? 50}%`,
-              } as CSSProperties
-            }
+            className={`about-photo-crop ${PARALLAX_FRAME}`}
+            style={photoVars()}
           >
-            <FamilyPhotoAnnotations>
-              <Media
-                id={ABOUT_PHOTO}
-                className="wd-media"
-                priority
-                sizes="(min-width: 768px) 50vw, 100vw"
-              />
-            </FamilyPhotoAnnotations>
+            <div className={`about-photo-layer ${PARALLAX_LAYER}`}>
+              <FamilyPhotoAnnotations>
+                <Media
+                  id={ABOUT_PHOTO}
+                  className="wd-media"
+                  priority
+                  sizes="(min-width: 768px) 50vw, 100vw"
+                />
+              </FamilyPhotoAnnotations>
+            </div>
           </div>
         </Figure>
       }

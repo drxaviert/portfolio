@@ -2373,3 +2373,53 @@ The procedure, for any edge effect that should exist only while cards move:
 - **Exactly 0 at rest, hidden only once it is 0.** Base `opacity: 0`; `visibility` follows `[data-stepping]` with no delay or transition, because the run's animation has already reached 0 when the step ends.
 - **Reduced motion: `display: none`.** No video ancestor gets a mask or clip.
 - Verified (headless Chromium, 390x844 touch, per-frame band opacity): key step, swipe commit, partial then cancel, grab mid-settle, rapid swipes, fling, wrap both ends, 667x375, resize across 768: no frame where the box turns hidden while opacity is above 0.02.
+
+## Media parallax (2026-12-25, pf-3x9.165)
+
+A picture drifts inside its own frame as the reader scrolls. The frame, the layout and the text do not move.
+It is on case-study figures (images and clips) and the About photo; not on the study header, home cards, step
+figures or contact sheets.
+
+**The primitive** (`src/components/media/parallax.css`, `parallax.ts`). Two classes, one token:
+
+| Part | Rule |
+| --- | --- |
+| `.parallax-frame` | the window: clips, never moves, owns the named view timeline `--parallax` |
+| `.parallax-layer` | the picture, the frame's direct child: `100% x (1 + travel)` tall, sliding by exactly `travel` |
+| `--parallax-travel` (`globals.css`) | `0.1`: the travel as a share of the frame's height, and so also the overscan. `0` turns it off |
+
+The layer is flush with the frame's foot as the frame enters at the bottom of the scroll box and flush with its
+head as it leaves at the top, so no scroll position can show an edge, whatever the token. It trails the page (the
+picture reads as behind its window). `transform` only, `linear`, on the compositor: no listener, no React
+render, nothing to bind to Lenis. A share of the frame, not px, so every size crops the same and a live resize
+needs nothing.
+
+**Why 0.1.** Dat chose it on 2026-12-25 over a 0.35 in-frame drift (too zoomed in) and a whole-block drift
+(pf-3x9.171); do not turn it up to make the movement louder. It crops 4.5% off each side of a figure that is fully in view (inside the usual 5% title-safe
+margin), and drifts 2 to 4% slower than the page. Lower stops reading on a phone, where a 16:9 figure is about
+210px tall; higher starts to cut type in pieces that otherwise need no opt-out.
+
+**New media.** `<Figure media>` drifts by itself. Anything else: `PARALLAX_FRAME` on a box with its own size,
+`PARALLAX_LAYER` on its direct child, and whatever must hold still (a transport bar, a button) as the layer's
+sibling. Marks that must stay on the picture go inside the layer: the About photo and its annotations are one.
+
+**Opt out** when something to read (type, UI, a mark) sits within 5% of a side or 9% of the top or bottom, and
+opt out its row-mate with it: `"parallax": false` in the manifest. A clip on native controls (HLS) opts itself
+out. Out today, judged from the pieces: Eroxon (legal line, badge and mark at the edges), Linksys loop, cloud, web
+and both phones (type and a mark at the edge, UI mock-ups), and the three Cash App snippets (UI cards about 7%
+from the top).
+
+**Around it.**
+
+- Reduced motion: none, and no crop. Neither the overscan nor the timeline exists outside
+  `prefers-reduced-motion: no-preference`.
+- Fallback: the same, for a browser without view timelines (`@supports`). The page is what it was; no script
+  stands in.
+- Zoom: the lightbox flight carries a second part on the same clock, from the thumbnail's crop to the whole
+  picture and back (`zoom-pose.ts`), so neither hand-off jumps.
+- Leaving pages: the snapshot of a view stops every animation in it but this one (`drawer-shell.css`). The copy
+  keeps the scroll position, so it keeps the pose.
+- Placeholder: the layer inherits the frame's blur, so a late picture replaces it in place.
+
+**To remove it:** set `--parallax-travel: 0`, or drop `parallax` in `media-parts.tsx` `Figure` and the two classes
+in `about/page.tsx` (keep `overflow: hidden` and `position: relative` on `.about-photo-crop`).

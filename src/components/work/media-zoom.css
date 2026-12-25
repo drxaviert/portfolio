@@ -109,6 +109,12 @@
   background-color: transparent;
 }
 
+/* The picture's own part of the flight, for a thumbnail that crops
+   (zoom-pose.ts): it is posed from its top left corner, like the frame. */
+.wd-lightbox-media .media-asset {
+  transform-origin: top left;
+}
+
 .wd-lightbox-close {
   position: absolute;
   top: 16px;

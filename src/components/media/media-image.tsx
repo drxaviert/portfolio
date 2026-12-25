@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { focalStyle } from "@/lib/media-focal";
 import { fullResSource, type ImageMedia } from "@/lib/media-types";
 
+import { PARALLAX_FRAME, PARALLAX_LAYER } from "./parallax";
 import { sourceSet } from "./source-set";
 
 /**
@@ -19,6 +20,7 @@ export function MediaImage({
   className = "",
   priority = false,
   fullRes = false,
+  parallax = false,
   sizes = "(min-width: 768px) 560px, 100vw",
 }: {
   media: ImageMedia;
@@ -27,6 +29,8 @@ export function MediaImage({
   priority?: boolean;
   /** The opened canvas view uses the largest variant, matching its preload. */
   fullRes?: boolean;
+  /** Drift inside the frame as the page scrolls (parallax.css). */
+  parallax?: boolean;
   sizes?: string;
 }) {
   // Full-size draws only the widest variant across both formats, so an
@@ -51,7 +55,9 @@ export function MediaImage({
 
   return (
     <div
-      className={["media", className].filter(Boolean).join(" ")}
+      className={["media", parallax && PARALLAX_FRAME, className]
+        .filter(Boolean)
+        .join(" ")}
       data-media-kind="image"
       style={
         {
@@ -61,7 +67,7 @@ export function MediaImage({
         } as CSSProperties
       }
     >
-      <picture>
+      <picture className={parallax ? PARALLAX_LAYER : undefined}>
         {avif.length > 0 ? (
           <source type="image/avif" srcSet={sourceSet(avif)} sizes={sizes} />
         ) : null}

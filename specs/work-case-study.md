@@ -9,6 +9,7 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   `PageHeader`: title, hairline, Type / Year / Client; below 768 one row, Type at the start, Year and Client hugging their text at the end edge Next project uses, a missing fact closes up), the MDX body, and a Previous / Next footer (`ProjectNav` in `parts.tsx`; `prevWork` / `nextWork`). No hero image.
 - Body: prose (`.wd-p`, 68ch cap), figures, media rows, contact sheet, notes/footnotes, brief, table. Masonry rows server-render the 3- and 2-column deals (CSS picks one; <768 stacks); hydration keeps only the live deal.
 - Figures, contact-sheet tiles and step-figure slots open the media zoom (`specs/media-zoom.md`); bare MDX `<Media>` tags do not.
+- Parallax (pf-3x9.165): figure images and clips drift inside their own frames as the reader scrolls (`--parallax-travel` 0.1); frame, layout and text hold still. Not the header, step figures, contact sheets, native-control clips, or a manifest with `"parallax": false`. Reduced motion or no view timelines: whole and still (`motion.md`, "Media parallax").
 
 ## Geometry (layout v4; see `docs/design-system/spacing-layout.md`, Reader)
 

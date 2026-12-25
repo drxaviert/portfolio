@@ -266,9 +266,14 @@
  * Scoped to the content, never the snapshot itself: the copy's fade is a Web
  * Animation on the view, and the ghost's backdrop fade and panel flight belong
  * to the drawer's own close, so both still run.
+ *
+ * A parallax layer keeps its animation: it is a function of the scroll position,
+ * which the copy carries over (writeScrollOffsets), so it lands on the pose it was
+ * copied in. Without it every picture on screen would jump to the middle of its
+ * travel as the page left.
  */
-[data-leave] *,
-[data-exit-ghost] .wd-drawer-view * {
+[data-leave] *:not(.parallax-layer),
+[data-exit-ghost] .wd-drawer-view *:not(.parallax-layer) {
   animation: none !important;
   transition: none !important;
 }
