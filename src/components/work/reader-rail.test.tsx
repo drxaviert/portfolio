@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mq } from "@/lib/breakpoints";
 import { DRAWER_TITLE_ID } from "./drawer-title";
 import { READER_SCROLL_ID } from "./parts";
-import { IndexRail, ReaderMobileActions, ReaderRail } from "./reader-rail";
+import { IndexRail, ReaderRail } from "./reader-rail";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
 
 let scroll: HTMLElement;
@@ -153,29 +153,6 @@ describe("ReaderRail", () => {
     fireEvent.click(screen.getByLabelText("Back to top"));
 
     expect(scroll.scrollTop).toBe(0);
-  });
-});
-
-describe("ReaderMobileActions", () => {
-  it("keeps only the thumb-reach Back to top button", () => {
-    render(<ReaderMobileActions />);
-
-    expect(screen.getByLabelText("Back to top")).toHaveClass(
-      "wd-reader-action",
-    );
-    expect(screen.queryByLabelText("Back to work")).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
-  });
-
-  it("scrolls to the top and focuses the title", async () => {
-    render(<ReaderMobileActions />);
-
-    await scrollPastOneScreen();
-    fireEvent.click(screen.getByLabelText("Back to top"));
-
-    await waitFor(() => expect(scroll.scrollTop).toBe(0), { timeout: 2000 });
-    expect(scroll.scrollTo).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(title);
   });
 });
 

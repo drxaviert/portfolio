@@ -26,5 +26,5 @@ Routes: every drawer page — `/work`, `/work/<slug>`, `/play`, `/play/<slug>`, 
   "Drawer — ↑ Top scroll-linked fade"). Fades in over the 0.35 screen after the first one, sooner on a
   short page. A page that does not scroll never shows it.
 - At 0 opacity: hidden, not focusable, not clickable.
-- Phones: not shown. `ReaderMobileActions`, a round thumb button for them, is in the markup but hidden at every width.
+- Phones: not shown, and there is no other back-to-top control.
 - Hover (mouse only, so a tap leaves nothing behind): colour eases in 150ms (`--duration-short-3`); opacity stays scroll-linked, no transition.

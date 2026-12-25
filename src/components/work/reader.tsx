@@ -3,7 +3,7 @@ import { nextWork, prevWork } from "@/lib/work";
 import type { WorkMeta } from "@/lib/work";
 import { Breadcrumb } from "./breadcrumb";
 import { IntroBand, ProjectNav, READER_SCROLL_ID } from "./parts";
-import { ReaderMobileActions, ReaderRail } from "./reader-rail";
+import { ReaderRail } from "./reader-rail";
 import { BlurStack } from "./blur-stack";
 import { RuleSpotlight } from "./rule-spotlight";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
@@ -65,11 +65,6 @@ export function Reader({ meta, children }: ReaderProps) {
           </div>
         </div>
       </div>
-
-      {/* Not shown at any width today (reader.css, .wd-reader-actions): "↑ Top"
-          is the rail above, and a phone has none. Outside the scroll container,
-          so it would stay put while the article moves. */}
-      <ReaderMobileActions />
     </>
   );
 }

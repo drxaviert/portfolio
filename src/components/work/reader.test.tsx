@@ -159,16 +159,16 @@ describe("reader content", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
-  it("no longer puts the way back in the rail or the thumb pair", () => {
+  it("keeps one Back to top, in the rail, and no way back there", () => {
     renderReader(<p>Case-study body</p>);
 
     const rail = document.querySelector<HTMLElement>(".wd-rail");
-    const thumb = document.querySelector<HTMLElement>(".wd-reader-actions");
 
     expect(rail?.querySelector("a")).toBeNull();
-    expect(thumb?.querySelector("a")).toBeNull();
     expect(rail?.querySelector(".wd-rail-top")).not.toBeNull();
-    expect(thumb?.querySelector(".wd-reader-action")).not.toBeNull();
+    expect(
+      document.querySelectorAll('[aria-label="Back to top"]'),
+    ).toHaveLength(1);
   });
 
   it("anchors the reach-to-top rail to the whole column", () => {

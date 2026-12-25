@@ -392,7 +392,6 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | Step bar inset | `12px`, `12px` gap | same | `reader.css` `.wd-step-bar` |
 | Step tab | `30×30`, radius `6px`, `4px` gap | same | `reader.css` `.wd-step-tabs` |
 | Replay chip | `5px 9px` padding, radius `6px`, 44px target | same | `reader.css` `.wd-step-replay` |
-| Thumb targets (`.wd-reader-actions`) | hidden (`display: none` at every width) | hidden | `reader.css` |
 | Blur stack | height `calc(var(--wd-nav-inset) + var(--wd-nav-height))`, six bands 1/2/4/8/16/32px | same | `src/components/work/blur-stack.tsx`; `src/components/work/reader.tsx`; `src/components/work/blur-stack.css` `.wd-blur-stack` |
 | Blur band stops | `83.33/100`, `66.67/83.33`, `50/66.67`, `33.33/50`, `16.67/33.33`, `0/16.67` | same | `blur-stack.css` `.wd-blur-band:nth-child(1)` |
 

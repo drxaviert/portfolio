@@ -1,6 +1,6 @@
 # /about
 
-Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src/components/about/about-reader.tsx`), the /work case study frame: BlurStack, scroll container `#wd-reader-scroll`, breadcrumb back row (Home / About; just Home below 768), rail, `PageHeader`, `.wd-prose`, mobile reach-to-top. No next-study link.
+Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src/components/about/about-reader.tsx`), the /work case study frame: BlurStack, scroll container `#wd-reader-scroll`, breadcrumb back row (Home / About; just Home below 768), rail, `PageHeader`, `.wd-prose`. No next-study link.
 
 ## Structure
 

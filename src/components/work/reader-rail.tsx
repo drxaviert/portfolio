@@ -8,10 +8,9 @@ import { useShowTop } from "./use-show-top";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
 
 /**
- * The reader's reach-to-top controls. The way back to the index is the shared
- * Breadcrumb above the article (breadcrumb.tsx), on every width; these are only
- * the second half of the old pair: "↑ Top" in the margin rail, on every width but
- * a phone's, and the thumb-reach button, which no width shows.
+ * The reader's reach-to-top control: "↑ Top" in the margin rail, on every width
+ * but a phone's. The way back to the index is the shared Breadcrumb above the
+ * article (breadcrumb.tsx), on every width.
  */
 
 function ArrowIcon() {
@@ -66,30 +65,25 @@ function scrollToTop(scrollEl: HTMLElement | null) {
 
 function TopButton({
   buttonRef,
-  className,
   visible,
   onClick,
-  text = false,
 }: {
   buttonRef: RefObject<HTMLButtonElement | null>;
-  className: string;
   visible: boolean;
   onClick: () => void;
-  /** The rail names the control; the thumb button is icon-only. */
-  text?: boolean;
 }) {
   return (
     <button
       ref={buttonRef}
       type="button"
       aria-label="Back to top"
-      className={className}
+      className="wd-rail-top"
       data-visible={visible}
       inert={!visible}
       onClick={onClick}
     >
       <ArrowIcon />
-      {text ? "Top" : null}
+      Top
     </button>
   );
 }
@@ -113,10 +107,8 @@ export function ReaderRail({
   return (
     <TopButton
       buttonRef={buttonRef}
-      className="wd-rail-top"
       visible={visible}
       onClick={() => scrollToTop(scrollEl)}
-      text
     />
   );
 }
@@ -130,27 +122,6 @@ export function IndexRail() {
   return (
     <div className="wd-rail wd-index-rail">
       <ReaderRail scrollId={INDEX_SCROLL_ID} screens={1} />
-    </div>
-  );
-}
-
-/**
- * The 44px "↑ Top" target in the panel's bottom-right corner. reader.css hides it
- * at every width.
- */
-export function ReaderMobileActions() {
-  const scrollEl = useScrollEl(READER_SCROLL_ID);
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-  const visible = useShowTop(scrollEl, 1, buttonRef);
-
-  return (
-    <div className="wd-reader-actions">
-      <TopButton
-        buttonRef={buttonRef}
-        className="wd-reader-action"
-        visible={visible}
-        onClick={() => scrollToTop(scrollEl)}
-      />
     </div>
   );
 }

@@ -54,9 +54,9 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | --- | --- | --- | --- |
 | `--ease-standard` | `ease-in-out` | `src/app/globals.css` | whole-page crossfade, horizon drift/breathe (`src/components/horizon/horizon-motion.css`) |
 | `--ease-decelerate` | `ease-out` | `globals.css` | interaction feedback everywhere: nav colour/scale (`src/components/home/nav-items.css`), segment feedback (`src/components/theme/theme-toggle.css`), ruler ticks, drawer backdrop in (`src/components/work/drawer-shell.css`) |
-| `--ease-accelerate` | `ease-in` | `globals.css` | exits: phase-row close (`theme-toggle.css`), reader thumbs out (`src/components/work/reader.css`) |
+| `--ease-accelerate` | `ease-in` | `globals.css` | exits: phase-row close (`theme-toggle.css`) |
 | `--ease-linear` | `linear` | `globals.css` | opacity-only fades: ring edge and glow (`src/components/home/ring-hover.css`) |
-| `--ease-emphasized-decelerate` | `cubic-bezier(0.23, 1, 0.32, 1)` | `globals.css` | phase-row entrance, row segments, work-list fades (`src/components/work/work-list.css`), reader actions in (`reader.css`) |
+| `--ease-emphasized-decelerate` | `cubic-bezier(0.23, 1, 0.32, 1)` | `globals.css` | phase-row entrance, row segments, work-list fades (`src/components/work/work-list.css`) |
 | `--ease-emphasized-standard` | `cubic-bezier(0.32, 0.72, 0, 1)` | `globals.css` | frame-line spotlight opacity (`src/components/home/frame-line-spotlight.css`) |
 | `--ease-spring` | `cubic-bezier(0.34, 1.3, 0.64, 1)` | `globals.css` | icon settle (`theme-toggle.css`) |
 | `--ease-spring-grow` | `cubic-bezier(0.165, 0.84, 0.44, 1)` | `globals.css` | ring grow (`ring-hover.css`) |
@@ -174,9 +174,7 @@ visible; the token is the value.
 | `--rm-collapse-duration`, `--rm-collapse-ease` | `850ms`, `cubic-bezier(0.77, 0, 0.175, 1)` (literals: Dat's pick, "Exits") | `src/components/about/read-more.css` |
 | `--rm-rule-delay`, `--rm-rule-close` | 0.06 and 0.2 of `--rm-collapse-duration`: `51ms`, `170ms` | `read-more.css` |
 | `--wd-fade-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `entrance.css`, `src/components/work/drawer-shell.css` |
-| `--wd-actions-in` | `var(--duration-medium-1) var(--ease-emphasized-decelerate)` | `src/components/work/reader.css` |
-| `--wd-actions-out` | `var(--duration-short-3) var(--ease-accelerate)` | `reader.css` |
-| `--wd-actions-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `reader.css` |
+| `--wd-actions-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `src/components/work/reader.css` (the ruler) |
 | `--wd-ruler-out` | `var(--duration-short-4) var(--ease-decelerate)` | `reader.css` |
 | `--wd-ruler-enter-delay` | `calc((var(--wd-enter-cap, 9) + 1) * var(--wd-enter-step, 80ms))`: 800ms, or 80ms on a with-panel page (cap 0). No page mounts the ruler | `reader.css` |
 | `--wd-backdrop-in` | `320ms var(--ease-decelerate)` (literal `320ms`) | `src/components/work/drawer-shell.css` |

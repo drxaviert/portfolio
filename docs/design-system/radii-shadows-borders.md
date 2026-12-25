@@ -43,7 +43,7 @@ Radius literals that are not the tokens:
 | `3px` | ruler section-tick row | `src/components/work/scroll-ruler.css` `.wd-ruler-tick-section` |
 | `2px` | footnote focus radius | `src/components/work/reader.css` `.wd-fnref a:focus-visible` |
 | `1px` | ruler tick and indicator | `src/components/work/scroll-ruler.css` `.wd-ruler-tick`, `.wd-ruler-tick-section::after` |
-| `999px` | thumb targets, faux-UI pills | `src/components/work/reader.css` `.wd-reader-action:focus-visible`; `src/components/faux-ui/faux-ui.css` `.fu-bar` |
+| `999px` | faux-UI pills | `src/components/faux-ui/faux-ui.css` `.fu-bar` |
 | `50%` | nav orb, faux-UI circles | `src/components/home/gaze-orb.tsx`; `src/components/faux-ui/faux-ui.css` `.fu-light` |
 | `--radius-md` (`8px`) | card-fade inner box (`rounded-md`), faux-UI card/dialog (literal `8px`) | `src/components/home/home-cards.tsx`; `src/components/home/carousel/home-carousel.tsx`; `src/components/faux-ui/faux-ui.css` `.fu-stage > .fu-card` |
 | `12px` | reader panel (written as a literal, not `--radius-lg`) | `src/components/work/drawer-shell.css` `.wd-reader-panel`; `src/components/work/reader.css` `.wd-media` |
@@ -78,7 +78,7 @@ Forced colours replaces the shadow, and therefore the edge, with a real border:
 | --- | --- | --- |
 | `.shadow-card` | `1px solid CanvasText` | `src/app/globals.css` |
 | `.ring-host` | `1px solid CanvasText` | `src/components/home/ring-hover.css` |
-| `.wd-reader-panel`, `.wd-reader-action`, `.wd-step-tab`, `.wd-step-replay` | `1px solid CanvasText` | `src/components/work/reader.css` |
+| `.wd-reader-panel`, `.wd-step-tab`, `.wd-step-replay` | `1px solid CanvasText` | `src/components/work/reader.css` |
 | `.wd-ruler-card-inner` | `1px solid CanvasText` | `src/components/work/scroll-ruler.css` |
 
 ## Borders
@@ -109,7 +109,6 @@ outline by its fit and Chrome floors it to a whole px, so a literal `2px` painte
 | Ring hosts (cards, nav bar) | `2px` | host's own | `src/components/home/ring-hover.css` `.ring-host:focus-visible` |
 | Nav labels and glyph | `0` | `--radius-md` | `src/components/home/nav-item-class.ts` `NAV_ITEM_CLASS`; `home-nav.tsx` `HomeNav` |
 | Reader rail links | `2px` | `4px` | `src/components/work/reader.css` `.wd-rail-top:focus-visible` |
-| Reader thumb buttons | `2px` | `999px` (unchanged) | `reader.css` `.wd-reader-action:focus-visible` |
 | Margin notes / footnote refs | `2px` | `4px` / `2px` | `reader.css` `.wd-margin-note:focus-visible`, `.wd-fnref a:focus-visible` |
 | Step chips and replay | `2px` | `6px` | `reader.css` `.wd-step-tab:focus-visible`, `.wd-step-replay:focus-visible` |
 | Next link | `3px` | `2px` | `reader.css` `.wd-projlink-link:focus-visible` |
@@ -132,7 +131,7 @@ outline by its fit and Chrome floors it to a whole px, so a literal `2px` painte
   phase and needs no second token for Night.
 - We chose a 2px `--primary` focus ring with the offset as the only variable, and kept it current
   across surfaces (pf-5lp.9). One ring reads as one system.
-- We chose to leave literal radii (6px chips, 999px thumbs) as documented exceptions, not to force
+- We chose to leave literal radii (6px chips, 999px pills) as documented exceptions, not to force
   them onto the four tokens. The reader panel writes `12px` directly where the app uses
   `--radius-lg`; same value, noted so a later change moves both.
 - We chose a real border in forced-colours mode, because a box-shadow ring does not paint there.

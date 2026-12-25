@@ -246,16 +246,6 @@
 }
 
 /*
- * The thumb targets keep their own shape: a focus rule that also set a radius
- * would outrank the 999px circle above and turn the button into a rounded
- * square the moment it takes keyboard focus. Only the ring is added here.
- */
-.wd-reader-action:focus-visible {
-  outline: var(--focus-ring-w) solid var(--primary);
-  outline-offset: 2px;
-}
-
-/*
  * Scroll-linked, not timed: opacity is `--top-fade`, which use-show-top.ts
  * writes from the scroll position (0 -> 1 over the second half of the
  * threshold), so "↑ Top" fades in as the reader scrolls down and out as they
@@ -264,50 +254,29 @@
  * item is `visibility: hidden`, so it leaves the tab order and the
  * accessibility tree with it.
  */
-.wd-rail-top,
-.wd-reader-action {
+.wd-rail-top {
   opacity: var(--top-fade, 0);
   visibility: visible;
 }
 
-.wd-rail-top[data-visible="false"],
-.wd-reader-action[data-visible="false"] {
+.wd-rail-top[data-visible="false"] {
   visibility: hidden;
   /* An invisible control is not a control: no click target either. */
   pointer-events: none;
 }
 
-/* The thumb target (ReaderMobileActions) is hidden at every width: it was left
-   out of the xl design, and the rail is the way to the top wherever there is one. */
-.wd-reader-actions {
-  display: none;
-}
-
-/* In the overlay the thumb buttons are part of the content, so they fade with
-   the scroll column instead of floating over the open and close morphs. Until
-   the fade has played they are present but invisible, so they take no clicks.
-   Pinned values (F5), the scroll column's own law: the entrance curve in at
-   240ms, ease-in out at 150ms, 120ms ease-out under reduced motion.
-
-   The scroll ruler is chrome over the morph for the same reason, but it
-   defocuses as well as fades (its own rules below). It is a sibling of the
-   scroll column (reader.tsx), not inside it, so the column's entrance fade never
-   covered it: measured before this fix, the ruler was
-   painted at opacity 1 on every frame of the opening (17 of 18) and still at 1
-   through the whole close, from +18ms after Esc until the panel unmounted. */
-.wd-reader-actions,
-.wd-ruler {
-  --wd-actions-in: var(--duration-medium-1) var(--ease-emphasized-decelerate);
-  --wd-actions-out: var(--duration-short-3) var(--ease-accelerate);
-  --wd-actions-reduced: var(--duration-short-2) var(--ease-decelerate);
-}
-
 /*
- * The ruler's own exit beat: 160ms ease-out, which starts on the close's first
- * frame and still lands well inside the 300ms close. It is its own value rather
- * than the thumbs' 150ms ease-in because it is a column of ticks leaving with
- * the content, and the hard start of `ease-in` reads as a delayed cut at this
- * length.
+ * The scroll ruler is chrome over the open and close morphs. It is a sibling of
+ * the scroll column (reader.tsx), not inside it, so the column's entrance fade
+ * never covered it: measured before this fix, the ruler was painted at opacity 1
+ * on every frame of the opening (17 of 18) and still at 1 through the whole
+ * close, from +18ms after Esc until the panel unmounted. It fades and defocuses
+ * on its own rules.
+ *
+ * Its exit beat: 160ms ease-out, which starts on the close's first frame and
+ * still lands well inside the 300ms close. Not `ease-in`: this is a column of
+ * ticks leaving with the content, and a hard start reads as a delayed cut at
+ * this length.
  *
  * That first frame is why the measure now skips itself while the phase is
  * `closing` (scroll-ruler.tsx): its forced layout was holding the frame that
@@ -320,6 +289,8 @@
  * strength shows for as long as a paragraph's does.
  */
 .wd-ruler {
+  /* The reduced-motion pass, either direction. */
+  --wd-actions-reduced: var(--duration-short-2) var(--ease-decelerate);
   --wd-ruler-out: var(--duration-short-4) var(--ease-decelerate);
   --wd-ruler-blur: 8px;
   /* One step after the last (capped) beat of the content cascade
@@ -339,22 +310,6 @@
  * at least 16px clear of it (RULER_CLEARANCE, scroll-ruler.tsx) - 8px of bleed
  * never reaches it.
  */
-.wd-expand-layer[data-phase="opening"] .wd-reader-actions {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.wd-expand-layer[data-phase="open"] .wd-reader-actions {
-  opacity: 1;
-  transition: opacity var(--wd-actions-in);
-}
-
-.wd-expand-layer[data-phase="closing"] .wd-reader-actions {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--wd-actions-out);
-}
-
 /*
  * The ruler is held invisible until the content is released, and whenever the
  * drawer is leaving. It is not keyed on the phase: the cascade starts at the
@@ -396,29 +351,14 @@
     filter var(--wd-ruler-out);
 }
 
-/* The container's `pointer-events: none` cannot beat the buttons' own `auto`. */
-.wd-expand-layer[data-phase="opening"] .wd-reader-action,
-.wd-expand-layer[data-phase="closing"] .wd-reader-action {
-  pointer-events: none;
-}
-
 /* Reduced motion keeps the scroll-linked fade as is: it is opacity only and
    moves with the reader's own scroll, never on its own. */
 @media (prefers-reduced-motion: reduce) {
   /*
-   * The thumb pair restates the whole transition, not just its duration: the
-   * base close keeps `ease-in` for normal motion, and a duration-only override
-   * would inherit it (T8 F1). Reduced close is 120ms ease-out.
-   *
    * Reduced motion drops the ruler's defocus entirely: the blur is movement of
    * a kind the design system does not keep, so the ruler's states carry no blur
    * and its fade is opacity only, restated here.
    */
-  .wd-expand-layer[data-phase="open"] .wd-reader-actions,
-  .wd-expand-layer[data-phase="closing"] .wd-reader-actions {
-    transition: opacity var(--wd-actions-reduced);
-  }
-
   .wd-expand-layer[data-reveal="pending"] .wd-ruler,
   .wd-expand-layer[data-phase="closing"] .wd-ruler {
     filter: none;
@@ -1309,14 +1249,13 @@
 }
 
 /*
- * Forced colours: the panel, the thumb buttons and the step chips are flat
+ * Forced colours: the panel and the step chips are flat
  * fills whose only edge is --shadow-card (no stroke by rule). Windows High
  * Contrast drops shadows, so give them a real CanvasText edge in that mode
  * only; border-box keeps the outer box the same size.
  */
 @media (forced-colors: active) {
   .wd-reader-panel,
-  .wd-reader-action,
   .wd-step-tab,
   .wd-step-replay {
     border: 1px solid CanvasText;

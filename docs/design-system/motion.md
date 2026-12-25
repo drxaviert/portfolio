@@ -549,7 +549,7 @@ Two implementation notes, both measured, both about the frame that starts a fade
 - `src/components/work/reader.css` `.wd-expand-layer[data-reveal="pending"] .wd-ruler` — held: transparent and blurred while `pending` or `closing`
 - `src/components/work/reader.css` `.wd-expand-layer[data-reveal="on"]:not([data-phase="closing"]) .wd-ruler` — the cascade's next beat: 900ms on the content's curve, settling to `filter: none`
 - `src/components/work/reader.css` `.wd-expand-layer[data-reveal="pending"] .wd-ruler` — closing: the 160ms blur-fade
-- `src/components/work/reader.css` `.wd-expand-layer[data-phase="open"] .wd-reader-actions` — reduced motion: `filter: none`, opacity only, no delay
+- `src/components/work/reader.css` `@media (prefers-reduced-motion: reduce)` `.wd-ruler` — reduced motion: `filter: none`, opacity only, no delay
 - `src/components/work/entrance.css` — `--wd-enter-duration: 900ms`, the beat it shares with the content
 - `src/components/work/scroll-ruler.tsx` `ScrollRuler` — the close-time measure skip
 - `src/components/work/scroll-ruler.tsx` `ScrollRuler` — the phase measure, deferred one frame
@@ -642,7 +642,7 @@ The progressive blur over the reader's top edge is six static `backdrop-filter` 
 | Cascade | `animation: none` on the cover and every text block; the scroll column is one 120ms opacity pass |
 | Hand-off | no fade-out wait and no cascade; the incoming column and ruler take one 120ms `ease-out` opacity pass, `filter: none` |
 | Content out | 260ms `ease`, ~86% of the 300ms close, 120ms `ease-out` reduced |
-| Reach-to-top pair, rail | 120ms `ease-out`, visibility steps with the fade |
+| Reach-to-top rail | 120ms `ease-out`, visibility steps with the fade |
 | Picker row | existing rows: opacity only 120ms, no scale, no icon settle |
 | Ruler indicator | placed on the target tick in one write, no flight |
 
@@ -1617,7 +1617,7 @@ and its fade is ours to time. Approved 2026-11-30.
 - At 0: `visibility: hidden` and `pointer-events: none`, so it leaves the tab order and the accessibility tree.
 - Reduced motion: unchanged (opacity only, driven by the user's own scroll).
 - Where: every width but the phone layout's (`--wd-rail-display`, pf-3x9.169). Hover colour is for a mouse only.
-- `src/components/work/use-show-top.ts`, `reader-rail.tsx`; `reader.css` (`.wd-rail-top`, `.wd-reader-action`); `work-index.css` (`.wd-index-rail`)
+- `src/components/work/use-show-top.ts`, `reader-rail.tsx`; `reader.css` (`.wd-rail-top`); `work-index.css` (`.wd-index-rail`)
 
 ## Shared scroll tween (2026-12-04, pf-90n; curve pf-5lp.28, length pf-3x9.164)
 
@@ -1630,7 +1630,7 @@ as robotic.
 | "↑ Top" in the rail, any panel, every width but a phone's | scroller `scrollTop` | 600ms, plus up to 300ms by distance: 675ms at 1000px, 900ms from 4000px | `--ease-scroll-settle`, `cubic-bezier(0.55, 0, 0.1, 1)`, solved in JS (Newton plus bisection) | current -> 0 |
 | About "Show less" | scroller `scrollTop` | the panel's own, 850ms | the panel's own, `cubic-bezier(0.77, 0, 0.175, 1)` | start -> `min(start, max after collapse)` |
 
-- **Callers.** Those two are all of them. `ReaderMobileActions`, the thumb button, would be the third, but it is `display: none` at every width, so a phone has no "↑ Top". The scroll ruler uses the browser's own scroll, and no page mounts it.
+- **Callers.** Those two are all of them. A phone has no "↑ Top". The scroll ruler uses the browser's own scroll, and no page mounts it.
 - **History.** 900-1200ms on `(0.77, 0, 0.175, 1)` (pf-90n), then 1100-1500ms on today's curve (pf-5lp.28), whose short
   ease-in and long tail fixed a stop that read as abrupt. The curve is what fixed it, so the length could come down.
 - The length is TS constants (`SCROLL_DURATION_MIN`, `_MAX`, `SCROLL_FULL_PX`): it is worked out per jump and no
