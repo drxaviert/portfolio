@@ -46,7 +46,7 @@
   stroke-width: 1.5;
   stroke-dasharray: 3 4;
   stroke-opacity: 0;
-  transition: stroke-opacity 160ms ease-out;
+  transition: stroke-opacity var(--duration-short-4) var(--ease-decelerate);
 }
 
 .head-sling-ring[data-away="true"] {

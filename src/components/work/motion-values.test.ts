@@ -37,7 +37,6 @@ describe("motion tokens resolve to the shipped literals", () => {
     ["--ease-emphasized-decelerate", "cubic-bezier(0.23, 1, 0.32, 1)"],
     ["--ease-expo-out", "cubic-bezier(0.19, 1, 0.22, 1)"],
     ["--ease-exit-in", "cubic-bezier(0.4, 0, 1, 1)"],
-    ["--ease-canvas-chrome", "cubic-bezier(0.45, 0, 0.55, 1)"],
     ["--duration-short-2", "120ms"],
     ["--duration-medium-1", "240ms"],
     ["--duration-medium-5", "300ms"],
