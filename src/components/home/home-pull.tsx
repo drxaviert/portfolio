@@ -1,20 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
+  createEdgePull,
   EDGE_PULL,
-  EDGE_PULL_REST,
-  feedPull,
-  isPullAtRest,
-  pullOffset,
-  stepPull,
   wheelPull,
 } from "@/components/motion/edge-pull";
-import type { EdgePull, EdgePullTuning } from "@/components/motion/edge-pull";
+import type { PullEngine } from "@/components/motion/edge-pull";
 import { DOCK_SELECTOR } from "@/components/nav/nav-flight";
 import { mq } from "@/lib/breakpoints";
-import { isHomeCovered } from "./home-cover";
+import { guardHome, isHomeCovered } from "./home-cover";
 import { useReducedMotion } from "./use-reduced-motion";
 import "./home-pull.css";
 
@@ -28,7 +24,7 @@ import "./home-pull.css";
 const MOVES = ["[data-home-frame]", DOCK_SELECTOR];
 
 /**
- * Dev only: `/?pull` compares three strengths live. The NODE_ENV test folds to
+ * Dev only: `/?pull` compares how three versions feel, live. The NODE_ENV test folds to
  * false in a production build, so the import never survives it.
  */
 const PullCompare =
@@ -37,6 +33,17 @@ const PullCompare =
         import("@/components/dev/pull-compare").then((m) => m.PullCompare),
       )
     : null;
+
+/** From this window height up the pull has its full travel. */
+const FULL_HEIGHT_PX = 900;
+
+/**
+ * The share of the travel a window gets: its height against the full one, cubed.
+ * A short window keeps its nav under 20px from the bottom edge, so in plain
+ * proportion a hard flick would still push most of it out of sight. Cubed, 800px
+ * gets 70%, 700px 47% and 600px 30%, with no step anywhere.
+ */
+const reachAt = (height: number) => Math.min(1, height / FULL_HEIGHT_PX) ** 3;
 
 /** The wake has no frame before it: count one. */
 const FIRST_FRAME_MS = 1000 / 120;
@@ -59,7 +66,7 @@ function inOwnScroller(target: EventTarget | null): boolean {
 
 /**
  * The homepage's edge pull (motion/edge-pull.ts): scroll past the top or the
- * bottom of the page and the composition gives, then springs back. At most
+ * bottom of the page and the composition gives, then snaps back. At most
  * window sizes home does not scroll at all, so any wheel is past the end; on a
  * window shorter than the composition the page scrolls first.
  *
@@ -71,21 +78,24 @@ function inOwnScroller(target: EventTarget | null): boolean {
  * Off while the page's scroll is locked (the drawer from its first frame to its
  * last, the painting's dialog), until the entrance has played, where the nav is
  * the phone dock, on a pinch-zoomed page and under reduced motion. Off means no
- * new input: a pull already out springs home.
+ * new input: a pull already out goes home.
  */
 export function HomePull() {
   const reduced = useReducedMotion();
-  const tuning = useRef(EDGE_PULL);
-  const pick = useCallback((next: EdgePullTuning) => {
-    tuning.current = next;
-  }, []);
+  // Only the dev comparison ever changes it.
+  const [createPull, setCreatePull] = useState(() => createEdgePull);
+  const pick = useCallback(
+    (create: () => PullEngine) => setCreatePull(() => create),
+    [],
+  );
 
   useEffect(() => {
     if (reduced || typeof window.matchMedia !== "function") return;
 
     const composed = window.matchMedia(mq.topNav);
     const root = document.documentElement;
-    let pull: EdgePull = EDGE_PULL_REST;
+    const pull = createPull();
+    let reach = reachAt(window.innerHeight);
     let movers: HTMLElement[] = [];
     let raf = 0;
     let frameAt: number | null = null;
@@ -114,8 +124,7 @@ export function HomePull() {
       cancelAnimationFrame(raf);
       raf = 0;
       frameAt = null;
-      // The gesture is kept: its inertia may still be arriving.
-      pull = { ...pull, edge: EDGE_PULL_REST.edge, drive: 0 };
+      pull.settle();
       if (movers.length === 0) return;
 
       for (const element of movers) {
@@ -134,15 +143,11 @@ export function HomePull() {
       raf = 0;
       if (isHomeCovered()) return rest();
 
-      pull = stepPull(
-        pull,
-        (frameAt === null ? FIRST_FRAME_MS : now - frameAt) / 1000,
-        tuning.current,
-      );
+      pull.step((frameAt === null ? FIRST_FRAME_MS : now - frameAt) / 1000);
       frameAt = now;
-      if (isPullAtRest(pull)) return rest();
+      if (pull.atRest()) return rest();
 
-      const offset = `0 ${pullOffset(pull, tuning.current).toFixed(2)}px`;
+      const offset = `0 ${(pull.offset() * reach).toFixed(2)}px`;
       for (const element of movers) element.style.translate = offset;
       raf = requestAnimationFrame(frame);
     }
@@ -177,29 +182,37 @@ export function HomePull() {
       // The page still had somewhere to go: the scroll is the browser's.
       if (px > 0 ? top < range - 1 : top > 0) return;
 
-      pull = feedPull(pull, -px, event.timeStamp, tuning.current);
+      pull.feed(-px, event.timeStamp);
       // Inertia that no longer counts adds nothing: stay asleep.
-      if (!isPullAtRest(pull)) wake();
+      if (!pull.atRest()) wake();
     }
 
     function onVisibility() {
       if (document.hidden) rest();
     }
 
+    // A pull already out takes the new size from its next frame.
+    const onResize = guardHome(() => {
+      reach = reachAt(window.innerHeight);
+    });
+
     onScroll();
+    window.addEventListener("resize", onResize);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("wheel", onWheel, { passive: true });
     document.addEventListener("visibilitychange", onVisibility);
     composed.addEventListener("change", rest);
 
     return () => {
+      onResize.dispose();
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", onWheel);
       document.removeEventListener("visibilitychange", onVisibility);
       composed.removeEventListener("change", rest);
       rest();
     };
-  }, [reduced]);
+  }, [reduced, createPull]);
 
   return PullCompare ? <PullCompare onPick={pick} /> : null;
 }

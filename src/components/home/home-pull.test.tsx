@@ -73,6 +73,7 @@ beforeEach(() => {
       listeners.get(query)?.delete(fn),
   }));
   root.dataset.entrancePlayed = "true";
+  vi.stubGlobal("innerHeight", 900);
   setPage(900, 900);
   document.body.innerHTML =
     '<main data-home-root><div data-home-frame><a href="#">card</a></div></main><div data-nav-dock></div>';
@@ -178,6 +179,40 @@ describe("HomePull", () => {
 
     expect(frame().style.translate).toBe("");
     expect(dock().style.willChange).toBe("");
+  });
+
+  it("pulls less on a shorter window, with no step on the way", () => {
+    const peakAt = (height: number) => {
+      vi.stubGlobal("innerHeight", height);
+      const { unmount } = render(<HomePull />);
+      wheel(100);
+      run(11);
+      const peak = Math.abs(offset());
+      unmount();
+      clock += 1000;
+      return peak;
+    };
+    const full = peakAt(900);
+
+    expect(peakAt(1200)).toBeCloseTo(full, 1);
+    expect(peakAt(800) / full).toBeCloseTo(0.7, 1);
+    expect(peakAt(700) / full).toBeCloseTo(0.47, 1);
+    expect(peakAt(600) / full).toBeCloseTo(0.3, 1);
+    // Just under full is just under full.
+    expect(peakAt(898) / full).toBeGreaterThan(0.98);
+  });
+
+  it("takes a new window height while a pull is out", () => {
+    render(<HomePull />);
+    wheel(100);
+    run(9);
+    const before = offset();
+    vi.stubGlobal("innerHeight", 600);
+    window.dispatchEvent(new Event("resize"));
+    run(1);
+
+    expect(offset() / before).toBeGreaterThan(0.25);
+    expect(offset() / before).toBeLessThan(0.36);
   });
 
   it("pulls only past the end of a page that scrolls", () => {

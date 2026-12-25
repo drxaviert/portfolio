@@ -3,176 +3,226 @@ import {
   isEdgeAtRest,
   stepEdge,
 } from "@/components/home/glide-spring";
-import type { GlideEdge, GlideSpring } from "@/components/home/glide-spring";
+import type { GlideSpring } from "@/components/home/glide-spring";
 
 /*
- * The edge pull: a surface with nothing left to scroll gives a little under the
- * wheel, then springs back.
+ * The edge pull: a surface with nothing left to scroll gives under the wheel,
+ * then snaps home, the way macOS does it.
  *
- * One damped spring whose target is always 0. Input never moves the surface and
- * never sets a target: it only adds velocity. So there is no "pulling" and
- * "returning" phase to switch between, and input at any moment (mid-return, the
- * other way, on top of itself) carries on from the position and velocity the
- * surface already has.
+ * Input holds a point. While fingers push, every px moves it through a rubber
+ * band: position in, position out, less and less the further it is. Let go, it
+ * falls home exponentially: fastest at the first instant, then a long soft
+ * landing, never past home. The surface follows that point on a stiff, critically
+ * damped spring. The spring is never reset, so position and speed carry through a
+ * release, a reversal or a new push mid-return; there are no phases to switch.
  *
- * A wheel sends no "the fingers left" event, and a trackpad keeps sending
- * decaying deltas for a second or more after they did. Each event is weighted
- * against the gesture's recent peak: fingers that keep pushing stay near it,
- * inertia only falls away from it, so it fades out of the pull on its own.
+ * What a wheel does not say is when the fingers left: a trackpad goes on sending
+ * inertia for a second or more. But inertia only ever slows down. So the hold is
+ * as whole as the speed is near its recent peak: it loosens, and input stops
+ * counting, as soon as the speed falls away, and a push that speeds up again has
+ * it back at once.
  *
- * Pure: no DOM, no clock. home-pull.tsx binds it to the homepage.
+ * No DOM and no clock here. home-pull.tsx binds it to the homepage.
  */
 
 export type EdgePullTuning = {
-  /** The travel the resistance approaches and never reaches. */
+  /** The travel the rubber band approaches and never reaches. */
   maxPx: number;
-  /** Velocity (px/s) that one px of input adds. */
-  gain: number;
-  /** The way back. */
-  spring: GlideSpring;
-  /** Input is let into the spring over this long, so a notch is not a jolt. */
-  easeInS: number;
+  /** How much of an input px the surface moves from home, before resistance. */
+  follow: number;
+  /** The surface behind the held point. Critically damped: it cannot swing. */
+  track: GlideSpring;
+  /** The way home, per second: what is left is multiplied by e^(-release t). */
+  release: number;
+  /** With no input, the hold is whole until `fromS` and gone at `toS`. */
+  quiet: { fromS: number; toS: number };
+  /** How fast a hold loosens once it should. */
+  loosenS: number;
+  /** Input it takes to get a full hold, so a stray px cannot stop a return. */
+  gripPx: number;
   /** One event counts for at most this much: about one wheel notch. */
   eventCapPx: number;
-  /** A silence this long ends a gesture. */
+  /** A silence this long ends a gesture, whatever comes next. */
   gestureGapMs: number;
+  /**
+   * So does this one, unless the gesture is a stream (two events closer than
+   * `streamGapMs`): a wheel's next notch is a push of its own, a late event of a
+   * trackpad's inertia is not.
+   */
+  notchGapMs: number;
+  streamGapMs: number;
   inertia: {
-    /** How fast the remembered peak fades: slower than any inertia. */
+    /** Smoothing of the input speed. */
+    speedS: number;
+    /** How fast the remembered peak speed fades. */
     peakFadeS: number;
-    /** From this share of the peak up an event counts in full... */
-    fullFrom: number;
-    /** ...and at this share or less, not at all. */
-    noneFrom: number;
+    /** The hold is whole from this share of the peak speed up... */
+    wholeFrom: number;
+    /** ...and gone at this one. */
+    goneAt: number;
   };
   /** Closer than this, and slower, is at rest. */
   restPx: number;
   restVelocity: number;
 };
 
+/** A critically damped spring by Apple's `response`, in seconds. */
+export const critical = (response: number): GlideSpring => ({
+  stiffness: ((2 * Math.PI) / response) ** 2,
+  dampingRatio: 1,
+});
+
 /**
- * Every number of the pull, in one place. Lengths are the surface's own px. The
- * first four are one feel and are tuned together: a higher limit alone
- * barely moves a notch further, that is the gain against the spring.
+ * Every number of the pull, in one place. Lengths are the surface's own px.
+ * `release` is macOS' own rate (stiffness 20 over period 1.6 in Chromium's
+ * elastic_overscroll_controller_exponential.cc); 0.15 is the response SwiftUI
+ * gives an interactive spring. `maxPx` and `follow` set the size, the rest the
+ * feel.
  */
 export const EDGE_PULL: EdgePullTuning = {
-  maxPx: 115,
-  gain: 15,
-  spring: { stiffness: 150, dampingRatio: 0.85 },
-  easeInS: 0.06,
+  maxPx: 80,
+  follow: 0.6,
+  track: critical(0.15),
+  release: 12.5,
+  quiet: { fromS: 0.035, toS: 0.09 },
+  loosenS: 0.03,
+  gripPx: 8,
   eventCapPx: 120,
   gestureGapMs: 200,
-  inertia: { peakFadeS: 2, fullFrom: 0.75, noneFrom: 0.35 },
+  notchGapMs: 60,
+  streamGapMs: 30,
+  // Sooner letting go (a higher `goneAt`, a shorter `speedS`) snaps a little
+  // earlier after a flick, and makes an uneven drag shake.
+  inertia: { speedS: 0.028, peakFadeS: 1.3, wholeFrom: 0.82, goneAt: 0.72 },
   restPx: 0.1,
   restVelocity: 4,
 };
 
-/** The spring is stepped in slices no longer than this. */
-const SLICE_S = 1 / 120;
+/** The pull is stepped in slices no longer than this. */
+const SLICE_S = 1 / 240;
 /** A stall longer than this (a debugger, a frozen tab) is not caught up on. */
 const MAX_FRAME_S = 0.25;
+/** Two events closer than this say nothing about speed. */
+const MIN_GAP_MS = 4;
 
-export type EdgePull = {
-  /** The unresisted displacement and its velocity. */
-  edge: GlideEdge;
-  /** Velocity still to be let in (easeInS). */
-  drive: number;
-  /** The gesture so far: its direction, recent peak and last event. */
-  direction: -1 | 0 | 1;
-  peak: number;
-  lastMs: number;
+const share = (value: number, none: number, all: number) =>
+  Math.min(1, Math.max(0, (value - none) / (all - none)));
+
+/** What the homepage drives. One per surface; it holds the pull's state. */
+export type PullEngine = {
+  /** One input event of `px`, signed the way the surface should give. */
+  feed(px: number, ms: number): void;
+  /** Moves the pull on by `seconds`, whatever the frame rate. */
+  step(seconds: number): void;
+  /** Where the surface is drawn. */
+  offset(): number;
+  atRest(): boolean;
+  /** Puts the surface home at once. What is known of the gesture is kept. */
+  settle(): void;
 };
 
-export const EDGE_PULL_REST: EdgePull = {
-  edge: createEdge(0),
-  drive: 0,
-  direction: 0,
-  peak: 0,
-  lastMs: Number.NEGATIVE_INFINITY,
-};
+export function createEdgePull(tuning: EdgePullTuning = EDGE_PULL): PullEngine {
+  const { maxPx, inertia, quiet } = tuning;
+  let drawn = createEdge(0);
+  /** The held point, in drawn px. */
+  let held = 0;
+  /** 1: the input has the point. 0: it falls home freely. */
+  let grip = 0;
+  let quietS = 0;
+  let fed = false;
+  // The gesture: its direction, its input so far, its speed.
+  let direction = 0;
+  let pushed = 0;
+  let stream = false;
+  let speed = 0;
+  let peak = 0;
+  let lastMs = Number.NEGATIVE_INFINITY;
 
-/** One input event of `px`, signed the way the surface should give. */
-export function feedPull(
-  pull: EdgePull,
-  px: number,
-  ms: number,
-  tuning: EdgePullTuning = EDGE_PULL,
-): EdgePull {
-  const { eventCapPx, gain, inertia, maxPx } = tuning;
-  const size = Math.min(Math.abs(px), eventCapPx);
+  // The rubber band and its inverse.
+  const band = (x: number) => x / (1 + Math.abs(x) / maxPx);
+  const unband = (y: number) => y / (1 - Math.abs(y) / maxPx);
 
-  if (!(size > 0)) return pull;
-
-  const direction = px > 0 ? 1 : -1;
-  const carriesOn =
-    direction === pull.direction && ms - pull.lastMs <= tuning.gestureGapMs;
-  const faded = carriesOn
-    ? pull.peak *
-      Math.exp(-Math.max(0, ms - pull.lastMs) / 1000 / inertia.peakFadeS)
-    : 0;
-  const peak = Math.max(size, faded);
-  const weight = Math.min(
-    1,
-    Math.max(
-      0,
-      (size / peak - inertia.noneFrom) / (inertia.fullFrom - inertia.noneFrom),
-    ),
-  );
-  // Further out gives less. On the way back in nothing resists.
-  const outward = direction * pull.edge.position > 0;
-  const resisted = outward
-    ? 1 / (1 + Math.abs(pull.edge.position) / maxPx) ** 2
-    : 1;
+  /** How whole the hold is, by the speed alone. One event has none yet. */
+  const hold = () =>
+    peak === 0 ? 1 : share(speed / peak, inertia.goneAt, inertia.wholeFrom);
 
   return {
-    edge: pull.edge,
-    drive: pull.drive + direction * size * gain * weight * resisted,
-    direction,
-    peak,
-    lastMs: ms,
+    feed(px, ms) {
+      const size = Math.min(Math.abs(px), tuning.eventCapPx);
+      if (!(size > 0)) return;
+
+      const way = px > 0 ? 1 : -1;
+      const gap = ms - lastMs;
+      const newPush =
+        way !== direction ||
+        gap > tuning.gestureGapMs ||
+        (gap > tuning.notchGapMs && !stream);
+
+      if (newPush) {
+        pushed = 0;
+        stream = false;
+        speed = peak = 0;
+      } else {
+        const ago = Math.max(gap, MIN_GAP_MS);
+        const now = size / ago;
+        stream ||= gap <= tuning.streamGapMs;
+
+        speed =
+          peak === 0
+            ? now
+            : speed +
+              (now - speed) * (1 - Math.exp(-ago / 1000 / inertia.speedS));
+        peak = Math.max(
+          speed,
+          peak * Math.exp(-ago / 1000 / inertia.peakFadeS),
+        );
+      }
+
+      direction = way;
+      lastMs = ms;
+      pushed += size;
+      quietS = 0;
+      fed = true;
+      held = band(unband(held) + way * size * tuning.follow * hold());
+    },
+
+    step(seconds) {
+      let left = Math.min(Math.max(seconds, 0), MAX_FRAME_S);
+
+      while (left > 0) {
+        const slice = Math.min(left, SLICE_S);
+        // A frame that brought input was not quiet, however long it was.
+        if (!fed) quietS += slice;
+
+        const heard = 1 - share(quietS, quiet.fromS, quiet.toS);
+        const want = hold() * heard * Math.min(1, pushed / tuning.gripPx);
+        // Taking hold is instant and so is a pause; only a slowing push, which
+        // may be uneven fingers, lets go by degrees.
+        grip = Math.min(
+          heard,
+          want >= grip
+            ? want
+            : grip + (want - grip) * (1 - Math.exp(-slice / tuning.loosenS)),
+        );
+        held *= Math.exp(-tuning.release * (1 - grip) * slice);
+        drawn = stepEdge(drawn, held, slice, tuning.track);
+        left -= slice;
+      }
+      fed = false;
+    },
+
+    offset: () => drawn.position,
+
+    atRest: () =>
+      Math.abs(held) <= tuning.restPx &&
+      isEdgeAtRest(drawn, 0, tuning.restPx, tuning.restVelocity),
+
+    settle() {
+      drawn = createEdge(0);
+      held = 0;
+      grip = 0;
+    },
   };
-}
-
-/** Moves the pull on by `seconds`, whatever the frame rate. */
-export function stepPull(
-  pull: EdgePull,
-  seconds: number,
-  tuning: EdgePullTuning = EDGE_PULL,
-): EdgePull {
-  let left = Math.min(Math.max(seconds, 0), MAX_FRAME_S);
-  let { edge, drive } = pull;
-
-  while (left > 0) {
-    const slice = Math.min(left, SLICE_S);
-    const letIn = drive * (1 - Math.exp(-slice / tuning.easeInS));
-
-    edge = stepEdge(
-      createEdge(edge.position, edge.velocity + letIn),
-      0,
-      slice,
-      tuning.spring,
-    );
-    drive -= letIn;
-    left -= slice;
-  }
-
-  return { ...pull, edge, drive };
-}
-
-/** Where the surface is drawn: the rubber band, always inside +-maxPx. */
-export function pullOffset(
-  pull: EdgePull,
-  tuning: EdgePullTuning = EDGE_PULL,
-): number {
-  const x = pull.edge.position;
-
-  return x / (1 + Math.abs(x) / tuning.maxPx);
-}
-
-export function isPullAtRest(pull: EdgePull): boolean {
-  return (
-    Math.abs(pull.drive) <= EDGE_PULL.restVelocity &&
-    isEdgeAtRest(pull.edge, 0, EDGE_PULL.restPx, EDGE_PULL.restVelocity)
-  );
 }
 
 /** A wheel "line" in px, so three lines are one 100px notch as in Chrome. */
