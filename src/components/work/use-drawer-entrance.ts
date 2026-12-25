@@ -57,7 +57,11 @@ export function useDrawerEntrance(
     const reduce = prefersReducedMotion();
     const swapped = root.closest("[data-enter]") !== null;
     const withPanel = root.closest(`.${ENTER_WITH_PANEL}`) !== null;
-    let entered = layer.dataset.phase === "open" && !swapped && !playOnRest;
+    const resting = layer.dataset.phase === "open" && !swapped;
+    // The bundle came so late that data-js-late had already let the server's
+    // markup show: it is on screen, so it does not enter over itself.
+    const shown = "jsLate" in document.documentElement.dataset;
+    let entered = resting && (!playOnRest || shown);
 
     if (swapped && root.closest("[data-hold]")) {
       root.dataset.workHold = "";
