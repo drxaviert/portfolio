@@ -5,7 +5,7 @@ import {
   applyParallax,
   PARALLAX_KEY,
   PARALLAX_SCRIPT,
-  PARALLAX_OPTIONS,
+  PARALLAX_STRENGTHS,
 } from "./parallax-script";
 
 const travel = () =>
@@ -17,21 +17,20 @@ afterEach(() => {
   history.replaceState(null, "", "/");
 });
 
-describe("the dev parallax option", () => {
+describe("the dev parallax strength", () => {
   it.each([
     ["off", "0"],
-    ["a", String(PARALLAX_OPTIONS.a.travel)],
-    ["b", "0"],
+    ["strong", String(PARALLAX_STRENGTHS.strong)],
     ["0.14", "0.14"],
-    ["current", ""],
+    ["subtle", ""],
     ["9", ""],
     ["nonsense", ""],
     [null, ""],
   ])(
     "reads %s as %j, where nothing means the shipped token",
     (choice, want) => {
-      applyParallax("off", PARALLAX_OPTIONS);
-      applyParallax(choice, PARALLAX_OPTIONS);
+      applyParallax("off", PARALLAX_STRENGTHS);
+      applyParallax(choice, PARALLAX_STRENGTHS);
       expect(travel()).toBe(want);
     },
   );
@@ -42,22 +41,14 @@ describe("the dev parallax option", () => {
       new Function(PARALLAX_SCRIPT)();
     };
 
-    boot("?parallax=a");
+    boot("?parallax=strong");
     boot("");
-    expect(travel()).toBe("0.35");
+    expect(travel()).toBe("0.18");
     boot("?parallax");
-    expect(sessionStorage.getItem(PARALLAX_KEY)).toBe("current");
+    expect(sessionStorage.getItem(PARALLAX_KEY)).toBe("subtle");
     expect(travel()).toBe("");
     boot("?parallax=reset");
     expect(sessionStorage.getItem(PARALLAX_KEY)).toBeNull();
-  });
-
-  it("keeps the candidates' own code out of the site", () => {
-    const users = ["app/layout.tsx", "components/work/media-parts.tsx"].map(
-      (file) => readFileSync(join(process.cwd(), "src", file), "utf8"),
-    );
-
-    for (const source of users) expect(source).not.toMatch(/media\/drift/);
   });
 });
 
