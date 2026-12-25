@@ -123,6 +123,45 @@ describe("an interrupted entrance", () => {
     expect(root.dataset.workAnim).toBeUndefined();
   });
 
+  it("keeps a drawn rule's state in a copy, and never draws it again", () => {
+    const live = document.createElement("div");
+    live.innerHTML = `<div class="${ENTER_WITH_PANEL}"><dl class="wd-cells"></dl></div>`;
+    document.body.append(live);
+    const copy = live.cloneNode(true) as HTMLElement;
+    const native = window.getComputedStyle;
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) =>
+      pseudo === "::before"
+        ? ({
+            opacity: "0.5",
+            transform: "scaleX(0.5)",
+            filter: "none",
+          } as never)
+        : native(el),
+    );
+    live.getAnimations = () =>
+      [
+        {
+          animationName: "wd-rule-enter",
+          effect: {
+            target: live.querySelector("dl"),
+            pseudoElement: "::before",
+          },
+        },
+      ] as unknown as Animation[];
+
+    freezeEntrance(live, copy);
+
+    const rule = copy.querySelector("dl")!;
+    expect(rule.dataset.frozenRule).toBe("");
+    expect(rule.style.getPropertyValue("--wd-frozen-opacity")).toBe("0.5");
+    expect(rule.style.getPropertyValue("--wd-frozen-transform")).toBe(
+      "scaleX(0.5)",
+    );
+    expect(source("work/drawer-shell.css")).toMatch(
+      /:is\(\[data-leave\], \[data-exit-ghost\]\) \.wd-enter-with-panel \*::before \{\s*animation: none !important;/,
+    );
+  });
+
   it("is frozen on Back's copy at what each block shows", () => {
     const live = document.createElement("div");
     live.innerHTML = `<div class="${ENTER_WITH_PANEL}"><p style="opacity: 0.4"></p><p></p></div><p style="opacity: 0.4"></p>`;

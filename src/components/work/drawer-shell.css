@@ -273,6 +273,12 @@
   transition: none !important;
 }
 
+/* `*` does not reach a pseudo-element, so the rules drawn as one blinked out and
+   were drawn again in the copy. */
+:is([data-leave], [data-exit-ghost]) .wd-enter-with-panel *::before {
+  animation: none !important;
+}
+
 /* A rule that was still being drawn when the copy was taken (view-snapshot.ts
    freezeEntrance); the blocks carry their state inline. */
 [data-frozen-rule]::before {
