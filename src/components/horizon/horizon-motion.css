@@ -202,7 +202,7 @@
  * tint, a wider/softer shape, and the upward lift. Only its opacity transitions,
  * so the state change is a compositor crossfade over an already-rasterised blur
  * - never a per-frame filter, transform or --horizon-* token transition
- * (motion.md:110). The shader runs the real continuous swell on its own clock.
+ * (motion.md, "Theme change"). The shader runs the real continuous swell on its own clock.
  *
  * The scale is anchored to the bottom centre so the glow climbs up the page
  * instead of only growing downward off-screen, and the lift is applied in screen

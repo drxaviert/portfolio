@@ -101,11 +101,8 @@
 }
 
 /*
- * The chrome entrance is the drawer's wd-work-soft (work-list.css): opacity,
- * a 7px rise and an 8px defocus over 700ms on --ease-calm. It is the pill's one
- * intro, not a second animation: the pill used to carry its own 4px/4px twin
- * on a symmetric curve; the values are now wd-work-soft's own. Only the start
- * differs from the drawer's rows: it waits for the canvas intro clock, since
+ * The chrome entrance: opacity, a 7px rise and an 8px defocus over 700ms on
+ * --ease-calm, the pill's one intro. It waits for the canvas intro clock, since
  * the pill sits on a grid that is still opening. `backwards` holds the start
  * state through the wait, so nothing flashes before it begins. The pill is
  * anchored at the bottom, and a 7px rise settles it upward into its resting

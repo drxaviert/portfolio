@@ -1462,7 +1462,8 @@ export const InfiniteCanvas = forwardRef<
       placePlanes();
 
       // The colour reveal is per plane: a tile starts grey at its own opacity
-      // delay and finishes 900ms later. After the intro every plane is colour.
+      // delay and finishes INTRO.grayDurationMs later. After the intro every
+      // plane is colour.
       // An exit holds each tile's grey where it was (colour, once settled).
       for (const plane of planes) {
         plane.material.uniforms.uGray.value = planeGray(
@@ -2252,8 +2253,8 @@ export const InfiniteCanvas = forwardRef<
       if (!exit || exit.ended) return false;
 
       // The clock runs from the trigger, not the first frame, so a late first
-      // frame cannot push the route out. Tiles hold for their 100ms+ delay,
-      // so a first frame inside that window shows no jump.
+      // frame cannot push the route out. Tiles hold for EXIT.tileDelayMs or
+      // more, so a first frame inside that window shows no jump.
       exit.elapsed = Math.max(0, now - exit.startedAt);
 
       if (exit.elapsed >= exit.endMs) {

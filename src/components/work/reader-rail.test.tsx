@@ -2,9 +2,10 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mq } from "@/lib/breakpoints";
 import { DRAWER_TITLE_ID } from "./drawer-title";
 import { READER_SCROLL_ID } from "./parts";
-import { IndexRail, ReaderMobileActions, ReaderRail } from "./reader-rail";
+import { IndexRail, ReaderRail } from "./reader-rail";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
 
 let scroll: HTMLElement;
@@ -64,6 +65,48 @@ async function scrollPastOneScreen() {
   );
 }
 
+describe('where "↑ Top" shows (pf-3x9.169)', () => {
+  const read = (file: string) =>
+    readFileSync(join(process.cwd(), "src", file), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\s+/g, " ");
+  const globals = read("app/globals.css");
+  const reader = read("components/work/reader.css");
+  const index = read("components/work/work-index.css");
+
+  it("is every width but the phone layout's, by one switch", () => {
+    const uses = globals.match(/--wd-rail-display: \w+;/g);
+    expect(uses).toEqual([
+      "--wd-rail-display: flex;",
+      "--wd-rail-display: none;",
+    ]);
+    // Off in the block that puts the nav at the foot, upright or on its side.
+    expect(globals).toContain(
+      `@media ${mq.phoneNav} { :root { --wd-rail-display: none;`,
+    );
+  });
+
+  it("has no second condition of its own in either stylesheet", () => {
+    expect(reader).toContain("display: var(--wd-rail-display);");
+    for (const css of [reader, index]) {
+      const rules = css.match(/[^{}]*\.wd-rail(?!-)[^{}]*\{[^}]*\}/g) ?? [];
+      expect(rules).toHaveLength(1);
+      expect(rules[0]).not.toMatch(/display: (none|flex)/);
+      expect(css).not.toMatch(/@container [^{]*\{ [^}]*\.wd-rail/);
+    }
+  });
+
+  it("gives a finger 44px on the glass and no hover to get stuck", () => {
+    expect(reader).toMatch(
+      /\.wd-rail-top::after \{ --target: max\(100%, 44px \/ var\(--fit\)\);/,
+    );
+    expect(reader).toContain(
+      "@media (hover: hover) and (pointer: fine) { .wd-rail-top:hover {",
+    );
+    expect(reader.match(/\.wd-rail-top:hover/g)).toHaveLength(1);
+  });
+});
+
 describe("ReaderRail", () => {
   it("stacks above the figures", () => {
     const css = readFileSync(
@@ -110,29 +153,6 @@ describe("ReaderRail", () => {
     fireEvent.click(screen.getByLabelText("Back to top"));
 
     expect(scroll.scrollTop).toBe(0);
-  });
-});
-
-describe("ReaderMobileActions", () => {
-  it("keeps only the thumb-reach Back to top button", () => {
-    render(<ReaderMobileActions />);
-
-    expect(screen.getByLabelText("Back to top")).toHaveClass(
-      "wd-reader-action",
-    );
-    expect(screen.queryByLabelText("Back to work")).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
-  });
-
-  it("scrolls to the top and focuses the title", async () => {
-    render(<ReaderMobileActions />);
-
-    await scrollPastOneScreen();
-    fireEvent.click(screen.getByLabelText("Back to top"));
-
-    await waitFor(() => expect(scroll.scrollTop).toBe(0), { timeout: 2000 });
-    expect(scroll.scrollTo).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(title);
   });
 });
 

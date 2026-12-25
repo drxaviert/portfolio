@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { GLIDE_EASE, GLIDE_MS, glideDeltas, playGlide } from "./row-glide";
+import {
+  GLIDE_EASE,
+  GLIDE_MIN_MS,
+  glideDeltas,
+  glideMs,
+  playGlide,
+} from "./row-glide";
+import { FILTER_TIMING } from "./work-filter";
 
 describe("glideDeltas", () => {
   it("starts a surviving row where it was on screen", () => {
@@ -40,15 +47,21 @@ describe("playGlide", () => {
   it("animates translate only, on the row-geometry clock", () => {
     const animate = vi.fn(() => ({ cancel() {} }));
     const row = { animate } as unknown as HTMLElement;
-    playGlide(row, 120);
+    playGlide(row, 120, FILTER_TIMING.glideMs);
     expect(animate).toHaveBeenCalledWith(
       [{ translate: "0 120px" }, { translate: "0 0" }],
-      { duration: GLIDE_MS, easing: GLIDE_EASE },
+      { duration: FILTER_TIMING.glideMs, easing: GLIDE_EASE },
     );
-    expect(GLIDE_MS).toBe(1000);
   });
 
   it("does nothing where the Web Animations API is missing", () => {
-    expect(playGlide({} as HTMLElement, 5)).toBeNull();
+    expect(playGlide({} as HTMLElement, 5, 600)).toBeNull();
+  });
+
+  it("gives a short move its share of the length, never under the floor", () => {
+    expect(glideMs(96, 600)).toBe(600);
+    expect(glideMs(-300, 600)).toBe(600);
+    expect(glideMs(48, 600)).toBe(300);
+    expect(glideMs(4, 600)).toBe(GLIDE_MIN_MS);
   });
 });

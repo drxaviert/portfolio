@@ -7,12 +7,11 @@
  * animate `transform`.
  */
 
-/** The work-list's own geometry motion: --duration-long-4 on --ease-expo-out. */
-export const GLIDE_MS = 1000;
+/** The work-list's own geometry curve: --ease-expo-out. */
 export const GLIDE_EASE = "cubic-bezier(0.19, 1, 0.22, 1)";
 
 /**
- * A move of this many px takes the full GLIDE_MS (about a row and a bit); a
+ * A move of this many px takes the full length (about a row and a bit); a
  * shorter one, such as an interrupted glide with little left, takes the same
  * share of it, never under GLIDE_MIN_MS. Same rule as the filter fade.
  */
@@ -41,22 +40,27 @@ export function glideDeltas(
   return deltas;
 }
 
-export function glideMs(delta: number): number {
+export function glideMs(delta: number, fullMs: number): number {
   const share = Math.min(1, Math.abs(delta) / GLIDE_FULL_PX);
-  return Math.max(GLIDE_MIN_MS, Math.round(GLIDE_MS * share));
+  return Math.max(GLIDE_MIN_MS, Math.round(fullMs * share));
 }
 
 type Glide = Pick<Animation, "cancel">;
 
 /**
- * Start (or restart) a row's glide from `delta` px. Any glide still running is
+ * Start (or restart) a row's glide from `delta` px, `fullMs` long for a full
+ * move (the timing's `glideMs`, work-filter.ts). Any glide still running is
  * cancelled first by the caller, which has already measured the row without it,
  * so an interrupted glide continues from where the row visibly is.
  */
-export function playGlide(row: HTMLElement, delta: number): Glide | null {
+export function playGlide(
+  row: HTMLElement,
+  delta: number,
+  fullMs: number,
+): Glide | null {
   if (typeof row.animate !== "function") return null;
   return row.animate([{ translate: `0 ${delta}px` }, { translate: "0 0" }], {
-    duration: glideMs(delta),
+    duration: glideMs(delta, fullMs),
     easing: GLIDE_EASE,
   });
 }

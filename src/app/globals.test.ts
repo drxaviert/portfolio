@@ -46,7 +46,6 @@ describe("global interaction rules", () => {
     const reader = forcedColorsBlock(read("src/components/work/reader.css"));
     for (const selector of [
       ".wd-reader-panel",
-      ".wd-reader-action",
       ".wd-step-tab",
       ".wd-step-replay",
     ]) {

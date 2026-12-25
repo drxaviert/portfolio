@@ -29,7 +29,7 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   (pf-h2p.48). First's Previous is the last study, last's Next the first.
   Titles only at every width, no arrows and no image in the phone footer (Dat, 2026-12-22). Below 768 (`project-nav.css`) each side's
   whole box is its target. Hover (fine pointer) or focus-visible shows the study's thumbnail (`specs/work-list-preview.md`) and draws a 1px underline from the anchored edge (left; Next right from 768). aria-labels "Previous project: X" / "Next project: X".
-- Breadcrumb Home / Work step back; Esc closes; "Top" rail (>=1024) or thumb buttons; scroll ruler beside the column.
+- Breadcrumb Home / Work step back; Esc closes; "↑ Top" rail, except on a phone (`specs/back-to-top.md`); scroll ruler beside the column.
 - Case-study media: click an image or video to open the zoom dialog; click it, the × button or Esc to close (the next Esc steps the drawer).
   Open FLIPs 450ms in-out cubic, close 300ms the same curve; the scrim, frame shadow and close button start with the flight, not the decode wait (250ms cap; video keeps its time). Night draws no frame shadow: on the near-black scrim it reads as a halo.
 - Zoom gallery: ArrowLeft / ArrowRight step through the study's media in reading order and wrap at both ends; the dialog

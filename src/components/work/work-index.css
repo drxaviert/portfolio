@@ -102,23 +102,11 @@
 }
 
 /*
- * A toggle pill: outlined and quiet while off, filled with the ink while on,
- * with a trailing X because the on state is a filter that can be cleared. 32px
- * tall to share the breadcrumb's line.
- *
- * The X sits in a slot that opens and closes with the state (0 -> 24px) so the
- * label slides instead of jumping; the right pad follows 14 -> 10. Both ride
- * --pill-state-ease, the continuity pair from motion-tokens.md: in on
- * --ease-emphasized-decelerate, out on --ease-accelerate. The fill crossfades
- * on the feedback curve.
- *
- * The X is the house 16px / 1.4 icon (theme-toggle.tsx) on the 8px
- * icon-to-label gap; its 10px right pad plus the glyph's 4.5px inner air lands
- * on the label's 14px inset.
+ * A toggle pill: outlined and quiet while off, filled with the ink while on.
+ * 32px tall to share the breadcrumb's line. The fill crossfades on the feedback
+ * curve.
  */
 .wd-work-pill {
-  --pill-state-ease: var(--ease-accelerate);
-
   flex: none;
   display: inline-flex;
   align-items: center;
@@ -138,7 +126,6 @@
     background-color var(--duration-short-4) var(--ease-decelerate),
     border-color var(--duration-short-4) var(--ease-decelerate),
     color var(--duration-short-4) var(--ease-decelerate),
-    padding-right var(--duration-short-4) var(--pill-state-ease),
     transform var(--duration-short-2) var(--ease-standard);
 }
 
@@ -149,7 +136,7 @@
   }
 
   /* A filled chip has no ring to darken, so the fill itself steps 8% toward
-     the surface and the X comes up to the label's ink. */
+     the surface. */
   .wd-work-pill[aria-pressed="true"]:hover {
     border-color: color-mix(in oklab, var(--on-surface) 92%, var(--surface));
     background: color-mix(in oklab, var(--on-surface) 92%, var(--surface));
@@ -157,8 +144,6 @@
 }
 
 .wd-work-pill[aria-pressed="true"] {
-  --pill-state-ease: var(--ease-emphasized-decelerate);
-
   border-color: var(--on-surface);
   background: var(--on-surface);
   color: var(--surface);
@@ -173,8 +158,7 @@
   outline-offset: 2px;
 }
 
-/* Reduced motion: the fill still crossfades (no travel), the slot snaps and
-   the X crossfades in place (the nav's toggle-parity rule). */
+/* Reduced motion: the fill still crossfades, the press does not move. */
 @media (prefers-reduced-motion: reduce) {
   .wd-work-pill {
     transition:
@@ -185,50 +169,16 @@
 }
 
 /*
- * "↑ Top" on the index-style panels (/work, About, Play, Design system): the
- * reader's margin rail (reader.css, .wd-rail / .wd-rail-top) in the column's
- * right margin, one note gap (64px, --reader-note-gap) past the content edge. The column is the
+ * "↑ Top" on the index-style panels (/work, /play, /design-system): the reader's
+ * margin rail (reader.css, .wd-rail / .wd-rail-top) past this column's content
+ * edge, which is this column's 32px padding in from its box. The column is the
  * rail's containing block, so the sticky label rides the panel's foot for the
  * column's whole height.
- *
- * The column fills the panel until it reaches 1120px, so there is a margin to
- * hold the label only once the scroller is wider than the column plus room (>= 76px: 64 gap - 32 inset + 44 min-width) for
- * it each side; narrower, the rail is not drawn (the reader also has no rail
- * where it has no margin). At >=768 the drawer is the xl composition under
- * --fit, so this holds at every desktop width.
  */
 .wd-index-column {
   position: relative;
 }
 
 .wd-rail.wd-index-rail {
-  display: none;
-}
-
-@container (min-width: 1280px) {
-  .wd-rail.wd-index-rail {
-    display: flex;
-    right: auto;
-    left: calc(100% - 32px + var(--reader-note-gap));
-  }
-}
-
-/*
- * The laptop tier (>= 1024, pf-5lp.35): the rail is always drawn and the column
- * leaves its room instead of waiting for a 1280 container. --wd-rail-room is
- * the 76px above, each side (drawer-grid.css), so a 1150 container (1024 / the
- * 0.89 floor) holds a 998 column and the grid inside it is --wd-grid-w. From a
- * 1272 container the column is its full 1120 again and nothing changes.
- * `html:not([data-tier1024="off"])` is only the dev compare gate.
- */
-@media (min-width: 1024px) {
-  html:not([data-tier1024="off"]) .wd-index-column {
-    max-width: calc(var(--wd-grid-w) + 96px);
-  }
-
-  html:not([data-tier1024="off"]) .wd-rail.wd-index-rail {
-    display: flex;
-    right: auto;
-    left: calc(100% - 32px + var(--reader-note-gap));
-  }
+  --wd-rail-inset: 32px;
 }

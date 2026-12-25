@@ -7,7 +7,7 @@ import { IntroBand, READER_SCROLL_ID } from "@/components/work/parts";
 import { RuleSpotlight } from "@/components/work/rule-spotlight";
 import { ENTER_WITH_PANEL } from "@/components/work/enter-with-panel";
 import { MediaZoomProvider } from "@/components/work/media-zoom";
-import { ReaderMobileActions, ReaderRail } from "@/components/work/reader-rail";
+import { ReaderRail } from "@/components/work/reader-rail";
 import { RingHoverPointer } from "@/components/home/ring-pointer";
 import "@/components/home/ring-hover.css";
 import "@/components/work/reader.css";
@@ -55,8 +55,6 @@ export function PlayReader({
           </div>
         </div>
       </div>
-
-      <ReaderMobileActions />
     </>
   );
 }

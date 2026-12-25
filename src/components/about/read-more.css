@@ -71,7 +71,7 @@
   /* No-JS fallbacks are the 14px label widths (~130px and ~69px). */
   transform: translate(calc(var(--ul-w0, 130px) + var(--rm-gap)), -50%)
     rotate(0deg);
-  transition: transform 250ms var(--ease-decelerate);
+  transition: transform var(--duration-medium-2) var(--ease-decelerate);
 }
 
 .read-more[data-open] .read-more__arrow {
@@ -102,7 +102,7 @@
     opacity var(--duration-short-3) var(--ease-decelerate),
     transform var(--duration-short-3) var(--ease-decelerate),
     filter var(--duration-short-3) var(--ease-decelerate);
-  transition-delay: calc(var(--i) * 100ms / var(--n));
+  transition-delay: calc(var(--i) * var(--duration-short-1) / var(--n));
 }
 
 .read-more__label:nth-child(2) .read-more__ch {
@@ -149,8 +149,7 @@
   background: currentColor;
   transform: scaleX(var(--ul-r0, 1));
   transform-origin: left;
-  transition: transform var(--duration-short-9) var(--ease-decelerate);
-  transition-duration: 250ms;
+  transition: transform var(--duration-medium-2) var(--ease-decelerate);
 }
 
 .read-more[data-open] .read-more__line > span {
@@ -167,12 +166,14 @@
   }
 }
 
-/* Collapse (the rest state): 1000ms strong ease-in-out (was 400ms on
-   --ease-emphasized-standard after a 160ms beat), so followCollapse() in
-   read-more.tsx eases the scroll with it: slow start, fast middle, slow end.
-   Expand keeps its own 400ms / --ease-emphasized-standard below. */
+/* Collapse (the rest state): 850ms on a strong ease-in-out: slow start, fast
+   middle, slow end. Deliberately slower than the 400ms expand below, and not the
+   site's 300ms close: Dat's pick, 2026-12-25, over both 1000ms and 300ms
+   (pf-3x9.164; motion-tokens.md, "Exits"). --rm-collapse-duration is the one
+   number to tune: the height, the copy, the divider's beat and its box all scale
+   with it, and followCollapse() in read-more.tsx runs the scroll on it too. */
 .read-more {
-  --rm-collapse-duration: 1000ms;
+  --rm-collapse-duration: 850ms;
   --rm-collapse-ease: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
@@ -209,6 +210,49 @@
   overflow: visible;
 }
 
+/* The moving edge, both ways. The clip above is a straight line through copy that
+   is still readable, so while the panel moves (data-moving, read-more.tsx) its
+   foot is feathered: the lines dissolve into the edge instead of being sliced.
+
+   The feather is worked out from where the edge is, never timed, so it cannot
+   disagree with the panel: it is as deep as the copy already cut off
+   (--rm-body, the copy's height, less the box's own, the 100%), up to
+   --rm-feather, and never more than half the box. It is 0 with the copy whole and
+   0 with the box shut, so it neither pops in nor out, and a reversal just runs it
+   back. The stops are a smoothstep; a straight ramp shows where it starts.
+
+   A mask cuts at its own box, so the box is widened by --rm-spill each side for
+   the arriving blocks' blur and the links' focus rings, and the padding puts the
+   copy back where it was. */
+.read-more {
+  --rm-feather: 72px;
+  /* A phone has no blur, and no more room than its gutter. */
+  --rm-spill: var(--reader-gutter);
+}
+
+@media (min-width: 768px) {
+  .read-more {
+    --rm-spill: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .read-more[data-moving] .read-more__inner {
+    --edge: max(0px, min(var(--rm-feather), 50%, var(--rm-body, 0px) - 100%));
+
+    margin-inline: calc(-1 * var(--rm-spill));
+    padding-inline: var(--rm-spill);
+    mask-image: linear-gradient(
+      to top,
+      transparent,
+      rgb(0 0 0 / 0.16) calc(var(--edge) * 0.25),
+      rgb(0 0 0 / 0.5) calc(var(--edge) * 0.5),
+      rgb(0 0 0 / 0.84) calc(var(--edge) * 0.75),
+      #000 var(--edge)
+    );
+  }
+}
+
 /* The divider between the bio (and the toggle) and the long story: the drawer's
    hairline (1px --outline-variant, as .wd-hr and the row rules). 16px
    (--reader-gap-xs) below the toggle's box, 8px (--reader-gap-2xs) above the
@@ -217,16 +261,16 @@
 
    It sits in its own height box (.read-more__rulebox), outside the panel, so
    the panel's clip never reaches it. On collapse it is the next step of the
-   copy's exit: the blocks all fade at once (no stagger) over 1000ms on the
-   collapse ease; the divider (line and spotlight glow as one unit) does the
-   same one 60ms beat later (the reader's entrance beat), with a 4px defocus
-   the blocks do not have. Its box closes (--rm-rule-close) so as to end with
-   the divider, after the line has faded below ~0.05: the collapse ends 60ms
-   after the copy's 1000ms. */
+   copy's exit: the blocks all fade at once (no stagger), with the panel; the
+   divider (line and spotlight glow as one unit) does the same one short beat
+   later, with a 4px defocus the blocks do not have. Its box closes
+   (--rm-rule-close) so as to end with the divider, after the line has faded
+   below ~0.05. The beat and the box's close are shares of the collapse, 51ms and
+   170ms of the 850, so the collapse ends 51ms after the copy. */
 .read-more {
-  --rm-rule-delay: 60ms;
+  --rm-rule-delay: calc(var(--rm-collapse-duration) * 0.06);
   --rm-rule-dur: var(--rm-collapse-duration);
-  --rm-rule-close: 200ms;
+  --rm-rule-close: calc(var(--rm-collapse-duration) * 0.2);
   --rm-rule-end: calc(var(--rm-rule-delay) + var(--rm-rule-dur));
   --rm-rule-ease: var(--rm-collapse-ease);
 }
@@ -234,7 +278,7 @@
 .read-more__rulebox {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows var(--rm-rule-close) ease-out
+  transition: grid-template-rows var(--rm-rule-close) var(--ease-decelerate)
     calc(var(--rm-rule-end) - var(--rm-rule-close));
 }
 
@@ -307,12 +351,12 @@
  * The blocks echo the reader's entrance (work/entrance.css): opacity and a 10px
  * rise, 900ms on its cubic-bezier(0.25, 0.8, 0.25, 1), an 80ms beat top to
  * bottom, 5 at most (400ms), on entrance.css's tokens, so a phone gets its
- * shorter ones: the index entrance's clock (work-list.css), run by a
+ * shorter ones: a study's length and the shared beat, run by a
  * transition because this is an in-page reveal, not a drawer open.
  * Only text blocks defocus (10px, as the drawer's entrance); figures and the p5
  * canvas fade and rise without a filter, since blurring a canvas repaints it
  * every frame. The exit is opacity alone, every block at once, on the collapse's
- * own 1000ms ease-in-out (--rm-collapse-*), so it ends as the space closes.
+ * own length and curve (--rm-collapse-*), so it ends as the space closes.
  */
 .read-more__item {
   opacity: 0;
@@ -365,7 +409,8 @@
      closing after the fade. Expand fades in as before. */
   .read-more__rule {
     filter: none;
-    transition: opacity var(--wd-fade-reduced, 120ms ease-out) 60ms;
+    transition: opacity var(--wd-fade-reduced, 120ms ease-out)
+      var(--rm-rule-delay);
   }
 
   .read-more[data-revealed] .read-more__rule {
@@ -373,7 +418,8 @@
   }
 
   .read-more__rulebox {
-    transition: grid-template-rows 0s 180ms;
+    transition: grid-template-rows 0s
+      calc(var(--rm-rule-delay) + var(--duration-short-2));
   }
 
   .read-more[data-open] .read-more__rulebox {

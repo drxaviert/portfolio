@@ -381,19 +381,6 @@
   }
 }
 
-@keyframes wd-work-soft {
-  from {
-    opacity: 0;
-    transform: translateY(7px);
-    filter: blur(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    filter: none;
-  }
-}
-
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -412,7 +399,6 @@
  * The filter's row motion (work-index.tsx) is played by the Web Animations API
  * (work-filter-motion.ts), not by rules here: a running CSS keyframe cannot be
  * retargeted, and every interrupt must continue from what is painted. Its
- * values are wd-work-filter-out's (rise 10px, then fade and blur, 360ms on
- * --ease-exit-in), wd-work-soft's above (700ms on --ease-calm) and, under
- * reduced motion, a 150ms opacity pass; docs/design-system/motion.md has them.
+ * lengths are the --wd-filter-* tokens (entrance.css);
+ * docs/design-system/motion.md, "Work index — Motion/3D filter".
  */

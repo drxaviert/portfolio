@@ -159,16 +159,16 @@ describe("reader content", () => {
     expect(close).toHaveBeenCalledTimes(1);
   });
 
-  it("no longer puts the way back in the rail or the thumb pair", () => {
+  it("keeps one Back to top, in the rail, and no way back there", () => {
     renderReader(<p>Case-study body</p>);
 
     const rail = document.querySelector<HTMLElement>(".wd-rail");
-    const thumb = document.querySelector<HTMLElement>(".wd-reader-actions");
 
     expect(rail?.querySelector("a")).toBeNull();
-    expect(thumb?.querySelector("a")).toBeNull();
     expect(rail?.querySelector(".wd-rail-top")).not.toBeNull();
-    expect(thumb?.querySelector(".wd-reader-action")).not.toBeNull();
+    expect(
+      document.querySelectorAll('[aria-label="Back to top"]'),
+    ).toHaveLength(1);
   });
 
   it("anchors the reach-to-top rail to the whole column", () => {
@@ -364,15 +364,14 @@ describe("reader content", () => {
   });
 
   it("parks the Top rail in the right margin and hugs its label", () => {
-    const css = reader();
-    const rail = css.match(
-      /@media \(min-width: 768px\) \{\s*\.wd-rail \{[^}]*\}/,
-    )?.[0];
+    const rail = reader().match(/^\.wd-rail \{[^}]*\}/m)?.[0];
 
-    expect(rail).toMatch(/left: calc\(100% - var\(--reader-gutter\)/);
-    expect(css.match(/\.wd-rail \{[^}]*\}/)?.[0]).toMatch(
-      /width: max-content;\s*min-width: 44px;/,
-    );
+    // Measured off the column's own box, never off cqi: WebKit resolves that in
+    // painted px inside the drawer's zoom, and the label landed on the text.
+    expect(rail).toMatch(/left: calc\(\s*100% - var\(--wd-rail-inset\)/);
+    expect(rail).toMatch(/\(var\(--wd-rail-panel\) - 100%\) \/ 2/);
+    expect(rail?.replace(/\/\*[\s\S]*?\*\//g, "")).not.toContain("cqi");
+    expect(rail).toMatch(/width: max-content;\s*min-width: 44px;/);
   });
 
   it("caps the body measure without narrowing the rest of the column", () => {

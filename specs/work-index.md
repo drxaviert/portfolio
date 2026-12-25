@@ -37,8 +37,9 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 ## States
 
 - Leaving rows stay mounted and `inert`, rise 10px then fade and blur, bottom-up over the
-  visible rows; arrivals play `wd-work-soft` top-down after the last leaver is gone.
-- Rows that stay glide to their new place (FLIP, 1000ms expo-out). A click mid-motion retargets
+  visible rows; arrivals rise 7px out of the same blur, top-down, after the last leaver is gone.
+- Rows that stay glide to their new place (FLIP, expo-out). Lengths: `--wd-filter-*` in `entrance.css`, a phone's
+  shorter and without the blur; under a second in all. A click mid-motion retargets
   every row from what is painted. Reduced motion: 150ms opacity, no glide.
 - Hover thumbnail and dim reset whenever the rows change.
 - The scroll area reserves its gutter on both edges (`stable both-edges`); the reader does too.

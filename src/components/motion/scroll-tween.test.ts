@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SCROLL_EASE,
   cubicBezier,
-  parseCubicBezier,
+  parseTiming,
   resolveScrollEase,
   scrollDuration,
   tweenScrollTop,
@@ -42,19 +42,23 @@ describe("cubicBezier", () => {
     expect(ease(0.5)).toBeGreaterThan(0.75);
     expect(ease(0.85)).toBeLessThan(0.995);
   });
-  it("parses a computed cubic-bezier string", () => {
-    expect(
-      parseCubicBezier("cubic-bezier(0.55, 0, 0.1, 1)")?.(0.3),
-    ).toBeCloseTo(ease(0.3), 5);
-    expect(parseCubicBezier("ease")).toBeNull();
+  it("parses a computed timing function, a keyword included", () => {
+    expect(parseTiming("cubic-bezier(0.55, 0, 0.1, 1)")?.(0.3)).toBeCloseTo(
+      ease(0.3),
+      5,
+    );
+    // CSS `ease` at 0.5 is ~0.8024.
+    expect(parseTiming("ease")?.(0.5)).toBeCloseTo(0.8024, 3);
+    expect(parseTiming("steps(1)")).toBeNull();
   });
 });
 
 describe("scrollDuration", () => {
-  it("clamps 1100..1500ms and is 1200ms at 1000px", () => {
-    expect(scrollDuration(0)).toBe(1100);
-    expect(scrollDuration(1000)).toBe(1200);
-    expect(scrollDuration(99999)).toBe(1500);
+  it("runs 600ms to 900ms by distance, full length from 4000px", () => {
+    expect(scrollDuration(0)).toBe(600);
+    expect(scrollDuration(-1000)).toBe(675);
+    expect(scrollDuration(4000)).toBe(900);
+    expect(scrollDuration(99999)).toBe(900);
   });
 });
 
@@ -68,6 +72,23 @@ describe("tweenScrollTop", () => {
     expect(el.scrollTop).toBeGreaterThan(0);
     expect(el.scrollTop).toBeLessThan(950);
     frame(1300);
+    expect(el.scrollTop).toBe(0);
+  });
+
+  it("takes a caller's own duration and curve, or its own when they are null", () => {
+    tweenScrollTop(el, 0, { duration: () => 300, ease: () => (x) => x });
+    frame(0);
+    frame(150);
+    expect(el.scrollTop).toBe(500);
+    frame(300);
+    expect(el.scrollTop).toBe(0);
+
+    el.scrollTop = 1000;
+    tweenScrollTop(el, 0, { duration: () => null, ease: () => null });
+    frame(0);
+    frame(300);
+    expect(el.scrollTop).toBeGreaterThan(0);
+    frame(scrollDuration(1000));
     expect(el.scrollTop).toBe(0);
   });
 
@@ -127,7 +148,7 @@ describe("resolveScrollEase", () => {
   });
 
   it("falls back on an unparseable token", () => {
-    document.documentElement.style.setProperty("--ease-scroll-settle", "ease");
+    document.documentElement.style.setProperty("--ease-scroll-settle", "fast");
     expect(resolveScrollEase()(0.5)).toBeCloseTo(
       cubicBezier(...SCROLL_EASE)(0.5),
       6,

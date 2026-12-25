@@ -32,9 +32,9 @@
   pointer-events: none;
   transform: translateX(4px);
   transition:
-    opacity 120ms var(--ease-accelerate),
-    transform 120ms var(--ease-accelerate),
-    visibility 0s linear 120ms;
+    opacity var(--duration-short-2) var(--ease-accelerate),
+    transform var(--duration-short-2) var(--ease-accelerate),
+    visibility 0s linear var(--duration-short-2);
 }
 
 .wd-scrollbar[data-overflow="true"] {
@@ -43,8 +43,8 @@
   pointer-events: auto;
   transform: none;
   transition:
-    opacity 180ms var(--ease-decelerate),
-    transform 180ms var(--ease-decelerate),
+    opacity var(--duration-short-6) var(--ease-decelerate),
+    transform var(--duration-short-6) var(--ease-decelerate),
     visibility 0s;
 }
 
@@ -56,8 +56,8 @@
   border-radius: 3px;
   background: color-mix(in oklch, var(--on-surface) 32%, transparent);
   transition:
-    background-color 150ms var(--ease-default),
-    width 150ms var(--ease-default);
+    background-color var(--duration-short-3) var(--ease-default),
+    width var(--duration-short-3) var(--ease-default);
   touch-action: none;
 }
 
@@ -65,10 +65,10 @@
    instead of snapping. Only during the settle window, so scrolling stays 1:1. */
 .wd-scrollbar[data-settle="true"] .wd-scrollbar-thumb {
   transition:
-    height 240ms var(--ease-decelerate),
-    transform 240ms var(--ease-decelerate),
-    background-color 150ms var(--ease-default),
-    width 150ms var(--ease-default);
+    height var(--duration-medium-1) var(--ease-decelerate),
+    transform var(--duration-medium-1) var(--ease-decelerate),
+    background-color var(--duration-short-3) var(--ease-default),
+    width var(--duration-short-3) var(--ease-default);
 }
 
 @media (hover: hover) {

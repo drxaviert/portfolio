@@ -1,6 +1,6 @@
 # /about
 
-Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src/components/about/about-reader.tsx`), the /work case study frame: BlurStack, scroll container `#wd-reader-scroll`, breadcrumb back row (Home / About; just Home below 768), rail, `PageHeader`, `.wd-prose`, mobile reach-to-top. No next-study link.
+Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src/components/about/about-reader.tsx`), the /work case study frame: BlurStack, scroll container `#wd-reader-scroll`, breadcrumb back row (Home / About; just Home below 768), rail, `PageHeader`, `.wd-prose`. No next-study link.
 
 ## Structure
 
@@ -24,8 +24,10 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
   bio (five paragraphs): grid-rows height transition, chevron rotates, `inert` while closed, body mounts
   on first open and staggers in on its own 80ms beat. No sketch or stills on the page; `P5Sketch` and
   `about-sketch.ts` stay in the repo, unused.
-- Collapse: copy fades together over 1000ms; the divider (line and glow, own `.read-more__rulebox`)
-  fades and blurs 4px one 60ms beat later, its box closing 860-1060ms. Reduced motion: plain fades.
+- Collapse: 850ms strong ease-in-out for the height, the copy (together) and the scroll that follows; the divider
+  (line and glow, own `.read-more__rulebox`) fades and blurs 4px one 51ms beat later. Slower than the 400ms expand on
+  purpose (Dat's pick, pf-3x9.164). While the panel moves, either way, its bottom edge is feathered (up to 72px), so the
+  copy dissolves into it. Reduced motion: plain fades.
   Photo top aligns with the heading cap-top. Motion detail: `docs/design-system/motion.md`.
 
 ## Family photo annotations (pf-3x9.63)

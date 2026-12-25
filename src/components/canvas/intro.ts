@@ -1,28 +1,41 @@
 /**
- * The reference playground's intro timeline, read from its bundle.
- *
- * Times are milliseconds from the first frame where the posters are ready.
- * The intro is a one-time entrance, so the long durations are deliberate.
+ * The reference playground's intro timeline, read from its bundle, in its own
+ * ms. The order of the beats and their overlaps are the choreography; ours keeps
+ * them and plays the whole of it in INTRO_MS.
  */
+const REFERENCE_MS = 3500;
+
+/**
+ * How long our intro takes, ms from the first frame where the posters are ready.
+ * The one dial: every beat below is the reference's, scaled to it (3500 until
+ * pf-3x9.164).
+ */
+export const INTRO_MS = 1900;
+
+/** A time on the reference's clock, on ours. */
+function pace(referenceMs: number): number {
+  return Math.round((referenceMs * INTRO_MS) / REFERENCE_MS);
+}
+
 export const INTRO = {
-  cameraDelayMs: 1300,
-  cameraDurationMs: 2000,
+  cameraDelayMs: pace(1300),
+  cameraDurationMs: pace(2000),
   cameraFromZ: 700,
   cameraToZ: 500,
-  gapDelayMs: 1500,
-  gapDurationMs: 2000,
+  gapDelayMs: pace(1500),
+  gapDurationMs: pace(2000),
   /** Per-plane opacity starts at a deterministic delay in this range. */
-  opacityDelayMinMs: 500,
-  opacityDelayMaxMs: 1250,
-  opacityDurationMs: 2000,
-  /** Each tile starts this from its own opacity delay and colourises in 900ms. */
-  grayDurationMs: 900,
-  zoomDelayMs: 1250,
-  zoomDurationMs: 2250,
+  opacityDelayMinMs: pace(500),
+  opacityDelayMaxMs: pace(1250),
+  opacityDurationMs: pace(2000),
+  /** Each tile starts this from its own opacity delay: colour lands before the fade does. */
+  grayDurationMs: pace(900),
+  zoomDelayMs: pace(1250),
+  zoomDurationMs: pace(2250),
   /** The bundle only says "settle"; 1.3 reads as a gentle push in. */
   zoomFrom: 1.3,
-  /** Last tween to finish: the texture zoom, 1250 + 2250. */
-  endMs: 3500,
+  /** The last tweens to finish are the texture zoom and the grid spread. */
+  endMs: INTRO_MS,
   /** Visible videos start as soon as the poster load releases the intro clock. */
   videoStartMs: 0,
   /** Reduced motion: no camera/grid motion, just a short opacity fade. */
@@ -95,7 +108,7 @@ export function introPlaneOpacity(elapsedMs: number, delayMs: number): number {
 /**
  * One tile's grayscale, 1 -> 0, starting at the same delay as its opacity
  * fade. The tile is fully grey when it first becomes visible and blooms into
- * colour over 900ms power3.out while the 2s opacity fade is still running.
+ * colour on power3.out while its longer opacity fade is still running.
  */
 export function introGray(elapsedMs: number, delayMs: number): number {
   return 1 - introSegment(elapsedMs, delayMs, INTRO.grayDurationMs, power3Out);

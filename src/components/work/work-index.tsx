@@ -4,13 +4,12 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { WorkMeta } from "@/lib/work";
 import { Breadcrumb } from "./breadcrumb";
 import {
-  FILTER_OUT_MS,
-  FILTER_OUT_STEP_MS,
-  FILTER_REDUCED_MS,
-  FILTER_STAGGER_CAP,
+  FILTER_TIMING,
   FILTERS,
   type Filter,
+  filterOutEndMs,
   filterWork,
+  readFilterTiming,
 } from "./work-filter";
 import {
   type Rows,
@@ -101,7 +100,9 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
   const shown = useMemo(() => mounted(works, rows), [works, rows]);
   const motion = useMemo(() => rowMotion(rows), [rows]);
   const key = shown.map((work) => work.slug).join();
-  const snapshot = useRowGlide(key);
+  // Read from the stylesheet on each click and kept for that change's motion.
+  const timingRef = useRef(FILTER_TIMING);
+  const snapshot = useRowGlide(key, () => timingRef.current.glideMs);
   const engineRef = useRef<RowMotionEngine | null>(null);
   const seenRef = useRef(new Set(shown.map((work) => work.slug)));
 
@@ -125,6 +126,7 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
           settle(rowsRef.current, slug, reached, targetRef.current, order),
         ),
       prefersReducedMotion,
+      () => timingRef.current,
     );
     engineRef.current = engine;
     return () => {
@@ -149,6 +151,8 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
     if (value === filter) return;
     const nextTarget = filterWork(works, value).map((work) => work.slug);
     const reduce = prefersReducedMotion();
+    const scroll = document.getElementById(INDEX_SCROLL_ID);
+    timingRef.current = readFilterTiming(scroll);
 
     setFilter(value);
     remember(value);
@@ -158,7 +162,6 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
 
     // Rows leave over the exit but only drop out of layout at its end. Predict
     // the height they will leave behind so the scrollbar can fade out now.
-    const scroll = document.getElementById(INDEX_SCROLL_ID);
     const leaving = Object.entries(next).filter(
       ([, row]) => row.phase === "out",
     );
@@ -168,13 +171,9 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
       rowElements().forEach((row, slug) => {
         if (gone.has(slug)) removed += row.offsetHeight;
       });
-      const outMs = reduce
-        ? FILTER_REDUCED_MS
-        : FILTER_OUT_MS +
-          Math.min(leaving.length - 1, FILTER_STAGGER_CAP) * FILTER_OUT_STEP_MS;
       announceScrollIntent(INDEX_SCROLL_ID, {
         contentHeight: scroll.scrollHeight - removed,
-        holdMs: outMs + 120,
+        holdMs: filterOutEndMs(timingRef.current, leaving.length, reduce) + 120,
       });
     }
 
