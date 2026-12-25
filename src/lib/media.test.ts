@@ -222,6 +222,18 @@ describe("validateManifest", () => {
     expect(() => read({ ...still, height: 0 })).toThrow(/thumb\.height/);
   });
 
+  it("reads the parallax opt-out, and nothing that would turn it on", () => {
+    const read = (parallax: unknown) =>
+      validateManifest("test-0000000000", { ...image(), parallax });
+
+    expect(read(false).parallax).toBe(false);
+    expect("parallax" in validateManifest("test-0000000000", image())).toBe(
+      false,
+    );
+    expect(() => read(true)).toThrow(/parallax can only be false/);
+    expect(() => read("false")).toThrow(/parallax can only be false/);
+  });
+
   it("rejects a manifest whose id does not match its filename", () => {
     expect(() => validateManifest("other", image())).toThrow(/id is/);
   });

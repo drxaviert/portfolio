@@ -1,0 +1,76 @@
+/*
+ * Media parallax (pf-3x9.165): a picture drifts inside its own frame as the
+ * reader scrolls. The frame, the layout and the text never move.
+ *
+ *   .parallax-frame   the window: clips, keeps its box, owns the timeline
+ *   .parallax-layer   the picture, a direct child: taller than the window by
+ *                     --parallax-travel (globals.css), so it can slide by exactly
+ *                     that much
+ *
+ * One number does both jobs. The layer sits flush with the frame's foot when the
+ * frame enters at the bottom of the scroll box and flush with its head when it
+ * leaves at the top, so no scroll position can show an edge. It trails the page,
+ * which puts the picture behind its window.
+ *
+ * Compositor only: `transform` on a view timeline, measured against the nearest
+ * scroll box (the drawer's reader). No listener and no React render. Everything
+ * that crops or moves sits inside the two gates, so a browser without view
+ * timelines, or a reader who asked for less motion, gets the whole picture,
+ * still, and any media opts out by not wearing the classes.
+ *
+ * The timeline is named because `.parallax-frame` clips: `overflow: hidden` makes
+ * it a scroll container, so an anonymous `view()` on the layer would resolve to
+ * the frame itself and never move.
+ */
+.parallax-frame {
+  position: relative;
+  overflow: hidden;
+}
+
+.parallax-layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* The blur placeholder is painted on the frame. Carry it on the layer too, so a
+   picture that lands late replaces a blur in the same place. */
+picture.parallax-layer {
+  background: inherit;
+}
+
+@supports (animation-timeline: view()) and (animation-range: entry) {
+  @media (prefers-reduced-motion: no-preference) {
+    .parallax-frame {
+      view-timeline-name: --parallax;
+      view-timeline-axis: block;
+      /* Not `auto`: that takes the reader's scroll padding (the phone's bottom
+         dock) off the range, and the slide would end while still in view. */
+      view-timeline-inset: 0px;
+    }
+
+    /* The frame's class twice: it has to outrank `.media .media-asset`
+       (media.css) whichever sheet is injected last. */
+    .parallax-frame.parallax-frame > .parallax-layer {
+      top: calc(-50% * var(--parallax-travel));
+      height: calc(100% * (1 + var(--parallax-travel)));
+      animation-name: parallax-drift;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --parallax;
+    }
+  }
+}
+
+/* Half the travel each way, as a share of the layer's own height. */
+@keyframes parallax-drift {
+  from {
+    transform: translateY(
+      calc(-50% * var(--parallax-travel) / (1 + var(--parallax-travel)))
+    );
+  }
+  to {
+    transform: translateY(
+      calc(50% * var(--parallax-travel) / (1 + var(--parallax-travel)))
+    );
+  }
+}

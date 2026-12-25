@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { MediaImage } from "@/components/media/media-image";
 import { MediaVideo } from "@/components/media/media-video";
 import type { MediaManifest } from "@/lib/media-types";
+import { coverBox, picturePose } from "./zoom-pose";
 import "./media-zoom.css";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
@@ -33,6 +34,10 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
  * painting card"): 450ms in-out cubic in, 300ms the same curve out, backdrop 250ms
  * in and 300ms out (CSS, keyed on `data-status`). Reduced motion swaps the
  * flight for a 150ms opacity crossfade.
+ *
+ * A drifting thumbnail (parallax.css) shows a cropped, slid picture, so the
+ * flight has a second part on the same clock: the picture inside the lightbox
+ * frame goes from the thumbnail's crop to whole, and back (zoom-pose.ts).
  */
 
 // 450ms in-out cubic, not the 700ms quint: the quint front-loaded ~38% of the
@@ -53,6 +58,33 @@ function flightFrom(thumb: DOMRect, frame: DOMRect) {
   const dy = thumb.top - frame.top;
 
   return `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+}
+
+/** The drawn picture inside a media frame: the image or the clip itself. */
+function assetOf(frame: HTMLElement): HTMLElement | null {
+  return frame.querySelector<HTMLElement>(".media-asset");
+}
+
+/**
+ * What a thumbnail shows right now: its frame, and the pose of the picture in it
+ * (null when the picture simply fills the frame).
+ */
+type ThumbView = { frame: DOMRect; picture: string | null };
+
+function thumbView(
+  host: HTMLElement | null,
+  media: MediaManifest,
+): ThumbView | null {
+  const thumb = host?.querySelector<HTMLElement>(".media") ?? host;
+  if (!thumb) return null;
+
+  const frame = thumb.getBoundingClientRect();
+  const asset = assetOf(thumb)?.getBoundingClientRect();
+
+  return {
+    frame,
+    picture: asset ? picturePose(frame, coverBox(asset, media)) : null,
+  };
 }
 
 type ZoomEntry = {
@@ -161,7 +193,8 @@ export function MediaZoom({
   const frameRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const closingRef = useRef(false);
-  const openingRef = useRef<Animation | null>(null);
+  /** The opening flight: the frame's part and, for a cropped one, the picture's. */
+  const openingRef = useRef<Animation[]>([]);
 
   const setZoomView = useCallback((next: ZoomView) => {
     viewRef.current = next;
@@ -175,12 +208,6 @@ export function MediaZoom({
 
     return group.register({ host, media, alt });
   }, [alt, group, media]);
-
-  const thumbRect = useCallback((host: HTMLElement | null) => {
-    const thumb = host?.querySelector<HTMLElement>(".media") ?? host;
-
-    return thumb?.getBoundingClientRect() ?? null;
-  }, []);
 
   const requestClose = useCallback(() => {
     const dialog = dialogRef.current;
@@ -257,20 +284,20 @@ export function MediaZoom({
 
     // After an arrow step, fly to the shown figure's thumbnail when it is on
     // screen; only an unseen one falls back to the in-place fade.
-    let thumb = onOpenerThumb ? thumbRect(hostRef.current) : null;
+    const shown = entries[index];
+    let thumb = shown ? thumbView(shown.host, shown.media) : null;
 
-    if (!onOpenerThumb) {
-      const shownRect = thumbRect(entries[index]?.host ?? null);
+    if (!onOpenerThumb && thumb) {
+      const { width, height, top, right, bottom, left } = thumb.frame;
       const visible =
-        shownRect &&
-        shownRect.width > 0 &&
-        shownRect.height > 0 &&
-        shownRect.bottom > 0 &&
-        shownRect.top < window.innerHeight &&
-        shownRect.right > 0 &&
-        shownRect.left < window.innerWidth;
+        width > 0 &&
+        height > 0 &&
+        bottom > 0 &&
+        top < window.innerHeight &&
+        right > 0 &&
+        left < window.innerWidth;
 
-      if (visible) thumb = shownRect;
+      if (!visible) thumb = null;
     }
 
     const reduced = prefersReducedMotion();
@@ -281,11 +308,15 @@ export function MediaZoom({
     // includes transforms, and the close would otherwise fly to a rect the size
     // of the halfway picture instead of the thumbnail.
     const opening = openingRef.current;
-    openingRef.current = null;
-    const pose = opening ? getComputedStyle(frame).transform : "none";
-    const poseOpacity = opening ? getComputedStyle(frame).opacity || "1" : "1";
+    openingRef.current = [];
+    const flying = opening.length > 0;
+    const pose = flying ? getComputedStyle(frame).transform : "none";
+    const poseOpacity = flying ? getComputedStyle(frame).opacity || "1" : "1";
+    const asset = assetOf(frame);
+    const assetPose =
+      (flying && asset && getComputedStyle(asset).transform) || "none";
 
-    opening?.cancel();
+    for (const animation of opening) animation.cancel();
     const fitted = frame.getBoundingClientRect();
 
     const animation =
@@ -298,9 +329,26 @@ export function MediaZoom({
               fill: "forwards",
             })
           : frame.animate(
-              [{ transform: pose }, { transform: flightFrom(thumb, fitted) }],
+              [
+                { transform: pose },
+                { transform: flightFrom(thumb.frame, fitted) },
+              ],
               { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" },
             );
+
+    // The picture goes back into the thumbnail's crop on the same clock.
+    if (
+      animation &&
+      !reduced &&
+      asset &&
+      thumb &&
+      (thumb.picture || assetPose !== "none")
+    ) {
+      asset.animate(
+        [{ transform: assetPose }, { transform: thumb.picture ?? "none" }],
+        { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" },
+      );
+    }
 
     if (!animation) {
       finish();
@@ -320,7 +368,7 @@ export function MediaZoom({
       animation.finished.catch(() => undefined),
       thumbReady,
     ]).then(settle);
-  }, [thumbRect]);
+  }, []);
 
   const openZoom = useCallback(() => {
     const host = hostRef.current;
@@ -390,7 +438,13 @@ export function MediaZoom({
       // hidden and let the close finish; it must not open mid-dismiss.
       if (cancelled || closingRef.current) return;
 
-      const thumb = thumbRect(host);
+      // The opener's own manifest, from the list taken when the lightbox opened:
+      // the `media` prop would restart this effect when the article re-renders
+      // underneath the dialog.
+      const opener = viewRef.current.entries.find(
+        (entry) => entry.host === host,
+      );
+      const thumb = opener ? thumbView(host, opener.media) : null;
 
       // The thumbnail kept playing during the wait: re-read its time so the
       // lightbox starts in step, and let the lightbox carry on from there.
@@ -426,19 +480,32 @@ export function MediaZoom({
 
       if (typeof frame.animate !== "function") return;
 
-      openingRef.current =
-        prefersReducedMotion() || !thumb
-          ? frame.animate([{ opacity: 0 }, { opacity: 1 }], {
-              duration: REDUCED_MS,
-              easing: "linear",
-            })
-          : frame.animate(
-              [
-                { transform: flightFrom(thumb, frame.getBoundingClientRect()) },
-                { transform: "none" },
-              ],
-              { duration: OPEN_MS, easing: OPEN_EASE },
-            );
+      if (prefersReducedMotion() || !thumb) {
+        openingRef.current = [
+          frame.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: REDUCED_MS,
+            easing: "linear",
+          }),
+        ];
+        return;
+      }
+
+      const timing = { duration: OPEN_MS, easing: OPEN_EASE };
+      const from = flightFrom(thumb.frame, frame.getBoundingClientRect());
+      const asset = assetOf(frame);
+
+      openingRef.current = [
+        frame.animate([{ transform: from }, { transform: "none" }], timing),
+      ];
+
+      if (thumb.picture && asset) {
+        openingRef.current.push(
+          asset.animate(
+            [{ transform: thumb.picture }, { transform: "none" }],
+            timing,
+          ),
+        );
+      }
     };
 
     const img = frame.querySelector("img");
@@ -479,12 +546,12 @@ export function MediaZoom({
 
     return () => {
       cancelled = true;
-      openingRef.current?.cancel();
-      openingRef.current = null;
+      for (const animation of openingRef.current) animation.cancel();
+      openingRef.current = [];
       video?.removeEventListener("playing", handOff);
       if (host) delete host.dataset.flying;
     };
-  }, [open, thumbRect]);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

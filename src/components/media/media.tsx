@@ -1,6 +1,7 @@
 import { getMedia } from "@/lib/media";
 import { MediaImage } from "./media-image";
 import { MediaVideo } from "./media-video";
+import { canDrift } from "./parallax";
 import "./media.css";
 
 /**
@@ -15,6 +16,7 @@ export function Media({
   priority = false,
   sizes,
   controls = false,
+  parallax = false,
 }: {
   id: string;
   /** Overrides the manifest's alt text. An empty string marks it decorative. */
@@ -24,9 +26,12 @@ export function Media({
   sizes?: string;
   /** A video draws the hover transport (scrubber, time, mute). */
   controls?: boolean;
+  /** Drift inside the frame on scroll, unless the piece opts out (`canDrift`). */
+  parallax?: boolean;
 }) {
   const media = getMedia(id);
   const label = alt ?? media.alt;
+  const drifts = parallax && canDrift(media);
 
   if (media.kind === "image") {
     return (
@@ -35,6 +40,7 @@ export function Media({
         alt={label}
         className={className}
         priority={priority}
+        parallax={drifts}
         sizes={sizes}
       />
     );
@@ -46,6 +52,7 @@ export function Media({
       alt={label}
       className={className}
       controls={controls}
+      parallax={drifts}
     />
   );
 }

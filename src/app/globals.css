@@ -746,6 +746,16 @@
 }
 
 /*
+ * Media parallax (src/components/media/parallax.css, pf-3x9.165). How far a
+ * picture drifts inside its frame while the frame crosses the scroll box, as a
+ * share of the frame's height. The same number is the overscan, so it is also
+ * the crop: 0.1 trims about 4.5% off each side. 0 turns the effect off.
+ */
+:root {
+  --parallax-travel: 0.1;
+}
+
+/*
  * Phase-independent tokens that were raw literals in component CSS. Values are
  * exactly what shipped; the art card is dark by design, so
  * none of these follow the phase.

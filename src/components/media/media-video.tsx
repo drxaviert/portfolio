@@ -14,6 +14,7 @@ import {
   openLightbox,
   readAudio,
 } from "./audio-state";
+import { PARALLAX_FRAME, PARALLAX_LAYER } from "./parallax";
 import { VideoControls } from "./video-controls";
 import type { PlaybackHold } from "./video-controls";
 
@@ -43,6 +44,7 @@ export function MediaVideo({
   deferPlayback = false,
   corsMedia = true,
   controls = false,
+  parallax = false,
 }: {
   media: VideoMedia;
   alt: string;
@@ -80,6 +82,11 @@ export function MediaVideo({
    * but the reader may unmute it.
    */
   controls?: boolean;
+  /**
+   * Drift inside the frame as the page scrolls (parallax.css). The transport bar
+   * and the play button are the picture's siblings, so they stay put.
+   */
+  parallax?: boolean;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const reduce = useReducedMotion();
@@ -326,7 +333,9 @@ export function MediaVideo({
 
   return (
     <div
-      className={["media", className].filter(Boolean).join(" ")}
+      className={["media", parallax && PARALLAX_FRAME, className]
+        .filter(Boolean)
+        .join(" ")}
       data-media-kind="video"
       data-needs-gesture={blocked ? "true" : undefined}
       style={
@@ -338,7 +347,7 @@ export function MediaVideo({
     >
       <video
         ref={videoRef}
-        className="media-asset"
+        className={parallax ? `media-asset ${PARALLAX_LAYER}` : "media-asset"}
         width={media.width}
         height={media.height}
         poster={media.poster.jpg}

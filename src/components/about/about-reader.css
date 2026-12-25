@@ -17,25 +17,33 @@
   margin: 0 0 var(--reader-gap-fig);
 }
 
-/* A phone crops the portrait to 4:5, so the copy under it starts higher up the
-   page (pf-h2p.38). The photo and the annotations drawn over it keep
-   their own 2:3 box and slide as one inside the crop, so the marks stay on the
-   faces; the top/translate pair is object-position's own rule, on the photo's
-   focal point. */
+/* The portrait's frame: the photo's own 2:3, or 4:5 on a phone, so the copy under
+   it starts higher up the page (pf-h2p.38). It is the parallax frame
+   (parallax.css), which clips. The photo and the annotations drawn over it keep
+   their own 2:3 box and cover the layer as one, whatever the layer's shape, so
+   the marks stay on the faces: the width is object-fit's cover rule and the
+   top/translate pair is object-position's, on the photo's focal point. */
+.about-photo-crop {
+  aspect-ratio: var(--about-photo-ratio);
+  border-radius: var(--radius-lg);
+}
+
 @media (max-width: 767.98px) {
   .about-photo-crop {
-    position: relative;
     aspect-ratio: 4 / 5;
-    overflow: hidden;
-    border-radius: var(--radius-lg);
   }
+}
 
-  .about-photo-crop > .family-annotations {
-    position: absolute;
-    top: var(--about-photo-y);
-    inset-inline: 0;
-    transform: translateY(calc(var(--about-photo-y) * -1));
-  }
+.about-photo-layer {
+  container-type: size;
+}
+
+.about-photo-layer > .family-annotations {
+  position: absolute;
+  top: var(--about-photo-y);
+  left: 50%;
+  width: max(100cqw, 100cqh * var(--about-photo-ratio));
+  transform: translate(-50%, calc(var(--about-photo-y) * -1));
 }
 
 /* Below 768 the title, and the gap from it to the portrait, are the shared page

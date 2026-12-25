@@ -24,5 +24,6 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/linksys-loop-original-9d7b76e593/poster.jpg"
   },
   "duration": 9.83,
-  "hasAudio": true
+  "hasAudio": true,
+  "parallax": false
 }

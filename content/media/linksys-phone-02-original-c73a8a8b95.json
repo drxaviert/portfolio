@@ -24,5 +24,6 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/linksys-phone-02-original-c73a8a8b95/poster.jpg"
   },
   "duration": 7.55,
-  "hasAudio": true
+  "hasAudio": true,
+  "parallax": false
 }

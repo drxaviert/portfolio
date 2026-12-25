@@ -230,6 +230,57 @@ describe("MediaZoom closing during the opening flight", () => {
   });
 });
 
+describe("MediaZoom from a drifting thumbnail", () => {
+  it("starts and ends on the picture as the thumbnail crops it", async () => {
+    const calls: { target: Element; frames: Keyframe[] }[] = [];
+    const originalAnimate = Element.prototype.animate;
+    const rect = (left: number, top: number, width: number, height: number) =>
+      ({ left, top, width, height }) as DOMRect;
+
+    Object.defineProperty(Element.prototype, "animate", {
+      configurable: true,
+      writable: true,
+      value: function (this: Element, frames: Keyframe[]) {
+        calls.push({ target: this, frames });
+        return { cancel() {}, finished: Promise.resolve() };
+      },
+    });
+
+    try {
+      render(
+        <MediaZoom media={media} alt={media.alt}>
+          <div className="media" data-testid="thumb">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="media-asset" data-testid="asset" alt="" />
+          </div>
+        </MediaZoom>,
+      );
+      // A 160 x 90 frame; its layer is 10% taller and sits 7px above it.
+      screen.getByTestId("thumb").getBoundingClientRect = () =>
+        rect(0, 0, 160, 90);
+      screen.getByTestId("asset").getBoundingClientRect = () =>
+        rect(0, -7.2, 160, 99);
+
+      fireEvent.click(screen.getByRole("button", { name: /enlarge image/i }));
+      await vi.waitFor(() => expect(calls).toHaveLength(2));
+
+      const pose = "translate(-5%, -8%) scale(1.1, 1.1)";
+      expect(calls[1].target).toHaveClass("media-asset");
+      expect(calls[1].frames).toEqual([
+        { transform: pose },
+        { transform: "none" },
+      ]);
+
+      fireEvent.click(screen.getByRole("button", { name: "Close" }));
+      expect(calls).toHaveLength(4);
+      expect(calls[3].target).toHaveClass("media-asset");
+      expect(calls[3].frames.at(-1)).toEqual({ transform: pose });
+    } finally {
+      Element.prototype.animate = originalAnimate;
+    }
+  });
+});
+
 describe("MediaZoom in a study", () => {
   function setupGallery() {
     const frames = [0, 1, 2].map((index) => imageAt(index));

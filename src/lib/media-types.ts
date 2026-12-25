@@ -83,6 +83,12 @@ interface MediaBase {
   focal?: MediaFocal;
   /** A `--force` re-run keeps it. */
   thumb?: MediaThumb;
+  /**
+   * `false` keeps the piece whole and still in a case study: the parallax crops
+   * the edges, and this one has something to read there. Edit the manifest by
+   * hand; a `--force` re-run keeps it. See `canDrift` (media/parallax.ts).
+   */
+  parallax?: false;
 }
 
 export interface ImageMedia extends MediaBase {

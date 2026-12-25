@@ -24,5 +24,6 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/cashapp-kiran-snippet-3e4b4e565a/poster.jpg"
   },
   "duration": 4.84,
-  "hasAudio": true
+  "hasAudio": true,
+  "parallax": false
 }

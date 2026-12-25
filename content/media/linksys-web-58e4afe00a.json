@@ -24,5 +24,6 @@
     "jpg": "https://pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev/media/linksys-web-58e4afe00a/poster.jpg"
   },
   "duration": 7.02,
-  "hasAudio": true
+  "hasAudio": true,
+  "parallax": false
 }
