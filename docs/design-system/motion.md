@@ -2031,7 +2031,7 @@ One release rule for mouse, trackpad click-drag and touch (`use-pan.ts` `release
 - **Interruptions.** A press that grabs a glide faster than `grabSpeed` stops it and is not a tap. A wheel smaller than `wheelTakeoverPx` leaves a drag glide alone; larger takes over. Reduced motion never glides.
 - **Tests.** `gesture-replay.test.tsx` replays Dat's real traces (`gesture-traces.fixture.ts`, numeric events only); `release-glide.test.tsx`. Untested: Safari, real touch devices, 120Hz.
 
-## Home edge pull (pf-3x9.166, round 3, preview awaiting Dat)
+## Home edge pull (pf-3x9.166)
 
 Scroll past the top or the bottom of the homepage and the composition gives, then snaps home. At most window sizes home does not scroll, so any wheel is past the end; on a window shorter than the composition the browser scrolls first and the pull starts with the first event after the end.
 
