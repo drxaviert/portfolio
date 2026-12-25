@@ -1688,7 +1688,7 @@ list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section hairline: its block's `--wd-enter-delay`, `min(i, 9) * 80ms`; header rule: the kickers' beat, after the title and before the values) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
+| Drawer content entrance | rule `transform` | 900ms (`--wd-enter-duration`) | its row's delay (list/GridRow: `--work-enter-delay`; section and header hairlines: none, they start with their block on the panel's first frame) | `--wd-enter-ease` `cubic-bezier(0.25, 0.8, 0.25, 1)` | `scaleX(0)` → none, `transform-origin: left center` |
 
 - Transform only. The rule is a `::before` inside the row, so it cannot show before the row's own fade; it starts
   with the row and finishes with it. It cannot lead the text (the row is still at opacity 0), so no negative delay.
