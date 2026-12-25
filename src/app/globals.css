@@ -753,6 +753,7 @@
  */
 :root {
   --parallax-travel: 0.1;
+  --parallax-ease: var(--ease-linear);
 }
 
 /*

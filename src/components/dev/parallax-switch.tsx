@@ -4,10 +4,11 @@ import { useEffect, useState, type CSSProperties } from "react";
 import {
   applyParallax,
   PARALLAX_KEY,
-  PARALLAX_STRENGTHS,
+  PARALLAX_OPTIONS,
 } from "./parallax-script";
+import { useParallaxTrial } from "./parallax-trial";
 
-const LABELS = { off: "Off", subtle: "Subtle", strong: "Stronger" } as const;
+const LABELS = { off: "Off", current: "Current", a: "A", b: "B" } as const;
 
 const button: CSSProperties = {
   font: "inherit",
@@ -20,7 +21,7 @@ const button: CSSProperties = {
 };
 
 /**
- * Dev-only: compare parallax strengths in place, at the same scroll position.
+ * Dev-only: compare the parallax options in place, at the same scroll position.
  * Up only on a tab that opened a page with `?parallax` (parallax-script.ts).
  */
 export function ParallaxSwitch() {
@@ -32,19 +33,21 @@ export function ParallaxSwitch() {
     setChoice(window.sessionStorage.getItem(PARALLAX_KEY));
   }, []);
 
+  useParallaxTrial(choice);
+
   if (choice === null) return null;
 
   const pick = (next: string | null) => {
     if (next === null) window.sessionStorage.removeItem(PARALLAX_KEY);
     else window.sessionStorage.setItem(PARALLAX_KEY, next);
-    applyParallax(next, PARALLAX_STRENGTHS);
+    applyParallax(next, PARALLAX_OPTIONS);
     setChoice(next);
   };
 
   return (
     <div
       role="group"
-      aria-label="Parallax strength (dev)"
+      aria-label="Parallax option (dev)"
       data-parallax-switch
       style={{
         position: "fixed",

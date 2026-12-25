@@ -54,7 +54,7 @@ picture.parallax-layer {
       top: calc(-50% * var(--parallax-travel));
       height: calc(100% * (1 + var(--parallax-travel)));
       animation-name: parallax-drift;
-      animation-timing-function: linear;
+      animation-timing-function: var(--parallax-ease);
       animation-fill-mode: both;
       animation-timeline: --parallax;
     }
