@@ -11,7 +11,9 @@ import { freezeEntrance } from "./view-snapshot";
 
 const source = (file: string) =>
   readFileSync(join(process.cwd(), "src", "components", file), "utf8");
-const css = source("work/entrance.css").replace(/\s+/g, " ");
+const css = source("work/entrance.css")
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/\s+/g, " ");
 
 afterEach(() => {
   document.body.innerHTML = "";
@@ -55,33 +57,27 @@ describe("the with-panel entrance (pf-3x9.150)", () => {
     expect(entersWithPanel(panel)).toBe(true);
   });
 
-  it("plays nothing under the hydration hold, which stays paintable for LCP", () => {
-    expect(css).toMatch(
-      /html\[data-js\]:not\(\[data-js-late\]\) \.wd-expand-layer\[data-reveal="on"\]:not\(\[data-phase="closing"\]\) \.wd-enter-with-panel:not\(\.about-reader, \[data-stagger\]\) \{ opacity: 0\.01; \}/,
-    );
-    expect(css).toMatch(
-      /\.wd-enter-with-panel:not\(\.about-reader, \[data-stagger\]\) \*::before \{ animation: none; \}/,
+  it("never holds a study for the bundle: it enters from first paint", () => {
+    // Held until hydration, its title was readable 2.9s later on Slow 4G. The
+    // one hold left is for a page whose beats a script numbers.
+    expect(source("work/reader.tsx")).not.toContain("ReaderStagger");
+    const holds = css.match(/html\[data-js\][^{]*\{/g) ?? [];
+    expect(holds).toHaveLength(1);
+    expect(holds[0]).toContain(
+      ".wd-reader-scroll:not(.wd-enter-with-panel, [data-stagger])",
     );
   });
 
-  it("releases the hold without numbering a block; a Play study keeps its beats", () => {
-    const column = (className: string) => {
-      document.body.innerHTML = `<div id="${READER_SCROLL_ID}" class="${className}"><h1 class="wd-intro-title"></h1><div class="wd-prose"><p></p></div></div>`;
-      const host = document.body.appendChild(document.createElement("div"));
-      render(<ReaderStagger slug="x" />, { container: host });
+  it("leaves a Play study its beats", () => {
+    document.body.innerHTML = `<div id="${READER_SCROLL_ID}"><h1 class="wd-intro-title"></h1><div class="wd-prose"><p></p></div></div>`;
+    const host = document.body.appendChild(document.createElement("div"));
+    render(<ReaderStagger slug="x" />, { container: host });
 
-      return document.getElementById(READER_SCROLL_ID)!;
-    };
-    const beat = (el: HTMLElement) =>
-      el.querySelector("p")!.style.getPropertyValue("--wd-enter-i");
-
-    const study = column(ENTER_WITH_PANEL);
-    expect(study.dataset.stagger).toBe("");
-    expect(beat(study)).toBe("");
-
-    const play = column("");
-    expect(play.dataset.stagger).toBe("");
-    expect(beat(play)).toBe("1");
+    const column = document.getElementById(READER_SCROLL_ID)!;
+    expect(column.dataset.stagger).toBe("");
+    expect(
+      column.querySelector("p")!.style.getPropertyValue("--wd-enter-i"),
+    ).toBe("1");
   });
 });
 

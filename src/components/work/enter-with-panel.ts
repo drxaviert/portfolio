@@ -7,6 +7,11 @@
  * and use-morph.ts releases the content with the flight. A page takes the
  * entrance by wearing the class; it carries no timing of its own.
  *
+ * With no beats there is nothing for a script to number, so a case study's server
+ * markup enters from first paint and hydration adds nothing. About is still held
+ * until hydration (use-drawer-entrance.ts): its paragraphs are re-broken there
+ * (even-rag.tsx), which must not happen to text that is already showing.
+ *
  * It starts with the open, so most interruptions land in the middle of it. The
  * running entrance is therefore never dropped or restarted by a close: it plays
  * on under the exit and through a turn-round (use-drawer-entrance.ts,

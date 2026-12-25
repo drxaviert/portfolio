@@ -14,7 +14,6 @@ import "./entrance.css";
 import "./drawer-grid.css";
 
 import { ENTER_WITH_PANEL } from "./enter-with-panel";
-import { ReaderStagger } from "./reader-stagger";
 
 export { READER_SCROLL_ID } from "./parts";
 
@@ -37,7 +36,6 @@ export function Reader({ meta, children }: ReaderProps) {
       <BlurStack height="calc(var(--wd-nav-inset) + var(--wd-nav-height))" />
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
       <RuleSpotlight />
-      <ReaderStagger slug={meta.slug} />
 
       <div
         id={READER_SCROLL_ID}

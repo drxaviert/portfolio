@@ -223,7 +223,9 @@
    and sets data-stagger on the column. Until then the blocks are held (a direct
    load renders with the reveal already on), so no beat plays that the numbers
    are about to change. Gated on html[data-js] like the work list's hold, and
-   released by data-js-late after 3s when the bundle fails or is late. */
+   released by data-js-late after 3s when the bundle fails or is late. A
+   with-panel page is never held here: it has no beats to number, so its server
+   markup enters from first paint and the bundle changes nothing. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-js]:not([data-js-late])
     .wd-expand-layer[data-reveal="on"]
@@ -237,32 +239,6 @@
       .wd-reader-main > .wd-projnav
     ) {
     opacity: 0;
-  }
-}
-
-/*
- * The case study's hold, on the column itself. The opacity above is no hold for
- * a block whose animation runs (an animation outranks it): with a late bundle
- * the study faded in at first paint, vanished when the fade ended and came back
- * at hydration. So nothing plays under a held column, and the study enters once,
- * when it is released. 0.01, not 0, for LCP, as below.
- */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-js]:not([data-js-late])
-    .wd-expand-layer[data-reveal="on"]:not([data-phase="closing"])
-    .wd-enter-with-panel:not(.about-reader, [data-stagger]) {
-    opacity: 0.01;
-  }
-
-  html[data-js]:not([data-js-late])
-    .wd-expand-layer[data-reveal="on"]
-    .wd-enter-with-panel:not(.about-reader, [data-stagger])
-    *,
-  html[data-js]:not([data-js-late])
-    .wd-expand-layer[data-reveal="on"]
-    .wd-enter-with-panel:not(.about-reader, [data-stagger])
-    *::before {
-    animation: none;
   }
 }
 

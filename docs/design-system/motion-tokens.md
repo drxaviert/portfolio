@@ -315,7 +315,7 @@ entrance" below.
 - **Cap:** `--wd-enter-cap: 9` beats (720ms), on `.wd-reader-panel`. The header band takes beats
   1-3, so a first viewport (about 3 to 5 blocks) gets one beat each; blocks below the fold share
   beat 9. Raise it only if a study shows more than about 6 blocks above the fold.
-- **Direct load:** the reveal is already on in the server HTML, so the blocks are held at opacity 0
+- **Direct load (Play study):** the reveal is already on in the server HTML, so the blocks are held at opacity 0
   until `ReaderStagger` sets `data-stagger` on `.wd-reader-scroll` (layout effect, before paint;
   `html[data-js]` gate, released by `data-js-late`). Reduced motion: no stagger, one 120ms fade.
 - **Phone entrance (pf-h2p.35):** one block in `entrance.css` re-times the same tokens below 768 and
@@ -355,10 +355,11 @@ content just arrives with it.
   or restarted: it plays on under the exit and through a reopen (`use-drawer-entrance.ts`,
   `setSettledRoute` in `use-morph.ts`), and Back's copy is frozen at what each block shows
   (`freezeEntrance`, `view-snapshot.ts`).
-- **Direct load:** a study's column is held at 0.01 until `ReaderStagger` releases it (`data-stagger`), with
-  `animation: none` on everything inside. The hold must stop the animation: a running one outranks the
-  opacity, so a late bundle showed the study, hid it, and showed it again. About holds on
-  `data-work-pending`. Both are released by `data-js-late` after 3s.
+- **Direct load:** a study is not held for the bundle. With no beats there is nothing for a script to
+  number, so the server markup enters from first paint and hydration, early or late, changes nothing. (Held,
+  its title was readable 2.9s later on Slow 4G at 4x CPU.) About is held until hydration
+  (`data-work-pending`, released by `data-js-late` after 3s): `EvenRag` breaks its paragraphs there, and
+  text that is already visible never re-breaks.
 - `enter-with-panel.test.tsx` pins all of this, and that no other page wears the class.
 
 ## Usage
