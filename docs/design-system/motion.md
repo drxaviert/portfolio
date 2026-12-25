@@ -15,7 +15,7 @@ The shipped motion of the theme toggle, the Day phase row, the home nav's Glide 
 - Elements that remount mid-entrance join the shared entrance clock via the MutationObserver in `home-entrance.tsx`, so a late copy never restarts its own delayed hold (see `specs/home-entrance.md`).
 - Hover never restarts the entrance: it replays the icon settle once from its resting pose and ends at rest.
 - Reduced motion keeps the state change and drops the movement: one opacity fade, no icon motion.
-- Exception, 2026-11-14: the home page entrance settles by 2420ms (eleven 220ms beats: horizon first, the frame lines at 2 beats, all cards together at 4 beats; horizon, veil and lines 6 beats long, cards and nav 7), over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) and the drawer content entrance (900ms, on the carousel step's own curve); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
+- Exception, 2026-11-14: the home page entrance settles by 2420ms (eleven 220ms beats: horizon first, the frame lines at 2 beats, all cards together at 4 beats; horizon, veil and lines 6 beats long, cards and nav 7), over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) the drawer (1000ms rise, 900ms content on the carousel step's own curve) and the Work Playground intro (1900ms); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
 
 ## Tokens
 
@@ -34,13 +34,12 @@ Every curve and duration here is either a shipped token in `src/app/globals.css`
 | `--ease-spring-follow` | `cubic-bezier(0.16, 1, 0.3, 1)` | ring glow follow |
 | `--ease-calm` | `cubic-bezier(0.4, 0, 0.2, 1)` | home entrance veil, cards, glow |
 | `--ease-step` | `steps(1)` | z-index raise |
-| `--ease-default` | `ease` | the drawer close: backdrop, content out, shadow crossfade |
-| `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | work-list row geometry |
-| `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | work-list filter exit |
-| `--ease-canvas-chrome` | `cubic-bezier(0.45, 0, 0.55, 1)` | canvas bottom-bar chrome rise (not `ease-in-out`, which is `0.42, 0, 0.58, 1`) |
+| `--ease-default` | `ease` | the site's close: drawer backdrop, content out, shadow crossfade, About collapse |
+| `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | the rows that stay through a /work filter change |
+| `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | /work filter exit, canvas tiles' exit |
 | `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | painting full-view panel rise (Stripe dialog) |
 | `--ease-reveal` | `cubic-bezier(0.2, 0, 0, 1)` | painting full-view content reveal (Stripe dialog) |
-| `--ease-scroll-settle` | `cubic-bezier(0.55, 0, 0.1, 1)` | back-to-top scroll tween |
+| `--ease-scroll-settle` | `cubic-bezier(0.55, 0, 0.1, 1)` | back to top |
 
 | Duration token | Value | Duration token | Value |
 | --- | --- | --- | --- |
@@ -61,27 +60,13 @@ Every curve and duration here is either a shipped token in `src/app/globals.css`
 | | | `--duration-ambient-1` | 16s |
 | | | `--duration-ambient-2` | 110s |
 
-The home entrance keeps its one-off timings in a single component block on its root selector (`.entrance-scope, [data-entrance="soft"]`, `home-entrance.css`). They are named by role, not by value:
+The shipped home entrance runs on one beat, `--entrance-beat` 220ms, in `home-entrance.css`
+(`[data-entrance-shipped]`): every length and start is a whole number of beats ("Home page entrance — Soft focus").
+The other variables in that file's first block (`--scale-*`, `--rise-*`, `--ring-*`, `--sky-*`, `--clear-*`, `--step-*`,
+`--grain-*`, `--grow-*`, `--breath-*`, `--mist-*`, `--dawn-*`) are left from variants that no longer exist; no rule
+reads them.
 
-| Component variable | Value | Component variable | Value |
-| --- | --- | --- | --- |
-| `--scale-stagger` | 50ms | `--grow-duration` | 420ms |
-| `--rise-duration` | 380ms | `--grow-stagger` | 70ms |
-| `--rise-stagger` | 60ms | `--breath-inhale` | 1200ms |
-| `--ring-edge-in` | 102.5ms | `--breath-delay` | 480ms |
-| `--ring-edge-out` | 102.5ms | `--breath-duration` | 540ms |
-| `--ring-edge-hold` | 175ms | `--breath-stagger` | 30ms |
-| `--ring-fill-delay` | 80ms | `--mist-duration` | 1100ms |
-| `--ring-stagger` | 40ms | `--mist-card-duration` | 900ms |
-| `--sky-stagger` | 36ms | `--mist-stagger` | 30ms |
-| `--clear-duration` | 680ms | `--dawn-bloom-duration` | 1300ms |
-| `--step-stagger` | 40ms | `--dawn-content-delay` | 650ms |
-| `--step-marker-fade` | 200ms | `--dawn-stagger` | 25ms |
-| `--grain-duration` | 460ms | `--soft-duration` | 1400ms |
-| `--grain-stagger` | 32ms | `--soft-card-duration` | 1100ms |
-| `--grain-item-duration` | 320ms | `--soft-stagger` | 60ms |
-
-Where a value already has a scale step, the component variable points at it instead of repeating the number: `--scale-duration`, `--ring-fill-duration`, `--sky-glow-duration`, `--sky-delay`, `--sky-duration`, `--step-duration`, `--step-marker-hold`, `--grain-rate`, `--grain-delay`, `--dawn-content-duration`, `--soft-card-delay` and `--entrance-reduced-duration` (`var(--duration-short-2)`, 120ms).
+Reduced motion uses `--entrance-reduced-duration` (`var(--duration-short-2)`, 120ms).
 
 ## Theme toggle hover
 
@@ -831,12 +816,10 @@ Nothing else in the glow moves at 1024 or 1280: the blob boxes are percentages o
 
 ## Work drawer — shipped entry, swap and close (2026-11-19)
 
-The drawer is one surface for `/work` and every `/work/<slug>`, and it never remounts between entries. Every entry opens from, and closes into, the nav's Work capsule (see "Work drawer — panel and backdrop"). The open is the home carousel's step, read from its own source (`carousel-step.ts`) rather than copied: 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`. The panel keeps its final layout box the whole time and only `transform`/`opacity` animate; a close that interrupts the open retargets from the current pose.
+The drawer is one surface for `/work` and every `/work/<slug>`, and it never remounts between entries. How it opens, on a desktop and on a phone, is "Work drawer — panel and backdrop"; this section is the swap and the close. The panel keeps its final layout box the whole time and only `transform`/`opacity` animate; a close that interrupts the open retargets from the current pose.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Opened (any trigger) | panel `transform` | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | Work capsule rect → panel box (`translate` + `scale`, origin top left) |
-| Opened (any trigger) | dock `transform` | 900ms | 0 | same | home row → the panel's top row |
 | Index → study, study → index, study → study | outgoing view `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, frozen over the incoming view |
 | Same swap | incoming view `opacity` | 240ms (`--duration-medium-1`) | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 0 → 1 |
 | "← Work" (shared Breadcrumb) | the same cross-fade, towards `/work` | 160ms / 240ms | 0 | same | the study's view → the index's view; the panel does not move |
@@ -945,7 +928,7 @@ The index rows join the drawer's open instead of waiting for it to land. The ent
 - **Close and reopen.** The rows play on through a close and a reopen, from where they are; the hover preview and the dim go as the close starts (motion-tokens.md "With-panel entrance", Interruptions).
 - **Hold.** Rows, Breadcrumb and pill are held at `opacity: 0` during `opening` only until the entrance is armed.
 - **Restore.** A drawer already `open` at mount does not replay.
-- **Filter.** The Motion/3D filter's re-entry keeps `wd-work-soft`; its rules come later in `work-list.css` and win.
+- **Filter.** A filter change is not this entrance: it has its own shorter clock ("Work index — Motion/3D filter").
 - **Reduced motion.** No entrance and no hold: the rows are simply visible.
 
 - `src/components/work/work-list.tsx` — arms at `opening`, scale-corrected row measure, `data-work-lead`
@@ -1083,7 +1066,7 @@ It writes only the `rotate` property (strip root and each lower segment); no Rea
 
 ## Drag canvas - Motion & Stills (2026-11-23)
 
-The live `/work/motion-and-stills` study is the approved canvas prototype inside the WorkDrawer, with the dev panel removed and the locked defaults fixed in `canvas-reader.tsx`. Source: `src/components/canvas/*` and `src/components/work/canvas-reader.tsx`.
+The live `/work/work-playground` study (Motion & Stills until it was renamed) is the approved canvas prototype inside the WorkDrawer, with the dev panel removed and the locked defaults fixed in `canvas-reader.tsx`. Source: `src/components/canvas/*` and `src/components/work/canvas-reader.tsx`.
 
 ### Physics
 
@@ -1101,36 +1084,37 @@ The live `/work/motion-and-stills` study is the approved canvas prototype inside
 
 ### Intro timeline
 
-Times are from the first frame with posters ready. The eases are the power curves in `intro.ts`.
+Times are from the first frame with posters ready (or 2.5s in, when they are late). The choreography is the
+reference playground's, 3500ms long; ours plays all of it in **1900ms** (pf-3x9.164). `INTRO_MS` in `intro.ts` is the one
+dial: every beat is the reference's time scaled to it, so the order and the overlaps stay the same at any length. The
+eases are the power curves in `intro.ts`.
 
-| Beat | Delay | Duration | Ease | Value |
-| --- | --- | --- | --- | --- |
-| Camera push | 1300ms | 2000ms | power4.inOut | z `700 -> 500` |
-| Grid spread | 1500ms | 2000ms | power4.inOut | gap `8 ->` measured pitch |
-| Plane opacity | 500-1250ms stagger | 2000ms | power3.out | 0 -> 1 |
-| Gray to colour | per-plane opacity delay (500-1250ms) | 900ms | power3.out | `uGray 1 -> 0` |
-| Texture zoom | 1250ms | 2250ms | power3.inOut | `1.3 -> 1` |
-| Intro end | - | 3500ms | - | - |
-| Videos join | 3250ms | - | - | - |
-| Reduced motion | - | 200ms | - | opacity only |
+| Beat | Delay | Duration | Ease | Value | Reference |
+| --- | --- | --- | --- | --- | --- |
+| Plane opacity | 271-679ms stagger | 1086ms | power3.out | 0 -> 1 | 500-1250, 2000 |
+| Gray to colour | per-plane opacity delay | 489ms | power3.out | `uGray 1 -> 0` | 900 |
+| Texture zoom | 679ms | 1221ms | power3.inOut | `1.3 -> 1` | 1250, 2250 |
+| Camera push | 706ms | 1086ms | power4.inOut | z `700 -> 500` | 1300, 2000 |
+| Grid spread | 814ms | 1086ms | power4.inOut | gap `8 ->` measured pitch | 1500, 2000 |
+| Intro end | - | 1900ms | - | - | 3500 |
+| Videos join | 0 | - | - | they start with the clock | - |
+| Reduced motion | - | 200ms | linear | opacity only | - |
 
-The gray reveal is per plane: it starts on that plane's opacity delay, so a tile is grey when it first becomes visible and colourises over 900ms power3.out while the 2s fade is still running. The last tile finishes at 2150ms. With the global 2s gray gone, the intro ends at the last remaining tween, the 3.5s texture zoom. Reduced motion pins `uGray` to 0.
+The gray reveal is per plane: it starts on that plane's opacity delay, so a tile is grey when it first becomes visible and is in colour before its longer opacity fade ends. Reduced motion pins `uGray` to 0. Input is ignored until the intro ends; an exit can interrupt it at any moment. A slow frame counts for 48ms at most, so on a slow machine the intro stretches instead of skipping.
 
-- `src/components/canvas/intro.ts` — `grayDurationMs` 900
-- `src/components/canvas/intro.ts` — `endMs` 3500 (was 4250)
-- `src/components/canvas/intro.ts` — `introGray(elapsed, delay)` per plane
-- `src/components/canvas/infinite-canvas.tsx` — each plane writes its own `uGray`
+- `src/components/canvas/intro.ts` — `INTRO_MS`, `INTRO`, `introGray(elapsed, delay)` per plane
+- `src/components/canvas/infinite-canvas.tsx` — `updateIntro`, the clock; each plane writes its own `uGray`
 
-### Chrome entrance (wd-work-soft trial, pf-h2p.14)
+### Chrome entrance (a trial, pf-h2p.14)
 
-The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro clock, so it never appears over a grid that has not started. Its one intro is now the drawer's `wd-work-soft`: `translateY(7px)`, `opacity: 0` and `blur(8px)` to rest over **700ms** (`--duration-medium-8`) on `--ease-calm`. It replaced the pill's earlier 4px/4px twin on `--ease-canvas-chrome` (approved 2026-11-27) rather than adding to it, so the pill plays one animation. Only the start differs from the rows: the intro clock, not the drawer landing. The 7px rise settles the bottom pill upward into place, the same direction as the rows. This surface has one chrome cluster, so the 40ms stagger has nothing to stagger. Reduced motion: nothing animates (the pill is held at 0 until the intro starts, then is simply there). A 3s fallback reveals it if WebGL cannot start. It runs once per canvas mount with the intro, not on tile opens or viewer closes. A trial: Dat to judge.
+The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro clock, so it never appears over a grid that has not started: `translateY(7px)`, `opacity: 0` and `blur(8px)` to rest over **700ms** (`--duration-medium-8`) on `--ease-calm`. These were the index rows' own values when the pill took them; the rows have since moved to the index entrance (800ms, 10px, `--ease-step-quick`) and the pill has not, on a phone either. The rise settles the pill upward into place, the same direction as the rows. This surface has one chrome cluster, so there is nothing to stagger. Reduced motion: nothing animates (the pill is held at 0 until the intro starts, then is simply there). A 3s fallback reveals it if WebGL cannot start. It runs once per canvas mount with the intro, not on tile opens or viewer closes. A trial: Dat to judge.
 
 | Trigger | Property | Duration | Delay | Easing | From -> to |
 | --- | --- | --- | --- | --- | --- |
 | Intro clock starts | chrome pill `opacity`, `transform`, `filter` | 700ms | 0 | `--ease-calm` | `0`, `translateY(7px)`, `blur(8px)` -> `1`, none, none |
 | Reduced motion | chrome pill | none | | | appears |
 
-- `src/components/work/canvas-reader.css` — `cv-chrome-in`, the 700ms rise and defocus (wd-work-soft's values)
+- `src/components/work/canvas-reader.css` — `cv-chrome-in`, the 700ms rise and defocus
 - `src/components/work/canvas-reader.tsx` — `markIntroStarted`, `data-chrome` pending/in
 - `src/components/canvas/infinite-canvas.tsx` — `onIntroStart` fires when the intro clock starts
 
@@ -1238,21 +1222,21 @@ Dat approved the original invariant on 2026-11-25 (bd pf-9cv.13, PR #121); the 8
 - `src/components/canvas/focus-viewer.css` — chrome out 150ms `--ease-decelerate`
 - `src/components/canvas/focus-viewer.css` `.cv-viewer[data-ready] .cv-viewer__close` — close button in 180ms after a 200ms delay; the title chip is inline in `focus-viewer.tsx`, on `growDelayMs`/`growMs`
 
-### Exit (approved 2026-11-28)
+### Exit (approved 2026-11-28; shortened from 670ms to 430ms, pf-3x9.164)
 
-Leaving the study plays an exit before the route changes. Triggers: breadcrumb Home or Work, Esc on the idle grid, and browser Back/Forward (the Navigation API holds the traverse, the exit plays, then the same entry is traversed to again; where the traverse cannot be cancelled the drawer's own close plays). Camera, gap and grey hold: the bottom chrome leaves first, then each visible tile fades in place on its own start time, ordered mostly top to bottom with per-cell jitter. With the viewer open, the viewer chrome leaves with the pill and only the open tile fades (the grid behind stays hidden). An open popover (theme row or menu) takes Esc first. A 1.2s cap moves the route on if frames stop. If the study is no longer active when the exit ends (Back landed elsewhere, or it unmounted), the held action is dropped. The GPU release is deferred past the next route's entrance so it never lands on its first frames.
+Leaving the study plays an exit before the route changes. Triggers: Esc on the idle grid and browser Back/Forward (the Navigation API holds the traverse, the exit plays, then the same entry is traversed to again; where the traverse cannot be cancelled the drawer's own close plays). The breadcrumb and the project chip play the quick exit instead ("Work canvas - pill quick exit and bottom-pill ring"). Camera, gap and grey hold: the bottom chrome leaves first, then each visible tile fades in place on its own start time, ordered mostly top to bottom with per-cell jitter. With the viewer open, the viewer chrome leaves with the pill and only the open tile fades (the grid behind stays hidden). An open popover (theme row or menu) takes Esc first. A 1.2s cap moves the route on if frames stop. If the study is no longer active when the exit ends (Back landed elsewhere, or it unmounted), the held action is dropped. The GPU release is deferred past the next route's entrance so it never lands on its first frames.
 
 | Trigger | Property | Duration | Delay | Easing | From -> to |
 | --- | --- | --- | --- | --- | --- |
-| Home / Work / Esc / Back | chrome pill `opacity` | 200ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
-| Same | each tile's opacity | 300ms | `100 + 270 × (0.55 × yFrac + 0.45 × cellJitter)` | `cubic-bezier(0.4, 0, 1, 1)` | 1 -> 0 (max end 670ms) |
-| Viewer open | viewer caption, title chip, close + pill | 200ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
-| Viewer open | open tile (canvas plane or DOM slide) | 300ms | 100ms | `cubic-bezier(0.4, 0, 1, 1)` | current -> 0 |
+| Esc / Back | chrome pill `opacity`, 4px drop, `blur(4px)` | 120ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
+| Same | each tile's opacity | 200ms | `60 + 170 × (0.55 × yFrac + 0.45 × cellJitter)` | `cubic-bezier(0.4, 0, 1, 1)` | 1 -> 0 (max end 430ms) |
+| Viewer open | viewer caption, title chip, close + pill | 120ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
+| Viewer open | open tile (canvas plane or DOM slide) | 200ms | 60ms | `cubic-bezier(0.4, 0, 1, 1)` | current -> 0 |
 | Frames stop | route hand-off | cap 1200ms | — | — | — |
 | Reduced motion | grid and chrome `opacity` | 180ms | 0 | linear | 1 -> 0 |
 | Unmount | WebGL context loss | idle | 1200ms, then `requestIdleCallback` (timeout 1000ms) | — | — |
 
-- `src/components/canvas/exit.ts` `EXIT` — `EXIT`: chrome 200, tile delay 100, spread 270, jitter 0.45, fade 300, reduced 180, cap 1200
+- `src/components/canvas/exit.ts` `EXIT` — chrome 120, tile delay 60, spread 170, jitter 0.45, fade 200, reduced 180, cap 1200
 - `src/components/canvas/exit.ts` — `exitTileDelay`, the per-tile start time `escapeDecision`
 - `src/components/canvas/infinite-canvas.tsx` — `startExit` `startOpenLeave`, the open tile's fade
 - `src/components/work/canvas-reader.tsx` `chromeOut` — chrome and tile-fade curves; `CanvasReader` `leave`, the hand-off and cap
@@ -1482,27 +1466,29 @@ Approved 2026-11-27 (bd pf-9cv.20; PR #137). The Motion & Stills drag canvas blu
 
 ## Work index — Motion/3D filter
 
-Approved 2026-11-28 (pf-3x9.9). Rows leave by rising then fading, the case-study entrance run
-backwards, and return on the list's own entrance. Leaving is quicker than arriving.
+Approved 2026-11-28 (pf-3x9.9), re-timed 2026-12-25 (pf-3x9.164). Rows leave by rising then fading, and return on a
+short rise out of the same blur. Leaving is quicker than arriving. The lengths are `--wd-filter-*` in `entrance.css`, a
+phone's in the same block (motion-tokens.md "Filter"); the look and the curves are the approved ones.
+
+| Trigger | Property | Desktop | Phone | Delay | Easing | From → to |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rows leave | transform | 240ms | 160ms | i × 16ms, bottom-up over visible rows, cap 6 (phone 4) | `--ease-exit-in` | `translateY(0)` → `translateY(-10px)` |
+| Rows leave | opacity, filter | the same, held to 30% | the same, no filter | same | same | 1, none → 0, `--wd-defocus-out` (`blur(8px)`) |
+| Rows arrive | opacity, transform, filter | 400ms | 220ms, no filter | i × 40ms, top-down, cap 6 (phone 4) | `--ease-calm` | 0, `translateY(7px)`, `blur(8px)` → rest |
+| Reduced motion | opacity | 150ms | 150ms | 0 | ease-out | fade only |
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Pill off (rows leave) | transform | 360ms | i × 24ms, bottom-up over visible rows, cap 10 | `cubic-bezier(0.4, 0, 1, 1)` | `translateY(0)` → `translateY(-10px)` |
-| Pill off (rows leave) | opacity, filter | 360ms, held to 30% | same | same | 1, none → 0, `blur(8px)` |
-| Pill on (rows return) | opacity, transform, filter (`wd-work-soft`) | 700ms | i × 40ms, top-down, cap 10 | `--ease-calm` | 0, `translateY(7px)`, `blur(8px)` → rest |
-| Drawer opens on /work | pill, with the breadcrumb (`wd-work-soft`) | 700ms | 0 | `--ease-calm` | as above |
-| Pill on/off, the cue | X slot `width` 0 ↔ 24px, `padding-right` 14 ↔ 10px | 160ms (`--duration-short-4`) | 0 | in `--ease-emphasized-decelerate`, out `--ease-accelerate` | — |
-| Pill on/off, the X | `opacity` 0 → 0.7; `transform` `scale(0.7) rotate(90deg)` → `scale(1) rotate(0)` | 160ms (`--duration-short-4`) | 0 | `--ease-decelerate` | turns clockwise out, back in |
-| Pill hover, on | `background-color`, `border-color` 8% toward `--surface`; X `opacity` 0.7 → 1 | 160ms / 120ms | 0 | `--ease-decelerate` | `--on-surface` → `color-mix(in oklab, var(--on-surface) 92%, var(--surface))` |
+| Pill on/off | `background-color`, `border-color`, `color` | 160ms (`--duration-short-4`) | 0 | `--ease-decelerate` | outlined ↔ filled ink |
+| Pill hover, on | `background-color`, `border-color` 8% toward `--surface` | 160ms | 0 | `--ease-decelerate` | `--on-surface` → `color-mix(in oklab, var(--on-surface) 92%, var(--surface))` |
 | Pill hover, off | `border-color`, `color` | 160ms | 0 | `--ease-decelerate` | `--outline-variant`, `--on-surface-variant` → `--outline`, `--on-surface` |
-| Reduced motion | opacity | 150ms | 0 | ease-out | fade only |
-| Reduced motion, pill | fill `background-color`, `border-color`, `color` crossfade; slot `width` and X `transform` snap | 120ms | 0 | `linear` | — |
+| Reduced motion, pill | `background-color`, `border-color`, `color` crossfade | 120ms | 0 | `linear` | — |
 
 ### How the rows move (pf-3x9.75, pf-3x9.76)
 
-The values above are unchanged for an uninterrupted pass. They are played by the Web Animations
-API (`work-filter-motion.ts`), not by CSS keyframes, because a running keyframe cannot be
-retargeted and every interrupt must continue from what is on screen.
+The motion is played by the Web Animations API (`work-filter-motion.ts`), not by CSS keyframes, because a running
+keyframe cannot be retargeted and every interrupt must continue from what is on screen. The timing is read from the
+stylesheet on the click and kept for that change.
 
 **One model.** Each row is `in` (moving to rest), `present` or `out` (moving to gone)
 (`work-filter-model.ts`). A click only changes the target set. Staying rows keep their phase; a
@@ -1518,8 +1504,8 @@ chains: the same rule. Nothing restarts from a keyframe's start.
 | Rule | Value |
 | --- | --- |
 | Remaining duration | full duration x share of the range still to cover: max of opacity (of 1), translateY (of 17px, 7px down to 10px up) and blur (of 8px); a nearly finished fade that reverses is short; under 1% there is nothing to play |
-| Stagger | only for a row that starts from rest; a row already moving continues at once |
-| Leaving from rest | the filter-out look above (rise 10px, then fade and blur; the CSS keyframe is gone, the same values live in `work-filter-motion.ts`), hold to 30% and all; from a painted state, one segment from there to the exit |
+| Stagger | only for a row that starts from rest, judged by what is painted; a row already moving continues at once. The first change after the page opens staggers like any other (until pf-3x9.164 it did not: a landed row still carries `data-work-enter`) |
+| Leaving from rest | hold to 30%, then rise 10px, fade and blur; from a painted state, one segment from there to the exit |
 | Reduced motion | opacity only, 150ms ease-out, the same handoff and scaling; no transform, blur or glide |
 | Drawer entrance rows | `data-work-enter` is removed as the filter takes a row over, after its painted state is read |
 
@@ -1530,7 +1516,7 @@ measure, and the row plays from where it was to rest.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Survivors after leavers unmount or arrivals mount | `translate` | 1000ms (`--duration-long-4`) for a move of 96px or more, else the same share, 200ms floor | 0 | `--ease-expo-out`, the row geometry curve | `0 <old - new>px` → `0 0` |
+| Survivors after leavers unmount or arrivals mount | `translate` | 600ms (`--wd-filter-glide-duration`; phone 360ms) for a move of 96px or more, else the same share, 200ms floor | 0 | `--ease-expo-out`, the row geometry curve | `0 <old - new>px` → `0 0` |
 | Row off screen before and after | none | | | | |
 | Row off screen before, on screen after | as above, from just past the view edge | | | | |
 | Reduced motion | none (instant) | | | | |
@@ -1542,9 +1528,8 @@ as the entrance begins, and the entrance is staggered after it.
 - `src/components/work/work-filter-motion.ts` — keyframes, handoff, remaining-duration scaling
 - `src/components/work/work-index.tsx` — routes every change through the model; snapshot before commit
 - `src/components/work/row-glide.ts`, `use-row-glide.ts` — the glide
-- `src/components/work/work-filter.ts` — the timings
-- `src/components/work/work-index.css` — the pill's hover fill, the X slot and its state curves
-- `src/components/work/work-list.css` — `wd-work-soft`, the pill entrance
+- `src/components/work/work-filter.ts` — `readFilterTiming`, the timing in force; `src/components/work/entrance.css` holds the values
+- `src/components/work/work-index.css` — the pill's fill and hover
 
 ## Work drawer — breadcrumb title ticker (2026-11-30, pf-3x9.19)
 
@@ -1633,28 +1618,31 @@ and its fade is ours to time. Approved 2026-11-30.
 - Reduced motion: unchanged (opacity only, driven by the user's own scroll).
 - `src/components/work/use-show-top.ts`, `reader-rail.tsx`; `reader.css` (`.wd-rail-top`, `.wd-reader-action`); `work-index.css` (`.wd-index-rail`)
 
-## Shared scroll tween (2026-12-04, pf-90n)
-
-> **Superseded by [Back-to-top scroll settle (pf-5lp.28)](#back-to-top-scroll-settle-2026-12-05-pf-5lp28).** The curve and durations in the table below (`0.77, 0, 0.175, 1`; 900-1200ms) are the old values, kept as history. The tween mechanics (one per scroller, input cancels, reduced motion, focus) still hold.
+## Shared scroll tween (2026-12-04, pf-90n; curve pf-5lp.28, length pf-3x9.164)
 
 Every programmatic back-to-top scroll, and the About "Show less" scroll, runs one rAF tween of the panel's
-`scrollTop` instead of native `scrollTo({ behavior: "smooth" })`, whose fixed near-linear curve read as robotic.
-Dat approved the "long" variant after A/B-ing four.
+`scrollTop` (`tweenScrollTop`) instead of native `scrollTo({ behavior: "smooth" })`, whose fixed near-linear curve read
+as robotic.
 
 | Trigger | Property | Duration | Easing | From -> to |
 | --- | --- | --- | --- | --- |
-| "↑ Top" (rail and thumb button), any panel | scroller `scrollTop` | `clamp(900 + 0.1 * distance, 900, 1200)`ms: 1000ms at 1000px, 1200ms from 3000px | `cubic-bezier(0.77, 0, 0.175, 1)` (`SCROLL_EASE`), a real cubic Bezier (Newton plus bisection), not an approximation | current -> 0 |
-| Show less | scroller `scrollTop` | the panel's collapse, 1000ms | the panel's computed curve, the same Bezier | start -> `min(start, max after collapse)` |
+| "↑ Top" in the rail, any panel, from 1024 | scroller `scrollTop` | 600ms, plus up to 300ms by distance: 675ms at 1000px, 900ms from 4000px | `--ease-scroll-settle`, `cubic-bezier(0.55, 0, 0.1, 1)`, solved in JS (Newton plus bisection) | current -> 0 |
+| About "Show less" | scroller `scrollTop` | the panel's own, 300ms | the panel's own, `ease` | start -> `min(start, max after collapse)` |
 
+- **Callers.** Those two are all of them. `ReaderMobileActions`, the thumb button, would be the third, but it is `display: none` at every width, so below 1024 there is no "↑ Top". The scroll ruler uses the browser's own scroll, and no page mounts it.
+- **History.** 900-1200ms on `(0.77, 0, 0.175, 1)` (pf-90n), then 1100-1500ms on today's curve (pf-5lp.28), whose short
+  ease-in and long tail fixed a stop that read as abrupt. The curve is what fixed it, so the length could come down.
+- The length is TS constants (`SCROLL_DURATION_MIN`, `_MAX`, `SCROLL_FULL_PX`): it is worked out per jump and no
+  stylesheet plays it. The curve is a token, read when the tween starts.
 - One tween per scroller: a second click restarts from the current position, no stacking. Wheel, touch, key or
   pointer input cancels it where it is. Reduced motion jumps at once.
 - The tween writes `scroll-behavior: auto` on the scroller for its length, so a CSS `scroll-behavior: smooth` rule
   cannot make each write lag. None exists today. No `scroll-snap`.
 - Focus still moves to the panel's title on "↑ Top", with `preventScroll: true`, so it never scrolls or shifts layout.
-- Rejected variants (live A/B): `cubic-bezier(0.65, 0, 0.35, 1)` and `cubic-bezier(0.37, 0, 0.63, 1)` at 600 to
+- Rejected curves (live A/B): `cubic-bezier(0.65, 0, 0.35, 1)` and `cubic-bezier(0.37, 0, 0.63, 1)` at 600 to
   1000ms, and 0.77 at 600 to 1000ms (it held still about 50ms and braked sharply over its last 17%).
-- Measured (1393x900, `/work/klaris`, 900px scroll): reaches 0 at about 976ms. The curve is also solved in
-  `scroll-tween.ts`, covered by `scroll-tween.test.ts`.
+- Measured (1440x900, Chromium): 300px in 590ms, 1000px in 659ms, 3445px in 847ms, 9212px in 899ms; every one lands on
+  exactly 0. The curve and the lengths are covered by `scroll-tween.test.ts`.
 - `src/components/motion/scroll-tween.ts` (constants, `tweenScrollTop`), `src/components/work/reader-rail.tsx`
   (`scrollToTop`), `src/components/about/read-more.tsx` (`followCollapse`)
 
@@ -1793,20 +1781,21 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
 | Trigger | Property | Duration | Delay | Easing | From -> to |
 | --- | --- | --- | --- | --- | --- |
 | Open | panel `grid-template-rows` | 400ms (`--duration-long-1`) | 0 | `--ease-emphasized-standard` | `0fr` -> `1fr` |
-| Open | block `opacity`, `transform`, `filter` | 600ms | 60ms per block, capped at 300ms | `cubic-bezier(0.25, 0.8, 0.25, 1)` (`--wd-enter-ease`) | 0 / `translateY(10px)` / `blur(4px)` -> 1 / none / none |
+| Open | block `opacity`, `transform`, `filter` | 900ms (`--wd-enter-duration`; phone 220ms) | 80ms per block (`--wd-enter-step`; phone 40ms), 5 at most | `cubic-bezier(0.25, 0.8, 0.25, 1)` (`--wd-enter-ease`) | 0 / `translateY(10px)` / `--wd-defocus` -> 1 / none / none |
 | Open | divider line `transform` | 200ms (`--duration-short-9`) | 0 | `--ease-decelerate` | `scaleX(0)` -> 1, origin left |
-| Close | block `opacity` | 1000ms (`--rm-collapse-duration`) | 0 | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-collapse-ease`) | 1 -> 0, every block together |
-| Close | block `transform`, `filter` | 0 | 1000ms | - | snapped back once invisible |
-| Close | panel `grid-template-rows` | 1000ms (`--rm-collapse-duration`; was 400ms after a 160ms beat) | 0 | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-collapse-ease`) | `1fr` -> `0fr` |
+| Close | block `opacity` | 300ms (`--rm-collapse-duration`) | 0 | `ease` (`--rm-collapse-ease`) | 1 -> 0, every block together |
+| Close | block `transform`, `filter` | 0 | 300ms | - | snapped back once invisible |
+| Close | panel `grid-template-rows` | 300ms (`--rm-collapse-duration`) | 0 | `ease` (`--rm-collapse-ease`) | `1fr` -> `0fr` |
 | Close | reader `scrollTop` | the panel's own duration, read from its computed transition | starts on the same frame | the panel's own curve | start -> `min(start, max after collapse)`, see "Shared scroll tween" |
-| Close | divider (`.read-more__rule`, line and glow) `opacity`, `filter` | 1000ms (`--rm-rule-dur`) | 60ms (`--rm-rule-delay`, the reader's entrance beat) | `cubic-bezier(0.77, 0, 0.175, 1)` (`--rm-rule-ease`) | 1 -> 0, `none` -> `blur(4px)` |
-| Close | divider box `grid-template-rows` | 200ms (`--rm-rule-close`) | 860ms (`--rm-rule-end` 1060ms minus 200ms) | `ease-out` | `1fr` -> `0fr`, ending with the divider |
+| Close | divider (`.read-more__rule`, line and glow) `opacity`, `filter` | 300ms (`--rm-rule-dur`) | 40ms (`--rm-rule-delay`, `--duration-stagger-1`) | `ease` (`--rm-rule-ease`) | 1 -> 0, `none` -> `blur(4px)` |
+| Close | divider box `grid-template-rows` | 120ms (`--rm-rule-close`) | 220ms (`--rm-rule-end` 340ms minus 120ms) | `ease-out` | `1fr` -> `0fr`, ending with the divider |
 | Expand | divider | line draws in (`scaleX`, `--duration-short-9`, decelerate) | with the reveal | - | opacity and blur reset at once, so no blur-in |
 | Reduced motion | block `opacity` | 120ms (`--duration-short-2`) | 0 | `ease-out` | 0 <-> 1; no rise, defocus, beat, height animation or draw-in |
-| Reduced motion | divider `opacity` | 120ms (`--wd-fade-reduced`) | 60ms on collapse (box closes at 180ms) | `ease-out` | plain fade, no blur or scale; expand fades in over `--duration-short-2` |
+| Reduced motion | divider `opacity` | 120ms (`--wd-fade-reduced`) | 40ms on collapse (box closes at 160ms) | `ease-out` | plain fade, no blur or scale; expand fades in over `--duration-short-2` |
 
-- Expand is unchanged (400ms `--ease-emphasized-standard`, restated on `.read-more[data-open]`); only the collapse
-  uses `--rm-collapse-duration` and `--rm-collapse-ease`, defined on `.read-more`.
+- **The close is the site's close.** `--rm-collapse-duration` and `--rm-collapse-ease` are the drawer's 300ms on `ease`,
+  so the whole collapse, the divider's beat included, takes 340ms against the 400ms expand. It ran 1000ms on
+  `cubic-bezier(0.77, 0, 0.175, 1)` until 2026-12-25 (pf-3x9.164); `read-more.test.ts` keeps the close the shorter one.
 - **Scroll on collapse.** The closed page is shorter than the viewport, so the browser's max-scroll clamp would end
   a scroll tied to the panel height at about 75% closed. `followCollapse()` pins `.wd-reader-column` at its current
   height (`min-height`) so the clamp cannot fall under the scroll, tweens `scrollTop` to `min(start, max after
@@ -1827,7 +1816,7 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
   draw-in scale never moves the glow. **Structure:** the divider lives in its own `.read-more__rulebox` >
   `.read-more__rulebox-in` (grid `0fr`/`1fr`, clipped on y), a sibling before the panel, so the panel's clip never
   reaches it. On collapse it is the next step of the copy's exit: the host (line plus `::after` glow as one unit)
-  fades and defocuses 4px one 60ms beat after the blocks, with the same 1000ms ease; the line span stays full
+  fades and defocuses 4px one 40ms beat after the blocks, on the same 300ms ease; the line span stays full
   length and snaps back unseen. `followCollapse()` counts the box's height in the distance it tweens and waits for
   both the panel and the box to close. Spacing: [spacing-layout.md](./spacing-layout.md) "About page".
 
@@ -1838,19 +1827,6 @@ frame gap 33ms.
 - `src/components/about/read-more.tsx` - label markup, measurement hook, two-frame reveal, `data-settled`
 - `src/components/work/rule-spotlight.tsx`, `src/components/work/reader.css` (rule spotlight) - the divider's glow
 
-## Back-to-top scroll settle (2026-12-05, pf-5lp.28)
-
-The reader and index "Top" controls run the site's one programmatic scroll, `tweenScrollTop` (`src/components/motion/scroll-tween.ts`), not native smooth scroll.
-
-| Property | Value |
-| --- | --- |
-| Curve | `cubic-bezier(0.55, 0, 0.1, 1)`, token `--ease-scroll-settle` in `globals.css` (`scroll-tween.ts` reads it at runtime; `SCROLL_EASE` is the SSR/missing-token fallback): short ease-in, expo-like tail. Was `(0.77, 0, 0.175, 1)` |
-| Duration | `clamp(1100 + 0.1 * distance, 1100, 1500)` ms: 1200ms at 1000px, 1500ms from 4000px. Was 900-1200ms. Intentional exception: these (`SCROLL_DURATION_MIN`/`MAX`, TS constants) run past `--duration-long-4` (1000ms), the top of the duration scale, and scale with distance, so they are not tokens |
-| Reduced motion | `prefers-reduced-motion: reduce` jumps to the target at once, no tween |
-| Cancel | wheel, touchstart, keydown or pointerdown cancels the tween and leaves the scroll where it is; a new tween replaces the running one |
-| Landing | the last frame writes the target exactly (scrollTop 0) |
-
-Why: the old curve carried about 340px/frame to within 20px of the top, so its last 20px took about 100ms and read as a hard stop. The new curve brakes earlier and spends about 400ms on the last 90px (about 5 to 2px/frame). About "Show less" reuses the tween but takes its duration and curve from the panel's CSS transition; only its fallback duration (`SCROLL_DURATION_MIN`) moved, 900 to 1100ms.
 
 ## Feature cards: main-slot settle (2026-12-05, pf-3x9.44)
 

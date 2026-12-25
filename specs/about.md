@@ -24,8 +24,9 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
   bio (five paragraphs): grid-rows height transition, chevron rotates, `inert` while closed, body mounts
   on first open and staggers in on its own 80ms beat. No sketch or stills on the page; `P5Sketch` and
   `about-sketch.ts` stay in the repo, unused.
-- Collapse: copy fades together over 1000ms; the divider (line and glow, own `.read-more__rulebox`)
-  fades and blurs 4px one 60ms beat later, its box closing 860-1060ms. Reduced motion: plain fades.
+- Collapse: the drawer's close, 300ms on `ease`, for the height, the copy (together) and the scroll that follows; the
+  divider (line and glow, own `.read-more__rulebox`) fades and blurs 4px one 40ms beat later. Never slower than
+  the 400ms expand. Reduced motion: plain fades.
   Photo top aligns with the heading cap-top. Motion detail: `docs/design-system/motion.md`.
 
 ## Family photo annotations (pf-3x9.63)
