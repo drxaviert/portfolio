@@ -181,9 +181,9 @@ Android Chrome takes a `<video>` off its hardware path, and blinks it, when a `m
 possibly a rounded or changing `clip-path`) lands on an ancestor, worst when it lands in the same
 frame the clip mounts: the phone carousel's step fade did exactly that at every tap. Rule: **no
 `mask-image` and no `clip-path` on any ancestor of a `<video>` that appears or changes when
-the video mounts or plays.** Fade an edge with a gradient overlay in the surface colour, a sibling or
-pseudo-element painted above the media (`.car-row[data-orientation="vertical"]::after`, opacity
-`--car-rm`, `--surface` ramp, `pointer-events: none`). Round corners with a static
+the video mounts or plays.** Soften an edge with a sibling box painted above the media (the phone
+stack's `.car-stack-blur`, a `BlurStack`, `pointer-events: none`; pf-ay5.29, pf-ay5.32), not with a
+gradient in the surface colour: over the horizon glow that drew a visible bar. Round corners with a static
 `border-radius` + `overflow: hidden` on the media wrapper (`.media`). Phone only so far; the
 desktop row keeps its mask (`.car-row[data-stepping]`). Known follow-ups, still clipped over video:
 the row's rectangular step `clip-path`, the animated rounded `clip-path` on `.fc-frame`

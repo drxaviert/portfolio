@@ -100,6 +100,7 @@ start, the tablet home frame), **lg 1024** (the laptop tier, pf-5lp.35) and **xl
 | Tailwind (`md:`, `lg:`, `xl:`) | `--breakpoint-md` / `-lg` / `-xl` in `@theme` (`src/app/globals.css`) |
 | TypeScript | `BP` and `mq` in `src/lib/breakpoints.ts`: `matchMedia(mq.lg)`, `BP.lg` |
 | Home frames | `minWidth` of each row in `FRAMES` (`src/lib/home-frames.ts`) is a `BP` value; the media blocks are generated |
+| Phone home's scroll height | `mq.shortStack` (`(max-height: 467.98px)`): `MOBILE_STACK` `minH + reserve`, repeated once in `home-carousel.css`; the test holds the three together |
 | Plain CSS `@media` | The px literal (`768px`, `1024px`, `1280px`). CSS cannot read a token in `@media`; keep it in step with the sources above |
 
 Rules: below md is `(max-width: 767.98px)`, never `767px`, so a fractional viewport (zoom) lands on
@@ -322,7 +323,7 @@ The two cards share `--card-w` / `--card-h`: `160px` / `160px` below 768, then t
 
 | Item | 375–767 | tablet (768-1023) | laptop (1024-1279) | desktop (1280+) | Source |
 | --- | --- | --- | --- | --- | --- |
-| Layout | stacked card + slivers | carousel | carousel | carousel | `home-layout.tsx` |
+| Layout | vertical stack (`--home-stack-h`, below) | carousel | carousel | carousel | `home-layout.tsx` |
 | Row height | — | `560px` | `384px` | `416px` | `--home-band-h` (`home-frames.ts`), read by `.car-row` in `home-carousel.css` |
 | Slot 0 | — | `444fr` | `698fr` | `753fr` | `--home-c0` |
 | Slot 1 | — | `120fr` | `167fr` | `180fr` | `--home-c1` |

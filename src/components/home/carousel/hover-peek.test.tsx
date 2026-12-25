@@ -1765,6 +1765,32 @@ describe("peek css", () => {
     }
   });
 
+  it("stops the crop at the host's parts, none of which reads it (pf-3x9.159)", () => {
+    expect(css).toMatch(
+      /\.car-host > :is\(\.ring-frame, \.car-clip\)\s*\{\s*--car-r:\s*0px;\s*\}/,
+    );
+    const sheets = [
+      css,
+      ...["ring-hover.css", "feature-cards/feature-cards.css"].map((file) =>
+        readFileSync(
+          resolve(process.cwd(), "src/components/home", file),
+          "utf8",
+        ),
+      ),
+    ].map((sheet) => sheet.replace(/\/\*[\s\S]*?\*\//g, ""));
+    const readers = sheets.flatMap((sheet) =>
+      [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+        .filter(([, , body]) => body.includes("var(--car-r)"))
+        .flatMap(([, selector]) => selector.split(",\n")),
+    );
+    expect(readers.length).toBeGreaterThan(0);
+    // The slide, its frame and its host, and nothing under the host.
+    for (const selector of readers)
+      expect(selector.trim()).toMatch(
+        /(\.car-host|\.car-frame|\.car-slide\S*)$/,
+      );
+  });
+
   it("masks by alpha only, with no painted colour, and clips to the column", () => {
     expect(css).toMatch(
       /\.car-row\[data-stepping\],\s*\.car-row\[data-mask\]\s*\{[^}]*mask-image:\s*linear-gradient\(\s*to right,\s*rgb\(0 0 0 \/ calc\(1 - var\(--car-rm\)\)\) 12px/,

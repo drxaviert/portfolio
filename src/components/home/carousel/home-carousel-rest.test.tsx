@@ -495,3 +495,63 @@ describe("the row follows a finger", () => {
     row.atRest("Print");
   });
 });
+
+// pf-3x9.159: an animation costs its card a style pass every frame, moving or
+// not, and most of the ring is parked.
+describe("the parked cards stay out of a step", () => {
+  for (const side of ["horizontal", "vertical"] as const)
+    it(`animates only the cards that move, on the ${side} run`, () => {
+      const run = setup(side);
+      const { slots } = LAYOUT[side];
+      const real = () =>
+        Array.from(
+          run.row.querySelectorAll<HTMLElement>(".car-slide:not([data-ghost])"),
+        );
+      const check = (label: string) => {
+        const moved = new Set(
+          playing
+            .filter(({ props }) => props.has("--car-x"))
+            .map(({ target }) => target),
+        );
+        expect(moved.size, label).toBeGreaterThan(0);
+        for (const { target, props } of playing) {
+          const keys = props.get("--car-x");
+          if (!keys || (target as HTMLElement).dataset.slot === "0") continue;
+          const crop = props.get("--car-r")!;
+          expect(
+            keys.at(-1)!.value !== keys[0].value ||
+              crop.at(-1)!.value !== crop[0].value,
+            `${label}: ${target.getAttribute("aria-label")} goes nowhere`,
+          ).toBe(true);
+        }
+        const still = real().filter((el) => !moved.has(el));
+        for (const el of still) {
+          expect(Number(el.dataset.slot)).toBeGreaterThanOrEqual(slots.length);
+          const x = Number.parseFloat(el.style.getPropertyValue("--car-x"));
+          const w = Number.parseFloat(
+            side === "vertical" ? el.style.height : el.style.width,
+          );
+          expect(x >= LAYOUT[side].length || x + w <= 0).toBe(true);
+          // At rest where it waits: nothing of an earlier run is left on it.
+          expect(el.style.getPropertyValue("--car-r")).toBe("0px");
+          expect(el.hasAttribute("data-clipped")).toBe(false);
+        }
+        return still.length;
+      };
+
+      // Seven cards: a step from rest leaves the ones past the arriving card.
+      run.press("ArrowRight", "from rest");
+      expect(check("from rest")).toBe(ITEMS.length - slots.length - 1);
+      // Cut in on, both ways, and round the seam.
+      for (const key of ["ArrowRight", "ArrowRight", "ArrowLeft"]) {
+        run.play(120, key);
+        run.press(key, key);
+        check(key);
+      }
+      run.play(3000, "land");
+      run.press("ArrowLeft", "back");
+      check("back");
+      run.play(3000, "land");
+      run.atRest("Titles");
+    });
+});

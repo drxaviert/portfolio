@@ -260,7 +260,7 @@ function Video({
   poster: string;
   /**
    * The element stays mounted but stopped: the card left the main slot and is
-   * kept for a moment (feature-cards.tsx HOLD_MS) so a card brought back plays
+   * kept for a moment (feature-cards.tsx holdFor) so a card brought back plays
    * on with no remount. It stops on the frame it is showing.
    */
   paused: boolean;

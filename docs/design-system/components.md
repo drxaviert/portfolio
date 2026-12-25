@@ -80,7 +80,7 @@ on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx`
 | Item | 375 | `md` (768) | `lg` (1024) | `xl` (1280) | Source |
 | --- | --- | --- | --- | --- | --- |
 | Now-playing card | `160 × 160` | `220 × 220` | `220 × 220` | `275w × 276h` | `src/components/home/now-playing-card.tsx` (`h-(--card-h) w-(--card-w)`; vars at `src/app/globals.css`) |
-| Featured card / band height | `420px` | `560px` | `360px` | `416px` | `src/components/home/home-layout.tsx` `HomeLayout` |
+| Featured card / band height | `420px` (no carousel; the phone stack is `--home-stack-h`) | `560px` | `384px` | `416px` | `src/components/home/home-layout.tsx` `HomeLayout` |
 | Featured card padding | `20px` (`p-5`) | `32px` (`md:p-8`) | same | same | `src/components/home/home-cards.tsx` `CARD_CLASS` |
 | Featured card radius | `12px` (`rounded-lg`) | same | same | same | `home-cards.tsx` `CARD_CLASS` |
 | Sliver heights | `72px`, `56px`, `56px` | auto (`md:h-auto`) | auto | auto | `home-cards.tsx` `WORK_SLIVERS`, `WorkSlivers` |
@@ -92,7 +92,7 @@ on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx`
 | Featured card fill | `surface-container-low` | `home-cards.tsx` `ProjectCard` | `--surface-container-low` |
 | Sliver fills | `surface-container`; `surface` / `surface-container-high` / `surface-container-highest` in Night | `home-cards.tsx` `WORK_SLIVERS` | surface roles |
 | Top band | now-playing card + `12px` gap + play shell at `275 + 12 + 849` in the 1440 frame | `home-layout.tsx` `HomeLayout` | — |
-| Empty-work band | `420 / 560 / 360 / 416px` | `home-layout.tsx` `HomeLayout` | — |
+| Empty-work band | `420 / 560 / 384 / 416px` | `home-layout.tsx` `HomeLayout` | — |
 
 ### Feature cards (prototype, pf-3x9.44)
 
@@ -100,7 +100,7 @@ Cover media in the home carousel, variant C (bleed). Shipped on `/` in pf-3x9.45
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Main card inset (top, left, right) | `12px` at `md`+, `7px` below 768 (stacked card at 390: `7px` on all sides) | `src/components/home/feature-cards/feature-cards.css` |
+| Main card inset (top, left, right) | `12px` at `md`+, `7px` below 768 (phone stack) | `src/components/home/feature-cards/feature-cards.css` |
 | Main card caption strip | `78px` at the bottom, holds the title (`24px`, one line) | `feature-cards.css` (`--fc-b`) |
 | Main media radius | `8px` at `md`+, `5px` below 768 (matches the now-playing art, not concentric) | `feature-cards.css` (`--fc-feature-radius`) |
 | Non-main (slim, peek) cards | full bleed: inset `0` on all sides, radius `--radius-lg` (12px), no title | `feature-cards.css` |
@@ -158,8 +158,8 @@ The carousel remembers its position in memory for the life of the document (`sha
 | Drawer name and first focus | the page's h1, `DRAWER_TITLE_ID`; `PageHeader` carries it by default, `titleId={null}` or another id for a header outside the drawer (pf-h2p.40) | `src/components/work/drawer-title.ts`; `drawer-shell.tsx`; `page-header.tsx` | — |
 | Drawer return focus | after the drawer closes, focus returns to the nav item of the section being closed (Work, Play or About; the study card for /work when the nav is off screen), never always Work (pf-3x9.129) and the focus ring shows only if the last input was keyboard navigation (Tab, Enter, Space, arrows, Home/End, PageUp/PageDown); a pointer press, or Esc or modifiers alone, counts as pointer, so a mouse close leaves no ring (PR #78) | `src/components/nav/input-modality.ts` `navigatingByKeyboard`; `src/components/work/drawer-shell.tsx` `DrawerShell` | none |
 | Ruler | `18px` wide, `z-index: 2` | `src/components/work/scroll-ruler.css` `--wd-ruler-width`, `.wd-ruler` | — |
-| Carousel row height | `560px`; `lg` `360px`; `xl` `416px` | `src/components/home/carousel/home-carousel.css` `.car-row`, `.car-guide` | — |
-| Carousel slots | `444/120/52/52`; `lg` `656/140/64/64`; `xl` `753/180/83/84` | `home-carousel.css` `.car-row` | — |
+| Carousel row height | `560px`; `lg` `384px`; `xl` `416px`; `lg` and `xl` give way down to `260px` on a short window | `--home-band-h` (`src/lib/home-frames.ts`), read by `src/components/home/carousel/home-carousel.css` `.car-row` | — |
+| Carousel slots | `444/120/52/52`; `lg` `698/167/77/78`; `xl` `753/180/83/84` | `FRAMES` `band.cols` (`src/lib/home-frames.ts`) | — |
 | Carousel gap | `12px` | `home-carousel.css` `.car-guide` | — |
 | Carousel unit | `calc((100% - 36px) / (c0 + c1 + c2 + c3))`; `36px` is three `12px` gaps | `home-carousel.css` `--u` | — |
 | Card shadow pad | `8px` | `home-carousel.css` `--car-shadow-pad` | — |

@@ -7,9 +7,11 @@ import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { AXIS } from "@/components/home/carousel/carousel-math";
 import type { Orientation } from "@/components/home/carousel/carousel-math";
+import { DEFAULT_SETTINGS } from "@/components/home/carousel/carousel-settings";
 import type { CarouselItem } from "@/components/home/carousel/home-carousel";
 import { guardHome } from "@/components/home/home-cover";
 import { HomeLayout } from "@/components/home/home-layout";
+import { CAROUSEL_STEP_START, stepRunMs } from "@/components/home/step-events";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
 import {
   OVERLAY_CLOSING_EVENT,
@@ -39,7 +41,8 @@ function subscribeWide(onChange: () => void) {
 type Target = {
   key: string;
   element: HTMLElement;
-  title: string;
+  /** The study's slug (`data-item` on its slide): the key into `covers`. */
+  id: string;
   /** A carousel card, or the stacked featured card below md. */
   kind: "slide" | "stacked";
   /**
@@ -71,16 +74,26 @@ type Target = {
 };
 
 /**
- * The card that was in front keeps its <video> element for this long (a run is
- * 900 ms), at most KEEP_FORMER of them, but paused from the step's first frame
- * (pf-3x9.62): a clip that leaves the main slot stops as it shrinks. Keeping the
- * element is what lets a card brought back within the window play on with no
- * remount, no seek and no blank frame (pf-3x9.54). A card that becomes the front
- * mounts at once unless the front has been changing faster than MOUNT_QUIET_MS
- * (a held key), when mounting waits for it to settle. That keeps two or three
- * decoders live, only one of them running.
+ * The card that was in front keeps its <video> element for the length of the run
+ * that took it away plus HOLD_MARGIN_MS (holdFor: 1100 ms after a one-card step,
+ * 1370 ms after a three-card one), at most KEEP_FORMER of them, but paused from
+ * the step's first frame (pf-3x9.62): a clip that leaves the main slot stops as
+ * it shrinks. Keeping the element is what lets a card brought back within the
+ * window play on with no remount, no seek and no blank frame (pf-3x9.54). A card
+ * that becomes the front mounts at once unless the front has been changing
+ * faster than MOUNT_QUIET_MS (a held key), when mounting waits for it to settle.
+ * That keeps two or three decoders live, only one of them running.
+ *
+ * A run says how long it is when it starts (step-events.ts). One shorter than
+ * the usual step (a held key's, a glide home) keeps the usual step's hold, so a
+ * quick there-and-back still finds its element.
  */
-const HOLD_MS = 1100;
+export const HOLD_MARGIN_MS = 200;
+
+export function holdFor(runMs: number) {
+  return Math.max(runMs, DEFAULT_SETTINGS.duration) + HOLD_MARGIN_MS;
+}
+
 const KEEP_FORMER = 1;
 const MOUNT_QUIET_MS = 260;
 
@@ -131,15 +144,14 @@ function findTargets(root: HTMLElement): Target[] {
     const orientation =
       slide.closest<HTMLElement>("[data-orientation]")?.dataset.orientation;
     if (orientation && orientation !== showing) continue;
-    const label = slide.getAttribute("aria-label") ?? "";
-    const title = label.slice(label.indexOf(": ") + 2);
+    const id = slide.dataset.item ?? "";
     for (const element of slide.querySelectorAll<HTMLElement>(".car-content")) {
       const copy = element.closest("[data-peek-blur]");
       const eligible = !copy && !slide.hasAttribute("data-side");
       targets.push({
         key: keyFor(element),
         element,
-        title,
+        id,
         kind: "slide",
         lead: slide.dataset.slot === "0" && !copy,
         ghost: "ghost" in slide.dataset,
@@ -169,7 +181,7 @@ function findTargets(root: HTMLElement): Target[] {
     targets.push({
       key: keyFor(element),
       element,
-      title: element.getAttribute("aria-label") ?? "",
+      id: element.dataset.workCard ?? "",
       kind: "stacked",
       lead: true,
       ghost: false,
@@ -189,7 +201,7 @@ function signature(targets: Target[]) {
   return targets
     .map(
       (t) =>
-        `${t.key}:${t.title}:${t.lead}:${t.front}:${t.eligible}:${t.peek}:${t.near}:${t.posterNear}:${t.posterAhead}`,
+        `${t.key}:${t.id}:${t.lead}:${t.front}:${t.eligible}:${t.peek}:${t.near}:${t.posterNear}:${t.posterAhead}`,
     )
     .join("|");
 }
@@ -200,6 +212,7 @@ export function FeatureCards({
   playCard,
 }: {
   items: CarouselItem[];
+  /** By slug. */
   covers: Record<string, Cover>;
   playCard: ReactNode;
 }) {
@@ -245,8 +258,8 @@ export function FeatureCards({
   const rootRef = useRef<HTMLDivElement>(null);
   const [targets, setTargets] = useState<Target[]>([]);
   const [ready, setReady] = useState(false);
-  // Titles whose clips play now, and the ones that keep a paused element for
-  // HOLD_MS (see above).
+  // Ids whose clips play now, and the ones that keep a paused element for a
+  // moment (holdFor, above).
   const [active, setActive] = useState<ReadonlySet<string>>(() => new Set());
   const [kept, setKept] = useState<ReadonlySet<string>>(() => new Set());
 
@@ -258,9 +271,9 @@ export function FeatureCards({
     now: string | null;
     held: string | null;
   }>({ now: null, held: null });
-  const pointHover = (title: string | null) =>
+  const pointHover = (id: string | null) =>
     setHover((s) =>
-      s.now === title ? s : { now: title, held: title ?? s.now ?? s.held },
+      s.now === id ? s : { now: id, held: id ?? s.now ?? s.held },
     );
   // The hovered cards (the one playing, the last one hovered) when a drawer
   // started to cover the cards. Their <video> stays mounted, paused, under the
@@ -293,8 +306,8 @@ export function FeatureCards({
   const resetRef = useRef<() => void>(() => {});
   useEffect(() => {
     resetRef.current = () => {
-      for (const [title, cover] of Object.entries(covers)) {
-        if (!active.has(title) && "video" in cover && cover.video)
+      for (const [id, cover] of Object.entries(covers)) {
+        if (!active.has(id) && "video" in cover && cover.video)
           resetClip(cover.video);
       }
       setHover({ now: null, held: null });
@@ -324,8 +337,7 @@ export function FeatureCards({
         (!slide.hasAttribute("data-ghost") ||
           slide.hasAttribute("data-side")) &&
         slide.dataset.slot !== "0";
-      const label = slide?.getAttribute("aria-label") ?? "";
-      pointHoverRef.current(ok ? label.slice(label.indexOf(": ") + 2) : null);
+      pointHoverRef.current(ok ? (slide.dataset.item ?? null) : null);
     };
     const out = () => pointHoverRef.current(null);
     root.addEventListener("pointerover", over);
@@ -341,8 +353,10 @@ export function FeatureCards({
     if (!root) return;
     let current = "";
     let front = new Set<string>();
-    let former: { title: string; at: number }[] = [];
-    // Titles with a <video> element now: the playing ones and the paused former.
+    let former: { id: string; until: number }[] = [];
+    // The length of the last run the carousel started.
+    let runMs = 0;
+    // Ids with a <video> element now: the playing ones and the paused former.
     let mounted = new Set<string>();
     let playing = new Set<string>();
     let paused = new Set<string>();
@@ -356,26 +370,25 @@ export function FeatureCards({
       window.clearTimeout(timer);
       const now = performance.now();
       former = former
-        .filter((f) => !front.has(f.title) && now - f.at < HOLD_MS)
+        .filter((f) => !front.has(f.id) && now < f.until)
         .slice(0, KEEP_FORMER);
       const quiet = !burst || now - changedAt >= MOUNT_QUIET_MS;
       const next = new Set<string>();
       const hold = new Set<string>();
       // A new front mounts at once unless the front keeps changing (a held key).
-      for (const title of front)
-        if (quiet || mounted.has(title)) next.add(title);
-      // A former front keeps its element, paused, while it is within HOLD_MS.
-      for (const f of former) if (mounted.has(f.title)) hold.add(f.title);
+      for (const id of front) if (quiet || mounted.has(id)) next.add(id);
+      // A former front keeps its element, paused, until its hold is over.
+      for (const f of former) if (mounted.has(f.id)) hold.add(f.id);
 
       let wake = Infinity;
       if (!quiet) wake = changedAt + MOUNT_QUIET_MS;
-      for (const f of former) wake = Math.min(wake, f.at + HOLD_MS);
+      for (const f of former) wake = Math.min(wake, f.until);
       if (Number.isFinite(wake)) {
         timer = window.setTimeout(evaluate, Math.max(wake - now, 0) + 5);
       }
 
       const same = (a: Set<string>, b: Set<string>) =>
-        a.size === b.size && [...a].every((title) => b.has(title));
+        a.size === b.size && [...a].every((id) => b.has(id));
       if (!same(next, playing) || !same(hold, paused)) {
         playing = next;
         paused = hold;
@@ -402,17 +415,17 @@ export function FeatureCards({
       setReady(true);
 
       const now = next.filter((t) => t.kind === "slide" && t.front);
-      const titles = new Set(now.map((t) => t.title));
+      const ids = new Set(now.map((t) => t.id));
       const changed =
-        titles.size !== front.size || [...titles].some((t) => !front.has(t));
+        ids.size !== front.size || [...ids].some((id) => !front.has(id));
       if (changed) {
         const at = performance.now();
         // Most recent first; a card already waiting to expire keeps its place.
         const left = [...front]
-          .filter((t) => !titles.has(t))
-          .map((title) => ({ title, at }));
-        former = [...left, ...former.filter((f) => !titles.has(f.title))];
-        front = titles;
+          .filter((id) => !ids.has(id))
+          .map((id) => ({ id, until: at + holdFor(runMs) }));
+        former = [...left, ...former.filter((f) => !ids.has(f.id))];
+        front = ids;
         burst = at - changedAt < MOUNT_QUIET_MS;
         changedAt = at;
       }
@@ -420,6 +433,12 @@ export function FeatureCards({
     };
     sync();
     live = true;
+    // Announced in the same task as the slot change, before the observer below
+    // hears of it, so `sync` knows how long the run that moved the cards is.
+    const onStepStart = (event: Event) => {
+      runMs = stepRunMs(event);
+    };
+    window.addEventListener(CAROUSEL_STEP_START, onStepStart);
     // Crossing md swaps which orientation is on screen without touching the DOM.
     const breakpoint = window.matchMedia(mq.md);
     breakpoint.addEventListener("change", sync);
@@ -428,9 +447,10 @@ export function FeatureCards({
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ["data-slot", "data-ghost", "aria-label"],
+      attributeFilter: ["data-slot", "data-ghost", "data-item"],
     });
     return () => {
+      window.removeEventListener(CAROUSEL_STEP_START, onStepStart);
       observer.disconnect();
       breakpoint.removeEventListener("change", sync);
       window.clearTimeout(timer);
@@ -513,7 +533,12 @@ export function FeatureCards({
   const warmOn = warm && wide && !reduced && !covered;
 
   // A hovered card that has a peek copy plays there, not in its offscreen twin.
-  const peekTitles = new Set(targets.filter((t) => t.peek).map((t) => t.title));
+  const peekIds = new Set(targets.filter((t) => t.peek).map((t) => t.id));
+  const titles = new Map(
+    items.flatMap((item) =>
+      item.kind === "work" ? [[item.slug, item.title] as const] : [],
+    ),
+  );
 
   return (
     <FeatureCardsReady.Provider value={ready}>
@@ -529,13 +554,13 @@ export function FeatureCards({
         />
 
         {targets.map((target) => {
-          const cover = covers[target.title];
+          const cover = covers[target.id];
           if (!cover) return null;
           // A slide is only a target in the orientation on screen (findTargets).
           const shown = target.kind === "slide" || !wide;
           const face = (
             <Face
-              title={target.title}
+              title={titles.get(target.id) ?? ""}
               cover={cover}
               playing={
                 shown &&
@@ -545,20 +570,19 @@ export function FeatureCards({
                   ? target.lead
                   : (target.eligible || target.peek) &&
                     ((target.eligible &&
-                      (active.has(target.title) || kept.has(target.title))) ||
+                      (active.has(target.id) || kept.has(target.id))) ||
                       (warmOn && (target.near || target.peek)) ||
-                      ((!covered || underDrawer.has(target.title)) &&
-                        (target.peek || !peekTitles.has(target.title)) &&
-                        (hover.now === target.title ||
-                          hover.held === target.title))))
+                      ((!covered || underDrawer.has(target.id)) &&
+                        (target.peek || !peekIds.has(target.id)) &&
+                        (hover.now === target.id || hover.held === target.id))))
               }
               paused={
                 suspended ||
                 (target.kind === "slide" &&
-                  !active.has(target.title) &&
-                  hover.now !== target.title &&
-                  (kept.has(target.title) ||
-                    hover.held === target.title ||
+                  !active.has(target.id) &&
+                  hover.now !== target.id &&
+                  (kept.has(target.id) ||
+                    hover.held === target.id ||
                     (warmOn && (target.near || target.peek))))
               }
               main={target.lead}

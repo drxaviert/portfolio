@@ -19,7 +19,8 @@ import type { Ease, Entity } from "./carousel-math";
  *     `touch-action` mirrors: the page does not scroll at phone heights, so the
  *     whole stack claims it (a pan the browser keeps is pull-to-refresh at
  *     scrollTop 0, and arrives here as a pointercancel); only in a short
- *     viewport (the page really scrolls) does the main card keep `pan-y`;
+ *     viewport (mq.shortStack: the page really scrolls) do the main card and the
+ *     gaps leave it to the page (`manipulation`);
  *   - it commits at COMMIT_PX of travel, or a flick of FLICK_PX_PER_MS measured
  *     over the last SAMPLE_MS of events;
  *   - finger DOWN (stack) or LEFT (row) is forward (+1: the cards move toward
@@ -73,14 +74,12 @@ export const SWIPE = {
   MIN_TRAVEL_PX: 16,
 } as const;
 
-/** The viewport where the page scrolls (landscape phones); css mirrors it. */
-export const SHORT_VIEWPORT_QUERY = "(max-height: 467.98px)";
-
 /**
  * Whether a gesture that started on slot `slot` (null: not on a card) may claim
- * the vertical axis. Mirrors home-carousel.css `touch-action`: none on the whole
- * stack, except in a short viewport where the main card and the gaps are
- * `pan-y` and only the small cards claim.
+ * the vertical axis. Mirrors home-carousel.css `touch-action`: `pan-x pinch-zoom`
+ * on the whole stack, except in a short viewport (mq.shortStack, where the page
+ * scrolls), where the main card and the gaps are `manipulation` and only the
+ * small cards claim.
  */
 export function claimsAxis(slot: number | null, shortViewport: boolean) {
   if (!shortViewport) return true;
