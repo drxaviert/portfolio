@@ -5,12 +5,14 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 ## Structure
 
 - Title: the bio headline in the shared `PageHeader`, no facts row; it names the dialog and takes focus on open (`work-drawer.md`). Below 768 the order is title (32px, 28px at 320), portrait, copy at 16px; from 768 the portrait is on columns 1-6 and the title and copy on 7-12.
-- The title, prose and GridRow rules read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`): breadcrumb, title, Year/labels and body copy all start on the same left edge, and the disclosure's sketch and stills run the full row. Below 768 it is the reader's single column.
-- Sections are `GridRow`s on that grid (`src/components/work/grid-row.tsx`): Bio and Story sit under the intro, their hairlines draw in with the entrance. The breadcrumb uses the reader back row (`.wd-reader-back-row`), so it shares the title's left edge at every width.
+- The title and the copy read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`). The breadcrumb uses the reader back row (`.wd-reader-back-row`), so it shares the reader's left edge at every width. Below 768 it is the reader's single column.
+- No section rows and no hairlines: the page is the title, the portrait, the copy and the disclosure.
 
 ## Entrance
 
-- Rides the /work index entrance clock (`work-list.css`, `SectionEntrance`): armed at `opening`, 300ms lead, 900ms rise + defocus, 80ms slots. Breadcrumb 300ms, headline 380ms, photo, paragraphs. Phones: 60ms lead, 40ms slots, 220ms, no blur (`motion-tokens.md` "Phone entrance"). Reduced motion: no animation. Case studies keep the reader cascade.
+- Everything enters at once, on the first frame of the panel's rise: breadcrumb, title, portrait, copy (Dat's pick, pf-3x9.150). No lead and no stagger; 900ms, 10px rise and 10px defocus. The same entrance as a case study, from one class, `wd-enter-with-panel` (`motion-tokens.md`, "With-panel entrance").
+- Direct load, or arriving inside the open drawer: the same, with no panel to follow. A direct load is held until hydration, because `EvenRag` breaks the paragraphs then. Phones: 220ms, no blur. Reduced motion: no animation.
+- Closing or reopening mid-entrance carries it on; it never snaps to full or restarts.
 
 ## On the page
 
@@ -18,15 +20,13 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
   Plain paragraph from the server, and whenever unsupported; visible text never re-breaks by itself
   (`docs/design-system/typography.md`, "Even rag").
 - Short bio (default): title line, three paragraphs, mailto link.
-- "Read the long version" arrow toggle (`src/components/about/read-more.tsx`) expands the long
-  bio: grid-rows height transition, chevron rotates, `inert` while closed, body mounts on first
-  open. The p5.js sketch and the 3D stills placeholder are removed from the page for now (to return
-  later); `P5Sketch` and `about-sketch.ts` stay in the repo.
+- "If you're interested" arrow toggle (`src/components/about/read-more.tsx`; "Show less" when open) expands the long
+  bio (five paragraphs): grid-rows height transition, chevron rotates, `inert` while closed, body mounts
+  on first open and staggers in on its own 80ms beat. No sketch or stills on the page; `P5Sketch` and
+  `about-sketch.ts` stay in the repo, unused.
 - Collapse: copy fades together over 1000ms; the divider (line and glow, own `.read-more__rulebox`)
   fades and blurs 4px one 60ms beat later, its box closing 860-1060ms. Reduced motion: plain fades.
   Photo top aligns with the heading cap-top. Motion detail: `docs/design-system/motion.md`.
-- Canvas and code sit side by side when the column fits two 20rem panes, stacked below that
-  (CSS grid `auto-fit`, so it reflows on live resize).
 
 ## Family photo annotations (pf-3x9.63)
 

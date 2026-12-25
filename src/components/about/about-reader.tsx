@@ -7,6 +7,7 @@ import { Breadcrumb } from "@/components/work/breadcrumb";
 import { PageHeader } from "@/components/work/page-header";
 import { SectionEntrance } from "@/components/work/section-entrance";
 import { DRAWER_TITLE_ID } from "@/components/work/drawer-title";
+import { ENTER_WITH_PANEL } from "@/components/work/enter-with-panel";
 import { READER_SCROLL_ID } from "@/components/work/parts";
 import { ReaderMobileActions, ReaderRail } from "@/components/work/reader-rail";
 import "@/components/home/ring-hover.css";
@@ -41,7 +42,10 @@ export function AboutReader({
       <RuleSpotlight />
       <LeadAlign targetId={DRAWER_TITLE_ID} />
 
-      <div id={READER_SCROLL_ID} className="wd-reader-scroll about-reader">
+      <div
+        id={READER_SCROLL_ID}
+        className={`wd-reader-scroll about-reader ${ENTER_WITH_PANEL}`}
+      >
         <SectionEntrance className="about-entrance">
           {/* The case study's back row: the breadcrumb takes the reading column's
             box, so its first letter lands on the title's left edge. */}
