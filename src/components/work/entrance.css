@@ -5,20 +5,16 @@
  *
  * When it starts is the page's:
  *
- *   text case study, About   all at once, on the first frame of the panel's rise
- *                            ("The with-panel entrance", below)
- *   Play study               a cascade, released 300ms before the panel lands
- *                            (use-morph.ts REVEAL_LEAD_S): 80ms a beat, breadcrumb,
- *                            title, meta, then the body blocks, 9 beats at most, so
- *                            everything below the first viewport shares the last
+ *   text study (/work,       all at once, on the first frame of the panel's rise
+ *   /play) and About         ("The with-panel entrance", below)
  *   index pages              the same moves as a shorter cascade, on their own four
  *                            tokens (--wd-index-enter-*, below; work-list.css)
  *
  * With no panel rise (a direct load, a page swapped into the open drawer) there
  * is nothing to wait for and it starts at 0.
  *
- * The first two paragraphs are the largest text above the fold on a direct load;
- * they fade from 0.01, not 0, so they count for LCP at first paint.
+ * A study's body blocks fade from 0.01, not 0, so its opening media counts for
+ * LCP at first paint.
  *
  * Items animate opacity, transform and a small filter, and nothing keeps a
  * filter or transform afterwards (fill is `backwards`, so the base style is the
@@ -37,8 +33,8 @@
   --wd-enter-blur-ease: var(--ease-step-quick);
   --wd-enter-duration: 900ms;
   --wd-fade-reduced: 120ms ease-out;
-  /* One beat, and how many of them a Play study may count before the rest share
-     the last one. */
+  /* The shared beat, which the read-more runs on, and the scroll ruler's cap
+     (reader.css). A study's own blocks have no beats. */
   --wd-enter-step: var(--duration-stagger-2);
   --wd-enter-cap: 9;
   /* The index entrance, on /work and /play alike (Dat's pick, pf-3x9.161). The
@@ -63,12 +59,11 @@
  *
  *   open     360ms, was 900 (1000 in landscape). use-morph.ts reads
  *            --wd-open-duration; unset, as on the desktop, it keeps its own
- *   release  60ms after the open starts: the lead here for index pages, the
- *            open less use-morph.ts's 300ms reveal lead for Play studies
+ *   release  60ms after the open starts, for index pages
  *   beat     40ms, 4 at most (160ms): a phone shows about five blocks
  *   block    220ms
- *   window   60 + 160 + 220 = 440ms from the tap; 380 on a direct load. A case
- *            study and About have no release and no beat: 220ms
+ *   window   60 + 160 + 220 = 440ms from the tap; 380 on a direct load. A study
+ *            and About have no release and no beat: 220ms
  *
  * The second query is the landscape phone: 768 or wider, so it opens with the
  * rise, but it is the same device.
@@ -98,13 +93,14 @@
 }
 
 /*
- * The with-panel entrance (pf-3x9.150): a text case study and About enter all at
- * once, on the panel's first frame. No beat: a cap of 0 puts every block on
- * beat 0. The class sits on the page's scroll column
- * (enter-with-panel.ts), and use-morph.ts reads it to release the content with
- * the flight. The step stays: the read-more's own reveal runs on it. Duration,
- * curve, rise and blur are the shared ones above, a phone's shorter ones
- * included, and a swap still waits for the page that leaves (--wd-swap-out).
+ * The with-panel entrance (pf-3x9.150, .160): a text study, under /work or /play,
+ * and About enter all at once, on the panel's first frame. Their blocks have no lead
+ * and no beat; the cap of 0 tells the scroll ruler there is no cascade to wait for.
+ * The class sits on the page's scroll column (enter-with-panel.ts), and use-morph.ts
+ * reads it to release the content with the flight. The step stays: the read-more's
+ * own reveal runs on it. Duration, curve, rise and blur are the shared ones above, a
+ * phone's shorter ones included, and a swap still waits for the page that leaves
+ * (--wd-swap-out).
  */
 .wd-enter-with-panel {
   --wd-enter-cap: 0;
@@ -148,7 +144,7 @@
   }
 }
 
-/* ------------------------------------------------------ blur, on the beat -- */
+/* ------------------------------------------------- the blocks, all at once -- */
 
 /*
  * Every block's entrance is declared under no-preference, never declared for
@@ -164,8 +160,6 @@
       wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
       wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
         backwards;
-    /* Both animations ride the block's beat; the list pairs with the one above. */
-    animation-delay: var(--wd-enter-delay, 0ms), var(--wd-enter-delay, 0ms);
   }
 
   /* The header band's labels and the next-study link ride the same two
@@ -176,12 +170,11 @@
       wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
       wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
         backwards;
-    animation-delay: var(--wd-enter-delay, 0ms), var(--wd-enter-delay, 0ms);
   }
 
-  /* The study's breadcrumb opens the cascade on beat 0: the same fade
-     and defocus the index's breadcrumb plays, on the study's own reveal, so a
-     click-through and a direct load both bring it in with the content. */
+  /* The study's breadcrumb: the same fade and defocus the index's plays, on the
+     study's own reveal, so a click-through and a direct load both bring it in
+     with the content. */
   .wd-expand-layer[data-reveal="on"]
     .wd-reader-scroll:not(.about-reader)
     .wd-reader-back-row
@@ -190,73 +183,16 @@
       wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
       wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
         backwards;
-    animation-delay: 0ms, 0ms;
   }
 }
 
 /*
- * One beat, in reading order. The numbers come from ReaderStagger
- * (reader-stagger.tsx, entrance-stagger.ts): every rendered beat takes the next
- * whole number in --wd-enter-i (breadcrumb 0, title 1, kickers 2, values 3, then
- * each visible body block, then the next-study link), so a hidden block leaves
- * no gap and the order of a study's blocks does not move the rhythm. The delay
- * is the same step for all of them:
- *
- *   delay = min(i, --wd-enter-cap) * --wd-enter-step
- *
- * The cap is a count of beats (on .wd-reader-panel, 9 = 720ms): the header band
- * and the blocks of a first viewport each get their own beat; blocks below the
- * fold share the last one. The breadcrumb is beat 0 and keeps its literal 0ms
- * above. The header rule is numbered with the kickers, so it rides their beat.
- */
-.wd-expand-layer[data-reveal="on"]
-  :is(
-    .wd-intro-title,
-    .wd-cells,
-    .wd-cell .wd-kicker,
-    .wd-intro-subtitle,
-    .wd-prose:not(.about-prose) > *,
-    .wd-reader-main > .wd-projnav
-  ) {
-  --wd-enter-delay: calc(
-    min(var(--wd-enter-i, 0), var(--wd-enter-cap)) * var(--wd-enter-step)
-  );
-}
-
-/* Server-rendered, not yet numbered: ReaderStagger numbers the beats on mount
-   and sets data-stagger on the column. Until then the blocks are held (a direct
-   load renders with the reveal already on), so no beat plays that the numbers
-   are about to change. Gated on html[data-js] like the work list's hold, and
-   released by data-js-late after 3s when the bundle fails or is late. A
-   with-panel page is never held here: it has no beats to number, so its server
-   markup enters from first paint and the bundle changes nothing. */
-@media (prefers-reduced-motion: no-preference) {
-  html[data-js]:not([data-js-late])
-    .wd-expand-layer[data-reveal="on"]
-    .wd-reader-scroll:not(.wd-enter-with-panel, [data-stagger])
-    :is(
-      .wd-cells,
-      .wd-intro-title,
-      .wd-cell .wd-kicker,
-      .wd-intro-subtitle,
-      .wd-prose:not(.about-prose) > *,
-      .wd-reader-main > .wd-projnav
-    ) {
-    opacity: 0;
-  }
-}
-
-/*
- * The largest text above the fold on a direct load is one of the first two
- * paragraphs, so one of them is the LCP element (which one depends on the
- * study's opening). They play the same fade, rise and defocus as every other
- * block, on the same beat, but their fade starts at 0.01, not 0: Chrome leaves
- * a fully transparent element out of LCP until it is visible, and 1% is
- * invisible yet painted on the first frame. Only the animation names change;
- * the delays and curves come from the shared rule above.
- *
- * On a case study it is the opening media, which can be any block, so all of
- * them start at 0.01: from 0 its poster only counted after the fade.
+ * The LCP element of a direct load is the opening media or one of the first
+ * paragraphs, so any body block can be it. They play the same fade, rise and
+ * defocus as the header, but their fade starts at 0.01, not 0: Chrome leaves a
+ * fully transparent element out of LCP until it is visible, and 1% is invisible
+ * yet painted on the first frame. Only the animation names change; the curves
+ * come from the shared rule above.
  */
 @keyframes wd-enter-fade-lcp {
   from {
@@ -270,29 +206,19 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .wd-expand-layer[data-reveal="on"]
-    .wd-enter-with-panel
-    .wd-prose:not(.about-prose)
-    > *,
-  .wd-expand-layer[data-reveal="on"]
-    .wd-prose:not(.about-prose)
-    > .wd-p:nth-of-type(-n + 2) {
+  .wd-expand-layer[data-reveal="on"] .wd-prose:not(.about-prose) > * {
     animation-name: wd-enter-fade-lcp, wd-enter-defocus;
   }
 }
 
 /*
- * The dividers join the cascade: each hairline is drawn in from its left edge
- * (scaleX 0 to 1, transform only) on the same 900ms curve as the content, on
- * its row's beat. A rule is a pseudo-element inside the row that is fading in,
- * so it cannot show before its row does; it starts with the row and finishes
- * with it. The header rule (.wd-cells) is not inside a cascade block, so it
- * takes its own beat, 160ms: after the title (80), before the meta (240). An
- * About GridRow is a cascade block itself, so its rule rides its row's beat.
- * `backwards` fill, so the base style is the end state and a replay or an
- * interrupted open has nothing to unwind. Reduced motion draws nothing: the
- * rules are simply there with their row (these rules only exist under
- * no-preference).
+ * The dividers are drawn in with their blocks: each hairline comes from its left
+ * edge (scaleX 0 to 1, transform only) on the same 900ms curve. A rule is a
+ * pseudo-element inside the row that is fading in, so it cannot show before its
+ * row does; it starts with the row and finishes with it. `backwards` fill, so the
+ * base style is the end state and a replay or an interrupted open has nothing to
+ * unwind. Reduced motion draws nothing: the rules are simply there with their row
+ * (these rules only exist under no-preference).
  */
 @keyframes wd-rule-draw {
   from {
@@ -304,10 +230,10 @@
 }
 
 /*
- * The header rule is not inside a cascade block, so unlike the section and list
+ * The header rule is not inside an entering block, so unlike the section and list
  * rules (children of a row that already fades and defocuses, which they inherit)
  * it gets the row's fade and defocus itself: the same two keyframes' values, on
- * the same duration, curves and 160ms beat, combined with the draw. It is one
+ * the same duration and curves, combined with the draw. It is one
  * animation on one element, so it cannot double up with a parent.
  */
 @keyframes wd-rule-enter {
@@ -330,7 +256,6 @@
     transform-origin: left center;
     animation: wd-rule-draw var(--wd-enter-duration) var(--wd-enter-ease)
       backwards;
-    animation-delay: var(--wd-enter-delay, 0ms);
   }
 
   .wd-expand-layer[data-reveal="on"] .wd-cells::before {

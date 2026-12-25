@@ -92,7 +92,7 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | | | `--duration-ambient-1` | `16s` |
 | | | `--duration-ambient-2` | `110s` |
 | `--duration-stagger-1` | `40ms` (`globals.css`, the home ring and step stagger; defined in the phase-independent block with the card sizes, not the scale block) | | |
-| `--duration-stagger-2` | `80ms` (`globals.css`, the content entrance beat: Play reader blocks, work list rows, the read-more) | | |
+| `--duration-stagger-2` | `80ms` (`globals.css`, the content entrance beat: index rows, the read-more) | | |
 
 Main consumers, at token level: `short-1` ring edge fade/z-index, `short-2` warm tooltip/segment 2 and
 reduced motion, `short-3` pointer chrome, `short-4` spotlight opacity, `short-5`/`short-7` entrance
@@ -190,7 +190,7 @@ the shipped number, not as a proposal to tokenise.
 | `CLOSE_SCALE` | `0.95` | `morph.ts` |
 | `CAROUSEL_OPEN_S` | `DEFAULT_SETTINGS.duration / 1000` = `0.9` s | `src/components/work/carousel-step.ts` |
 | `CAROUSEL_CLOSE_S` | `0.35` s | `carousel-step.ts` |
-| `HOLD_MS` (feature-card clips) | `1100` ms: the card that left the main slot keeps its `<video>` element this long, paused from the first frame of the glide (not playing through it); `KEEP_FORMER` = 1 | `src/components/home/feature-cards/feature-cards.tsx`, pause in `face.tsx` `Video` |
+| `holdFor(run)` (feature-card clips) | the run's own length, never under the usual 900 ms step's, + `HOLD_MARGIN_MS` `200` ms (`1100` after a one-card step, `1235` after two, `1370` after three): the card that left the main slot keeps its `<video>` element this long, paused from the first frame of the glide (not playing through it); `KEEP_FORMER` = 1 | `src/components/home/feature-cards/feature-cards.tsx`, pause in `face.tsx` `Video` |
 | Seam copy into main | the copy entering slot 0 on a backward step mounts non-main and flips to `data-main` after its style is computed, so `--fc-i`/`--fc-bottom`/`--fc-r` run `--duration-medium-8` (700 ms) / `--ease-emphasized-decelerate` inside the 900 ms glide; no snap when the copy hides at settle | `face.tsx` `Face` `enter`; `feature-cards.css` |
 | `FADE_S` (drawer) | `0.12` s | `src/components/work/use-morph.ts` |
 | `REVEAL_LEAD_S` | `0.3` s | `use-morph.ts` |
@@ -297,34 +297,25 @@ The TS-owned constants in "Literal curves in TS" above also stay literal; they r
 
 ## Entrance stagger (content beat)
 
-One procedure for every staggered content entrance (Play studies, work index, `/play` drawer rows).
-Nothing hand-writes a delay in ms. Text case studies and About do not stagger: see "With-panel
-entrance" below.
+One procedure for every staggered content entrance: the index pages (`/work` and `/play` rows).
+Nothing hand-writes a delay in ms. Text studies, under `/work` or `/play`, and About do not stagger: see
+"With-panel entrance" below.
 
 - **Step token:** `--wd-enter-step` on `.wd-reader-panel` (`entrance.css`): `--duration-stagger-2`
   (80ms), or `--duration-stagger-1` (40ms, also the home rings and steps) on a phone.
 - **Counter:** `tagStagger` (`src/components/work/entrance-stagger.ts`). A *beat* is the elements
-  that land together; beats are numbered 0, 1, 2... in reading order into a custom property, and a
-  beat with no rendered element (`display: none`, opt-in `skipHidden`) takes no number, so hidden
-  blocks leave no gap. `markEntranceRows` (work list) and `ReaderStagger`
-  (`reader-stagger.tsx`, the Play reader) both call it.
-- **Delay:** list rows `lead + hold + min(--work-enter-i + 1, --wd-enter-list-cap) * step`
-  (`work-list.css`; on the desktop the cap is 999, never reached: the list is the beat). Reader blocks `min(--wd-enter-i, --wd-enter-cap) * step` (`entrance.css`).
-- **Reader beats:** breadcrumb 0 (literal 0ms), title 1, kickers and header rule 2, values 3, then
-  each visible body block, then the next-study link.
-- **Cap:** `--wd-enter-cap: 9` beats (720ms), on `.wd-reader-panel`. The header band takes beats
-  1-3, so a first viewport (about 3 to 5 blocks) gets one beat each; blocks below the fold share
-  beat 9. Raise it only if a study shows more than about 6 blocks above the fold.
-- **Direct load (Play study):** the reveal is already on in the server HTML, so the blocks are held at opacity 0
-  until `ReaderStagger` sets `data-stagger` on `.wd-reader-scroll` (layout effect, before paint;
-  `html[data-js]` gate, released by `data-js-late`). Reduced motion: no stagger, one 120ms fade.
+  that land together; beats are numbered 0, 1, 2... in reading order into a custom property.
+  `markEntranceRows` (work list) calls it.
+- **Delay:** `lead + hold + min(--work-enter-i + 1, --wd-enter-list-cap) * step` (`work-list.css`; on the
+  desktop the cap is 999, never reached: the list is the beat). `--wd-enter-cap` is not a list's: only the
+  scroll ruler's stylesheet reads it, and no page mounts the ruler.
 - **Phone entrance (pf-h2p.35):** one block in `entrance.css` re-times the same tokens below 768 and
   on a landscape phone. No page has a phone timing of its own.
 
   | Token on `.wd-reader-panel` | Desktop | Phone |
   | --- | --- | --- |
   | `--wd-open-duration` (read by `use-morph.ts` and `rise.ts`) | unset: 1000ms rise | `--duration-medium-7` 360ms (was 900ms) |
-  | `--wd-enter-lead` (index pages; Play studies are released at the open less 300ms) | 300ms | 60ms (Play studies: 360 - 300 = 60ms) |
+  | `--wd-enter-lead` (index pages) | 300ms | 60ms |
   | `--wd-enter-step` | 80ms | 40ms |
   | `--wd-enter-cap` / `--wd-enter-list-cap` | 9 / none | 4 / 4 (a phone shows about five blocks) |
   | `--wd-enter-duration` | 900ms | `--duration-short-7` 220ms |
@@ -334,14 +325,15 @@ entrance" below.
   Whole window: 60 + 160 + 220 = 440ms from the tap, 380ms on a direct load, 480ms study to index.
   Curves, the 10px rise, the order and reduced motion are the desktop's. To retune it, edit that block
   only (`entrance.test.ts` checks the sum and that no page sets its own).
-  A case study and About take only the block length from it: 220ms in all.
-- **New page or block type:** add its elements to the `ReaderStagger` beat list and to the one
-  `:is(...)` rule in `entrance.css`. Do not add a per-selector delay.
+  A study and About take only the block length from it: 220ms in all.
+- **New block type in a study:** a child of `.wd-prose` enters by itself; anything else joins the `:is(...)`
+  rules in `entrance.css`. Do not add a delay.
 
 ## With-panel entrance
 
-Text case studies and About enter all at once, on the first frame of the panel's rise (Dat's pick over
-"stagger" and "all at once after the lead", 2026-12-24, pf-3x9.150). The panel is the choreography; the
+Text studies, under `/work` (`Reader`) and `/play` (`PlayReader`, pf-3x9.160), and About enter all at once, on
+the first frame of the panel's rise (Dat's pick over "stagger" and "all at once after the lead", 2026-12-24,
+pf-3x9.150). The panel is the choreography; the
 content just arrives with it.
 
 - **One source:** the class `wd-enter-with-panel` on the page's scroll column

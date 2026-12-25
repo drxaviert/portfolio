@@ -181,9 +181,9 @@ Android Chrome takes a `<video>` off its hardware path, and blinks it, when a `m
 possibly a rounded or changing `clip-path`) lands on an ancestor, worst when it lands in the same
 frame the clip mounts: the phone carousel's step fade did exactly that at every tap. Rule: **no
 `mask-image` and no `clip-path` on any ancestor of a `<video>` that appears or changes when
-the video mounts or plays.** Fade an edge with a gradient overlay in the surface colour, a sibling or
-pseudo-element painted above the media (`.car-row[data-orientation="vertical"]::after`, opacity
-`--car-rm`, `--surface` ramp, `pointer-events: none`). Round corners with a static
+the video mounts or plays.** Soften an edge with a sibling box painted above the media (the phone
+stack's `.car-stack-blur`, a `BlurStack`, `pointer-events: none`; pf-ay5.29, pf-ay5.32), not with a
+gradient in the surface colour: over the horizon glow that drew a visible bar. Round corners with a static
 `border-radius` + `overflow: hidden` on the media wrapper (`.media`). Phone only so far; the
 desktop row keeps its mask (`.car-row[data-stepping]`). Known follow-ups, still clipped over video:
 the row's rectangular step `clip-path`, the animated rounded `clip-path` on `.fc-frame`
@@ -295,15 +295,24 @@ original were removed once they became the last Blob URLs.
 
 ### Archive master and rebuild
 
-The media master is Dat's Google Drive "To Use/Optimized" folder plus the R2
-bucket, which hold byte-identical originals (pf-3xh.5). A working copy of the
-same 80 originals lives in
-`C:/Users/Dat/orca/workspaces/portfolio/r2-optimized-1127/media/inbox`
-(gitignored); every manifest `source.sha256` matches a file there. Keep that
-worktree: do not remove it.
+The media master is Dat's Google Drive, portfolio project assets, Optimized folder, plus the R2
+bucket. No local working copy exists: the earlier one (a worktree's `media/inbox`) is gone.
 
-To rebuild R2 and the manifests, run from a checkout whose `media/inbox` holds
-the Optimized files:
+The folder holds Dat's optimized exports (WebP stills, compressed MP4), not production masters.
+They are the site's "originals" because `--original` serves them byte for byte. Many have a larger,
+higher-quality file of the same name elsewhere in the project assets; use that for a new export,
+never for a rebuild, since different bytes give a different id.
+
+What it covers, checked 2026-12-24 by file name and size only (contents were not read):
+
+- 82 of the 97 manifests match on name and recorded `source.bytes`: the 80 files of the 2026-11-28
+  re-post, whose SHA-256 was verified against the folder then (pf-3xh.5), and 2 added later.
+- `BeautyPlus_20260923102451269_save.webp` matches by name only; its manifest records no size.
+- 14 are not in the folder, and no local copy of their source was found: `Motion-and-Stills-Grid.png`
+  and the 13 `work-playground-loop*` clips (recorded by `scripts/capture-canvas-loop.mjs`).
+
+To rebuild the matched files in R2 and their manifests, copy them out of the folder's subfolders,
+flat, into a checkout's `media/inbox` (leave out files with no manifest) and run:
 
 ```
 pnpm post --original --force --mirror-local --no-archive

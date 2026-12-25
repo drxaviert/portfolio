@@ -9,8 +9,8 @@ import { DRAWER_NAV } from "@/lib/drawer-routes";
 /**
  * The home page's cards.
  *
- * The main band is 753 / 180 / 83 / 84 at 1440, 656 / 140 / 64 / 64 at 1024,
- * 444 / 120 / 52 / 52 at 768, with 12px gutters. The cards are intentionally
+ * The main band is 753 / 180 / 83 / 84 at 1440, 698 / 167 / 77 / 78 at 1024,
+ * 444 / 120 / 52 / 52 at 768, with 12px gutters (FRAMES, home-frames.ts). The cards are intentionally
  * empty: each keeps its Figma box, surface, radius, shadow and ring, with its
  * study's title carried as the link's accessible name. Work slivers have no
  * content in Figma, so they are decorative stand-ins.

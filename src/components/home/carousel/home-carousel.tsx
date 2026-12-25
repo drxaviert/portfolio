@@ -59,7 +59,6 @@ import type {
   Orientation,
 } from "./carousel-math";
 import {
-  SHORT_VIEWPORT_QUERY,
   SWIPE,
   bindSwipe,
   claimsAxis,
@@ -91,6 +90,7 @@ import {
 import { announceStep } from "../step-events";
 import { useReducedMotion } from "../use-reduced-motion";
 import "./home-carousel.css";
+import { mq } from "@/lib/breakpoints";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 import { isHoverPointer } from "@/lib/hover-capable";
 import type { MediaFocal } from "@/lib/media-types";
@@ -172,6 +172,11 @@ function fingerMotion(drag: DragRun, p: number, along: number): Motion | null {
     duration,
     ease: back ? (t) => 1 - t : (t) => t,
   };
+}
+
+/** Whether a run leaves this card exactly where it is. */
+function isStill({ from, to }: Entity): boolean {
+  return from.x === to.x && from.w === to.w;
 }
 
 /** One run's clock: every animation of it shares these two. */
@@ -527,6 +532,7 @@ function Slide({
       aria-hidden={ghost || undefined}
       inert={(ghost || offscreen) && !peek}
       data-slot={slot}
+      data-item={item.kind === "work" ? item.slug : undefined}
       data-ghost={ghost ? "" : undefined}
       data-offscreen={offscreen ? "" : undefined}
       data-side={peek ? "left" : undefined}
@@ -720,13 +726,13 @@ export function HomeCarousel({
   // Tells the page a step started or ended, and marks the row for the length of
   // it: the hover ring drops at once instead of retracting over the card's edge
   // (`data-ring-quench`, home-carousel.css).
-  function announce(kind: "start" | "end") {
+  function announce(kind: "start" | "end", runMs = 0) {
     const row = rowRef.current;
     if (row) {
       if (kind === "start") row.dataset.ringQuench = "";
       else delete row.dataset.ringQuench;
     }
-    announceStep(kind);
+    announceStep(kind, runMs);
   }
 
   function cancelTween() {
@@ -1025,18 +1031,8 @@ export function HomeCarousel({
       setEdgeRight(edges.right.map((e) => e.item));
     });
 
-    const moves = planned.filter((entity) => {
-      if (entity.from.x !== entity.to.x || entity.from.w !== entity.to.w)
-        return true;
-      // Not moving: written down where it is, since its inline pose is still the
-      // start of the run just cancelled.
-      const element = elements.current.get(entityKey(entity));
-      if (element)
-        restStyle(element, entity.to, entity.to.x < g.rowWidth, axis.size);
-      return false;
-    });
     const animations = [
-      ...playCards(moves, timing, 0),
+      ...playCards(restStill(planned, isStill), timing, 0),
       ...playEdges(edges, timing),
     ];
 
@@ -1099,7 +1095,7 @@ export function HomeCarousel({
     };
 
     tween.current = started;
-    announce("start");
+    announce("start", started.duration);
     clock.onfinish = () => {
       if (tween.current === started) settle(true);
     };
@@ -1174,6 +1170,26 @@ export function HomeCarousel({
     // path an arrow pressed mid-run takes.
     event.preventDefault();
     step(-1, false);
+  }
+
+  /**
+   * Writes the cards of a plan that are `still` at rest where they are (their
+   * inline pose is the start of the run just cancelled) and returns the others,
+   * the ones worth an animation: an animation costs a card a style pass every
+   * frame whether it moves or not, and most of the ring is parked (pf-3x9.159).
+   */
+  function restStill(
+    planned: Entity[],
+    still: (entity: Entity) => boolean,
+  ): Entity[] {
+    const { rowWidth } = geometry.current;
+    return planned.filter((entity) => {
+      if (!still(entity)) return true;
+      const element = elements.current.get(entityKey(entity));
+      if (element)
+        restStyle(element, entity.to, entity.to.x < rowWidth, axis.size);
+      return false;
+    });
   }
 
   /** Plays every card of a plan on one timing (see playEntity). */
@@ -1870,9 +1886,15 @@ export function HomeCarousel({
     // the same 900ms, so it reads louder early; that is travel, not sequencing.
     // The whole-card filter is for a card past the near end that carries no edge
     // layer; the stack has none, and its far end is the edge layer's (edgesOf),
-    // same as the row's right end.
+    // same as the row's right end. A card that is parked before and
+    // after the run stays at rest there. (One that a seam copy stands in for is
+    // the main card already, to a screen reader too: it is played, unseen.)
+    const moving = restStill(
+      planned,
+      (e) => isStill(e) && slotOf(e.item, next, n) >= slotsN,
+    );
     animations.push(
-      ...playCards(planned, { duration, easing }, vertical ? 0 : s.edgeBlur),
+      ...playCards(moving, { duration, easing }, vertical ? 0 : s.edgeBlur),
     );
 
     if (faces) {
@@ -1969,7 +1991,7 @@ export function HomeCarousel({
     };
 
     tween.current = started;
-    announce("start");
+    announce("start", started.duration);
     clock.onfinish = () => {
       if (tween.current === started) settle(true);
     };
@@ -2344,7 +2366,7 @@ export function HomeCarousel({
     // rule with no re-bind.
     const short =
       typeof window.matchMedia === "function"
-        ? window.matchMedia(SHORT_VIEWPORT_QUERY)
+        ? window.matchMedia(mq.shortStack)
         : null;
     const bound = bindSwipe(row, {
       step: (by) => stepRef.current(by),

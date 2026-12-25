@@ -9,8 +9,9 @@
  * is declared here. Until the client measures
  * the row, a card's box comes from these rules so the server HTML already
  * shows the right layout; after that (`data-ready`) the script writes every
- * box in pixels and these rules stop applying. Below 768 the carousel is
- * replaced by the stacked card and slivers.
+ * box in pixels and these rules stop applying. Below 768 the same engine runs
+ * as a vertical stack ("The vertical stack" below); the page mounts both and
+ * shows one.
  */
 
 .car-row {
@@ -157,6 +158,15 @@
 
 .car-frame > .car-entrance > .entrance-body > .car-host {
   flex: none;
+}
+
+/* The host is the last box sized by the crop. It inherits and changes every
+   frame a card moves, so it stops here: without this everything under the ring
+   and the clip (the glow, the content, the edge's blur copy) was restyled each
+   frame for a value none of it reads (pf-3x9.159). A part that starts to read
+   the crop must leave this list. */
+.car-host > :is(.ring-frame, .car-clip) {
+  --car-r: 0px;
 }
 
 /* Crops the content to the card's own box (the slot at rest). */
@@ -539,12 +549,6 @@
   will-change: filter;
 }
 
-/* While a finger is sliding the stack its cards are re-drawn every frame, so
-   they are promoted for the drag only (data-dragging, home-carousel.tsx). */
-.car-row[data-dragging] .car-slide[data-clipped] {
-  will-change: clip-path;
-}
-
 /* The peek keeps the left outset so the previous card's hover ring is not cut;
    the right stays closed, so the card pushed out never shows past the column. */
 .car-row[data-peeking] {
@@ -898,7 +902,7 @@
 
 /* Every card claims the vertical drag (pan-x: sideways is the browser's).
    Only a short viewport, where the page scrolls, gives the main card and the
-   gaps back to it (SHORT_VIEWPORT_QUERY in carousel-swipe.ts). */
+   gaps back to it (mq.shortStack in breakpoints.ts). */
 .car-row[data-orientation="vertical"] .car-slide {
   touch-action: pan-x pinch-zoom;
 }

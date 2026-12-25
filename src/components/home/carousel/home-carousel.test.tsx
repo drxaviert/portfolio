@@ -2,7 +2,13 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CAROUSEL_STEP_END, CAROUSEL_STEP_START } from "../step-events";
+import {
+  CAROUSEL_STEP_END,
+  CAROUSEL_STEP_START,
+  stepRunMs,
+} from "../step-events";
+import { stepDuration } from "./carousel-math";
+import { DEFAULT_SETTINGS } from "./carousel-settings";
 import { HomeCarousel } from "./home-carousel";
 import type { CarouselItem } from "./home-carousel";
 
@@ -596,6 +602,38 @@ describe("easing and one timeline", () => {
 
     window.removeEventListener(CAROUSEL_STEP_START, start);
     window.removeEventListener(CAROUSEL_STEP_END, end);
+  });
+
+  it("says how long the run is, a far step's included", () => {
+    const runs: number[] = [];
+    const start = (event: Event) => runs.push(stepRunMs(event));
+    window.addEventListener(CAROUSEL_STEP_START, start);
+    render(<HomeCarousel items={ITEMS} />);
+
+    fireEvent.click(host("Titles"));
+    finishStep();
+    fireEvent.click(host("Systems"));
+    expect(runs).toEqual([
+      stepDuration(DEFAULT_SETTINGS.duration, 1),
+      stepDuration(DEFAULT_SETTINGS.duration, 3),
+    ]);
+
+    window.removeEventListener(CAROUSEL_STEP_START, start);
+  });
+
+  it("names each slide's study by slug, copies included", () => {
+    const { container } = render(<HomeCarousel items={ITEMS} />);
+    fireEvent.keyDown(host("Systems"), { key: "ArrowLeft" });
+    const ghosts = [...container.querySelectorAll<HTMLElement>("[data-ghost]")];
+    expect(ghosts.length).toBeGreaterThan(0);
+    for (const el of slides()) {
+      const item = ITEMS.find(({ title }) =>
+        el.getAttribute("aria-label")?.endsWith(`: ${title}`),
+      )!;
+      expect(el.dataset.item).toBe(
+        item.kind === "work" ? item.slug : undefined,
+      );
+    }
   });
 
   it("drops the hover ring for the length of a step, and not for keyboard focus", () => {

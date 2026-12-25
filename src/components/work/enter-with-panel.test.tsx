@@ -1,12 +1,7 @@
-import { act, render } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ENTER_WITH_PANEL, entersWithPanel } from "./enter-with-panel";
-import { READER_SCROLL_ID } from "./parts";
-import { ReaderStagger } from "./reader-stagger";
-import { useDrawerEntrance } from "./use-drawer-entrance";
 import { freezeEntrance } from "./view-snapshot";
 
 const source = (file: string) =>
@@ -20,8 +15,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("the with-panel entrance (pf-3x9.150)", () => {
-  it("has no beat, in one rule", () => {
+describe("the with-panel entrance (pf-3x9.150, .160)", () => {
+  it("has no beat for the scroll ruler to wait on, in one rule", () => {
     const rule = css.match(/ \.wd-enter-with-panel \{([^}]*)\}/)![1];
 
     // The read-more's reveal runs on the step, and the length is the shared one.
@@ -41,11 +36,15 @@ describe("the with-panel entrance (pf-3x9.150)", () => {
     }
   });
 
-  it("is worn by the case study and About, and by nothing else", () => {
-    expect(source("work/reader.tsx")).toContain("${ENTER_WITH_PANEL}");
-    expect(source("about/about-reader.tsx")).toContain("${ENTER_WITH_PANEL}");
+  it("is worn by every text study and About, and by nothing else", () => {
     for (const file of [
+      "work/reader.tsx",
       "play/play-reader.tsx",
+      "about/about-reader.tsx",
+    ]) {
+      expect(source(file), file).toContain("${ENTER_WITH_PANEL}");
+    }
+    for (const file of [
       "work/canvas-reader.tsx",
       "work/section-panel.tsx",
       "work/work-list.tsx",
@@ -68,32 +67,21 @@ describe("the with-panel entrance (pf-3x9.150)", () => {
   });
 
   it("never holds a study for the bundle: it enters from first paint", () => {
-    // Held until hydration, its title was readable 2.9s later on Slow 4G. The
-    // one hold left is for a page whose beats a script numbers.
-    expect(source("work/reader.tsx")).not.toContain("ReaderStagger");
-    const holds = css.match(/html\[data-js\][^{]*\{/g) ?? [];
-    expect(holds).toHaveLength(1);
-    expect(holds[0]).toContain(
-      ".wd-reader-scroll:not(.wd-enter-with-panel, [data-stagger])",
-    );
+    // Held until hydration, a title was readable 2.9s later on Slow 4G; and a
+    // running entrance outranked the hold, so with a late bundle a Play study
+    // faded in, vanished and came back (pf-3x9.152).
+    expect(css).not.toContain("html[data-js]");
   });
 
   it("fades every study block from 0.01, so its opening media counts for LCP", () => {
     expect(css).toMatch(
-      /\.wd-enter-with-panel \.wd-prose:not\(\.about-prose\) > \*,[^{]*\{ animation-name: wd-enter-fade-lcp, wd-enter-defocus; \}/,
+      /\[data-reveal="on"\] \.wd-prose:not\(\.about-prose\) > \* \{ animation-name: wd-enter-fade-lcp, wd-enter-defocus; \}/,
     );
   });
 
-  it("leaves a Play study its beats", () => {
-    document.body.innerHTML = `<div id="${READER_SCROLL_ID}"><h1 class="wd-intro-title"></h1><div class="wd-prose"><p></p></div></div>`;
-    const host = document.body.appendChild(document.createElement("div"));
-    render(<ReaderStagger slug="x" />, { container: host });
-
-    const column = document.getElementById(READER_SCROLL_ID)!;
-    expect(column.dataset.stagger).toBe("");
-    expect(
-      column.querySelector("p")!.style.getPropertyValue("--wd-enter-i"),
-    ).toBe("1");
+  it("gives a study's blocks no delay of any kind", () => {
+    // They all start on the reveal. A delay here is a cascade coming back.
+    expect(css).not.toMatch(/animation-delay|--wd-enter-(i|delay)\b/);
   });
 });
 

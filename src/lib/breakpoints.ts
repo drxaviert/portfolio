@@ -20,8 +20,17 @@
  *   md, or a phone on its side (wider than tall, at most 500 tall). topNav is
  *   its exact complement: the drawer's nav is the panel's top row. CSS repeats
  *   both conditions verbatim (globals.css, nav-dock.css).
+ *
+ * shortStack = the viewport is shorter than the phone stack at its floor plus
+ *   the rest of the page (MOBILE_STACK minH + reserve, home-frames.ts), so the
+ *   phone page scrolls. A height, not a tier: it only decides who gets a
+ *   vertical drag. home-carousel.css repeats it; breakpoints.test.ts holds the
+ *   three together.
  */
 export const BP = { md: 768, lg: 1024, xl: 1280 } as const;
+
+/** Below this height the phone home scrolls (see shortStack above). */
+export const SHORT_STACK_H = 468;
 
 const BELOW_MD = `(max-width: ${BP.md - 0.02}px)`;
 /** A phone on its side: too short for a composition, so the page scrolls. */
@@ -36,6 +45,7 @@ export const mq = {
   belowXl: `(max-width: ${BP.xl - 0.02}px)`,
   xl: `(min-width: ${BP.xl}px)`,
   phoneLandscape: PHONE_LANDSCAPE,
+  shortStack: `(max-height: ${SHORT_STACK_H - 0.02}px)`,
   phoneNav: `${BELOW_MD}, ${PHONE_LANDSCAPE}`,
   topNav: `(min-width: ${BP.md}px) and (orientation: portrait), (min-width: ${BP.md}px) and (min-height: 500.02px)`,
 } as const;

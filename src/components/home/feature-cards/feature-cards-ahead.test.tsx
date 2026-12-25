@@ -13,7 +13,7 @@ vi.mock("../home-layout", () => ({
         <div
           key={slot}
           aria-roledescription="slide"
-          aria-label={`${slot + 1} of ${SLOT_COUNT}: W${slot}`}
+          data-item={`w${slot}`}
           data-slot={slot}
         >
           <div className="car-clip">
@@ -29,7 +29,7 @@ vi.mock("@/components/work/warm-reader", () => ({ WarmReader: () => null }));
 
 const covers = Object.fromEntries(
   Array.from({ length: SLOT_COUNT }, (_, i) => [
-    `W${i}`,
+    `w${i}`,
     { poster: `/p${i}.jpg` },
   ]),
 );
