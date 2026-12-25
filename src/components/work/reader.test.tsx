@@ -129,7 +129,8 @@ describe("reader content", () => {
 
     const nav = screen.getByRole("navigation", { name: "Breadcrumb" });
     const home = screen.getByRole("link", { name: "Home" });
-    const work = screen.getByRole("link", { name: "Work" });
+    // "Back to" is the phone's (breadcrumb.css); no stylesheet applies here.
+    const work = screen.getByRole("link", { name: "Back to Work" });
     const title = screen
       .getByText("AI Agents | Google", {
         selector: ".breadcrumb-text",
@@ -138,7 +139,7 @@ describe("reader content", () => {
     const row = document.querySelector(".wd-reader-back-row");
     const column = document.querySelector(".wd-reader-column");
 
-    expect(nav).toHaveTextContent("Home/Work/AI Agents | Google");
+    expect(nav).toHaveTextContent("Home/Back to Work/AI Agents | Google");
     expect(home).toHaveAttribute("href", "/");
     expect(work).toHaveAttribute("href", "/work");
     expect(title).toHaveAttribute("aria-current", "page");

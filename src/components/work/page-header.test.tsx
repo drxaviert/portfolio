@@ -46,6 +46,43 @@ describe("page header", () => {
     expect(document.querySelector(".wd-cells")).toBeNull();
   });
 
+  it("spaces the top of every phone page with one pair of tokens (pf-ay5.34)", () => {
+    const globals = read("app/globals.css");
+    const px = (source: string, name: string) =>
+      Number(source.match(new RegExp(`${name}: (\\d+)px;`))![1]);
+
+    // The page's own top (the phone nav block), then the pair.
+    const page = Number(
+      globals.match(
+        /--nav-top-space: calc\(var\(--nav-top-clear\) \+ (\d+)px\);/,
+      )![1],
+    );
+    const phone = globals.match(
+      /@media \(max-width: 767\.98px\) \{\s*:root \{\s*--wd-intro-gap: \d+px;\s*--wd-crumb-gap: \d+px;\s*\}\s*\}/,
+    )![0];
+    const intro = px(phone, "--wd-intro-gap");
+    const crumb = px(phone, "--wd-crumb-gap");
+    const row = px(
+      read("components/work/breadcrumb.css").match(
+        /\.breadcrumb-list \{[^}]*\}/,
+      )![0],
+      "height",
+    );
+    expect(page + intro).toBe(24);
+    expect(crumb + intro).toBe(12);
+    expect(page + row + crumb + intro).toBe(60);
+
+    // The desktop's pair is untouched.
+    expect(globals).toMatch(/--wd-intro-gap: 40px;\s*--wd-crumb-gap: 12px;/);
+
+    // Those count to the capitals: the header's first line gives up the air
+    // above them, at any size, and no page has a top distance of its own.
+    expect(globals).toContain("--cap-air: calc(0.5lh - 0.3165em);");
+    expect(read("components/work/page-header.css")).toMatch(
+      /@media \(max-width: 767\.98px\) \{[\s\S]*?\.wd-page-header > :first-child \{\s*margin-top: calc\(-1 \* var\(--cap-air\)\);/,
+    );
+  });
+
   it("owns the phone title: one size and one tracking, set by tokens", () => {
     const globals = read("app/globals.css");
     expect(globals).toMatch(
