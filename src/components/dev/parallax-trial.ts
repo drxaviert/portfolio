@@ -23,6 +23,14 @@ const WHOLE_IN_A = [
 const READER =
   ".wd-expand-layer:not([data-exit-ghost]) .wd-drawer-view:not([data-leave]) .wd-reader-scroll";
 
+/**
+ * React has taken the server's markup over. This control hydrates before the page
+ * does, and writing to a figure first would read as a mismatch.
+ */
+const hydrated = (element: Element | null) =>
+  element !== null &&
+  Object.keys(element).some((key) => key.startsWith("__reactFiber$"));
+
 function showWhole(scroller: HTMLElement, on: boolean) {
   for (const frame of scroller.querySelectorAll<HTMLElement>(
     ".parallax-frame",
@@ -48,10 +56,17 @@ export function useParallaxTrial(choice: string | null) {
     let scroller: HTMLElement | null = null;
     let release = () => {};
     let refresh = () => {};
+    let retry = 0;
 
     const bind = () => {
       const next = document.querySelector<HTMLElement>(READER);
       if (next === scroller) return;
+      const last = [...(next?.querySelectorAll(".wd-fig") ?? [])].at(-1);
+      if (next && !hydrated(last ?? next)) {
+        cancelAnimationFrame(retry);
+        retry = requestAnimationFrame(bind);
+        return;
+      }
       release();
       release = () => {};
       refresh = () => {};
@@ -101,6 +116,7 @@ export function useParallaxTrial(choice: string | null) {
     });
 
     return () => {
+      cancelAnimationFrame(retry);
       observer.disconnect();
       release();
     };
