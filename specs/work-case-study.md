@@ -40,14 +40,14 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 - Exit snapshots (study → index, Back ghost) freeze each `<video>` on its current frame instead of snapping to frame 0 (pf-3x9.55).
 - Hover (>=768, fine pointer): the header, section, notes and Prev/Next hairlines light under the cursor like the
   homepage frame lines — one primary pool within 80px, 160ms fade; reduced motion fades the whole rule.
-- Open morph targets the panel (`use-morph.ts`); the entrance cascade is one even 80ms beat
-  (`--duration-stagger-2`) per rendered block, numbered by `ReaderStagger` into `--wd-enter-i`: breadcrumb 0, title,
-  header rule + labels, values, then each visible body block, then Prev/Next; hidden blocks take no beat; beats cap at 9
-  (720ms) so everything below the fold shares the last one. The first two paragraphs fade from 0.01 for LCP. Every item
-  fades and defocuses; the header rule also draws scaleX 0 to 1 in the same animation, h2 rules draw with their block.
-  Until numbered the blocks are held hidden (released after 3s by `data-js-late`).
-- Phones: the same cascade in 440ms (40ms beats, 4 at most, no blur); the panel opens in 360ms (`motion-tokens.md` "Phone entrance").
-- Reduced motion: opacity-only, no cascade, no per-item animation, no line draw.
+- Open morph targets the panel (`use-morph.ts`). Every block, the header rule and the breadcrumb enter at once, on the first
+  frame of the panel's rise (Dat's pick, pf-3x9.150): no lead, no stagger, 900ms, 10px rise, 10px defocus; the header rule also
+  draws scaleX 0 to 1 and h2 rules draw with their block. One class, `wd-enter-with-panel` (`motion-tokens.md`, "With-panel
+  entrance"). Direct load and Previous / Next: the same, with no panel to follow. Closing or reopening mid-entrance carries it on.
+- A direct load enters from first paint, without waiting for the bundle; hydration, early or late, replays nothing. Body blocks fade from 0.01, not 0, so the opening media counts for LCP.
+- Phones: the same in 220ms, no blur; the panel opens in 360ms.
+- Not these: `/play/<slug>` keeps the 80ms cascade, released 300ms before the panel lands; the canvas study has its own intro.
+- Reduced motion: opacity-only, no per-item animation, no line draw.
 
 ## Video controls (pf-2qb.9)
 

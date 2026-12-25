@@ -1,5 +1,5 @@
 /**
- * The one stagger counter behind every content entrance (docs/design-system/
+ * The one stagger counter behind every staggered content entrance (docs/design-system/
  * motion-tokens.md, "Entrance stagger"). A *beat* is a group of elements that
  * land together (a row, a study's block, the three kickers of a header band).
  * Beats are numbered 0, 1, 2... in reading order and each gets its number in a
@@ -7,9 +7,10 @@
  *
  *   delay = base + min(i, cap) * var(--duration-stagger-2)
  *
- * Work index / About rows tag `--work-enter-i` (work-list.css, no cap: the list
- * is the beat). The case-study and Play readers tag `--wd-enter-i`
- * (entrance.css, capped). Same counter, two property names.
+ * Work index rows tag `--work-enter-i` (work-list.css, no cap: the list is the
+ * beat). The Play reader tags `--wd-enter-i` (entrance.css, capped). Same counter,
+ * two property names. A case study and About have no beats: they enter all at
+ * once, with the panel (enter-with-panel.ts).
  */
 
 export type StaggerOptions = {

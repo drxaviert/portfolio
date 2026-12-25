@@ -170,8 +170,8 @@ there, as `.wd-index-header ~ .wd-work-group` does; never change the header's ga
 - Landscape auto-hide on real iOS (toolbar collapse, momentum bounce) is unverified; the logic clamps
   overscroll and ignores height-only resizes.
 - Playground, landscape: an open tile runs under the breadcrumb pill (about 30px) and the caption.
-- Landscape small text: kickers and the art/now-playing card paint at about 10.7px (12px x the 0.89
-  `--fit-min` floor, a recorded decision).
+- Landscape small text: 12px labels on fit surfaces now paint at 12px (the 12px label floor,
+  fit-scale.md); 14px and larger text still paints at size x the 0.89 `--fit-min` floor.
 - Nav labels truncate at 320 with a 125% browser font (the designed ellipsis fallback).
 
 ## Skip link

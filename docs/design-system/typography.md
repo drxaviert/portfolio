@@ -14,7 +14,7 @@ runs at that size.
 | Which size? | A named step | `--text-xs` to `--text-4xl`, plus `--text-title` and `--text-title-sm` |
 | Which weight? | 400, 500 or 600 | `font-normal`, `font-medium`, `font-semibold` |
 | Which leading? | Unitless, from the shared tokens | `--leading-display` 1.25 for titles, `--leading-display-sm` 1.3 for 18-24px titles, `--leading-prose` 1.7 for reading copy, `--leading-caption` 1.42 for captions and notes; UI chrome sets its own |
-| Smaller than 12px? | No; 12px is the floor | `--text-xs` |
+| Smaller than 12px? | No; 12px is the floor, painted: fit surfaces divide the token by their fit ([fit-scale.md](fit-scale.md#the-12px-label-floor-pf-h2p72)) | `--text-xs` |
 
 ## How the scale works
 
@@ -158,8 +158,7 @@ Sizes are tokens; leading is the literal listed unless it is a token.
   through the reader's resize step. The server sends the plain paragraph (`text-wrap: pretty`), and it
   stays plain if the browser wraps somewhere unplanned.
 - **Visible text never re-breaks by itself**: a paragraph already on screen as plain text when the
-  script or a font is ready (reduced motion direct load, slow device; on a direct load the dev server
-  also replaces the server HTML with a client render) stays plain until its column
+  script or a font is ready (reduced motion direct load, slow device) stays plain until its column
   changes width or it is mounted again. A paragraph already evened is re-measured if a late font
   changes its glyph widths, since the font swap moves the text anyway.
 - **Known limits**: such a held paragraph keeps the plain right edge; line spacing differs a little

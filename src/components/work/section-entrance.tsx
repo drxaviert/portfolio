@@ -7,7 +7,8 @@ import { useDrawerEntrance } from "./use-drawer-entrance";
  * The /work index's entrance for a section panel: armed as the drawer starts
  * opening, the column gets `data-work-anim="on"`, which plays the case study's
  * entrance (work-list.css) on the Breadcrumb and then on the copy block, one
- * 80ms slot later, as the first row follows on /work. The trigger is the one
+ * 80ms slot later, as the first row follows on /work. On About everything enters
+ * at once instead, with the panel (enter-with-panel.ts). The trigger is the one
  * /work uses (useDrawerEntrance), so a panel that arrives in an already-open
  * drawer (Play to About) replays it too. Reduced motion never sets the
  * attribute, so the panel just appears.

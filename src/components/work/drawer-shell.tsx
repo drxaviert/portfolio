@@ -16,10 +16,12 @@ import {
   DOCK_SELECTOR,
   registerReaderClose,
 } from "@/components/nav/nav-flight";
+import { BeforeSwap } from "./before-swap";
 import { DrawerActionsProvider, useEscToClose } from "./drawer-actions";
 import { DrawerRestoreContext } from "./drawer-restore-context";
 import { CLOSE } from "./close-choreography";
 import { DRAWER_TITLE_ID } from "./drawer-title";
+import { ENTER_WITH_PANEL } from "./enter-with-panel";
 import {
   capsuleElement,
   drawerSectionOf,
@@ -177,7 +179,23 @@ export function DrawerShell({
     latest.current = { pathname, reduce };
   });
 
-  // Freeze the view that is about to go, and remember where it was scrolled.
+  // Copy the view that is about to go while it is still in the document, as Back
+  // does (use-morph.ts): mid-entrance, the copy shows what the view showed. Only
+  // for a page that enters with the panel. An index page is copied in the cleanup
+  // below, after it has taken its own entrance off: copied before that, one that
+  // was still held would show at full.
+  const copyRef = useRef<HTMLElement | null>(null);
+  const copyLeaving = useCallback((nextKey: string) => {
+    const leaving = viewRef.current;
+    copyRef.current =
+      leaving &&
+      isDrawerPath(nextKey) &&
+      leaving.querySelector(`.${ENTER_WITH_PANEL}`)
+        ? snapshotElement(leaving)
+        : null;
+  }, []);
+
+  // Hand that copy over, and remember where the view was scrolled.
   //
   // The cleanup runs after React has already detached the old view (measured:
   // `element.isConnected` is false, and a detached scroller reports 0), so the
@@ -195,6 +213,9 @@ export function DrawerShell({
     return () => {
       tracker.stop();
 
+      const copy = copyRef.current;
+      copyRef.current = null;
+
       // Only a swap between drawer views (the index, a study, a section
       // panel) gets a copy. The drawer closing, or the shell being hidden
       // after it closed, is not a swap: a copy left behind then would fade
@@ -207,7 +228,7 @@ export function DrawerShell({
 
       exitRef.current = {
         key: view.key,
-        copy: snapshotElement(element),
+        copy: copy ?? snapshotElement(element),
         scroll: tracker.read(),
       };
     };
@@ -248,9 +269,11 @@ export function DrawerShell({
     // its top for a frame.
     writeScrollOffsets(copy, exit.scroll);
 
+    // From 1, or from where the view's own fade-in had got (freezeEntrance).
+    const from = copy.style.opacity || 1;
     const fade = byStylesheet
       ? null
-      : copy.animate([{ opacity: 1 }, { opacity: 0 }], {
+      : copy.animate([{ opacity: from }, { opacity: 0 }], {
           duration: 160,
           easing: "cubic-bezier(0.23, 1, 0.32, 1)",
           fill: "forwards",
@@ -457,6 +480,7 @@ export function DrawerShell({
       data-reveal={reveal}
       data-view={onIndex ? "index" : "study"}
     >
+      <BeforeSwap viewKey={view.key} onSwap={copyLeaving} />
       <SmoothScroll />
       <div
         className="wd-expand-backdrop"

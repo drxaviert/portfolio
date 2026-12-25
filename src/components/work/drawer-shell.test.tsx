@@ -13,10 +13,18 @@ import { MotionGlobalConfig } from "motion/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Activity, createRef, useImperativeHandle, useState } from "react";
+import {
+  Activity,
+  createRef,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode, RefObject } from "react";
 import { DrawerShell } from "./drawer-shell";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
+import { ENTER_WITH_PANEL } from "./enter-with-panel";
 import { flipFrom } from "./morph";
 import type { Box } from "./morph";
 import { requestReaderClose } from "@/components/nav/nav-flight";
@@ -424,6 +432,117 @@ describe("DrawerShell", () => {
     Element.prototype.animate = nativeAnimate;
   });
 
+  it("leaves mid-entrance from what the page showed, not from full (pf-3x9.157)", async () => {
+    // Only an element still in the document has animations to read, as in a
+    // browser: a copy taken after React removed the view would find none.
+    const proto = Element.prototype;
+    const { animate, getAnimations } = proto;
+    const fade = vi.fn(() => ({
+      finished: new Promise<void>(() => {}),
+      cancel: vi.fn(),
+    }));
+    proto.animate = fade as unknown as Element["animate"];
+    proto.getAnimations = function (this: Element) {
+      if (!this.isConnected || !this.matches(".wd-drawer-view")) return [];
+      const running = (animationName: string, target: Element | null) => ({
+        animationName,
+        effect: { target, pseudoElement: null },
+      });
+
+      return [
+        running("wd-view-in", this),
+        running("wd-enter-fade", this.querySelector("h1")),
+      ] as unknown as Animation[];
+    };
+
+    try {
+      const page = (
+        <DrawerShell>
+          <div className={ENTER_WITH_PANEL}>
+            <Study />
+          </div>
+        </DrawerShell>
+      );
+      mocks.pathname = STUDY;
+      window.history.replaceState({ keep: true }, "", STUDY);
+      const view = render(page);
+      const live = document.querySelector<HTMLElement>(".wd-drawer-view")!;
+      live.style.opacity = "0.5";
+      const title = live.querySelector<HTMLElement>("h1")!;
+      title.style.opacity = "0.3";
+      title.style.transform = "translateY(4px)";
+      title.style.filter = "blur(4px)";
+
+      mocks.pathname = "/about";
+      window.history.replaceState({ keep: true }, "", "/about");
+      view.rerender(
+        <DrawerShell>
+          <Index />
+        </DrawerShell>,
+      );
+
+      const copy = document.querySelector<HTMLElement>("[data-leave]")!;
+      expect(copy.querySelector("h1")).toHaveStyle({
+        opacity: "0.3",
+        transform: "translateY(4px)",
+        filter: "blur(4px)",
+      });
+      expect(fade).toHaveBeenCalledWith(
+        [{ opacity: "0.5" }, { opacity: 0 }],
+        expect.objectContaining({ duration: 160 }),
+      );
+    } finally {
+      proto.animate = animate;
+      proto.getAnimations = getAnimations;
+    }
+  });
+
+  it.each([
+    ["an index page after it has taken its entrance off", "", null],
+    ["a with-panel page before", ENTER_WITH_PANEL, "on"],
+  ])("copies %s", async (_, className, kept) => {
+    // The index's rows are held at 0 while the drawer opens; its copy must be
+    // taken once the entrance's marker is gone, or they would show at full.
+    function Page() {
+      const root = useRef<HTMLDivElement>(null);
+      useLayoutEffect(() => {
+        const element = root.current!;
+        element.dataset.workAnim = "on";
+
+        return () => void delete element.dataset.workAnim;
+      }, []);
+
+      return (
+        <div className={className}>
+          <div ref={root} data-testid="page" />
+        </div>
+      );
+    }
+    const nativeAnimate = Element.prototype.animate;
+    Element.prototype.animate = vi.fn(() => ({
+      finished: new Promise<void>(() => {}),
+      cancel: vi.fn(),
+    })) as unknown as Element["animate"];
+    try {
+      const view = await renderOpen("/work", <Page />);
+      mocks.pathname = STUDY;
+      window.history.replaceState({ keep: true }, "", STUDY);
+      view.rerender(
+        <DrawerShell>
+          <Study />
+        </DrawerShell>,
+      );
+
+      expect(
+        document
+          .querySelector("[data-leave] [data-testid=page]")!
+          .getAttribute("data-work-anim"),
+      ).toBe(kept);
+    } finally {
+      Element.prototype.animate = nativeAnimate;
+    }
+  });
+
   it("shows a snapshot's content at rest instead of replaying the entrance", () => {
     // The copy and the ghost still sit under a `data-reveal="on"` layer, so the
     // reader entrance matches their blocks again and restarts them blurred and
@@ -584,6 +703,30 @@ describe("DrawerShell", () => {
     });
   });
 
+  it("releases a with-panel page with the flight, any other near its landing", () => {
+    // pf-3x9.150: a case study and About enter on the panel's first frame.
+    mocks.animate.mockReturnValue({
+      finished: new Promise(() => {}),
+      complete: vi.fn(),
+      stop: vi.fn(),
+      cancel: vi.fn(),
+    });
+
+    const study = renderDrawer(
+      STUDY,
+      <div className={ENTER_WITH_PANEL}>
+        <Study />
+      </div>,
+    );
+    expect(layerElement()).toHaveAttribute("data-phase", "opening");
+    expect(layerElement()).toHaveAttribute("data-reveal", "on");
+    study.unmount();
+
+    renderDrawer(STUDY, <Study />);
+    expect(layerElement()).toHaveAttribute("data-phase", "opening");
+    expect(layerElement()).toHaveAttribute("data-reveal", "pending");
+  });
+
   it("grows out of the nav's Work capsule when the index opens", async () => {
     mocks.animate.mockReturnValue({
       finished: new Promise(() => {}),
@@ -660,6 +803,8 @@ describe("DrawerShell", () => {
     await waitFor(() =>
       expect(layerElement()).toHaveAttribute("data-phase", "closed"),
     );
+    // Nothing is released while it is closed, so the next open enters again.
+    expect(layerElement()).toHaveAttribute("data-reveal", "pending");
   });
 
   it("steps back to the index on Esc from a study", async () => {
