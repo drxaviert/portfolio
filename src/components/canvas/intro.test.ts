@@ -60,9 +60,8 @@ describe("the reference's choreography, on our clock", () => {
     endMs: 3500,
   } as const;
 
-  it("takes 1.9s", () => {
+  it("takes INTRO_MS, whatever the dial says", () => {
     expect(INTRO.endMs).toBe(INTRO_MS);
-    expect(INTRO_MS).toBe(1900);
   });
 
   it("keeps every beat at its place in the whole, to the ms", () => {

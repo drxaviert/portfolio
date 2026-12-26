@@ -15,7 +15,7 @@ The shipped motion of the theme toggle, the Day phase row, the home nav's Glide 
 - Elements that remount mid-entrance join the shared entrance clock via the MutationObserver in `home-entrance.tsx`, so a late copy never restarts its own delayed hold (see `specs/home-entrance.md`).
 - Hover never restarts the entrance: it replays the icon settle once from its resting pose and ends at rest.
 - Reduced motion keeps the state change and drops the movement: one opacity fade, no icon motion.
-- Exception, 2026-11-14: the home page entrance settles by 2420ms (eleven 220ms beats: horizon first, the frame lines at 2 beats, all cards together at 4 beats; horizon, veil and lines 6 beats long, cards and nav 7), over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) the drawer (1000ms rise, 900ms content on the carousel step's own curve) and the Work Playground intro (1900ms); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
+- Exception, 2026-11-14: the home page entrance settles by 2420ms (eleven 220ms beats: horizon first, the frame lines at 2 beats, all cards together at 4 beats; horizon, veil and lines 6 beats long, cards and nav 7), over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) the drawer (1000ms rise, 900ms content on the carousel step's own curve) and the Work Playground intro (2500ms); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
 
 ## Tokens
 
@@ -1082,18 +1082,18 @@ The live `/work/work-playground` study (Motion & Stills until it was renamed) is
 ### Intro timeline
 
 Times are from the first frame with posters ready (or 2.5s in, when they are late). The choreography is the
-reference playground's, 3500ms long; ours plays all of it in **1900ms** (pf-3x9.164). `INTRO_MS` in `intro.ts` is the one
-dial: every beat is the reference's time scaled to it, so the order and the overlaps stay the same at any length. The
-eases are the power curves in `intro.ts`.
+reference playground's, 3500ms long; ours plays all of it in **2500ms**, chosen by Dat on 2026-12-26 after the 1900
+of pf-3x9.164 felt too fast (pf-9cv.33). `INTRO_MS` in `intro.ts` is the one dial: every beat is the reference's time
+scaled to it, so the order and the overlaps stay the same at any length. The eases are the power curves in `intro.ts`.
 
 | Beat | Delay | Duration | Ease | Value | Reference |
 | --- | --- | --- | --- | --- | --- |
-| Plane opacity | 271-679ms stagger | 1086ms | power3.out | 0 -> 1 | 500-1250, 2000 |
-| Gray to colour | per-plane opacity delay | 489ms | power3.out | `uGray 1 -> 0` | 900 |
-| Texture zoom | 679ms | 1221ms | power3.inOut | `1.3 -> 1` | 1250, 2250 |
-| Camera push | 706ms | 1086ms | power4.inOut | z `700 -> 500` | 1300, 2000 |
-| Grid spread | 814ms | 1086ms | power4.inOut | gap `8 ->` measured pitch | 1500, 2000 |
-| Intro end | - | 1900ms | - | - | 3500 |
+| Plane opacity | 357-893ms stagger | 1429ms | power3.out | 0 -> 1 | 500-1250, 2000 |
+| Gray to colour | per-plane opacity delay | 643ms | power3.out | `uGray 1 -> 0` | 900 |
+| Texture zoom | 893ms | 1607ms | power3.inOut | `1.3 -> 1` | 1250, 2250 |
+| Camera push | 929ms | 1429ms | power4.inOut | z `700 -> 500` | 1300, 2000 |
+| Grid spread | 1071ms | 1429ms | power4.inOut | gap `8 ->` measured pitch | 1500, 2000 |
+| Intro end | - | 2500ms | - | - | 3500 |
 | Videos join | 0 | - | - | they start with the clock | - |
 | Reduced motion | - | 200ms | linear | opacity only | - |
 
@@ -1219,21 +1219,25 @@ Dat approved the original invariant on 2026-11-25 (bd pf-9cv.13, PR #121); the 8
 - `src/components/canvas/focus-viewer.css` — chrome out 150ms `--ease-decelerate`
 - `src/components/canvas/focus-viewer.css` `.cv-viewer[data-ready] .cv-viewer__close` — close button in 180ms after a 200ms delay; the title chip is inline in `focus-viewer.tsx`, on `growDelayMs`/`growMs`
 
-### Exit (approved 2026-11-28; shortened from 670ms to 430ms, pf-3x9.164)
+### Exit (approved 2026-11-28; 550ms since pf-9cv.33)
 
 Leaving the study plays an exit before the route changes. Triggers: Esc on the idle grid and browser Back/Forward (the Navigation API holds the traverse, the exit plays, then the same entry is traversed to again; where the traverse cannot be cancelled the drawer's own close plays). The breadcrumb and the project chip play the quick exit instead ("Work canvas - pill quick exit and bottom-pill ring"). Camera, gap and grey hold: the bottom chrome leaves first, then each visible tile fades in place on its own start time, ordered mostly top to bottom with per-cell jitter. With the viewer open, the viewer chrome leaves with the pill and only the open tile fades (the grid behind stays hidden). An open popover (theme row or menu) takes Esc first. A 1.2s cap moves the route on if frames stop. If the study is no longer active when the exit ends (Back landed elsewhere, or it unmounted), the held action is dropped. The GPU release is deferred past the next route's entrance so it never lands on its first frames.
 
+The whole exit takes **550ms** at most, chosen by Dat on 2026-12-26 after 430ms felt too fast (pf-9cv.33; 670ms
+before pf-3x9.164). `EXIT_MS` in `exit.ts` is the one dial: every beat is scaled from its place on the 430ms timeline
+it was tuned on, so the order and the overlaps stay the same.
+
 | Trigger | Property | Duration | Delay | Easing | From -> to |
 | --- | --- | --- | --- | --- | --- |
-| Esc / Back | chrome pill `opacity`, 4px drop, `blur(4px)` | 120ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
-| Same | each tile's opacity | 200ms | `60 + 170 × (0.55 × yFrac + 0.45 × cellJitter)` | `cubic-bezier(0.4, 0, 1, 1)` | 1 -> 0 (max end 430ms) |
-| Viewer open | viewer caption, title chip, close + pill | 120ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
-| Viewer open | open tile (canvas plane or DOM slide) | 200ms | 60ms | `cubic-bezier(0.4, 0, 1, 1)` | current -> 0 |
+| Esc / Back | chrome pill `opacity`, 4px drop, `blur(4px)` | 153ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
+| Same | each tile's opacity | 256ms | `77 + 217 × (0.55 × yFrac + 0.45 × cellJitter)` | `cubic-bezier(0.4, 0, 1, 1)` | 1 -> 0 (max end 550ms) |
+| Viewer open | viewer caption, title chip, close + pill | 153ms | 0 | `cubic-bezier(0.55, 0, 1, 0.45)` | 1 -> 0 |
+| Viewer open | open tile (canvas plane or DOM slide) | 256ms | 77ms | `cubic-bezier(0.4, 0, 1, 1)` | current -> 0 |
 | Frames stop | route hand-off | cap 1200ms | — | — | — |
 | Reduced motion | grid and chrome `opacity` | 180ms | 0 | linear | 1 -> 0 |
 | Unmount | WebGL context loss | idle | 1200ms, then `requestIdleCallback` (timeout 1000ms) | — | — |
 
-- `src/components/canvas/exit.ts` `EXIT` — chrome 120, tile delay 60, spread 170, jitter 0.45, fade 200, reduced 180, cap 1200
+- `src/components/canvas/exit.ts` `EXIT_MS` 550, `EXIT` — chrome 153, tile delay 77, spread 217, jitter 0.45, fade 256, reduced 180, cap 1200
 - `src/components/canvas/exit.ts` — `exitTileDelay`, the per-tile start time `escapeDecision`
 - `src/components/canvas/infinite-canvas.tsx` — `startExit` `startOpenLeave`, the open tile's fade
 - `src/components/work/canvas-reader.tsx` `chromeOut` — chrome and tile-fade curves; `CanvasReader` `leave`, the hand-off and cap

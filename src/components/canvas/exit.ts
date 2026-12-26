@@ -11,21 +11,40 @@ import { clamp01 } from "./intro";
  * do not fire together. The delay is a pure function of the layout, never
  * Math.random, so the same pose always plays the same exit.
  *
- * The bottom chrome leaves first, and the route waits for the last tile: 60 +
- * 170 + 200 = 430ms at most (670 until pf-3x9.164). Camera, grid spread and grey hold where they
- * are, so an exit mid-intro just stops the intro and fades from that pose.
+ * The bottom chrome leaves first, and the route waits for the last tile: 77 +
+ * 217 + 256 = 550ms at most. Camera, grid spread and grey hold where they are,
+ * so an exit mid-intro just stops the intro and fades from that pose.
  */
+
+/**
+ * The timeline the beats were tuned on, ms. Their order and overlaps are the
+ * exit; ours keeps them and plays the whole of it in EXIT_MS.
+ */
+const TUNED_MS = 430;
+
+/**
+ * How long the exit takes at most, ms from the trigger to the last tile gone.
+ * The one dial: every beat below is the tuned one, scaled to it. 550, chosen by
+ * Dat on 2026-12-26 after 430 felt too fast (pf-9cv.33; 670 until pf-3x9.164).
+ */
+export const EXIT_MS = 550;
+
+/** A time on the tuned clock, on ours. */
+function pace(tunedMs: number): number {
+  return Math.round((tunedMs * EXIT_MS) / TUNED_MS);
+}
+
 export const EXIT = {
   /** The chrome goes first, on an accelerating curve: it is leaving. */
-  chromeDurationMs: 120,
+  chromeDurationMs: pace(120),
   /** The earliest tile starts once the chrome is under way. */
-  tileDelayMs: 60,
+  tileDelayMs: pace(60),
   /** Visible tiles' start times spread over this window. */
-  spreadMs: 170,
+  spreadMs: pace(170),
   /** How much of a tile's place in the order is its screen y vs jitter. */
   jitter: 0.45,
   /** One tile's fade, 1 -> 0, on the title exit's ease-in. */
-  fadeMs: 200,
+  fadeMs: pace(200),
   /** Reduced motion: one opacity pass for grid and chrome. */
   reducedFadeMs: 180,
   /** The route leaves even if frames stop (hidden tab, lost context). */
