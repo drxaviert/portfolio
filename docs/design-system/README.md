@@ -27,7 +27,8 @@ or `:root`, a utility or `var()` that reads it, and a component that uses the ut
 
 1. **Phases are axes, not themes.** Dawn, day, dusk and night remap the same roles. Adding a phase
    is a block of values, not a fork of components ([ADR 0001](./decisions/0001-phase-model-as-role-remap.md)).
-2. **Components don't branch on phase.** If a component needs `if (night)`, a role is missing. Add the role.
+2. **Components don't branch on phase.** If a component needs `if (night)`, a role is missing. Add the role
+   ([changing-tokens.md](./changing-tokens.md)).
 3. **Roles over values.** We name what a thing is for (`surface-container`, `on-surface-variant`), not what
    it looks like ([ADR 0002](./decisions/0002-material-style-role-names.md)).
 4. **Motion has four jobs.** Feedback, continuity, attention and ambient. If we cannot name the job, we do not animate
@@ -65,6 +66,7 @@ Every foundation page has the same seven sections, in this order:
 - [media.md](./media.md): the `<Media>` frame and manifest, aspect ratios, video and reduced motion, posters, alt text, audio, build failures.
 - [sliding-indicator.md](./sliding-indicator.md): the shared Glide capsule for nav active and hover pills.
 - [motion.md](./motion.md): the record of shipped motion, choreography by component.
+- [changing-tokens.md](./changing-tokens.md): how to add or change a token, step by step, and what the drift test checks. Start here for a new role.
 - [tokens.md](./tokens.md): historical. The 2026-11-14 Figma sample, not updated.
 
 ## Review and decisions

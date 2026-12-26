@@ -2,9 +2,11 @@
  * Material 3 role tokens for four time-of-day phases.
  *
  * This file is the source of truth for every value (ADR 0004); the pages in
- * docs/design-system/ describe it, and tokens.md there is a 2026-11 Figma
- * record. The pre-paint script in src/lib/theme-script.ts sets data-mode and
- * data-phase on <html> before paint, so `:root` is only the no-script fallback.
+ * docs/design-system/ describe it (tokens.md there is a 2026-11 Figma record)
+ * and src/lib/design-docs.test.ts keeps the two together. To add or change a
+ * token: docs/design-system/changing-tokens.md. The pre-paint script in
+ * src/lib/theme-script.ts sets data-mode and data-phase on <html> before paint,
+ * so `:root` is only the no-script fallback.
  *
  * Rules: cards and menus never get a stroke; they use --shadow-card.
  */
