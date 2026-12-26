@@ -136,7 +136,7 @@ The carousel remembers its position in memory for the life of the document (`sha
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |
 | Drawer layer | `fixed`, `inset: 0`, `z-index: 50` | `src/components/work/drawer-shell.css` `.wd-expand-layer` | — |
-| Backdrop | `var(--scrim)` (`rgb(8 8 8 / 0.4)`); Night `var(--scrim-night)` (`rgb(0 0 0 / 0.62)`) | `drawer-shell.css` | `--scrim`, `--scrim-night` |
+| Backdrop | `var(--scrim)`: `rgb(8 8 8 / 0.4)`, Night `rgb(0 0 0 / 0.62)` | `drawer-shell.css` | `--scrim` |
 | Panel at `md`+ | `12px` radius; `shadow-card` + `var(--shadow-ambient-panel)` (`0 30px 70px -30px rgb(0 0 0 / 0.45)`) | `src/components/work/drawer-shell.css` `.wd-reader-panel` | `--shadow-card`, `--shadow-ambient-panel` |
 | Panel inset | `0px`; `md` `16px` | `src/app/globals.css` | `--wd-panel-inset` |
 | Nav inset | `16px`; `md` `28px` | `globals.css` | `--wd-nav-inset` |

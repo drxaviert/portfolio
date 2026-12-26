@@ -205,11 +205,11 @@ A frame writes one property: the capsule keeps the run's width and carries the p
 - `src/components/home/glide-capsule.tsx` `GlideCapsule` — direction, hold arming, reversal
 - `src/components/home/nav-items.tsx` `NavItems` — the item run: the three labels
 - `src/components/home/nav-items.css` — press `scale: 0.96`, 150ms (`--duration-short-3`) `ease-out` (`--ease-decelerate`)
-- `src/components/home/nav-items.css` `.nav-glide` — capsule fill: neutral 5% ink mix
+- `src/components/home/nav-items.css` `.nav-glide` — the capsule, filled with `--nav-hover-fill` (color.md)
 - `src/components/home/nav-items.css` `.nav-glide[data-visible]` — hover reveal at the 0.55 weight
 - `src/components/home/nav-items.css` — `data-fading` blanks the capsule for a break
 - `src/components/home/nav-items.css` — glyph tooltip, 300ms (`--duration-medium-5`) delay
-- `src/components/home/nav-items.css` `.nav-bar` — reduced-motion capsule hide
+- `src/components/home/nav-items.css` `@media (prefers-reduced-motion: reduce)` `.nav-glide` — reduced-motion capsule hide
 - `src/components/home/nav-items.css` `.nav-item:hover` — reduced-motion hover fill crossfade
 
 ## Nav orb gaze

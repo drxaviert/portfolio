@@ -23,7 +23,6 @@
 
 .now-playing-card {
   --now-playing-well: var(--surface-container);
-  --now-playing-track: color-mix(in oklab, var(--on-surface) 14%, transparent);
   /* The img is rectangular and clipped by the rounded art box; its placeholder
      must be the card fill, or the clip's antialiased bottom edge blends the dark
      placeholder with the light card as a hairline. */
@@ -37,11 +36,6 @@
   .now-playing-card {
     padding: 12px;
   }
-}
-
-[data-phase="night"] .now-playing-card {
-  --now-playing-well: var(--surface-container);
-  --now-playing-track: color-mix(in oklab, var(--on-surface) 20%, transparent);
 }
 
 .now-playing-body {
@@ -290,7 +284,7 @@
   height: 100%;
   overflow: hidden;
   border-radius: 999px;
-  background-color: var(--now-playing-track);
+  background-color: var(--slider-track);
   transform: scaleY(1);
   transform-origin: 50% 50%;
   transition: transform var(--duration-short-3) var(--ease-decelerate);

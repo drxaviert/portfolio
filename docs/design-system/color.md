@@ -160,6 +160,11 @@ Resolved values are the primitive the role points at. Each column is one phase b
 | `--secondary` | `blue-700` `#3093f8` | `violet-300` `#edd8fc` | `amber-500` `#f9e0c8` | `red-150` `#f73131` |
 | `--toggle-track` | `neutral-200` `#e5e5e5` | `neutral-200` | `neutral-200` | `neutral-700` `#0d0d0d` |
 | `--toggle-selected` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-550` `#333333` |
+| `--media-edge` | `rgb(0 0 0 / 0.1)` | `rgb(0 0 0 / 0.1)` | `rgb(0 0 0 / 0.1)` | `rgb(255 255 255 / 0.1)` |
+| `--nav-hover-fill` | `color-mix(in oklab, var(--on-surface) 5%, var(--surface-container))` | as Day | as Day | as Day |
+| `--slider-track` | `color-mix(in oklab, var(--on-surface) 14%, transparent)` | as Day | as Day | `color-mix(in oklab, var(--on-surface) 20%, transparent)` |
+| `--on-orb` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-50` |
+| `--scrim` | `rgb(8 8 8 / 0.4)` | `rgb(8 8 8 / 0.4)` | `rgb(8 8 8 / 0.4)` | `rgb(0 0 0 / 0.62)` |
 | `--frame-line` | `oklch(89% 0.0138 247.97)` | `oklch(89% 0.0138 247.97)` | `oklch(89% 0.0138 247.97)` | `white-a8` |
 | `--frame-spot-color` | `oklch(64% 0.147 251.74)` | `oklch(64% 0.147 309.23)` | `oklch(64% 0.146 63.06)` | `var(--primary)` |
 | `--frame-spot-opacity` | `1` | `1` | `1` | `0.85` |
@@ -169,6 +174,16 @@ Resolved values are the primitive the role points at. Each column is one phase b
 `--annotation` is the family-photo annotation ink (`src/components/about/family-photo-annotations.css`):
 a brighter step than `--primary` in the light phases, painted with normal blending. Night uses the same
 step as `--primary`.
+
+What the smaller roles are for, and who reads them:
+
+| Role | For | Readers |
+| --- | --- | --- |
+| `--media-edge` | the 1px inset ring that keeps a white or black picture's edge | `src/components/home/feature-cards/feature-cards.css` `.fc-frame`, `src/components/media/media-thumb.css` `.media-thumb` |
+| `--nav-hover-fill` | the hover pill, revealed at `0.55` | the nav and breadcrumb capsule (`src/components/home/nav-items.css` `.nav-glide`), links in the About copy (`src/components/about/about-reader.css`) |
+| `--slider-track` | the empty part of a slider | the now-playing bar (`src/components/home/now-playing-card.css`). The video controls' bar still has its own 14% in every phase |
+| `--on-orb` | the face and glyphs on `--orb-gradient`; white in every phase, Dat's choice | `gaze-orb.tsx`, `orb-expression.css`, `src/components/player/player.css`, `src/components/player/orb-player.css` |
+| `--scrim` | the dim behind the drawer | `src/components/work/drawer-shell.css` `.wd-expand-backdrop` |
 
 The browser's own chrome repeats `--surface` as two hex literals, because a `<meta>` cannot read a
 token: `THEME_COLOR` (`src/lib/theme.ts`) and the pre-paint copy in `src/lib/theme-script.ts`. The
@@ -281,16 +296,13 @@ Read by `blobBox` (`horizon-background.tsx`) and by `horizon-shader.tsx`.
 
 | Where | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| Drawer backdrop | `var(--scrim)`; Night `var(--scrim-night)` (values in section 5) | `src/components/work/drawer-shell.css` | `.wd-expand-backdrop` |
 | Text selection | `color-mix(in oklab, var(--primary) 30%, transparent)` | `src/app/globals.css` | `::selection` |
 | Reader blur tint | `color-mix(in oklch, var(--surface-container-low) 60%, transparent)` | `src/components/work/blur-stack.css` | `.wd-blur-stack` gradient |
 | Entrance veil | `color-mix(in oklab, var(--surface-bright) calc(var(--soft-veil) * 100%), transparent)` | `src/components/home/home-entrance.css` | `.entrance-soft` |
 | Frame spotlight pool | `var(--frame-spot-color, var(--primary))`; fallback opacity `0.85` | `src/components/home/frame-line-spotlight.css` | `.frame-spot-pool`, `.frame-spot-glow` |
-| Media hairline | inset 1px ring: black at 10%, white at 10% in Night | `src/components/home/feature-cards/feature-cards.css`, `src/components/media/media-thumb.css` | `.fc-frame::after`, `.media-thumb::after` |
 | Card placeholders | bright `linear-gradient(160deg, #fff, #e9e9e9)`, dark `linear-gradient(160deg, #3a3a3a, #141414)`; they stand in for a picture, so they do not follow the phase | `src/components/home/feature-cards/feature-cards.css` | `.fc-frame[data-placeholder]` |
-| Orb face | eyes, brows and veil white (`bg-white`, `#fff`), pupils `#1c1233`, sweat bead `#bfe6ff`: one drawn face, the same in every phase | `src/components/home/gaze-orb.tsx` `Eye`, `src/components/home/orb-expression.css` | `.orb-eye`, `.orb-brow`, `.orb-pupil`, `.orb-sweat` |
+| Orb face | pupils `#1c1233`, sweat bead `#bfe6ff`; the white parts are `--on-orb`. One drawn face, the same in every phase | `src/components/home/orb-expression.css` | `.orb-pupil`, `.orb-sweat` |
 | Sky fallback stars | points of `rgb(214 226 255)` at 35 to 50% and `rgb(235 240 255)` at 40 to 50% | `src/components/horizon/cosmic-sky.css` | `.cosmic-sky-fallback` in Night and Dusk |
-| Nav hover capsule | `color-mix(in oklab, var(--on-surface) 5%, var(--surface-container))`, revealed at `0.55`; reduced motion fills the item with the same mix at `55%` alpha | `src/components/home/nav-items.css` | `.nav-glide`, reduced-motion hover fill |
 
 ## 4. Where `tokens.md` differs from the code
 
@@ -372,13 +384,11 @@ offsets); `globals.css` owns these colours only.
 `--frame-line`, `--frame-line-v-*` and `--frame-spot-*` share the prefix but belong to the home frame's
 hairlines, not to this material.
 
-### `--scrim*` and `--shadow-ambient-*`
+### `--scrim-dialog` and `--shadow-ambient-*`
 
 | Token | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| `--scrim` | `rgb(8 8 8 / 0.4)` | `globals.css` | drawer backdrop (`drawer-shell.css`) |
-| `--scrim-night` | `rgb(0 0 0 / 0.62)` | `globals.css` | drawer backdrop in Night (`drawer-shell.css`) |
-| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `globals.css` | art dialog overlay (`art-card.css`) |
+| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `globals.css` | art dialog overlay (`art-card.css`), the media lightbox (`media-zoom.css`) |
 | `--shadow-ambient-panel` | `0 30px 70px -30px rgb(0 0 0 / 0.45)` | `globals.css` | drawer panel (`drawer-shell.css`) |
 | `--shadow-ambient-popover` | `0 14px 34px -14px rgb(0 0 0 / 0.5)` | `globals.css` | scroll-ruler hover card (`scroll-ruler.css`) |
 

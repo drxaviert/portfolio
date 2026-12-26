@@ -22,18 +22,14 @@
   }
 }
 
-/* The home cards' hairline (feature-cards.css), so a white or black still keeps
-   its edge on the page. */
+/* The home cards' hairline, so a white or black still keeps its edge on the
+   page. */
 .media-thumb::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.1);
-}
-
-.dark .media-thumb::after {
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+  box-shadow: inset 0 0 0 1px var(--media-edge);
 }
 
 .media-thumb > img {

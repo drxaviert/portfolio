@@ -101,13 +101,8 @@ const PROSE_VALUES = ["--frame-face", "--frame-mount"];
 /** Files that read a primitive or the phase, and why. */
 const PHASE_AWARE: Record<string, string> = {
   "src/components/home/art-card/art-card.css": "to become a token",
-  "src/components/home/feature-cards/feature-cards.css": "to become a role",
   "src/components/home/home-cards.tsx": "the unused WorkSlivers (pf-h2p.66)",
-  "src/components/home/now-playing-card.css": "to become a role",
-  "src/components/media/media-thumb.css": "to become a role",
-  "src/components/player/orb-player.css": "to become a role",
-  "src/components/player/player.css": "to become a role",
-  "src/components/work/drawer-shell.css": "to become a role",
+  "src/components/home/now-playing-card.css": "to read black",
   "src/components/horizon/cosmic-sky.css":
     "draws a different picture per phase (stars or aurora), not a colour",
   "src/components/horizon/horizon-motion.css":
@@ -364,6 +359,11 @@ describe("the docs' token tables match globals.css", () => {
         const value = phases[phase].get(token);
         if (cell === "not set") {
           return value ? [`${where} says not set; globals.css: ${value}`] : [];
+        }
+        if (cell === "as Day") {
+          return value && value === phases.day.get(token)
+            ? []
+            : [`${where} says as Day; globals.css: ${value}`];
         }
         const says = documented(cell);
         if (!says || !value || normalize(says.value) !== normalize(value)) {

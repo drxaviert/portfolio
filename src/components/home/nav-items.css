@@ -32,22 +32,11 @@
 /* ---------- Glide: one capsule under the item run ---------- */
 
 /*
- * The pill's colour: a neutral 5% mix of the ink into the container surface,
- * revealed at the original 0.55 weight. It reads as a soft grey step in every
- * phase without pulling the accent hue into the nav.
+ * The pill's colour is the role --nav-hover-fill (globals.css): a neutral 5% mix
+ * of the ink into the container surface, revealed at the original 0.55 weight.
+ * It reads as a soft grey step in every phase without pulling the accent hue
+ * into the nav.
  *
- * Declared on the bar, not on each target, so the capsule and the
- * reduced-motion item fill share one value.
- */
-.nav-bar {
-  --nav-hover-fill: color-mix(
-    in oklab,
-    var(--on-surface) 5%,
-    var(--surface-container)
-  );
-}
-
-/*
  * The layer spans the run and carries the pill as a clip, so a frame writes
  * one paint-only property: no width, no layout.
  */

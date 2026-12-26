@@ -169,7 +169,7 @@ describe("GazeOrb", () => {
     expect(bars).toHaveLength(2);
 
     for (const bar of bars) {
-      expect(bar).toHaveClass("bg-white");
+      expect(bar).toHaveClass("bg-on-orb");
       expect(bar.querySelector(".orb-eye-open, svg")).toBeNull();
     }
   });

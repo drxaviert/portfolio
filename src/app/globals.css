@@ -813,8 +813,6 @@
      (work-list.css). */
   --duration-stagger-2: 80ms;
 
-  --scrim: rgb(8 8 8 / 0.4);
-  --scrim-night: rgb(0 0 0 / 0.62);
   --scrim-dialog: rgb(0 0 0 / 0.55);
   --shadow-ambient-panel: 0 30px 70px -30px rgb(0 0 0 / 0.45);
   --shadow-ambient-popover: 0 14px 34px -14px rgb(0 0 0 / 0.5);
@@ -892,6 +890,26 @@
 
   --toggle-track: var(--palette-neutral-200);
   --toggle-selected: var(--palette-neutral-50);
+
+  /* 1px inset ring on a picture, so a white or black one keeps its edge on the
+     card or the page. */
+  --media-edge: rgb(0 0 0 / 0.1);
+  /* The hover pill under a nav item, a breadcrumb and a link in the About copy:
+     the ink at 5% into the container. The reader reveals it at 0.55. Set per
+     phase, like every role that is made of others: a var() resolves where it is
+     declared, so one copy on :root would not follow a phase preview. */
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+  /* The empty part of a slider. */
+  --slider-track: color-mix(in oklab, var(--on-surface) 14%, transparent);
+  /* The face and the glyphs drawn on --orb-gradient: white in every phase,
+     Dat's choice. */
+  --on-orb: var(--palette-neutral-50);
+  /* The dim behind the drawer. */
+  --scrim: rgb(8 8 8 / 0.4);
 
   /* Horizon glow · "bg / stripe gradient" (Day 121:2004): flat to 70%, then a
      tinted bottom edge. --horizon-1/2 are the bottom-corner blob hues with
@@ -984,6 +1002,16 @@
   --toggle-track: var(--palette-neutral-200);
   --toggle-selected: var(--palette-neutral-50);
 
+  --media-edge: rgb(0 0 0 / 0.1);
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+  --slider-track: color-mix(in oklab, var(--on-surface) 14%, transparent);
+  --on-orb: var(--palette-neutral-50);
+  --scrim: rgb(8 8 8 / 0.4);
+
   /* Horizon glow · Dawn 121:4483: pink and violet blobs, warm bottom edge. */
   --horizon-base: var(--palette-blue-100);
   --horizon-mid: var(--palette-neutral-150);
@@ -1065,6 +1093,16 @@
 
   --toggle-track: var(--palette-neutral-200);
   --toggle-selected: var(--palette-neutral-50);
+
+  --media-edge: rgb(0 0 0 / 0.1);
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+  --slider-track: color-mix(in oklab, var(--on-surface) 14%, transparent);
+  --on-orb: var(--palette-neutral-50);
+  --scrim: rgb(8 8 8 / 0.4);
 
   /* Horizon glow · Dusk 121:5722: cool blue blob, amber blob, 80% mid stop. */
   --horizon-base: var(--palette-blue-100);
@@ -1153,6 +1191,16 @@
 
   --toggle-track: var(--palette-neutral-700);
   --toggle-selected: var(--palette-neutral-550);
+
+  --media-edge: rgb(255 255 255 / 0.1);
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+  --slider-track: color-mix(in oklab, var(--on-surface) 20%, transparent);
+  --on-orb: var(--palette-neutral-50);
+  --scrim: rgb(0 0 0 / 0.62);
 
   /* Horizon glow · Night 121:3244: near-black, a violet cast at 90%. */
   --horizon-base: var(--palette-neutral-750);
@@ -1293,6 +1341,7 @@
   --color-toggle-track: var(--toggle-track);
   --color-toggle-selected: var(--toggle-selected);
   --color-frame-line: var(--frame-line);
+  --color-on-orb: var(--on-orb);
 
   --font-sans:
     var(--font-work-sans), ui-sans-serif, system-ui, sans-serif,

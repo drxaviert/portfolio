@@ -17,28 +17,6 @@
   outline-offset: 2px;
 }
 
-.orb-eyes {
-  position: absolute;
-  inset: 0;
-}
-
-.orb-eyes span {
-  position: absolute;
-  top: 10.5px;
-  width: 3.4px;
-  height: 8px;
-  border-radius: 999px;
-  background-color: var(--palette-neutral-50);
-}
-
-.orb-eyes span:first-child {
-  left: 13.5px;
-}
-
-.orb-eyes span:last-child {
-  left: 20.6px;
-}
-
 .orb-satellite {
   position: absolute;
   top: 21px;
@@ -143,7 +121,7 @@
   z-index: 1;
   display: grid;
   place-items: center;
-  color: var(--palette-neutral-50);
+  color: var(--on-orb);
   pointer-events: none;
   opacity: 1;
   transition: opacity var(--duration-long-1) var(--ease-emphasized-decelerate);

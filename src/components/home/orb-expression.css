@@ -125,7 +125,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: #fff;
+  background: var(--on-orb);
   opacity: var(--veil);
   transition: opacity var(--orb-dur) var(--orb-ease);
 }
@@ -161,7 +161,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: #fff;
+  background: var(--on-orb);
   border-radius: inherit;
   opacity: 0;
   transition:
@@ -198,7 +198,7 @@
   width: calc(var(--orb-u, 1px) * 5);
   height: calc(var(--orb-u, 1px) * 1.2);
   border-radius: 999px;
-  background: #fff;
+  background: var(--on-orb);
   opacity: var(--brow-o);
   translate: 0 calc(var(--orb-u, 1px) * var(--brow-y));
   transition:

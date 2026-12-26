@@ -8,13 +8,6 @@
  */
 
 .wd-breadcrumb {
-  /* The same neutral 5% ink mix the nav bar declares for its capsule. */
-  --nav-hover-fill: color-mix(
-    in oklab,
-    var(--on-surface) 5%,
-    var(--surface-container)
-  );
-
   /* The list column's 8px overhang, shared by the index and the reader. */
   width: fit-content;
   /* Never wider than the column less the overhang, so on a phone the title
