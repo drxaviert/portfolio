@@ -3,7 +3,7 @@
  *
  * Dat picked this after tuning twelve variants. The glow
  * and the content come into focus together: the cards blur out of
- * 8px while a theme veil clears, and the whole sequence settles at 2420ms (eleven 220ms beats; see the beat model below). That
+ * 8px while a theme veil clears, and the whole sequence settles at 1650ms (eleven 150ms beats; see the beat model below). That
  * is deliberately over the usual 700ms budget — the calm/ethereal exception
  * recorded in docs/design-system/motion.md.
  *
@@ -12,8 +12,9 @@
  * and its other variants were removed (pf-h2p.57).
  *
  * CSS-only start: the server markup carries data-entrance="soft" and the
- * animations begin at first paint with `backwards` fill, so there is no
- * sharp-to-blurred pop and nothing waits on JS. `data-entrance-played` on
+ * animations hold their first frame from first paint with `backwards` fill, so
+ * there is no sharp-to-blurred pop and nothing waits on the bundle (an inline
+ * script lets them go, see "Before the run"). `data-entrance-played` on
  * <html>, set by home-entrance.tsx once the sequence settles, cancels the
  * animations so a client-side return to / in the same tab does not replay,
  * while a hard load (a new document) plays again.
@@ -89,21 +90,80 @@
 }
 
 /*
- * The shipped entrance runs on ONE beat, --entrance-beat = 220ms (home-entrance.tsx
- * BEAT_MS) and ONE length, --entrance-duration = 6 beats (1320ms), shared by every
+ * The shipped entrance runs on ONE beat, --entrance-beat = 150ms (home-entrance.tsx
+ * BEAT_MS) and ONE length, --entrance-duration = 6 beats (900ms), shared by every
  * layer. Horizon (shared fade, shader softness, CSS floor glow) and veil start
  * at 0; frame lines (entrance-soft-focus, the same keyframe as the cards) at
- * 2 beats (440); cards and nav at 4 beats (880), +--soft-stagger per
+ * 2 beats (300); cards and nav at 4 beats (600), +--soft-stagger per
  * --entrance-h step (0..6; 0 beats by design, so the cards land together; 0.5
- * beat gave the staggered version). Total = 4 + 7 = 11 beats = 2420ms
+ * beat gave the staggered version). Total = 4 + 7 = 11 beats = 1650ms
  * (SHIPPED_ENTRANCE_TOTAL_MS).
  * Defined on the root so the dock and <main> all inherit it; the dev prototypes
  * never match, so their tokens and delays are unchanged.
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) {
-  --entrance-beat: 220ms;
+  --entrance-beat: 150ms;
   /* ONE length for every layer: horizon, veil, frame lines, cards, nav. */
   --entrance-duration: calc(var(--entrance-beat) * 6);
+}
+
+/*
+ * Before the run: the entrance waits at its first frame until the browser has
+ * drawn the whole page once (lib/entrance-clock-script.ts, pf-5lp.67). A browser
+ * compiles a GPU program the first time it draws each kind of paint and shows no
+ * frame meanwhile, so what is first drawn during the run makes the run jump. That
+ * is why the fades start at 0.001 and not at 0: at 0 an element is not drawn at
+ * all, at 0.001 it is, and no pixel changes by a whole step.
+ *
+ * First the page's surface with the featured title, and nothing else, so the
+ * first paint is cheap. Hidden, not faded: an image first painted at opacity 0
+ * would never count for LCP.
+ */
+:root[data-entrance-wait="paint"]
+  :is(
+    [data-horizon-shared],
+    .wd-nav-dock > nav,
+    [data-frame-line],
+    .entrance-cell:not([data-entrance-item="3"]),
+    .fc-frame
+  ) {
+  visibility: hidden;
+}
+
+/* Everything holds, whatever it is, so a new layer waits with the rest. */
+:root[data-entrance-wait]
+  :is([data-entrance-shipped], [data-horizon-shared], .wd-nav-dock),
+:root[data-entrance-wait]
+  :is([data-entrance-shipped], [data-horizon-shared], .wd-nav-dock)
+  * {
+  animation-play-state: paused !important;
+}
+
+/*
+ * Then the whole page, unseen. The blur is the one thing the page does not show
+ * at its first frame: on its way from 8px to 0 it needs a program for each range
+ * of radius, so one small swatch per range is drawn too. It has a gradient
+ * because a flat fill would be drawn by a simpler program.
+ */
+.entrance-prime {
+  display: none;
+}
+
+:root[data-entrance-wait="prime"] .entrance-prime {
+  position: fixed;
+  inset: 40% auto auto 40%;
+  z-index: 1;
+  display: flex;
+  opacity: 0.001;
+  pointer-events: none;
+}
+
+.entrance-prime > [style] {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(var(--on-surface), var(--surface));
+  filter: blur(var(--radius));
+  will-change: filter;
 }
 
 /* The lines sit above the veil (z 11 over its 10) while the sequence runs, so
@@ -243,7 +303,7 @@
  * everything inside the card: the media frame (its bright or dark placeholder
  * gradient, then the poster and the video) painted at 1% through the card's
  * whole start delay and the first part of its fade, a faint ghost of the
- * preview ahead of the card. The frame holds at 0 for that same delay, then
+ * preview ahead of the card. The frame holds at 0.001 for that same delay, then
  * joins the card's own fade at the moment it starts, so only the text carries
  * the 1% and the preview arrives with the card. The hold ends with the
  * entrance (`data-entrance-played`) so a frame mounted later never replays it,
@@ -264,7 +324,7 @@
 
 @keyframes entrance-soft-hold {
   from {
-    opacity: 0;
+    opacity: 0.001;
   }
 }
 
@@ -284,7 +344,7 @@
    fill only), leaving nothing composited after the card lands. */
 @keyframes entrance-soft-focus {
   from {
-    opacity: 0;
+    opacity: 0.001;
     filter: blur(var(--soft-blur, 8px));
   }
   to {
@@ -378,7 +438,7 @@
 
 @keyframes entrance-fade-in {
   from {
-    opacity: 0;
+    opacity: 0.001;
   }
   to {
     opacity: 1;

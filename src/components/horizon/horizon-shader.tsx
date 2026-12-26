@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { guardHome } from "@/components/home/home-cover";
+import { afterFirstPaint } from "@/lib/first-paint";
 import {
   ambientFrameMs,
   isAmbientHeld,
@@ -749,7 +750,7 @@ export function HorizonShader({
   const rebuildTextureRef = useRef<() => void>(() => {});
   const paramsRef = useRef({ motion, tuning, listening, ditherLsb, dprCap });
 
-  useEffect(() => {
+  const start = (): (() => void) | undefined => {
     const canvas = canvasRef.current;
     const layer = layerRef.current;
 
@@ -1471,6 +1472,21 @@ export function HorizonShader({
           context.getExtension("WEBGL_lose_context")?.loseContext();
         }
       }, 0);
+    };
+  };
+
+  // Creating the context makes the main thread wait for the GPU, which on a
+  // first visit is busy drawing the page's own first frames (pf-5lp.67). The CSS
+  // floor shows meanwhile, so the shader comes after them.
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    const cancel = afterFirstPaint(() => {
+      stop = start();
+    });
+
+    return () => {
+      cancel();
+      stop?.();
     };
     // Motion params live in paramsRef; the GL context is created once.
     // eslint-disable-next-line react-hooks/exhaustive-deps

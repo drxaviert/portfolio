@@ -114,9 +114,10 @@ beat and a filtered row's step in (40ms); `stagger-2` the 80ms content beat
 The usual entrance budget is 700ms. Four surfaces run longer on purpose. The first two are on `--ease-calm`
 (`cubic-bezier(0.4, 0, 0.2, 1)`), which leaves at zero velocity so nothing launches:
 
-- The shipped home entrance settles at 2420ms: eleven 220ms beats (`--entrance-beat`, `BEAT_MS`), the
+- The shipped home entrance settles at 1650ms: eleven 150ms beats (`--entrance-beat`, `BEAT_MS`), the
   horizon and veil from 0, the frame lines from beat 2, the cards and nav together from beat 4 for 7 beats
-  (`home-entrance.css`, `SHIPPED_ENTRANCE_TOTAL_MS`). Chosen by Dat on 2026-11-14 after tuning twelve variants.
+  (`home-entrance.css`, `SHIPPED_ENTRANCE_TOTAL_MS`). Chosen by Dat on 2026-11-14 after tuning twelve
+  variants; the beat went from 220 to 150ms on 2026-12-25 (pf-5lp.66, motion.md).
 - The listening swell runs 3500ms in / 1200ms out (`--horizon-listen-in` / `--horizon-listen-out`;
   `cosmic-sky.css` `.cosmic-sky`, `horizon-motion.css` `.horizon-listen-layer`) and the edge blur radius ramp reads the
   same two variables (`viewport-edge-blur.css`; `HORIZON_HOME_LISTENING` is the source).
@@ -165,7 +166,7 @@ visible; the token is the value.
 | `--ring-ease` | `var(--ease-spring-grow)` | `ring-hover.css` |
 | `--ring-follow-ease` | `var(--ease-spring-follow)` | `ring-hover.css` |
 | `--entrance-ease` | `var(--ease-emphasized-decelerate)`, then `var(--ease-calm)` when shipped | `src/components/home/home-entrance.css` |
-| `--entrance-beat`, `--entrance-duration` | `220ms`; 6 beats = `1320ms` | `home-entrance.css` |
+| `--entrance-beat`, `--entrance-duration` | `150ms`; 6 beats = `900ms` | `home-entrance.css` |
 | `--soft-duration`, `--soft-card-delay`, `--soft-card-duration`, `--soft-stagger` | 6, 4, 7 and 0 beats when shipped | `home-entrance.css` `[data-entrance-shipped]` |
 | `--entrance-reduced-duration` | `var(--duration-short-2)` | `home-entrance.css` |
 | `--wd-enter-ease`, `--wd-enter-blur-ease` | `var(--ease-step-quick)` | `src/components/work/entrance.css` |
@@ -303,7 +304,7 @@ step to the global scale:
 | Literal | Where | Why it stays |
 | --- | --- | --- |
 | `320ms`, `260ms` | `drawer-shell.css` | single-use, component-owned (`--wd-*`) variables; no other consumer |
-| home-entrance choreography vars | `--entrance-beat: 220ms` (`home-entrance.css`) | one-off choreography stays in the component (comment at `globals.css` `:root`) |
+| home-entrance choreography vars | `--entrance-beat: 150ms` (`home-entrance.css`) | one-off choreography stays in the component (comment at `globals.css` `:root`) |
 | `100ms`, `60ms`, `800ms`, `16ms` | `entrance.css` (`--wd-index-enter-*`, `--wd-filter-out-step`) | the index's and the filter's own beats, in the block that owns them; the filter's exit step is tighter than `--duration-stagger-1` (40ms) on purpose |
 | `1ms` transform, `0s` visibility | `art-card.css` `.art-card-canvas`, `.art-card-painting-button[data-shred-phase="exiting"] .art-card-canvas`; `smooth-scroll.css` `.lenis.lenis-autoToggle`; `theme-toggle.css` `.phase-row[data-visible="false"]` | not durations: a 1ms transform is a transition-end trigger hack, and `0s` is a visibility step that flips after an exit |
 | `--phase-row-exit-ms` as a number | `theme-toggle.css` | registered as a unitless number so JS and CSS share it |

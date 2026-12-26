@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { HorizonLive } from "@/components/horizon/horizon-live";
 import { EDGE_PULL } from "@/components/motion/edge-pull";
+import { ENTRANCE_PRIME_NAME } from "@/lib/entrance-clock-script";
 import { SITE_NAME } from "@/lib/site";
 import { HiddenBandImages } from "./band-image-loading";
 import { EntranceCell } from "./entrance-cell";
@@ -246,7 +247,21 @@ export function HomeLayout({
           already washed, CSS-only so it clears without JS, and cancelled by
           the played gate on a client-side return. */}
       {shipped && entrance === "soft" ? (
-        <div aria-hidden="true" className="entrance-soft" />
+        <>
+          <div aria-hidden="true" className="entrance-soft" />
+          {/* Drawn once, unseen, before the run (home-entrance.css). The text is
+              what the browser reports as shown; React's types do not know the
+              attribute. */}
+          <div aria-hidden="true" className="entrance-prime">
+            <span {...{ elementtiming: ENTRANCE_PRIME_NAME }}>·</span>
+            {[0.25, 0.5, 1, 2, 3, 4].map((radius) => (
+              <span
+                key={radius}
+                style={{ "--radius": `${radius}px` } as CSSProperties}
+              />
+            ))}
+          </div>
+        </>
       ) : null}
       {shipped ? <HomeEntrancePlayed /> : null}
       {/* Waits for the entrance to have played, so it ships with it. */}
