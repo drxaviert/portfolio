@@ -226,7 +226,17 @@ export function bindViewerSwipe(root: HTMLElement, host: SwipeHost) {
     event.stopPropagation();
   }
 
+  /**
+   * A swipe is ours, not a pan the browser found nothing to scroll with. Left to
+   * it, Chrome times a fling for a fast one and spends the next tap, seconds
+   * later, on stopping it: a tap to close or step would do nothing.
+   */
+  function onTouchMove(event: TouchEvent) {
+    if (gesture?.axis && event.cancelable) event.preventDefault();
+  }
+
   root.addEventListener("pointerdown", onDown);
+  root.addEventListener("touchmove", onTouchMove, { passive: false });
   root.addEventListener("click", onClick, true);
   window.visualViewport?.addEventListener("resize", syncZoom);
   syncZoom();
@@ -240,6 +250,7 @@ export function bindViewerSwipe(root: HTMLElement, host: SwipeHost) {
       end();
       window.clearTimeout(swallowTimer);
       root.removeEventListener("pointerdown", onDown);
+      root.removeEventListener("touchmove", onTouchMove);
       root.removeEventListener("click", onClick, true);
       window.visualViewport?.removeEventListener("resize", syncZoom);
     },
