@@ -85,16 +85,42 @@ const UNREAD: Record<string, string[]> = {
 /** Table rows whose value is a description, not a value to compare. */
 const PROSE_VALUES = ["--frame-face", "--frame-mount"];
 
-/** Files that read a primitive or the phase, and why. */
-const PHASE_AWARE: Record<string, string> = {
-  "src/components/home/home-cards.tsx": "the unused WorkSlivers (pf-h2p.66)",
-  "src/components/home/now-playing-card.css":
-    "the scrubber thumb's shadow: black in every phase",
-  "src/components/horizon/cosmic-sky.css":
-    "draws a different picture per phase (stars or aurora), not a colour",
-  "src/components/horizon/horizon-motion.css":
-    "a registered number that drives the glow's Night blend",
-};
+/**
+ * The primitives and the phases a component may read, one entry per use, and
+ * why. An entry is the exact declaration, rule or class, never the file: one
+ * more use beside it fails, and so does an entry whose use is gone.
+ */
+const EXEMPT: { file: string; why: string; uses: string[] }[] = [
+  {
+    file: "src/components/home/home-cards.tsx",
+    why: "the unused WorkSlivers (pf-h2p.66)",
+    uses: [
+      "dark:bg-surface-container-high",
+      "dark:bg-surface-container-highest",
+    ],
+  },
+  {
+    file: "src/components/home/now-playing-card.css",
+    why: "the scrubber thumb's shadow: black in every phase",
+    uses: [".now-playing-progress-thumb { box-shadow: --palette-neutral-800 }"],
+  },
+  {
+    file: "src/components/horizon/cosmic-sky.css",
+    why: "draws a different picture per phase (stars or aurora), not a colour",
+    uses: [
+      ':root:not([data-phase="night"]):not([data-phase="dusk"]) .cosmic-sky-fallback { background }',
+      ':root[data-phase="night"] .cosmic-sky-fallback, :root[data-phase="dusk"] .cosmic-sky-fallback { background }',
+      ':root[data-phase="dusk"] .cosmic-sky-fallback { filter }',
+    ],
+  },
+  {
+    file: "src/components/horizon/horizon-motion.css",
+    why: "a registered number that drives the glow's Night blend",
+    uses: [
+      ':root[data-phase="night"] .horizon-night-scope { --horizon-night-blend }',
+    ],
+  },
+];
 
 /* -------------------------------- parsing --------------------------------- */
 
@@ -430,24 +456,72 @@ describe("token names", () => {
 });
 
 describe("components read roles", () => {
-  const offenders = (pattern: RegExp, keep = isPublic) =>
-    [...code]
-      .filter(([path]) => keep(path) && path !== "src/app/globals.css")
-      .filter(([path]) => !(path in PHASE_AWARE))
-      .filter(([, source]) => pattern.test(source))
-      .map(([path]) => path);
+  const PRIMITIVE = /--palette-[\w-]+/g;
+  /** A selector with `[data-phase="night"]`, `[data-mode="night"]` or `.dark`. */
+  const PHASE =
+    /\[data-(?:phase|mode)\s*[~|^$*]?=\s*["']?(?:dawn|day|dusk|night)\b|\.dark(?![\w-])/;
+  /** The same in a stylesheet written in TypeScript, where a.dark is a property. */
+  const PHASE_IN_TS =
+    /(?:\[data-(?:phase|mode)\s*[~|^$*]?=\s*\\?["']?(?:dawn|day|dusk|night)\b|(?<=^|[^\w\])-]|html|:root)\.dark(?![\w-]))[^{}]*\{/g;
 
-  it("never a primitive", () => {
-    expect(offenders(/var\(--palette-/)).toEqual([]);
+  /** Every primitive a file reads and every phase it selects on, by name. */
+  function uses(path: string, source: string): string[] {
+    if (!path.endsWith(".css")) {
+      return [
+        ...(source.match(PRIMITIVE) ?? []),
+        ...(source.match(/(?<![\w-])dark:[^\s"'`]+/g) ?? []),
+        ...(source.match(PHASE_IN_TS) ?? []),
+      ];
+    }
+    return parseCss(source).flatMap(({ at, selector, body }) => {
+      const rule = [...at, selector].join(" ");
+      const primitives = body.flatMap(([name, value]) => {
+        const read = value.match(PRIMITIVE);
+        return read ? [`${rule} { ${name}: ${read.join(", ")} }`] : [];
+      });
+      const phase = PHASE.test(rule)
+        ? [`${rule} { ${body.map(([name]) => name).join(", ")} }`]
+        : [];
+      return [...primitives, ...phase];
+    });
+  }
+
+  const exempt = EXEMPT.flatMap(({ file, uses }) =>
+    uses.map((use) => `${file}: ${use}`),
+  );
+  const found = (extra: Record<string, string> = {}) =>
+    [...code]
+      .filter(([path]) => isPublic(path) && path !== "src/app/globals.css")
+      .flatMap(([path, source]) =>
+        uses(path, source + (extra[path] ?? "")).map(
+          (use) => `${path}: ${use}`,
+        ),
+      );
+
+  it("never a primitive or the phase, but for the listed uses", () => {
+    expect(found().sort()).toEqual([...exempt].sort());
   });
 
-  it("never the phase", () => {
-    // A stylesheet that selects on the phase, or a `dark:` utility.
-    expect(
-      offenders(
-        /\[data-phase="(?:dawn|day|dusk|night)"\][^{}]*\{|(?:^|[\s,}])\.dark\b[^{}]*\{|["'`\s]dark:[a-z]/,
-      ),
-    ).toEqual([]);
+  it("and a file with a listed use gets no other", () => {
+    const card = "src/components/home/now-playing-card.css";
+    const slivers = "src/components/home/home-cards.tsx";
+    const more = found({
+      [card]: `
+        [data-phase="night"] .now-playing-progress { opacity: 0.5; }
+        html.dark .now-playing-progress { opacity: 0.5; }
+        @media (hover: hover) { .now-playing-title { color: var(--palette-blue-50); } }
+        .now-playing-progress-thumb { box-shadow: 0 0 1px var(--palette-neutral-800); }`,
+      [slivers]: ` "dark:bg-surface" `,
+    });
+    for (const use of exempt) more.splice(more.indexOf(use), 1);
+
+    expect(more.sort()).toEqual([
+      `${slivers}: dark:bg-surface`,
+      `${card}: .now-playing-progress-thumb { box-shadow: --palette-neutral-800 }`,
+      `${card}: @media (hover: hover) .now-playing-title { color: --palette-blue-50 }`,
+      `${card}: [data-phase="night"] .now-playing-progress { opacity }`,
+      `${card}: html.dark .now-playing-progress { opacity }`,
+    ]);
   });
 });
 
