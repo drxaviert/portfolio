@@ -198,6 +198,9 @@ visible; the token is the value.
 | `--wd-backdrop-out` | `var(--duration-medium-5) var(--ease-default)` (the drawer close) | `drawer-shell.css` |
 | `--wd-content-out` | `260ms var(--ease-default)` (~86% of the 300ms close; literal `260ms`) | `drawer-shell.css` |
 | `--phase-row-exit-ms` | `240` (registered default `240`) | `src/components/theme/theme-toggle.css` |
+| `--pd-duration` / `--pd-ease` | `var(--duration-short-7)` / `var(--ease-step-quick)` | `src/components/ui/position-dots.css` |
+| `--zoom-step` / `--zoom-step-ease` | `var(--duration-medium-5)` / `var(--ease-default)`: the lightbox frame's change of size in a step; `--duration-short-4` / `--ease-standard` under reduced motion | `src/components/work/media-zoom.css`, read by `media-zoom.tsx` |
+| `--zoom-step-fade` / `--zoom-step-fade-ease` | `var(--duration-short-6)` / `var(--ease-step-quick)`: the two pictures' change in the first part of it; `--duration-short-4` under reduced motion | `src/components/work/media-zoom.css`, read by `media-zoom.tsx` |
 | `--cv-chrome-duration` / `--cv-chrome-ease` | `var(--duration-medium-8)` / `var(--ease-calm)` | `src/components/work/canvas-reader.css` |
 | `--phase-enter-delay` | `0ms`, raised to `var(--horizon-transition-duration)` while a phase is switching | `theme-toggle.css` |
 

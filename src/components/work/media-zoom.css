@@ -1,11 +1,14 @@
 /*
  * Click-to-enlarge for case-study images and videos. Timing is the full-view dialog's
  * (docs/design-system/motion.md, "Daily painting card"); the picture's own
- * flight lives in image-zoom.tsx (WAAPI, transform only).
+ * flight lives in media-zoom.tsx (WAAPI, transform only).
  *
  *   backdrop  enter opacity 0 -> 1, 250ms ease; exit 1 -> 0, 300ms ease
  *   picture   enter FLIP thumbnail -> fitted, 450ms in-out cubic
  *             exit  fitted -> thumbnail, 300ms in-out cubic
+ *   chrome    the close button and the position dots ride the backdrop's fade
+ *   step      arrow keys and dots: one frame goes from the old picture's size to
+ *             the new one's while they change inside it (zoom-morph.ts, WAAPI)
  */
 
 .wd-zoom {
@@ -45,6 +48,19 @@
 }
 
 .wd-lightbox {
+  --scrim-lightbox: var(--scrim-dialog);
+  /* The least space above and below the picture. */
+  --zoom-gap: 5dvh;
+  --zoom-band: var(--zoom-gap);
+  --zoom-max-h: calc(100dvh - var(--zoom-gap) - var(--zoom-band));
+  /* A step in place (zoom-morph.ts reads these): the frame's way from one size to
+     the next, and the pictures' change in the first part of it. Not one of the
+     steeper curves: they do a fifth of the way in one frame, a lurch. */
+  --zoom-step: var(--duration-medium-5);
+  --zoom-step-ease: var(--ease-default);
+  --zoom-step-fade: var(--duration-short-6);
+  --zoom-step-fade-ease: var(--ease-step-quick);
+
   width: 100vw;
   max-width: none;
   height: 100dvh;
@@ -56,15 +72,54 @@
   background: transparent;
   color: var(--on-surface);
   cursor: zoom-out;
+  /* A sideways drag is the swipe (use-zoom-swipe.ts); vertical pans and pinches
+     stay the browser's. */
+  touch-action: pan-y pinch-zoom;
 }
 
-.wd-lightbox[open] {
+/* Where the nav is a dock at the foot of the screen (`mq.phoneNav`), next to the
+   dots, the page goes darker: the bar is white by day, and at the dialog's 55%
+   its labels still read. */
+@media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
+  .wd-lightbox {
+    --scrim-lightbox: rgb(0 0 0 / 0.8);
+  }
+}
+
+/* Pinched in, one finger pans the zoomed page in every direction. */
+.wd-lightbox[data-page-zoomed] {
+  touch-action: auto;
+}
+
+/* The dots' band, at the foot of the screen: their row and the home indicator, or
+   the same 5dvh as above the picture where that is more (from 880px of height
+   up). No picture reaches into it. */
+.wd-lightbox[data-dots] {
+  --zoom-band: max(
+    var(--zoom-gap),
+    calc(var(--position-dots-h) + var(--safe-bottom))
+  );
+}
+
+/* The focus rests here while the arrow keys step (media-zoom.tsx). A ring round
+   the whole screen would say nothing; the controls inside keep theirs. */
+.wd-lightbox:focus-visible {
+  outline: none;
+}
+
+/* The picture sits in the middle of the screen, and moves up only as far as the
+   band below it needs. */
+.wd-lightbox[open],
+.wd-lightbox-page {
   display: grid;
+  grid-template-rows:
+    minmax(var(--zoom-gap), 1fr) auto
+    minmax(var(--zoom-band), 1fr);
   place-items: center;
 }
 
 .wd-lightbox::backdrop {
-  background: var(--scrim-dialog);
+  background: var(--scrim-lightbox);
   transition-property: opacity;
 }
 
@@ -84,20 +139,85 @@
   transition-timing-function: var(--ease-default);
 }
 
-/* Fits both axes: 92vw wide or 90dvh tall, whichever binds first. */
+/* The pieces, side by side a screen apart: a swipe moves the strip and nothing
+   inside it. Each stands on a screen of its own, so one piece's height never
+   moves another. Empty space belongs to the lightbox, and closes it. The strip
+   lies over the dots: a picture flies over the row, never under it. */
+.wd-lightbox-strip,
+.wd-lightbox-page {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wd-lightbox-strip {
+  z-index: 1;
+}
+
+/* A step in place: the new piece waits until its picture can be drawn, and then
+   lies over the old one, also when the step turns round (zoom-turn.ts). The rest
+   is zoom-morph.ts. */
+.wd-lightbox-page[data-turn="wait"] {
+  opacity: 0;
+}
+
+.wd-lightbox-page[data-top] {
+  z-index: 1;
+}
+
+/* A clip's transport bar has no part in the change of size: it leaves as the step
+   starts and comes back, on its own fade, when its clip has arrived. */
+.wd-lightbox .wd-lightbox-page[data-turn] .video-controls {
+  opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--duration-short-1);
+}
+
+/* Closing mid-swipe: the current picture flies, the other one fades here. */
+.wd-lightbox[data-status="close"]
+  .wd-lightbox-page:not([data-current], [data-turn]) {
+  opacity: 0;
+  transition: opacity var(--duration-short-3) var(--ease-default);
+}
+
+/* Fits both axes: 92vw wide or 90dvh tall (less for the dots' band on a short
+   screen), whichever binds first. */
 .wd-lightbox-frame {
-  width: min(92vw, calc(90dvh * var(--zoom-w) / var(--zoom-h)));
+  position: relative;
+  grid-row: 2;
+  width: min(92vw, calc(var(--zoom-max-h) * var(--zoom-w) / var(--zoom-h)));
   transform-origin: top left;
   will-change: transform;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: none;
+  pointer-events: auto;
 }
 
-/* The close button rides the backdrop's fade. At full strength on the first
-   frame it pops in around the thumbnail-sized picture: the flash. */
-.wd-lightbox[data-status="initial"] .wd-lightbox-close {
+/* In the middle of the band: half way from the lowest a picture can reach to the
+   safe bottom of the screen. It reads the screen and never the picture, so only
+   a resize or a turn of the phone moves the row. */
+.wd-lightbox-dots {
+  grid-row: 3;
+  align-self: end;
+  /* On whole px: a round 8px dot between two pixels is a blurred one. */
+  margin-bottom: round(
+    (var(--zoom-band) + var(--safe-bottom) - var(--position-dots-h)) / 2,
+    1px
+  );
+  transition: opacity var(--duration-medium-2) var(--ease-default);
+}
+
+/* The chrome rides the backdrop's fade, both ways. At full strength on the
+   first frame it pops in around the thumbnail-sized picture: the flash. */
+.wd-lightbox[data-status="initial"] :is(.wd-lightbox-close, .wd-lightbox-dots) {
   opacity: 0;
+}
+
+.wd-lightbox[data-status="close"] :is(.wd-lightbox-close, .wd-lightbox-dots) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-medium-5) var(--ease-default);
 }
 
 /* The frame already clips to its radius. The media's own background and radius
@@ -107,6 +227,26 @@
   width: 100%;
   border-radius: 0;
   background-color: transparent;
+}
+
+/* A clip's poster: alone on a piece beside the current one, and over the clip
+   (under its transport bar) until it has a frame to show. */
+.wd-lightbox-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* The full image of a piece that was swiped in, until it has decoded: the small
+   one is in its place. */
+.wd-lightbox-frame .wd-lightbox-late {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
 }
 
 /* The picture's own part of the flight, for a thumbnail that crops
@@ -119,6 +259,7 @@
   position: absolute;
   top: 16px;
   right: 16px;
+  z-index: 2;
   display: grid;
   place-items: center;
   width: 40px;
@@ -129,6 +270,11 @@
   background: var(--surface-container-low);
   color: var(--on-surface);
   cursor: pointer;
+  /* A layer of its own, for good. Without one Chrome paints the button into a
+     screen-sized layer with whatever the pictures do not overlap, and builds that
+     layer anew two or three times in a swipe: on a phone the new one can be on
+     screen before it is drawn, and the button blinks. */
+  will-change: transform;
   transition:
     opacity var(--duration-medium-2) var(--ease-default),
     background-color var(--duration-short-3) var(--ease-decelerate),
@@ -151,8 +297,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* A step is a short crossfade where the pieces stand, the old one on
+     --zoom-step-ease: it lets go late, so the two cover what is behind. */
+  .wd-lightbox {
+    --zoom-step: var(--duration-short-4);
+    --zoom-step-ease: var(--ease-standard);
+    --zoom-step-fade: var(--duration-short-4);
+  }
+
   .wd-lightbox-frame,
-  .wd-lightbox-close {
+  .wd-lightbox[data-status] :is(.wd-lightbox-close, .wd-lightbox-dots) {
     transition-duration: var(--duration-short-4);
   }
 

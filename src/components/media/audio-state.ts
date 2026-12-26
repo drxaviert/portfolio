@@ -52,17 +52,23 @@ export function claimSound(video: HTMLVideoElement): () => void {
   };
 }
 
+/** Every inline clip stops: the lightbox has stepped to a clip with sound. */
+export function pauseInline(): void {
+  for (const video of inline) video.pause();
+}
+
 let lightboxes = 0;
 const resumers = new Set<() => void>();
 
-/** True while a sound clip's lightbox copy is mounted: the inline clip stays down. */
+/** True while a lightbox has the sound: the inline clips stay down. */
 export function lightboxOpen(): boolean {
   return lightboxes > 0;
 }
 
 /**
- * A lightbox sound clip is mounted. Releasing it lets every inline clip
- * re-check whether it should play, since the zoom hand-off paused the thumbnail.
+ * A lightbox sound clip is mounted, or was and its lightbox is still open.
+ * Releasing it lets every inline clip re-check whether it should play, since the
+ * zoom hand-off paused the thumbnail.
  */
 export function openLightbox(): () => void {
   lightboxes += 1;

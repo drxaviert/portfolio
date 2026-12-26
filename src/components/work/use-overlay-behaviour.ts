@@ -177,6 +177,9 @@ export function useOverlayBehaviour(
 
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Tab") return;
+      // A modal dialog over the drawer (the media lightbox) has a Tab order of
+      // its own, and the page this one runs through is inert behind it.
+      if (document.querySelector("dialog[open]")) return;
 
       const root = panelRef.current;
       if (!root) return;

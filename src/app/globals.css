@@ -822,6 +822,9 @@
   --duration-stagger-2: 80ms;
 
   --scrim-dialog: rgb(0 0 0 / 0.55);
+  /* What is drawn straight on a scrim. White in every phase, as the scrims are
+     black in every phase: the light phases' ink --on-surface is lost on them. */
+  --on-scrim: var(--palette-neutral-50);
   --shadow-ambient-panel: 0 30px 70px -30px rgb(0 0 0 / 0.45);
   --shadow-ambient-popover: 0 14px 34px -14px rgb(0 0 0 / 0.5);
 

@@ -1111,6 +1111,7 @@ With a tile open, a finger (or pen) drags the open work and the next one comes i
 | Finish | spring, stiffness 320, damping 36, mass 1 (critically damped, 0.35s response), seeded with the release speed; no bounce |
 | Spacing | half the screen + half the wider of the two frames + 16px, so no neighbour shows at rest at any mix of ratios |
 | Not claimed | 24px at each screen edge (the browser's back swipe), links and buttons, a second finger, a page that is pinch-zoomed in |
+| Claimed | once locked, `touchmove` is prevented. Otherwise Chrome times a fling for a fast swipe and spends the next tap on stopping it: that tap sends no click (pf-3x9.173) |
 | Clip | the poster stays up; the file loads and plays when the strip stops, and shows on its first presented frame |
 | Reduced motion | nothing follows the finger; 40px or a flick swaps the work in place |
 
@@ -1118,7 +1119,7 @@ With a tile open, a finger (or pen) drags the open work and the next one comes i
 - **Close mid-swipe.** The flight starts where the strip is drawn; the neighbour fades over `--duration-short-3`.
 - **Two pixel spaces.** The drawer is fitted with `zoom` (fit-scale.md): 0.89 on a phone on its side. Pointers and rects are screen px, the strip is layout px; `viewScale()` in `focus-viewer.tsx` is the one crossing.
 - **Cost (Chromium, 4x CPU, 390x844):** swipes 17ms a frame; one 50ms frame at the hand-over, one of 33 to 83ms as the clip mounts after the strip has stopped.
-- Source: `viewer-swipe.ts` (numbers and decisions, unit tested), `bind-viewer-swipe.ts` (gesture), `strip-media.tsx` (what a neighbour loads), `focus-viewer.tsx`.
+- Source: `viewer-swipe.ts` (numbers and decisions, unit tested), `bind-viewer-swipe.ts` (gesture, shared with the case-study lightbox), `strip-media.tsx` (what a neighbour loads), `focus-viewer.tsx`.
 
 ### Keyboard (approved 2026-11-27)
 
@@ -1639,21 +1640,146 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 | Trigger | Property | Duration | Delay | Easing | Values |
 | --- | --- | --- | --- | --- | --- |
 | Zoom opens | picture `transform` | 450ms | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | thumbnail pose (`translate` + `scale`, origin top left) → `none` |
-| Zoom opens | `::backdrop` `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1; the `--scrim-dialog` fill is static, no blur |
-| Zoom opens | close button `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1 |
+| Zoom opens | `::backdrop` `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1; the `--scrim-lightbox` fill (55% black, 80% in the phone layout) is static, no blur |
+| Zoom opens | close button and position dots `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1 |
 | Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | the pose it is showing (mid-flight if closed early) → the thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
-| Zoom closes | `::backdrop` `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
+| Zoom closes | `::backdrop`, close button and position dots `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
+| A step by key or dot | the frame, both pictures' `transform` and `clip-path` | 300ms (`--zoom-step`, `--duration-medium-5`) | until the new picture is decoded, 250ms at most | `ease` (`--zoom-step-ease`, `--ease-default`) | the frame on screen → the new piece's fitted rect, 12px corners throughout |
+| A step by key or dot | the picture on top (the new one), `opacity` | 180ms (`--zoom-step-fade`, `--duration-short-6`) | with the frame | `--ease-step-quick` (`--zoom-step-fade-ease`) | 0 → 1; the old one below stays at 1 and goes 1 → 0 in the 120ms after, covered |
+| A step by key or dot | a clip's transport bar, `opacity` | 100ms (`--duration-short-1`) out, 170ms back | out at the key, back when its clip has arrived | `ease-out` (`--ease-decelerate`) | 1 → 0, 0 → 1 |
+| A step | the position dots | 220ms (`--duration-short-7`) | 0, at the key | `--ease-step-quick` | "Position dots", below |
 | Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
 
-The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim and the close button fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
+The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim, the close button and the dots fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
 
 The frame clips to its 12px radius and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. The frame draws no shadow in any phase.
 
-A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`.
+A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`. A step is a 160ms crossfade of the two pictures where they stand; the frame does not change size.
 
-**Stepping, in reading order.** ArrowLeft/ArrowRight step through the study inside the open lightbox, wrapping at both ends like the canvas viewer. The group is in reading order, not DOM order: a masonry row deals its figures into columns, so each cell carries the index it had in the source and a step follows the order the figures were written in rather than down column 1, then column 2. Non-masonry studies keep DOM order, which is the Tab order. There are no on-screen step controls.
+**Stepping, in reading order.** ArrowLeft/ArrowRight step through the study inside the open lightbox, wrapping at both ends like the canvas viewer. The group is in reading order, not DOM order: a masonry row deals its figures into columns, so each cell carries the index it had in the source and a step follows the order the figures were written in rather than down column 1, then column 2. Non-masonry studies keep DOM order, which is the Tab order. The dots at the foot of the screen show it ("Position dots", next).
 
-- `src/components/work/media-zoom.tsx`, `media-zoom.css`; slots wired in `media-parts.tsx` (`MediaSlot`)
+**A step in place: one frame that changes size.** The arrow keys and the dots take the frame from the old picture's fitted
+rect to the new one's (width, height, centre) while the two pictures change inside it. It reads as one object, not as two
+pictures of different sizes crossing. State: `zoom-turn.ts`. Motion: `zoom-morph.ts`. Geometry: `zoom-pose.ts`, shared with the
+open and close flight.
+
+- **How one frame is drawn by two.** Each piece draws the same moving frame: one scale for both axes, so that its picture
+  covers it on the focal point, and a `clip-path: inset(… round …)` to it. The clip's edges and corners are divided by the
+  scale, so on screen the corners stay 12px. Transform, clip-path and opacity only: no width, no height, no layout.
+- **Never stretched.** Frame and picture each move in a straight line between two boxes; a mix of two boxes of one shape has
+  that shape. The new picture ends whole, at scale 1: pixel for pixel the one that opens on its own.
+- **The curve.** `ease` does at most 13% of the way in one 60Hz frame, about the opening flight's 11%, answers in the first
+  frame and is half way at 88ms. `--ease-emphasized-standard` and `--ease-step-quick` do 23% and 18%: the lurch the flight
+  was retuned away from. An ease-in-out falls behind on quick presses (15 to 28% done after 80ms, against 44%).
+- **Samples.** A clip divided by a moving scale is a curve, so the way is 64 keyframes, even in scale and not in time. The
+  two edges stay within 0.1px for the site's shapes, 0.34px from a 10:1 strip to a portrait.
+- **Never empty.** The old picture stays at full strength below until the new one covers it, then lets go: 100% cover in
+  every frame. It lets go rather than vanishing because of a file that is missing and a picture one can see through.
+- **No slide, also between two pieces of one size:** that step is the same morph with nothing to change, a plain 180ms
+  crossfade. Compared with keeping round 2's 20px slide there: the slide shows two edges 20px apart all the way, against one,
+  and would need a rule for "the same size" (647 and 648px wide stand side by side on /work/personal).
+- **The old picture holds** until the new one's image (a clip's poster) is decoded, 250ms at most, the open flight's cap. The
+  dots and the live region answer at the key.
+- **A step during a step** starts from the frame on screen, wherever it has got to (measured within 0.2px). Back to the piece
+  that is leaving: the two turn round, the same one on top. On to a third: the one that shows the least is dropped, the
+  other is at full strength at once and goes on to its own size until the third is ready. Two frames at most, no queue. A
+  step during the opening flight takes over the flight's frame.
+- **A close mid-step** takes the frame on screen home, with both pictures in it; to a thumbnail off screen it fades as one.
+  In the first moments, while the old piece still shows the most, it goes to that one's thumbnail. A finger takes hold of the
+  piece that shows the most, and its frame finishes on the way.
+- **A resize lands it:** the places it moves between have moved.
+- **Clips.** The new one comes in as its poster, already loading, and plays when the step is over (about 320ms after the
+  key). The old one stops at the key, on its frame. The transport bar leaves at the key and comes back at rest, so it is
+  never seen scaled. Once a clip with sound has been shown, the page's own clips stay quiet until the lightbox closes
+  (`audio-state.ts`).
+- **On the frame and the page, not the strip:** the strip's `transform` is the swipe's.
+
+**Room for the dots.** One rule at every size: a band at the foot of the screen (`--zoom-band`), `max(5dvh, 44px + home
+indicator)`. No picture reaches into it, and the row is in the middle of what is above the home indicator, so it stands half
+way between the lowest a picture can reach and the bottom edge. **It never moves with the picture**, on a step or a swipe:
+the rule reads the screen only (22 to 30px from the foot to the dots' centre). Only a resize, a turn of the phone or the
+address bar moves it. Tried and dropped: a row centred under each picture (round 1); it travelled between pieces.
+
+The picture keeps 5dvh above it, so the fit is 90dvh from 880px of height up and on every upright phone, where the width binds
+first. On a shorter screen a tall piece is a little smaller than without the band: 526px instead of 540 at 1440x600, 686
+instead of 691 at 1024x768, 347 instead of 371 at 915x412. It stays in the middle of the screen and moves up only as far as
+the band needs. A study with one piece has no band. The row lies under the picture (`z-index`), which flies over it.
+
+**Layers of their own.** The X and each dot carry `will-change` for good. Without it Chrome paints them into a screen-sized
+layer with whatever the moving pictures do not overlap, and builds that layer anew two or three times in a swipe; each dot
+got a new layer for the length of a step. On a phone's tile budget a new layer is on screen before it has pixels, so the X
+and the dots blinked while their DOM never changed. Reproduced with Chrome's `force-gpu-mem-available-mb=12`
+and `num-raster-threads=1` switches and 4x slow CPU at 412x915: missing from 22 of 30 composited frames, and from none with the layers.
+Anything else that stands still over the pictures needs the same.
+
+**Dim.** `--scrim-lightbox`: the dialog's 55%, and 80% where the nav is a dock (`mq.phoneNav`). The bar was under the scrim
+all along (white 255 → 115, as the page): it read strongly because on a phone it lies next to the dots, and 55% leaves its
+labels 4.2:1. At 80% they have 1.6:1, by day and at night, and the smallest dot has 3.2:1 on the bar (1.9:1 at 55%).
+
+**The phone's nav bar fades out** (`mq.phoneNav`; `nav-dock.css`). The dots stand where the bar is, so it goes while the
+lightbox is open: `opacity` only, on the scrim's clock both ways (250ms `--duration-medium-2` out, 300ms
+`--duration-medium-5` back, `ease`; 160ms linear under reduced motion), a head that is out of the nav with it. The rule reads
+the open dialog (`:root:has(.wd-lightbox[data-status="open"])`), so whatever takes the dialog away brings the bar back, also
+from halfway. No layout change; the modal dialog keeps the bar from focus and touch. Elsewhere the nav stays under the scrim.
+
+**Focus.** On open it goes to the dialog, not to the close button: a script-focused button gets its ring on the first key
+press, whatever the key. An arrow step puts it back on the dialog.
+
+**Swipe on touch (pf-3x9.173).** The playground viewer's gesture and numbers ("Viewer swipe on touch"), so a finger learns
+one thing: 8px lock, 1:1, commit at half the way or a 0.5px/ms flick, the same critically damped spring seeded with the
+release speed. What differs:
+
+- **It goes round.** The first piece follows the last, as for the keys and the dots, so there is no end to resist at. The
+  strip model takes this as an option (`openStrip(…, { loop: true })`): a piece then has a *place* on the strip next to its
+  index, and places go on past the last index and below 0. From the last piece to the first is one screen like any other
+  step, not a race back across the set. In a study of two the other piece stands on both sides, as two frames. A study of
+  one does not swipe. The playground viewer does not ask for it and keeps its rubber band.
+- **A screen apart.** Each piece stands on a screen of its own, 100vw + 16px from the next, in CSS units: a resize or a
+  turn of the phone keeps every piece in place with nothing to measure, and one piece's height never moves another.
+- **One writer.** The strip is `transform` only, written by the finger or the spring, never by React. A commit adds one
+  screen to the offset and changes which piece is current, so nothing jumps and the next finger can catch it.
+- **A key or a dot during a swipe joins it.** The strip gets one more screen to travel and keeps its speed, as for a next
+  swipe. Within 8px of rest it is a step in place. A finger never gets that second animation at the end of its swipe.
+- **Two flights apart.** The open and close fly the picture's own `transform`; the swipe moves the strip round it. A swipe
+  waits for the open to land. A close mid-swipe flies from where the picture is drawn; the other piece fades in 150ms.
+- **What a neighbour costs.** An image in its drawn size (already on the page as a rule: no request measured) and a clip's
+  poster. The full image is a second element that takes over once decoded: changing the source of the first one blanks it
+  in Chrome until the new file is in. Without a touch screen no neighbour is mounted.
+- **Reduced motion:** nothing follows the finger; 40px or a flick changes the piece in place.
+- **Measured** (Chromium, 412x915, dev server): median frame 6ms, worst 12ms; at 4x slow CPU median 12ms with one frame of
+  60 to 110ms at the release, where React renders the new current piece (a development build).
+
+- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `zoom-turn.ts`, `zoom-morph.ts`, `zoom-pose.ts`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`)
+
+## Position dots (2026-12-26, pf-3x9.173)
+
+Where you are in a set, like the dots under an Instagram carousel. `PositionDots` (count, index, onStep) draws nothing
+for one piece. The case-study lightbox uses it; the playground viewer and the painting dialog can.
+
+| Dot | Size | Opacity | On the light phases' 55% scrim (`#737373` over a white page) | On the phone's 80% (`#333`) | At night |
+| --- | --- | --- | --- | --- | --- |
+| current | 8px | 1 | 4.7:1 | 12.6:1 | 19.7:1 |
+| any other | 8px | 0.65 | 3.0:1 | 6.2:1 | 8.4:1 |
+| last but one, more beyond | 6px | 0.5 | 2.4:1 | 4.3:1 | 5.3:1 |
+| last, more beyond | 4px | 0.4 | 2.1:1 | 3.2:1 | 3.8:1 |
+
+16px centre to centre, `--on-scrim` (white in every phase, because the scrim is black in every phase). The two taper dots
+are under 3:1 by day on a wide screen on purpose: they say "more this way", not where you are.
+
+- **Window.** Seven dots at most. The current one stays in the fourth place until the row reaches an end of the set, so
+  it is never on a small dot. The taper is only on a side with pieces beyond the row: up to seven pieces have none.
+- **A step** changes looks and, in the middle of a long set, slides the row one place: `transform` and `opacity`, 220ms
+  (`--duration-short-7`) on `--ease-step-quick`, the carousel step's curve. CSS transitions, so a quick run of steps
+  carries on from what is drawn. Four hidden dots stay mounted past each end so that one sliding out finishes its fade.
+  Each dot keeps a layer of its own ("Layers of their own", above).
+- **The wrap holds still.** From the last piece to the first (or back) the row does not slide: 26 pieces would race 19
+  places past in 220ms. The seven dots stay and take their new looks: the light goes out at one end and on at the other,
+  and the taper changes sides. It is what a short set does anyway, so every length wraps the same way.
+- **Pressing it.** Two buttons, 44px high, meet at the current dot and reach 44px past the ends. Left of the current dot
+  steps back, right of it forward, so pressing one spot again walks to that dot and stops. The current dot does nothing.
+- **Reduced motion:** no slide and no scaling; the light fades across in 150ms.
+- **Not animated:** the first paint. The row appears in place and its host fades it.
+- Sizes, spacing and timing: `src/components/ui/position-dots.css`. Counting: `position-dots-model.ts`.
 
 ## Drawer dividers - draw-in (2026-12-02, pf-3x9.27)
 
