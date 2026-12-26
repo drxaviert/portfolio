@@ -1657,11 +1657,12 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 | Trigger | Property | Duration | Delay | Easing | Values |
 | --- | --- | --- | --- | --- | --- |
 | Zoom opens | picture `transform` | 450ms | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | thumbnail pose (`translate` + `scale`, origin top left) → `none` |
-| Zoom opens | `::backdrop` `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1; the `--scrim-dialog` fill is static, no blur |
+| Zoom opens | `::backdrop` `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1; the `--scrim-lightbox` fill (55% black, 80% in the phone layout) is static, no blur |
 | Zoom opens | close button and position dots `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1 |
 | Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | the pose it is showing (mid-flight if closed early) → the thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
 | Zoom closes | `::backdrop`, close button and position dots `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
 | A step | the position dots | 220ms (`--duration-short-7`) | 0 | `--ease-step-quick` | "Position dots", below |
+| A step to a piece of another height | the row of dots, `transform` | 220ms (`--pd-duration`) | 0 | `--ease-step-quick` (`--pd-ease`) | `translateY` from where it is drawn → its new place |
 | Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
 
 The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim, the close button and the dots fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
@@ -1674,10 +1675,41 @@ A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on
 
 **Room for the dots.** The picture keeps 5dvh above it and, with dots, `max(5dvh, 44px + safe-area)` below (`--zoom-band`), so the fit is 90dvh from 880px of height up and a little less on a shorter screen (526px instead of 540 at 600, 347 instead of 371 at 412). It stays in the middle of the screen and moves up only as far as the band needs (7px at 600, 12 at 412). A study with one piece is fitted as before. The flight measures the fitted rect, so both its ends stay exact. The row lies under the picture (`z-index`), which flies over it.
 
+**Where the dots stand.** Half way between the picture's bottom edge and the safe bottom of the screen: one rule for every
+piece at every size, no offset per breakpoint. `--zoom-fit-w` is the picture's fitted width, and both the picture and the
+row read it; the row's `--zoom-below` is what that leaves under the picture, never less than the band. So a resize, a
+turned phone or a home indicator needs no script. Measured within 0.5px (the row stands on whole px) for 67 pieces at
+eight sizes.
+
+- **The glide** (`use-dots-row.ts`). A step to a piece of another height moves that place. The row starts where it is drawn
+  and goes to its new place, `transform` only, on the dots' own 220ms and curve; the next step starts from wherever it has
+  got to. Not a CSS transition: that would also run on a resize and trail the window.
+- **On a swipe it moves on release,** with the light. While the finger is down only the picture moves; a drag that springs
+  back never moved the row. One beat instead of a row that slides down as the picture slides sideways.
+- **A press stays good.** The row can leave from under the pointer that pressed it (740 to 805 at 412x915). Another press
+  within 22px of the last one still counts for the row, left or right of the current dot as before; without that the
+  second "next" would land on the picture and close. Once the pointer goes elsewhere a press closes again.
+- **On the phone's nav bar.** At 412x915 the row clears the bar for every piece. It lands on the bar for tall pieces when
+  the screen is shorter: width / height up to 0.67 at 390x844, up to 0.81 at 412x785 (Android with its address bar), up to 1.0
+  at 390x664 and 320x568; and for every piece on a phone on its side, where the bar is all there is under the picture.
+- **Reduced motion:** the row is at its new place at once.
+
+**Dim.** `--scrim-lightbox`: the dialog's 55%, and 80% where the nav is a dock (`mq.phoneNav`). The bar was under the scrim
+all along (white 255 → 115, as the page): it read strongly because on a phone it lies next to the dots, and 55% leaves its
+labels 4.2:1. At 80% they have 1.6:1, by day and at night, and the smallest dot has 3.2:1 on the bar (1.9:1 at 55%).
+
+**Focus.** On open it goes to the dialog, not to the close button: a script-focused button gets its ring on the first key
+press, whatever the key. An arrow step puts it back on the dialog.
+
 **Swipe on touch (pf-3x9.173).** The playground viewer's gesture and numbers ("Viewer swipe on touch"), so a finger learns
 one thing: 8px lock, 1:1, commit at half the way or a 0.5px/ms flick, the same critically damped spring seeded with the
-release speed, rubber band at the first and last piece (the keys and the dots wrap, a swipe does not). What differs:
+release speed. What differs:
 
+- **It goes round.** The first piece follows the last, as for the keys and the dots, so there is no end to resist at. The
+  strip model takes this as an option (`openStrip(…, { loop: true })`): a piece then has a *place* on the strip next to its
+  index, and places go on past the last index and below 0. From the last piece to the first is one screen like any other
+  step, not a race back across the set. In a study of two the other piece stands on both sides, as two frames. A study of
+  one does not swipe. The playground viewer does not ask for it and keeps its rubber band.
 - **A screen apart.** Each piece stands on a screen of its own, 100vw + 16px from the next, in CSS units: a resize or a
   turn of the phone keeps every piece in place with nothing to measure, and one piece's height never moves another.
 - **One writer.** The strip is `transform` only, written by the finger or the spring, never by React. A commit adds one
@@ -1691,22 +1723,22 @@ release speed, rubber band at the first and last piece (the keys and the dots wr
 - **Measured** (Chromium, 412x915, dev server): median frame 6ms, worst 12ms; at 4x slow CPU median 12ms with one frame of
   60 to 110ms at the release, where React renders the new current piece (a development build).
 
-- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`)
+- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `use-dots-row.ts`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`)
 
 ## Position dots (2026-12-26, pf-3x9.173)
 
 Where you are in a set, like the dots under an Instagram carousel. `PositionDots` (count, index, onStep) draws nothing
 for one piece. The case-study lightbox uses it; the playground viewer and the painting dialog can.
 
-| Dot | Size | Opacity | On the light phases' scrim (`#737373` over a white page) | At night |
-| --- | --- | --- | --- | --- |
-| current | 8px | 1 | 4.7:1 | 19.7:1 |
-| any other | 8px | 0.65 | 3.0:1 | 8.4:1 |
-| last but one, more beyond | 6px | 0.5 | 2.4:1 | 5.3:1 |
-| last, more beyond | 4px | 0.4 | 2.1:1 | 3.8:1 |
+| Dot | Size | Opacity | On the light phases' 55% scrim (`#737373` over a white page) | On the phone's 80% (`#333`) | At night |
+| --- | --- | --- | --- | --- | --- |
+| current | 8px | 1 | 4.7:1 | 12.6:1 | 19.7:1 |
+| any other | 8px | 0.65 | 3.0:1 | 6.2:1 | 8.4:1 |
+| last but one, more beyond | 6px | 0.5 | 2.4:1 | 4.3:1 | 5.3:1 |
+| last, more beyond | 4px | 0.4 | 2.1:1 | 3.2:1 | 3.8:1 |
 
 16px centre to centre, `--on-scrim` (white in every phase, because the scrim is black in every phase). The two taper dots
-are under 3:1 by day on purpose: they say "more this way", not where you are.
+are under 3:1 by day on a wide screen on purpose: they say "more this way", not where you are.
 
 - **Window.** Seven dots at most. The current one stays in the fourth place until the row reaches an end of the set, so
   it is never on a small dot. The taper is only on a side with pieces beyond the row: up to seven pieces have none.
