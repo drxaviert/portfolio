@@ -62,7 +62,7 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | `--ease-spring` | `cubic-bezier(0.34, 1.3, 0.64, 1)` | `globals.css` | icon settle (`theme-toggle.css`) |
 | `--ease-spring-grow` | `cubic-bezier(0.165, 0.84, 0.44, 1)` | `globals.css` | ring grow (`ring-hover.css`) |
 | `--ease-spring-follow` | `cubic-bezier(0.16, 1, 0.3, 1)` | `globals.css` | ring glow follow (`ring-hover.css`) |
-| `--ease-step` | `steps(1)` | `globals.css` | z-index raise (`ring-hover.css`) |
+| `--ease-step` | `steps(1)` | `globals.css` | z-index raise (`ring-hover.css`, `feature-cards.css`) |
 | `--ease-default` | `ease` (= `cubic-bezier(0.25, 0.1, 0.25, 1)`) | `globals.css` | the site's close: the drawer's backdrop and content out (`drawer-shell.css`), desktop shadow crossfade |
 | `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | `globals.css` | read only through a TS twin: the rows that stay through a /work filter change (`GLIDE_EASE`, `row-glide.ts`) |
 | `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | `globals.css` | read only through TS twins: /work filter exit (`EASE_OUT`, `work-filter-motion.ts`), the canvas tiles' exit (`easeFade`, `canvas/exit.ts`), the moon's exit (`MOON_EXIT_EASING`, `theme-toggle.tsx`) |
@@ -190,7 +190,7 @@ visible; the token is the value.
 | `--wd-filter-out-duration`, `-out-step`, `-in-duration`, `-in-step`, `-glide-duration` | `medium-1`, `16ms` (literal), `long-1`, `stagger-1`, `long-2`; a phone's in "Filter" | `entrance.css` `.wd-reader-panel`, read by `work-filter.ts` |
 | `--rm-collapse-duration`, `--rm-collapse-ease` | `850ms`, `cubic-bezier(0.77, 0, 0.175, 1)` (literals: Dat's pick, "Exits") | `src/components/about/read-more.css` |
 | `--rm-rule-delay`, `--rm-rule-close` | 0.06 and 0.2 of `--rm-collapse-duration`: `51ms`, `170ms` | `read-more.css` |
-| `--wd-fade-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `entrance.css`, `src/components/work/drawer-shell.css` |
+| `--wd-fade-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `src/components/work/drawer-shell.css` `.wd-expand-layer`; every drawer page inherits it |
 | `--wd-actions-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `src/components/work/reader.css` (the ruler) |
 | `--wd-ruler-out` | `var(--duration-short-4) var(--ease-decelerate)` | `reader.css` |
 | `--wd-ruler-enter-delay` | `calc((var(--wd-enter-cap, 9) + 1) * var(--wd-enter-step, 80ms))`: 800ms, or 80ms on a with-panel page (cap 0). No page mounts the ruler | `reader.css` |

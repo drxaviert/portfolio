@@ -830,6 +830,8 @@
   --art-plate: #211e19;
   --art-plate-fg: #ece4d4;
   --art-plate-fg-dim: rgb(236 228 212 / 0.72);
+  /* The soft light at the top of the dialog's stage, over its tinted surface. */
+  --art-stage-glow: rgb(255 255 255 / 0.08);
   --art-dialog-shadow:
     0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6);
   --art-frame-shadow-near: rgb(0 0 0 / 0.22);

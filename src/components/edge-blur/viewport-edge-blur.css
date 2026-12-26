@@ -39,6 +39,10 @@
      clamps to the empty content margin; listening overrides them below. */
   --edge-blur-frame-max: var(--edge-blur-max, 8px);
   --edge-blur-frame-height: var(--edge-blur-height, 172px);
+  /* The bands' peak (blur-stack.css). They reach zero at the band's inner edge,
+     so it has no seam, and every band reads the interpolated peak, so the whole
+     ramp follows one curve. */
+  --wd-band-peak: var(--edge-blur-frame-max);
   height: var(--edge-blur-frame-height, 172px);
   pointer-events: none;
 }
@@ -94,37 +98,6 @@
     transition-duration: var(--horizon-listen-reduced);
     transition-timing-function: var(--ease-standard);
   }
-}
-
-/*
- * A shallower ramp than the reader's: 0.5/1/2/4/6/8px at 8px, weakest first,
- * so each band blurs the result of the one under it. The last mask lands on
- * transparent at the band's inner edge, so the blur reaches zero with no seam
- * where the band stops. Every band reads the interpolated peak, so the whole
- * ramp follows one curve.
- */
-.wd-edge-blur .wd-blur-band:nth-child(1) {
-  --wd-band-blur: calc(var(--edge-blur-frame-max, 8px) * 0.0625);
-}
-
-.wd-edge-blur .wd-blur-band:nth-child(2) {
-  --wd-band-blur: calc(var(--edge-blur-frame-max, 8px) * 0.125);
-}
-
-.wd-edge-blur .wd-blur-band:nth-child(3) {
-  --wd-band-blur: calc(var(--edge-blur-frame-max, 8px) * 0.25);
-}
-
-.wd-edge-blur .wd-blur-band:nth-child(4) {
-  --wd-band-blur: calc(var(--edge-blur-frame-max, 8px) * 0.5);
-}
-
-.wd-edge-blur .wd-blur-band:nth-child(5) {
-  --wd-band-blur: calc(var(--edge-blur-frame-max, 8px) * 0.75);
-}
-
-.wd-edge-blur .wd-blur-band:nth-child(6) {
-  --wd-band-blur: var(--edge-blur-frame-max, 8px);
 }
 
 /* Without backdrop-filter the bands would be invisible anyway; drop the boxes

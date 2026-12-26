@@ -300,6 +300,7 @@ Read by `blobBox` (`horizon-background.tsx`) and by `horizon-shader.tsx`.
 | Reader blur tint | `color-mix(in oklch, var(--surface-container-low) 60%, transparent)` | `src/components/work/blur-stack.css` | `.wd-blur-stack` gradient |
 | Entrance veil | `color-mix(in oklab, var(--surface-bright) calc(var(--soft-veil) * 100%), transparent)` | `src/components/home/home-entrance.css` | `.entrance-soft` |
 | Frame spotlight pool | `var(--frame-spot-color, var(--primary))`; fallback opacity `0.85` | `src/components/home/frame-line-spotlight.css` | `.frame-spot-pool`, `.frame-spot-glow` |
+| Scrubber thumb shadow | `0 1px 2px` of `--palette-neutral-800` at 25%: the one primitive a component reads | `src/components/home/now-playing-card.css` | `.now-playing-progress-thumb` |
 | Card placeholders | bright `linear-gradient(160deg, #fff, #e9e9e9)`, dark `linear-gradient(160deg, #3a3a3a, #141414)`; they stand in for a picture, so they do not follow the phase | `src/components/home/feature-cards/feature-cards.css` | `.fc-frame[data-placeholder]` |
 | Orb face | pupils `#1c1233`, sweat bead `#bfe6ff`; the white parts are `--on-orb`. One drawn face, the same in every phase | `src/components/home/orb-expression.css` | `.orb-pupil`, `.orb-sweat` |
 | Sky fallback stars | points of `rgb(214 226 255)` at 35 to 50% and `rgb(235 240 255)` at 40 to 50% | `src/components/horizon/cosmic-sky.css` | `.cosmic-sky-fallback` in Night and Dusk |
@@ -338,6 +339,7 @@ The daily-painting card is dark by design in every phase.
 | `--art-plate` | `#211e19` | `globals.css` |
 | `--art-plate-fg` | `#ece4d4` | `globals.css` |
 | `--art-plate-fg-dim` | `rgb(236 228 212 / 0.72)` | `globals.css` |
+| `--art-stage-glow` | `rgb(255 255 255 / 0.08)` | `globals.css` |
 | `--art-dialog-shadow` | `0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6)` | `globals.css` |
 | `--art-frame-shadow-near` | `rgb(0 0 0 / 0.22)` | `globals.css` |
 | `--art-frame-shadow-far` | `rgb(0 0 0 / 0.6)` | `globals.css` |

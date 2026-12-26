@@ -56,7 +56,7 @@ card's container-query text) is the one exception, listed below.
 | `--text-body` | `1rem` (16px) | `--leading-prose` 1.7 | — | `@theme static` | **body copy, every page and width** (`text-body`): reader paragraphs, lists and meta values, About bio and long story, section-panel, message-screen and design-system prose. No page sets its own body size (pf-h2p.35; About's 14px phone override is gone) |
 | `--text-lg` | `1.125rem` (18px) | inherited | — | `globals.css` | reader `h2` below 768, the daily painting's title on a phone (`art-card.css`, `daily-painting-embed.css`) |
 | `--text-xl` | `1.25rem` (20px) | inherited | — | `globals.css` | index row title on `/work` and `/play` (`work-list.css` `.wd-work-title`), 1.3, weight 500 |
-| `--text-2xl` | `1.5rem` (24px) | inherited | — | `globals.css` | art dialog title (`src/components/home/art-card/art-card.css`); dev pages |
+| `--text-2xl` | `1.5rem` (24px) | inherited | — | `globals.css` | home card titles (`feature-cards.css`), art dialog title (`src/components/home/art-card/art-card.css`); dev pages |
 | `--text-3xl` | `1.875rem` (30px) | inherited | — | `globals.css` | no shipped consumer found |
 | `--text-4xl` | `2.25rem` (36px) | inherited | — | `globals.css` | no shipped consumer found |
 | `--text-title` | `2.5rem` (40px) | `1.25` | `-0.01em` | `globals.css` | no shipped consumer; page titles use `text-title-fluid`, which reaches the same 2.5rem from 768 |
@@ -64,7 +64,7 @@ card's container-query text) is the one exception, listed below.
 
 Every page title, the case study, Play, the index pages, messages, is `text-title-fluid` (`page-header.tsx`): size
 `--title-fluid`, leading `--leading-display`, tracking `--title-fluid-tracking`. The home cards' titles
-(`feature-cards.css` `.fc-title`) are 24px / 1.25 / -0.01em / 600.
+(`feature-cards.css` `.fc-title`) are `--text-2xl` on `--leading-display`, -0.01em, 600.
 
 Display steps are documented in place as Figma 40/44 at ≥768 and 32/35.2 at 375
 (comment at `src/app/globals.css`): those frames drew 1.1 (44 and 35.2); the site now leads them at `--leading-display` 1.25 (50 and 40).
@@ -83,7 +83,7 @@ No 700 weight is used in shipped CSS or TSX.
 
 | Value | Where | Source |
 | --- | --- | --- |
-| `--leading-display` (1.25) | title tokens and `text-title-fluid` (case study, Play and message-screen titles; size `--title-fluid`: `clamp(1.75rem, 0.15rem + 8vw, 2rem)` below 768, 32px from 370px up, 2.5rem from 768; responsive.md) | `src/app/globals.css` |
+| `--leading-display` (1.25) | title tokens, home card titles and `text-title-fluid` (case study, Play and message-screen titles; size `--title-fluid`: `clamp(1.75rem, 0.15rem + 8vw, 2rem)` below 768, 32px from 370px up, 2.5rem from 768; responsive.md) | `src/app/globals.css` |
 | `--leading-display-sm` (1.3) | small titles, 18-24px: art dialog title, reader `h2` below 768, work-list title | `art-card.css`, `reader.css`, `work-list.css` |
 | `--leading-caption` (1.42) | captions and small notes: reader rail, captions, margin notes, notes list, focus-viewer caption, art dialog day note, ruler card body, a phone index row's year | `reader.css`, `focus-viewer.css`, `art-card.css`, `scroll-ruler.css`, `work-list.css` |
 | `--leading-prose` (1.7) | reader paragraphs, subtitle, lists, quotes; work-list summary; art dialog synopsis and note; credit block; message-screen, section-panel and design-system prose (`leading-prose`) | `reader.css`, `work-list.css`, `art-card.css` |

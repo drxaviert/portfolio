@@ -32,7 +32,6 @@
   --wd-enter-ease: var(--ease-step-quick);
   --wd-enter-blur-ease: var(--ease-step-quick);
   --wd-enter-duration: 900ms;
-  --wd-fade-reduced: var(--duration-short-2) var(--ease-decelerate);
   /* The shared beat, which the read-more runs on, and the scroll ruler's cap
      (reader.css). A study's own blocks have no beats. */
   --wd-enter-step: var(--duration-stagger-2);

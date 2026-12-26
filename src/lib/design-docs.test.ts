@@ -86,7 +86,6 @@ const UNREAD: Record<string, string[]> = {
   ],
   "read by Tailwind itself": ["--font-sans"],
   "no reader left; proposed for deletion (pf-5lp.70)": [
-    "--ease-step",
     "--page-pad",
     "--reader-col-gap",
     "--reader-grid",
@@ -101,9 +100,9 @@ const PROSE_VALUES = ["--frame-face", "--frame-mount"];
 
 /** Files that read a primitive or the phase, and why. */
 const PHASE_AWARE: Record<string, string> = {
-  "src/components/home/art-card/art-card.css": "to become a token",
   "src/components/home/home-cards.tsx": "the unused WorkSlivers (pf-h2p.66)",
-  "src/components/home/now-playing-card.css": "to read black",
+  "src/components/home/now-playing-card.css":
+    "the scrubber thumb's shadow: black in every phase",
   "src/components/horizon/cosmic-sky.css":
     "draws a different picture per phase (stars or aurora), not a colour",
   "src/components/horizon/horizon-motion.css":

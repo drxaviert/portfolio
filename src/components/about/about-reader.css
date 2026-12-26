@@ -123,7 +123,7 @@
 .about-text .wd-link {
   padding: 2px 6px;
   margin: -2px -6px;
-  border-radius: var(--radius-md, 6px);
+  border-radius: var(--radius-md);
   /* At rest the link wears the body grey, like the breadcrumb's Home; hover
      lifts it to full ink, as the nav items do. */
   color: var(--on-surface-variant);

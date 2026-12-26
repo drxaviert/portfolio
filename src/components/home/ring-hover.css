@@ -53,7 +53,7 @@
      switch swaps the token without animating the edge. */
   background-color: transparent;
   box-shadow: var(--shadow-card);
-  transition: z-index var(--duration-short-1) steps(1);
+  transition: z-index var(--duration-short-1) var(--ease-step);
 }
 
 /*

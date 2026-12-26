@@ -28,7 +28,8 @@ describe it, and `src/lib/design-docs.test.ts` fails when the two part.
 
 ## Add any other token
 
-Put it where its family lives, then add one row, `| --token | value |` with both in backticks, to the page that owns the family.
+Put it where its family lives. A type or leading token that only a component's stylesheet reads goes in
+`@theme static`: Tailwind leaves a plain `@theme` token out of the build when no class uses it. Then add one row, `| --token | value |` with both in backticks, to the page that owns the family.
 
 | Family | Block in `globals.css` | Page |
 | --- | --- | --- |

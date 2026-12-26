@@ -103,9 +103,9 @@ video.fc-media[data-resume="pending"] {
   width: var(--car-wide, 100%);
   height: var(--fc-b);
   padding: calc(2 * var(--fc-feature-inset)) calc(2 * var(--fc-feature-inset)) 0;
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   font-weight: 600;
-  line-height: 1.25;
+  line-height: var(--leading-display);
   letter-spacing: -0.01em;
   text-align: start;
   color: var(--color-on-surface);
@@ -320,7 +320,7 @@ video.fc-media[data-resume="pending"] {
  */
 [data-fc] .car-row .ring-host {
   transition:
-    z-index var(--duration-short-1) steps(1),
+    z-index var(--duration-short-1) var(--ease-step),
     box-shadow var(--duration-medium-8) var(--ease-emphasized-decelerate);
 }
 
