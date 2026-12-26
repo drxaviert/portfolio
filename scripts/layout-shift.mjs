@@ -169,6 +169,11 @@ const CASES = QUICK
       ...[PHONE, "844x390", "768x1024", "1024x768", "1440x900"].flatMap(
         (size) => [
           { note: "HTML stops before the cards", size, cut: 'class="car-row"' },
+          {
+            note: "HTML stops before the painting's text",
+            size,
+            cut: 'class="art-card-label"',
+          },
           { note: "HTML stops before the nav", size, cut: "data-nav-slot" },
         ],
       ),

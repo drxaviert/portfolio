@@ -525,6 +525,9 @@ CSS already are the final geometry, written the way the script will write it.** 
 - **The column knows its height.** `--home-column-h` (`home-frames.ts`, every frame and the phone) is the column's
   `min-height`. It is centred, so a first paint that came before the rest of the HTML stood too low, then jumped: 0.02-0.04 without
   the nav slot, up to 0.23 without the cards.
+- **Centred with a neighbour? Hold the neighbour's place.** The Daily Art painting and its text are centred together, so
+  the painting slid as the text arrived. An empty box keeps the text column open at the synopsis's own width
+  (`data-text-fills`, `art-card.css`).
 - **A length comes from the frame table, not from JS.** `--car-wide` once existed only after the script ran, and the
   peek pictures visibly re-cropped.
 - **Same place is not enough: use the same properties.** The peeks stood at `bottom: X` and were switched to
@@ -538,8 +541,8 @@ fonts, pictures and scripts, a return visit, the phases, the toolbar, a live res
 card's picture changes size. Run it after changing the home layout, the carousel or the entrance. It is not in CI,
 which has no browser.
 
-Known gap: the nav's links and theme toggle are aligned to the right, so HTML that stops inside the nav moves them as the
-rest arrives (under 0.01).
+Known gap, under 0.01: HTML that stops inside the nav moves its right-aligned links and theme toggle as the rest arrives, and
+HTML that stops inside a painting's text moves that text, whose height only the words decide.
 
 ## Derived relationships present in the code
 
