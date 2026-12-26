@@ -63,6 +63,14 @@
   background: transparent;
   color: var(--on-surface);
   cursor: zoom-out;
+  /* A sideways drag is the swipe (use-zoom-swipe.ts); vertical pans and pinches
+     stay the browser's. */
+  touch-action: pan-y pinch-zoom;
+}
+
+/* Pinched in, one finger pans the zoomed page in every direction. */
+.wd-lightbox[data-page-zoomed] {
+  touch-action: auto;
 }
 
 .wd-lightbox[data-dots] {
@@ -74,7 +82,8 @@
 
 /* The picture sits in the middle of the screen, and moves up only as far as the
    band below it needs. */
-.wd-lightbox[open] {
+.wd-lightbox[open],
+.wd-lightbox-page {
   display: grid;
   grid-template-rows:
     minmax(var(--zoom-gap), 1fr) auto
@@ -103,21 +112,42 @@
   transition-timing-function: var(--ease-default);
 }
 
+/* The pieces, side by side a screen apart: a swipe moves the strip and nothing
+   inside it. Each stands on a screen of its own, so one piece's height never
+   moves another. Empty space belongs to the lightbox, and closes it. The strip
+   lies over the dots: a picture flies over the row, never under it. */
+.wd-lightbox-strip,
+.wd-lightbox-page {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.wd-lightbox-strip {
+  z-index: 1;
+}
+
+/* Closing mid-swipe: the current picture flies, the other one fades here. */
+.wd-lightbox[data-status="close"] .wd-lightbox-page:not([data-current]) {
+  opacity: 0;
+  transition: opacity var(--duration-short-3) var(--ease-default);
+}
+
 /* Fits both axes: 92vw wide or 90dvh tall (less for the dots' band on a short
    screen), whichever binds first. */
 .wd-lightbox-frame {
+  position: relative;
   grid-row: 2;
-  z-index: 1;
   width: min(92vw, calc(var(--zoom-max-h) * var(--zoom-w) / var(--zoom-h)));
   transform-origin: top left;
   will-change: transform;
   border-radius: 12px;
   overflow: hidden;
   box-shadow: none;
+  pointer-events: auto;
 }
 
-/* Half way between the lowest a picture can reach and the safe bottom edge. The
-   picture flies over the row, never under it. */
+/* Half way between the lowest a picture can reach and the safe bottom edge. */
 .wd-lightbox-dots {
   grid-row: 3;
   align-self: end;
@@ -148,6 +178,26 @@
   width: 100%;
   border-radius: 0;
   background-color: transparent;
+}
+
+/* A clip's poster: alone on a piece beside the current one, and over the clip
+   (under its transport bar) until it has a frame to show. */
+.wd-lightbox-poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+/* The full image of a piece that was swiped in, until it has decoded: the small
+   one is in its place. */
+.wd-lightbox-frame .wd-lightbox-late {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
 }
 
 /* The picture's own part of the flight, for a thumbnail that crops

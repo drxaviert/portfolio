@@ -13,11 +13,17 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { MediaImage } from "@/components/media/media-image";
-import { MediaVideo } from "@/components/media/media-video";
 import { PositionDots } from "@/components/ui/position-dots";
+import {
+  openStrip,
+  updateStrip,
+  type Strip,
+  type StripAction,
+} from "@/components/canvas/viewer-swipe";
 import type { MediaManifest } from "@/lib/media-types";
+import { pagePlace, useZoomSwipe } from "./use-zoom-swipe";
 import { coverBox, picturePose } from "./zoom-pose";
+import { ZoomPiece } from "./zoom-piece";
 import "./media-zoom.css";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
@@ -26,7 +32,9 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
  * the lightbox as a muted loop with no controls (`loopMuted`, the canvas
  * viewer's contract). ArrowLeft / ArrowRight step through the study's other
  * media and wrap at both ends; `MediaZoomProvider` supplies the reading order.
- * The dots below the picture (position-dots.tsx) say so, and step on a click.
+ * The dots below the picture (position-dots.tsx) say so, and step on a click. A
+ * finger swipes through them (use-zoom-swipe.ts): the pieces stand side by side
+ * on a strip, a screen apart, and only the current one is mounted without touch.
  *
  * The thumbnail (`children`, rendered on the server) sits inside a button. The
  * lightbox is a native modal <dialog> in a portal: the top layer, the inert
@@ -176,8 +184,11 @@ export function MediaZoomProvider({ children }: { children: ReactNode }) {
 
 type ZoomView = {
   entries: ZoomEntry[];
-  index: number;
+  /** Which piece is current, and which are mounted beside it. */
+  strip: Strip;
 };
+
+const NOTHING: ZoomView = { entries: [], strip: openStrip(0, 0) };
 
 export function MediaZoom({
   media,
@@ -190,8 +201,8 @@ export function MediaZoom({
 }) {
   const group = useContext(ZoomGroupContext);
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<ZoomView>({ entries: [], index: 0 });
-  const viewRef = useRef<ZoomView>({ entries: [], index: 0 });
+  const [view, setView] = useState<ZoomView>(NOTHING);
+  const viewRef = useRef<ZoomView>(NOTHING);
   const hostRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -209,6 +220,54 @@ export function MediaZoom({
     viewRef.current = next;
     setView(next);
   }, []);
+
+  const dispatch = useCallback(
+    (action: StripAction) => {
+      const { entries, strip } = viewRef.current;
+      setZoomView({
+        entries,
+        strip: updateStrip(strip, action, entries.length),
+      });
+    },
+    [setZoomView],
+  );
+
+  const readStrip = useCallback(
+    () => ({
+      strip: viewRef.current.strip,
+      count: viewRef.current.entries.length,
+    }),
+    [],
+  );
+
+  /** Whether a finger may move the pieces: not before the picture has landed. */
+  const swipeState = useCallback(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || closingRef.current || viewRef.current.entries.length < 2) {
+      return "off";
+    }
+    const flying = openingRef.current.some(
+      (animation) => animation.playState === "running",
+    );
+
+    return dialog.dataset.status === "open" && !flying ? "ready" : "wait";
+  }, []);
+
+  /** One piece on or back, in place, wrapping: the keys and the dots. */
+  const stepInPlace = useCallback(
+    (by: -1 | 1) => dispatch({ type: "step", by }),
+    [dispatch],
+  );
+
+  const { trackRef, land, freeze, welcomeTouch } = useZoomSwipe({
+    open,
+    rootRef: dialogRef,
+    index: view.strip.current.index,
+    read: readStrip,
+    state: swipeState,
+    dispatch,
+    step: stepInPlace,
+  });
 
   useEffect(() => {
     const host = hostRef.current;
@@ -237,11 +296,13 @@ export function MediaZoom({
     }
 
     dialog.dataset.status = "close";
+    freeze();
 
     // Fly home only to the thumbnail the lightbox opened from. After an arrow
     // step the picture belongs to another figure, which may be scrolled away,
     // so that close fades in place instead of travelling to an unseen rect.
-    const { entries, index } = viewRef.current;
+    const { entries, strip } = viewRef.current;
+    const { index } = strip.current;
     const onOpenerThumb =
       entries.length === 0 || entries[index]?.host === hostRef.current;
 
@@ -377,7 +438,7 @@ export function MediaZoom({
       animation.finished.catch(() => undefined),
       thumbReady,
     ]).then(settle);
-  }, []);
+  }, [freeze]);
 
   const openZoom = useCallback(() => {
     const host = hostRef.current;
@@ -387,8 +448,8 @@ export function MediaZoom({
 
     setZoomView(
       at >= 0
-        ? { entries, index: at }
-        : { entries: own ? [own] : [], index: 0 },
+        ? { entries, strip: openStrip(at, entries.length) }
+        : { entries: own ? [own] : [], strip: openStrip(0, 1) },
     );
     clickedRef.current = false;
     pressedControlRef.current = false;
@@ -396,19 +457,14 @@ export function MediaZoom({
   }, [alt, group, media, setZoomView]);
 
   const step = useCallback(
-    (delta: -1 | 1) => {
-      const current = viewRef.current;
-      const count = current.entries.length;
-
+    (by: -1 | 1) => {
       // A closing picture belongs to the thumbnail it is flying to.
-      if (count < 2 || closingRef.current) return;
+      if (viewRef.current.entries.length < 2 || closingRef.current) return;
 
-      setZoomView({
-        entries: current.entries,
-        index: (current.index + delta + count) % count,
-      });
+      land();
+      stepInPlace(by);
     },
-    [setZoomView],
+    [land, stepInPlace],
   );
 
   useLayoutEffect(() => {
@@ -490,7 +546,10 @@ export function MediaZoom({
       // moving, which reads as a dim-only beat before the zoom.
       if (dialog.dataset.status === "initial") dialog.dataset.status = "open";
 
-      if (typeof frame.animate !== "function") return;
+      if (typeof frame.animate !== "function") {
+        welcomeTouch();
+        return;
+      }
 
       if (prefersReducedMotion() || !thumb) {
         openingRef.current = [
@@ -518,6 +577,13 @@ export function MediaZoom({
           ),
         );
       }
+
+      void Promise.all(
+        openingRef.current.map((animation) => animation.finished),
+      ).then(
+        () => welcomeTouch(),
+        () => undefined, // cancelled by a close
+      );
     };
 
     const img = frame.querySelector("img");
@@ -563,7 +629,7 @@ export function MediaZoom({
       video?.removeEventListener("playing", handOff);
       if (host) delete host.dataset.flying;
     };
-  }, [open]);
+  }, [open, welcomeTouch]);
 
   useEffect(() => {
     if (!open) return;
@@ -601,7 +667,9 @@ export function MediaZoom({
     };
   }, [open, requestClose, step]);
 
-  const shown = view.entries[view.index];
+  const { strip } = view;
+  const { index } = strip.current;
+  const shown = view.entries[index];
   const shownMedia = shown?.media ?? media;
   const shownAlt = shown?.alt ?? alt;
   const hasSiblings = view.entries.length > 1;
@@ -651,48 +719,51 @@ export function MediaZoom({
                 requestClose();
               }}
             >
-              <div
-                ref={frameRef}
-                className="wd-lightbox-frame"
-                style={
-                  {
-                    "--zoom-w": shownMedia.width,
-                    "--zoom-h": shownMedia.height,
-                  } as CSSProperties
-                }
-              >
-                {shownMedia.kind === "image" ? (
-                  <MediaImage
-                    key={shownMedia.id}
-                    media={shownMedia}
-                    alt={shownAlt}
-                    className="wd-lightbox-media"
-                    sizes="92vw"
-                    fullRes
-                    priority
-                  />
-                ) : (
-                  <MediaVideo
-                    key={shownMedia.id}
-                    media={shownMedia}
-                    alt={shownAlt}
-                    className="wd-lightbox-media"
-                    loopMuted
-                    corsMedia={false}
-                    controls={shownMedia.controls === true}
-                  />
-                )}
+              <div ref={trackRef} className="wd-lightbox-strip">
+                {strip.pages.map((page) => {
+                  const entry = view.entries[page.index];
+                  const isCurrent = page.id === strip.current.id;
+                  const piece = entry?.media ?? media;
+
+                  return (
+                    <div
+                      key={page.id}
+                      className="wd-lightbox-page"
+                      data-current={isCurrent || undefined}
+                      inert={!isCurrent}
+                      style={{ transform: pagePlace(page.index) }}
+                    >
+                      <div
+                        ref={isCurrent ? frameRef : undefined}
+                        className="wd-lightbox-frame"
+                        style={
+                          {
+                            "--zoom-w": piece.width,
+                            "--zoom-h": piece.height,
+                          } as CSSProperties
+                        }
+                      >
+                        <ZoomPiece
+                          key={piece.id}
+                          media={piece}
+                          alt={entry?.alt ?? alt}
+                          active={isCurrent && !strip.moving}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
               {hasSiblings ? (
                 <>
                   <p className="sr-only" aria-live="polite" aria-atomic="true">
-                    {view.index + 1} of {view.entries.length}:{" "}
+                    {index + 1} of {view.entries.length}:{" "}
                     {shownAlt || shownMedia.kind}
                   </p>
                   <PositionDots
                     className="wd-lightbox-dots"
                     count={view.entries.length}
-                    index={view.index}
+                    index={index}
                     onStep={step}
                   />
                 </>

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ImageMedia } from "@/lib/media-types";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ImageMedia, MediaManifest, VideoMedia } from "@/lib/media-types";
 import { MediaZoom, MediaZoomProvider } from "./media-zoom";
 
 const media: ImageMedia = {
@@ -35,6 +35,27 @@ function imageAt(index: number, count = 3): ImageMedia {
         url: `https://media.example.com/t/${index}.webp`,
       },
     ],
+  };
+}
+
+function clipAt(index: number): VideoMedia {
+  return {
+    id: `test-video-${index}`,
+    kind: "video",
+    width: 1920,
+    height: 1080,
+    alt: `Clip ${index + 1}`,
+    caption: "Test",
+    createdAt: "2026-12-02T00:00:00.000Z",
+    original: "test.mp4",
+    mp4: { url: `https://media.example.com/t/${index}.mp4`, bytes: 1 },
+    poster: {
+      avif: `https://media.example.com/t/${index}.avif`,
+      jpg: `https://media.example.com/t/${index}.jpg`,
+    },
+    duration: 5,
+    hasAudio: false,
+    controls: true,
   };
 }
 
@@ -500,6 +521,174 @@ describe("MediaZoom in a study", () => {
 
     await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull());
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+describe("MediaZoom by touch", () => {
+  const WIDTH = 400;
+  let restoreDecode: () => void;
+
+  beforeEach(() => {
+    vi.stubGlobal("innerWidth", WIDTH);
+    const proto = HTMLImageElement.prototype;
+    const original = Object.getOwnPropertyDescriptor(proto, "decode");
+    Object.defineProperty(proto, "decode", {
+      configurable: true,
+      value: () => Promise.resolve(),
+    });
+    restoreDecode = () => {
+      if (original) Object.defineProperty(proto, "decode", original);
+      else delete (proto as { decode?: unknown }).decode;
+    };
+  });
+
+  afterEach(() => {
+    restoreDecode();
+    vi.unstubAllGlobals();
+  });
+
+  function touch(type: string, x: number, y: number, at: number) {
+    const event = new MouseEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      clientX: x,
+      clientY: y,
+    });
+    Object.defineProperties(event, {
+      pointerId: { value: 1 },
+      pointerType: { value: "touch" },
+      isPrimary: { value: true },
+      timeStamp: { value: at },
+    });
+    return event;
+  }
+
+  /** A flick from `from` to `to`, landing on `on`. */
+  function flick(from: number, to: number, on = "[data-current] img") {
+    act(() => {
+      document
+        .querySelector(`dialog ${on}`)!
+        .dispatchEvent(touch("pointerdown", from, 300, 0));
+      for (let i = 1; i <= 6; i += 1) {
+        const x = from + ((to - from) * i) / 6;
+        window.dispatchEvent(touch("pointermove", x, 300, i * 16));
+      }
+      window.dispatchEvent(touch("pointerup", to, 300, 100));
+    });
+  }
+
+  const position = () =>
+    document.querySelector("dialog [aria-live]")?.textContent?.slice(0, 6);
+  const mounted = () =>
+    document.querySelectorAll("dialog .wd-lightbox-page").length;
+
+  async function openGallery(
+    at: number,
+    item: (index: number) => MediaManifest = (index) => imageAt(index),
+  ) {
+    render(
+      <MediaZoomProvider>
+        {[0, 1, 2].map((index) => (
+          <MediaZoom
+            key={index}
+            media={item(index)}
+            alt={`Frame ${index + 1} of 3`}
+          >
+            <div className="media" />
+          </MediaZoom>
+        ))}
+      </MediaZoomProvider>,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: /enlarge/i })[at]);
+    await vi.waitFor(() =>
+      expect(document.querySelector("dialog")!.dataset.status).toBe("open"),
+    );
+    await act(async () => {});
+  }
+
+  it("steps on a swipe, and mounts the pieces beside it only for a finger", async () => {
+    await openGallery(1);
+    expect(mounted()).toBe(1);
+
+    flick(300, 100);
+    expect(position()).toBe("3 of 3");
+    expect(mounted()).toBeGreaterThan(1);
+    expect(
+      document.querySelectorAll("dialog .wd-lightbox-page:not([inert])"),
+    ).toHaveLength(1);
+
+    flick(100, 300);
+    expect(position()).toBe("2 of 3");
+  });
+
+  it("stops at the first and the last piece, where the keys wrap", async () => {
+    await openGallery(2);
+
+    flick(300, 100);
+    expect(position()).toBe("3 of 3");
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight" }),
+      );
+    });
+    expect(position()).toBe("1 of 3");
+
+    flick(100, 300);
+    expect(position()).toBe("1 of 3");
+  });
+
+  it("does not close on the click a drag can end with, only on a tap", async () => {
+    await openGallery(0);
+    const dialog = document.querySelector("dialog")!;
+
+    flick(300, 100);
+    fireEvent.click(dialog.querySelector("[data-current] img")!);
+    expect(dialog.dataset.status).toBe("open");
+
+    fireEvent.click(dialog.querySelector("[data-current] img")!);
+    expect(dialog.dataset.status).toBe("close");
+  });
+
+  it("lands an arrow step at rest when it catches a swipe on its way", async () => {
+    await openGallery(0);
+    const strip = document.querySelector<HTMLElement>(".wd-lightbox-strip")!;
+
+    flick(300, 100);
+    // On its way to the second piece, not there yet.
+    expect(strip.style.transform).not.toBe("translateX(calc(-16px - 100vw))");
+
+    act(() => {
+      document.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight" }),
+      );
+    });
+    expect(position()).toBe("3 of 3");
+    expect(strip.style.transform).toBe("translateX(calc(-32px - 200vw))");
+  });
+
+  it("leaves a finger on the transport bar to the bar", async () => {
+    await openGallery(0, clipAt);
+
+    flick(300, 100, ".video-controls");
+    expect(position()).toBe("1 of 3");
+  });
+
+  it("keeps a clip beside the current one to its poster", async () => {
+    await openGallery(0, clipAt);
+
+    // A press is enough to bring the neighbours in.
+    act(() => {
+      document
+        .querySelector("dialog [data-current] video")!
+        .dispatchEvent(touch("pointerdown", 200, 300, 0));
+    });
+
+    expect(mounted()).toBe(2);
+    expect(document.querySelectorAll("dialog video")).toHaveLength(1);
+    expect(
+      document.querySelectorAll("dialog .wd-lightbox-poster"),
+    ).toHaveLength(1);
   });
 });
 

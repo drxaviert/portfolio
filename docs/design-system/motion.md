@@ -1127,6 +1127,7 @@ With a tile open, a finger (or pen) drags the open work and the next one comes i
 | Finish | spring, stiffness 320, damping 36, mass 1 (critically damped, 0.35s response), seeded with the release speed; no bounce |
 | Spacing | half the screen + half the wider of the two frames + 16px, so no neighbour shows at rest at any mix of ratios |
 | Not claimed | 24px at each screen edge (the browser's back swipe), links and buttons, a second finger, a page that is pinch-zoomed in |
+| Claimed | once locked, `touchmove` is prevented. Otherwise Chrome times a fling for a fast swipe and spends the next tap on stopping it: that tap sends no click (pf-3x9.173) |
 | Clip | the poster stays up; the file loads and plays when the strip stops, and shows on its first presented frame |
 | Reduced motion | nothing follows the finger; 40px or a flick swaps the work in place |
 
@@ -1134,7 +1135,7 @@ With a tile open, a finger (or pen) drags the open work and the next one comes i
 - **Close mid-swipe.** The flight starts where the strip is drawn; the neighbour fades over `--duration-short-3`.
 - **Two pixel spaces.** The drawer is fitted with `zoom` (fit-scale.md): 0.89 on a phone on its side. Pointers and rects are screen px, the strip is layout px; `viewScale()` in `focus-viewer.tsx` is the one crossing.
 - **Cost (Chromium, 4x CPU, 390x844):** swipes 17ms a frame; one 50ms frame at the hand-over, one of 33 to 83ms as the clip mounts after the strip has stopped.
-- Source: `viewer-swipe.ts` (numbers and decisions, unit tested), `bind-viewer-swipe.ts` (gesture), `strip-media.tsx` (what a neighbour loads), `focus-viewer.tsx`.
+- Source: `viewer-swipe.ts` (numbers and decisions, unit tested), `bind-viewer-swipe.ts` (gesture, shared with the case-study lightbox), `strip-media.tsx` (what a neighbour loads), `focus-viewer.tsx`.
 
 ### Keyboard (approved 2026-11-27)
 
@@ -1673,7 +1674,24 @@ A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on
 
 **Room for the dots.** The picture keeps 5dvh above it and, with dots, `max(5dvh, 44px + safe-area)` below (`--zoom-band`), so the fit is 90dvh from 880px of height up and a little less on a shorter screen (526px instead of 540 at 600, 347 instead of 371 at 412). It stays in the middle of the screen and moves up only as far as the band needs (7px at 600, 12 at 412). A study with one piece is fitted as before. The flight measures the fitted rect, so both its ends stay exact. The row lies under the picture (`z-index`), which flies over it.
 
-- `src/components/work/media-zoom.tsx`, `media-zoom.css`; slots wired in `media-parts.tsx` (`MediaSlot`)
+**Swipe on touch (pf-3x9.173).** The playground viewer's gesture and numbers ("Viewer swipe on touch"), so a finger learns
+one thing: 8px lock, 1:1, commit at half the way or a 0.5px/ms flick, the same critically damped spring seeded with the
+release speed, rubber band at the first and last piece (the keys and the dots wrap, a swipe does not). What differs:
+
+- **A screen apart.** Each piece stands on a screen of its own, 100vw + 16px from the next, in CSS units: a resize or a
+  turn of the phone keeps every piece in place with nothing to measure, and one piece's height never moves another.
+- **One writer.** The strip is `transform` only, written by the finger or the spring, never by React. A commit adds one
+  screen to the offset and changes which piece is current, so nothing jumps and the next finger can catch it.
+- **Two flights apart.** The open and close fly the picture's own `transform`; the swipe moves the strip round it. A swipe
+  waits for the open to land. A close mid-swipe flies from where the picture is drawn; the other piece fades in 150ms.
+- **What a neighbour costs.** An image in its drawn size (already on the page as a rule: no request measured) and a clip's
+  poster. The full image is a second element that takes over once decoded: changing the source of the first one blanks it
+  in Chrome until the new file is in. Without a touch screen no neighbour is mounted.
+- **Reduced motion:** nothing follows the finger; 40px or a flick changes the piece in place.
+- **Measured** (Chromium, 412x915, dev server): median frame 6ms, worst 12ms; at 4x slow CPU median 12ms with one frame of
+  60 to 110ms at the release, where React renders the new current piece (a development build).
+
+- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`)
 
 ## Position dots (2026-12-26, pf-3x9.173)
 

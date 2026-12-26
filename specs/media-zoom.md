@@ -6,7 +6,7 @@
 
 **Dots** (pf-3x9.173, `src/components/ui/position-dots.tsx`): one per piece in the study, bottom centre, seven at most; none for a study with one piece. The current one is white, the others dimmer; the row shrinks away only on a side with more pieces.
 
-**Actions:** click the thumbnail to open; click anywhere on the lightbox, the × button or Esc to close. ArrowLeft / ArrowRight, or a click left / right of the current dot, step through the study's media in reading order and wrap at both ends; a held key is one step. A click on the dots or close by them never closes, nor does a press on a control that is let go beside it. A double-click is one open, not an open and a dismiss. Esc closes only the lightbox; the next Esc steps the drawer. Focus goes to × on open and back to the thumbnail on close.
+**Actions:** click the thumbnail to open; click anywhere on the lightbox, the × button or Esc to close. ArrowLeft / ArrowRight, or a click left / right of the current dot, step through the study's media in reading order and wrap at both ends; a held key is one step. Touch or pen: swipe left for the next piece, right for the previous; the picture follows the finger, and the first and last piece resist instead of wrapping. The transport bar, the 24px at each screen edge, vertical drags and pinches are not swipes. A click on the dots or close by them never closes, nor does a press on a control that is let go beside it. A double-click is one open, not an open and a dismiss. Esc closes only the lightbox; the next Esc steps the drawer. Focus goes to × on open and back to the thumbnail on close.
 
 **Screen readers:** the live region says "3 of 7: <alt>" on a step; the dots are hidden from them. Previous and Next buttons lie over the row for a phone's screen reader, outside the Tab order (the arrow keys do the same).
 
@@ -14,6 +14,8 @@
 
 A drifting thumbnail (parallax, pf-3x9.165) shows a cropped, slid picture: the picture inside the lightbox flies from that crop to whole and back on the same clock (`zoom-pose.ts`), so neither end jumps.
 
+**Swipe:** `use-zoom-swipe.ts`, on the playground viewer's gesture (`bind-viewer-swipe.ts`, `viewer-swipe.ts`). With a touch screen the pieces either side are mounted once the open has landed: images in the size they are drawn (the file the page already has), clips as posters. A piece that is swiped in gets its full image, or its clip, when it stops (`zoom-piece.tsx`).
+
 **Motion:** see `docs/design-system/motion.md`, "Case-study media zoom".
 
-**Tests:** `src/components/work/media-zoom.test.tsx`; `position-dots.test.tsx` and `position-dots-model.test.ts` in `src/components/ui`.
+**Tests:** `src/components/work/media-zoom.test.tsx`; `position-dots.test.tsx` and `position-dots-model.test.ts` in `src/components/ui`; `src/components/canvas/bind-viewer-swipe.test.ts`.
