@@ -5,6 +5,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageMedia, MediaManifest, VideoMedia } from "@/lib/media-types";
 import { MediaZoom, MediaZoomProvider } from "./media-zoom";
 
+const css = readFileSync(
+  join(process.cwd(), "src/components/work/media-zoom.css"),
+  "utf8",
+).replace(/\/\*[\s\S]*?\*\//g, "");
+
+/** The declarations of the first rule with exactly this selector. */
+function ruleOf(selector: string): string {
+  const at = css.indexOf(`\n${selector} {`);
+  expect(at, selector).toBeGreaterThan(-1);
+  return css.slice(at, css.indexOf("}", at));
+}
+
 const media: ImageMedia = {
   id: "test-image-0000000000",
   kind: "image",
@@ -720,6 +732,27 @@ describe("MediaZoom by touch", () => {
     expect(strip.style.transform).toBe("translateX(calc(-32px - 200vw))");
   });
 
+  it("leaves the X alone through a swipe, on a layer of its own", async () => {
+    await openGallery(1);
+    const close = screen.getByRole("button", { name: "Close" });
+    const changes: MutationRecord[] = [];
+    const watch = new MutationObserver((list) => changes.push(...list));
+    watch.observe(close, { attributes: true, childList: true, subtree: true });
+
+    flick(300, 100);
+    flick(300, 100);
+    await act(async () => {});
+    changes.push(...watch.takeRecords());
+    watch.disconnect();
+
+    expect(screen.getByRole("button", { name: "Close" })).toBe(close);
+    expect(document.querySelector("dialog")!.dataset.status).toBe("open");
+    expect(changes).toEqual([]);
+    // Without it Chrome moves the button from one shared layer to another as the
+    // pictures pass, and a phone shows the new one before it is drawn.
+    expect(ruleOf(".wd-lightbox-close")).toMatch(/will-change: transform;/);
+  });
+
   it("leaves a finger on the transport bar to the bar", async () => {
     await openGallery(0, clipAt);
 
@@ -823,10 +856,6 @@ describe("MediaZoom focus", () => {
 });
 
 describe("the place of the dots", () => {
-  const css = readFileSync(
-    join(process.cwd(), "src/components/work/media-zoom.css"),
-    "utf8",
-  );
   const shape = (width: number, height: number, index: number): ImageMedia => ({
     ...imageAt(index),
     width,

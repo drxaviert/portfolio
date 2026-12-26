@@ -257,6 +257,11 @@
   background: var(--surface-container-low);
   color: var(--on-surface);
   cursor: pointer;
+  /* A layer of its own, for good. Without one Chrome paints the button into a
+     screen-sized layer with whatever the pictures do not overlap, and builds that
+     layer anew two or three times in a swipe: on a phone the new one can be on
+     screen before it is drawn, and the button blinks. */
+  will-change: transform;
   transition:
     opacity var(--duration-medium-2) var(--ease-default),
     background-color var(--duration-short-3) var(--ease-decelerate),
