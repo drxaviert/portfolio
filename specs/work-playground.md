@@ -28,7 +28,8 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
   side, picture only; a clip loads and plays once its work is current and the strip has stopped. No history entry or
   URL per work. Not on a mouse-only device. Reduced motion: a swipe swaps the work in place. Values: motion.md.
 - Intro: the grid plays its 2.5s intro (`INTRO_MS`); the chrome enters once the intro clock starts.
-- Leaving (`data-leaving`): Esc and browser Back play the chrome-then-tiles exit (max 430ms);
+- Leaving (`data-leaving`): Esc and browser Back play the chrome-then-tiles exit (max 550ms, `EXIT_MS`;
+  both lengths chosen by Dat on 2026-12-26, after 1.9s in and 430ms out felt too fast);
   with the viewer up only the open tile fades. A plain click on the project chip or a breadcrumb
   link plays the quick exit instead: stage, pill and viewer chrome fade and blur to 16px over
   160ms, then the link follows over the panel surface. Reduced motion: the route moves at once.
