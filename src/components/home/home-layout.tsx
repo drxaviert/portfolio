@@ -103,6 +103,8 @@ export function HomeLayout({
   playCard,
   horizon = true,
 }: HomeLayoutProps = {}) {
+  const hasCarousel = !work && items !== undefined && items.length > 0;
+
   return (
     <main
       data-home-root=""
@@ -164,7 +166,14 @@ export function HomeLayout({
           }}
         />
 
-        <div className="relative mx-auto my-auto flex w-full max-w-[1136px] flex-col gap-3">
+        {/* Centred, so it holds its whole height (home-frames.ts) from its
+            first tag: painted before the rest of the HTML arrived, it stood
+            too low and then jumped. */}
+        <div
+          className={`relative mx-auto my-auto flex w-full max-w-[1136px] flex-col gap-3 ${
+            hasCarousel ? "min-h-(--home-column-h)" : ""
+          }`}
+        >
           {/* Top band, md and up only: the phone shows the work stack alone. The
               xl frame pairs the now-playing card with the Play
               card (275 + 12 + 849 at 1440); the 768 frame pairs the same card
@@ -199,7 +208,7 @@ export function HomeLayout({
                 {EMPTY_WORK_LABEL}
               </p>
             </div>
-          ) : items && !work ? (
+          ) : hasCarousel ? (
             <>
               {/* One engine, two orientations (carousel-math.ts AXIS): the
                   four-slot row from md up and the three-slot vertical stack

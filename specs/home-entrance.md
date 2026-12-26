@@ -11,6 +11,7 @@ Route: `/` (first load of a document only). Source: `src/components/home/home-en
 
 - `html[data-entrance-wait]` holds it at its first frame until the browser has drawn the whole page once, unseen: first the surface and the featured title, then everything at 0.001 opacity. This is what keeps a first visit smooth. Never longer than 1000ms; not held without script, under reduced motion or off the homepage. Why and how: `docs/design-system/motion.md`, "The entrance waits until the page can be drawn".
 - The horizon shader boots after the run has started; the CSS glow shows until then.
+- Nothing on the page moves meanwhile: the server CSS is the final layout (`docs/design-system/spacing-layout.md`, "Nothing moves on load").
 
 ## Shared clock
 

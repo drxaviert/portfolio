@@ -3,6 +3,7 @@ import { BP } from "./breakpoints";
 import {
   FRAMES,
   FRAME_GAP,
+  MOBILE_STACK,
   NAV_H,
   TIER_OFF_ATTR,
   frameAt,
@@ -174,6 +175,25 @@ describe("generated frame css", () => {
       expect(g.slotTop).toBe(frame.padY + above);
       expect(g.contentH).toBe(above + NAV_H);
     }
+  });
+
+  // pf-h2p.81: the centred column is painted while the HTML still arrives, so
+  // it must know its whole height; at 4px a step the sum is the composed one.
+  it("gives the column its whole height at every width", () => {
+    const step = 4;
+    const nav = `var(--spacing) * ${(FRAME_GAP + NAV_H) / step}`;
+    for (const { card, band } of FRAMES) {
+      const gap = `var(--spacing) * ${FRAME_GAP / step}`;
+      expect(css).toContain(
+        `--home-column-h: calc(${card.h}px + ${gap} + var(--home-band-h) + ${nav});`,
+      );
+      expect(css).toContain(`--home-band-h: ${band.h}px;`);
+    }
+    expect(css).toContain(
+      `--home-column-h: calc(var(--home-stack-h) + ${nav});`,
+    );
+    // What the phone reserves is that same nav and gap plus 16px a side.
+    expect(MOBILE_STACK.reserve).toBe(FRAME_GAP + NAV_H + 32);
   });
 
   it("writes the fit with the floor token and the width cap", () => {
