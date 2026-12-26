@@ -46,6 +46,7 @@
 }
 
 .wd-lightbox {
+  --scrim-lightbox: var(--scrim-dialog);
   /* The least space above and below the picture. With dots, the space below also
      holds their row and the home indicator: 5dvh does from 880px of height up. */
   --zoom-gap: 5dvh;
@@ -68,6 +69,15 @@
   touch-action: pan-y pinch-zoom;
 }
 
+/* Where the nav is a dock at the foot of the screen (`mq.phoneNav`), next to the
+   dots, the page goes darker: the bar is white by day, and at the dialog's 55%
+   its labels still read. */
+@media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
+  .wd-lightbox {
+    --scrim-lightbox: rgb(0 0 0 / 0.8);
+  }
+}
+
 /* Pinched in, one finger pans the zoomed page in every direction. */
 .wd-lightbox[data-page-zoomed] {
   touch-action: auto;
@@ -78,6 +88,11 @@
     var(--zoom-gap),
     calc(var(--position-dots-h) + var(--safe-bottom))
   );
+}
+
+/* The pointer is still where it last pressed the dots, and presses them again. */
+.wd-lightbox[data-on-dots] {
+  cursor: pointer;
 }
 
 /* The picture sits in the middle of the screen, and moves up only as far as the
@@ -92,7 +107,7 @@
 }
 
 .wd-lightbox::backdrop {
-  background: var(--scrim-dialog);
+  background: var(--scrim-lightbox);
   transition-property: opacity;
 }
 
@@ -134,11 +149,20 @@
 }
 
 /* Fits both axes: 92vw wide or 90dvh tall (less for the dots' band on a short
-   screen), whichever binds first. */
+   screen), whichever binds first. The dots read the same number: their place is
+   under the picture as it is fitted. */
+.wd-lightbox-frame,
+.wd-lightbox-dots {
+  --zoom-fit-w: min(
+    92vw,
+    calc(var(--zoom-max-h) * var(--zoom-w) / var(--zoom-h))
+  );
+}
+
 .wd-lightbox-frame {
   position: relative;
   grid-row: 2;
-  width: min(92vw, calc(var(--zoom-max-h) * var(--zoom-w) / var(--zoom-h)));
+  width: var(--zoom-fit-w);
   transform-origin: top left;
   will-change: transform;
   border-radius: 12px;
@@ -147,13 +171,19 @@
   pointer-events: auto;
 }
 
-/* Half way between the lowest a picture can reach and the safe bottom edge. */
+/* Half way between the picture's bottom edge and the safe bottom of the screen,
+   for every piece at every size. `--zoom-below` is the space under the picture:
+   half of what it leaves of the screen, and never less than the band. A step to
+   a piece of another height glides the row there (use-dots-row.ts). */
 .wd-lightbox-dots {
+  --zoom-fit-h: calc(var(--zoom-fit-w) * var(--zoom-h) / var(--zoom-w));
+  --zoom-below: max(var(--zoom-band), calc((100dvh - var(--zoom-fit-h)) / 2));
+
   grid-row: 3;
   align-self: end;
   /* On whole px: a round 8px dot between two pixels is a blurred one. */
   margin-bottom: round(
-    (var(--zoom-band) + var(--safe-bottom) - var(--position-dots-h)) / 2,
+    (var(--zoom-below) + var(--safe-bottom) - var(--position-dots-h)) / 2,
     1px
   );
   transition: opacity var(--duration-medium-2) var(--ease-default);

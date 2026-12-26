@@ -21,6 +21,7 @@ import {
   type StripAction,
 } from "@/components/canvas/viewer-swipe";
 import type { MediaManifest } from "@/lib/media-types";
+import { useDotsRow } from "./use-dots-row";
 import { pagePlace, useZoomSwipe } from "./use-zoom-swipe";
 import { coverBox, picturePose } from "./zoom-pose";
 import { ZoomPiece } from "./zoom-piece";
@@ -99,6 +100,10 @@ function thumbView(
     picture: asset ? picturePose(frame, coverBox(asset, media)) : null,
   };
 }
+
+/** A piece's proportions, for the stylesheet to fit it to the screen. */
+const shapeOf = ({ width, height }: MediaManifest) =>
+  ({ "--zoom-w": width, "--zoom-h": height }) as CSSProperties;
 
 type ZoomEntry = {
   host: HTMLDivElement;
@@ -221,15 +226,22 @@ export function MediaZoom({
     setView(next);
   }, []);
 
+  const { rowRef, leave, follow, note, stepMeant } = useDotsRow({
+    open,
+    rootRef: dialogRef,
+    place: view.strip.current.place,
+  });
+
   const dispatch = useCallback(
     (action: StripAction) => {
       const { entries, strip } = viewRef.current;
+      if (action.type === "step" || action.type === "commit") leave();
       setZoomView({
         entries,
         strip: updateStrip(strip, action, entries.length),
       });
     },
-    [setZoomView],
+    [leave, setZoomView],
   );
 
   const readStrip = useCallback(
@@ -558,24 +570,23 @@ export function MediaZoom({
             easing: "linear",
           }),
         ];
-        return;
-      }
+      } else {
+        const timing = { duration: OPEN_MS, easing: OPEN_EASE };
+        const from = flightFrom(thumb.frame, frame.getBoundingClientRect());
+        const asset = assetOf(frame);
 
-      const timing = { duration: OPEN_MS, easing: OPEN_EASE };
-      const from = flightFrom(thumb.frame, frame.getBoundingClientRect());
-      const asset = assetOf(frame);
+        openingRef.current = [
+          frame.animate([{ transform: from }, { transform: "none" }], timing),
+        ];
 
-      openingRef.current = [
-        frame.animate([{ transform: from }, { transform: "none" }], timing),
-      ];
-
-      if (thumb.picture && asset) {
-        openingRef.current.push(
-          asset.animate(
-            [{ transform: thumb.picture }, { transform: "none" }],
-            timing,
-          ),
-        );
+        if (thumb.picture && asset) {
+          openingRef.current.push(
+            asset.animate(
+              [{ transform: thumb.picture }, { transform: "none" }],
+              timing,
+            ),
+          );
+        }
       }
 
       void Promise.all(
@@ -697,8 +708,12 @@ export function MediaZoom({
               className="wd-lightbox"
               data-dots={hasSiblings ? "true" : undefined}
               aria-label={shownAlt || `Enlarged ${shownMedia.kind}`}
+              // The current piece's shape, for the place of the dots.
+              style={shapeOf(shownMedia)}
               onCancel={(event) => event.preventDefault()}
+              onPointerMove={follow}
               onPointerDownCapture={(event) => {
+                follow(event);
                 pressedControlRef.current =
                   event.target instanceof Element &&
                   event.target.closest(CONTROLS) !== null;
@@ -709,14 +724,23 @@ export function MediaZoom({
                 // would close what just opened, or step it when the dots lie
                 // there. A multi-click gesture is one open and nothing more.
                 if (event.detail <= 1) clickedRef.current = true;
-                else if (!clickedRef.current) event.stopPropagation();
+                else if (!clickedRef.current) {
+                  event.stopPropagation();
+                  return;
+                }
+                note(event);
               }}
               onClick={(event) => {
-                if (event.detail > 1) return;
                 // Pressed on a control and let go beside it: that takes the
                 // press back, it does not dismiss.
                 if (pressedControlRef.current) return;
-                requestClose();
+                // The dots left from under a pointer that is still stepping.
+                const by = stepMeant(event);
+                if (by !== null) {
+                  if (by !== 0) step(by);
+                  return;
+                }
+                if (event.detail <= 1) requestClose();
               }}
             >
               <div ref={trackRef} className="wd-lightbox-strip">
@@ -736,12 +760,7 @@ export function MediaZoom({
                       <div
                         ref={isCurrent ? frameRef : undefined}
                         className="wd-lightbox-frame"
-                        style={
-                          {
-                            "--zoom-w": piece.width,
-                            "--zoom-h": piece.height,
-                          } as CSSProperties
-                        }
+                        style={shapeOf(piece)}
                       >
                         <ZoomPiece
                           key={piece.id}
@@ -761,6 +780,7 @@ export function MediaZoom({
                     {shownAlt || shownMedia.kind}
                   </p>
                   <PositionDots
+                    ref={rowRef}
                     className="wd-lightbox-dots"
                     count={view.entries.length}
                     index={index}

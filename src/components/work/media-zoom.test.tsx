@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageMedia, MediaManifest, VideoMedia } from "@/lib/media-types";
@@ -740,6 +742,168 @@ describe("MediaZoom by touch", () => {
     expect(
       document.querySelectorAll("dialog .wd-lightbox-poster"),
     ).toHaveLength(2);
+  });
+});
+
+describe("the place of the dots", () => {
+  const css = readFileSync(
+    join(process.cwd(), "src/components/work/media-zoom.css"),
+    "utf8",
+  );
+  const shape = (width: number, height: number, index: number): ImageMedia => ({
+    ...imageAt(index),
+    width,
+    height,
+  });
+  const shapes = [shape(1600, 900, 0), shape(900, 1600, 1), shape(900, 900, 2)];
+  /** Where the stand-in stylesheet puts the row for each shape. */
+  const TOPS: Record<string, number> = { 1600: 700, 900: 820 };
+  let restore: () => void;
+  let glides: { from: string; cancelled: boolean }[];
+  let drawn: number;
+
+  beforeEach(() => {
+    glides = [];
+    drawn = 0;
+    const animate = Element.prototype.animate;
+    const offsetTop = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      "offsetTop",
+    )!;
+    Object.defineProperty(HTMLElement.prototype, "offsetTop", {
+      configurable: true,
+      get(this: HTMLElement) {
+        const dialog = this.closest("dialog");
+        return dialog
+          ? TOPS[dialog.style.getPropertyValue("--zoom-w")]
+          : undefined;
+      },
+    });
+    Element.prototype.animate = function (
+      this: Element,
+      frames: Keyframe[],
+    ): Animation {
+      const glide = { from: String(frames[0].transform), cancelled: false };
+      if (this.classList.contains("wd-lightbox-dots")) glides.push(glide);
+      return {
+        playState: "running",
+        finished: Promise.resolve(),
+        cancel: () => {
+          glide.cancelled = true;
+        },
+      } as unknown as Animation;
+    } as Element["animate"];
+    vi.stubGlobal(
+      "DOMMatrixReadOnly",
+      class {
+        m42 = drawn;
+      },
+    );
+    restore = () => {
+      Element.prototype.animate = animate;
+      Object.defineProperty(HTMLElement.prototype, "offsetTop", offsetTop);
+      vi.unstubAllGlobals();
+    };
+  });
+
+  afterEach(() => restore());
+
+  function openShapes() {
+    render(
+      <MediaZoomProvider>
+        {shapes.map((item) => (
+          <MediaZoom key={item.id} media={item} alt={item.alt}>
+            <div className="media" />
+          </MediaZoom>
+        ))}
+      </MediaZoomProvider>,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: /enlarge/i })[0]);
+    return document.querySelector("dialog")!;
+  }
+
+  it("reads the size of the picture as it is fitted, by one rule", () => {
+    // One fit for the picture and the row, and one place from it: half way from
+    // the picture's bottom edge to the safe bottom, never inside the band.
+    expect(css.match(/--zoom-fit-w: min\(/g)).toHaveLength(1);
+    expect(css.match(/margin-bottom: round\(/g)).toHaveLength(1);
+    expect(css.replace(/\s+/g, " ")).toContain(
+      "--zoom-below: max(var(--zoom-band), calc((100dvh - var(--zoom-fit-h)) / 2));",
+    );
+
+    const dialog = openShapes();
+    const { style } = dialog;
+    const size = () => [
+      style.getPropertyValue("--zoom-w"),
+      style.getPropertyValue("--zoom-h"),
+    ];
+    expect(size()).toEqual(["1600", "900"]);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(size()).toEqual(["900", "1600"]);
+  });
+
+  it("glides the row to its new place on a step, from where it is drawn", () => {
+    openShapes();
+    const next = screen.getByRole("button", { name: "Next" });
+
+    fireEvent.click(next);
+    expect(glides).toEqual([{ from: "translateY(-120px)", cancelled: false }]);
+
+    // Back while 50px of the way are still to go.
+    drawn = -50;
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(glides).toEqual([
+      { from: "translateY(-120px)", cancelled: true },
+      { from: "translateY(70px)", cancelled: false },
+    ]);
+  });
+
+  it("does not move for a piece of the same height", () => {
+    openShapes();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    glides.length = 0;
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(glides).toEqual([]);
+  });
+
+  it("takes its new place at once under reduced motion", () => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("reduce"),
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    openShapes();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(glides).toEqual([]);
+  });
+
+  it("steps on another press at the same spot after the row has left it", () => {
+    const dialog = openShapes();
+    const at = { clientX: 300, clientY: 720, detail: 1 };
+    const rect = (left: number, right: number) => ({ left, right }) as DOMRect;
+    screen.getByRole("button", { name: "Previous" }).getBoundingClientRect =
+      () => rect(100, 190);
+    const next = screen.getByRole("button", { name: "Next" });
+    next.getBoundingClientRect = () => rect(210, 320);
+    const position = () =>
+      dialog.querySelector("[aria-live]")!.textContent!.slice(0, 6);
+    const picture = () => dialog.querySelector("[data-current] img")!;
+
+    fireEvent.pointerDown(next, at);
+    fireEvent.click(next, at);
+    expect(position()).toBe("2 of 3");
+
+    // The row has gone down; the picture lies under the pointer now.
+    fireEvent.pointerDown(picture(), at);
+    fireEvent.click(picture(), { ...at, detail: 2 });
+    expect(position()).toBe("3 of 3");
+    expect(dialog.dataset.status).not.toBe("close");
+
+    // The pointer goes elsewhere: a press on the picture closes again.
+    fireEvent.pointerMove(dialog, { clientX: 300, clientY: 400 });
+    fireEvent.pointerDown(picture(), at);
+    fireEvent.click(picture(), at);
+    expect(dialog.dataset.status).toBe("close");
   });
 });
 
