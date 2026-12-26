@@ -8,6 +8,8 @@
 
 **Dim:** 55% black, and 80% where the nav is a dock at the foot of the screen (below 768, or a phone on its side): `--scrim-lightbox` in `media-zoom.css`.
 
+**Nav:** where it is that dock, it fades out as the lightbox opens and back as it closes (`nav-dock.css`).
+
 **Actions:** click the thumbnail to open; click anywhere on the lightbox, the × button or Esc to close. ArrowLeft / ArrowRight, or a click left / right of the current dot, step through the study's media in reading order and wrap at both ends; a held key is one step. Touch or pen: swipe left for the next piece, right for the previous; the picture follows the finger, and the first piece follows the last. The transport bar, the 24px at each screen edge, vertical drags and pinches are not swipes. A click on the dots or close by them never closes, nor does a press on a control that is let go beside it. A double-click is one open, not an open and a dismiss. Esc closes only the lightbox; the next Esc steps the drawer.
 
 **Focus:** on the dialog itself on open, back on the thumbnail on close. The arrow keys leave it on the dialog, so × shows no ring while stepping, also when the reader had tabbed to it. Tab goes to the transport bar, if any, then × (with its ring; Enter and Space close). Arrow keys on the scrubber or the volume slider work the slider.

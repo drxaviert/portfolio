@@ -1715,6 +1715,12 @@ Anything else that stands still over the pictures needs the same.
 all along (white 255 → 115, as the page): it read strongly because on a phone it lies next to the dots, and 55% leaves its
 labels 4.2:1. At 80% they have 1.6:1, by day and at night, and the smallest dot has 3.2:1 on the bar (1.9:1 at 55%).
 
+**The phone's nav bar fades out** (`mq.phoneNav`; `nav-dock.css`). The dots stand where the bar is, so it goes while the
+lightbox is open: `opacity` only, on the scrim's clock both ways (250ms `--duration-medium-2` out, 300ms
+`--duration-medium-5` back, `ease`; 160ms linear under reduced motion), a head that is out of the nav with it. The rule reads
+the open dialog (`:root:has(.wd-lightbox[data-status="open"])`), so whatever takes the dialog away brings the bar back, also
+from halfway. No layout change; the modal dialog keeps the bar from focus and touch. Elsewhere the nav stays under the scrim.
+
 **Focus.** On open it goes to the dialog, not to the close button: a script-focused button gets its ring on the first key
 press, whatever the key. An arrow step puts it back on the dialog.
 

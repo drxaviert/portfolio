@@ -514,6 +514,46 @@ describe("NavDock", () => {
     expect(phone).toMatch(/width: var\(--home-dock-width\);/);
   });
 
+  it("fades the phone dock under an open lightbox, on the scrim's clock", () => {
+    const read = (...parts: string[]) =>
+      readFileSync(join(process.cwd(), "src", "components", ...parts), "utf8")
+        .replace(/\/\*[\s\S]*?\*\//g, "")
+        .replace(/\s+/g, " ");
+    const nav = read("nav", "nav-dock.css");
+    const box = read("work", "media-zoom.css");
+
+    // Off the dialog's own state: no script has to bring the bar back.
+    const open = nav.match(
+      /:root:has\(\.wd-lightbox\[data-status="open"\]\) :is\( \.wd-nav-dock,[^{]*\{[^}]*\}/,
+    )!;
+    expect(open[0]).toMatch(/opacity: 0;/);
+    expect(open[0]).not.toMatch(/translate|display|height|bottom/);
+    // Only where the nav is the dock at the foot of the screen.
+    const phone = nav.indexOf(`@media ${mq.phoneNav} {`);
+    const next = nav.indexOf("@media (orientation: landscape)", phone + 1);
+    expect(open.index).toBeGreaterThan(phone);
+    expect(open.index).toBeLessThan(next);
+
+    const scrim = (status: string) =>
+      box.match(
+        new RegExp(
+          `\\[data-status="${status}"\\]::backdrop \\{[^}]*transition-duration: var\\((--duration-[a-z]+-\\d)\\)`,
+        ),
+      )![1];
+    expect(open[0]).toContain(
+      `opacity var(${scrim("open")}) var(--ease-default)`,
+    );
+    expect(nav).toContain(
+      `{ --nav-fade: opacity var(${scrim("close")}) var(--ease-default); transition: var(--nav-fade); }`,
+    );
+    // On its side the bar also slides (auto-hide): the two share one list, and
+    // nothing here may outweigh it (the build makes an :is() of a :has() list).
+    expect(nav).toContain(
+      '.wd-nav-dock, .head-sling-clone, :where(.head-sling-layer:has([data-away="true"])) {',
+    );
+    expect(nav).toMatch(/transition: translate [^;]*, var\(--nav-fade\);/);
+  });
+
   it("changes state on a phone without moving or fading the nav", async () => {
     vi.mocked(window.matchMedia).mockImplementation(
       (query: string) =>
