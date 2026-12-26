@@ -1653,7 +1653,7 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 
 The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim, the close button and the dots fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
 
-The frame clips to its 12px radius and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. The frame draws no shadow in any phase.
+The frame clips to its `--radius-lg` (12px) corners and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. The frame draws no shadow in any phase.
 
 A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`. A step is a 160ms crossfade of the two pictures where they stand; the frame does not change size.
 
@@ -1666,7 +1666,8 @@ open and close flight.
 
 - **How one frame is drawn by two.** Each piece draws the same moving frame: one scale for both axes, so that its picture
   covers it on the focal point, and a `clip-path: inset(… round …)` to it. The clip's edges and corners are divided by the
-  scale, so on screen the corners stay 12px. Transform, clip-path and opacity only: no width, no height, no layout.
+  scale, so on screen the corners stay `--radius-lg`, 12px (`restRadius`). Transform, clip-path and opacity only: no
+  width, no height, no layout.
 - **Never stretched.** Frame and picture each move in a straight line between two boxes; a mix of two boxes of one shape has
   that shape. The new picture ends whole, at scale 1: pixel for pixel the one that opens on its own.
 - **The curve.** `ease` does at most 13% of the way in one 60Hz frame, about the opening flight's 11%, answers in the first

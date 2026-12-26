@@ -6,6 +6,7 @@ import {
   type View,
 } from "./zoom-pose";
 import type { MediaManifest } from "@/lib/media-types";
+import { readPx } from "@/lib/motion-tokens";
 
 /**
  * A step in place in the case-study lightbox, on screen: one frame that goes from
@@ -36,8 +37,12 @@ export type Clock = {
 
 type Move = Piece & { rest: Box; from: View; to: View; run: Animation };
 
-/** The frame's corner at rest (media-zoom.css). */
-export const RADIUS = 12;
+/**
+ * The frame's corner at rest, in px (media-zoom.css): --radius-lg, which follows
+ * the browser's font size. The token and not the frame, whose own corner is 0
+ * while it moves. 12 is the token's value at the default font size.
+ */
+export const restRadius = () => readPx("--radius-lg") ?? 12;
 
 const boxOf = ({ left, top, width, height }: Box): Box => ({
   left,
@@ -55,7 +60,7 @@ export function onPage(page: HTMLElement, box: Box): Box {
 const whole = (rest: Box): View => ({
   frame: rest,
   picture: rest,
-  radius: RADIUS,
+  radius: restRadius(),
 });
 
 /** Whether a move ends where its picture rests, whole. */

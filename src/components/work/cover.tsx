@@ -54,7 +54,7 @@ export function Cover({
     if (!coverImage) {
       return (
         <div
-          className="h-full w-full rounded-[12px] bg-surface-container"
+          className="h-full w-full rounded-lg bg-surface-container"
           data-cover="neutral"
           aria-hidden="true"
         />
@@ -63,7 +63,7 @@ export function Cover({
 
     return (
       <div
-        className="relative h-full w-full overflow-hidden rounded-[12px] bg-surface-container"
+        className="relative h-full w-full overflow-hidden rounded-lg bg-surface-container"
         data-cover="media"
         aria-hidden="true"
         style={focalStyle(coverImage.focal)}
@@ -95,7 +95,7 @@ export function Cover({
   if (!Scene) {
     return (
       <div
-        className="h-full w-full rounded-[12px] bg-surface-container"
+        className="h-full w-full rounded-lg bg-surface-container"
         data-cover="neutral"
         aria-hidden="true"
       />

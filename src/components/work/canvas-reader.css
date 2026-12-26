@@ -194,7 +194,7 @@
    own rounded edge (.wd-reader-panel), not over the page behind it. */
 @media (min-width: 768px) {
   .cv-reader .cv-viewer[data-strip] .cv-viewer__slot {
-    clip-path: inset(var(--wd-panel-inset) round 12px);
+    clip-path: inset(var(--wd-panel-inset) round var(--radius-lg));
   }
 }
 

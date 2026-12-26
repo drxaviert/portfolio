@@ -31,7 +31,7 @@ white ring in Night, so one token covers every phase. The literal radii the code
 | `--radius-xs` | `2px` | `src/app/globals.css` | the video controls' track (`src/components/media/video-controls.css`) |
 | `--radius-sm` | `0.25rem` (4px) | `src/app/globals.css` | the focus ring of the position dots (`position-dots.css`); the `/design-system` page and `/dev` controls |
 | `--radius-md` | `0.5rem` (8px) | `src/app/globals.css` | nav items, glyph, theme menu rows, tooltips, message CTA |
-| `--radius-lg` | `0.75rem` (12px) | `src/app/globals.css` | cards, nav bar, menus, reader panel, media, ruler card, ring surface |
+| `--radius-lg` | `0.75rem` (12px) | `src/app/globals.css` | cards, nav bar, menus, reader panel, media and its lightbox, index rows, code blocks, hover thumbnails, the art dialog on a phone, ruler card, ring surface |
 
 Radius literals that are not the tokens:
 
@@ -45,7 +45,7 @@ Radius literals that are not the tokens:
 | `999px` | faux-UI pills | `src/components/faux-ui/faux-ui.css` `.fu-bar` |
 | `50%` | nav orb, faux-UI circles | `src/components/home/gaze-orb.tsx`; `src/components/faux-ui/faux-ui.css` `.fu-light` |
 | `--radius-md` (`8px`) | card-fade inner box (`rounded-md`), faux-UI card/dialog (literal `8px`) | `src/components/home/home-cards.tsx`; `src/components/home/carousel/home-carousel.tsx`; `src/components/faux-ui/faux-ui.css` `.fu-stage > .fu-card` |
-| `12px` | reader panel (written as a literal, not `--radius-lg`) | `src/components/work/drawer-shell.css` `.wd-reader-panel`; `src/components/work/reader.css` `.wd-media` |
+| `12px` | faux-UI pieces only, drawn in fixed px like the scene round them | `src/components/faux-ui/faux-ui.css` `.fu-thumb`, `.fu-panel` |
 | `10px` / `7px` / `5px` / `14px` | faux-UI pieces | `src/components/faux-ui/faux-ui.css` `.fu-window`, `.fu-nav-row`, `.fu-chart-pill`, `.fu-phone__hl` |
 
 Nested radii: the ring surface uses `--radius-lg` outside and `calc(var(--radius-lg) - 1px)` for the
@@ -127,8 +127,10 @@ outline by its fit and Chrome floors it to a whole px, so a literal `2px` painte
 ## Notes
 
 - `--radius-sm` (4px) has one consumer on a public page, the position dots' focus ring; the reader writes `4px` directly.
-- The reader panel writes `12px` directly where the rest of the app uses `--radius-lg`
-  (`reader.css` `.wd-media`).
+- Every 12px corner outside the faux-UI scenes reads `--radius-lg` (`rounded-lg` in a class list), so they all follow the browser's
+  font size together: 15px at a 20px font, 18px at 24px (pf-5lp.71). A box that must match one reads the token too: the
+  canvas strip's clip is the panel's own corner (`canvas-reader.css` `.cv-viewer__slot`), and the lightbox's size
+  morph draws the frame's (`zoom-morph.ts` `restRadius`).
 - The ring's 1px edge is not a border: it is `background-color: var(--ring-line)` on an oversized
   frame, clipped to leave exactly 1px visible (`ring-hover.css` `.ring-frame`).
 
@@ -139,8 +141,7 @@ outline by its fit and Chrome floors it to a whole px, so a literal `2px` painte
 - We chose a 2px `--primary` focus ring with the offset as the only variable, and kept it current
   across surfaces (pf-5lp.9). One ring reads as one system.
 - We chose to leave literal radii (6px chips, 999px pills) as documented exceptions, not to force
-  them onto the four tokens. The reader panel writes `12px` directly where the app uses
-  `--radius-lg`; same value, noted so a later change moves both.
+  them onto the four tokens.
 - We chose a real border in forced-colours mode, because a box-shadow ring does not paint there.
 - We chose to paint the ring edge as a clipped 1px background on the ring host (`ring-hover.css`),
   not a border, so the hover glow can sit behind it.
@@ -169,7 +170,7 @@ Avoid: `outline: 1px solid #3687d9;`
 Prefer: `outline: var(--focus-ring-w) solid var(--primary); outline-offset: 2px;`
 Why: one focus ring in the phase accent, never a hex.
 
-Avoid: `border-radius: 12px;` on a box nested in a 12px card
+Avoid: `border-radius: var(--radius-lg);` on a box nested in a `--radius-lg` card
 Prefer: `border-radius: calc(var(--radius-lg) - 1px);` (or `rounded-md` for a deeper inset)
 Why: equal radii make the gap look thicker at the corners.
 

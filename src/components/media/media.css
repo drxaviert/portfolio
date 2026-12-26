@@ -7,7 +7,7 @@
   position: relative;
   width: 100%;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background-color: var(--surface-container-highest);
   background-position: var(--media-focal, center);
   background-repeat: no-repeat;

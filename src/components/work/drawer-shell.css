@@ -70,7 +70,7 @@
 
 @media (min-width: 768px) {
   .wd-reader-panel {
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-card), var(--shadow-ambient-panel);
   }
 

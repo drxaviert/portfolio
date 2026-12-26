@@ -762,7 +762,7 @@
     width: 94vw;
     max-height: 92dvh;
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: var(--radius-lg);
   }
 
   .art-dialog-panel {

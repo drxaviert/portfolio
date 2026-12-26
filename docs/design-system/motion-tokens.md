@@ -207,7 +207,8 @@ visible; the token is the value.
 ## Reading a token from a script
 
 A timing a script plays, but a stylesheet could own, is read from the stylesheet: `readMs`, `readToken`,
-`parseEase` in `src/lib/motion-tokens.ts`. Today: the /work filter (`readFilterTiming`), back to top's curve, the
+`parseEase` in `src/lib/motion-tokens.ts`. A length is read the same way with `readPx`, which gives a rem token in px at
+the browser's own font size (the lightbox morph's corner, `--radius-lg`). Today: the /work filter (`readFilterTiming`), back to top's curve, the
 About scroll that follows the panel (its computed transition), and the canvas pills' quick exit. The drawer's
 rise has its own reader (`riseTiming`, `rise.ts`).
 

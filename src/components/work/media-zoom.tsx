@@ -21,7 +21,7 @@ import { pagePlace, useZoomSwipe } from "./use-zoom-swipe";
 import {
   createMorph,
   onPage,
-  RADIUS,
+  restRadius,
   type Clock,
   type Piece,
 } from "./zoom-morph";
@@ -159,7 +159,7 @@ function flightView({ page, frame, media }: Piece): View {
   return {
     frame: onPage(page, now),
     picture: onPage(page, coverBox(asset, media)),
-    radius: (RADIUS * now.width) / (frame.offsetWidth || now.width),
+    radius: (restRadius() * now.width) / (frame.offsetWidth || now.width),
   };
 }
 
@@ -179,7 +179,7 @@ function flyHome(
       frame: onPage(page, thumb.frame),
       picture: onPage(page, thumb.box),
       // As the flight from rest ends: its corners are scaled with the frame.
-      radius: (RADIUS * thumb.frame.width) / (frame.offsetWidth || 1),
+      radius: (restRadius() * thumb.frame.width) / (frame.offsetWidth || 1),
     },
     { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" },
   );

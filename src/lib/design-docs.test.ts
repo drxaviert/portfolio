@@ -10,6 +10,7 @@ import { TOOLTIP_WARM_MS } from "@/components/nav/use-tooltip-warm";
 import { DRAWER_CLOSE_S } from "@/components/work/carousel-step";
 import { GLIDE_EASE } from "@/components/work/row-glide";
 import { EASE_OUT } from "@/components/work/work-filter-motion";
+import { restRadius } from "@/components/work/zoom-morph";
 import { homeFramesCss } from "./home-frames";
 import { THEME_INIT_SCRIPT } from "./theme-script";
 import { THEME_COLOR } from "./theme";
@@ -637,6 +638,11 @@ describe("values written in TypeScript and in CSS", () => {
     expect(
       Number(constant("src/components/work/media-zoom.tsx", "CLOSE_MS")),
     ).toBe(ms("--duration-medium-5"));
+  });
+
+  it("the lightbox frame's corner falls back to --radius-lg", () => {
+    // No stylesheet here, so this is the fallback, at a 16px font.
+    expect(restRadius()).toBe(parseFloat(base.get("--radius-lg")!) * 16);
   });
 
   it("the theme toggle's timings are their tokens", () => {

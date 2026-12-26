@@ -124,6 +124,25 @@ describe("a frame that changes size", () => {
     }
   });
 
+  it("starts and ends on the corner the picture rests on, at any font size", () => {
+    const { style } = document.documentElement;
+    style.setProperty("--radius-lg", "0.75rem");
+
+    for (const [fontSize, corner] of [
+      ["16px", "round 12px"],
+      ["24px", "round 18px"],
+    ]) {
+      style.fontSize = fontSize;
+      const [from, to] = [piece(WIDE), piece(TALL)];
+      void createMorph().turn({ from, to, top: to }, CLOCK, go);
+
+      // At rest each is at its own size, so its corner is as written.
+      expect(live(from.frame).frames[0].clipPath).toContain(corner);
+      expect(live(to.frame).frames.at(-1)!.clipPath).toContain(corner);
+    }
+    document.documentElement.removeAttribute("style");
+  });
+
   it("changes the pictures first, the old one full until the new one covers it", () => {
     const [from, to] = [piece(WIDE), piece(TALL)];
     void createMorph().turn({ from, to, top: to }, CLOCK, go);

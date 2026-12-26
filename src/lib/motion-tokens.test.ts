@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { parseEase, parseMs, readMs, readToken } from "./motion-tokens";
+import {
+  parseEase,
+  parseMs,
+  parsePx,
+  readMs,
+  readPx,
+  readToken,
+} from "./motion-tokens";
 
 afterEach(() => document.documentElement.removeAttribute("style"));
 
@@ -14,6 +21,29 @@ describe("parseMs", () => {
     for (const raw of ["", "300", "var(--x)", "300ms, 200ms", "ease"]) {
       expect(parseMs(raw), raw).toBeNull();
     }
+  });
+});
+
+describe("parsePx", () => {
+  it("reads px, and rem at the font size it is given", () => {
+    expect(parsePx("12px", 20)).toBe(12);
+    expect(parsePx("0.75rem", 16)).toBe(12);
+    // A production build drops the zero.
+    expect(parsePx(".75rem", 20)).toBe(15);
+  });
+
+  it("is null for anything else", () => {
+    for (const raw of ["", "12", "50%", "calc(1rem - 1px)"]) {
+      expect(parsePx(raw, 16), raw).toBeNull();
+    }
+  });
+
+  it("follows the browser's font size when it reads a token", () => {
+    const { style } = document.documentElement;
+    style.setProperty("--r", "0.75rem");
+    style.fontSize = "24px";
+    expect(readPx("--r")).toBe(18);
+    expect(readPx("--missing")).toBeNull();
   });
 });
 

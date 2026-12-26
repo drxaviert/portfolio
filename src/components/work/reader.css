@@ -676,7 +676,7 @@
   /* background-color only: the `background` shorthand resets the LQIP's size and
      repeat (set by .media) and tiled it whenever this sheet loaded later. */
   background-color: var(--surface-container-highest);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 .wd-fig {
@@ -976,7 +976,7 @@
   margin: 0;
   padding: var(--reader-gap-xs);
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--surface-container);
   color: var(--on-surface);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
