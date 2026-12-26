@@ -27,7 +27,8 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
   `about-sketch.ts` stay in the repo, unused.
 - Collapse: 850ms strong ease-in-out for the height, the copy (together) and the scroll that follows; the divider
   (line and glow, own `.read-more__rulebox`) fades and blurs 4px one 51ms beat later. Slower than the 400ms expand on
-  purpose (Dat's pick, pf-3x9.164). While the panel moves, either way, its bottom edge is feathered (up to 72px), so the
+  purpose (Dat's pick, pf-3x9.164). The scroll goes only as far as the closed page needs: a page that can still hold it
+  does not move; wheel, touch or a key takes it over (pf-3x9.167). While the panel moves, either way, its bottom edge is feathered (up to 72px), so the
   copy dissolves into it. Reduced motion: plain fades.
   Photo top aligns with the heading cap-top. Motion detail: `docs/design-system/motion.md`.
 

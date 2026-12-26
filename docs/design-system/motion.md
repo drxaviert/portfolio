@@ -1825,7 +1825,9 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
     moves, and the overlay scrollbar re-measures and hides).
   - **Input takes the scroll over.** After a wheel, touch, key or press the tween stops writing `scrollTop`, and the pin
     comes down on the tween's own position: the reader scrolls freely above it and is eased back below it, never dropped
-    in one step. A reopen ends the tween where it is, and the pin waits for the panel to rest.
+    in one step. A reopen ends the tween where it is, and the pin waits for the panel to rest. A panel open at rest
+    drops any pin still there ("↑ Top" ended the follow, then a reopen cancelled its wait). Known limit: a single wheel
+    notch landing mid-close can be absorbed by smooth scrolling, and the page just carries on to its closed position.
   - Reduced motion has no panel transition, so the clamp is already the instant result and nothing runs.
 - Expand (pf-3x9.43): an in-page reveal, not a drawer open, so it is a transition, not the drawer's armed keyframes, but it runs the drawer entrance's shared values (a study's, not the index pages'): 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`, 10px rise, 10px defocus (`--wd-defocus`), one beat (80ms) per block, 5 at most; a phone's shorter values reach it through the same tokens. Only text blocks defocus (`.read-more__item:has(> .wd-p)`). Figures and the p5
   canvas fade and rise with no filter, because blurring a canvas repaints it every frame.
