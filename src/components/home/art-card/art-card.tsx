@@ -58,6 +58,9 @@ type ArtCardProps = {
 
 type ShredPhase = "idle" | "shredding" | "shredded" | "exiting";
 
+/** A synopsis this long fills its 62ch line (about 80 characters) at any width. */
+const TEXT_FILLS_CHARS = 100;
+
 const CATCH_MS = 120;
 const DESCENT_MS = 2400;
 const JAM_MS = 200;
@@ -485,7 +488,10 @@ function ArtScene({ art, onOpen }: { art: DailyArt; onOpen: () => void }) {
   }, [phase, reduce]);
 
   return (
-    <div className="art-card-scene">
+    <div
+      className="art-card-scene"
+      data-text-fills={art.synopsis.length >= TEXT_FILLS_CHARS ? "" : undefined}
+    >
       <button
         type="button"
         className="art-card-painting-button"

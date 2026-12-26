@@ -127,6 +127,24 @@ describe("ArtCard", () => {
     expect(container.querySelector(".art-card-synopsis")).toBeNull();
   });
 
+  // pf-h2p.81: the text column is laid out before its text, so the painting
+  // stands still while the HTML arrives (art-card.css). A short text leaves it
+  // to the content, as the pair is then centred on it.
+  it("says on the scene's own tag whether the text fills its column", () => {
+    const fills = (synopsis: string) => {
+      const { container, unmount } = renderCard(art({ synopsis }));
+      const marked = container
+        .querySelector(".art-card-scene")!
+        .hasAttribute("data-text-fills");
+      unmount();
+      return marked;
+    };
+
+    expect(fills("A quiet harbour at dusk. ".repeat(8))).toBe(true);
+    expect(fills("Oil on canvas, 1880.")).toBe(false);
+    expect(fills("")).toBe(false);
+  });
+
   it("renders today's label, the painting button and the full-screen trigger", () => {
     renderCard();
 
