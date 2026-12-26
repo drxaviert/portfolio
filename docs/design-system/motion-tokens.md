@@ -120,15 +120,28 @@ The usual entrance budget is 700ms. Four surfaces run longer on purpose. The fir
   horizon and veil from 0, the frame lines from beat 2, the cards and nav together from beat 4 for 7 beats
   (`home-entrance.css`, `SHIPPED_ENTRANCE_TOTAL_MS`). Chosen by Dat on 2026-11-14 after tuning twelve
   variants; the beat went from 220 to 150ms on 2026-12-25 (pf-5lp.66, motion.md).
-- The listening swell runs 3500ms in / 1200ms out (`--horizon-listen-in` / `--horizon-listen-out`;
-  `cosmic-sky.css` `.cosmic-sky`, `horizon-motion.css` `.horizon-listen-layer`) and the edge blur radius ramp reads the
-  same two variables (`viewport-edge-blur.css`; `HORIZON_HOME_LISTENING` is the source).
+- The listening swell runs 3500ms in / 1200ms out, on three tokens ("Music mode" below) that every surface of it reads.
 - The drawer opening, one surface: the panel rises for 1000ms (`--duration-long-4`) and its content enters for
   900ms (`--wd-enter-duration`, `entrance.css`), 800ms on an index page (`--wd-index-enter-duration`), on the
   carousel step's own curve.
 - The Work Playground intro runs 2500ms (`INTRO_MS`, `src/components/canvas/intro.ts`), once per visit, on the
   power curves of the reference it is taken from. Its exit takes 550ms (`EXIT_MS`, `src/components/canvas/exit.ts`).
   Dat chose both on 2026-12-26, after 1900ms in and 430ms out felt too fast (pf-9cv.33).
+
+### Music mode
+
+One set of lengths on `:root` for everything that swells while the track plays. The shader runs the same numbers on its
+own clock (`HORIZON_HOME_LISTENING`, `src/components/horizon/horizon-preset.ts`); the drift test keeps the two equal, so
+retune both together. The dev tuning panel writes its own values over them, on the glow's CSS fallback only.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--horizon-listen-in` | `3500ms` | the swell, on `--ease-calm` |
+| `--horizon-listen-out` | `1200ms` | the settle, on `--ease-calm` |
+| `--horizon-listen-reduced` | `400ms` | the one crossfade under reduced motion, on `--ease-standard` |
+
+Readers: `cosmic-sky.css`, `horizon-motion.css` (`.horizon-listen-layer`), `viewport-edge-blur.css` and
+`now-playing-card.css` (the art's dissolve and its glow).
 
 ### Exits
 

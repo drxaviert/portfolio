@@ -13,12 +13,12 @@
    * the swell. The canvases draw at full strength; nothing inside ramps.
    */
   opacity: 0;
-  transition: opacity var(--horizon-listen-out, 1.2s) var(--ease-calm);
+  transition: opacity var(--horizon-listen-out) var(--ease-calm);
 }
 
 :root[data-listening="true"] .cosmic-sky {
   opacity: 1;
-  transition-duration: var(--horizon-listen-in, 3.5s);
+  transition-duration: var(--horizon-listen-in);
 }
 
 /*
@@ -97,7 +97,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cosmic-sky,
   :root[data-listening="true"] .cosmic-sky {
-    transition-duration: var(--horizon-listen-reduced, 400ms);
+    transition-duration: var(--horizon-listen-reduced);
     transition-timing-function: var(--ease-standard);
   }
 }

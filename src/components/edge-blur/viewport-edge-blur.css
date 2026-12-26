@@ -47,9 +47,10 @@
  * The idle and listening values are calc() over 100dvh and the fit tokens, so
  * an always-on transition made the bands trail a live window drag by 1.2s.
  * ListeningSync sets data-listening-ramp only for the length of a ramp; outside
- * it the bands follow the viewport with no transition. Both lengths come from
- * HORIZON_HOME_LISTENING (--horizon-listen-out / -in, set by the component). A CSS transition retargets from the current computed
- * value, so pausing mid-ramp reverses with no jump.
+ * it the bands follow the viewport with no transition. The lengths are the
+ * shipped --horizon-listen-* tokens, not the dev tuner's, because ListeningSync
+ * times the attribute on the shipped ones. A CSS transition retargets from the
+ * current computed value, so pausing mid-ramp reverses with no jump.
  */
 :root[data-listening-ramp] .wd-edge-blur {
   transition:
@@ -90,7 +91,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-listening-ramp] .wd-edge-blur {
-    transition-duration: 400ms;
+    transition-duration: var(--horizon-listen-reduced);
     transition-timing-function: var(--ease-standard);
   }
 }

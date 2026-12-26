@@ -66,13 +66,13 @@
   opacity: 0;
   pointer-events: none;
   /* Same fade as the music-mode horizon (cosmic-sky.css): keyed off
-     html[data-listening], same --horizon-listen-* durations and --ease-calm. */
-  transition: opacity var(--horizon-listen-out, 1.2s) var(--ease-calm);
+     html[data-listening], same --horizon-listen-* tokens and --ease-calm. */
+  transition: opacity var(--horizon-listen-out) var(--ease-calm);
 }
 
 :root[data-listening="true"] .now-playing-glow {
   opacity: 1;
-  transition-duration: var(--horizon-listen-in, 3.5s);
+  transition-duration: var(--horizon-listen-in);
 }
 
 .now-playing-glow .now-playing-art-image {
@@ -110,7 +110,7 @@
      makes the whole group one render surface that is re-created as a unit. */
   isolation: isolate;
   transform: translateZ(0);
-  transition: --art-fade var(--horizon-listen-out, 1.2s) var(--ease-calm);
+  transition: --art-fade var(--horizon-listen-out) var(--ease-calm);
   --now-playing-art-bottom-radius: calc(
     var(--now-playing-art-radius) * (1 - var(--art-fade))
   );
@@ -148,7 +148,7 @@
 
 :root[data-listening="true"] .now-playing-art {
   --art-fade: 1;
-  transition-duration: var(--horizon-listen-in, 3.5s);
+  transition-duration: var(--horizon-listen-in);
 }
 
 /* Progressive blur over the bottom 42% of the art: six backdrop-blur layers of
@@ -510,7 +510,7 @@
 
   .now-playing-glow,
   :root[data-listening="true"] .now-playing-glow {
-    transition-duration: var(--horizon-listen-reduced, 400ms);
+    transition-duration: var(--horizon-listen-reduced);
     transition-timing-function: var(--ease-standard);
   }
 

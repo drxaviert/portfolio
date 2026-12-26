@@ -9,6 +9,7 @@ import {
   PEEK_EASING,
   TURN_EASING,
 } from "@/components/home/carousel/hover-peek";
+import { HORIZON_HOME_LISTENING } from "@/components/horizon/horizon-preset";
 import { TOOLTIP_WARM_MS } from "@/components/nav/use-tooltip-warm";
 import { DRAWER_CLOSE_S } from "@/components/work/carousel-step";
 import { GLIDE_EASE } from "@/components/work/row-glide";
@@ -699,6 +700,14 @@ describe("values written in TypeScript and in CSS", () => {
     expect(frames).toContain(
       `--edge-blur-max: calc(${base.get("--edge-blur-max")} * `,
     );
+  });
+
+  it("music mode's lengths are the shader's", () => {
+    const { inDuration, outDuration, reducedDuration } = HORIZON_HOME_LISTENING;
+
+    expect(ms("--horizon-listen-in")).toBe(inDuration * 1000);
+    expect(ms("--horizon-listen-out")).toBe(outDuration * 1000);
+    expect(ms("--horizon-listen-reduced")).toBe(reducedDuration * 1000);
   });
 
   it("the peek's curves are their tokens", () => {

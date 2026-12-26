@@ -152,6 +152,14 @@
   --horizon-transition-duration: var(--duration-long-1);
   --horizon-transition-ease: var(--ease-standard);
 
+  /* Music mode: the glow, the sky, the edge blur and the now-playing card all
+     swell and settle on these. The shader runs the same numbers on its own
+     clock, from HORIZON_HOME_LISTENING (horizon-preset.ts);
+     design-docs.test.ts keeps the two equal. */
+  --horizon-listen-in: 3500ms;
+  --horizon-listen-out: 1200ms;
+  --horizon-listen-reduced: 400ms;
+
   /* Clock-driven (Auto / Day) phase switches. Nobody asked for these, so they
      arrive slowly enough to read as a change in light, not a repaint. */
   --phase-auto-transition-duration: var(--duration-extra-long-1);
