@@ -15,7 +15,7 @@ The shipped motion of the theme toggle, the Day phase row, the home nav's Glide 
 - Elements that remount mid-entrance join the shared entrance clock via the MutationObserver in `home-entrance.tsx`, so a late copy never restarts its own delayed hold (see `specs/home-entrance.md`).
 - Hover never restarts the entrance: it replays the icon settle once from its resting pose and ends at rest.
 - Reduced motion keeps the state change and drops the movement: one opacity fade, no icon motion.
-- Exception, 2026-11-14: the home page entrance settles by 2420ms (eleven 220ms beats: horizon first, the frame lines at 2 beats, all cards together at 4 beats; horizon, veil and lines 6 beats long, cards and nav 7), over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) the drawer (1000ms rise, 900ms content on the carousel step's own curve) and the Work Playground intro (1900ms); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
+- Exception, 2026-11-14: the home page entrance settles by 2420ms (eleven 220ms beats: horizon first, the frame lines at 2 beats, all cards together at 4 beats; horizon, veil and lines 6 beats long, cards and nav 7), over the usual 700ms budget. Dat chose that deliberately after tuning twelve variants — the extra time is what makes Soft focus read as calm and ethereal rather than quick. The other entrances that run past 700ms are the listening swell (3500ms in / 1200ms out), the edge-blur radius ramp (1200ms) the drawer (1000ms rise, 900ms content on the carousel step's own curve) and the Work Playground intro (2500ms); the full list with sources is in `motion-tokens.md`, "Calm exception". 700ms itself is `--duration-medium-8`.
 
 ## Tokens
 
@@ -1085,18 +1085,18 @@ The live `/work/work-playground` study (Motion & Stills until it was renamed) is
 ### Intro timeline
 
 Times are from the first frame with posters ready (or 2.5s in, when they are late). The choreography is the
-reference playground's, 3500ms long; ours plays all of it in **1900ms** (pf-3x9.164). `INTRO_MS` in `intro.ts` is the one
-dial: every beat is the reference's time scaled to it, so the order and the overlaps stay the same at any length. The
-eases are the power curves in `intro.ts`.
+reference playground's, 3500ms long; ours plays all of it in **2500ms** (pf-9cv.33; the 1900 of
+pf-3x9.164 was a bit too fast). `INTRO_MS` in `intro.ts` is the one dial: every beat is the reference's time scaled to
+it, so the order and the overlaps stay the same at any length. The eases are the power curves in `intro.ts`.
 
 | Beat | Delay | Duration | Ease | Value | Reference |
 | --- | --- | --- | --- | --- | --- |
-| Plane opacity | 271-679ms stagger | 1086ms | power3.out | 0 -> 1 | 500-1250, 2000 |
-| Gray to colour | per-plane opacity delay | 489ms | power3.out | `uGray 1 -> 0` | 900 |
-| Texture zoom | 679ms | 1221ms | power3.inOut | `1.3 -> 1` | 1250, 2250 |
-| Camera push | 706ms | 1086ms | power4.inOut | z `700 -> 500` | 1300, 2000 |
-| Grid spread | 814ms | 1086ms | power4.inOut | gap `8 ->` measured pitch | 1500, 2000 |
-| Intro end | - | 1900ms | - | - | 3500 |
+| Plane opacity | 357-893ms stagger | 1429ms | power3.out | 0 -> 1 | 500-1250, 2000 |
+| Gray to colour | per-plane opacity delay | 643ms | power3.out | `uGray 1 -> 0` | 900 |
+| Texture zoom | 893ms | 1607ms | power3.inOut | `1.3 -> 1` | 1250, 2250 |
+| Camera push | 929ms | 1429ms | power4.inOut | z `700 -> 500` | 1300, 2000 |
+| Grid spread | 1071ms | 1429ms | power4.inOut | gap `8 ->` measured pitch | 1500, 2000 |
+| Intro end | - | 2500ms | - | - | 3500 |
 | Videos join | 0 | - | - | they start with the clock | - |
 | Reduced motion | - | 200ms | linear | opacity only | - |
 

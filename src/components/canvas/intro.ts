@@ -8,9 +8,9 @@ const REFERENCE_MS = 3500;
 /**
  * How long our intro takes, ms from the first frame where the posters are ready.
  * The one dial: every beat below is the reference's, scaled to it (3500 until
- * pf-3x9.164).
+ * pf-3x9.164, 1900 until pf-9cv.33).
  */
-export const INTRO_MS = 1900;
+export const INTRO_MS = 2500;
 
 /** A time on the reference's clock, on ours. */
 function pace(referenceMs: number): number {

@@ -123,7 +123,7 @@ The usual entrance budget is 700ms. Four surfaces run longer on purpose. The fir
 - The drawer opening, one surface: the panel rises for 1000ms (`--duration-long-4`) and its content enters for
   900ms (`--wd-enter-duration`, `entrance.css`), 800ms on an index page (`--wd-index-enter-duration`), on the
   carousel step's own curve.
-- The Work Playground intro runs 1900ms (`INTRO_MS`, `src/components/canvas/intro.ts`), once per visit, on the
+- The Work Playground intro runs 2500ms (`INTRO_MS`, `src/components/canvas/intro.ts`), once per visit, on the
   power curves of the reference it is taken from.
 
 ### Exits
@@ -136,7 +136,7 @@ An exit is not slower than its entrance, with one exception that Dat chose. As b
 | Drawer content, study to index | 800ms rows | 160ms |
 | /work filter | 400ms a row, 40ms step | 240ms a row, 16ms step |
 | About "If you're interested" (the exception) | 400ms height, 900ms blocks | 850ms, the divider 51ms behind |
-| Work Playground | 1900ms | 430ms |
+| Work Playground | 2500ms | 430ms |
 | Media zoom, painting full view | 450ms, 700ms | 300ms |
 
 **The exception: the About collapse.** It closes a tall column of text and scrolls the page back with it, so it is
@@ -243,7 +243,7 @@ Each is repeated here as the shipped number, not as a proposal to tokenise.
 | `PEEK_EASING` | `cubic-bezier(0.22, 1, 0.36, 1)` | `hover-peek.ts` |
 | `TURN_EASING` | `cubic-bezier(0.4, 0, 0.2, 1)` | `hover-peek.ts` |
 | `PEEK_FADE_MS` | `120` ms | `hover-peek.ts` |
-| `INTRO_MS` | `1900` ms; every intro beat is the reference's, scaled to it | `src/components/canvas/intro.ts` |
+| `INTRO_MS` | `2500` ms; every intro beat is the reference's, scaled to it | `src/components/canvas/intro.ts` |
 | `EXIT` | chrome `120`, tile delay `60`, spread `170`, fade `200` ms: `430` at most | `src/components/canvas/exit.ts` |
 | `TRANSITION` | tile open `1450` ms, close `1010` ms | `src/components/canvas/transition.ts` |
 | `KEYBOARD_GLIDE_MS` | `700` ms | `src/components/canvas/keyboard-nav.ts` |
