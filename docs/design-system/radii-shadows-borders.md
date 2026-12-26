@@ -22,15 +22,14 @@ Four radius tokens in `@theme`: `--radius-xs` 2px, `--radius-sm` 4px, `--radius-
 `--radius-lg` 12px. Nested surfaces subtract the parent's edge: the ring's inner radius is
 `--radius-lg - 1px`. `--shadow-card` is a three-layer shadow in Day, Dawn and Dusk and a single 1px
 white ring in Night, so one token covers every phase. The literal radii the code uses (6px, 4px,
-999px, 50%) are recorded below. Line numbers below date from 2026-11-18; find a token with
-`rg -n "<token>" src`.
+999px, 50%) are recorded below. Source columns name the file; find a token with `rg -n "<token>" src`.
 
 ## Radius tokens
 
 | Token | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| `--radius-xs` | `2px` | `src/app/globals.css` | no current consumer |
-| `--radius-sm` | `0.25rem` (4px) | `src/app/globals.css` | small chips; play/dev controls |
+| `--radius-xs` | `2px` | `src/app/globals.css` | the video controls' track (`src/components/media/video-controls.css`) |
+| `--radius-sm` | `0.25rem` (4px) | `src/app/globals.css` | the focus ring of the position dots (`position-dots.css`); the `/design-system` page and `/dev` controls |
 | `--radius-md` | `0.5rem` (8px) | `src/app/globals.css` | nav items, glyph, theme menu rows, tooltips, message CTA |
 | `--radius-lg` | `0.75rem` (12px) | `src/app/globals.css` | cards, nav bar, menus, reader panel, media, ruler card, ring surface |
 
@@ -59,9 +58,9 @@ reveals the ring inside the card (`ring-hover.css` `.ring-frame`).
 
 | Token / element | Day / Dawn / Dusk | Night | Source |
 | --- | --- | --- | --- |
-| `--shadow-card` | `0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 2px 4px 0 rgb(0 0 0 / 0.04)` | `0 0 0 1px rgb(255 255 255 / 0.08)` | `src/app/globals.css` |
+| `--shadow-card` | `0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 2px -1px rgb(0 0 0 / 0.06), 0 2px 4px 0 rgb(0 0 0 / 0.04)` | `0 0 0 1px var(--palette-white-a8)` | `src/app/globals.css` |
 | `shadow-card` utility | `box-shadow: var(--shadow-card)` | same | `src/app/globals.css` |
-| Reader panel, ≥768 | `var(--shadow-card), 0 30px 70px -30px rgb(0 0 0 / 0.45)` | same shadow pair | `src/components/work/reader.css` |
+| Reader panel, ≥768 | `var(--shadow-card), var(--shadow-ambient-panel)` (`0 30px 70px -30px rgb(0 0 0 / 0.45)`) | same shadow pair | `src/components/work/drawer-shell.css` |
 | Reader panel, closing | `var(--shadow-card)` only, transitioned over `var(--duration-medium-5) var(--ease-default)` | same | `drawer-shell.css` |
 | Ruler hover card | `var(--shadow-card), 0 14px 34px -14px rgb(0 0 0 / 0.5)` | same | `src/components/work/scroll-ruler.css` |
 
@@ -85,8 +84,8 @@ Forced colours replaces the shadow, and therefore the edge, with a real border:
 
 | Use | Value | Source |
 | --- | --- | --- |
-| Vertical frame lines | `1px` wide, `bg-frame-line`, `min-[1440px]` | `src/components/home/home-layout.tsx` `HomeLayout` |
-| Horizontal frame lines | `1px` high, `bg-frame-line`, `-inset-x-8`, `min-[1440px]` | `home-layout.tsx` `HomeLayout` |
+| Vertical frame lines | `1px` wide, `bg-frame-line`, from 768 (`md:block`), on the frame's left and right edges | `src/components/home/home-layout.tsx` `HomeLayout` |
+| Horizontal frame lines | `1px` high, `bg-frame-line`, from 768 (`md:block`), `inset-x-0` | `home-layout.tsx` `HomeLayout` |
 | Reader blockquote | `2px solid var(--outline-variant)` inline start | `src/components/work/reader.css` |
 | Reader `hr` | `border-top: 1px solid var(--outline-variant)` | `reader.css` |
 | Reader table cells | `1px solid var(--outline-variant)` top; last row also bottom | `reader.css` |
@@ -115,11 +114,19 @@ outline by its fit and Chrome floors it to a whole px, so a literal `2px` painte
 | Ruler section tick | `1px` | row's own | `src/components/work/scroll-ruler.css` `.wd-ruler-tick-section:focus-visible` |
 | Art card painting button, fullscreen trigger, dialog close and link | `2px` | `2px` or host's own | `src/components/home/art-card/art-card.css` `.art-card-painting-button:focus-visible`, `.art-card-fullscreen:focus-visible`, `.art-dialog-close:focus-visible`, `.art-dialog-link:focus-visible` |
 | Message CTA | `2px` | `--radius-md` | `src/components/system/message-screen.tsx` `MESSAGE_BUTTON` |
+| Now-playing link and scrubber | `2px` | own | `src/components/home/now-playing-card.css` `.now-playing-link:focus-visible`, `.now-playing-scrub:focus-visible::before` |
+| Orb player | `2px` | round | `src/components/player/orb-player.css` `.orb-focus-ring:focus-visible`; `src/components/player/player.css` `.player-orb-button:focus-visible` |
+| Video controls' sliders | `2px` | own | `src/components/media/video-controls.css` `.video-controls-slider:focus-visible` |
+| Index row, filter pill | `2px` | `12px` / pill | `src/components/work/work-list.css` `.wd-work-row:focus-visible`; `src/components/work/work-index.css` `.wd-work-pill:focus-visible` |
+| Canvas viewer: linked title chip, step, close | `2px` | own | `src/components/canvas/focus-viewer.css` |
+| Lightbox close | `2px` | own | `src/components/work/media-zoom.css` `.wd-lightbox-close:focus-visible` |
+| Media play button, media zoom target | `3px` | the media's | `src/components/media/media.css` `.media-play:focus-visible`; `src/components/work/media-zoom.css` `.wd-zoom-hit:focus-visible` |
+| About "If you're interested" toggle | `4px` | own | `src/components/about/read-more.css` `.read-more__toggle:focus-visible` |
+| Theme segments / trigger / menu rows | `0` / `2px` / `-2px` | own | `src/components/theme/theme-toggle.tsx` |
 
 ## Notes
 
-- `--radius-sm` (4px) has no consumer in shipped component CSS outside the play/dev surfaces; the
-  reader writes `4px` directly.
+- `--radius-sm` (4px) has one consumer on a public page, the position dots' focus ring; the reader writes `4px` directly.
 - The reader panel writes `12px` directly where the rest of the app uses `--radius-lg`
   (`reader.css` `.wd-media`).
 - The ring's 1px edge is not a border: it is `background-color: var(--ring-line)` on an oversized

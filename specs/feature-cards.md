@@ -41,4 +41,4 @@ Code: `src/components/home/feature-cards/` (feature-cards.tsx, face.tsx, feature
 ## Not verified
 
 - Safari, phones, the light phase, live-drag resize, reduced motion.
-- First-load entrance (pf-3x9.77): the card body fades from 0.01 (so the title counts for LCP), but the media frame holds at 0 for the card's own delay (`entrance-soft-hold`, `home-entrance.css`) so no faint preview ghost shows before the card; first entrance only, reduced motion unaffected.
+- First-load entrance (pf-3x9.77): the card body fades from 0.01 (so the title counts for LCP), but the media frame holds at 0.001 (unseen) for the card's own delay (`entrance-soft-hold`, `home-entrance.css`) so no faint preview ghost shows before the card; first entrance only, reduced motion unaffected.

@@ -3,7 +3,7 @@
 One 12-column grid for every drawer page: `/work`, `/play`, `/work/<slug>`, `/play/<slug>` and
 `/about`. It replaces the three-column `80px / 1fr / 200px` row from pf-3x9.27.
 
-Source: the `--grid-*` / `--wd-*` tokens in `src/app/globals.css` (`:root`, 385-403), the helpers in
+Source: the `--grid-*` / `--wd-*` tokens in `src/app/globals.css` (`:root`), the helpers in
 `src/components/work/drawer-grid.css`, and the per-page placement in `work-list.css`, `reader.css`
 and `about-reader.tsx`.
 
@@ -11,17 +11,19 @@ and `about-reader.tsx`.
 
 - `12` columns of `minmax(0, 1fr)` with a `24px` gutter. On the `1440` design frame the grid is
   `1024px` wide, x `208-1232`; a column is `(1024 - 11 x 24) / 12 = 63.33px`.
-- The grid width is `min(1024px, 100cqi - 96px)`: the `1120px` index column less its `2 x 32px`
-  padding, less the rows' `2 x 16px` inset. A narrower scroller loses the same `96px`.
-- The drawer layer scales the whole composition by `--fit` (`min(1, 100vw / 1440, 100dvh / 910)`).
-  The design grid stays `1024px`; at a `1024` viewport the fit is `0.7111`, so the same edges render
-  at `147.9-876.1` screen. Every drawer page shares those edges. At `1440x1100` fit is `1`, the
-  measurement frame.
+- The grid width is the narrower of two: the scroller less `96px` (the index column's `2 x 32px` padding and the
+  rows' `2 x 16px` inset) and, from 1024, less the "↑ Top" rail's room on each side (`--wd-rail-room`, 76px); and
+  the nav's width less its outset each side and the same row inset (`1136 - 80 - 32 = 1024`). So the grid is never
+  wider than the nav minus its outset.
+- The drawer layer scales the whole composition by `--fit` (`max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`).
+  Under the `0.89` floor the grid reflows instead of shrinking further: at `1024x768` it is `871` design px,
+  painted at `124.6-899.4`. Every drawer page shares those edges. At `1440x1100` fit is `1`, the measurement
+  frame.
 - Below `768` the shared grid is one column. `.wd-grid` and `.wd-grid-row` collapse to
   `minmax(0, 1fr)`; the `/work` list keeps its shipped mobile row (`4rem` year + main) and hides the
   tag.
-- `--reader-grid` and `--reader-col-gap` still exist in `globals.css` but the reader no longer reads
-  them. Use `--wd-grid-w` and `--wd-col-gap`.
+- `--reader-grid` and `--reader-col-gap` still exist in `globals.css` but nothing reads them. Use `--wd-grid-w` and
+  `--wd-col-gap`.
 
 | Token | Value | Role |
 | --- | --- | --- |
@@ -29,8 +31,8 @@ and `about-reader.tsx`.
 | `--grid-gutter` | `24px` | Gutter; the source of `--wd-col-gap`. |
 | `--wd-col-gap` | `var(--grid-gutter)` = `24px` | Gap on `.wd-grid`, `.wd-grid-row`, the list rows and every subgrid. |
 | `--wd-grid-cols` | `repeat(var(--grid-cols), minmax(0, 1fr))` | The one template. Never copy it. |
-| `--wd-grid-w` | `min(1024px, 100cqi - 96px)` | Grid width; `1024px` at 1440. `--reader-grid-w` aliases it. |
-| `--wd-aside-col` | `calc((--wd-grid-w - 11 x --grid-gutter) / 12 x 3 + 2 x --grid-gutter)` = `238px` at 1440 | Width of columns 10-12: margin notes and captions. |
+| `--wd-grid-w` | `min(100cqi - 96px - 2 * var(--wd-rail-room), var(--wd-nav-w) - 2 * var(--wd-nav-outset) - 32px)` | Grid width; `1024px` at 1440. `--reader-grid-w` aliases it. |
+| `--wd-aside-col` | `calc((var(--wd-grid-w) - 11 * var(--grid-gutter)) / 12 * 3 + 2 * var(--grid-gutter))` = `238px` at 1440 | Width of columns 10-12: margin notes and captions. |
 | `--wd-row-pad` | `16px` | Inline row inset; hairlines start and end on it. |
 | `--wd-row-pad-y` | `24px` | Block padding on a `GridRow` / section row. |
 | `--wd-list-row-pad-y` | `18px` | Block padding on `/work` and `/play` list rows. |
@@ -68,11 +70,9 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
 | | tag / role | c11-12, right |
 | `/play` heading | opening line | c1-9 |
 | `/play` row | year / title + summary / tag | c1 / c2-10 / c11-12 right |
-| `/play/<slug>` | intro title + subtitle | c1-9 |
-| | year | c1 |
-| | role | c11-12, right |
-| | body | c3-9 |
-| | margin notes | c10-12 |
+| `/play/<slug>` | header | the case study's band (`IntroBand`): title and hairline c1-12, Type / Year / Client under it |
+| | body copy | c7-12, under a full-width rule (`.wd-copy-rule`, c1-12) |
+| | figures and embeds | as in a case study |
 | case study | title, hairline, hero and wide figures | c1-12 |
 | | meta: Type / Year + Client | flex across c1-12: Type at the start, Year and Client at the end, `--wd-col-gap` apart (Next project's edge) |
 | | body (prose and plain figures) | c3-9 |
@@ -95,7 +95,7 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
 
 From 768 `--wd-intro-gap` is `40px`. The breadcrumb carries a `12px` bottom margin (`--wd-crumb-gap`), so the
 first content box sits `52px` below the breadcrumb's bottom edge on `/work`, `/play`, `/about` and the case study
-(52 design px; `36.97` screen px at fit `0.7111`). The pages remove their own first-block
+(52 design px; `46.3` screen px at the `0.89` floor). The pages remove their own first-block
 space so the token is the only term:
 
 - `/work` from 768: `.wd-work-group` `margin-top: calc(var(--wd-intro-gap) - var(--wd-list-row-pad-y))`; the
@@ -115,7 +115,7 @@ space so the token is the only term:
 - Start body copy on c3-9, margin notes and captions on c10-12, full-bleed media on c1-12. Do not
   invent a new left edge or indentation.
 - Read the gap from `--wd-intro-gap`; do not add a page-specific top margin.
-- Check `1440x1100` (grid x `208-1232`, 52px gap), `1024` (edges equal at `147.9-876.1`) and `760`
+- Check `1440x1100` (grid x `208-1232`, 52px gap), `1024x768` (edges equal at `124.6-899.4`) and `760`
   (single column).
 - Add a new span helper to `drawer-grid.css` instead of repeating a `grid-column` in page CSS.
 - Draw dividers with the row's `::before`; do not `border-top` an animated row (see `motion.md`,

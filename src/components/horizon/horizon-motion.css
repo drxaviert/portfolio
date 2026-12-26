@@ -215,18 +215,18 @@
   transform: translateY(calc(var(--horizon-listen-lift, 8%) * -1))
     scale(var(--horizon-listen-scale, 1.25));
   transform-origin: 50% 100%;
-  transition: opacity var(--horizon-listen-out, 1.2s) var(--ease-calm);
+  transition: opacity var(--horizon-listen-out) var(--ease-calm);
 }
 
 :root[data-listening="true"] .horizon-listen-layer {
   opacity: 1;
-  transition-duration: var(--horizon-listen-in, 3.5s);
+  transition-duration: var(--horizon-listen-in);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .horizon-listen-layer,
   :root[data-listening="true"] .horizon-listen-layer {
-    transition-duration: var(--horizon-listen-reduced, 400ms);
+    transition-duration: var(--horizon-listen-reduced);
     transition-timing-function: var(--ease-standard);
   }
 }

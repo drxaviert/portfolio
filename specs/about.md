@@ -37,7 +37,7 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 - Below 768 the photo is cropped to 4:5 (it was its own 2:3) on the manifest's focal point; the overlay
   slides with it (`.about-photo-crop`, pf-h2p.38). From 768 it is the full 2:3 frame.
 - `FamilyPhotoAnnotations` wraps the photo: an SVG overlay (viewBox 1706x2559, so it stays on the faces at any width) plus one labelled button per face (`family-faces.ts`).
-- Hover, keyboard focus or a tap draws a marker arrow, circles the face and writes "me" / "mah wife" / "mini-me" in `var(--primary)`. Tap toggles; a tap elsewhere clears. Leave draws it off.
+- Hover, keyboard focus or a tap draws a marker arrow, circles the face and writes "me" / "mah wife" / "mini-me" in `var(--annotation)`. Tap toggles; a tap elsewhere clears. Leave draws it off.
 - 12fps clock, 3-variant boil while held, draw-off erases start to tip. Reduced motion: drawn instantly, no boil. `?faces` outlines the hit areas. Detail: `motion.md`, ADR 0005.
 
 ## Reusable component

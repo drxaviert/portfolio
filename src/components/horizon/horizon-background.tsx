@@ -12,6 +12,7 @@ import type {
   HorizonListeningTuning,
   HorizonMotionTuning,
 } from "./horizon-shared";
+import { HORIZON_HOME_LISTENING } from "./horizon-preset";
 import { useLiveListeningTuning } from "./listening-tuning";
 import "./horizon-motion.css";
 
@@ -55,6 +56,21 @@ function blobTint(blob: 1 | 2): string {
  */
 function listenTint(blob: 1 | 2, boost: number): string {
   return `color-mix(in srgb, var(--horizon-${blob}) calc(var(--horizon-${blob}-alpha) * var(--horizon-base-strength, 1) * max(0, ${boost} * var(--horizon-${blob}-listen-damp, 1) - 1) * 100%), transparent)`;
+}
+
+/**
+ * The swell's lengths are tokens on :root (globals.css), so the sky, the edge
+ * blur and the now-playing card share them. Only a tuned set (the dev panel)
+ * writes its own over them here.
+ */
+function listenTiming(listening: HorizonListeningTuning): CSSProperties {
+  if (listening === HORIZON_HOME_LISTENING) return {};
+
+  return {
+    "--horizon-listen-in": `${listening.inDuration}s`,
+    "--horizon-listen-out": `${listening.outDuration}s`,
+    "--horizon-listen-reduced": `${listening.reducedDuration}s`,
+  } as CSSProperties;
 }
 
 /** 900x420 at -200/860 and 1000x460 at 700/820 in the 1440 frame. */
@@ -262,9 +278,7 @@ function HorizonBlob({
         {
           "--horizon-listen-scale": `${listening.blobScale}`,
           "--horizon-listen-lift": `${listening.blobLift}%`,
-          "--horizon-listen-in": `${listening.inDuration}s`,
-          "--horizon-listen-out": `${listening.outDuration}s`,
-          "--horizon-listen-reduced": `${listening.reducedDuration}s`,
+          ...listenTiming(listening),
         } as CSSProperties
       }
     >

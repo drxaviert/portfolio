@@ -40,8 +40,9 @@ describe("ViewportEdgeBlur", () => {
       expect(box.style.getPropertyValue("--edge-blur-tune-height")).toBe(
         "400px",
       );
-      expect(box.style.getPropertyValue("--horizon-listen-in")).toBe("3.5s");
-      expect(box.style.getPropertyValue("--horizon-listen-out")).toBe("1.2s");
+      // The ramp's length is the :root tokens' (globals.css), never the tuner's.
+      expect(box.style.getPropertyValue("--horizon-listen-in")).toBe("");
+      expect(box.style.getPropertyValue("--horizon-listen-out")).toBe("");
     }
   });
 });

@@ -23,7 +23,6 @@
 
 .now-playing-card {
   --now-playing-well: var(--surface-container);
-  --now-playing-track: color-mix(in oklab, var(--on-surface) 14%, transparent);
   /* The img is rectangular and clipped by the rounded art box; its placeholder
      must be the card fill, or the clip's antialiased bottom edge blends the dark
      placeholder with the light card as a hairline. */
@@ -37,11 +36,6 @@
   .now-playing-card {
     padding: 12px;
   }
-}
-
-[data-phase="night"] .now-playing-card {
-  --now-playing-well: var(--surface-container);
-  --now-playing-track: color-mix(in oklab, var(--on-surface) 20%, transparent);
 }
 
 .now-playing-body {
@@ -72,13 +66,13 @@
   opacity: 0;
   pointer-events: none;
   /* Same fade as the music-mode horizon (cosmic-sky.css): keyed off
-     html[data-listening], same --horizon-listen-* durations and --ease-calm. */
-  transition: opacity var(--horizon-listen-out, 1.2s) var(--ease-calm);
+     html[data-listening], same --horizon-listen-* tokens and --ease-calm. */
+  transition: opacity var(--horizon-listen-out) var(--ease-calm);
 }
 
 :root[data-listening="true"] .now-playing-glow {
   opacity: 1;
-  transition-duration: var(--horizon-listen-in, 3.5s);
+  transition-duration: var(--horizon-listen-in);
 }
 
 .now-playing-glow .now-playing-art-image {
@@ -116,7 +110,7 @@
      makes the whole group one render surface that is re-created as a unit. */
   isolation: isolate;
   transform: translateZ(0);
-  transition: --art-fade var(--horizon-listen-out, 1.2s) var(--ease-calm);
+  transition: --art-fade var(--horizon-listen-out) var(--ease-calm);
   --now-playing-art-bottom-radius: calc(
     var(--now-playing-art-radius) * (1 - var(--art-fade))
   );
@@ -154,7 +148,7 @@
 
 :root[data-listening="true"] .now-playing-art {
   --art-fade: 1;
-  transition-duration: var(--horizon-listen-in, 3.5s);
+  transition-duration: var(--horizon-listen-in);
 }
 
 /* Progressive blur over the bottom 42% of the art: six backdrop-blur layers of
@@ -290,7 +284,7 @@
   height: 100%;
   overflow: hidden;
   border-radius: 999px;
-  background-color: var(--now-playing-track);
+  background-color: var(--slider-track);
   transform: scaleY(1);
   transform-origin: 50% 50%;
   transition: transform var(--duration-short-3) var(--ease-decelerate);
@@ -516,7 +510,7 @@
 
   .now-playing-glow,
   :root[data-listening="true"] .now-playing-glow {
-    transition-duration: var(--horizon-listen-reduced, 400ms);
+    transition-duration: var(--horizon-listen-reduced);
     transition-timing-function: var(--ease-standard);
   }
 

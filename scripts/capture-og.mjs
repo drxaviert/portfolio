@@ -36,8 +36,12 @@ const ASPECT = OUTPUT_SIZE.width / OUTPUT_SIZE.height;
 const DEFAULT_PORT = 3100;
 const SERVER_READY_TIMEOUT_MS = 60_000;
 
-/** `home-entrance.tsx` SHIPPED_ENTRANCE_TOTAL_MS: the sequence settles here. */
-const ENTRANCE_TOTAL_MS = 1710;
+/**
+ * The page says when its entrance is over (`data-entrance-played`), so its length
+ * is not repeated here. It says so within 10s even if the animations stall
+ * (`home-entrance.tsx` ENTRANCE_GATE_CEILING_MS); past this there is no run.
+ */
+const ENTRANCE_TIMEOUT_MS = 15_000;
 /** `.horizon-canvas-layer` fades over `--duration-medium-5` (300ms). */
 const HORIZON_FADE_MS = 300;
 /** A little slack so a transition timer can never beat the screenshot. */
@@ -226,7 +230,7 @@ async function capture(url) {
       .waitForFunction(
         () => document.documentElement.dataset.entrancePlayed === "true",
         null,
-        { timeout: ENTRANCE_TOTAL_MS + 3_000 },
+        { timeout: ENTRANCE_TIMEOUT_MS },
       )
       .then(() => true)
       .catch(() => false);
@@ -234,12 +238,8 @@ async function capture(url) {
     log(
       entered
         ? "entrance finished"
-        : "no entrance run in this document; continuing after a fixed wait",
+        : "no entrance run in this document; continuing",
     );
-
-    if (!entered) {
-      await page.waitForTimeout(ENTRANCE_TOTAL_MS);
-    }
 
     // WebGL boots after the CSS horizon; wait for its first frame to be shown.
     // A context without WebGL keeps the CSS layer, so a missing canvas is not a

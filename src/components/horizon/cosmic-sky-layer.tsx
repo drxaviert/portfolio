@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
 import { guardHome } from "@/components/home/home-cover";
 import { audioBands } from "@/components/player/audio-bands";
 import {
@@ -9,7 +8,6 @@ import {
   isAmbientHeld,
   subscribeAmbientHold,
 } from "./ambient-hold";
-import { HORIZON_HOME_LISTENING } from "./horizon-preset";
 import {
   AURORA_SCALE,
   REST_REACTIVITY,
@@ -927,13 +925,6 @@ export function CosmicSky() {
   }, []);
 
   const mask = maskGradient();
-  /* The same timing tokens the horizon fallback layer carries, from the same preset. */
-  const timing = {
-    "--horizon-listen-in": `${HORIZON_HOME_LISTENING.inDuration}s`,
-    "--horizon-listen-out": `${HORIZON_HOME_LISTENING.outDuration}s`,
-    "--horizon-listen-reduced": `${HORIZON_HOME_LISTENING.reducedDuration}s`,
-  } as CSSProperties;
-
   return (
     <>
       <div
@@ -943,7 +934,6 @@ export function CosmicSky() {
         data-fallback={fallback ? "" : undefined}
         className="cosmic-sky pointer-events-none fixed inset-x-0 top-0"
         style={{
-          ...timing,
           height: SKY_SCENE_HEIGHT,
           maskImage: mask,
           WebkitMaskImage: mask,
@@ -958,7 +948,6 @@ export function CosmicSky() {
         data-cosmic-sky-top=""
         className="cosmic-sky cosmic-sky--top pointer-events-none fixed inset-x-0 top-0"
         style={{
-          ...timing,
           height: SKY_SCENE_HEIGHT,
           maskImage: mask,
           WebkitMaskImage: mask,

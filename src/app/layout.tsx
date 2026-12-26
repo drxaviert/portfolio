@@ -8,7 +8,10 @@ import { PersistentPlayerProvider } from "@/components/player/persistent-player-
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { homeFramesCss } from "@/lib/home-frames";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
-import { ENTRANCE_CLOCK_SCRIPT } from "@/lib/entrance-clock-script";
+import {
+  ENTRANCE_CLOCK_SCRIPT,
+  ENTRANCE_WAIT_SCRIPT,
+} from "@/lib/entrance-clock-script";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
@@ -94,6 +97,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: JS_FLAG_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: ENTRANCE_WAIT_SCRIPT }} />
         {DEV && (
           <script dangerouslySetInnerHTML={{ __html: TIME_WARP_SCRIPT }} />
         )}

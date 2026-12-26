@@ -1,7 +1,7 @@
 /*
  * Click-to-enlarge for case-study images and videos. Timing is the full-view dialog's
  * (docs/design-system/motion.md, "Daily painting card"); the picture's own
- * flight lives in image-zoom.tsx (WAAPI, transform only).
+ * flight lives in media-zoom.tsx (WAAPI, transform only).
  *
  *   backdrop  enter opacity 0 -> 1, 250ms ease; exit 1 -> 0, 300ms ease
  *   picture   enter FLIP thumbnail -> fitted, 450ms in-out cubic

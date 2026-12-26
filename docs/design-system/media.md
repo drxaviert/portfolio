@@ -1,6 +1,6 @@
-# Media Ã¢â‚¬â€ as built (2026-11-19)
+# Media — as built (2026-11-19)
 
-One manifest per file in `content/media/`. `<Media id="Ã¢â‚¬Â¦" />` resolves it on the server, so a bad id
+One manifest per file in `content/media/`. `<Media id="…" />` resolves it on the server, so a bad id
 fails the build instead of drawing an empty frame. The ingest side is in
 [real-work-intake.md](../workflows/real-work-intake.md#1-media); this page covers how the frame
 behaves once it has an id.
@@ -147,7 +147,7 @@ The clip is `muted`, `loop`, `playsInline`, `preload="none"`, with the poster se
 | Autoplay refused | the poster stays; the rejection is caught (`media-video.tsx` `MediaVideo`) |
 | `prefers-reduced-motion: reduce` | never starts itself; the poster stays and a 44px button (or the controls bar, where `controls` is on) is the only way in (`media-video.tsx` `MediaVideo`) |
 
-The reduced-motion button is 44px with a `2px var(--primary)` focus ring at `3px` offset
+The reduced-motion button is 44px with the shared focus ring (`--focus-ring-w`, `--primary`) at `3px` offset
 (`media.css` `.media-play`). Its label switches between `Play video` and `Pause video`
 (`media-video.tsx` `MediaVideo`). The intent is that motion never starts on its own for a reader who asked
 for less of it.
@@ -244,7 +244,7 @@ on a longer one; 20 s exactly still counts as short.
 | --- | --- |
 | Ladder | 1080p `5000k`/`10000k`, 720p `2800k`/`5600k`, 480p `1200k`/`2400k` (maxrate/bufsize) |
 | Rungs kept | those at or under the source height, so nothing is upscaled; under 480 the single rung is the source height, even-floored |
-| Encode | one ffmpeg run: `split` Ã¢â€ â€™ per-rung `scale=Ã¢â‚¬Â¦:flags=lanczos,setsar=1`, libx264 `-crf 21 -preset slow -pix_fmt yuv420p` |
+| Encode | one ffmpeg run: `split` → per-rung `scale=…:flags=lanczos,setsar=1`, libx264 `-crf 21 -preset slow -pix_fmt yuv420p` |
 | Keyframes | `-force_key_frames "expr:gte(t,n_forced*2)" -sc_threshold 0`, so every segment starts on one |
 | Segments | `-hls_time 4`, `fmp4`, `independent_segments`, `-hls_playlist_type vod` |
 | Output | `master.m3u8`, then `v<rung>/index.m3u8`, `v<rung>/init_<rung>.mp4`, `v<rung>/segment_<n>.m4s` |
@@ -352,7 +352,7 @@ records the production R2 URL.
 
 - The manifest requires an `alt` string. `pnpm post` prompts for it, or takes `--alt` on a
   single-file run; a non-TTY run without `--alt` leaves it empty.
-- `<Media alt="Ã¢â‚¬Â¦">` overrides the manifest; `alt=""` marks the frame decorative
+- `<Media alt="…">` overrides the manifest; `alt=""` marks the frame decorative
   (`media.tsx` `Media`).
 - A video has no `alt` attribute: the string becomes `aria-label`, and an empty string omits it
   (`media-video.tsx` `MediaVideo`).

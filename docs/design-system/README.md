@@ -27,7 +27,8 @@ or `:root`, a utility or `var()` that reads it, and a component that uses the ut
 
 1. **Phases are axes, not themes.** Dawn, day, dusk and night remap the same roles. Adding a phase
    is a block of values, not a fork of components ([ADR 0001](./decisions/0001-phase-model-as-role-remap.md)).
-2. **Components don't branch on phase.** If a component needs `if (night)`, a role is missing. Add the role.
+2. **Components don't branch on phase.** If a component needs `if (night)`, a role is missing. Add the role
+   ([changing-tokens.md](./changing-tokens.md)).
 3. **Roles over values.** We name what a thing is for (`surface-container`, `on-surface-variant`), not what
    it looks like ([ADR 0002](./decisions/0002-material-style-role-names.md)).
 4. **Motion has four jobs.** Feedback, continuity, attention and ambient. If we cannot name the job, we do not animate
@@ -50,12 +51,12 @@ Every foundation page has the same seven sections, in this order:
 
 | Page | Covers |
 | --- | --- |
-| [color.md](./color.md) | `--palette-*` primitives, per-phase roles, tracker, horizon and orb tokens, colour literals outside the tokens, domain sets (`--art-*`, `--play-*`). |
+| [color.md](./color.md) | `--palette-*` primitives, per-phase roles, tracker, horizon and orb tokens, the horizon's blob geometry, colour literals outside the tokens, domain sets (`--art-*`, `--frame-*`, `--play-*`). |
 | [typography.md](./typography.md) | Work Sans, `--text-*` scale, weights, line-height, tracking, reader role map, canvas and card type. |
 | [responsive.md](./responsive.md) | Phone and responsive layout: the shared wrap rules, fluid display title, `--page-gutter` and safe areas, long-content behaviour, landscape nav, how a new page opts in. |
 | [spacing-layout.md](./spacing-layout.md) | Base unit, home frame and `--fit`, nav dock, layer order, carousel, reader geometry, breakpoints, derived values. |
 | [radii-shadows-borders.md](./radii-shadows-borders.md) | `--radius-*`, `--shadow-card` and other shadows, borders, focus outlines, forced colours. |
-| [fit-scale.md](./fit-scale.md) | How the drawer layer and reader dock scale by `--fit` with `scale`, not `zoom`: the one rule, layout rules, reading the scale back. |
+| [fit-scale.md](./fit-scale.md) | How surfaces are fit by `--fit`: `scale` for the reader dock and other non-scrolling surfaces, `zoom` for the drawer layer that scrolls; layout rules, reading the fit back. |
 | [drawer-grid.md](./drawer-grid.md) | The drawer pages' shared 12-column grid: `--grid-*` / `--wd-*` tokens, `.wd-grid` + spans, the per-page span map, the breadcrumb gap, collapse, when to use. |
 | [motion-tokens.md](./motion-tokens.md) | The four motion jobs, `--ease-*` and `--duration-*`, aliases, literals, the calm exception. |
 
@@ -65,6 +66,7 @@ Every foundation page has the same seven sections, in this order:
 - [media.md](./media.md): the `<Media>` frame and manifest, aspect ratios, video and reduced motion, posters, alt text, audio, build failures.
 - [sliding-indicator.md](./sliding-indicator.md): the shared Glide capsule for nav active and hover pills.
 - [motion.md](./motion.md): the record of shipped motion, choreography by component.
+- [changing-tokens.md](./changing-tokens.md): how to add or change a token, step by step, and what the drift test checks. Start here for a new role.
 - [tokens.md](./tokens.md): historical. The 2026-11-14 Figma sample, not updated.
 
 ## Review and decisions
@@ -75,11 +77,14 @@ Every foundation page has the same seven sections, in this order:
 ## How this was produced
 
 Values were read from `src/app/globals.css`, the component CSS under `src/components`, and the TS
-constants that own timings and geometry (`carousel-settings.ts`, `carousel-math.ts`, `hover-peek.ts`,
-`edge-blur.ts`, `morph.ts`, `carousel-step.ts`, `theme-toggle.tsx`). Source references name a file
+constants that own timings and geometry (`carousel-settings.ts`, `carousel-math.ts`, `carousel-swipe.ts`,
+`hover-peek.ts`, `edge-blur.ts`, `edge-pull.ts`, `home-frames.ts`, `home-entrance.tsx`, `horizon-preset.ts`, `morph.ts`,
+`carousel-step.ts`, `close-choreography.ts`, `theme-toggle.tsx`, and the canvas's `intro.ts`, `exit.ts` and
+`transition.ts`). Source references name a file
 plus a token or symbol, with no line numbers, because lines drift. Token names are authoritative; find
 one with `rg -n "<token>:" src/app/globals.css`.
-Token values in the foundation tables were re-checked against source on 2026-11-29.
+Token values in the foundation tables were re-checked against source on 2026-12-26 (pf-5lp.69), and
+`src/lib/design-docs.test.ts` checks them on every test run.
 
 ## Scope
 
@@ -88,7 +93,7 @@ Token values in the foundation tables were re-checked against source on 2026-11-
 - WebGL/GLSL is out of scope, except the Work Playground edge-blur pass recorded in `motion.md`.
   The horizon shader source is the inline `FRAGMENT_SOURCE` in
   `src/components/horizon/horizon-shader.tsx`; the CSS fallback it sits over is recorded in
-  `color.md` (horizon tokens) and `spacing-layout.md` (blob geometry).
+  `color.md` (horizon tokens and blob geometry).
 - `tokens.md` came from Figma and `motion.md` from an earlier reading of the code. Where either
   disagrees with today's source, the disagreement is listed in `color.md` (Figma-sampled values) and
   `motion-tokens.md` (motion).

@@ -142,7 +142,7 @@ export const STEP_QUICK_BEZIER: Bezier = [0.25, 0.8, 0.25, 1];
  * 50ms, 36% by 100ms of a 900ms step), so the whole row is visibly moving from
  * the first frames instead of holding still for ~150ms. "smooth" is the old
  * gentle-start-and-long-glide curve, kept as a preset; easeOutExpo covers about
- * half the distance in its first ~70ms, so a step starting on it snaps â€” it
+ * half the distance in its first ~70ms, so a step starting on it snaps — it
  * stays as "expo-out" for comparison.
  */
 export const EASE_OPTIONS: { value: EaseKey; label: string }[] = [

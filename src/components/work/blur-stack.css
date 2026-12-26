@@ -95,6 +95,35 @@
 }
 
 /*
+ * The shallow ramp of a stack with no surface tint (the viewport's edge bands,
+ * the phone card stack): 1/16, 1/8, 1/4, 1/2, 3/4 and 1 of one peak, weakest
+ * first, so 0.5/1/2/4/6/8px at 8px. The stack's owner sets --wd-band-peak.
+ */
+.wd-blur-stack[data-tint="none"] .wd-blur-band:nth-child(1) {
+  --wd-band-blur: calc(var(--wd-band-peak) * 0.0625);
+}
+
+.wd-blur-stack[data-tint="none"] .wd-blur-band:nth-child(2) {
+  --wd-band-blur: calc(var(--wd-band-peak) * 0.125);
+}
+
+.wd-blur-stack[data-tint="none"] .wd-blur-band:nth-child(3) {
+  --wd-band-blur: calc(var(--wd-band-peak) * 0.25);
+}
+
+.wd-blur-stack[data-tint="none"] .wd-blur-band:nth-child(4) {
+  --wd-band-blur: calc(var(--wd-band-peak) * 0.5);
+}
+
+.wd-blur-stack[data-tint="none"] .wd-blur-band:nth-child(5) {
+  --wd-band-blur: calc(var(--wd-band-peak) * 0.75);
+}
+
+.wd-blur-stack[data-tint="none"] .wd-blur-band:nth-child(6) {
+  --wd-band-blur: var(--wd-band-peak);
+}
+
+/*
  * The viewport's bottom edge mirrors the stack: the same stops read from the
  * bottom up, so the blur builds toward the bottom instead of the top.
  */

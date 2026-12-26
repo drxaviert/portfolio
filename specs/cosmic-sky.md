@@ -16,15 +16,15 @@ Actions
 States
 
 - Idle / not listening: invisible, no animation frames running.
-- Listening: stars twinkle and drift, aurora sways; audio bands (bass, mid, high, energy) add light reactivity. Production audio is YouTube, so bands are 0 and only the ambient motion shows.
+- Listening: stars twinkle and drift, aurora sways; audio bands (bass, mid, high, energy) add light reactivity. The track is self-hosted on R2; when the audio gives no readable bands they are 0 and only the ambient motion shows (not checked on the live site).
 - Aurora strength: dawn and midday scale the preset aurora by a 3x gain (`dawnAuroraGain`, `dayAuroraGain`, tunable 0.5-3x in the `?tune=1` panel); dusk and night are unchanged.
 - Reduced motion: still frame after a 400ms crossfade, no reactivity.
 - No 2D canvas: static CSS fallback of the same looks.
 - Tab hidden: the loop stops and resumes on return.
-- Work drawer open (`data-overlay-open`): the loop holds the frame and resumes when the drawer closes.
+- Work drawer open (`data-overlay-open`): below 768 the loop holds the frame and resumes when the drawer closes; from 768 it keeps running at 15fps behind the panel (`ambient-hold.ts`).
 - Resize: repaints in the same frame; stars keep their positions.
 - Dusk: the left horizon blob is rose-200 at alpha 0.12 (`--horizon-1`, dusk block in `globals.css`).
-- Dusk + music mode: `--horizon-1-listen-damp` (0.65 at dusk, default 1) softens it. The CSS fallback without WebGL is not damped.
+- Dusk + music mode: `--horizon-1-listen-damp` (0.65 at dusk, default 1) softens it, in the shader and in the CSS fallback without WebGL alike (`listenTint`).
 
 Spec: `docs/design-system/motion.md` (Cosmic sky).
 

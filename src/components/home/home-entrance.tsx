@@ -3,12 +3,12 @@
 import { useLayoutEffect, useState } from "react";
 
 /** The one beat every shipped entrance start and duration is built from (css --entrance-beat). */
-export const BEAT_MS = 220;
+export const BEAT_MS = 150;
 
 /** Frame lines start 2 beats in (the horizon and veil start at 0). */
 export const FRAME_LEAD_MS = 2 * BEAT_MS;
 
-/** The first card and the nav start 4 beats in; siblings follow half a beat apart. */
+/** The first card and the nav start 4 beats in, and every sibling with them (STAGGER_BEATS). */
 export const CARD_DELAY_MS = 4 * BEAT_MS;
 
 /** Beats between siblings (css --soft-stagger). 0 by design: the horizon and frame lines already lead, so the cards land together. 0.5 is the staggered version. */
@@ -29,7 +29,7 @@ const LAST_ENTRANCE_STEP = 6;
 /**
  * How long the shipped home entrance runs, in ms: the last card starts at
  * CARD_DELAY_MS + 6 x STAGGER_MS and runs CARD_DURATION_MS (4 + 0 + 7 = 11
- * beats = 2420; 2640 with a half-beat stagger). The gate below uses this as the first check, but the
+ * beats = 1650; 1800 with a half-beat stagger). The gate below uses this as the first check, but the
  * entrance's own animations decide when it lands.
  */
 export const SHIPPED_ENTRANCE_TOTAL_MS =
@@ -74,9 +74,12 @@ export function syncEntranceClock(
   const start = root.dataset.entranceStart;
 
   if (start === undefined) {
-    if (animations.length > 0) {
+    // One with no start time yet is waiting for its first frame, not begun.
+    const begun = animations.filter(({ startTime }) => startTime !== null);
+
+    if (begun.length > 0) {
       const lead = Math.max(
-        ...animations.map((animation) => Number(animation.currentTime ?? 0)),
+        ...begun.map((animation) => Number(animation.currentTime ?? 0)),
       );
       root.dataset.entranceStart = String(now - lead);
     }
@@ -121,7 +124,7 @@ type Mount = {
  *
  * A client-side arrival at `/` has no home to come back to: there is no home
  * markup in the document when React first renders this, so playing the welcome
- * would leave the page blank for its 1.7s. That arrival renders resting — the
+ * would leave the page blank for its 1.65s. That arrival renders resting — the
  * same page a return from a study shows — while a first load still plays, since
  * its markup is already in the document (`[data-entrance-shipped]`) when the
  * first render runs, even when Next streams the page in after the shell.

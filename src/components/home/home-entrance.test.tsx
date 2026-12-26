@@ -43,10 +43,10 @@ describe("shipped home entrance", () => {
     document.body.append(main);
   }
 
-  it("settles at 2420ms: 4 beats + 6 steps of STAGGER_BEATS (0) + a 7 beat card (220ms beat)", () => {
-    expect(BEAT_MS).toBe(220);
+  it("settles at 1650ms: 4 beats + 6 steps of STAGGER_BEATS (0) + a 7 beat card (150ms beat, pf-5lp.66)", () => {
+    expect(BEAT_MS).toBe(150);
     expect(STAGGER_BEATS).toBe(0);
-    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(2420);
+    expect(SHIPPED_ENTRANCE_TOTAL_MS).toBe(1650);
   });
 
   it("declares no variable that nothing reads (pf-3x9.168)", () => {
@@ -256,8 +256,31 @@ describe("shipped home entrance", () => {
     expect(
       (hint!.match(/:root:not\(\[data-entrance-played\]\)/g) ?? []).length,
     ).toBe(2);
-    // No unconditional will-change anywhere in the entrance stylesheet.
-    expect((css.match(/will-change/g) ?? []).length).toBe(1);
+    // No unconditional will-change anywhere in the entrance stylesheet: the
+    // other one is the primer's, which is laid out only before the run.
+    expect(css.match(/will-change: [^;]+;/g)).toEqual([
+      "will-change: filter;",
+      "will-change: filter;",
+    ]);
+    expect(css).toMatch(/\.entrance-prime > \[style\] \{[^}]*will-change/);
+  });
+
+  it("draws everything before the run, unseen (pf-5lp.67)", () => {
+    // At 0 an element is not drawn, so its GPU programs would be compiled on the
+    // frame it starts to fade, and hold it.
+    const starts = [...css.matchAll(/from \{\s*opacity: ([\d.]+);/g)].map(
+      (match) => Number(match[1]),
+    );
+    expect(starts).toEqual([0.01, 0.001, 1, 0.001, 0.001]);
+    // Held as one, whatever is in there.
+    expect(css).toMatch(
+      /:root\[data-entrance-wait\][^{]*\n {2}\* \{\s*animation-play-state: paused !important;/,
+    );
+    // The primer is laid out only for its one frame.
+    expect(css).toMatch(/\.entrance-prime \{\s*display: none;/);
+    expect(css).toMatch(
+      /:root\[data-entrance-wait="prime"\] \.entrance-prime \{/,
+    );
   });
 
   it("ships a CSS-only start and a reduced-motion fade", () => {
@@ -329,6 +352,13 @@ describe("entrance clock (syncEntranceClock)", () => {
     // A later copy never moves the clock.
     syncEntranceClock(root, [fakeAnimation(null, 0)], 1500);
     expect(root.dataset.entranceStart).toBe("700");
+  });
+
+  it("does not stamp a run that is still waiting for its first frame", () => {
+    const root = document.documentElement;
+
+    expect(syncEntranceClock(root, [fakeAnimation(null)], 400)).toBe(false);
+    expect(root.dataset.entranceStart).toBeUndefined();
   });
 
   it("joins a copy that mounts mid-run at the run's own start time", () => {
