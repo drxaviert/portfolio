@@ -715,13 +715,20 @@ describe("MediaZoom by touch", () => {
     expect(dialog.dataset.status).toBe("close");
   });
 
-  it("lands an arrow step at rest when it catches a swipe on its way", async () => {
+  it("goes along with a swipe on its way when a key steps, without a jump", async () => {
     await openGallery(0);
     const strip = document.querySelector<HTMLElement>(".wd-lightbox-strip")!;
+    /** What is left to travel to the current piece, in px. */
+    const left = () => {
+      const [, px, screens] = strip.style.transform.match(
+        /calc\((-?[\d.]+)px - (\d+)vw\)/,
+      )!;
+      return Number(px) + (Number(screens) / 100) * 16;
+    };
 
     flick(300, 100);
-    // On its way to the second piece, not there yet.
-    expect(strip.style.transform).not.toBe("translateX(calc(-16px - 100vw))");
+    const before = left();
+    expect(before).toBeGreaterThan(0);
 
     act(() => {
       document.dispatchEvent(
@@ -729,7 +736,9 @@ describe("MediaZoom by touch", () => {
       );
     });
     expect(position()).toBe("3 of 3");
-    expect(strip.style.transform).toBe("translateX(calc(-32px - 200vw))");
+    // One screen more to go from where it was drawn, and no change in place.
+    expect(left()).toBeCloseTo(before + WIDTH + 16, 0);
+    expect(document.querySelector("dialog [data-turn]")).toBeNull();
   });
 
   it("leaves the X alone through a swipe, on a layer of its own", async () => {
@@ -775,6 +784,157 @@ describe("MediaZoom by touch", () => {
     expect(
       document.querySelectorAll("dialog .wd-lightbox-poster"),
     ).toHaveLength(2);
+  });
+});
+
+describe("MediaZoom, a step in place", () => {
+  let decodes: { src: string; resolve: () => void }[];
+  let restore: () => void;
+
+  beforeEach(() => {
+    decodes = [];
+    const proto = HTMLImageElement.prototype;
+    const original = Object.getOwnPropertyDescriptor(proto, "decode");
+    Object.defineProperty(proto, "decode", {
+      configurable: true,
+      value(this: HTMLImageElement) {
+        return new Promise<void>((resolve) =>
+          decodes.push({ src: this.getAttribute("src")!, resolve }),
+        );
+      },
+    });
+    restore = () => {
+      if (original) Object.defineProperty(proto, "decode", original);
+      else delete (proto as { decode?: unknown }).decode;
+    };
+  });
+  afterEach(() => restore());
+
+  const pages = () =>
+    [...document.querySelectorAll<HTMLElement>(".wd-lightbox-page")].map(
+      (page) => ({
+        page,
+        role: page.dataset.turn,
+        current: page.dataset.current !== undefined,
+        src: page.querySelector("img")?.getAttribute("src")?.match(/\d+/)?.[0],
+      }),
+    );
+  const roles = () => pages().map(({ src, role }) => [src, role]);
+  const press = (key = "ArrowRight") =>
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key }));
+    });
+  /** Lets the piece's picture be drawn. */
+  const decoded = (src: string) =>
+    act(async () => {
+      for (const each of decodes) if (each.src.includes(src)) each.resolve();
+    });
+
+  async function openStudy(
+    item: (index: number) => MediaManifest = (index) => imageAt(index),
+  ) {
+    render(
+      <MediaZoomProvider>
+        {[0, 1, 2].map((index) => (
+          <MediaZoom key={index} media={item(index)} alt={`Piece ${index + 1}`}>
+            <div className="media" />
+          </MediaZoom>
+        ))}
+      </MediaZoomProvider>,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: /enlarge/i })[0]);
+    await decoded("/0");
+    const dialog = document.querySelector("dialog")!;
+    await vi.waitFor(() => expect(dialog.dataset.status).toBe("open"));
+    return dialog;
+  }
+
+  it("holds the old picture until the new one is decoded, then drops it", async () => {
+    const dialog = await openStudy();
+    const [{ page: old }] = pages();
+
+    press();
+    // The dots and the live region answer the key at once.
+    expect(dialog.querySelector("[aria-live]")).toHaveTextContent("2 of 3");
+    expect(roles()).toEqual([
+      ["0", "hold"],
+      ["1", "wait"],
+    ]);
+    // The same frame, so its picture never blinks; in the new one's place.
+    expect(pages()[0].page).toBe(old);
+    expect(old.style.transform).toBe(pages()[1].page.style.transform);
+    expect(old).toHaveAttribute("inert");
+
+    await decoded("/1");
+    // jsdom runs no transitions: the change is over as soon as it starts.
+    expect(roles()).toEqual([["1", undefined]]);
+  });
+
+  it("does not wait for a slow picture past the cap", async () => {
+    await openStudy();
+    press();
+    await vi.waitFor(() => expect(roles()).toEqual([["1", undefined]]));
+  });
+
+  it("follows a run of keys to the last piece asked for, two frames at most", async () => {
+    await openStudy();
+    press();
+    press();
+    expect(pages()).toHaveLength(2);
+    press();
+    press();
+    expect(pages()).toHaveLength(2);
+    expect(pages().find(({ current }) => current)?.src).toBe("1");
+
+    await decoded("/1");
+    expect(roles()).toEqual([["1", undefined]]);
+  });
+
+  it("shows a clip's poster on the way, and stops the clip that leaves", async () => {
+    const pause = vi
+      .spyOn(HTMLMediaElement.prototype, "pause")
+      .mockImplementation(() => {});
+    await openStudy(clipAt);
+    const [{ page: old }] = pages();
+    const leaving = old.querySelector("video")!;
+    pause.mockClear();
+
+    press();
+    expect(pause.mock.contexts).toContain(leaving);
+    const { page } = pages().find(({ current }) => current)!;
+    expect(page.querySelector(".wd-lightbox-poster")).not.toBeNull();
+    expect(page.querySelector("video")!.autoplay).toBe(false);
+
+    await decoded("/1.jpg");
+    expect(roles()).toEqual([["1", undefined]]);
+    expect(page.querySelector("video")!.autoplay).toBe(true);
+    pause.mockRestore();
+  });
+
+  it("closes on the picture that is still on screen", async () => {
+    const dialog = await openStudy();
+    press();
+    // The stylesheet's start pose: the new piece is not drawn yet.
+    pages().find(({ current }) => current)!.page.style.opacity = "0";
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+
+    expect(dialog.dataset.status).toBe("close");
+    expect(roles()).toEqual([["0", undefined]]);
+    expect(pages()[0].current).toBe(true);
+  });
+
+  it("is one clock with the dots, transform and opacity, no slide if reduced", () => {
+    const dots = readFileSync(
+      join(process.cwd(), "src/components/ui/position-dots.css"),
+      "utf8",
+    );
+    const box = ruleOf(".wd-lightbox");
+    expect(box).toContain("--zoom-step: var(--duration-short-7);");
+    expect(dots).toContain("--pd-duration: var(--duration-short-7);");
+    expect(box).toContain("--zoom-step-ease: var(--ease-step-quick);");
+    expect(dots).toContain("--pd-ease: var(--ease-step-quick);");
+    const reduced = css.slice(css.indexOf("prefers-reduced-motion"));
+    expect(reduced).toMatch(/--zoom-step-shift: 0px;/);
   });
 });
 

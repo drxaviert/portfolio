@@ -53,6 +53,7 @@ export function useZoomSwipe({
   read,
   state,
   dispatch,
+  grab,
   step,
 }: {
   open: boolean;
@@ -63,11 +64,15 @@ export function useZoomSwipe({
   read: () => SwipeStrip;
   state: SwipeHost["state"];
   dispatch: (action: StripAction) => void;
+  /** A finger takes the strip: what it holds is what is on screen. */
+  grab: () => void;
   step: (by: -1 | 1) => void;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
   const springRef = useRef<ReturnType<typeof animate> | null>(null);
+  /** The spring's speed, px/s. */
+  const speedRef = useRef(0);
   const boundRef = useRef<ReturnType<typeof bindViewerSwipe> | null>(null);
 
   const draw = useCallback(
@@ -86,12 +91,69 @@ export function useZoomSwipe({
     springRef.current = null;
   }, []);
 
-  /** A step in place (keys, dots): the new piece is there, nothing travels. */
-  const land = useCallback(() => {
-    boundRef.current?.drop();
-    hold();
-    offsetRef.current = 0;
-  }, [hold]);
+  /** Lets the strip go: it springs to the current piece's place. */
+  const settle = useCallback(
+    (velocity: number) => {
+      hold();
+      const done = () => {
+        springRef.current = null;
+        draw(0);
+        dispatch({ type: "settle" });
+      };
+      if (Math.abs(offsetRef.current) < 0.5) {
+        done();
+        return;
+      }
+
+      let last = performance.now();
+      speedRef.current = velocity;
+      const spring = animate(offsetRef.current, 0, {
+        ...VIEWER_SWIPE.SPRING,
+        velocity,
+        onUpdate: (offset) => {
+          const now = performance.now();
+          if (now > last) {
+            speedRef.current =
+              ((offset - offsetRef.current) / (now - last)) * 1000;
+          }
+          last = now;
+          draw(offset);
+        },
+        onComplete: () => {
+          if (springRef.current === spring) done();
+        },
+      });
+      springRef.current = spring;
+    },
+    [dispatch, draw, hold],
+  );
+
+  const release = useCallback(
+    (by: -1 | 0 | 1, velocity: number) => {
+      if (by !== 0) {
+        dispatch({ type: "commit", by });
+        draw(offsetRef.current + by * placePx());
+      }
+      settle(velocity);
+    },
+    [dispatch, draw, settle],
+  );
+
+  /**
+   * A key or a dot while the strip is under way: the step goes along with it, as
+   * the next swipe would, so no piece jumps. False at rest, where a step changes
+   * the piece in place.
+   */
+  const join = useCallback(
+    (by: -1 | 1) => {
+      if (Math.abs(offsetRef.current) <= VIEWER_SWIPE.CATCH_PX) return false;
+      const speed = springRef.current ? speedRef.current : 0;
+      boundRef.current?.drop();
+      release(by, speed);
+      return true;
+    },
+    [release],
+  );
 
   /** The lightbox is closing: the picture flies from where it is drawn. */
   const freeze = useCallback(() => {
@@ -120,29 +182,6 @@ export function useZoomSwipe({
     const root = rootRef.current;
     if (!open || !root) return;
 
-    const settle = (velocity: number) => {
-      hold();
-      const done = () => {
-        springRef.current = null;
-        draw(0);
-        dispatch({ type: "settle" });
-      };
-      if (Math.abs(offsetRef.current) < 0.5) {
-        done();
-        return;
-      }
-
-      const spring = animate(offsetRef.current, 0, {
-        ...VIEWER_SWIPE.SPRING,
-        velocity,
-        onUpdate: draw,
-        onComplete: () => {
-          if (springRef.current === spring) done();
-        },
-      });
-      springRef.current = spring;
-    };
-
     const bound = bindViewerSwipe(root, {
       state,
       follows: () => !prefersReducedMotion(),
@@ -157,15 +196,12 @@ export function useZoomSwipe({
         };
       },
       touched: () => welcomeTouch(true),
-      start: hold,
-      place: draw,
-      release: (by, velocity) => {
-        if (by !== 0) {
-          dispatch({ type: "commit", by });
-          draw(offsetRef.current + by * placePx());
-        }
-        settle(velocity);
+      start: () => {
+        hold();
+        grab();
       },
+      place: draw,
+      release,
       step,
     });
     boundRef.current = bound;
@@ -176,7 +212,18 @@ export function useZoomSwipe({
       hold();
       offsetRef.current = 0;
     };
-  }, [dispatch, draw, hold, open, read, rootRef, state, step, welcomeTouch]);
+  }, [
+    draw,
+    grab,
+    hold,
+    open,
+    read,
+    release,
+    rootRef,
+    state,
+    step,
+    welcomeTouch,
+  ]);
 
-  return { trackRef, land, freeze, welcomeTouch };
+  return { trackRef, join, freeze, welcomeTouch };
 }

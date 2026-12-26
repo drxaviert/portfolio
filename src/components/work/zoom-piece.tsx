@@ -10,8 +10,10 @@ const CLASS = "wd-lightbox-media";
 type Piece<Media> = {
   media: Media;
   alt: string;
-  /** The current piece, at rest: the full image, the clip playing. */
+  /** The current piece, not on its way across the screen. */
   active: boolean;
+  /** A step in place is under way: nothing starts or changes until it is over. */
+  still: boolean;
 };
 
 /**
@@ -20,19 +22,22 @@ type Piece<Media> = {
  * costs little: an image in the size it is drawn (as a rule the file the page
  * already has), a clip's poster. When it becomes the current one that picture
  * stays until the real thing can be shown, so nothing blanks on the way.
+ *
+ * In a step in place a clip shows its poster and plays once the step is over;
+ * the one that leaves stops where it is, at once.
  */
-export function ZoomPiece({ media, alt, active }: Piece<MediaManifest>) {
+export function ZoomPiece({ media, ...piece }: Piece<MediaManifest>) {
   return media.kind === "image" ? (
-    <ZoomImage media={media} alt={alt} active={active} />
+    <ZoomImage media={media} {...piece} />
   ) : (
-    <ZoomClip media={media} alt={alt} active={active} />
+    <ZoomClip media={media} {...piece} />
   );
 }
 
-/** What has been active stays mounted as it was. */
-function useBegun(active: boolean) {
-  const [begun, setBegun] = useState(active);
-  if (active && !begun) setBegun(true);
+/** What has begun stays mounted as it was. */
+function useBegun(first: boolean, now: boolean) {
+  const [begun, setBegun] = useState(first);
+  if (now && !begun) setBegun(true);
   return begun;
 }
 
@@ -40,9 +45,9 @@ function useBegun(active: boolean) {
  * Two elements, not one with a new source: Chrome drops the old picture as soon
  * as the source changes, and shows the blur until the new file is in.
  */
-function ZoomImage({ media, alt, active }: Piece<ImageMedia>) {
+function ZoomImage({ media, alt, active, still }: Piece<ImageMedia>) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const begun = useBegun(active);
+  const begun = useBegun(active, active && !still);
   const [full, setFull] = useState(active);
 
   useEffect(() => {
@@ -92,10 +97,13 @@ function ZoomImage({ media, alt, active }: Piece<ImageMedia>) {
   );
 }
 
-function ZoomClip({ media, alt, active }: Piece<VideoMedia>) {
+function ZoomClip({ media, alt, active, still }: Piece<VideoMedia>) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const begun = useBegun(active);
-  const [poster, setPoster] = useState(!active);
+  const plays = active && !still;
+  // Mounted from the start of a step, paused under its poster, so it loads
+  // meanwhile and its transport bar comes in with it.
+  const begun = useBegun(active, active);
+  const [poster, setPoster] = useState(!plays);
 
   useEffect(() => {
     if (!begun || !poster) return;
@@ -115,7 +123,7 @@ function ZoomClip({ media, alt, active }: Piece<VideoMedia>) {
           alt={alt}
           className={CLASS}
           loopMuted
-          deferPlayback={!active}
+          deferPlayback={!plays}
           corsMedia={false}
           controls={media.controls === true}
         />
