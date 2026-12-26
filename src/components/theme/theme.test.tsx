@@ -7,7 +7,7 @@
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { pressOn } from "@/components/overlay/test-press";
+import { eventTime, pressOn } from "@/components/overlay/test-press";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import {
@@ -192,7 +192,7 @@ describe("ThemeToggle", () => {
       name: "Choose theme, currently Auto",
     });
     await user.click(trigger);
-    const t = performance.now() + 5000;
+    const t = eventTime() + 5000;
 
     // The menu goes on the press, and nothing opens underneath, a double tap's
     // second tap included.

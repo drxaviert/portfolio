@@ -60,6 +60,53 @@
         2 - 2rem
     );
   }
+
+  /*
+   * The case-study lightbox has the foot of the screen to itself: its dots stand
+   * where the bar is (media-zoom.css). The bar, and a head that is out of it,
+   * fade with the scrim: out as the lightbox opens, back as it closes. Nothing
+   * moves. The open dialog makes the rest of the page inert, the bar with it.
+   *
+   * Read off the dialog itself, so nothing has to put the bar back: whatever
+   * takes the dialog away (a close, browser back, an unmount) does. The head's
+   * drawing layer is as large as the screen and empty while the head is home:
+   * faded too, it doubles the longest frame of the first open. In :where(),
+   * because the build turns a list with a :has() into one :is(), whose weight
+   * would beat the slide's transition below.
+   */
+  .wd-nav-dock,
+  .head-sling-clone,
+  :where(.head-sling-layer:has([data-away="true"])) {
+    --nav-fade: opacity var(--duration-medium-5) var(--ease-default);
+
+    transition: var(--nav-fade);
+  }
+
+  :root:has(.wd-lightbox[data-status="open"])
+    :is(
+      .wd-nav-dock,
+      .head-sling-clone,
+      :where(.head-sling-layer:has([data-away="true"]))
+    ) {
+    --nav-fade: opacity var(--duration-medium-2) var(--ease-default);
+
+    opacity: 0;
+    transition: var(--nav-fade);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wd-nav-dock,
+    .head-sling-clone,
+    :where(.head-sling-layer:has([data-away="true"])),
+    :root:has(.wd-lightbox[data-status="open"])
+      :is(
+        .wd-nav-dock,
+        .head-sling-clone,
+        :where(.head-sling-layer:has([data-away="true"]))
+      ) {
+      --nav-fade: opacity var(--duration-short-4) var(--ease-linear);
+    }
+  }
 }
 
 /*
@@ -74,8 +121,9 @@
  */
 @media (orientation: landscape) and (max-height: 500px) {
   .wd-nav-dock {
-    transition: translate var(--duration-medium-4)
-      var(--ease-emphasized-standard);
+    transition:
+      translate var(--duration-medium-4) var(--ease-emphasized-standard),
+      var(--nav-fade);
   }
 
   .wd-drawer-view > .wd-blur-stack {

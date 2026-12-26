@@ -8,7 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DailyArt } from "@/lib/daily-art";
-import { pressOn } from "@/components/overlay/test-press";
+import { eventTime, pressOn } from "@/components/overlay/test-press";
 import { ArtCard } from "./art-card";
 import { ArtImage, artImageSrc } from "./art-image";
 import { SHRED_SEGMENTS, shredStripMotion } from "./shred-strips";
@@ -554,7 +554,7 @@ describe("ArtCard", () => {
       vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(
         new DOMRect(100, 100, 400, 400),
       );
-      const t = performance.now() + 5000;
+      const t = eventTime() + 5000;
       const inside = { x: 200, y: 200 };
       const outside = { x: 20, y: 20 };
 

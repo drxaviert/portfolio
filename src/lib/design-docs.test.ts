@@ -73,7 +73,6 @@ const UNREAD: Record<string, string[]> = {
   "read by the dev-only pages (/design-system, /dev)": [
     "--breakpoint-ds-rail",
     "--on-primary",
-    "--radius-sm",
     "--secondary",
     "--text-3xl",
     "--text-4xl",

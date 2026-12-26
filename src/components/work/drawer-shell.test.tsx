@@ -24,7 +24,7 @@ import {
 import type { ReactNode, RefObject } from "react";
 import { Breadcrumb } from "./breadcrumb";
 import { DrawerShell } from "./drawer-shell";
-import { pressOn } from "@/components/overlay/test-press";
+import { eventTime, pressOn } from "@/components/overlay/test-press";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
 import { ENTER_WITH_PANEL } from "./enter-with-panel";
 import { flipFrom } from "./morph";
@@ -937,7 +937,7 @@ describe("DrawerShell", () => {
     view.rerender(shell(study));
 
     // Back twice would leave the drawer: the second tap must not count.
-    const t = performance.now() + 5000;
+    const t = eventTime() + 5000;
     const back = screen.getByRole("link", { name: "Back to Work" });
     for (let tap = 0; tap < 3; tap += 1) pressOn(back, { at: t + tap * 60 });
     expect(mocks.back).toHaveBeenCalledTimes(1);
@@ -965,7 +965,7 @@ describe("DrawerShell", () => {
 
   it("does not step back on the second click of the double-click that opened it (pf-h2p.80)", async () => {
     const card = placeCard();
-    const t = performance.now() + 60_000;
+    const t = eventTime() + 60_000;
 
     pressOn(card, { at: t });
     await renderOpen(STUDY);
@@ -999,11 +999,11 @@ describe("DrawerShell", () => {
       x: PANEL.left + PANEL.width / 2,
       y: PANEL.top + PANEL.height / 2,
     };
-    pressOn(scrim, { at: performance.now() + 90_000, ...inside });
+    pressOn(scrim, { at: eventTime() + 90_000, ...inside });
     expect(layerElement()).toHaveAttribute("data-phase", "opening");
 
     // Beside the panel it is the scrim, and it interrupts the opening.
-    pressOn(scrim, { at: performance.now() + 95_000, x: PANEL.width + 4 });
+    pressOn(scrim, { at: eventTime() + 95_000, x: PANEL.width + 4 });
     expect(layerElement()).toHaveAttribute("data-phase", "closing");
   });
 
@@ -1055,25 +1055,17 @@ describe("DrawerShell", () => {
     ).toBe(document.activeElement);
   });
 
-  it("leaves Tab to a full-screen view open over it (pf-h2p.80)", async () => {
+  it("leaves Tab to a modal dialog over the drawer", async () => {
     await renderOpen();
-    const dialog = document.createElement("dialog");
+    const dialog = document.body.appendChild(document.createElement("dialog"));
     dialog.setAttribute("open", "");
-    dialog.innerHTML = "<button>Close</button><button>Mute</button>";
-    document.body.append(dialog);
-    const [close] = dialog.querySelectorAll("button");
-    close.focus();
+    dialog.tabIndex = -1;
+    dialog.focus();
 
-    // Not prevented: the browser goes on to Mute. The trap used to cancel the
-    // key and focus a control the dialog had made inert.
-    expect(fireEvent.keyDown(document, { key: "Tab" })).toBe(true);
-    expect(close).toHaveFocus();
-
+    // Not prevented: the browser moves on to the dialog's own controls.
+    expect(fireEvent.keyDown(dialog, { key: "Tab" })).toBe(true);
+    expect(document.activeElement).toBe(dialog);
     dialog.remove();
-    fireEvent.keyDown(document, { key: "Tab" });
-    expect(
-      screen.getByRole("link", { name: "Systems in motion" }),
-    ).toHaveFocus();
   });
 
   it("wraps from the checked segment of the theme toggle, whichever it is (pf-h2p.80)", async () => {

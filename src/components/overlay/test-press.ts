@@ -1,4 +1,11 @@
 import { act } from "@testing-library/react";
+import { afterEach } from "vitest";
+
+// Tests press in the future (`at`). A key press ends the gesture (press.ts), so
+// the next test in the file does not start inside this one's double-click.
+afterEach(() => {
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "Shift" }));
+});
 
 export type TestPress = {
   /** The browser's own click count; 1 for every tap on a phone. */
@@ -14,6 +21,14 @@ export type TestPress = {
   init?: MouseEventInit & { pointerType?: string };
 };
 
+/**
+ * Now, on the clock events are stamped with. In a browser that is
+ * `performance.now()`; jsdom's events run on a clock of their own.
+ */
+export function eventTime(): number {
+  return new Event("now").timeStamp;
+}
+
 /** From the pointer going down to its click. */
 const HOLD = 40;
 
@@ -28,7 +43,7 @@ export function pressOn(
   target: Element,
   { detail = 1, x = 0, y = 0, at, release = target, to, init }: TestPress = {},
 ): { mousedown: boolean; click: boolean } {
-  const start = at ?? performance.now();
+  const start = at ?? eventTime();
   const end = to ?? { x, y };
   const send = (
     on: Element,
