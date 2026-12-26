@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EXIT,
+  EXIT_MS,
   cellJitter,
   cubicBezier,
   easeFade,
@@ -27,6 +28,27 @@ describe("exit curve", () => {
     expect(cubicBezier(0, 0, 1, 1, 0.37)).toBeCloseTo(0.37, 4);
     // CSS `ease` at 0.5 is ~0.8024.
     expect(cubicBezier(0.25, 0.1, 0.25, 1, 0.5)).toBeCloseTo(0.8024, 3);
+  });
+});
+
+describe("the tuned choreography, on our clock", () => {
+  // The beats as tuned, on their own 430ms timeline (pf-9cv.26, pf-3x9.164).
+  const TUNED_MS = 430;
+  const TUNED = {
+    chromeDurationMs: 120,
+    tileDelayMs: 60,
+    spreadMs: 170,
+    fadeMs: 200,
+  } as const;
+
+  it("keeps every beat at its place in the whole, to the ms", () => {
+    for (const [name, at] of Object.entries(TUNED)) {
+      const ours = EXIT[name as keyof typeof TUNED];
+      expect(
+        Math.abs(ours - (at / TUNED_MS) * EXIT_MS),
+        name,
+      ).toBeLessThanOrEqual(0.5);
+    }
   });
 });
 
@@ -99,11 +121,12 @@ describe("per-tile stagger", () => {
     );
   });
 
-  it("finishes 430ms after the chrome starts, quicker than the intro", () => {
+  it("finishes EXIT_MS after the chrome starts, quicker than the intro", () => {
     const worst = exitEndMs(EXIT.tileDelayMs + EXIT.spreadMs, false);
 
     expect(exitEndMs(Math.max(...delays), false)).toBeLessThanOrEqual(worst);
-    expect(worst).toBe(430);
+    // Three rounded beats, so the sum can sit 1ms off the dial.
+    expect(Math.abs(worst - EXIT_MS)).toBeLessThanOrEqual(1);
     // The chrome is gone before the last tiles are.
     expect(EXIT.chromeDurationMs).toBeLessThan(worst / 2);
     expect(worst).toBeLessThan(INTRO.endMs);
