@@ -1,6 +1,7 @@
 import {
   act,
   cleanup,
+  createEvent,
   fireEvent,
   render,
   screen,
@@ -72,24 +73,60 @@ describe("Breadcrumb", () => {
     expect(screen.queryByRole("link", { name: "Work" })).toBeNull();
   });
 
-  it("titled: a phone drops the current page and its slash, never the links", () => {
+  it("titled: a phone keeps one back link on a study and nothing on an index", () => {
     const { rerender } = render(<Breadcrumb title="Linksys" titled />);
     const trail = () => document.querySelector(".wd-breadcrumb");
-    expect(trail()).toHaveAttribute("data-titled");
-    // The markup is whole (the desktop draws it); the phone rule hides the tail.
+    expect(trail()).toHaveAttribute("data-phone", "back");
+    // The markup is whole at every width (the desktop draws it), so the server
+    // can send it before anything knows the width.
     expect(document.querySelectorAll("ol > li").length).toBe(5);
-    expect(
-      readFileSync(
-        join(process.cwd(), "src/components/work/breadcrumb.css"),
-        "utf8",
-      ),
-    ).toMatch(
-      /@media \(max-width: 767\.98px\) \{\s*\.wd-breadcrumb\[data-titled\] \.breadcrumb-item:last-child,\s*\.wd-breadcrumb\[data-titled\] \.breadcrumb-sep:nth-last-child\(2\) \{\s*display: none;/,
-    );
+    expect(document.querySelectorAll(".breadcrumb-parent a")).toHaveLength(1);
 
-    // The index and the canvas draw no title, so the trail keeps naming the page.
-    rerender(<Breadcrumb />);
-    expect(trail()).not.toHaveAttribute("data-titled");
+    rerender(<Breadcrumb section="Play" titled />);
+    expect(trail()).toHaveAttribute("data-phone", "none");
+    expect(document.querySelector(".breadcrumb-arrow")).toBeNull();
+
+    // The canvas draws no title: its trail is untouched, on a phone too.
+    rerender(<Breadcrumb title="Work Playground" />);
+    expect(trail()).not.toHaveAttribute("data-phone");
+    expect(document.querySelector(".breadcrumb-arrow")).toBeNull();
+  });
+
+  it("titled: the phone rules are CSS, and drop what they hide from focus too", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/work/breadcrumb.css"),
+      "utf8",
+    );
+    // `display: none`, not opacity or a clip: no tab stop, nothing read out.
+    expect(css).toMatch(
+      /@media \(max-width: 767\.98px\) \{\s*\.wd-breadcrumb\[data-phone="none"\],\s*\.wd-breadcrumb\[data-phone="back"\] \.breadcrumb-item:not\(\.breadcrumb-parent\),\s*\.wd-breadcrumb\[data-phone="back"\] \.breadcrumb-sep \{\s*display: none;/,
+    );
+    // And the arrow and its words exist below 768 only.
+    expect(css).toMatch(
+      /\n\.breadcrumb-arrow,\s*\.breadcrumb-back-to \{\s*display: none;/,
+    );
+  });
+
+  it("titled: the back link is the trail's own section link", () => {
+    render(
+      <DrawerActionsProvider close={close} stepBack={stepBack} exit={exit}>
+        <Breadcrumb section="Play" title="Daily Art" titled />
+      </DrawerActionsProvider>,
+    );
+    // No stylesheet here, so the phone's words are in the name; from 768 the
+    // link is "Play" alone.
+    const back = screen.getByRole("link", { name: "Back to Play" });
+    expect(back).toHaveAttribute("href", "/play");
+    expect(back.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+
+    const modified = createEvent.click(back, { ctrlKey: true });
+    fireEvent(back, modified);
+    expect(modified.defaultPrevented).toBe(false);
+    expect(stepBack).not.toHaveBeenCalled();
+
+    fireEvent.click(back);
+    expect(stepBack).toHaveBeenCalledTimes(1);
+    expect(close).not.toHaveBeenCalled();
   });
 
   it("reader: Home and Work link, the title is the current static segment", async () => {

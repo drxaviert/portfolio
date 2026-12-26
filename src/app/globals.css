@@ -334,8 +334,16 @@
   --wd-list-row-pad-y: 18px;
   /* The space between the breadcrumb row and the first line of content on
      every drawer page (/play's: 16px margin plus its 24px row padding). The
-     pages that open with a block of their own padding or margin take it out. */
+     pages that open with a block of their own padding or margin take it out.
+     The breadcrumb adds its own foot, --wd-crumb-gap. Both are re-set once for
+     the phone page header, below. */
   --wd-intro-gap: 40px;
+  --wd-crumb-gap: 12px;
+  /* The air above the capitals in a line of Work Sans: half the line box, less
+     what the font's metrics put above them (ascent 0.93, descent 0.243, cap
+     height 0.66: (0.93 - 0.243) / 2 - 0.66). Read where it is used, so lh and em
+     are that element's own and any size or leading works. */
+  --cap-air: calc(0.5lh - 0.3165em);
   --wd-grid-cols: repeat(var(--grid-cols), minmax(0, 1fr));
   /* The grid's own width, the narrower of: the scroller less the rows' 16px
      inset, the index column's 32px padding each side and the rail's room; and
@@ -477,6 +485,25 @@
     scroll-padding-bottom: calc(
       var(--nav-bottom-space) + var(--wd-panel-inset)
     );
+  }
+}
+
+/*
+ * The phone page header (pf-ay5.34): what sits above a page's title below 768.
+ * Counted to the title's capitals, not its line box: page-header.css takes
+ * --cap-air off the header's first line, so these add up on the glass.
+ *
+ *   index page  16 (--nav-top-space) + 8                      = 24 + safe-top
+ *   study       16 + the 32px "← Work" row + 4 + 8            = 60 + safe-top
+ *
+ * One pair for every page. An index page has no row, so it has no row's foot.
+ * Width only, unlike the phone nav above: at 768 and wider a phone on its side
+ * gets the desktop composition and its breadcrumb (breadcrumb.css).
+ */
+@media (max-width: 767.98px) {
+  :root {
+    --wd-intro-gap: 8px;
+    --wd-crumb-gap: 4px;
   }
 }
 

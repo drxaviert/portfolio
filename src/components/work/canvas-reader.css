@@ -165,9 +165,9 @@
 
 /*
  * On a phone (mq.phoneNav, breakpoints.ts) the bottom of the screen is the
- * nav's (pf-h2p.36). The breadcrumb goes to the top, where every other page has
- * it, and stops short of the viewer's close button (44px, 16px in) so neither
- * covers the other. The caption keeps the bottom, 16px above the dock.
+ * nav's (pf-h2p.36). The breadcrumb goes to the top, where every study has its
+ * way back, and stops short of the viewer's close button (44px, 16px in) so
+ * neither covers the other. The caption keeps the bottom, 16px above the dock.
  */
 @media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
   .cv-reader__bottom-bar {

@@ -23,25 +23,16 @@
   padding: 16px var(--page-gutter);
 }
 
-/* The phone trail. The breadcrumb's own overhang expects a column with no side
-   padding (its text lands on the gutter by itself), so the row gives it back. */
-.wd-message-trail {
-  display: flow-root;
-  margin: 0 calc(-1 * var(--page-gutter)) var(--wd-intro-gap);
-}
-
+/* On a phone the screen opens at the top, on the phone page header's own
+   distance (globals.css). */
 @media (max-width: 767.98px) {
-  .wd-message-column:has(.wd-message-trail) {
+  [data-message-screen] .wd-message-column {
     justify-content: flex-start;
-    padding-top: var(--nav-top-space);
+    padding-top: calc(var(--nav-top-space) + var(--wd-intro-gap));
   }
 }
 
 @media (min-width: 768px) {
-  .wd-message-trail {
-    display: none;
-  }
-
   .wd-message-column {
     padding: 60px 32px;
     /* Scaled from the top-left, so the layout box is laid out at 1/--fit and

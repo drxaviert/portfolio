@@ -68,7 +68,7 @@
   margin-inline-start: auto;
 }
 
-/* On a phone the title takes its own line between the breadcrumb and the pills.
+/* On a phone the title takes its own line above the pills.
    The pills belong to the list they filter, so they sit the figure gap above
    its first row's text, less the row's own padding. */
 @media (max-width: 767.98px) {

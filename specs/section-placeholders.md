@@ -13,7 +13,7 @@ The file name is historical: the sections are no longer placeholders.
 - /about: `AboutReader` with the real bio and photo (`specs/about.md`).
 - /design-system: `SectionPanel` (`wide`) with `DesignSystemDoc` (`specs/design-system.md`). Dev only:
   the production build returns 404, because the content is unfinished.
-- Breadcrumb is `Home / <Section>`.
+- Breadcrumb is `Home / <Section>` from 768; none below (`specs/breadcrumb.md`).
 
 ## Actions
 

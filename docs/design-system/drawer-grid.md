@@ -34,7 +34,8 @@ and `about-reader.tsx`.
 | `--wd-row-pad` | `16px` | Inline row inset; hairlines start and end on it. |
 | `--wd-row-pad-y` | `24px` | Block padding on a `GridRow` / section row. |
 | `--wd-list-row-pad-y` | `18px` | Block padding on `/work` and `/play` list rows. |
-| `--wd-intro-gap` | `40px` | Breadcrumb-to-first-content space before the breadcrumb's 12px margin: 52px total. |
+| `--wd-intro-gap` | `40px`; `8px` below 768 | Breadcrumb-to-first-content space before the breadcrumb's own foot: 52px total from 768. |
+| `--wd-crumb-gap` | `12px`; `4px` below 768 | The breadcrumb's foot. |
 
 ## Helpers
 
@@ -92,14 +93,16 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
 
 ## Breadcrumb to first content
 
-`--wd-intro-gap` is `40px`. The breadcrumb carries a `12px` bottom margin, so the first content box
-sits `52px` below the breadcrumb's bottom edge on `/work`, `/play`, `/about` and the case study at
-every width (52 design px; `36.97` screen px at fit `0.7111`). The pages remove their own first-block
+From 768 `--wd-intro-gap` is `40px`. The breadcrumb carries a `12px` bottom margin (`--wd-crumb-gap`), so the
+first content box sits `52px` below the breadcrumb's bottom edge on `/work`, `/play`, `/about` and the case study
+(52 design px; `36.97` screen px at fit `0.7111`). The pages remove their own first-block
 space so the token is the only term:
 
 - `/work` from 768: `.wd-work-group` `margin-top: calc(var(--wd-intro-gap) - var(--wd-list-row-pad-y))`; the
   row's 18px top padding completes the 40.
-- `/work` and `/play` below 768: the shared page header takes the 40 (`page-header.css` `.wd-index-header`).
+- Below 768 the pair is `8px` and `4px`, set once in `globals.css` for every page, and only a study has a row above
+  its title (responsive.md, "Phone page header"). On `/work` and `/play` the shared page header takes the 8
+  (`page-header.css` `.wd-index-header`).
 - `/play` from 768: `.wd-section-copy` `margin-top: calc(var(--wd-intro-gap) - var(--wd-row-pad-y))`; the
   row's 24px top padding completes it.
 - readers: `.wd-reader-column` `padding-top: var(--wd-intro-gap)`; the page header has no top margin.

@@ -44,6 +44,12 @@
     margin-bottom: var(--gap-section);
   }
 
+  /* The first line, title or kicker, starts on its capitals, so the distance
+     above it is the one you see (globals.css, "The phone page header"). */
+  .wd-page-header > :first-child {
+    margin-top: calc(-1 * var(--cap-air));
+  }
+
   /*
    * The facts, side by side. Every cell but the last hugs its own text, up to
    * 36% of the row, and the last (the client, the one that runs long) takes
@@ -75,8 +81,8 @@
     line-height: 1.4;
   }
 
-  /* An index page (/work, /play): on the rows' text line, the shared gap under
-     the breadcrumb. */
+  /* An index page (/work, /play): on the rows' text line, the shared gap from
+     the top of the page. */
   .wd-index-header {
     margin-top: var(--wd-intro-gap);
     margin-inline: var(--wd-row-pad);

@@ -3,7 +3,8 @@
  *
  * It borrows the home nav's item classes and Glide capsule wholesale, so the
  * geometry, colour and motion stay the nav's. This file only owns the shared
- * left edge/row height, the separator, and the 240px title clip.
+ * left edge/row height, the separator, the 240px title clip, and what is left of
+ * the trail on a phone.
  */
 
 .wd-breadcrumb {
@@ -20,7 +21,7 @@
      item shrinks (and the ticker engages) instead of running off the screen. */
   max-width: calc(100% - 8px);
   min-width: 0;
-  margin: 0 0 12px 8px;
+  margin: 0 0 var(--wd-crumb-gap) 8px;
 }
 
 .breadcrumb-nav {
@@ -100,13 +101,48 @@
   max-width: min(240px, 100%);
 }
 
-/* On a phone, a page that draws its title under the trail does not repeat it
-   here: the last crumb and the slash before it go. Not drawn is also not read
-   out: the h1 right after the trail names the page. */
+/*
+ * The phone page header (pf-ay5.34, docs/design-system/responsive.md): a page
+ * that draws its own title carries no trail below 768. An index page shows
+ * nothing here; a study keeps the section link alone, as "← Work". What is not
+ * drawn is `display: none`, so it is also out of the tab order, the drawer's
+ * tab trap and the accessibility tree. The row, the 44px target
+ * (nav-items.css) and the drawer action are the desktop link's own.
+ *
+ * Width only, not the phone nav's query: a phone on its side at 768 or wider is
+ * laid out as the desktop composition, whose index pages draw no title, so there
+ * the trail is still the only thing that names the page.
+ */
+.breadcrumb-arrow,
+.breadcrumb-back-to {
+  display: none;
+}
+
 @media (max-width: 767.98px) {
-  .wd-breadcrumb[data-titled] .breadcrumb-item:last-child,
-  .wd-breadcrumb[data-titled] .breadcrumb-sep:nth-last-child(2) {
+  .wd-breadcrumb[data-phone="none"],
+  .wd-breadcrumb[data-phone="back"] .breadcrumb-item:not(.breadcrumb-parent),
+  .wd-breadcrumb[data-phone="back"] .breadcrumb-sep {
     display: none;
+  }
+
+  /* The arrowhead's tip is 2.75 units into the icon's 20 (the point at 3.5,
+     less half the stroke); pulled back by that, its ink starts on the title's
+     left edge. The gap to the label is the "↑ Top" label's. */
+  .breadcrumb-arrow {
+    display: block;
+    flex: none;
+    margin-inline: calc(-1em * 2.75 / 20) 6px;
+  }
+
+  /* Read out, not drawn: "Back to Work". */
+  .breadcrumb-back-to {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
