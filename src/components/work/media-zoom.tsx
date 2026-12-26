@@ -16,6 +16,8 @@ import { createPortal } from "react-dom";
 import { MediaImage } from "@/components/media/media-image";
 import { MediaVideo } from "@/components/media/media-video";
 import type { MediaManifest } from "@/lib/media-types";
+import { loopTab } from "@/components/overlay/tab-loop";
+import "@/components/overlay/press";
 import { coverBox, picturePose } from "./zoom-pose";
 import "./media-zoom.css";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
@@ -569,6 +571,11 @@ export function MediaZoom({
         return;
       }
 
+      if (event.key === "Tab") {
+        loopTab(event, [dialog]);
+        return;
+      }
+
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
       if (event.repeat) return;
 
@@ -617,14 +624,9 @@ export function MediaZoom({
               className="wd-lightbox"
               aria-label={shownAlt || `Enlarged ${shownMedia.kind}`}
               onCancel={(event) => event.preventDefault()}
-              onClick={(event) => {
-                // The first click of a double-click opens the dialog under the
-                // cursor, so the second one arrives here with `detail` 2 and
-                // would close what just opened. A multi-click gesture is one
-                // open, not an open and a dismiss.
-                if (event.detail > 1) return;
-                requestClose();
-              }}
+              // The second click of the double-click that opened it does not
+              // arrive here: press.ts drops it.
+              onClick={requestClose}
             >
               <div
                 ref={frameRef}

@@ -7,6 +7,7 @@
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { pressOn } from "@/components/overlay/test-press";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import {
@@ -178,6 +179,34 @@ describe("ThemeToggle", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     expect(root().dataset.mode).toBe("day");
     expect(window.localStorage.getItem(MODE_STORAGE_KEY)).toBe("day");
+  });
+
+  it("spends the tap that closes the phone menu on closing it (pf-h2p.80)", async () => {
+    const user = userEvent.setup();
+    renderToggle();
+    const under = vi.fn();
+    const card = document.createElement("button");
+    card.addEventListener("click", under);
+    document.body.append(card);
+    const trigger = screen.getByRole("button", {
+      name: "Choose theme, currently Auto",
+    });
+    await user.click(trigger);
+    const t = performance.now() + 5000;
+
+    // The menu goes on the press, and nothing opens underneath, a double tap's
+    // second tap included.
+    const touch = { pointerType: "touch" };
+    pressOn(card, { at: t, x: 300, y: 300, init: touch });
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    pressOn(card, { at: t + 200, x: 300, y: 300, init: touch });
+    expect(under).not.toHaveBeenCalled();
+    expect(trigger).toHaveFocus();
+
+    // The next tap is an ordinary one.
+    pressOn(card, { at: t + 2000, x: 300, y: 300, init: touch });
+    expect(under).toHaveBeenCalledTimes(1);
+    card.remove();
   });
 
   it("closes the phone menu on Escape and marks the keypress handled", async () => {
@@ -1323,8 +1352,15 @@ describe("ThemeToggle", () => {
     });
     expect(phaseRow()).toHaveAttribute("data-visible", "true");
 
-    fireEvent.pointerDown(document.body);
+    // The tap that closes it does nothing to what it lands on (pf-h2p.80).
+    const under = vi.fn();
+    const card = document.createElement("button");
+    card.addEventListener("click", under);
+    document.body.append(card);
+    pressOn(card, { init: { pointerType: "touch" } });
     expect(phaseRow()).toHaveAttribute("data-visible", "false");
+    expect(under).not.toHaveBeenCalled();
+    card.remove();
   });
 
   it("returns focus to Day when the row closes with a phase focused", () => {

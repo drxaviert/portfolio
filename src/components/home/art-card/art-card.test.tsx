@@ -8,6 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DailyArt } from "@/lib/daily-art";
+import { pressOn } from "@/components/overlay/test-press";
 import { ArtCard } from "./art-card";
 import { ArtImage, artImageSrc } from "./art-image";
 import { SHRED_SEGMENTS, shredStripMotion } from "./shred-strips";
@@ -539,9 +540,44 @@ describe("ArtCard", () => {
     expect(animate).not.toHaveBeenCalled();
   });
 
+  it("closes on the backdrop only for a press that began there (pf-h2p.80)", async () => {
+    const user = userEvent.setup();
+    const restoreDialog = disableNativeDialog();
+
+    try {
+      renderCard();
+      await user.click(
+        screen.getByRole("button", { name: "View full screen" }),
+      );
+      const dialog = screen.getByRole("dialog");
+      const panel = dialog.querySelector(".art-dialog-panel")!;
+      vi.spyOn(panel, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(100, 100, 400, 400),
+      );
+      const t = performance.now() + 5000;
+      const inside = { x: 200, y: 200 };
+      const outside = { x: 20, y: 20 };
+
+      // A text selection let go past the edge: the browser clicks the dialog,
+      // the nearest element both ends share.
+      pressOn(panel, { at: t, ...inside, release: dialog, to: outside });
+      pressOn(dialog, { at: t + 2000, ...outside, to: inside });
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+      pressOn(dialog, { at: t + 4000, ...outside });
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    } finally {
+      restoreDialog();
+    }
+  });
+
   it("opens the full view, traps Tab, closes on Escape and restores focus", async () => {
     const user = userEvent.setup();
     const restoreDialog = disableNativeDialog();
+    // jsdom lays nothing out, and the Tab loop skips what is not rendered.
+    vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([
+      {},
+    ] as unknown as DOMRectList);
 
     try {
       renderCard();

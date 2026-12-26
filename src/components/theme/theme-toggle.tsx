@@ -9,6 +9,8 @@ import type {
   ReactNode,
   Ref,
 } from "react";
+import { returnFocusTo } from "@/components/nav/input-modality";
+import { useLightDismiss } from "@/components/overlay/use-light-dismiss";
 import { useTheme } from "@/components/theme/theme-provider";
 import { isPhaseSwitching, whenPhaseSwitchEnds } from "@/lib/theme";
 import type { DayPhase, Mode } from "@/lib/theme";
@@ -1296,40 +1298,17 @@ export function ThemeToggle() {
   }, [rowOpen, closeRow]);
 
   // Touch has no pointer-leave, so a tap outside is the close gesture.
-  useEffect(() => {
-    if (!rowOpen || canHover()) {
-      return;
-    }
+  useLightDismiss(rowOpen && !canHover(), [desktopRef], closeRow);
 
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-
-      if (target && !desktopRef.current?.contains(target)) {
-        closeRow();
-      }
-    };
-
-    document.addEventListener("pointerdown", onPointerDown);
-
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [rowOpen, closeRow]);
+  useLightDismiss(menuOpen, [menuRef, triggerRef], () => {
+    setMenuOpen(false);
+    returnFocusTo(triggerRef.current);
+  });
 
   useEffect(() => {
     if (!menuOpen) {
       return;
     }
-
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-
-      if (
-        target &&
-        !menuRef.current?.contains(target) &&
-        !triggerRef.current?.contains(target)
-      ) {
-        setMenuOpen(false);
-      }
-    };
 
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -1341,13 +1320,9 @@ export function ThemeToggle() {
       }
     };
 
-    document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
 
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
 
   useEffect(() => {

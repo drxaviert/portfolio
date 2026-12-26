@@ -48,3 +48,17 @@ if (typeof window !== "undefined") {
 export function navigatingByKeyboard(): boolean {
   return keyboard;
 }
+
+/**
+ * Gives focus back to the control a layer was opened from. No scroll, and a ring
+ * only for a visitor moving by keyboard. `focusVisible` ships in Chromium, WebKit
+ * and Firefox but not yet in TypeScript's DOM lib.
+ */
+export function returnFocusTo(target: HTMLElement | null | undefined): void {
+  const options: FocusOptions & { focusVisible: boolean } = {
+    preventScroll: true,
+    focusVisible: keyboard,
+  };
+
+  target?.focus(options);
+}

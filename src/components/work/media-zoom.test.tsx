@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageMedia } from "@/lib/media-types";
+import { pressOn } from "@/components/overlay/test-press";
 import { MediaZoom, MediaZoomProvider } from "./media-zoom";
 
 const media: ImageMedia = {
@@ -143,22 +144,44 @@ describe("MediaZoom", () => {
     }
   });
 
-  it("keeps a double-click's second click from dismissing what it opened", async () => {
+  it("takes a double-click or a double tap as one open, and one close", async () => {
     setup();
     const opener = screen.getByRole("button", { name: /enlarge image/i });
+    const picture = () => document.querySelector("dialog img")!;
+    const settle = () => act(() => new Promise((done) => setTimeout(done, 0)));
+    const t = performance.now() + 5000;
 
-    // A plain click on the picture is the dismiss path; the test below only
-    // means something while this one closes.
-    fireEvent.click(opener);
-    fireEvent.click(document.querySelector("dialog img")!, { detail: 1 });
-    await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull());
-
-    fireEvent.click(opener);
-    // The second click of the gesture lands on the picture the first opened.
-    fireEvent.click(document.querySelector("dialog img")!, { detail: 2 });
-    await new Promise((resolve) => setTimeout(resolve, 0));
-
+    // The second click lands on the picture the first opened, and must not
+    // dismiss it. A phone counts it as another first tap.
+    pressOn(opener, { at: t });
+    pressOn(picture(), { at: t + 200, detail: 2 });
+    pressOn(picture(), { at: t + 300, detail: 1 });
+    await settle();
     expect(document.querySelector("dialog")).not.toBeNull();
+
+    // The other way round it lands on the thumbnail, and must not reopen it.
+    pressOn(picture(), { at: t + 2000 });
+    await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull());
+    pressOn(opener, { at: t + 2200, detail: 2 });
+    await settle();
+    expect(document.querySelector("dialog")).toBeNull();
+
+    // And a click after that opens it again.
+    pressOn(opener, { at: t + 4000 });
+    expect(document.querySelector("dialog")).not.toBeNull();
+  });
+
+  it("keeps Tab inside the lightbox", () => {
+    const rects = vi
+      .spyOn(Element.prototype, "getClientRects")
+      .mockReturnValue([{}] as unknown as DOMRectList);
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: /enlarge image/i }));
+    const close = screen.getByRole("button", { name: "Close" });
+
+    expect(fireEvent.keyDown(close, { key: "Tab" })).toBe(false);
+    expect(close).toHaveFocus();
+    rects.mockRestore();
   });
 });
 

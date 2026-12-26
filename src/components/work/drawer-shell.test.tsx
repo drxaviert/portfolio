@@ -24,13 +24,13 @@ import {
 import type { ReactNode, RefObject } from "react";
 import { Breadcrumb } from "./breadcrumb";
 import { DrawerShell } from "./drawer-shell";
+import { pressOn } from "@/components/overlay/test-press";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
 import { ENTER_WITH_PANEL } from "./enter-with-panel";
 import { flipFrom } from "./morph";
 import type { Box } from "./morph";
 import { requestReaderClose } from "@/components/nav/nav-flight";
 import { onRouterTransitionStart } from "@/instrumentation-client";
-import { mq } from "@/lib/breakpoints";
 
 const mocks = vi.hoisted(() => ({
   animate: vi.fn(),
@@ -924,67 +924,87 @@ describe("DrawerShell", () => {
       );
     };
     const row = () => screen.getByRole("link", { name: "Row" });
-    let phone = true;
-    const media = vi.mocked(window.matchMedia).getMockImplementation()!;
-    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
-      query === mq.belowMd
-        ? ({ ...media(query), matches: phone } as MediaQueryList)
-        : media(query),
+    const study = (
+      <>
+        <Study />
+        <Breadcrumb title="Google AI Agents" titled />
+      </>
     );
 
     placeCard();
     const view = await renderOpen("/work");
     land(STUDY);
-    view.rerender(
-      shell(
-        <>
-          <Study />
-          <Breadcrumb title="Google AI Agents" titled />
-        </>,
-      ),
-    );
-    vi.useFakeTimers();
+    view.rerender(shell(study));
 
     // Back twice would leave the drawer: the second tap must not count.
+    const t = performance.now() + 5000;
     const back = screen.getByRole("link", { name: "Back to Work" });
-    for (let tap = 1; tap <= 3; tap += 1)
-      fireEvent.click(back, { detail: tap });
+    for (let tap = 0; tap < 3; tap += 1) pressOn(back, { at: t + tap * 60 });
     expect(mocks.back).toHaveBeenCalledTimes(1);
 
-    // The index lands with a row under the finger: the tail does not open it,
-    // a key press does, and so does a tap once the burst is over.
+    // The index lands with a row under the finger: the tail does not open it, at
+    // any width; a key press does, and so does a tap once the burst is over.
     land("/work");
     view.rerender(shell(<IndexRow />));
-    expect(fireEvent.click(row(), { detail: 1 })).toBe(false);
+    expect(pressOn(row(), { at: t + 300 }).click).toBe(false);
     expect(open).not.toHaveBeenCalled();
-    // A modified click is deliberate (a new tab), never the tail of a tap.
-    for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"])
-      fireEvent.click(row(), { detail: 1, [key]: true });
-    expect(open).toHaveBeenCalledTimes(4);
-    open.mockClear();
     fireEvent.click(row(), { detail: 0 });
     expect(open).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(400);
-    fireEvent.click(row(), { detail: 1 });
+    pressOn(row(), { at: t + 1000 });
     expect(open).toHaveBeenCalledTimes(2);
 
-    // Browser Back asked for no step here, so there is no burst to swallow.
+    // Esc and then a quick click is the visitor's own.
     land(STUDY);
-    view.rerender(shell(<Study />));
-    land("/work");
-    view.rerender(shell(<IndexRow />));
-    fireEvent.click(row(), { detail: 1 });
-    expect(open).toHaveBeenCalledTimes(3);
-
-    // From 768 a click right after a step-back is the visitor's own.
-    phone = false;
-    land(STUDY);
-    view.rerender(shell(<Study />));
+    view.rerender(shell(study));
     fireEvent.keyDown(window, { key: "Escape" });
     land("/work");
     view.rerender(shell(<IndexRow />));
-    fireEvent.click(row(), { detail: 1 });
-    expect(open).toHaveBeenCalledTimes(4);
+    pressOn(row(), { at: t + 1200 });
+    expect(open).toHaveBeenCalledTimes(3);
+  });
+
+  it("does not step back on the second click of the double-click that opened it (pf-h2p.80)", async () => {
+    const card = placeCard();
+    const t = performance.now() + 60_000;
+
+    pressOn(card, { at: t });
+    await renderOpen(STUDY);
+    // The card has gone; the scrim, or the page's own content, is there now.
+    const scrim = document.querySelector(".wd-expand-backdrop")!;
+    pressOn(scrim, { at: t + 220, detail: 2 });
+    pressOn(scrim, { at: t + 400, detail: 3 });
+    expect(mocks.back).not.toHaveBeenCalled();
+    expect(mocks.push).not.toHaveBeenCalled();
+
+    // One deliberate press on it still steps back.
+    pressOn(scrim, { at: t + 2000 });
+    expect(mocks.back.mock.calls.length + mocks.push.mock.calls.length).toBe(1);
+  });
+
+  it("does not take a press on the rising panel for one on the scrim (pf-h2p.80)", async () => {
+    placeCard();
+    mocks.animate.mockReturnValue({
+      finished: new Promise(() => {}),
+      complete: vi.fn(),
+      stop: vi.fn(),
+      cancel: vi.fn(),
+    });
+    renderDrawer("/work", <Index />);
+    expect(layerElement()).toHaveAttribute("data-phase", "opening");
+
+    // The panel's content is inert until it is shown, so the browser gives the
+    // press to the scrim behind it.
+    const scrim = document.querySelector(".wd-expand-backdrop")!;
+    const inside = {
+      x: PANEL.left + PANEL.width / 2,
+      y: PANEL.top + PANEL.height / 2,
+    };
+    pressOn(scrim, { at: performance.now() + 90_000, ...inside });
+    expect(layerElement()).toHaveAttribute("data-phase", "opening");
+
+    // Beside the panel it is the scrim, and it interrupts the opening.
+    pressOn(scrim, { at: performance.now() + 95_000, x: PANEL.width + 4 });
+    expect(layerElement()).toHaveAttribute("data-phase", "closing");
   });
 
   it("keeps the back link alive when another study overtakes a step back", async () => {
@@ -1033,6 +1053,49 @@ describe("DrawerShell", () => {
     expect(
       within(panelElement()).getByRole("link", { name: "Systems in motion" }),
     ).toBe(document.activeElement);
+  });
+
+  it("leaves Tab to a full-screen view open over it (pf-h2p.80)", async () => {
+    await renderOpen();
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("open", "");
+    dialog.innerHTML = "<button>Close</button><button>Mute</button>";
+    document.body.append(dialog);
+    const [close] = dialog.querySelectorAll("button");
+    close.focus();
+
+    // Not prevented: the browser goes on to Mute. The trap used to cancel the
+    // key and focus a control the dialog had made inert.
+    expect(fireEvent.keyDown(document, { key: "Tab" })).toBe(true);
+    expect(close).toHaveFocus();
+
+    dialog.remove();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(
+      screen.getByRole("link", { name: "Systems in motion" }),
+    ).toHaveFocus();
+  });
+
+  it("wraps from the checked segment of the theme toggle, whichever it is (pf-h2p.80)", async () => {
+    await renderOpen();
+    const dock = document.querySelector("[data-nav-dock]")!;
+    dock.insertAdjacentHTML(
+      "beforeend",
+      `<div role="radiogroup">
+        <button role="radio" tabindex="-1">Day</button>
+        <button role="radio" tabindex="0">Night</button>
+        <button role="radio" tabindex="-1">Auto</button>
+      </div>`,
+    );
+
+    // Night is the last stop there is; Auto comes after it but takes no Tab.
+    screen.getByRole("radio", { name: "Night" }).focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(
+      screen.getByRole("link", { name: "Systems in motion" }),
+    ).toHaveFocus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(screen.getByRole("radio", { name: "Night" })).toHaveFocus();
   });
 
   it("inerts the homepage once the drawer has landed", async () => {

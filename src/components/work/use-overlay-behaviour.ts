@@ -7,14 +7,11 @@ import {
   holdHomeCovered,
 } from "@/components/home/home-cover";
 import { DOCK_SELECTOR } from "@/components/nav/nav-flight";
+import { loopTab, openDialog } from "@/components/overlay/tab-loop";
 import {
   holdPageScrollbarGutter,
   pageScrollbarGutter,
 } from "./page-scrollbar-gutter";
-
-/** One tab stop selector for both roots: the nav dock and the panel. */
-const FOCUSABLE =
-  'a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 /**
  * The page behind an overlay does not scroll, and the scrollbar's width is put
@@ -83,10 +80,11 @@ function holdDecoration(): () => void {
 /**
  * What every overlay over the homepage shares: the page's scroll lock, the
  * ambient decoration held still, the homepage taken out of the tab order and
- * the accessibility tree, and one focus trap across the panel and the nav.
+ * the accessibility tree, and one Tab loop across the panel and the nav
+ * (tab-loop.ts).
  *
  * The nav lives in the root layout, outside the overlay, so it is never part of
- * the inert background: the trap cycles skip link -> panel -> nav and round.
+ * the inert background: Tab cycles skip link -> panel -> nav and round.
  */
 export function useOverlayBehaviour(
   panelRef: RefObject<HTMLElement | null>,
@@ -102,8 +100,6 @@ export function useOverlayBehaviour(
      * layout (home-cover.ts). Off during the flights, which measure the home.
      */
     hideHome?: boolean;
-    /** Run the tab trap. False while another overlay on top owns focus. */
-    trap?: boolean;
     /** Called on unmount, once the background is interactive again. */
     returnFocus?: () => void;
   },
@@ -113,7 +109,6 @@ export function useOverlayBehaviour(
     lockHome,
     covered: holdFrames,
     hideHome = false,
-    trap = true,
     returnFocus,
   } = options;
   const inertRef = useRef<HTMLElement | null>(null);
@@ -173,100 +168,23 @@ export function useOverlayBehaviour(
   }, [hideHome]);
 
   useEffect(() => {
-    if (!trap) return;
-
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "Tab") return;
-
-      const root = panelRef.current;
-      if (!root) return;
+      // The topmost layer owns Tab: one that has answered this press already,
+      // or a full-screen view open over this overlay.
+      if (event.defaultPrevented || openDialog()) return;
 
       // The nav is one element in the root layout, outside the panel; the tab
       // order runs skip link -> panel -> nav, then wraps back.
-      const skip = document.querySelector<HTMLElement>("[data-skip-link]");
-      const skipStop = skip?.getClientRects().length ? skip : undefined;
-      const dock = document.querySelector<HTMLElement>(DOCK_SELECTOR);
-      const stops = (element: HTMLElement | null) =>
-        element
-          ? [...element.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-              // Unrendered nodes are not tab stops: the mobile actions stay in
-              // the DOM at 1024px and up, so without this the forward wrap keys
-              // off a control that cannot be reached.
-              (node) =>
-                !node.closest("[inert]") && node.getClientRects().length > 0,
-            )
-          : [];
-
-      const panelStops = stops(root);
-      const dockStops = stops(dock);
-
-      if (panelStops.length === 0 && dockStops.length === 0) return;
-
-      const panelFirst = panelStops[0];
-      const panelLast = panelStops[panelStops.length - 1];
-      const dockFirst = dockStops[0];
-      const dockLast = dockStops[dockStops.length - 1];
-      const active = document.activeElement;
-      const inPanel = active instanceof HTMLElement && root.contains(active);
-      const inDock =
-        active instanceof HTMLElement && (dock?.contains(active) ?? false);
-      const onSkip = skipStop !== undefined && active === skipStop;
-      const inside = inPanel || inDock || onSkip;
-
-      // An open focuses a tabindex="-1" heading, which is deliberately not in
-      // the list. Sequential navigation from it restarts at the document in
-      // WebKit, so a focus that is inside but not a stop counts as the edge.
-      const stranded =
-        active instanceof HTMLElement &&
-        inside &&
-        !onSkip &&
-        !panelStops.includes(active) &&
-        !dockStops.includes(active);
-
-      if (event.shiftKey) {
-        if (!inside || stranded || onSkip) {
-          event.preventDefault();
-          (dockLast ?? panelLast)?.focus();
-          return;
-        }
-
-        if (inPanel && active === panelFirst) {
-          event.preventDefault();
-          (skipStop ?? dockLast ?? panelLast)?.focus();
-        } else if (inDock && active === dockFirst) {
-          event.preventDefault();
-          panelLast?.focus();
-        }
-
-        return;
-      }
-
-      // From outside, or from the heading a landing focused, the first Tab is
-      // the page's first stop: the skip link.
-      if (!inside || stranded) {
-        event.preventDefault();
-        (skipStop ?? panelFirst ?? dockFirst)?.focus();
-        return;
-      }
-
-      if (onSkip) {
-        event.preventDefault();
-        (panelFirst ?? dockFirst)?.focus();
-        return;
-      }
-
-      if (inPanel && active === panelLast) {
-        event.preventDefault();
-        (dockFirst ?? panelFirst)?.focus();
-      } else if (inDock && active === dockLast) {
-        event.preventDefault();
-        (skipStop ?? panelFirst ?? dockFirst)?.focus();
-      }
+      loopTab(event, [
+        document.querySelector("[data-skip-link]"),
+        panelRef.current,
+        document.querySelector(DOCK_SELECTOR),
+      ]);
     }
 
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [panelRef, trap]);
+  }, [panelRef]);
 
   // Declared last: the effects above release the page first, so focus returns
   // to a live control rather than one inside an inert subtree. The callback
