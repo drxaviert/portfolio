@@ -1985,10 +1985,10 @@ Shipped on `/about` (`src/components/about/family-photo-annotations.tsx`, `annot
 
 | Property | Value |
 | --- | --- |
-| Clock | one rAF loop quantised to `--fps-editorial` (12fps); stops when every face is idle; no React state per frame |
+| Clock | one rAF loop quantised to 12fps (`ANNOTATION_FPS`); stops when every face is idle; no React state per frame |
 | Draw-on | stroke `stroke-dashoffset` 1 to 0 on `pathLength=1`: shaft frames 0-2, head frame 3, circle frames 4-6; letters one per frame from frame 4 |
 | Draw-off | dashoffset 0 to -1 (erases from the stroke's start toward its tip), shaft frames 0-1, head 2, circle 3-4; letters drop out front to back, one per frame. Not a reverse of the draw-on |
-| Boil | 3 seeded path variants per stroke, swapped every `--boil-interval-frames` (3) frames; letters re-tilt with them; continues while held (ADR 0005) |
+| Boil | 3 seeded path variants per stroke, swapped every 3 frames (`BOIL_EVERY_FRAMES`); letters re-tilt with them; continues while held (ADR 0005) |
 | Re-entry | entering a face mid-erase resumes drawing from the matching ink; faces run independently |
 | Touch | tap toggles a face (one at a time); a tap elsewhere clears. Mouse leave is ignored while `isPhaseSwitching()` |
 | Colour | `var(--annotation)`, a brighter step than `--primary` in the light phases (color.md); normal blending in every phase, because multiply over the photo darkened the ink |

@@ -74,7 +74,6 @@ fallback and holds the Day values.
 | `--palette-blue-250` | `#e4eff9` | `globals.css` |
 | `--palette-blue-300` | `#e5edf6` | `globals.css` |
 | `--palette-blue-350` | `#cde2f4` | `globals.css` |
-| `--palette-blue-400` | `#b4d8ff` | `globals.css` |
 | `--palette-blue-450` | `#aed0ed` | `globals.css` |
 | `--palette-blue-500` | `#8fb0f0` | `globals.css` |
 | `--palette-blue-550` | `#81b6e2` | `globals.css` |
@@ -99,7 +98,6 @@ fallback and holds the Day values.
 | `--palette-violet-700` | `#6763e4` | `globals.css` |
 | `--palette-violet-750` | `#0d0d12` | `globals.css` |
 | `--palette-violet-800` | `#0b0b0f` | `globals.css` |
-| `--palette-rose-50` | `#f7c1d9` | `globals.css` |
 | `--palette-rose-100` | `#e7a6e0` | `globals.css` |
 | `--palette-rose-150` | `#f2a0c8` | `globals.css` |
 | `--palette-rose-200` | `#ff90b9` | `globals.css` |
@@ -126,7 +124,6 @@ fallback and holds the Day values.
 | `--palette-amber-650` | `#ffb451` | `globals.css` |
 | `--palette-amber-700` | `#f0b075` | `globals.css` |
 | `--palette-amber-750` | `#d6b49d` | `globals.css` |
-| `--palette-amber-800` | `#e08030` | `globals.css` |
 | `--palette-green-50` | `#a9d98b` | `globals.css` |
 | `--palette-teal-50` | `#afffea` | `globals.css` |
 | `--palette-teal-100` | `#8fc3c9` | `globals.css` |
@@ -218,8 +215,8 @@ Consumers: `bg-tracker-0…4` swatches in `/dev/system` only; the home tracker w
 | `--horizon-1-listen-damp` | not set | not set | `0.65` | not set |
 | `--horizon-2` | `blue-800` `#0071c1` | `violet-550` `#cb83ff` | `amber-650` `#ffb451` | `teal-50` `#afffea` |
 | `--horizon-2-alpha` | `0.06` | `0.06` | `0.06` | `0.03` |
-| `--orb-1` | `blue-600` | `rose-200` | `#a2c7f0` (blue-400 nudged, see below) | `amber-750` `#d6b49d` |
-| `--orb-2` | `blue-800` | `violet-550` | `#e8afc9` (rose-50 nudged) | `red-50` |
+| `--orb-1` | `blue-600` | `rose-200` | `#a2c7f0` (`#b4d8ff` nudged, see below) | `amber-750` `#d6b49d` |
+| `--orb-2` | `blue-800` | `violet-550` | `#e8afc9` (`#f7c1d9` nudged) | `red-50` |
 | `--orb-2-at` | `100%` | `100%` | `50%` | `45%` |
 | `--orb-3` | `blue-800` | `violet-550` | `#f1a332` (amber-650 nudged) | `red-50` |
 | `--play-bg-top` | `amber-450` `#ffe97a` | `rose-150` `#f2a0c8` | `violet-600` `#9b8be0` | `blue-650` `#7f9bea` |
@@ -229,7 +226,7 @@ Consumers: `bg-tracker-0…4` swatches in `/dev/system` only; the home tracker w
 | `--play-strand` | `amber-50` `#fffdf4` | `amber-100` `#fff8f4` | `violet-50` `#fdfbff` | `violet-150` `#eef0ff` |
 | `--play-glow` | `amber-200` `#fff8d4` | `amber-400` `#ffe3d6` | `violet-250` `#efe7ff` | `violet-350` `#c9ccff` |
 
-Dusk orb (pf-5lp.53): the original stops (blue-400, rose-50, amber-650) were 1.1 to 1.3:1 against the pale dusk sky, so the orb and the flying head vanished. Each stop is nudged in OKLCH, lightness x0.94 and chroma x1.06 (halfway to a darker x0.88 / x1.12 that Dat judged too dark), baked into `--orb-1/2/3` in the Dusk block. The nav orb and the flying clone read the same tokens. Dawn is unchanged.
+Dusk orb (pf-5lp.53): the original stops (`#b4d8ff`, `#f7c1d9`, amber-650) were 1.1 to 1.3:1 against the pale dusk sky, so the orb and the flying head vanished. Each stop is nudged in OKLCH, lightness x0.94 and chroma x1.06 (halfway to a darker x0.88 / x1.12 that Dat judged too dark), baked into `--orb-1/2/3` in the Dusk block. The nav orb and the flying clone read the same tokens. Dawn is unchanged.
 
 `--horizon-1-listen-damp` is set in Dusk only: while music plays, the left blob keeps 65% of its boosted
 alpha. Both readers (`horizon-shader.tsx`, `listenTint` in `horizon-background.tsx`) fall back to 1, so
@@ -243,7 +240,7 @@ phases run at 60% alpha, Night at 55%.
 | --- | --- | --- |
 | Day | `linear-gradient(45deg, rgb(96 168 226 / 0.6) 0%, rgb(0 113 193 / 0.6) 45%, rgb(0 113 193 / 0.6) 100%)` | `blue-600`, `blue-800` |
 | Dawn | `linear-gradient(45deg, rgb(255 144 185 / 0.6) 0%, rgb(203 131 255 / 0.6) 45%, rgb(203 131 255 / 0.6) 100%)` | `rose-200`, `violet-550` |
-| Dusk | `linear-gradient(45deg, rgb(240 176 117 / 0.6) 0%, rgb(224 128 48 / 0.6) 45%, rgb(224 128 48 / 0.6) 100%)` | `amber-700`, `amber-800`: the accent, not the blobs, for contrast on the pale surface |
+| Dusk | `linear-gradient(45deg, rgb(240 176 117 / 0.6) 0%, rgb(224 128 48 / 0.6) 45%, rgb(224 128 48 / 0.6) 100%)` | `amber-700` and `#e08030`, used only here: the accent, not the blobs, for contrast on the pale surface |
 | Night | `linear-gradient(45deg, rgb(214 180 157 / 0.55) 0%, rgb(253 104 80 / 0.55) 45%, rgb(253 104 80 / 0.55) 100%)` | `amber-750`, `red-50`: the orb, not the blobs |
 
 Consumers: the `--horizon-*` base and blob tokens in `src/components/horizon/horizon-background.tsx` and

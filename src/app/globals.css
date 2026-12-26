@@ -285,7 +285,6 @@
    * the phone layout keeps its previous values. There are no intermediate
    * breakpoints to snap to.
    */
-  --page-pad: 16px;
   --page-gap: 16px;
   /* The reader below 768: one centred column, 550px of measure plus a gutter
      each side. From 768 the reader is the 12-column grid below. */
@@ -325,10 +324,6 @@
     var(--spacing) * 8
   ); /* 32: header to body, a new section */
   --gap-page: calc(var(--spacing) * 14); /* 56: the end of the piece */
-  /* The reader's grid from 768: the home content column, 12 columns and 12px
-     gaps. Prose, notes, figures and Previous/Next place on its lines. */
-  --reader-grid: 1136px;
-  --reader-col-gap: 12px;
   /* The drawer pages' one grid (drawer-grid.css): 12 columns, a 24px gutter,
      208-1232 at 1440. /work, /play, /about and the case-study reader all place
      their content on these columns (the .wd-col-* spans). */
@@ -426,7 +421,6 @@
     );
 
     /* Desktop reading geometry: the 1440 values, scaled by --fit. */
-    --page-pad: 32px;
     --page-gap: 44px;
     --title-fluid: 2.5rem;
     --title-fluid-tracking: -0.01em;
@@ -654,7 +648,6 @@
   --palette-blue-250: #e4eff9;
   --palette-blue-300: #e5edf6;
   --palette-blue-350: #cde2f4;
-  --palette-blue-400: #b4d8ff;
   --palette-blue-450: #aed0ed;
   --palette-blue-500: #8fb0f0;
   --palette-blue-550: #81b6e2;
@@ -681,7 +674,6 @@
   --palette-violet-750: #0d0d12;
   --palette-violet-800: #0b0b0f;
 
-  --palette-rose-50: #f7c1d9;
   --palette-rose-100: #e7a6e0;
   --palette-rose-150: #f2a0c8;
   --palette-rose-200: #ff90b9;
@@ -710,7 +702,6 @@
   --palette-amber-650: #ffb451;
   --palette-amber-700: #f0b075;
   --palette-amber-750: #d6b49d;
-  --palette-amber-800: #e08030;
 
   --palette-green-50: #a9d98b;
   --palette-teal-50: #afffea;
@@ -777,13 +768,6 @@
   --duration-extra-long-4: 8200ms;
   --duration-ambient-1: 16s;
   --duration-ambient-2: 110s;
-  /* Editorial (Vox-style) posterised motion: strokes move on a 12fps clock and boil
-     between seeded variants every N frames. Mirrored in annotation-timeline.ts. */
-  --fps-editorial: 12;
-  --boil-interval-frames: 3;
-  --boil-interval: calc(
-    var(--boil-interval-frames) / var(--fps-editorial) * 1s
-  );
 
   /*
    * Calm / ambient entrance: leaves at zero velocity, long tail. One-off
@@ -1143,8 +1127,8 @@
   --horizon-2-alpha: 0.06;
   /* Ring hover: Dusk's accent into a deeper amber, not the horizon blobs, so
      the 1px ring keeps real contrast on the pale surface; 60% over 3 stops (Night's 3-stop shape, Night at .55). Literal rgb() keeps
-     it valid below Safari 18; it mirrors --palette-amber-700 and
-     --palette-amber-800. */
+     it valid below Safari 18; the first stop mirrors --palette-amber-700, the
+     deeper one (#e08030) is used only here. */
   --horizon-ring-glow: linear-gradient(
     45deg,
     rgb(240 176 117 / 0.6) 0%,
@@ -1152,7 +1136,7 @@
     rgb(224 128 48 / 0.6) 100%
   );
 
-  /* Dusk orb: the original sunset stops (blue-400, rose-50, amber-650) nudged
+  /* Dusk orb: the original sunset stops (#b4d8ff, #f7c1d9, #ffb451) nudged
      in OKLCH, lightness x0.94 and chroma x1.06, so the orb and the flying
      head hold a little more contrast on the pale dusk sky. Baked values. */
   --orb-1: #a2c7f0;

@@ -2,10 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  ANNOTATION_FPS,
-  BOIL_EVERY_FRAMES,
-} from "@/components/about/annotation-timeline";
-import {
   PEEK_EASING,
   TURN_EASING,
 } from "@/components/home/carousel/hover-peek";
@@ -79,19 +75,10 @@ const UNREAD: Record<string, string[]> = {
     "--text-title",
   ],
   "read through a TypeScript twin, checked below": [
-    "--boil-interval",
     "--ease-exit-in",
     "--ease-expo-out",
   ],
   "read by Tailwind itself": ["--font-sans"],
-  "no reader left; proposed for deletion (pf-5lp.70)": [
-    "--page-pad",
-    "--reader-col-gap",
-    "--reader-grid",
-    "--palette-amber-800",
-    "--palette-blue-400",
-    "--palette-rose-50",
-  ],
 };
 
 /** Table rows whose value is a description, not a value to compare. */
@@ -740,10 +727,5 @@ describe("values written in TypeScript and in CSS", () => {
   it("the peek's curves are their tokens", () => {
     expect(PEEK_EASING).toBe(base.get("--ease-out-quint"));
     expect(TURN_EASING).toBe(base.get("--ease-calm"));
-  });
-
-  it("the annotations' clock is the editorial tokens'", () => {
-    expect(ANNOTATION_FPS).toBe(Number(base.get("--fps-editorial")));
-    expect(BOIL_EVERY_FRAMES).toBe(Number(base.get("--boil-interval-frames")));
   });
 });

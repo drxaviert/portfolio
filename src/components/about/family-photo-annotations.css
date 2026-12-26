@@ -2,8 +2,8 @@
  * Family-photo annotations (pf-3x9.63). The wrapper takes the photo's own box;
  * the SVG shares the photo's 1706x2559 viewBox, so strokes stay on the faces at
  * every width, including while the window is dragged. Motion is posterised at
- * --fps-editorial and boils every --boil-interval-frames (see the JS clock in
- * annotation-timeline.ts); there is no CSS animation here on purpose.
+ * 12fps and boils every 3 frames, on the JS clock in annotation-timeline.ts;
+ * there is no CSS animation here on purpose.
  */
 .family-annotations {
   position: relative;

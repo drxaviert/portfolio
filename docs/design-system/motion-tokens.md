@@ -16,14 +16,14 @@ pick a curve; nothing new takes the editorial row.
 | Continuity | "This is the same thing, now somewhere else." State change, enter or exit | `--ease-emphasized-decelerate` in, `--ease-accelerate` or `--ease-default` out, `--ease-calm` for the long ones | `--duration-medium-*` to `--duration-long-*`; entrances stay within `--duration-medium-8` (700ms) | drawer open and close, work-list entrance |
 | Attention | "Look here." One moment that guides the eye, then rests | `--ease-emphasized-standard`, `--ease-spring-follow` | `--duration-short-*` to `--duration-long-*` | frame-line spotlight, ring glow follow |
 | Ambient | "The world is alive." Background light that moves on its own | `--ease-standard` | `--duration-ambient-1` (16s) and up | horizon breathe (16s) and drift (110s) |
-| Editorial (the exception) | "Hand-made." Posterised strokes on a 12fps clock | stepped (no easing) | `--fps-editorial` 12, `--boil-interval-frames` 3 (`--boil-interval` 250ms) | /about photo annotations |
+| Editorial (the exception) | "Hand-made." Posterised strokes on a 12fps clock | stepped (no easing) | no token: `ANNOTATION_FPS` 12, `BOIL_EVERY_FRAMES` 3 (250ms) in `annotation-timeline.ts` | /about photo annotations |
 
 Ambient has four rules. It runs for at least `--duration-ambient-1` per cycle. It never blocks input
 or moves anything a visitor must read or click. It is paused or static under
 `prefers-reduced-motion`. A view has at most one ambient layer.
 
 Exception: the /about family-photo annotations boil (swap seeded stroke variants every
-`--boil-interval-frames` frames at `--fps-editorial`, 12fps) for as long as a face is hovered. That is
+3 frames at 12fps) for as long as a face is hovered. That is
 holdable feedback to a pointer, not an ambient layer, so the 16s floor does not apply. It stops when the
 pointer leaves, ends instantly under reduced motion, and never moves anything a visitor must read or
 click ([ADR 0005](./decisions/0005-editorial-boil-exception.md)).

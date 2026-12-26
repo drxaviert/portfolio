@@ -10,11 +10,13 @@ The /about photo annotations are drawn in a Vox-style editorial manner: posteris
 
 ## Decision
 
-We chose to treat boil as an editorial feedback exception, not an ambient layer. It starts and stops with the pointer, so it is not trigger-less, and it adds `--fps-editorial` and `--boil-interval-frames` tokens rather than a short ambient duration.
+We chose to treat boil as an editorial feedback exception, not an ambient layer. It starts and stops with the pointer, so it is not trigger-less, and its clock is its own (`ANNOTATION_FPS` and `BOIL_EVERY_FRAMES` in `annotation-timeline.ts`) rather than a short ambient duration.
 
 ## Consequences
 
 Boil may run only while a face is hovered, focused or tapped, and only on the annotation strokes and label. It must stop when idle (the rAF loop ends), end instantly under reduced motion, and never carry text a visitor has to read. Reviewers should reject boil on anything else.
+
+Update, 2026-12-26 (pf-5lp.71): the decision first added two CSS tokens for the clock. No stylesheet read them, so they were deleted; the two constants are the only definition.
 
 ## Beads
 

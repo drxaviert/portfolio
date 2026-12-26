@@ -22,8 +22,6 @@ and `about-reader.tsx`.
 - Below `768` the shared grid is one column. `.wd-grid` and `.wd-grid-row` collapse to
   `minmax(0, 1fr)`; the `/work` list keeps its shipped mobile row (`4rem` year + main) and hides the
   tag.
-- `--reader-grid` and `--reader-col-gap` still exist in `globals.css` but nothing reads them. Use `--wd-grid-w` and
-  `--wd-col-gap`.
 
 | Token | Value | Role |
 | --- | --- | --- |

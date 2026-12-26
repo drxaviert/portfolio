@@ -546,7 +546,7 @@ stored gate session flags do nothing.
 - The home band heights (`420` below `md`; `560/384/416` per frame) are frame data, not one scale. From `md` the
   dock's slot is derived per frame; below it the dock is fixed to the viewport's foot.
 - `--page-gap` (16px, 44px from 768) is the margin above a reader `h2` below 768 only, and no study has an `h2`
-  today. `--page-pad` has no reader.
+  today.
 - Below 768 the reader is one 582px column (550px of measure plus two 16px gutters); from 768 it is the shared
   12-column drawer grid (1024px at 1440, 24px gutter, scaled by `--fit`) and the 582px cap no longer applies.
   Body text is still capped at `68ch`.

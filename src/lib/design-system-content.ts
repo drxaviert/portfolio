@@ -564,7 +564,7 @@ export const SECTIONS: DocSection[] = [
       },
       {
         kind: "p",
-        text: "The demos and the token list are a selection; `docs/design-system/motion-tokens.md` has the whole scale. One thing sits outside the four jobs: the family-photo annotations on About, drawn on a 12fps clock (`--fps-editorial`), an editorial exception nothing new takes.",
+        text: "The demos and the token list are a selection; `docs/design-system/motion-tokens.md` has the whole scale. One thing sits outside the four jobs: the family-photo annotations on About, drawn on a 12fps clock (`ANNOTATION_FPS` in `annotation-timeline.ts`), an editorial exception nothing new takes.",
       },
       {
         kind: "table",
