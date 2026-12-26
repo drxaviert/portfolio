@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PositionDots } from "./position-dots";
@@ -117,5 +119,16 @@ describe("PositionDots", () => {
       "true",
     );
     expect(document.querySelector("[aria-live]")).toBeNull();
+  });
+
+  it("keeps each dot on a layer of its own, so a step never makes one", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/ui/position-dots.css"),
+      "utf8",
+    );
+    const dot = css.match(/\n\.position-dot \{[^}]*\}/)![0];
+    // Made at the start of a step, a layer can be on a phone's screen before it
+    // is drawn: the row blinked out for the length of the step.
+    expect(dot).toMatch(/will-change: transform, opacity;/);
   });
 });

@@ -37,7 +37,6 @@
   position: absolute;
   top: 50%;
   left: calc(var(--position-dots-h) + (var(--pd-pitch) - var(--pd-size)) / 2);
-  will-change: transform;
   transition: transform var(--pd-duration) var(--pd-ease);
 }
 
@@ -49,6 +48,9 @@
   border-radius: 50%;
   background: var(--on-scrim);
   opacity: var(--pd-full-opacity);
+  /* A layer each, for good. Made at the start of every step and dropped at its
+     end, they can be on screen before they are drawn: on a phone the row blinks. */
+  will-change: transform, opacity;
   transition:
     transform var(--pd-duration) var(--pd-ease),
     opacity var(--pd-duration) var(--pd-ease);
