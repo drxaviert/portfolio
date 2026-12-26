@@ -390,7 +390,9 @@ hairlines, not to this material.
 
 | Token | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `globals.css` | art dialog overlay (`art-card.css`), the media lightbox (`media-zoom.css`) |
+| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `globals.css` | art dialog overlay (`art-card.css`), the media lightbox (`media-zoom.css`, through `--scrim-lightbox`) |
+| `--scrim-lightbox` | `var(--scrim-dialog)`; `rgb(0 0 0 / 0.8)` in the phone layout (`mq.phoneNav`) | `media-zoom.css` | case-study lightbox. There the nav is a dock under the dots: at 55% its labels keep 4.2:1 on the bar, at 80% 1.6:1 |
+| `--on-scrim` | `var(--palette-neutral-50)` (white), every phase | `globals.css` | what is drawn straight on a scrim: the position dots (`position-dots.css`). `--on-surface` is ink by day and is lost there |
 | `--shadow-ambient-panel` | `0 30px 70px -30px rgb(0 0 0 / 0.45)` | `globals.css` | drawer panel (`drawer-shell.css`) |
 | `--shadow-ambient-popover` | `0 14px 34px -14px rgb(0 0 0 / 0.5)` | `globals.css` | scroll-ruler hover card (`scroll-ruler.css`) |
 

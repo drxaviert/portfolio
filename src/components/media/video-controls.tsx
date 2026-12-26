@@ -430,6 +430,8 @@ export function VideoControls({
       className="video-controls"
       role="group"
       aria-label="Video controls"
+      // A finger on the bar works the bar, whatever holds the clip.
+      data-no-swipe=""
       // Up from the first frame; `useControlsIntro` takes it down.
       data-intro="true"
       onClick={stop}

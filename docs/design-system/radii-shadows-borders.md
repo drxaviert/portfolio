@@ -29,7 +29,7 @@ white ring in Night, so one token covers every phase. The literal radii the code
 | Token | Value | Source | Consumers |
 | --- | --- | --- | --- |
 | `--radius-xs` | `2px` | `src/app/globals.css` | the video controls' track (`src/components/media/video-controls.css`) |
-| `--radius-sm` | `0.25rem` (4px) | `src/app/globals.css` | the `/design-system` page and `/dev` controls only |
+| `--radius-sm` | `0.25rem` (4px) | `src/app/globals.css` | the focus ring of the position dots (`position-dots.css`); the `/design-system` page and `/dev` controls |
 | `--radius-md` | `0.5rem` (8px) | `src/app/globals.css` | nav items, glyph, theme menu rows, tooltips, message CTA |
 | `--radius-lg` | `0.75rem` (12px) | `src/app/globals.css` | cards, nav bar, menus, reader panel, media, ruler card, ring surface |
 
@@ -126,7 +126,7 @@ outline by its fit and Chrome floors it to a whole px, so a literal `2px` painte
 
 ## Notes
 
-- `--radius-sm` (4px) has no consumer on a public page; the reader writes `4px` directly.
+- `--radius-sm` (4px) has one consumer on a public page, the position dots' focus ring; the reader writes `4px` directly.
 - The reader panel writes `12px` directly where the rest of the app uses `--radius-lg`
   (`reader.css` `.wd-media`).
 - The ring's 1px edge is not a border: it is `background-color: var(--ring-line)` on an oversized
