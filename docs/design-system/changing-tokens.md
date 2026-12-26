@@ -23,20 +23,22 @@ describe it, and `src/lib/design-docs.test.ts` fails when the two part.
 3. Read a primitive (`--palette-*`) in the phase blocks only. An overlay may be a plain `rgb()`.
 4. If a Tailwind class needs it, add `--color-<role>: var(--<role>)` to `@theme inline`.
 5. Read it in the component with no fallback. A fallback hides a missing token.
-6. Add its row to the role table in [color.md](./color.md), section 2, one cell per phase, and to the colour group in
-   `src/lib/design-system-content.ts` so `/design-system` shows it.
+6. Add its row to the role table in [color.md](./color.md), section 2, and to a colour group in
+   `src/lib/design-system-content.ts` so `/design-system` shows it. A cell is a primitive (`blue-600`), a value, "as Day"
+   or "not set"; the test understands all four.
 
 ## Add any other token
 
 Put it where its family lives. A type or leading token that only a component's stylesheet reads goes in
-`@theme static`: Tailwind leaves a plain `@theme` token out of the build when no class uses it. Then add one row, `| --token | value |` with both in backticks, to the page that owns the family.
+`@theme static`: Tailwind leaves a plain `@theme` token out of the build when no class uses it. Then add one row,
+`| --token | value |` with both in backticks, to the page that owns the family.
 
 | Family | Block in `globals.css` | Page |
 | --- | --- | --- |
 | Type, leading, radius, breakpoints, spacing | `@theme` | [typography.md](./typography.md), [radii-shadows-borders.md](./radii-shadows-borders.md), [spacing-layout.md](./spacing-layout.md) |
 | Curves and durations | the motion scale | [motion-tokens.md](./motion-tokens.md) |
 | Nav, drawer and page geometry | the geometry `:root` block | [spacing-layout.md](./spacing-layout.md), [drawer-grid.md](./drawer-grid.md) |
-| Scrims, ambient shadows, art card | the phase-independent `:root` block | [color.md](./color.md), section 5 |
+| The dialog scrim, ambient shadows, art card | the phase-independent `:root` block | [color.md](./color.md), section 5 |
 
 ## Change a value
 
