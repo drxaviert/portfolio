@@ -30,6 +30,7 @@ import { flipFrom } from "./morph";
 import type { Box } from "./morph";
 import { requestReaderClose } from "@/components/nav/nav-flight";
 import { onRouterTransitionStart } from "@/instrumentation-client";
+import { mq } from "@/lib/breakpoints";
 
 const mocks = vi.hoisted(() => ({
   animate: vi.fn(),
@@ -923,6 +924,13 @@ describe("DrawerShell", () => {
       );
     };
     const row = () => screen.getByRole("link", { name: "Row" });
+    let phone = true;
+    const media = vi.mocked(window.matchMedia).getMockImplementation()!;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+      query === mq.belowMd
+        ? ({ ...media(query), matches: phone } as MediaQueryList)
+        : media(query),
+    );
 
     placeCard();
     const view = await renderOpen("/work");
@@ -962,6 +970,43 @@ describe("DrawerShell", () => {
     view.rerender(shell(<IndexRow />));
     fireEvent.click(row(), { detail: 1 });
     expect(open).toHaveBeenCalledTimes(3);
+
+    // From 768 a click right after a step-back is the visitor's own.
+    phone = false;
+    land(STUDY);
+    view.rerender(shell(<Study />));
+    fireEvent.keyDown(window, { key: "Escape" });
+    land("/work");
+    view.rerender(shell(<IndexRow />));
+    fireEvent.click(row(), { detail: 1 });
+    expect(open).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps the back link alive when another study overtakes a step back", async () => {
+    const page = (title: string) => (
+      <>
+        <Study />
+        <Breadcrumb title={title} titled />
+      </>
+    );
+    const tapBack = () =>
+      fireEvent.click(screen.getByRole("link", { name: "Back to Work" }), {
+        detail: 1,
+      });
+
+    placeCard();
+    const view = await renderOpen(STUDY, page("Google AI Agents"));
+
+    tapBack();
+    tapBack();
+    expect(mocks.push).toHaveBeenCalledTimes(1);
+
+    // The index never lands: a next study, tapped meanwhile, does.
+    mocks.pathname = "/work/linksys";
+    window.history.replaceState({}, "", "/work/linksys");
+    view.rerender(<DrawerShell>{page("Linksys")}</DrawerShell>);
+    tapBack();
+    expect(mocks.push).toHaveBeenCalledTimes(2);
   });
 
   it("traps Tab in the panel and the nav, then wraps", async () => {

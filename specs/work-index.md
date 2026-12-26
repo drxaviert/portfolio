@@ -13,8 +13,8 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   accelerate, panel still), then the 300ms flight to the nav's Work capsule (pf-3x9.57).
   Reduced motion: plain 120ms fade.
 - Title: the shared `PageHeader` "Work", drawn below 768 and read out only from 768, as on `/play`.
-- Top row from 768: breadcrumb ("Home / Work") left, filter pills right. Below 768: breadcrumb ("Home"),
-  title, pills, list, each on its own line.
+- Top row from 768: breadcrumb ("Home / Work") left, filter pills right. Below 768: no
+  breadcrumb (`specs/breadcrumb.md`); title, pills, list, each on its own line.
 - Entrance (Dat's pick, pf-3x9.161; motion-tokens.md "Index entrance"): breadcrumb and pills 100ms after the panel
   starts, then the rows 60ms apart, 800ms each with their hairlines. From the sixth row on they share one beat, so the
   last row starts at 460ms and no row is blank on an early scroll. Direct load or swap: no lead. A study's exit first: +160ms.

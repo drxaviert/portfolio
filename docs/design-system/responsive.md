@@ -80,12 +80,16 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
   the stack length (`--home-stack-h`, `home-frames.ts`) reserves the same.
 - Messages (404, error): the message column's own 16px.
 
-## Phone page header (pf-h2p.35)
+## Phone page header (pf-h2p.35, pf-ay5.34)
+
+Status: the top of the header (no trail, one back link) is a prototype on the real pages, awaiting Dat's
+approval (pf-ay5.34).
 
 Every page with a title opens the same way below 768, from two shared pieces:
 
-1. `<Breadcrumb titled />` (`breadcrumb.tsx`): the trail **without the current page**, because the h1
-   under it already says it ("Home / Work", "Home / Play", "Home"). The full trail returns at 768.
+1. `<Breadcrumb titled />` (`breadcrumb.tsx`): **no trail**. An index or section page (`/work`, `/play`,
+   `/about`, the design system) shows nothing: its h1 names it and the bottom dock leads everywhere else. A study
+   keeps one link to its section, "← Work" or "← Play". The full trail returns at 768.
 2. `<PageHeader title meta />` (`src/components/work/page-header.tsx`, `page-header.css`): the page's
    one h1, then an optional row of facts.
 
@@ -96,21 +100,34 @@ space ticks on one line (the shared `Ticker`, `motion.md`); under reduced motion
 | Part | Value | Source |
 | --- | --- | --- |
 | Title | `text-title-fluid`: 32px, 28px at 320; 1.25; weight 600; `--title-fluid-tracking` -0.02em (-0.01em from 768) | `globals.css` |
-| Trail to title | `--wd-intro-gap` | `page-header.css`, `reader.css` |
+| Screen top to title, index page | 24px + safe top: `--nav-top-space` 16 + `--wd-intro-gap` 8 | `globals.css` "The phone page header" |
+| Screen top to title, study | 60px + safe top: 16 + the 32px back row + `--wd-crumb-gap` 4 + `--wd-intro-gap` 8 (12 under the row) | the same |
+| Back link | the trail's own section link: the nav item's 16px / 500 `on-surface-variant`, a 32px row with the 44px target, the "↑ Top" arrow turned left, 6px to the label. The arrow's ink starts on the title's left edge. No fill at rest | `breadcrumb.css`, `arrow-icon.tsx` |
 | Title to facts | 16px; label to value 4px | `page-header.css` |
 | Header to content | `--gap-section`, 32px, on every page | `page-header.css` `.wd-page-header` |
 | Facts | one row, never stacked. Type and Year hug their text (at most 36%); the last cell takes the rest and is the one that wraps. Gap 24px, down to 12px on a narrow row. A study differs: every cell hugs its own text (label or value, the wider), gap 24px, 16 at 320, at every width (`project-nav.css`) | `page-header.css` `.wd-cells` |
 
+- **Counted to the capitals.** Those distances are to the top of the title's capitals, not its line box: the
+  header's first line (title, or the 404's kicker) gives up the air above them, `--cap-air` = `0.5lh - 0.3165em`,
+  from Work Sans's metrics. It follows any size, leading or browser font size.
+- **CSS only.** The markup is the same at every width (`data-phone` on `.wd-breadcrumb`), so the server's first
+  paint is right, nothing shifts on hydration and a live resize across 768 just switches. What is hidden is
+  `display: none`: not a tab stop, not read out. The back link is read as "Back to Work".
+- **A phone on its side keeps the breadcrumb from 768** (844x390), though its nav is the bottom dock. There the page is
+  the desktop composition: `/work` and `/play` draw no title, so the trail is the only thing that names the page.
+  The switch is therefore the width (`mq.belowMd`), not `mq.phoneNav`. A landscape phone under 768 (667x375)
+  gets the phone header.
 - A fact with no value drops its cell and the others close up; no facts, no row.
 - Who uses it: case studies and Play studies (`IntroBand`), `/work` and `/play` (`hiddenFromMd`: drawn on
-  phones, read out only from 768), `/about`, the design system, 404 and error (`MessageScreen trail`).
+  phones, read out only from 768), `/about`, the design system, 404 and error (`MessageScreen`,
+  which has no breadcrumb at any width).
 - On `/work` the filter pills come after the title and belong to the list: 32px under the title, 24px
   (`--gap-figure`) above the first row's text (`work-index.css`).
 - Who does not: the canvas draws no title, so its trail keeps its last segment.
 - From 768 each page still places the same markup on its own desktop grid.
 
 New page: `<Breadcrumb section titled />`, then `<PageHeader title meta />`. Pass text, never a
-size or a margin. The title names the drawer and takes focus with no id to pass (`specs/work-drawer.md`,
+size or a margin: a page never sets its own distance from the top. The title names the drawer and takes focus with no id to pass (`specs/work-drawer.md`,
 "Name and focus"). If the first block has space of its own above it (an index row's padding), cancel it
 there, as `.wd-index-header ~ .wd-work-group` does; never change the header's gap.
 
@@ -118,7 +135,7 @@ there, as `.wd-index-header ~ .wd-work-group` does; never change the header's ga
 
 | Element | Long content | Source |
 | --- | --- | --- |
-| Breadcrumb title | the item shrinks to the room left in the row (at most 240px); past that it becomes the existing ticker | `breadcrumb.css` |
+| Breadcrumb title (from 768, and the canvas) | the item shrinks to the room left in the row (at most 240px); past that it becomes the existing ticker | `breadcrumb.css` |
 | Home card title | wraps to a second line; the caption strip grows one line for that card only (`data-fc-lines`, measured by `Face`) | `feature-cards.css`, `face.tsx` |
 | `/work` filter pills | one line from 320 (side padding 14 to 12px, gap 8 to 6px between 360 and 320); longer labels or a 125% font wrap to a second line, left on the text line, 12px apart so the 44px targets never overlap | `work-index.css` |
 | Page header facts | the last cell wraps to 2-3 lines beside the others; the row never breaks up | `page-header.css` |

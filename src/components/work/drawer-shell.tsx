@@ -35,6 +35,7 @@ import {
   writeScrollOffsets,
 } from "./view-snapshot";
 import { useOverlayBehaviour } from "./use-overlay-behaviour";
+import { mq } from "@/lib/breakpoints";
 import { isDrawerPath } from "@/lib/drawer-routes";
 // The panel's own timing tokens: every route needs them, not only the pages
 // whose content happens to import this sheet (entrance.test.ts).
@@ -322,11 +323,13 @@ export function DrawerShell({
     if (onIndex && !wasOnIndex.current) {
       stepLandedAt.current = Date.now();
       landedByPress.current = steppingRef.current;
-      steppingRef.current = false;
     }
 
     wasOnIndex.current = onIndex;
-  }, [onIndex]);
+    // Any landing ends the step, not only the index: one overtaken by another
+    // tap (a next study) must not leave the back link dead on that page.
+    steppingRef.current = false;
+  }, [onIndex, pathname]);
 
   // A step-back that a close overtook never lands on the index: let go of its
   // guard, or Esc stays dead in the next study this shell opens.
@@ -362,9 +365,10 @@ export function DrawerShell({
     void close();
   }, [close, isLeaving, onIndex, requestStepBack]);
 
-  // The tail of a double tap on the back link lands on the index, where a kept
-  // scroll puts a row under the same spot: it must not open. Captured, so it
-  // never reaches the row. A key press (detail 0) is not a tap.
+  // The tail of a double tap on a phone's back link lands on the index, where a
+  // kept scroll puts a row under the same spot: it must not open. Captured, so it
+  // never reaches the row. A key press (detail 0) is not a tap. Not from 768,
+  // where Esc and then a quick click on a row is a real thing to do.
   useEffect(() => {
     const layer = panelRef.current;
     if (!layer) return;
@@ -372,6 +376,7 @@ export function DrawerShell({
     const onClick = (event: MouseEvent) => {
       if (event.detail === 0 || !landedByPress.current) return;
       if (Date.now() - stepLandedAt.current >= ESC_BURST_MS) return;
+      if (!window.matchMedia(mq.belowMd).matches) return;
 
       event.preventDefault();
       event.stopPropagation();
