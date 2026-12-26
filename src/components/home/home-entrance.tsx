@@ -1,6 +1,25 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useLayoutEffect, useState } from "react";
+import { readMs } from "@/lib/motion-tokens";
+
+/**
+ * Dev only: `/?entrance` replays the entrance at four speeds (pf-5lp.66). The
+ * NODE_ENV test folds to false in a production build, so neither the import nor
+ * the live beat below survives it.
+ */
+const DEV = process.env.NODE_ENV === "development";
+const EntranceCompare =
+  process.env.NODE_ENV === "development"
+    ? dynamic(
+        () =>
+          import("@/components/dev/entrance-compare").then(
+            (m) => m.EntranceCompare,
+          ),
+        { ssr: false },
+      )
+    : null;
 
 /** The one beat every shipped entrance start and duration is built from (css --entrance-beat). */
 export const BEAT_MS = 220;
@@ -26,14 +45,26 @@ export const CARD_DURATION_MS = CARD_DURATION_BEATS * BEAT_MS;
 /** The last --entrance-h step (css [data-entrance-item] 0..6). */
 const LAST_ENTRANCE_STEP = 6;
 
+/** The whole run in beats: the last card starts at 4 + 6 x STAGGER_BEATS and runs 7. */
+export const TOTAL_BEATS =
+  CARD_DELAY_MS / BEAT_MS +
+  LAST_ENTRANCE_STEP * STAGGER_BEATS +
+  CARD_DURATION_BEATS;
+
 /**
  * How long the shipped home entrance runs, in ms: the last card starts at
  * CARD_DELAY_MS + 6 x STAGGER_MS and runs CARD_DURATION_MS (4 + 0 + 7 = 11
  * beats = 2420; 2640 with a half-beat stagger). The gate below uses this as the first check, but the
  * entrance's own animations decide when it lands.
  */
-export const SHIPPED_ENTRANCE_TOTAL_MS =
-  CARD_DELAY_MS + LAST_ENTRANCE_STEP * STAGGER_MS + CARD_DURATION_MS;
+export const SHIPPED_ENTRANCE_TOTAL_MS = TOTAL_BEATS * BEAT_MS;
+
+/** The length of the run on screen: the shipped one, or in dev the live beat's. */
+function entranceTotalMs(): number {
+  if (!DEV) return SHIPPED_ENTRANCE_TOTAL_MS;
+
+  return TOTAL_BEATS * (readMs("--entrance-beat") ?? BEAT_MS);
+}
 
 /** Never leave the gate open longer than this if the animation clock stalls. */
 const ENTRANCE_GATE_CEILING_MS = 10_000;
@@ -87,7 +118,7 @@ export function syncEntranceClock(
   const elapsed = now - begun;
 
   if (!(elapsed >= 0)) return false;
-  if (elapsed >= SHIPPED_ENTRANCE_TOTAL_MS) return true;
+  if (elapsed >= entranceTotalMs()) return true;
 
   // Setting `startTime` (not `currentTime`) pins the animation to the document
   // timeline, so frames lost to a busy main thread are not lost to the join.
@@ -102,6 +133,78 @@ export function syncEntranceClock(
   }
 
   return false;
+}
+
+/** The gate of the run on screen. */
+let stopGate: (() => void) | null = null;
+
+/**
+ * Keeps one run to its end: elements that mount on the way join its clock, and
+ * once its last animation is done the document is marked as played. One gate at
+ * a time; starting another drops the last. Returns its cancel function.
+ */
+export function runEntranceGate(root: HTMLElement): () => void {
+  stopGate?.();
+
+  let cancelled = false;
+  const stop = () => {
+    cancelled = true;
+    joinLate.disconnect();
+    window.clearTimeout(timer);
+    window.clearTimeout(ceiling);
+  };
+  const mark = () => {
+    if (!cancelled) root.dataset.entrancePlayed = "true";
+    stop();
+  };
+
+  /*
+   * A hydration recovery can replace <main> and start the entrance again
+   * after this effect mounted (the deployed build regenerates the tree when
+   * React recovers from a mismatch). A clock fixed to the first mount would
+   * land in the middle of the new run and cancel its delayed cards before
+   * they move. Wait for the entrance's own animations instead; a replaced
+   * tree starts a fresh batch, and the loop re-checks until none are left.
+   */
+  const settle = async () => {
+    const running = runningEntranceAnimations();
+
+    if (running.length > 0) {
+      await Promise.all(
+        running.map((animation) => animation.finished.catch(() => undefined)),
+      );
+    }
+
+    if (cancelled) return;
+
+    if (runningEntranceAnimations().length === 0) mark();
+    else void settle();
+  };
+
+  /*
+   * A late copy of any entrance element (the feature cards swap their
+   * server poster face for the client one after hydration, which replaces
+   * the featured card's media frame mid-run) starts its own animations at
+   * its mount, not at the clock. Its delayed hold would then outlast the
+   * card's fade and the media would pop in over an already-opaque card.
+   * Every addition during the run joins the clock, whatever element it is.
+   */
+  const joinLate = new MutationObserver(() => {
+    const over = syncEntranceClock(
+      root,
+      runningEntranceAnimations(),
+      performance.now(),
+    );
+    if (over) mark();
+  });
+  joinLate.observe(document.body, { childList: true, subtree: true });
+
+  const timer = window.setTimeout(() => void settle(), entranceTotalMs());
+  const ceiling = window.setTimeout(mark, ENTRANCE_GATE_CEILING_MS);
+
+  stopGate = stop;
+
+  return stop;
 }
 
 type Mount = {
@@ -166,66 +269,8 @@ export function HomeEntrancePlayed() {
       return;
     }
 
-    let cancelled = false;
-    const mark = () => {
-      if (!cancelled) root.dataset.entrancePlayed = "true";
-      joinLate.disconnect();
-    };
-
-    /*
-     * A hydration recovery can replace <main> and start the entrance again
-     * after this effect mounted (the deployed build regenerates the tree when
-     * React recovers from a mismatch). A clock fixed to the first mount would
-     * land in the middle of the new run and cancel its delayed cards before
-     * they move. Wait for the entrance's own animations instead; a replaced
-     * tree starts a fresh batch, and the loop re-checks until none are left.
-     */
-    const settle = async () => {
-      const running = runningEntranceAnimations();
-
-      if (running.length > 0) {
-        await Promise.all(
-          running.map((animation) => animation.finished.catch(() => undefined)),
-        );
-      }
-
-      if (cancelled) return;
-
-      if (runningEntranceAnimations().length === 0) mark();
-      else void settle();
-    };
-
-    /*
-     * A late copy of any entrance element (the feature cards swap their
-     * server poster face for the client one after hydration, which replaces
-     * the featured card's media frame mid-run) starts its own animations at
-     * its mount, not at the clock. Its delayed hold would then outlast the
-     * card's fade and the media would pop in over an already-opaque card.
-     * Every addition during the run joins the clock, whatever element it is.
-     */
-    const joinLate = new MutationObserver(() => {
-      const over = syncEntranceClock(
-        root,
-        runningEntranceAnimations(),
-        performance.now(),
-      );
-      if (over) mark();
-    });
-    joinLate.observe(document.body, { childList: true, subtree: true });
-
-    const timer = window.setTimeout(
-      () => void settle(),
-      SHIPPED_ENTRANCE_TOTAL_MS,
-    );
-    const ceiling = window.setTimeout(mark, ENTRANCE_GATE_CEILING_MS);
-
-    return () => {
-      cancelled = true;
-      joinLate.disconnect();
-      window.clearTimeout(timer);
-      window.clearTimeout(ceiling);
-    };
+    return runEntranceGate(root);
   }, [mount]);
 
-  return null;
+  return EntranceCompare ? <EntranceCompare /> : null;
 }
