@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import type { Metadata, ResolvingMetadata } from "next";
+import type { ReactNode } from "react";
 import { CANVAS_MEDIA } from "@/components/canvas/items";
 import type { CanvasItem } from "@/components/canvas/infinite-canvas";
 import { CanvasReader } from "@/components/work/canvas-reader";
@@ -10,6 +11,17 @@ import { pageMetadata } from "@/lib/page-metadata";
 import { getWork, listWork } from "@/lib/work";
 import { WORK_BODIES } from "@/lib/work-bodies";
 import { workMetadata } from "@/lib/work-metadata";
+
+/**
+ * Dev only: `/work/work-playground?pace` compares entrance and exit lengths, live
+ * (pf-9cv.33). The NODE_ENV test folds to false in a production build, taking
+ * the require with it.
+ */
+const PaceCompare: ((props: { children: ReactNode }) => ReactNode) | null =
+  process.env.NODE_ENV === "development"
+    ? // eslint-disable-next-line @typescript-eslint/no-require-imports
+      require("@/components/dev/pace-compare").PaceCompare
+    : null;
 
 // The study needs the slug to exist at all, so there is no instant shell to
 // stream in ahead of it.
@@ -56,13 +68,15 @@ export default async function WorkPage({
       media: getMedia(entry.id),
     }));
 
-    return (
+    const reader = (
       <CanvasReader
         meta={meta}
         items={items}
         edgeBlur={query.edgeblur !== "off"}
       />
     );
+
+    return PaceCompare ? <PaceCompare>{reader}</PaceCompare> : reader;
   }
 
   const { default: Body } = await WORK_BODIES[meta.slug]();
