@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import {
   drawnOffset,
   fingerOffset,
+  openStrip,
   releaseStep,
   rubberBand,
   rubberBandInverse,
   stripCentres,
+  stripGoesOn,
   stripPages,
   swipeRoom,
+  updateStrip,
+  type Strip,
   type StripPage,
 } from "./viewer-swipe";
 import { fitBox } from "./transition";
@@ -128,6 +132,7 @@ describe("stripPages", () => {
   const at = (index: number, id = 0): StripPage => ({
     id,
     index,
+    place: index,
     kind: "viewer",
   });
   const options = { count: 5, neighbours: true };
@@ -175,5 +180,106 @@ describe("stripPages", () => {
     const after = stripPages(before, at(3), options);
     expect(after.map((page) => page.index)).toEqual([2, 3, 4]);
     expect(new Set(after.map((page) => page.id)).size).toBe(3);
+  });
+});
+
+describe("a strip that loops", () => {
+  const open = (index: number, count: number, loop = true) =>
+    updateStrip(
+      openStrip(index, count, { loop }),
+      { type: "neighbours", on: true },
+      count,
+    );
+  const swipe = (strip: Strip, by: -1 | 1, count: number) =>
+    updateStrip(strip, { type: "commit", by }, count);
+  const settle = (strip: Strip, count: number) =>
+    updateStrip(strip, { type: "settle" }, count);
+  /** Item and place of every mounted frame, left to right. */
+  const drawn = (strip: Strip) =>
+    strip.pages.map(({ index, place }) => [index, place]);
+
+  it("stands the first item after the last, a place further on", () => {
+    let strip = open(2, 3);
+    expect(drawn(strip)).toEqual([
+      [1, 1],
+      [2, 2],
+      [0, 3],
+    ]);
+
+    const arriving = strip.pages[2].id;
+    strip = settle(swipe(strip, 1, 3), 3);
+    expect(strip.current).toMatchObject({ id: arriving, index: 0, place: 3 });
+    expect(drawn(strip)).toEqual([
+      [2, 2],
+      [0, 3],
+      [1, 4],
+    ]);
+  });
+
+  it("goes back from the first item to the last", () => {
+    const strip = swipe(open(0, 3), -1, 3);
+    expect(strip.current).toMatchObject({ index: 2, place: -1 });
+    // The first item is still leaving; it is not swapped for another frame.
+    expect(strip.pages.find((page) => page.place === 0)!.id).toBe(0);
+  });
+
+  it("keeps one step one place apart through a run of swipes round the end", () => {
+    let strip = open(24, 26);
+    for (let i = 1; i <= 4; i += 1) {
+      const before = strip.pages;
+      strip = swipe(strip, 1, 26);
+      expect(strip.current.place).toBe(24 + i);
+      expect(strip.current.index).toBe((24 + i) % 26);
+      // The frame that becomes current was already there.
+      expect(before.map((page) => page.id)).toContain(strip.current.id);
+      expect(strip.pages.length).toBeLessThanOrEqual(4);
+      const ids = strip.pages.map((page) => page.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    }
+  });
+
+  it("stands the other one of two items on both sides, as two frames", () => {
+    let strip = open(0, 2);
+    expect(drawn(strip)).toEqual([
+      [1, -1],
+      [0, 0],
+      [1, 1],
+    ]);
+    expect(strip.pages[0].id).not.toBe(strip.pages[2].id);
+
+    strip = settle(swipe(strip, 1, 2), 2);
+    expect(drawn(strip)).toEqual([
+      [0, 0],
+      [1, 1],
+      [0, 2],
+    ]);
+  });
+
+  it("does not loop a set of one", () => {
+    const strip = open(0, 1);
+    expect(strip.pages).toHaveLength(1);
+    expect(stripGoesOn(strip, 1, 1)).toBe(false);
+    expect(stripGoesOn(strip, -1, 1)).toBe(false);
+    expect(swipe(strip, 1, 1)).toBe(strip);
+  });
+
+  it("carries on from an arrow step round the end", () => {
+    const stepped = updateStrip(open(2, 3), { type: "step", by: 1 }, 3);
+    expect(stepped.current).toMatchObject({ index: 0, place: 3 });
+    expect(swipe(stepped, -1, 3).current).toMatchObject({ index: 2, place: 2 });
+  });
+
+  it("leaves the ends as they were without the option", () => {
+    const strip = open(4, 5, false);
+    expect(drawn(strip)).toEqual([
+      [3, 3],
+      [4, 4],
+    ]);
+    expect(stripGoesOn(strip, 1, 5)).toBe(false);
+    expect(swipe(strip, 1, 5)).toBe(strip);
+    // The keys wrap there by going back to the item's own place.
+    expect(
+      updateStrip(strip, { type: "step", by: 1 }, 5).current,
+    ).toMatchObject({ index: 0, place: 0 });
   });
 });

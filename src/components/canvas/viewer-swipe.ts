@@ -6,7 +6,8 @@
  *
  * ORDER, in one place: `items` order (the canvas's CANVAS_MEDIA: projects in
  * cluster order), the one the arrow keys already step through. The keys wrap;
- * a swipe stops at the first and last item and resists instead.
+ * a swipe stops at the first and last item and resists instead. A strip opened
+ * with `loop` has no ends: there a swipe goes round like the keys.
  *
  * One strip, one number: each item has a fixed centre on it (`stripCentres`)
  * and the strip is moved by `x`. An item is in the middle at `x = -centre`. A
@@ -196,13 +197,36 @@ export function releaseStep({
 /** One mounted frame. The id outlives the item it shows (an arrow step). */
 export type StripPage = {
   id: number;
+  /** Which item it shows. */
   index: number;
+  /**
+   * Where it stands on the strip: its index, or on a strip that loops any whole
+   * number, one more for each step on and one less for each step back. So the
+   * first item also stands after the last, and in a set of two the other one
+   * stands on both sides.
+   */
+  place: number;
   /**
    * `viewer`: the opened or arrow-stepped media, as the viewer has always drawn
    * it. `strip`: a neighbour, or the opened piece once a swipe has taken it.
    */
   kind: "viewer" | "strip";
 };
+
+/** The item at a place on the strip. */
+function indexAt(place: number, count: number): number {
+  return ((place % count) + count) % count;
+}
+
+/** Whether an item stands at `place`: anywhere on a strip that loops. */
+function occupied(place: number, count: number, loop: boolean): boolean {
+  return loop || (place >= 0 && place < count);
+}
+
+/** Whether the strip goes on to the next (+1) or the previous (-1) item. */
+export function stripGoesOn(strip: Strip, by: -1 | 1, count: number): boolean {
+  return occupied(strip.current.place + by, count, strip.loop);
+}
 
 /**
  * The frames to mount around `current`: it and, where a finger can swipe, one
@@ -217,34 +241,47 @@ export function stripPages(
     count,
     neighbours,
     leaving = null,
-  }: { count: number; neighbours: boolean; leaving?: number | null },
+    loop = false,
+  }: {
+    count: number;
+    neighbours: boolean;
+    leaving?: number | null;
+    loop?: boolean;
+  },
 ): StripPage[] {
   if (!neighbours) return [current];
 
-  const wanted = new Set([current.index - 1, current.index + 1]);
+  const wanted = new Set([current.place - 1, current.place + 1]);
   // Only kept, never mounted for this: it is there or it is not on screen.
-  if (leaving !== null && pages.some((page) => page.index === leaving)) {
+  if (leaving !== null && pages.some((page) => page.place === leaving)) {
     wanted.add(leaving);
   }
-  wanted.delete(current.index);
+  wanted.delete(current.place);
 
   let nextId = Math.max(current.id, ...pages.map((page) => page.id)) + 1;
   const others = [...wanted]
-    .filter((index) => index >= 0 && index < count)
+    .filter((place) => occupied(place, count, loop))
     .map(
-      (index): StripPage =>
+      (place): StripPage =>
         pages.find(
-          (page) => page.index === index && page.id !== current.id,
-        ) ?? { id: nextId++, index, kind: "strip" },
+          (page) => page.place === place && page.id !== current.id,
+        ) ?? {
+          id: nextId++,
+          index: indexAt(place, count),
+          place,
+          kind: "strip",
+        },
     );
 
-  return [current, ...others].sort((a, b) => a.index - b.index);
+  return [current, ...others].sort((a, b) => a.place - b.place);
 }
 
 /** Everything the viewer knows about what is mounted and which item is open. */
 export type Strip = {
   current: StripPage;
-  /** The item two back that may still be on its way out. */
+  /** The strip has no ends: the first item follows the last. */
+  loop: boolean;
+  /** The place two back whose item may still be on its way out. */
   leaving: number | null;
   /** The strip is travelling to a new current item; its clip waits for it. */
   moving: boolean;
@@ -264,15 +301,18 @@ export type StripAction =
   | { type: "settle" }
   | { type: "neighbours"; on: boolean };
 
-export function openStrip(index: number, count: number): Strip {
-  const current: StripPage = {
-    id: 0,
-    index: Math.min(Math.max(index, 0), Math.max(count - 1, 0)),
-    kind: "viewer",
-  };
+export function openStrip(
+  index: number,
+  count: number,
+  { loop = false }: { loop?: boolean } = {},
+): Strip {
+  const at = Math.min(Math.max(index, 0), Math.max(count - 1, 0));
+  const current: StripPage = { id: 0, index: at, place: at, kind: "viewer" };
 
   return {
     current,
+    // One item has nothing to go round to.
+    loop: loop && count > 1,
     leaving: null,
     moving: false,
     visited: false,
@@ -299,30 +339,35 @@ export function updateStrip(
       next.moving = false;
       next.visited = false;
       break;
-    case "step":
+    case "step": {
       if (count < 2) return strip;
+      const place = strip.current.place + action.by;
+      const index = indexAt(place, count);
       next.current = {
         id: strip.current.id,
-        index: (((strip.current.index + action.by) % count) + count) % count,
+        index,
+        place: strip.loop ? place : index,
         kind: "viewer",
       };
       next.leaving = null;
       next.moving = false;
       next.visited = true;
       break;
+    }
     case "take":
       if (strip.current.kind === "strip") return strip;
       next.current = { ...strip.current, kind: "strip" };
       break;
     case "commit": {
-      const index = strip.current.index + action.by;
-      if (index < 0 || index >= count) return strip;
-      next.current = strip.pages.find((page) => page.index === index) ?? {
+      if (!stripGoesOn(strip, action.by, count)) return strip;
+      const place = strip.current.place + action.by;
+      next.current = strip.pages.find((page) => page.place === place) ?? {
         id: Math.max(...strip.pages.map((page) => page.id)) + 1,
-        index,
+        index: indexAt(place, count),
+        place,
         kind: "strip",
       };
-      next.leaving = index - 2 * action.by;
+      next.leaving = place - 2 * action.by;
       next.moving = true;
       next.visited = true;
       break;
@@ -342,6 +387,7 @@ export function updateStrip(
     count,
     neighbours: next.neighbours,
     leaving: next.leaving,
+    loop: next.loop,
   });
 
   return next;

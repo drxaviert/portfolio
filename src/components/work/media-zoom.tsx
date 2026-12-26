@@ -253,7 +253,7 @@ export function MediaZoom({
     return dialog.dataset.status === "open" && !flying ? "ready" : "wait";
   }, []);
 
-  /** One piece on or back, in place, wrapping: the keys and the dots. */
+  /** One piece on or back, in place: the keys and the dots. */
   const stepInPlace = useCallback(
     (by: -1 | 1) => dispatch({ type: "step", by }),
     [dispatch],
@@ -262,7 +262,7 @@ export function MediaZoom({
   const { trackRef, land, freeze, welcomeTouch } = useZoomSwipe({
     open,
     rootRef: dialogRef,
-    index: view.strip.current.index,
+    at: view.strip.current.place,
     read: readStrip,
     state: swipeState,
     dispatch,
@@ -448,7 +448,7 @@ export function MediaZoom({
 
     setZoomView(
       at >= 0
-        ? { entries, strip: openStrip(at, entries.length) }
+        ? { entries, strip: openStrip(at, entries.length, { loop: true }) }
         : { entries: own ? [own] : [], strip: openStrip(0, 1) },
     );
     clickedRef.current = false;
@@ -731,7 +731,7 @@ export function MediaZoom({
                       className="wd-lightbox-page"
                       data-current={isCurrent || undefined}
                       inert={!isCurrent}
-                      style={{ transform: pagePlace(page.index) }}
+                      style={{ transform: pagePlace(page.place) }}
                     >
                       <div
                         ref={isCurrent ? frameRef : undefined}

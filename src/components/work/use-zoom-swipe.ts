@@ -15,6 +15,7 @@ import {
 import { FIT } from "@/components/canvas/transition";
 import {
   VIEWER_SWIPE,
+  stripGoesOn,
   type Strip,
   type StripAction,
 } from "@/components/canvas/viewer-swipe";
@@ -29,7 +30,7 @@ const place = (n: number, px = 0) =>
 const placePx = () => window.innerWidth + FIT.phoneGutter;
 
 /** Where a page stands on the strip. It never moves: the strip does. */
-export const pagePlace = (index: number) => place(index);
+export const pagePlace = (n: number) => place(n);
 
 export type SwipeStrip = {
   strip: Strip;
@@ -39,15 +40,16 @@ export type SwipeStrip = {
 /**
  * The lightbox's swipe: the playground viewer's gesture and numbers
  * (bind-viewer-swipe.ts, viewer-swipe.ts) on a strip of whole screens, one
- * piece on each. The strip is drawn `offset` px from the current piece's place;
- * the finger or the spring writes it, never React. A commit changes which piece
- * is current and adds one place to the offset, so nothing on screen jumps and
- * the next finger can catch it on its way.
+ * piece on each. The strip loops: the first piece follows the last, as it does
+ * for the keys and the dots. It is drawn `offset` px from the current piece's
+ * place; the finger or the spring writes that, never React. A commit changes
+ * which piece is current and adds one place to the offset, so nothing on screen
+ * jumps and the next finger can catch it on its way.
  */
 export function useZoomSwipe({
   open,
   rootRef,
-  index,
+  at,
   read,
   state,
   dispatch,
@@ -55,7 +57,8 @@ export function useZoomSwipe({
 }: {
   open: boolean;
   rootRef: RefObject<HTMLElement | null>;
-  index: number;
+  /** The current piece's place on the strip, as rendered. */
+  at: number;
   /** The latest strip, ahead of the render that shows it. */
   read: () => SwipeStrip;
   state: SwipeHost["state"];
@@ -72,7 +75,7 @@ export function useZoomSwipe({
       offsetRef.current = offset;
       const track = trackRef.current;
       if (track) {
-        track.style.transform = place(-read().strip.current.index, offset);
+        track.style.transform = place(-read().strip.current.place, offset);
       }
     },
     [read],
@@ -111,7 +114,7 @@ export function useZoomSwipe({
   // plus what is left to travel, before the paint.
   useLayoutEffect(() => {
     if (open) draw(offsetRef.current);
-  }, [draw, index, open]);
+  }, [at, draw, open]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -145,14 +148,12 @@ export function useZoomSwipe({
       follows: () => !prefersReducedMotion(),
       moving: () => springRef.current !== null,
       offset: () => offsetRef.current,
-      // The keys and the dots wrap; a swipe resists at the first and the last.
       room: () => {
         const { strip, count } = read();
-        const at = strip.current.index;
 
         return {
-          next: at < count - 1 ? placePx() : 0,
-          previous: at > 0 ? placePx() : 0,
+          next: stripGoesOn(strip, 1, count) ? placePx() : 0,
+          previous: stripGoesOn(strip, -1, count) ? placePx() : 0,
         };
       },
       touched: () => welcomeTouch(true),

@@ -585,14 +585,15 @@ describe("MediaZoom by touch", () => {
   async function openGallery(
     at: number,
     item: (index: number) => MediaManifest = (index) => imageAt(index),
+    count = 3,
   ) {
     render(
       <MediaZoomProvider>
-        {[0, 1, 2].map((index) => (
+        {Array.from({ length: count }, (_, index) => (
           <MediaZoom
             key={index}
             media={item(index)}
-            alt={`Frame ${index + 1} of 3`}
+            alt={`Frame ${index + 1} of ${count}`}
           >
             <div className="media" />
           </MediaZoom>
@@ -621,10 +622,13 @@ describe("MediaZoom by touch", () => {
     expect(position()).toBe("2 of 3");
   });
 
-  it("stops at the first and the last piece, where the keys wrap", async () => {
+  it("goes round both ends, as the keys do", async () => {
     await openGallery(2);
 
     flick(300, 100);
+    expect(position()).toBe("1 of 3");
+
+    flick(100, 300);
     expect(position()).toBe("3 of 3");
 
     act(() => {
@@ -633,9 +637,56 @@ describe("MediaZoom by touch", () => {
       );
     });
     expect(position()).toBe("1 of 3");
+  });
+
+  it("travels one screen from the last piece to the first, not the whole set", async () => {
+    await openGallery(2);
+    const strip = document.querySelector<HTMLElement>(".wd-lightbox-strip")!;
+    const place = () =>
+      document.querySelector<HTMLElement>("dialog [data-current]")!.style
+        .transform;
+    expect(place()).toBe("translateX(calc(32px + 200vw))");
+
+    flick(300, 100);
+    expect(position()).toBe("1 of 3");
+    expect(place()).toBe("translateX(calc(48px + 300vw))");
+    // Under way to it: the strip is drawn between the two.
+    expect(strip.style.transform).toMatch(/- 300vw/);
+  });
+
+  it("stands the other of two pieces on both sides", async () => {
+    await openGallery(0, (index) => imageAt(index, 2), 2);
+    act(() => {
+      document
+        .querySelector("dialog [data-current] img")!
+        .dispatchEvent(touch("pointerdown", 200, 300, 0));
+    });
+    const sources = [
+      ...document.querySelectorAll("dialog .wd-lightbox-page"),
+    ].map((page) => page.querySelector("img")!.getAttribute("src"));
+    expect(sources).toEqual([
+      expect.stringContaining("/1.webp"),
+      expect.stringContaining("/0.webp"),
+      expect.stringContaining("/1.webp"),
+    ]);
 
     flick(100, 300);
-    expect(position()).toBe("1 of 3");
+    expect(position()).toBe("2 of 2");
+    flick(100, 300);
+    expect(position()).toBe("1 of 2");
+    flick(300, 100);
+    expect(position()).toBe("2 of 2");
+  });
+
+  it("has nowhere to go in a study of one", async () => {
+    await openGallery(0, (index) => imageAt(index, 1), 1);
+    const strip = document.querySelector<HTMLElement>(".wd-lightbox-strip")!;
+    const rest = strip.style.transform;
+
+    flick(300, 100);
+    expect(mounted()).toBe(1);
+    expect(strip.style.transform).toBe(rest);
+    expect(document.querySelector("dialog")!.dataset.status).toBe("open");
   });
 
   it("does not close on the click a drag can end with, only on a tap", async () => {
@@ -684,11 +735,11 @@ describe("MediaZoom by touch", () => {
         .dispatchEvent(touch("pointerdown", 200, 300, 0));
     });
 
-    expect(mounted()).toBe(2);
+    expect(mounted()).toBe(3);
     expect(document.querySelectorAll("dialog video")).toHaveLength(1);
     expect(
       document.querySelectorAll("dialog .wd-lightbox-poster"),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
   });
 });
 
