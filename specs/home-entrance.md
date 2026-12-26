@@ -4,8 +4,7 @@ Route: `/` (first load of a document only). Source: `src/components/home/home-en
 
 ## What plays
 
-- 2420ms sequence on one beat token (`--entrance-beat` 220ms, `BEAT_MS`): horizon and veil first, frame lines at 2 beats, cards and nav at 4 beats.
-- Dev only: `/?entrance` compares four beats, 220 / 180 / 150 / 120 (`src/components/dev/entrance-compare.tsx`; `/?entrance=off` ends it). Live stays 220 until Dat picks.
+- 1650ms sequence on one beat token (`--entrance-beat` 150ms, `BEAT_MS`; Dat's pick over 220, 180 and 120, pf-5lp.66): horizon and veil first, frame lines at 2 beats, cards and nav at 4 beats.
 - Pure CSS from the server markup; `HomeEntrancePlayed` only ends it (`data-entrance-played`), after which the stylesheet cancels the animations.
 
 ## Before it plays
