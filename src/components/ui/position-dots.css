@@ -1,0 +1,120 @@
+/*
+ * Position dots: where you are in a set of pieces (position-dots.tsx). Every
+ * size, space and timing of the row is here; how many dots show, and which look
+ * each one has, is position-dots-model.ts.
+ *
+ * Motion is transform and opacity on transitions, so a step that lands during
+ * the last one carries on from what is drawn. The curve is the carousel step's:
+ * it leaves at once, which a run of quick steps needs.
+ */
+
+/* The row's height, and how far its press area reaches past each end: a finger.
+   On the root, so a host can keep the space free. */
+:root {
+  --position-dots-h: 44px;
+}
+
+.position-dots {
+  --pd-pitch: 16px; /* centre to centre */
+  --pd-size: 8px;
+  --pd-near-scale: 0.75; /* 6px */
+  --pd-edge-scale: 0.5; /* 4px */
+  --pd-full-opacity: 0.65;
+  --pd-near-opacity: 0.5;
+  --pd-edge-opacity: 0.4;
+  --pd-duration: var(--duration-short-7);
+  --pd-ease: var(--ease-step-quick);
+
+  position: relative;
+  width: calc(var(--pd-slots) * var(--pd-pitch) + 2 * var(--position-dots-h));
+  height: var(--position-dots-h);
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.position-dots-row {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--position-dots-h) + (var(--pd-pitch) - var(--pd-size)) / 2);
+  will-change: transform;
+  transition: transform var(--pd-duration) var(--pd-ease);
+}
+
+.position-dot {
+  position: absolute;
+  top: calc(var(--pd-size) / -2);
+  width: var(--pd-size);
+  height: var(--pd-size);
+  border-radius: 50%;
+  background: var(--on-scrim);
+  opacity: var(--pd-full-opacity);
+  transition:
+    transform var(--pd-duration) var(--pd-ease),
+    opacity var(--pd-duration) var(--pd-ease);
+}
+
+.position-dot[data-look="on"] {
+  opacity: 1;
+}
+
+.position-dot[data-look="near"] {
+  opacity: var(--pd-near-opacity);
+  transform: scale(var(--pd-near-scale));
+}
+
+.position-dot[data-look="edge"] {
+  opacity: var(--pd-edge-opacity);
+  transform: scale(var(--pd-edge-scale));
+}
+
+.position-dot[data-look="out"] {
+  opacity: 0;
+  transform: scale(var(--pd-edge-scale));
+}
+
+/* The two halves meet at the current dot and leave its own place free. */
+.position-dots-step {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: calc(var(--position-dots-h) + var(--pd-reach) * var(--pd-pitch));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.position-dots-step[data-by="-1"] {
+  left: 0;
+}
+
+.position-dots-step[data-by="1"] {
+  right: 0;
+}
+
+.position-dots-step:focus-visible {
+  outline: var(--focus-ring-w) solid var(--primary);
+  outline-offset: -2px;
+}
+
+/* The row changes places at once; only the light fades across. */
+@media (prefers-reduced-motion: reduce) {
+  .position-dots-row {
+    transition: none;
+  }
+
+  .position-dot {
+    transition: opacity var(--duration-short-3) linear;
+  }
+}
+
+/* A forced palette drops backgrounds: draw the dots in its text colour. */
+@media (forced-colors: active) {
+  .position-dot {
+    background: CanvasText;
+  }
+}

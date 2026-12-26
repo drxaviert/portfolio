@@ -410,6 +410,84 @@ describe("MediaZoom in a study", () => {
     expect(shownSource()).toContain("/2.webp");
   });
 
+  it("draws a dot for each piece, and none for a study with one", () => {
+    const { unmount } = setupGallery();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[0],
+    );
+    expect(document.querySelectorAll("dialog .position-dot")).toHaveLength(3);
+    unmount();
+
+    setup();
+    fireEvent.click(screen.getByRole("button", { name: /enlarge image/i }));
+    expect(document.querySelector("dialog")).not.toBeNull();
+    expect(document.querySelector("dialog .position-dots")).toBeNull();
+  });
+
+  it("steps from the dots, wraps, and never closes on them", () => {
+    setupGallery();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[0],
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(shownSource()).toContain("/1.webp");
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    expect(shownSource()).toContain("/2.webp");
+
+    fireEvent.click(document.querySelector("dialog .position-dots")!);
+    expect(document.querySelector("dialog")!.dataset.status).not.toBe("close");
+    expect(shownSource()).toContain("/2.webp");
+  });
+
+  it("takes back a press on a control that is let go beside it", () => {
+    setupGallery();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[0],
+    );
+    const dialog = document.querySelector("dialog")!;
+
+    // The browser sends such a click to what holds both ends: the dialog.
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(dialog, { detail: 1 });
+    expect(dialog.dataset.status).not.toBe("close");
+    expect(shownSource()).toContain("/0.webp");
+
+    fireEvent.pointerDown(dialog);
+    fireEvent.click(dialog, { detail: 1 });
+    expect(dialog.dataset.status).toBe("close");
+  });
+
+  it("does not step on the second half of the double-click that opened it", () => {
+    setupGallery();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[0],
+      { detail: 1 },
+    );
+    const next = screen.getByRole("button", { name: "Next" });
+
+    fireEvent.click(next, { detail: 2 });
+    expect(shownSource()).toContain("/0.webp");
+
+    // Quick clicks that start on the dots all count.
+    fireEvent.click(next, { detail: 1 });
+    fireEvent.click(next, { detail: 2 });
+    expect(shownSource()).toContain("/2.webp");
+  });
+
+  it("does not step a picture that is on its way home", () => {
+    setupGallery();
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /enlarge image/i })[0],
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    press("ArrowRight");
+
+    expect(shownSource()).toContain("/0.webp");
+  });
+
   it("closes after a step and returns focus to the opener", async () => {
     setupGallery();
     const opener = screen.getAllByRole("button", {

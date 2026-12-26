@@ -2,9 +2,13 @@
 
 **Where:** every `Figure`, `ContactSheet` and `StepFigure` slot that takes a `media="<id>"` on a `/work/<slug>` study (`media-parts.tsx`, `MediaSlot`). Not the bare `<Media>` tag in MDX.
 
-**What:** a button covers the thumbnail (`aria-label` "Enlarge image|video: <alt>"). Click opens a modal `<dialog>` with the picture fitted to 92vw × 90dvh; a video plays as a muted loop (silent, no bar) unless its manifest has `controls: true`; then it opens with the inline clip's mute/volume and the same transport bar as the page (play/pause, scrubber with time, mute plus a volume slider when the clip has audio; `controls` on `MediaVideo`). The bar stops click, pointer and key events, so it never closes the lightbox or steps the gallery; Escape still closes it.
+**What:** a button covers the thumbnail (`aria-label` "Enlarge image|video: <alt>"). Click opens a modal `<dialog>` with the picture fitted to 92vw × 90dvh (a little less on a short screen, to keep the dots clear); a video plays as a muted loop (silent, no bar) unless its manifest has `controls: true`; then it opens with the inline clip's mute/volume and the same transport bar as the page (play/pause, scrubber with time, mute plus a volume slider when the clip has audio; `controls` on `MediaVideo`). The bar stops click, pointer and key events, so it never closes the lightbox or steps the gallery; Escape still closes it.
 
-**Actions:** click the thumbnail to open; click anywhere on the lightbox, the × button or Esc to close. A double-click is one open, not an open and a dismiss. Esc closes only the lightbox; the next Esc steps the drawer. Focus goes to × on open and back to the thumbnail on close.
+**Dots** (pf-3x9.173, `src/components/ui/position-dots.tsx`): one per piece in the study, bottom centre, seven at most; none for a study with one piece. The current one is white, the others dimmer; the row shrinks away only on a side with more pieces.
+
+**Actions:** click the thumbnail to open; click anywhere on the lightbox, the × button or Esc to close. ArrowLeft / ArrowRight, or a click left / right of the current dot, step through the study's media in reading order and wrap at both ends; a held key is one step. A click on the dots or close by them never closes, nor does a press on a control that is let go beside it. A double-click is one open, not an open and a dismiss. Esc closes only the lightbox; the next Esc steps the drawer. Focus goes to × on open and back to the thumbnail on close.
+
+**Screen readers:** the live region says "3 of 7: <alt>" on a step; the dots are hidden from them. Previous and Next buttons lie over the row for a phone's screen reader, outside the Tab order (the arrow keys do the same).
 
 **States:** the thumbnail stays visible until the full-res picture decodes (250ms cap), then `data-flying` hides it and the open FLIPs from the thumbnail. Closing flies back to its current rect (from wherever the flight is if the close lands mid-open) and re-shows the thumbnail only after the flight and the seek land. A video keeps time across the flight: seeded from the thumbnail, the thumbnail pauses once the lightbox plays, and on close it seeks to the lightbox time + 300ms. Reduced motion: 150ms crossfade, no flight.
 
@@ -12,4 +16,4 @@ A drifting thumbnail (parallax, pf-3x9.165) shows a cropped, slid picture: the p
 
 **Motion:** see `docs/design-system/motion.md`, "Case-study media zoom".
 
-**Tests:** `src/components/work/media-zoom.test.tsx`.
+**Tests:** `src/components/work/media-zoom.test.tsx`; `position-dots.test.tsx` and `position-dots-model.test.ts` in `src/components/ui`.

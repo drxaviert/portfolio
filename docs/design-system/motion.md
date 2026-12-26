@@ -1657,20 +1657,52 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 | --- | --- | --- | --- | --- | --- |
 | Zoom opens | picture `transform` | 450ms | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | thumbnail pose (`translate` + `scale`, origin top left) → `none` |
 | Zoom opens | `::backdrop` `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1; the `--scrim-dialog` fill is static, no blur |
-| Zoom opens | frame `box-shadow`, close `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | shadow `transparent` → `--art-dialog-shadow` (day only); close 0 → 1 |
+| Zoom opens | close button and position dots `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1 |
 | Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | the pose it is showing (mid-flight if closed early) → the thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
-| Zoom closes | `::backdrop` `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
+| Zoom closes | `::backdrop`, close button and position dots `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
+| A step | the position dots | 220ms (`--duration-short-7`) | 0 | `--ease-step-quick` | "Position dots", below |
 | Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
 
-The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim, the frame shadow and the close button fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
+The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim, the close button and the dots fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
 
 The frame clips to its 12px radius and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. At night the frame draws no shadow (`[data-phase="night"] .wd-lightbox-frame`): on the near-black scrim it only drew a darker band around the picture, which read as a halo.
 
 A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`.
 
-**Stepping, in reading order.** ArrowLeft/ArrowRight step through the study inside the open lightbox, wrapping at both ends like the canvas viewer. The group is in reading order, not DOM order: a masonry row deals its figures into columns, so each cell carries the index it had in the source and a step follows the order the figures were written in rather than down column 1, then column 2. Non-masonry studies keep DOM order, which is the Tab order. There are no on-screen step controls.
+**Stepping, in reading order.** ArrowLeft/ArrowRight step through the study inside the open lightbox, wrapping at both ends like the canvas viewer. The group is in reading order, not DOM order: a masonry row deals its figures into columns, so each cell carries the index it had in the source and a step follows the order the figures were written in rather than down column 1, then column 2. Non-masonry studies keep DOM order, which is the Tab order. The dots below the picture show it ("Position dots", next).
+
+**Room for the dots.** The picture keeps 5dvh above it and, with dots, `max(5dvh, 44px + safe-area)` below (`--zoom-band`), so the fit is 90dvh from 880px of height up and a little less on a shorter screen (526px instead of 540 at 600, 347 instead of 371 at 412). It stays in the middle of the screen and moves up only as far as the band needs (7px at 600, 12 at 412). A study with one piece is fitted as before. The flight measures the fitted rect, so both its ends stay exact. The row lies under the picture (`z-index`), which flies over it.
 
 - `src/components/work/media-zoom.tsx`, `media-zoom.css`; slots wired in `media-parts.tsx` (`MediaSlot`)
+
+## Position dots (2026-12-26, pf-3x9.173)
+
+Where you are in a set, like the dots under an Instagram carousel. `PositionDots` (count, index, onStep) draws nothing
+for one piece. The case-study lightbox uses it; the playground viewer and the painting dialog can.
+
+| Dot | Size | Opacity | On the light phases' scrim (`#737373` over a white page) | At night |
+| --- | --- | --- | --- | --- |
+| current | 8px | 1 | 4.7:1 | 19.7:1 |
+| any other | 8px | 0.65 | 3.0:1 | 8.4:1 |
+| last but one, more beyond | 6px | 0.5 | 2.4:1 | 5.3:1 |
+| last, more beyond | 4px | 0.4 | 2.1:1 | 3.8:1 |
+
+16px centre to centre, `--on-scrim` (white in every phase, because the scrim is black in every phase). The two taper dots
+are under 3:1 by day on purpose: they say "more this way", not where you are.
+
+- **Window.** Seven dots at most. The current one stays in the fourth place until the row reaches an end of the set, so
+  it is never on a small dot. The taper is only on a side with pieces beyond the row: up to seven pieces have none.
+- **A step** changes looks and, in the middle of a long set, slides the row one place: `transform` and `opacity`, 220ms
+  (`--duration-short-7`) on `--ease-step-quick`, the carousel step's curve. CSS transitions, so a quick run of steps
+  carries on from what is drawn. Four hidden dots stay mounted past each end so that one sliding out finishes its fade.
+- **The wrap holds still.** From the last piece to the first (or back) the row does not slide: 26 pieces would race 19
+  places past in 220ms. The seven dots stay and take their new looks: the light goes out at one end and on at the other,
+  and the taper changes sides. It is what a short set does anyway, so every length wraps the same way.
+- **Pressing it.** Two buttons, 44px high, meet at the current dot and reach 44px past the ends. Left of the current dot
+  steps back, right of it forward, so pressing one spot again walks to that dot and stops. The current dot does nothing.
+- **Reduced motion:** no slide and no scaling; the light fades across in 150ms.
+- **Not animated:** the first paint. The row appears in place and its host fades it.
+- Sizes, spacing and timing: `src/components/ui/position-dots.css`. Counting: `position-dots-model.ts`.
 
 ## Drawer dividers - draw-in (2026-12-02, pf-3x9.27)
 

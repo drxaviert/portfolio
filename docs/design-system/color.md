@@ -314,7 +314,8 @@ the tokens are kept.
 | --- | --- | --- | --- |
 | `--scrim` | `rgb(8 8 8 / 0.4)` | `globals.css` | drawer backdrop (`drawer-shell.css`) |
 | `--scrim-night` | `rgb(0 0 0 / 0.62)` | `globals.css` | drawer backdrop in Night (`drawer-shell.css`) |
-| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `globals.css` | art dialog overlay (`art-card.css`) |
+| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `globals.css` | art dialog overlay (`art-card.css`), case-study lightbox (`media-zoom.css`) |
+| `--on-scrim` | `--palette-neutral-50` (white), every phase | `globals.css` | what is drawn straight on a scrim: the position dots (`position-dots.css`). `--on-surface` is ink by day and is lost there |
 | `--shadow-ambient-panel` | `0 30px 70px -30px rgb(0 0 0 / 0.45)` | `globals.css` | drawer panel (`drawer-shell.css`) |
 | `--shadow-ambient-popover` | `0 14px 34px -14px rgb(0 0 0 / 0.5)` | `globals.css` | scroll-ruler hover card (`scroll-ruler.css`) |
 

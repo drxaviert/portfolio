@@ -15,6 +15,7 @@ import {
 import { createPortal } from "react-dom";
 import { MediaImage } from "@/components/media/media-image";
 import { MediaVideo } from "@/components/media/media-video";
+import { PositionDots } from "@/components/ui/position-dots";
 import type { MediaManifest } from "@/lib/media-types";
 import { coverBox, picturePose } from "./zoom-pose";
 import "./media-zoom.css";
@@ -25,6 +26,7 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
  * the lightbox as a muted loop with no controls (`loopMuted`, the canvas
  * viewer's contract). ArrowLeft / ArrowRight step through the study's other
  * media and wrap at both ends; `MediaZoomProvider` supplies the reading order.
+ * The dots below the picture (position-dots.tsx) say so, and step on a click.
  *
  * The thumbnail (`children`, rendered on the server) sits inside a button. The
  * lightbox is a native modal <dialog> in a portal: the top layer, the inert
@@ -49,6 +51,9 @@ const OPEN_EASE = "cubic-bezier(0.65, 0, 0.35, 1)"; // in-out cubic
 const CLOSE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)"; // the open curve, same path back
 const EXIT_BACKSTOP_MS = 1500;
 const DECODE_CAP_MS = 250; // never hold the flight longer than this for a decode
+
+/** Pressing one of these is the control's business, never a dismiss. */
+const CONTROLS = "button, .position-dots, .video-controls";
 
 /** The pose that puts the lightbox picture exactly over the thumbnail. */
 function flightFrom(thumb: DOMRect, frame: DOMRect) {
@@ -195,6 +200,10 @@ export function MediaZoom({
   const closingRef = useRef(false);
   /** The opening flight: the frame's part and, for a cropped one, the picture's. */
   const openingRef = useRef<Animation[]>([]);
+  /** A click has started in the open lightbox (`onClickCapture`). */
+  const clickedRef = useRef(false);
+  /** The last press landed on a control, wherever it was let go. */
+  const pressedControlRef = useRef(false);
 
   const setZoomView = useCallback((next: ZoomView) => {
     viewRef.current = next;
@@ -381,6 +390,8 @@ export function MediaZoom({
         ? { entries, index: at }
         : { entries: own ? [own] : [], index: 0 },
     );
+    clickedRef.current = false;
+    pressedControlRef.current = false;
     setOpen(true);
   }, [alt, group, media, setZoomView]);
 
@@ -389,7 +400,8 @@ export function MediaZoom({
       const current = viewRef.current;
       const count = current.entries.length;
 
-      if (count < 2) return;
+      // A closing picture belongs to the thumbnail it is flying to.
+      if (count < 2 || closingRef.current) return;
 
       setZoomView({
         entries: current.entries,
@@ -615,14 +627,27 @@ export function MediaZoom({
             <dialog
               ref={dialogRef}
               className="wd-lightbox"
+              data-dots={hasSiblings ? "true" : undefined}
               aria-label={shownAlt || `Enlarged ${shownMedia.kind}`}
               onCancel={(event) => event.preventDefault()}
-              onClick={(event) => {
+              onPointerDownCapture={(event) => {
+                pressedControlRef.current =
+                  event.target instanceof Element &&
+                  event.target.closest(CONTROLS) !== null;
+              }}
+              onClickCapture={(event) => {
                 // The first click of a double-click opens the dialog under the
                 // cursor, so the second one arrives here with `detail` 2 and
-                // would close what just opened. A multi-click gesture is one
-                // open, not an open and a dismiss.
+                // would close what just opened, or step it when the dots lie
+                // there. A multi-click gesture is one open and nothing more.
+                if (event.detail <= 1) clickedRef.current = true;
+                else if (!clickedRef.current) event.stopPropagation();
+              }}
+              onClick={(event) => {
                 if (event.detail > 1) return;
+                // Pressed on a control and let go beside it: that takes the
+                // press back, it does not dismiss.
+                if (pressedControlRef.current) return;
                 requestClose();
               }}
             >
@@ -659,10 +684,18 @@ export function MediaZoom({
                 )}
               </div>
               {hasSiblings ? (
-                <p className="sr-only" aria-live="polite" aria-atomic="true">
-                  {view.index + 1} of {view.entries.length}:{" "}
-                  {shownAlt || shownMedia.kind}
-                </p>
+                <>
+                  <p className="sr-only" aria-live="polite" aria-atomic="true">
+                    {view.index + 1} of {view.entries.length}:{" "}
+                    {shownAlt || shownMedia.kind}
+                  </p>
+                  <PositionDots
+                    className="wd-lightbox-dots"
+                    count={view.entries.length}
+                    index={view.index}
+                    onStep={step}
+                  />
+                </>
               ) : null}
               <button
                 ref={closeRef}

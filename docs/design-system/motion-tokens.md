@@ -182,6 +182,7 @@ visible; the token is the value.
 | `--wd-backdrop-out` | `var(--duration-medium-5) var(--ease-default)` (the drawer close) | `drawer-shell.css` |
 | `--wd-content-out` | `260ms var(--ease-default)` (~86% of the 300ms close; literal `260ms`) | `drawer-shell.css` |
 | `--phase-row-exit-ms` | `240` (registered default `240`) | `src/components/theme/theme-toggle.css` |
+| `--pd-duration` / `--pd-ease` | `var(--duration-short-7)` / `var(--ease-step-quick)` | `src/components/ui/position-dots.css` |
 | `--cv-chrome-duration` / `--cv-chrome-ease` | `var(--duration-medium-8)` / `var(--ease-calm)` | `src/components/work/canvas-reader.css` |
 | `--phase-enter-delay` | `0ms`, raised to `var(--horizon-transition-duration)` while a phase is switching | `theme-toggle.css` |
 
