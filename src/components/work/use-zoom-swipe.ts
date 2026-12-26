@@ -94,7 +94,6 @@ export function useZoomSwipe({
   /** Lets the strip go: it springs to the current piece's place. */
   const settle = useCallback(
     (velocity: number) => {
-      hold();
       const done = () => {
         springRef.current = null;
         draw(0);
@@ -125,18 +124,20 @@ export function useZoomSwipe({
       });
       springRef.current = spring;
     },
-    [dispatch, draw, hold],
+    [dispatch, draw],
   );
 
   const release = useCallback(
     (by: -1 | 0 | 1, velocity: number) => {
+      // Before the offset is changed: stopping a spring draws it once more.
+      hold();
       if (by !== 0) {
         dispatch({ type: "commit", by });
         draw(offsetRef.current + by * placePx());
       }
       settle(velocity);
     },
-    [dispatch, draw, settle],
+    [dispatch, draw, hold, settle],
   );
 
   /**

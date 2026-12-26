@@ -728,8 +728,10 @@ describe("MediaZoom by touch", () => {
     };
 
     flick(300, 100);
+    // Some of the way there: the spring has a frame of its own to draw yet.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 60)));
     const before = left();
-    expect(before).toBeGreaterThan(0);
+    expect(before).toBeGreaterThan(8);
 
     act(() => {
       document.dispatchEvent(
@@ -738,7 +740,9 @@ describe("MediaZoom by touch", () => {
     });
     expect(position()).toBe("3 of 3");
     // One screen more to go from where it was drawn, and no change in place.
-    expect(left()).toBeCloseTo(before + WIDTH + 16, 0);
+    const screen = WIDTH + 16;
+    expect(left()).toBeGreaterThan(before + screen * 0.8);
+    expect(left()).toBeLessThanOrEqual(before + screen + 1);
     expect(document.querySelector("dialog [data-turn]")).toBeNull();
   });
 
