@@ -105,9 +105,12 @@ export function syncEntranceClock(
   const start = root.dataset.entranceStart;
 
   if (start === undefined) {
-    if (animations.length > 0) {
+    // One with no start time yet is waiting for its first frame, not begun.
+    const begun = animations.filter(({ startTime }) => startTime !== null);
+
+    if (begun.length > 0) {
       const lead = Math.max(
-        ...animations.map((animation) => Number(animation.currentTime ?? 0)),
+        ...begun.map((animation) => Number(animation.currentTime ?? 0)),
       );
       root.dataset.entranceStart = String(now - lead);
     }

@@ -17,9 +17,9 @@ import {
  *
  * The CSS background is the first paint and the permanent floor: it is plain
  * server-rendered markup with the production preset, so the page never shows a
- * bare surface while WebGL boots. The shader mounts on top with the identical
- * preset, takes its motion clock from the CSS animation, and fades in after its
- * first frame.
+ * bare surface while WebGL boots. The shader sits on top with the identical
+ * preset, boots once the page's first frame is on screen, takes its motion clock
+ * from the CSS animation, and fades in after its own first frame.
  *
  * If WebGL is missing or the context is lost, only the canvas goes away. The
  * CSS layer never stopped animating, so the fallback is seamless and already in
