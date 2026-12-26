@@ -7,6 +7,7 @@ import { GlideCapsule } from "@/components/home/glide-capsule";
 import { NAV_ITEM_CLASS } from "@/components/home/nav-item-class";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
 import { isPhaseSwitching } from "@/lib/theme";
+import { ArrowIcon } from "./arrow-icon";
 import { useDrawerActions } from "./drawer-actions";
 import { Ticker } from "./ticker";
 import "@/components/home/nav-items.css";
@@ -23,10 +24,10 @@ export type BreadcrumbProps = {
    */
   leave?: (go: () => void) => void;
   /**
-   * The page draws its own title right under the trail (page-header.tsx). On a
-   * phone the trail then stops at the parent: repeating the title above itself
-   * cost the row and, for a long one, a ticker. Leave it off where the trail is
-   * the only place the page's name shows (the canvas).
+   * The page draws its own title (page-header.tsx), so a phone needs no trail:
+   * a study keeps one link, "← Work", and an index page keeps nothing, since
+   * the title names the page and the bottom dock leads everywhere else. Leave
+   * it off where the trail is the only place the page's name shows (the canvas).
    */
   titled?: boolean;
 };
@@ -46,6 +47,11 @@ export type BreadcrumbProps = {
  * Esc's `exit` (generation + burst guards); in a study Home closes the whole
  * drawer and Work runs `stepBack` (the browser-Back path that keeps the panel
  * and restores the index's scroll). A modified click follows the href.
+ *
+ * What a phone drops is CSS alone (`data-phone`, breadcrumb.css): the server's
+ * markup is the same at every width, so nothing flashes or shifts on hydration,
+ * a live resize across 768 just switches, and "← Work" is the trail's own
+ * section link, with its action and its focus.
  */
 export function Breadcrumb({
   title,
@@ -55,6 +61,7 @@ export function Breadcrumb({
 }: BreadcrumbProps) {
   const actions = useDrawerActions();
   const reader = title !== undefined;
+  const phone = titled ? (reader ? "back" : "none") : undefined;
   const itemRefs = useRef<(HTMLElement | null)[]>([]);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
@@ -94,7 +101,7 @@ export function Breadcrumb({
   }
 
   return (
-    <div className="wd-breadcrumb" data-titled={titled || undefined}>
+    <div className="wd-breadcrumb" data-phone={phone}>
       <nav
         aria-label="Breadcrumb"
         className="breadcrumb-nav"
@@ -126,7 +133,7 @@ export function Breadcrumb({
             /
           </li>
 
-          <li className="breadcrumb-item">
+          <li className="breadcrumb-item breadcrumb-parent">
             {reader ? (
               <Link
                 href={`/${section.toLowerCase()}`}
@@ -138,6 +145,12 @@ export function Breadcrumb({
                 onPointerEnter={(event) => enter(1, event)}
                 onClick={(event) => onLinkClick(event, workAction)}
               >
+                {phone === "back" ? (
+                  <>
+                    <ArrowIcon direction="left" className="breadcrumb-arrow" />
+                    <span className="breadcrumb-back-to">Back to</span>{" "}
+                  </>
+                ) : null}
                 {section}
               </Link>
             ) : (

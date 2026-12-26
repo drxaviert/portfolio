@@ -373,6 +373,17 @@
     );
   }
 
+  /* On a phone an index page has no breadcrumb to enter first, so the copy that
+     opens the page takes its beat instead of following an empty one. (On /work and
+     /play the title already enters on it.) */
+  @media (max-width: 767.98px) {
+    .wd-work-column[data-work-anim="on"] .wd-section-copy[data-work-enter] {
+      --work-enter-delay: calc(
+        var(--work-enter-lead, 0ms) + var(--work-hold, 0ms)
+      );
+    }
+  }
+
   /* A study just left (the drawer-shell exit, --wd-swap-out): the entrance waits
      for it. Set at mount and kept until the drawer closes, so the delay never
      changes under a running animation. */

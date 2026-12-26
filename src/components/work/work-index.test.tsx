@@ -133,7 +133,8 @@ describe("work index breadcrumb", () => {
     expect(title).toHaveAttribute("tabindex", "-1");
     expect(header).toHaveAttribute("data-hidden-from-md");
     expect(document.querySelector(".wd-breadcrumb")).toHaveAttribute(
-      "data-titled",
+      "data-phone",
+      "none",
     );
     expect(header.previousElementSibling).toHaveClass("wd-breadcrumb");
     expect(header.nextElementSibling).toHaveClass("wd-work-pills");

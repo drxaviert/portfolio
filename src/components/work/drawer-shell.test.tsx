@@ -22,6 +22,7 @@ import {
   useState,
 } from "react";
 import type { ReactNode, RefObject } from "react";
+import { Breadcrumb } from "./breadcrumb";
 import { DrawerShell } from "./drawer-shell";
 import { CAROUSEL_EASE, CAROUSEL_OPEN_S } from "./carousel-step";
 import { ENTER_WITH_PANEL } from "./enter-with-panel";
@@ -29,6 +30,7 @@ import { flipFrom } from "./morph";
 import type { Box } from "./morph";
 import { requestReaderClose } from "@/components/nav/nav-flight";
 import { onRouterTransitionStart } from "@/instrumentation-client";
+import { mq } from "@/lib/breakpoints";
 
 const mocks = vi.hoisted(() => ({
   animate: vi.fn(),
@@ -898,6 +900,118 @@ describe("DrawerShell", () => {
     expect(
       mocks.go.mock.calls.length + mocks.back.mock.calls.length,
     ).toBeGreaterThan(1);
+  });
+
+  it("takes a burst of taps on the back link as one step back", async () => {
+    const open = vi.fn((event: { preventDefault: () => void }) =>
+      event.preventDefault(),
+    );
+    const IndexRow = () => (
+      <>
+        <Index />
+        <a href="/work/linksys" onClick={open}>
+          Row
+        </a>
+      </>
+    );
+    const shell = (page: ReactNode) => <DrawerShell>{page}</DrawerShell>;
+    const land = (path: string) => {
+      mocks.pathname = path;
+      window.history.replaceState(
+        path === STUDY ? { workOverlay: true, workPrev: "index" } : {},
+        "",
+        path,
+      );
+    };
+    const row = () => screen.getByRole("link", { name: "Row" });
+    let phone = true;
+    const media = vi.mocked(window.matchMedia).getMockImplementation()!;
+    vi.spyOn(window, "matchMedia").mockImplementation((query) =>
+      query === mq.belowMd
+        ? ({ ...media(query), matches: phone } as MediaQueryList)
+        : media(query),
+    );
+
+    placeCard();
+    const view = await renderOpen("/work");
+    land(STUDY);
+    view.rerender(
+      shell(
+        <>
+          <Study />
+          <Breadcrumb title="Google AI Agents" titled />
+        </>,
+      ),
+    );
+    vi.useFakeTimers();
+
+    // Back twice would leave the drawer: the second tap must not count.
+    const back = screen.getByRole("link", { name: "Back to Work" });
+    for (let tap = 1; tap <= 3; tap += 1)
+      fireEvent.click(back, { detail: tap });
+    expect(mocks.back).toHaveBeenCalledTimes(1);
+
+    // The index lands with a row under the finger: the tail does not open it,
+    // a key press does, and so does a tap once the burst is over.
+    land("/work");
+    view.rerender(shell(<IndexRow />));
+    expect(fireEvent.click(row(), { detail: 1 })).toBe(false);
+    expect(open).not.toHaveBeenCalled();
+    // A modified click is deliberate (a new tab), never the tail of a tap.
+    for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"])
+      fireEvent.click(row(), { detail: 1, [key]: true });
+    expect(open).toHaveBeenCalledTimes(4);
+    open.mockClear();
+    fireEvent.click(row(), { detail: 0 });
+    expect(open).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(400);
+    fireEvent.click(row(), { detail: 1 });
+    expect(open).toHaveBeenCalledTimes(2);
+
+    // Browser Back asked for no step here, so there is no burst to swallow.
+    land(STUDY);
+    view.rerender(shell(<Study />));
+    land("/work");
+    view.rerender(shell(<IndexRow />));
+    fireEvent.click(row(), { detail: 1 });
+    expect(open).toHaveBeenCalledTimes(3);
+
+    // From 768 a click right after a step-back is the visitor's own.
+    phone = false;
+    land(STUDY);
+    view.rerender(shell(<Study />));
+    fireEvent.keyDown(window, { key: "Escape" });
+    land("/work");
+    view.rerender(shell(<IndexRow />));
+    fireEvent.click(row(), { detail: 1 });
+    expect(open).toHaveBeenCalledTimes(4);
+  });
+
+  it("keeps the back link alive when another study overtakes a step back", async () => {
+    const page = (title: string) => (
+      <>
+        <Study />
+        <Breadcrumb title={title} titled />
+      </>
+    );
+    const tapBack = () =>
+      fireEvent.click(screen.getByRole("link", { name: "Back to Work" }), {
+        detail: 1,
+      });
+
+    placeCard();
+    const view = await renderOpen(STUDY, page("Google AI Agents"));
+
+    tapBack();
+    tapBack();
+    expect(mocks.push).toHaveBeenCalledTimes(1);
+
+    // The index never lands: a next study, tapped meanwhile, does.
+    mocks.pathname = "/work/linksys";
+    window.history.replaceState({}, "", "/work/linksys");
+    view.rerender(<DrawerShell>{page("Linksys")}</DrawerShell>);
+    tapBack();
+    expect(mocks.push).toHaveBeenCalledTimes(2);
   });
 
   it("traps Tab in the panel and the nav, then wraps", async () => {

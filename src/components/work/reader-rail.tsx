@@ -2,6 +2,7 @@
 
 import { useRef, useSyncExternalStore, type RefObject } from "react";
 import { tweenScrollTop } from "@/components/motion/scroll-tween";
+import { ArrowIcon } from "./arrow-icon";
 import { DRAWER_TITLE_ID } from "./drawer-title";
 import { READER_SCROLL_ID } from "./parts";
 import { useShowTop } from "./use-show-top";
@@ -12,25 +13,6 @@ import { INDEX_SCROLL_ID } from "./work-index-ids";
  * but a phone's. The way back to the index is the shared Breadcrumb above the
  * article (breadcrumb.tsx), on every width.
  */
-
-function ArrowIcon() {
-  return (
-    <svg
-      viewBox="0 0 20 20"
-      width="1em"
-      height="1em"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M10 16.5v-13M5 8.5l5-5 5 5" />
-    </svg>
-  );
-}
 
 /** The panel's scroll container, which exists by the time the browser runs. */
 function useScrollEl(scrollId: string): HTMLElement | null {
@@ -82,7 +64,7 @@ function TopButton({
       inert={!visible}
       onClick={onClick}
     >
-      <ArrowIcon />
+      <ArrowIcon direction="up" />
       Top
     </button>
   );

@@ -145,8 +145,8 @@ The carousel remembers its position in memory for the life of the document (`sha
 | Nav height | `64px` (`4rem`) | `globals.css` | `--wd-nav-height` |
 | Nav → content gap | `24px`; `md` `32px` | `globals.css` | `--wd-nav-content-gap` |
 | Column | below 768 `max-width: 582px` (`550px` measure + `2 × 16px` gutters); from 768 the shared 12-column drawer grid (`min(1024px, 100cqi - 96px)` + `2 × 16px` gutters; 24px gutter, 63.33px columns at 1440), scaled by `--fit` | `reader.css`; `drawer-grid.md` | `--wd-grid-w`, `--wd-grid-cols`, `--wd-col-gap` |
-| Back row | the column's own box (same `max-width`, same centre), no inline padding; top `nav inset + nav height + content gap`; the reading column below starts with `--wd-intro-gap` (40px) | `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--wd-intro-gap` |
-| Column padding | inline `16px`, top `--wd-intro-gap` (40px; 52px to first content including the breadcrumb's 12px margin), bottom `64px` | `reader.css` | `--wd-intro-gap` |
+| Back row | the column's own box (same `max-width`, same centre), no inline padding; top `nav inset + nav height + content gap` (`--nav-top-space`); the reading column below starts with `--wd-intro-gap` (40px; 8px below 768, responsive.md "Phone page header") | `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--wd-intro-gap` |
+| Column padding | inline `16px`, top `--wd-intro-gap` (40px; 52px to first content including the breadcrumb's 12px `--wd-crumb-gap`; 8px and 4px below 768), bottom `64px` | `reader.css` | `--wd-intro-gap`, `--wd-crumb-gap` |
 | Body measure | `68ch` | `reader.css` | `--text-base` |
 | Header band (`IntroBand`) | title, hairline across 1-12; Type at the start, Year and Client flush right on Next project's edge at every width (kicker label over value). A `PageHeader` underneath; below 768 the shared phone header, facts in one row (responsive.md) | `parts.tsx`, `page-header.tsx`; `reader.css` `.wd-band`, `page-header.css` | `--reader-gap-*` |
 | Previous / Next (`ProjectNav`) | one row across 1-12 shared by content, titles on one line, ticking past their share from 768; below it capped at `10ch` (a name over by under the fade's length shows whole) ticking inside that window (still with a `--wd-ticker-fade` (24) fade under reduced motion), half the row per side (pf-h2p.48); hover or focus shows the study's thumbnail (`useHoverThumb`) | `parts.tsx`; `project-nav.css` | `--wd-col-gap` |
@@ -193,7 +193,7 @@ Motion: in `motion.md`, "Work index — hover thumbnail list".
 
 ### Ways home
 
-Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.tsx`), built from the home nav's items and its shared Glide capsule. It sits at the same rectangle — the top-left of the content area, below the nav, with the first segment on the list's year-column edge — so the control does not move when a study opens or the index comes back.
+Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.tsx`), built from the home nav's items and its shared Glide capsule. It sits at the same rectangle — the top-left of the content area, below the nav, with the first segment on the list's year-column edge — so the control does not move when a study opens or the index comes back. Below 768 a page that draws its own title shows no trail: an index page nothing, a study one "← Work" link (`titled`, below; pf-ay5.34).
 
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |
@@ -205,11 +205,12 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 | Hover motion | the nav's `GlideCapsule` unchanged: the same two spring edges, leading/trailing timing and `0.55` `--nav-hover-fill` capsule; focus is the nav item's `2px` `primary` ring at offset `0` | `src/components/home/glide-capsule.tsx`, `nav-items.css` | `--nav-hover-fill`, `--primary` |
 | Reduced motion | no capsule travel; the hovered item crossfades the same `--nav-hover-fill` at `0.55` in `120ms` | `nav-items.css` | `--nav-hover-fill`, `--duration-short-2` |
 | Separator | `/` at `16px` / `400` in `on-surface-variant` (the resting "Home" ink; `8.59:1` Day / `8.29:1` Night); the items' own `8px` padding leaves the nav's `16px` gap on either side | `breadcrumb.css` | `--text-base`, `--on-surface-variant` |
-| Index content | Home / Work (Home alone below 768, where the h1 names the page); Home is a link, Work is static with `aria-current="page"` | `breadcrumb.tsx` | — |
-| `titled` | the page draws its own title, so below 768 the last segment and its slash are `display: none`; from 768 nothing changes. Not passed by the canvas | `breadcrumb.tsx`, `breadcrumb.css` | — |
+| Index content | Home / Work (nothing below 768, where the h1 names the page and the dock leads home); Home is a link, Work is static with `aria-current="page"` | `breadcrumb.tsx` | — |
+| `titled` | the page draws its own title. Below 768 an index hides the whole trail (`data-phone="none"`) and a study hides all but the section link (`data-phone="back"`), all `display: none`; from 768 nothing changes. Not passed by the canvas | `breadcrumb.tsx`, `breadcrumb.css` | — |
+| Phone back link | the same section link, so the same row, 44px target, press and action, plus a left `ArrowIcon` (`arrow-icon.tsx`, shared with "↑ Top") 6px before the label and a read-out-only "Back to". Values in responsive.md "Phone page header" | `breadcrumb.css`, `arrow-icon.tsx` | `--wd-crumb-gap` |
 | Reader content | Home / Work / the study title (from 768); the title is static with `aria-current="page"`; past `240px` it becomes the ticker with the `24px` fade on both edges, a title that fits shows no mask | `breadcrumb.tsx`, `breadcrumb.css` | — |
 | Index action | Home runs the drawer's `exit` (step-back-or-close, generation + 350ms burst guards); a plain click is prevented, a modified click follows the `/` href | `breadcrumb.tsx`, `drawer-shell.tsx` | — |
-| Reader actions | Home closes the whole drawer to `/`; Work runs `stepBack`: history back when the index is the entry behind, else `/work`, with the panel and the list's scroll kept; modified clicks follow the hrefs | `breadcrumb.tsx`, `use-morph.ts` | — |
+| Reader actions | Home closes the whole drawer to `/`; Work runs `stepBack`: history back when the index is the entry behind, else `/work`, with the panel and the list's scroll kept; modified clicks follow the hrefs. A burst of taps is one step back, and its tail does not open the row that lands under the finger (motion.md, "Burst guard") | `breadcrumb.tsx`, `use-morph.ts` | — |
 | Index entrance | `opacity: 0` while `data-phase="opening"`, then `wd-enter-fade` + `wd-enter-defocus` (800ms, 10px rise, 10px blur) after a 100ms lead; rows follow a 60ms `--work-enter-i` stagger, 6 beats at most (motion-tokens.md "Index entrance"); a phone's shorter values are in motion-tokens.md "Phone entrance". Shared by /work, /play and /design-system; /about arms the same entrance with no lead and no stagger (motion-tokens.md "With-panel entrance") | `work-list.css` | `cubic-bezier(0.25, 0.8, 0.25, 1)` |
 | Reader entrance | rides the scroll column's reveal; the component has no animation of its own | `entrance.css`, `reader.css` | — |
 | Landmark | `<nav aria-label="Breadcrumb"><ol>`; separators are `aria-hidden`; Home and Work are links, the current segment is not | `breadcrumb.tsx` | — |
@@ -229,7 +230,7 @@ slides as a seamless ticker with a `24px` fade at both edges (`motion.md`); a
 title that fits stays still, and reduced motion keeps one static text with the
 right fade.
 
-The index Breadcrumb's Home link is the panel's first focusable, so the tab trap restarts a stranded heading's navigation on it: Tab from the focused `Work` title reaches it. In the reader it is the first focusable in the scroll column. The reader keeps its reach-to-top control, the rail's `↑ Top` (not on a phone); only the way back moved.
+The index Breadcrumb's Home link is the panel's first focusable from 768: Tab from the focused `Work` title goes to the skip link, then to it. Below 768 it is not drawn, so the page's own first control is (`/work`: the All pill). In the reader the first focusable is Home, or below 768 the back link. The trap (`use-overlay-behaviour.ts`) counts drawn controls only, so it needs no rule for this. The reader keeps its reach-to-top control, the rail's `↑ Top` (not on a phone); only the way back moved.
 
 ## Layering (z-index)
 

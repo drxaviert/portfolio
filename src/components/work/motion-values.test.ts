@@ -189,6 +189,11 @@ describe("drawer motion values", () => {
     expect(list).toMatch(
       /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*min\(var\(--work-enter-i, 0\) \+ 1, var\(--wd-index-enter-cap\)\) \*\s*var\(--wd-index-enter-step\)\s*\);/,
     );
+    // A phone's index page has no breadcrumb: the copy that opens it takes the
+    // empty beat (pf-ay5.34).
+    expect(list).toMatch(
+      /@media \(max-width: 767\.98px\) \{\s*\.wd-work-column\[data-work-anim="on"\] \.wd-section-copy\[data-work-enter\] \{\s*--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\)\s*\);/,
+    );
     // Armed as the open starts, after the lead.
     expect(list).toMatch(
       /\.wd-work-column\[data-work-lead\] \{\s*--work-enter-lead: var\(--wd-index-enter-lead\);/,

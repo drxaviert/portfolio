@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReadMore, closedScrollMax } from "./read-more";
+import { tweenScrollTop } from "@/components/motion/scroll-tween";
 
 /**
  * jsdom lays nothing out, so the reader's layout is worked out here the way the
@@ -263,6 +264,27 @@ describe("the scroll that follows Show less", () => {
     frame(832);
     expect(column.style.minHeight).toBe("");
     expect(scroller.scrollTop).toBe(at);
+  });
+
+  it.each([
+    ["the panel comes to rest", true],
+    ["no transition ever starts", false],
+  ])("drops a pin left by another scroll on reopen: %s", (_, transition) => {
+    const { scroller, column, click } = setup();
+    top = 1e6;
+    click();
+    play(scroller, undefined, 300);
+    // "↑ Top" on the same scroller ends the follow while the panel moves.
+    act(() => void tweenScrollTop(scroller, 0));
+    // A reopen before the panel has moved starts nothing to end.
+    moving = transition;
+    click();
+    frame(316);
+    page.panel = 793;
+    moving = false;
+    if (transition) fireEvent.transitionEnd(q(".read-more__panel"));
+    frame(732);
+    expect(column.style.minHeight).toBe("");
   });
 
   it("runs nothing under reduced motion", () => {

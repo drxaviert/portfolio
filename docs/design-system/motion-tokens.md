@@ -345,7 +345,7 @@ blank until 1.9s, so scrolling early showed empty rows.
 
 - **Four tokens, one place:** on `.wd-reader-panel` (`entrance.css`), read by the one set of list rules in
   `work-list.css`. Both pages take them by being a `.wd-work-column`; `/design-system` does too, through the
-  same `SectionPanel` (its copy is slot 1).
+  same `SectionPanel` (its copy is slot 1; below 768 it opens the page, so it goes on the lead).
 
   | Token | Desktop | Phone | What it is |
   | --- | --- | --- | --- |
@@ -358,7 +358,9 @@ blank until 1.9s, so scrolling early showed empty rows.
   that land together; beats are numbered 0, 1, 2... in reading order into a custom property.
   `markEntranceRows` (work list) calls it.
 - **Delay:** `lead + hold + min(--work-enter-i + 1, cap) * step`. The breadcrumb, the phone title and the
-  pills go together on `lead + hold`.
+  pills go together on `lead + hold`. Below 768 there is no breadcrumb (responsive.md, "Phone page header"):
+  the title and pills keep that beat, and on `/design-system`, where the breadcrumb had it alone, the copy takes it
+  instead of following an empty one (`work-list.css`).
 - **From home at 1440:** first content at 100ms, the last row starts at 460ms and all is at rest at 1260ms, for any
   number of rows; `/play`, with two, 1020ms. A direct load is 100ms sooner.
 - **Unchanged:** the curve, the 10px rise, `--wd-defocus`, reduced motion (none).

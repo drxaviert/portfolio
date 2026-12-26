@@ -232,6 +232,16 @@ export function ReadMore({
     return () => cancelAnimationFrame(id);
   }, [moving, open]);
 
+  // Open at rest, no scroll pin is needed. One can be left when another scroll
+  // ("↑ Top") ended the follow and the reopen then cancelled its wait. On the
+  // state, not transitionend: a reopen before the panel has moved ends none.
+  useEffect(() => {
+    if (!open || moving) return;
+    toggleRef.current
+      ?.closest<HTMLElement>(".wd-reader-column")
+      ?.style.removeProperty("min-height");
+  }, [open, moving]);
+
   // The blocks mount hidden and only then flip, two frames later, so the first
   // open has a closed style to transition from.
   useEffect(() => {

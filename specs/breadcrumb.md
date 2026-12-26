@@ -2,15 +2,27 @@
 
 Shared drawer chrome: `src/components/work/breadcrumb.tsx` + `breadcrumb.css`. It renders
 `nav[aria-label="Breadcrumb"] > ol` in the work reader, the canvas reader, the work index,
-the section panels and the play reader.
+the section panels and the play reader. Not on 404 or error: the phone dock leads home there.
 
 ## Segments
 
 - `Home / <Section>` and, when a `title` is passed, `Home / <Section> / <title>`.
-- `titled` (the page draws its own h1): below 768 the current segment is hidden, so the trail is
-  `Home / <Section>` or `Home`; the full trail returns at 768. The canvas draws no title and keeps it.
+- The canvas draws no title, so its trail is whole at every width.
+
+## Phone (below 768, pf-ay5.34)
+
+- `titled` (the page draws its own h1) drops the trail. Index and section pages show nothing; a study
+  shows one link, "← Work" or "← Play": the trail's own section link, same action, read as "Back to Work".
+- 32px row, 44px target, no fill at rest, arrow ink on the title's left edge. Title capitals at 60px + safe top
+  on a study, 24px on an index page (`docs/design-system/responsive.md`, "Phone page header").
+- CSS only, so the server paints it right. Hidden segments are `display: none`: no tab stop, not read out.
+- By width: a phone on its side at 768 or wider keeps the full trail (its index pages draw no title).
+
+## Actions
+
 - Home closes the drawer in a reader and exits on the index; the section link steps back to
   its index. Modified clicks follow the href instead of running the drawer action.
+- A double tap is one step back, and on a phone its tail opens nothing on the index (350ms, `drawer-shell.tsx`).
 - The current segment is not a link: `aria-current="page"`, `on-surface` ink and a 1px
   underline 4px below the baseline. The ticker copy is `aria-hidden`, so the title reads once.
 
