@@ -1087,9 +1087,9 @@ The gray reveal is per plane: it starts on that plane's opacity delay, so a tile
 - `src/components/canvas/intro.ts` — `INTRO_MS`, `INTRO`, `introGray(elapsed, delay)` per plane
 - `src/components/canvas/infinite-canvas.tsx` — `updateIntro`, the clock; each plane writes its own `uGray`
 
-### Chrome entrance (a trial, pf-h2p.14)
+### Chrome entrance (pf-h2p.14)
 
-The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro clock, so it never appears over a grid that has not started: `translateY(7px)`, `opacity: 0` and `blur(8px)` to rest over **700ms** (`--duration-medium-8`) on `--ease-calm`. These were the index rows' own values when the pill took them; the rows have since moved to the index entrance (800ms, 10px, `--ease-step-quick`) and the pill has not, on a phone either. The rise settles the pill upward into place, the same direction as the rows. This surface has one chrome cluster, so there is nothing to stagger. Reduced motion: nothing animates (the pill is held at 0 until the intro starts, then is simply there). A 3s fallback reveals it if WebGL cannot start. It runs once per canvas mount with the intro, not on tile opens or viewer closes. A trial: Dat to judge.
+The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro clock, so it never appears over a grid that has not started: `translateY(7px)`, `opacity: 0` and `blur(8px)` to rest over **700ms** (`--duration-medium-8`) on `--ease-calm`. These were the index rows' own values when the pill took them; the rows have since moved to the index entrance (800ms, 10px, `--ease-step-quick`) and the pill has not, on a phone either. The rise settles the pill upward into place, the same direction as the rows. This surface has one chrome cluster, so there is nothing to stagger. Reduced motion: nothing animates (the pill is held at 0 until the intro starts, then is simply there). A 3s fallback reveals it if WebGL cannot start. It runs once per canvas mount with the intro, not on tile opens or viewer closes. Dat kept these values on 2026-12-26 (pf-5lp.71): the pill plays with the 2500ms canvas intro, not with a list, so it does not follow the rows.
 
 | Trigger | Property | Duration | Delay | Easing | From -> to |
 | --- | --- | --- | --- | --- | --- |
