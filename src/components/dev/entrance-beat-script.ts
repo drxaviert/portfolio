@@ -12,6 +12,9 @@
  * in development, so nothing else is told about it. The choice is kept in
  * localStorage, so a reload, and a new tab, is a real cold load at that speed.
  *
+ * It also keeps the dev-only horizon tuning panel away, which would open over the
+ * cards in the middle of the entrance.
+ *
  * The root layout mounts this only when NODE_ENV is development (the `DEV` test
  * folds away in a production build).
  */
@@ -19,4 +22,7 @@ export const ENTRANCE_BEATS = [220, 180, 150, 120] as const;
 
 export const ENTRANCE_KEY = "dev:entrance-beat";
 
-export const ENTRANCE_BEAT_SCRIPT = `(function(){try{var k=${JSON.stringify(ENTRANCE_KEY)},all=${JSON.stringify(ENTRANCE_BEATS.map(String))},q=new URLSearchParams(location.search).get("entrance");if(q==="off")localStorage.removeItem(k);else if(q!==null&&(all.indexOf(q)>=0||localStorage.getItem(k)===null))localStorage.setItem(k,all.indexOf(q)>=0?q:all[0]);var b=localStorage.getItem(k);if(all.indexOf(b)>=0)document.documentElement.style.setProperty("--entrance-beat",b+"ms");}catch(e){}})();`;
+/** The <style> that hides the tuning panel while the comparison is on. */
+export const ENTRANCE_QUIET_ID = "entrance-compare-quiet";
+
+export const ENTRANCE_BEAT_SCRIPT = `(function(){try{var k=${JSON.stringify(ENTRANCE_KEY)},all=${JSON.stringify(ENTRANCE_BEATS.map(String))},q=new URLSearchParams(location.search).get("entrance");if(q==="off")localStorage.removeItem(k);else if(q!==null&&(all.indexOf(q)>=0||localStorage.getItem(k)===null))localStorage.setItem(k,all.indexOf(q)>=0?q:all[0]);var b=localStorage.getItem(k);if(all.indexOf(b)>=0){document.documentElement.style.setProperty("--entrance-beat",b+"ms");var s=document.createElement("style");s.id=${JSON.stringify(ENTRANCE_QUIET_ID)};s.textContent='[aria-label="Horizon tuning"]{display:none}';document.head.appendChild(s);}}catch(e){}})();`;

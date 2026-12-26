@@ -7,14 +7,19 @@ import {
   ENTRANCE_BEAT_SCRIPT,
   ENTRANCE_BEATS,
   ENTRANCE_KEY,
+  ENTRANCE_QUIET_ID,
 } from "./entrance-beat-script";
 import { EntranceCompare } from "./entrance-compare";
 
 const root = document.documentElement;
 const beat = () => root.style.getPropertyValue("--entrance-beat");
 
+const quiet = () => document.querySelectorAll(`#${ENTRANCE_QUIET_ID}`);
+
+/** A page load: the head script on a fresh document. */
 function load(address: string) {
   window.history.replaceState(null, "", address);
+  quiet().forEach((style) => style.remove());
   root.style.removeProperty("--entrance-beat");
   window.eval(ENTRANCE_BEAT_SCRIPT);
 }
@@ -40,6 +45,7 @@ afterEach(() => {
   window.localStorage.clear();
   window.history.replaceState(null, "", "/");
   root.removeAttribute("style");
+  quiet().forEach((style) => style.remove());
   delete root.dataset.entrancePlayed;
   delete root.dataset.entranceStart;
 });
@@ -103,10 +109,12 @@ describe("the entrance speed switch (dev only, pf-5lp.66)", () => {
 
   it("leaves nothing behind when it is turned off", () => {
     load("/?entrance=120");
+    expect(quiet()).toHaveLength(1);
     const { container } = render(<EntranceCompare />);
     expect(window.location.search).toBe("?entrance");
     fireEvent.click(screen.getByRole("button", { name: /off/ }));
     expect(container).toBeEmptyDOMElement();
+    expect(quiet()).toHaveLength(0);
     expect(beat()).toBe("");
     expect(window.location.search).toBe("");
     expect(window.localStorage.getItem(ENTRANCE_KEY)).toBeNull();

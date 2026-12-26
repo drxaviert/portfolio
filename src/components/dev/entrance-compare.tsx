@@ -8,7 +8,11 @@ import {
 } from "@/components/home/home-entrance";
 import { isHomeCovered } from "@/components/home/home-cover";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
-import { ENTRANCE_BEATS, ENTRANCE_KEY } from "./entrance-beat-script";
+import {
+  ENTRANCE_BEATS,
+  ENTRANCE_KEY,
+  ENTRANCE_QUIET_ID,
+} from "./entrance-beat-script";
 
 /**
  * Dev only (pf-5lp.66): the home entrance at four speeds, to replay and pick
@@ -153,6 +157,7 @@ export function EntranceCompare() {
   const turnOff = () => {
     window.localStorage.removeItem(ENTRANCE_KEY);
     document.documentElement.style.removeProperty("--entrance-beat");
+    document.getElementById(ENTRANCE_QUIET_ID)?.remove();
     writeAddress(false);
     setBeat(null);
   };
