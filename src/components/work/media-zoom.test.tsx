@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageMedia, MediaManifest, VideoMedia } from "@/lib/media-types";
+import { claimSound, lightboxOpen } from "@/components/media/audio-state";
 import { MediaZoom, MediaZoomProvider } from "./media-zoom";
 
 const css = readFileSync(
@@ -909,6 +910,33 @@ describe("MediaZoom, a step in place", () => {
     expect(roles()).toEqual([["1", undefined]]);
     expect(page.querySelector("video")!.autoplay).toBe(true);
     pause.mockRestore();
+  });
+
+  it("keeps the page's clips quiet from the first clip with sound to the close", async () => {
+    const inline = document.createElement("video");
+    const pause = vi.spyOn(inline, "pause").mockImplementation(() => {});
+    const release = claimSound(inline);
+    // A picture, a clip with sound, a picture.
+    await openStudy((index) =>
+      index === 1 ? { ...clipAt(1), hasAudio: true } : imageAt(index),
+    );
+    expect(lightboxOpen()).toBe(false);
+
+    press();
+    expect(lightboxOpen()).toBe(true);
+    expect(pause).toHaveBeenCalled();
+    await decoded("/1.jpg");
+
+    press();
+    await decoded("/2");
+    // The clip has gone, the lightbox has not.
+    expect(document.querySelector("dialog video")).toBeNull();
+    expect(lightboxOpen()).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull());
+    expect(lightboxOpen()).toBe(false);
+    release();
   });
 
   it("closes on the picture that is still on screen", async () => {

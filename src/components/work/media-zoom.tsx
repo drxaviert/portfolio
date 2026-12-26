@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal, flushSync } from "react-dom";
+import { openLightbox, pauseInline } from "@/components/media/audio-state";
 import { PositionDots } from "@/components/ui/position-dots";
 import { openStrip } from "@/components/canvas/viewer-swipe";
 import type { MediaManifest } from "@/lib/media-types";
@@ -781,6 +782,28 @@ export function MediaZoom({
   const shownMedia = shown?.media ?? media;
   const shownAlt = shown?.alt ?? alt;
   const hasSiblings = view.entries.length > 1;
+
+  // One sound at a time. A clip with sound keeps the page's own clips down while
+  // it is mounted; once there has been one, the lightbox does so until it closes,
+  // or a step away would start the thumbnail behind it.
+  const hasSound =
+    shownMedia.kind === "video" &&
+    shownMedia.controls === true &&
+    shownMedia.hasAudio;
+  const soundRef = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!open || !hasSound) return;
+    soundRef.current ??= openLightbox();
+    // The opener hands over to its own copy when the flight starts.
+    if (viewRef.current.strip.visited) pauseInline();
+  }, [hasSound, index, open]);
+  useEffect(() => {
+    if (!open) return;
+    return () => {
+      soundRef.current?.();
+      soundRef.current = null;
+    };
+  }, [open]);
 
   return (
     <>
