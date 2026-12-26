@@ -7,8 +7,8 @@
  *   picture   enter FLIP thumbnail -> fitted, 450ms in-out cubic
  *             exit  fitted -> thumbnail, 300ms in-out cubic
  *   chrome    the close button and the position dots ride the backdrop's fade
- *   step      arrow keys and dots: the old picture fades into the new one, both
- *             20px on, on the dots' clock
+ *   step      arrow keys and dots: one frame goes from the old picture's size to
+ *             the new one's while they change inside it (zoom-morph.ts, WAAPI)
  */
 
 .wd-zoom {
@@ -53,13 +53,13 @@
   --zoom-gap: 5dvh;
   --zoom-band: var(--zoom-gap);
   --zoom-max-h: calc(100dvh - var(--zoom-gap) - var(--zoom-band));
-  /* A step in place. One clock with the dots (position-dots.css). The new piece
-     comes in fast and the old one lets go late, so between them they always cover
-     what is behind. */
-  --zoom-step: var(--duration-short-7);
-  --zoom-step-shift: 20px;
-  --zoom-step-ease: var(--ease-step-quick);
-  --zoom-step-out: var(--ease-standard);
+  /* A step in place (zoom-morph.ts reads these): the frame's way from one size to
+     the next, and the pictures' change in the first part of it. Not one of the
+     steeper curves: they do a fifth of the way in one frame, a lurch. */
+  --zoom-step: var(--duration-medium-5);
+  --zoom-step-ease: var(--ease-default);
+  --zoom-step-fade: var(--duration-short-6);
+  --zoom-step-fade-ease: var(--ease-step-quick);
 
   width: 100vw;
   max-width: none;
@@ -154,64 +154,30 @@
   z-index: 1;
 }
 
-/*
- * A step in place (zoom-turn.ts says which piece does what). Transitions, so a
- * step that lands during the last one carries on from what is drawn:
- *
- *   wait   the new piece, until its picture can be drawn
- *   hold   the old piece meanwhile, at rest or on its way there
- *   out    the old piece gives way; the new one goes to rest (`data-current`)
- *
- * On the page, not the frame: the frame's own transform is the flight's.
- */
-.wd-lightbox-page[data-current],
-.wd-lightbox-page[data-turn="hold"] {
-  transition:
-    opacity var(--zoom-step) var(--zoom-step-ease),
-    translate var(--zoom-step) var(--zoom-step-ease);
-}
-
-/* Caught on its way in by the next step, with the piece under it just dropped: at
-   full strength at once, or the page behind would show through for a frame. */
-.wd-lightbox-page[data-turn="hold"] {
-  transition-property: translate;
-}
-
+/* A step in place: the new piece waits until its picture can be drawn, and then
+   lies over the old one, also when the step turns round (zoom-turn.ts). The rest
+   is zoom-morph.ts. */
 .wd-lightbox-page[data-turn="wait"] {
   opacity: 0;
-  translate: calc(var(--zoom-by) * var(--zoom-step-shift));
-  transition: none;
 }
 
-.wd-lightbox-page[data-turn="out"] {
-  opacity: 0;
-  translate: calc(var(--zoom-by) * -1 * var(--zoom-step-shift));
-  transition:
-    opacity var(--zoom-step) var(--zoom-step-out),
-    translate var(--zoom-step) var(--zoom-step-ease);
-}
-
-/* The new piece lies over the old, and stays there if the step turns round. */
 .wd-lightbox-page[data-top] {
   z-index: 1;
 }
 
-/* Closing mid-swipe or mid-step: the current picture flies, from where it is
-   drawn (the flight takes over what is left of the slide), the other one fades
-   here. */
-.wd-lightbox[data-status="close"] .wd-lightbox-page {
-  transition:
-    opacity var(--duration-short-3) var(--ease-default),
-    translate var(--duration-short-3) var(--ease-default);
-}
-
-.wd-lightbox[data-status="close"] .wd-lightbox-page[data-current] {
-  translate: none;
-  transition-property: opacity;
-}
-
-.wd-lightbox[data-status="close"] .wd-lightbox-page:not([data-current]) {
+/* A clip's transport bar has no part in the change of size: it leaves as the step
+   starts and comes back, on its own fade, when its clip has arrived. */
+.wd-lightbox .wd-lightbox-page[data-turn] .video-controls {
   opacity: 0;
+  pointer-events: none;
+  transition-duration: var(--duration-short-1);
+}
+
+/* Closing mid-swipe: the current picture flies, the other one fades here. */
+.wd-lightbox[data-status="close"]
+  .wd-lightbox-page:not([data-current], [data-turn]) {
+  opacity: 0;
+  transition: opacity var(--duration-short-3) var(--ease-default);
 }
 
 /* Fits both axes: 92vw wide or 90dvh tall (less for the dots' band on a short
@@ -331,10 +297,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* A step is a short crossfade where the pieces stand. */
+  /* A step is a short crossfade where the pieces stand, the old one on
+     --zoom-step-ease: it lets go late, so the two cover what is behind. */
   .wd-lightbox {
     --zoom-step: var(--duration-short-4);
-    --zoom-step-shift: 0px;
+    --zoom-step-ease: var(--ease-standard);
+    --zoom-step-fade: var(--duration-short-4);
   }
 
   .wd-lightbox-frame,

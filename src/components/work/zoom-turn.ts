@@ -9,8 +9,7 @@ import {
 /**
  * A step in place (arrow keys, the dots) in the case-study lightbox, as data:
  * the old piece gives way to the new one where it stands. How that looks is
- * media-zoom.css (`data-turn`); the swipe is the strip's own motion and has no
- * part in this.
+ * zoom-morph.ts; the swipe is the strip's own motion and has no part in this.
  *
  * Two frames at most are ever in it. The strip already holds the new piece as
  * its current one, so the dots, the keys and a close act on the piece the reader
@@ -19,8 +18,6 @@ import {
 export type Turn = {
   /** The piece that gives way. It keeps its frame, and so its picture. */
   from: StripPage;
-  /** Which way the pieces move: 1 is on (to the left), -1 is back. */
-  by: -1 | 1;
   /** The new piece can be drawn, and the two change. Until then the old holds. */
   shown: boolean;
   /** The frame that lies over the other. A turn that is reversed keeps it. */
@@ -90,7 +87,6 @@ function undo(stage: ZoomStage, count: number): ZoomStage {
     turn: turn.shown
       ? {
           from: strip.current,
-          by: turn.by === 1 ? -1 : 1,
           shown: true,
           top: turn.top,
         }
@@ -124,7 +120,6 @@ export function updateStage(
           // A step during a turn: the piece that shows the most gives way, the
           // other is dropped. So steps never queue and frames never pile up.
           from: turn && !action.seen ? turn.from : strip.current,
-          by: action.by,
           shown: false,
           top: next.id,
         },

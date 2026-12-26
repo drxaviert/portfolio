@@ -49,6 +49,7 @@ export type SwipeStrip = {
 export function useZoomSwipe({
   open,
   rootRef,
+  trackRef,
   at,
   read,
   state,
@@ -58,6 +59,8 @@ export function useZoomSwipe({
 }: {
   open: boolean;
   rootRef: RefObject<HTMLElement | null>;
+  /** The strip itself. Its transform is written here and nowhere else. */
+  trackRef: RefObject<HTMLElement | null>;
   /** The current piece's place on the strip, as rendered. */
   at: number;
   /** The latest strip, ahead of the render that shows it. */
@@ -68,7 +71,6 @@ export function useZoomSwipe({
   grab: () => void;
   step: (by: -1 | 1) => void;
 }) {
-  const trackRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(0);
   const springRef = useRef<ReturnType<typeof animate> | null>(null);
   /** The spring's speed, px/s. */
@@ -83,7 +85,7 @@ export function useZoomSwipe({
         track.style.transform = place(-read().strip.current.place, offset);
       }
     },
-    [read],
+    [read, trackRef],
   );
 
   const hold = useCallback(() => {
@@ -226,5 +228,5 @@ export function useZoomSwipe({
     welcomeTouch,
   ]);
 
-  return { trackRef, join, freeze, welcomeTouch };
+  return { join, freeze, welcomeTouch };
 }

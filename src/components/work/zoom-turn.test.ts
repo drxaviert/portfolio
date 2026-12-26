@@ -107,14 +107,13 @@ describe("a step in place", () => {
     expect(back.strip.current).toBe(first);
     expect(back.turn).toEqual({
       from: second,
-      by: -1,
       shown: true,
       top: second.id,
     });
     // And round again.
     const again = run(back, 5, turn(1));
     expect(again.strip.current).toBe(second);
-    expect(again.turn).toMatchObject({ from: first, by: 1, top: second.id });
+    expect(again.turn).toMatchObject({ from: first, top: second.id });
   });
 
   it("goes back without a change to a piece that never gave way", () => {

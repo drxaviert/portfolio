@@ -1661,9 +1661,9 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 | Zoom opens | close button and position dots `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1 |
 | Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | the pose it is showing (mid-flight if closed early) → the thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
 | Zoom closes | `::backdrop`, close button and position dots `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
-| A step by key or dot | the new picture, `opacity` and `translate` | 220ms (`--zoom-step`, `--duration-short-7`) | until it is decoded, 250ms at most | `--ease-step-quick` (`--zoom-step-ease`) | 0 → 1; 20px (`--zoom-step-shift`) on the side it comes from → 0 |
-| A step by key or dot | the old picture, `opacity` | 220ms (`--zoom-step`) | with the new one | `ease-in-out` (`--zoom-step-out`, `--ease-standard`) | 1 → 0 |
-| A step by key or dot | the old picture, `translate` | 220ms (`--zoom-step`) | with the new one | `--ease-step-quick` (`--zoom-step-ease`) | 0 → 20px on, the same way |
+| A step by key or dot | the frame, both pictures' `transform` and `clip-path` | 300ms (`--zoom-step`, `--duration-medium-5`) | until the new picture is decoded, 250ms at most | `ease` (`--zoom-step-ease`, `--ease-default`) | the frame on screen → the new piece's fitted rect, 12px corners throughout |
+| A step by key or dot | the picture on top (the new one), `opacity` | 180ms (`--zoom-step-fade`, `--duration-short-6`) | with the frame | `--ease-step-quick` (`--zoom-step-fade-ease`) | 0 → 1; the old one below stays at 1 and goes 1 → 0 in the 120ms after, covered |
+| A step by key or dot | a clip's transport bar, `opacity` | 100ms (`--duration-short-1`) out, 170ms back | out at the key, back when its clip has arrived | `ease-out` (`--ease-decelerate`) | 1 → 0, 0 → 1 |
 | A step | the position dots | 220ms (`--duration-short-7`) | 0, at the key | `--ease-step-quick` | "Position dots", below |
 | Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
 
@@ -1671,27 +1671,45 @@ The open waits for the full-res picture's `decode()` (or the clip's seeded `seek
 
 The frame clips to its 12px radius and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. At night the frame draws no shadow (`[data-phase="night"] .wd-lightbox-frame`): on the near-black scrim it only drew a darker band around the picture, which read as a halo.
 
-A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`. A step is a 160ms crossfade on its own curves, without the slide.
+A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`. A step is a 160ms crossfade of the two pictures where they stand; the frame does not change size.
 
 **Stepping, in reading order.** ArrowLeft/ArrowRight step through the study inside the open lightbox, wrapping at both ends like the canvas viewer. The group is in reading order, not DOM order: a masonry row deals its figures into columns, so each cell carries the index it had in the source and a step follows the order the figures were written in rather than down column 1, then column 2. Non-masonry studies keep DOM order, which is the Tab order. The dots at the foot of the screen show it ("Position dots", next).
 
-**A step in place.** The arrow keys and the dots change the picture where it stands: a slight crossfade with a small slide,
-no scale, no blur. Choices, all in `zoom-turn.ts` (which piece does what) and `media-zoom.css` (`data-turn`):
+**A step in place: one frame that changes size.** The arrow keys and the dots take the frame from the old picture's fitted
+rect to the new one's (width, height, centre) while the two pictures change inside it. It reads as one object, not as two
+pictures of different sizes crossing. State: `zoom-turn.ts`. Motion: `zoom-morph.ts`. Geometry: `zoom-pose.ts`, shared with the
+open and close flight.
 
-- **Never empty.** The new picture comes in fast and the old one lets go late. Between them they cover at least 96% of what
-  is behind them at every moment, also when their sizes differ. With one curve for both it dips to 75%.
+- **How one frame is drawn by two.** Each piece draws the same moving frame: one scale for both axes, so that its picture
+  covers it on the focal point, and a `clip-path: inset(… round …)` to it. The clip's edges and corners are divided by the
+  scale, so on screen the corners stay 12px. Transform, clip-path and opacity only: no width, no height, no layout.
+- **Never stretched.** Frame and picture each move in a straight line between two boxes; a mix of two boxes of one shape has
+  that shape. The new picture ends whole, at scale 1: pixel for pixel the one that opens on its own.
+- **The curve.** `ease` does at most 13% of the way in one 60Hz frame, about the opening flight's 11%, answers in the first
+  frame and is half way at 88ms. `--ease-emphasized-standard` and `--ease-step-quick` do 23% and 18%: the lurch the flight
+  was retuned away from. An ease-in-out falls behind on quick presses (15 to 28% done after 80ms, against 44%).
+- **Samples.** A clip divided by a moving scale is a curve, so the way is 64 keyframes, even in scale and not in time. The
+  two edges stay within 0.1px for the site's shapes, 0.34px from a 10:1 strip to a portrait.
+- **Never empty.** The old picture stays at full strength below until the new one covers it, then lets go: 100% cover in
+  every frame. It lets go rather than vanishing because of a file that is missing and a picture one can see through.
+- **No slide, also between two pieces of one size:** that step is the same morph with nothing to change, a plain 180ms
+  crossfade. Compared with keeping round 2's 20px slide there: the slide shows two edges 20px apart all the way, against one,
+  and would need a rule for "the same size" (647 and 648px wide stand side by side on /work/personal).
 - **The old picture holds** until the new one's image (a clip's poster) is decoded, 250ms at most, the open flight's cap. The
   dots and the live region answer at the key.
-- **Two frames at most.** They are CSS transitions, so a step during a step carries on from what is drawn. Back to the piece
-  that is leaving: the two turn round, the same one on top. On to a third: the one that shows the least is dropped and the
-  other is at full strength at once. No queue; it ends on the piece asked for.
-- **Clips.** The new one comes in as its poster, already loading and with its transport bar, and plays when the step is over
-  (240ms after the key). The old one stops at the key, on its frame. Once a clip with sound has been shown, the page's own
-  clips stay quiet until the lightbox closes (`audio-state.ts`).
-- **What is on screen counts.** A close or a finger in the first moments of a step acts on the old piece, which is still the
-  one you see (under half opacity for the new one); after that on the new one. The close flight starts from the box that is
-  drawn, so the slide is part of it.
-- **On the page, not the frame:** the frame's `transform` is the flight's, the strip's is the swipe's.
+- **A step during a step** starts from the frame on screen, wherever it has got to (measured within 0.2px). Back to the piece
+  that is leaving: the two turn round, the same one on top. On to a third: the one that shows the least is dropped, the
+  other is at full strength at once and goes on to its own size until the third is ready. Two frames at most, no queue. A
+  step during the opening flight takes over the flight's frame.
+- **A close mid-step** takes the frame on screen home, with both pictures in it; to a thumbnail off screen it fades as one.
+  In the first moments, while the old piece still shows the most, it goes to that one's thumbnail. A finger takes hold of the
+  piece that shows the most, and its frame finishes on the way.
+- **A resize lands it:** the places it moves between have moved.
+- **Clips.** The new one comes in as its poster, already loading, and plays when the step is over (about 320ms after the
+  key). The old one stops at the key, on its frame. The transport bar leaves at the key and comes back at rest, so it is
+  never seen scaled. Once a clip with sound has been shown, the page's own clips stay quiet until the lightbox closes
+  (`audio-state.ts`).
+- **On the frame and the page, not the strip:** the strip's `transform` is the swipe's.
 
 **Room for the dots.** One rule at every size: a band at the foot of the screen (`--zoom-band`), `max(5dvh, 44px + home
 indicator)`. No picture reaches into it, and the row is in the middle of what is above the home indicator, so it stands half
@@ -1748,7 +1766,7 @@ release speed. What differs:
 - **Measured** (Chromium, 412x915, dev server): median frame 6ms, worst 12ms; at 4x slow CPU median 12ms with one frame of
   60 to 110ms at the release, where React renders the new current piece (a development build).
 
-- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `zoom-turn.ts`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`)
+- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `zoom-turn.ts`, `zoom-morph.ts`, `zoom-pose.ts`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`)
 
 ## Position dots (2026-12-26, pf-3x9.173)
 
