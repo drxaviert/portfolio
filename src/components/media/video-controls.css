@@ -128,7 +128,7 @@
   width: 100%;
   height: 4px;
   border-radius: var(--radius-xs);
-  background: color-mix(in oklab, var(--on-surface) 14%, transparent);
+  background: var(--slider-track);
 }
 
 .video-controls-fill {

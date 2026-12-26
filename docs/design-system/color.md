@@ -181,7 +181,7 @@ What the smaller roles are for, and who reads them:
 | --- | --- | --- |
 | `--media-edge` | the 1px inset ring that keeps a white or black picture's edge | `src/components/home/feature-cards/feature-cards.css` `.fc-frame`, `src/components/media/media-thumb.css` `.media-thumb` |
 | `--nav-hover-fill` | the hover pill, revealed at `0.55` | the nav and breadcrumb capsule (`src/components/home/nav-items.css` `.nav-glide`), links in the About copy (`src/components/about/about-reader.css`) |
-| `--slider-track` | the empty part of a slider | the now-playing bar (`src/components/home/now-playing-card.css`). The video controls' bar still has its own 14% in every phase |
+| `--slider-track` | the empty part of a slider | the now-playing bar (`src/components/home/now-playing-card.css`), and the case-study clip's progress and volume bars (`src/components/media/video-controls.css` `.video-controls-track`) |
 | `--on-orb` | the face and glyphs on `--orb-gradient`; white in every phase, Dat's choice | `gaze-orb.tsx`, `orb-expression.css`, `src/components/player/player.css`, `src/components/player/orb-player.css` |
 | `--scrim` | the dim behind the drawer | `src/components/work/drawer-shell.css` `.wd-expand-backdrop` |
 
