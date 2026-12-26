@@ -367,14 +367,18 @@ export function DrawerShell({
 
   // The tail of a double tap on a phone's back link lands on the index, where a
   // kept scroll puts a row under the same spot: it must not open. Captured, so it
-  // never reaches the row. A key press (detail 0) is not a tap. Not from 768,
-  // where Esc and then a quick click on a row is a real thing to do.
+  // never reaches the row. A key press (detail 0) is not a tap, and neither is a
+  // modified click. Not from 768, where Esc and then a quick click on a row is a
+  // real thing to do.
   useEffect(() => {
     const layer = panelRef.current;
     if (!layer) return;
 
     const onClick = (event: MouseEvent) => {
       if (event.detail === 0 || !landedByPress.current) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
       if (Date.now() - stepLandedAt.current >= ESC_BURST_MS) return;
       if (!window.matchMedia(mq.belowMd).matches) return;
 

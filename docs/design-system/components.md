@@ -193,7 +193,7 @@ Motion: in `motion.md`, "Work index — hover thumbnail list".
 
 ### Ways home
 
-Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.tsx`), built from the home nav's items and its shared Glide capsule. It sits at the same rectangle — the top-left of the content area, below the nav, with the first segment on the list's year-column edge — so the control does not move when a study opens or the index comes back. Below 768 a page that draws its own title shows no trail: an index page nothing, a study one "← Work" link (`titled`, below; prototype awaiting Dat's approval, pf-ay5.34).
+Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.tsx`), built from the home nav's items and its shared Glide capsule. It sits at the same rectangle — the top-left of the content area, below the nav, with the first segment on the list's year-column edge — so the control does not move when a study opens or the index comes back. Below 768 a page that draws its own title shows no trail: an index page nothing, a study one "← Work" link (`titled`, below; pf-ay5.34).
 
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |

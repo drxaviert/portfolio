@@ -957,6 +957,11 @@ describe("DrawerShell", () => {
     view.rerender(shell(<IndexRow />));
     expect(fireEvent.click(row(), { detail: 1 })).toBe(false);
     expect(open).not.toHaveBeenCalled();
+    // A modified click is deliberate (a new tab), never the tail of a tap.
+    for (const key of ["metaKey", "ctrlKey", "shiftKey", "altKey"])
+      fireEvent.click(row(), { detail: 1, [key]: true });
+    expect(open).toHaveBeenCalledTimes(4);
+    open.mockClear();
     fireEvent.click(row(), { detail: 0 });
     expect(open).toHaveBeenCalledTimes(1);
     vi.advanceTimersByTime(400);

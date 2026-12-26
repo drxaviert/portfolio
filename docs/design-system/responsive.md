@@ -82,9 +82,6 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
 
 ## Phone page header (pf-h2p.35, pf-ay5.34)
 
-Status: the top of the header (no trail, one back link) is a prototype on the real pages, awaiting Dat's
-approval (pf-ay5.34).
-
 Every page with a title opens the same way below 768, from two shared pieces:
 
 1. `<Breadcrumb titled />` (`breadcrumb.tsx`): **no trail**. An index or section page (`/work`, `/play`,

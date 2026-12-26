@@ -9,7 +9,7 @@ the section panels and the play reader. Not on 404 or error: the phone dock lead
 - `Home / <Section>` and, when a `title` is passed, `Home / <Section> / <title>`.
 - The canvas draws no title, so its trail is whole at every width.
 
-## Phone (below 768, prototype awaiting Dat's approval, pf-ay5.34)
+## Phone (below 768, pf-ay5.34)
 
 - `titled` (the page draws its own h1) drops the trail. Index and section pages show nothing; a study
   shows one link, "← Work" or "← Play": the trail's own section link, same action, read as "Back to Work".
