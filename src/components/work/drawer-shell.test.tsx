@@ -1035,6 +1035,19 @@ describe("DrawerShell", () => {
     ).toBe(document.activeElement);
   });
 
+  it("leaves Tab to a modal dialog over the drawer", async () => {
+    await renderOpen();
+    const dialog = document.body.appendChild(document.createElement("dialog"));
+    dialog.setAttribute("open", "");
+    dialog.tabIndex = -1;
+    dialog.focus();
+
+    // Not prevented: the browser moves on to the dialog's own controls.
+    expect(fireEvent.keyDown(dialog, { key: "Tab" })).toBe(true);
+    expect(document.activeElement).toBe(dialog);
+    dialog.remove();
+  });
+
   it("inerts the homepage once the drawer has landed", async () => {
     await renderOpen();
 

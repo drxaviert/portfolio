@@ -39,7 +39,7 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
  *
  * The thumbnail (`children`, rendered on the server) sits inside a button. The
  * lightbox is a native modal <dialog> in a portal: the top layer, the inert
- * page behind, focus on Close and focus returned to the button. The picture
+ * page behind, focus on the dialog itself and back on the button. The picture
  * FLIPs between the thumbnail's rect and its fitted rect, `transform` only, on
  * the full-view dialog's timing from docs/design-system/motion.md ("Daily
  * painting card"): 450ms in-out cubic in, 300ms the same curve out, backdrop 250ms
@@ -208,11 +208,12 @@ export function MediaZoom({
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<ZoomView>(NOTHING);
   const viewRef = useRef<ZoomView>(NOTHING);
+  /** The opening flight is over: the live region may speak. */
+  const [landed, setLanded] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const closingRef = useRef(false);
   /** The opening flight: the frame's part and, for a cropped one, the picture's. */
   const openingRef = useRef<Animation[]>([]);
@@ -225,6 +226,15 @@ export function MediaZoom({
     viewRef.current = next;
     setView(next);
   }, []);
+
+  /**
+   * Focus rests on the dialog, not on Close: a key pressed there would light the
+   * ring of a button the reader never went to. Tab still reaches Close.
+   */
+  const focusDialog = useCallback(
+    () => dialogRef.current?.focus({ preventScroll: true }),
+    [],
+  );
 
   const { rowRef, leave, follow, note, stepMeant } = useDotsRow({
     open,
@@ -280,6 +290,12 @@ export function MediaZoom({
     dispatch,
     step: stepInPlace,
   });
+
+  /** The picture is in its place: a finger may move it, a reader is told. */
+  const arrive = useCallback(() => {
+    setLanded(true);
+    welcomeTouch();
+  }, [welcomeTouch]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -465,16 +481,21 @@ export function MediaZoom({
     );
     clickedRef.current = false;
     pressedControlRef.current = false;
+    setLanded(false);
     setOpen(true);
   }, [alt, group, media, setZoomView]);
 
+  /** False when there is nowhere to go. */
   const step = useCallback(
     (by: -1 | 1) => {
       // A closing picture belongs to the thumbnail it is flying to.
-      if (viewRef.current.entries.length < 2 || closingRef.current) return;
+      if (viewRef.current.entries.length < 2 || closingRef.current) {
+        return false;
+      }
 
       land();
       stepInPlace(by);
+      return true;
     },
     [land, stepInPlace],
   );
@@ -495,7 +516,7 @@ export function MediaZoom({
       dialog.setAttribute("open", "");
     }
 
-    closeRef.current?.focus({ preventScroll: true });
+    focusDialog();
 
     // Commit the initial backdrop state before switching to open, so the
     // browser has a start value to transition from.
@@ -559,7 +580,7 @@ export function MediaZoom({
       if (dialog.dataset.status === "initial") dialog.dataset.status = "open";
 
       if (typeof frame.animate !== "function") {
-        welcomeTouch();
+        arrive();
         return;
       }
 
@@ -591,10 +612,7 @@ export function MediaZoom({
 
       void Promise.all(
         openingRef.current.map((animation) => animation.finished),
-      ).then(
-        () => welcomeTouch(),
-        () => undefined, // cancelled by a close
-      );
+      ).then(arrive, () => undefined); // cancelled by a close
     };
 
     const img = frame.querySelector("img");
@@ -640,7 +658,19 @@ export function MediaZoom({
       video?.removeEventListener("playing", handOff);
       if (host) delete host.dataset.flying;
     };
-  }, [open, welcomeTouch]);
+  }, [arrive, focusDialog, open]);
+
+  // The piece that has left may have held the focus (its transport bar).
+  const { place } = view.strip.current;
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+
+    const focused = document.activeElement;
+    if (!dialog.contains(focused) || trackRef.current?.contains(focused)) {
+      focusDialog();
+    }
+  }, [focusDialog, open, place, trackRef]);
 
   useEffect(() => {
     if (!open) return;
@@ -664,7 +694,7 @@ export function MediaZoom({
       // The dialog covers the reader, so an arrow here never pans or scrolls
       // the page behind it; it steps the gallery and wraps at both ends.
       event.preventDefault();
-      step(event.key === "ArrowRight" ? 1 : -1);
+      if (step(event.key === "ArrowRight" ? 1 : -1)) focusDialog();
     };
 
     document.addEventListener("keydown", onKeyDown);
@@ -676,7 +706,7 @@ export function MediaZoom({
 
       if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
     };
-  }, [open, requestClose, step]);
+  }, [focusDialog, open, requestClose, step]);
 
   const { strip } = view;
   const { index } = strip.current;
@@ -707,7 +737,14 @@ export function MediaZoom({
               ref={dialogRef}
               className="wd-lightbox"
               data-dots={hasSiblings ? "true" : undefined}
-              aria-label={shownAlt || `Enlarged ${shownMedia.kind}`}
+              // The dialog holds the focus, and a name that changes under the
+              // focus is read out: with siblings the live region says which.
+              aria-label={
+                hasSiblings
+                  ? "Media viewer"
+                  : shownAlt || `Enlarged ${shownMedia.kind}`
+              }
+              tabIndex={-1}
               // The current piece's shape, for the place of the dots.
               style={shapeOf(shownMedia)}
               onCancel={(event) => event.preventDefault()}
@@ -776,8 +813,9 @@ export function MediaZoom({
               {hasSiblings ? (
                 <>
                   <p className="sr-only" aria-live="polite" aria-atomic="true">
-                    {index + 1} of {view.entries.length}:{" "}
-                    {shownAlt || shownMedia.kind}
+                    {landed || strip.visited
+                      ? `${index + 1} of ${view.entries.length}: ${shownAlt || shownMedia.kind}`
+                      : null}
                   </p>
                   <PositionDots
                     ref={rowRef}
@@ -789,7 +827,6 @@ export function MediaZoom({
                 </>
               ) : null}
               <button
-                ref={closeRef}
                 type="button"
                 className="wd-lightbox-close"
                 aria-label="Close"

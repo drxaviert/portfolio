@@ -90,6 +90,12 @@
   );
 }
 
+/* The focus rests here while the arrow keys step (media-zoom.tsx). A ring round
+   the whole screen would say nothing; the controls inside keep theirs. */
+.wd-lightbox:focus-visible {
+  outline: none;
+}
+
 /* The pointer is still where it last pressed the dots, and presses them again. */
 .wd-lightbox[data-on-dots] {
   cursor: pointer;

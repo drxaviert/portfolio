@@ -745,6 +745,83 @@ describe("MediaZoom by touch", () => {
   });
 });
 
+describe("MediaZoom focus", () => {
+  function openStudy(count: number, item: (index: number) => MediaManifest) {
+    render(
+      <MediaZoomProvider>
+        {Array.from({ length: count }, (_, index) => (
+          <MediaZoom key={index} media={item(index)} alt={`Piece ${index + 1}`}>
+            <div className="media" />
+          </MediaZoom>
+        ))}
+      </MediaZoomProvider>,
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: /enlarge/i })[0]);
+    return document.querySelector("dialog")!;
+  }
+  const arrow = (key = "ArrowRight") =>
+    act(() => {
+      document.activeElement!.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+      );
+    });
+
+  it("rests on the named dialog, not on Close, and stays there on a step", () => {
+    const dialog = openStudy(3, (index) => imageAt(index));
+    expect(document.activeElement).toBe(dialog);
+    expect(dialog).toHaveAccessibleName("Media viewer");
+    // Close is a Tab away; the dialog itself is no Tab stop.
+    expect(dialog.tabIndex).toBe(-1);
+    expect(screen.getByRole("button", { name: "Close" }).tabIndex).toBe(0);
+
+    arrow();
+    expect(document.activeElement).toBe(dialog);
+    // The name is what holds the focus: it must not change under it.
+    expect(dialog).toHaveAccessibleName("Media viewer");
+  });
+
+  it("leaves Close when the arrow keys step from it", () => {
+    const dialog = openStudy(3, (index) => imageAt(index));
+    screen.getByRole("button", { name: "Close" }).focus();
+
+    arrow("ArrowLeft");
+    expect(document.activeElement).toBe(dialog);
+  });
+
+  it("keeps the focus on Close where the arrow keys do nothing", () => {
+    const dialog = openStudy(1, (index) => imageAt(index));
+    expect(document.activeElement).toBe(dialog);
+    expect(dialog).toHaveAccessibleName("Piece 1");
+
+    const close = screen.getByRole("button", { name: "Close" });
+    close.focus();
+    arrow();
+    expect(document.activeElement).toBe(close);
+  });
+
+  it("takes the focus back from a piece that has left", () => {
+    const dialog = openStudy(3, clipAt);
+    dialog
+      .querySelector<HTMLElement>(".video-controls button")!
+      .focus({ preventScroll: true });
+    expect(document.activeElement).not.toBe(dialog);
+
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(document.activeElement).toBe(dialog);
+  });
+
+  it("says where the reader is once the picture has landed, then on each step", async () => {
+    const dialog = openStudy(3, (index) => imageAt(index));
+    const live = dialog.querySelector("[aria-live]")!;
+    // There before it speaks, or nothing is announced.
+    expect(live).toBeEmptyDOMElement();
+
+    await vi.waitFor(() => expect(live).toHaveTextContent("1 of 3: Piece 1"));
+    arrow();
+    expect(live).toHaveTextContent("2 of 3: Piece 2");
+  });
+});
+
 describe("the place of the dots", () => {
   const css = readFileSync(
     join(process.cwd(), "src/components/work/media-zoom.css"),
