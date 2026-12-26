@@ -250,7 +250,6 @@ Consumers: horizon background `src/components/horizon/horizon-background.tsx:254
 | Text selection | `color-mix(in oklab, var(--primary) 30%, transparent)` | `src/app/globals.css` | `::selection` |
 | Reader blur tint | `color-mix(in oklch, var(--surface-container-low) 60%, transparent)` | `src/components/work/blur-stack.css` | `.wd-blur-stack` gradient |
 | Entrance veil | `color-mix(in oklab, var(--surface-bright) calc(var(--soft-veil) * 100%), transparent)` | `src/components/home/home-entrance.css` | `.entrance-soft` |
-| Dawn prototype scrim | `color-mix(in oklab, var(--on-surface) 8%, var(--surface-dim))` | `src/components/home/home-entrance.css` | `--dawn-scrim` (dev variants only) |
 | Frame spotlight pool | `var(--frame-spot-color, var(--primary))`; fallback opacity `0.85` | `src/components/home/frame-line-spotlight.css` | `.frame-spot-pool`, `.frame-spot-glow` |
 | Nav hover capsule | `color-mix(in oklab, var(--on-surface) 5%, var(--surface-container))`, revealed at `0.55`; reduced motion fills the item with the same mix at `55%` alpha | `src/components/home/nav-items.css` | `.nav-glide`, reduced-motion hover fill |
 
@@ -328,11 +327,6 @@ the design system: it only runs with `?perf=1` on a non-production build (`perfE
 `src/components/canvas/perf.ts` `perfEnabled`), and the shipped bundle omits it (`PerfHud` is behind
 `process.env.NODE_ENV !== "production"` in `src/components/work/canvas-reader.tsx`). Its colours are
 not tokens and need none.
-
-### Still outside the tokens
-
-The dawn-prototype scrim
-(`--dawn-scrim`, section 3) is dev-variant only.
 
 ## Notes
 
