@@ -47,8 +47,7 @@
 
 .wd-lightbox {
   --scrim-lightbox: var(--scrim-dialog);
-  /* The least space above and below the picture. With dots, the space below also
-     holds their row and the home indicator: 5dvh does from 880px of height up. */
+  /* The least space above and below the picture. */
   --zoom-gap: 5dvh;
   --zoom-band: var(--zoom-gap);
   --zoom-max-h: calc(100dvh - var(--zoom-gap) - var(--zoom-band));
@@ -83,6 +82,9 @@
   touch-action: auto;
 }
 
+/* The dots' band, at the foot of the screen: their row and the home indicator, or
+   the same 5dvh as above the picture where that is more (from 880px of height
+   up). No picture reaches into it. */
 .wd-lightbox[data-dots] {
   --zoom-band: max(
     var(--zoom-gap),
@@ -94,11 +96,6 @@
    the whole screen would say nothing; the controls inside keep theirs. */
 .wd-lightbox:focus-visible {
   outline: none;
-}
-
-/* The pointer is still where it last pressed the dots, and presses them again. */
-.wd-lightbox[data-on-dots] {
-  cursor: pointer;
 }
 
 /* The picture sits in the middle of the screen, and moves up only as far as the
@@ -155,20 +152,11 @@
 }
 
 /* Fits both axes: 92vw wide or 90dvh tall (less for the dots' band on a short
-   screen), whichever binds first. The dots read the same number: their place is
-   under the picture as it is fitted. */
-.wd-lightbox-frame,
-.wd-lightbox-dots {
-  --zoom-fit-w: min(
-    92vw,
-    calc(var(--zoom-max-h) * var(--zoom-w) / var(--zoom-h))
-  );
-}
-
+   screen), whichever binds first. */
 .wd-lightbox-frame {
   position: relative;
   grid-row: 2;
-  width: var(--zoom-fit-w);
+  width: min(92vw, calc(var(--zoom-max-h) * var(--zoom-w) / var(--zoom-h)));
   transform-origin: top left;
   will-change: transform;
   border-radius: 12px;
@@ -177,19 +165,15 @@
   pointer-events: auto;
 }
 
-/* Half way between the picture's bottom edge and the safe bottom of the screen,
-   for every piece at every size. `--zoom-below` is the space under the picture:
-   half of what it leaves of the screen, and never less than the band. A step to
-   a piece of another height glides the row there (use-dots-row.ts). */
+/* In the middle of the band: half way from the lowest a picture can reach to the
+   safe bottom of the screen. It reads the screen and never the picture, so only
+   a resize or a turn of the phone moves the row. */
 .wd-lightbox-dots {
-  --zoom-fit-h: calc(var(--zoom-fit-w) * var(--zoom-h) / var(--zoom-w));
-  --zoom-below: max(var(--zoom-band), calc((100dvh - var(--zoom-fit-h)) / 2));
-
   grid-row: 3;
   align-self: end;
   /* On whole px: a round 8px dot between two pixels is a blurred one. */
   margin-bottom: round(
-    (var(--zoom-below) + var(--safe-bottom) - var(--position-dots-h)) / 2,
+    (var(--zoom-band) + var(--safe-bottom) - var(--position-dots-h)) / 2,
     1px
   );
   transition: opacity var(--duration-medium-2) var(--ease-default);

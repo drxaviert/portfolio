@@ -21,7 +21,6 @@ import {
   type StripAction,
 } from "@/components/canvas/viewer-swipe";
 import type { MediaManifest } from "@/lib/media-types";
-import { useDotsRow } from "./use-dots-row";
 import { pagePlace, useZoomSwipe } from "./use-zoom-swipe";
 import { coverBox, picturePose } from "./zoom-pose";
 import { ZoomPiece } from "./zoom-piece";
@@ -33,8 +32,8 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
  * the lightbox as a muted loop with no controls (`loopMuted`, the canvas
  * viewer's contract). ArrowLeft / ArrowRight step through the study's other
  * media and wrap at both ends; `MediaZoomProvider` supplies the reading order.
- * The dots below the picture (position-dots.tsx) say so, and step on a click. A
- * finger swipes through them (use-zoom-swipe.ts): the pieces stand side by side
+ * The dots at the foot of the screen (position-dots.tsx) say so, and step on a
+ * click; they stand in one place, whatever the picture. A finger swipes through them (use-zoom-swipe.ts): the pieces stand side by side
  * on a strip, a screen apart, and only the current one is mounted without touch.
  *
  * The thumbnail (`children`, rendered on the server) sits inside a button. The
@@ -236,22 +235,15 @@ export function MediaZoom({
     [],
   );
 
-  const { rowRef, leave, follow, note, stepMeant } = useDotsRow({
-    open,
-    rootRef: dialogRef,
-    place: view.strip.current.place,
-  });
-
   const dispatch = useCallback(
     (action: StripAction) => {
       const { entries, strip } = viewRef.current;
-      if (action.type === "step" || action.type === "commit") leave();
       setZoomView({
         entries,
         strip: updateStrip(strip, action, entries.length),
       });
     },
-    [leave, setZoomView],
+    [setZoomView],
   );
 
   const readStrip = useCallback(
@@ -745,12 +737,8 @@ export function MediaZoom({
                   : shownAlt || `Enlarged ${shownMedia.kind}`
               }
               tabIndex={-1}
-              // The current piece's shape, for the place of the dots.
-              style={shapeOf(shownMedia)}
               onCancel={(event) => event.preventDefault()}
-              onPointerMove={follow}
               onPointerDownCapture={(event) => {
-                follow(event);
                 pressedControlRef.current =
                   event.target instanceof Element &&
                   event.target.closest(CONTROLS) !== null;
@@ -761,22 +749,12 @@ export function MediaZoom({
                 // would close what just opened, or step it when the dots lie
                 // there. A multi-click gesture is one open and nothing more.
                 if (event.detail <= 1) clickedRef.current = true;
-                else if (!clickedRef.current) {
-                  event.stopPropagation();
-                  return;
-                }
-                note(event);
+                else if (!clickedRef.current) event.stopPropagation();
               }}
               onClick={(event) => {
                 // Pressed on a control and let go beside it: that takes the
                 // press back, it does not dismiss.
                 if (pressedControlRef.current) return;
-                // The dots left from under a pointer that is still stepping.
-                const by = stepMeant(event);
-                if (by !== null) {
-                  if (by !== 0) step(by);
-                  return;
-                }
                 if (event.detail <= 1) requestClose();
               }}
             >
@@ -818,7 +796,6 @@ export function MediaZoom({
                       : null}
                   </p>
                   <PositionDots
-                    ref={rowRef}
                     className="wd-lightbox-dots"
                     count={view.entries.length}
                     index={index}

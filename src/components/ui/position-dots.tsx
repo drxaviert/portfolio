@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties, type Ref } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   DOT_BLEED,
   DOT_SLOTS,
@@ -34,13 +34,11 @@ export function PositionDots({
   index,
   onStep,
   className = "",
-  ref,
 }: {
   count: number;
   index: number;
   onStep: (by: -1 | 1) => void;
   className?: string;
-  ref?: Ref<HTMLDivElement>;
 }) {
   const [row, setRow] = useState<DotRow>({ count, index, offset: 0 });
 
@@ -57,7 +55,6 @@ export function PositionDots({
 
   return (
     <div
-      ref={ref}
       className={["position-dots", className].filter(Boolean).join(" ")}
       style={{ "--pd-slots": slots } as CSSProperties}
       onClick={(event) => event.stopPropagation()}
