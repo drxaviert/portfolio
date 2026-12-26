@@ -1661,38 +1661,55 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 | Zoom opens | close button and position dots `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1 |
 | Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | the pose it is showing (mid-flight if closed early) → the thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
 | Zoom closes | `::backdrop`, close button and position dots `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
-| A step | the position dots | 220ms (`--duration-short-7`) | 0 | `--ease-step-quick` | "Position dots", below |
-| A step to a piece of another height | the row of dots, `transform` | 220ms (`--pd-duration`) | 0 | `--ease-step-quick` (`--pd-ease`) | `translateY` from where it is drawn → its new place |
+| A step by key or dot | the new picture, `opacity` and `translate` | 220ms (`--zoom-step`, `--duration-short-7`) | until it is decoded, 250ms at most | `--ease-step-quick` (`--zoom-step-ease`) | 0 → 1; 20px (`--zoom-step-shift`) on the side it comes from → 0 |
+| A step by key or dot | the old picture, `opacity` | 220ms (`--zoom-step`) | with the new one | `ease-in-out` (`--zoom-step-out`, `--ease-standard`) | 1 → 0 |
+| A step by key or dot | the old picture, `translate` | 220ms (`--zoom-step`) | with the new one | `--ease-step-quick` (`--zoom-step-ease`) | 0 → 20px on, the same way |
+| A step | the position dots | 220ms (`--duration-short-7`) | 0, at the key | `--ease-step-quick` | "Position dots", below |
 | Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
 
 The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim, the close button and the dots fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
 
 The frame clips to its 12px radius and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. At night the frame draws no shadow (`[data-phase="night"] .wd-lightbox-frame`): on the near-black scrim it only drew a darker band around the picture, which read as a halo.
 
-A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`.
+A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`. A step is a 160ms crossfade on its own curves, without the slide.
 
-**Stepping, in reading order.** ArrowLeft/ArrowRight step through the study inside the open lightbox, wrapping at both ends like the canvas viewer. The group is in reading order, not DOM order: a masonry row deals its figures into columns, so each cell carries the index it had in the source and a step follows the order the figures were written in rather than down column 1, then column 2. Non-masonry studies keep DOM order, which is the Tab order. The dots below the picture show it ("Position dots", next).
+**Stepping, in reading order.** ArrowLeft/ArrowRight step through the study inside the open lightbox, wrapping at both ends like the canvas viewer. The group is in reading order, not DOM order: a masonry row deals its figures into columns, so each cell carries the index it had in the source and a step follows the order the figures were written in rather than down column 1, then column 2. Non-masonry studies keep DOM order, which is the Tab order. The dots at the foot of the screen show it ("Position dots", next).
 
-**Room for the dots.** The picture keeps 5dvh above it and, with dots, `max(5dvh, 44px + safe-area)` below (`--zoom-band`), so the fit is 90dvh from 880px of height up and a little less on a shorter screen (526px instead of 540 at 600, 347 instead of 371 at 412). It stays in the middle of the screen and moves up only as far as the band needs (7px at 600, 12 at 412). A study with one piece is fitted as before. The flight measures the fitted rect, so both its ends stay exact. The row lies under the picture (`z-index`), which flies over it.
+**A step in place.** The arrow keys and the dots change the picture where it stands: a slight crossfade with a small slide,
+no scale, no blur. Choices, all in `zoom-turn.ts` (which piece does what) and `media-zoom.css` (`data-turn`):
 
-**Where the dots stand.** Half way between the picture's bottom edge and the safe bottom of the screen: one rule for every
-piece at every size, no offset per breakpoint. `--zoom-fit-w` is the picture's fitted width, and both the picture and the
-row read it; the row's `--zoom-below` is what that leaves under the picture, never less than the band. So a resize, a
-turned phone or a home indicator needs no script. Measured within 0.5px (the row stands on whole px) for 67 pieces at
-eight sizes.
+- **Never empty.** The new picture comes in fast and the old one lets go late. Between them they cover at least 96% of what
+  is behind them at every moment, also when their sizes differ. With one curve for both it dips to 75%.
+- **The old picture holds** until the new one's image (a clip's poster) is decoded, 250ms at most, the open flight's cap. The
+  dots and the live region answer at the key.
+- **Two frames at most.** They are CSS transitions, so a step during a step carries on from what is drawn. Back to the piece
+  that is leaving: the two turn round, the same one on top. On to a third: the one that shows the least is dropped and the
+  other is at full strength at once. No queue; it ends on the piece asked for.
+- **Clips.** The new one comes in as its poster, already loading and with its transport bar, and plays when the step is over
+  (240ms after the key). The old one stops at the key, on its frame. Once a clip with sound has been shown, the page's own
+  clips stay quiet until the lightbox closes (`audio-state.ts`).
+- **What is on screen counts.** A close or a finger in the first moments of a step acts on the old piece, which is still the
+  one you see (under half opacity for the new one); after that on the new one. The close flight starts from the box that is
+  drawn, so the slide is part of it.
+- **On the page, not the frame:** the frame's `transform` is the flight's, the strip's is the swipe's.
 
-- **The glide** (`use-dots-row.ts`). A step to a piece of another height moves that place. The row starts where it is drawn
-  and goes to its new place, `transform` only, on the dots' own 220ms and curve; the next step starts from wherever it has
-  got to. Not a CSS transition: that would also run on a resize and trail the window.
-- **On a swipe it moves on release,** with the light. While the finger is down only the picture moves; a drag that springs
-  back never moved the row. One beat instead of a row that slides down as the picture slides sideways.
-- **A press stays good.** The row can leave from under the pointer that pressed it (740 to 805 at 412x915). Another press
-  within 22px of the last one still counts for the row, left or right of the current dot as before; without that the
-  second "next" would land on the picture and close. Once the pointer goes elsewhere a press closes again.
-- **On the phone's nav bar.** At 412x915 the row clears the bar for every piece. It lands on the bar for tall pieces when
-  the screen is shorter: width / height up to 0.67 at 390x844, up to 0.81 at 412x785 (Android with its address bar), up to 1.0
-  at 390x664 and 320x568; and for every piece on a phone on its side, where the bar is all there is under the picture.
-- **Reduced motion:** the row is at its new place at once.
+**Room for the dots.** One rule at every size: a band at the foot of the screen (`--zoom-band`), `max(5dvh, 44px + home
+indicator)`. No picture reaches into it, and the row is in the middle of what is above the home indicator, so it stands half
+way between the lowest a picture can reach and the bottom edge. **It never moves with the picture**, on a step or a swipe:
+the rule reads the screen only (22 to 30px from the foot to the dots' centre). Only a resize, a turn of the phone or the
+address bar moves it. Tried and dropped: a row centred under each picture (round 1); it travelled between pieces.
+
+The picture keeps 5dvh above it, so the fit is 90dvh from 880px of height up and on every upright phone, where the width binds
+first. On a shorter screen a tall piece is a little smaller than without the band: 526px instead of 540 at 1440x600, 686
+instead of 691 at 1024x768, 347 instead of 371 at 915x412. It stays in the middle of the screen and moves up only as far as
+the band needs. A study with one piece has no band. The row lies under the picture (`z-index`), which flies over it.
+
+**Layers of their own.** The X and each dot carry `will-change` for good. Without it Chrome paints them into a screen-sized
+layer with whatever the moving pictures do not overlap, and builds that layer anew two or three times in a swipe; each dot
+got a new layer for the length of a step. On a phone's tile budget a new layer is on screen before it has pixels, so the X
+and the dots blinked while their DOM never changed. Reproduced with `--force-gpu-mem-available-mb=12
+--num-raster-threads=1` and 4x slow CPU at 412x915: missing from 22 of 30 composited frames, and from none with the layers.
+Anything else that stands still over the pictures needs the same.
 
 **Dim.** `--scrim-lightbox`: the dialog's 55%, and 80% where the nav is a dock (`mq.phoneNav`). The bar was under the scrim
 all along (white 255 → 115, as the page): it read strongly because on a phone it lies next to the dots, and 55% leaves its
@@ -1714,6 +1731,8 @@ release speed. What differs:
   turn of the phone keeps every piece in place with nothing to measure, and one piece's height never moves another.
 - **One writer.** The strip is `transform` only, written by the finger or the spring, never by React. A commit adds one
   screen to the offset and changes which piece is current, so nothing jumps and the next finger can catch it.
+- **A key or a dot during a swipe joins it.** The strip gets one more screen to travel and keeps its speed, as for a next
+  swipe. Within 8px of rest it is a step in place. A finger never gets that second animation at the end of its swipe.
 - **Two flights apart.** The open and close fly the picture's own `transform`; the swipe moves the strip round it. A swipe
   waits for the open to land. A close mid-swipe flies from where the picture is drawn; the other piece fades in 150ms.
 - **What a neighbour costs.** An image in its drawn size (already on the page as a rule: no request measured) and a clip's
@@ -1723,7 +1742,7 @@ release speed. What differs:
 - **Measured** (Chromium, 412x915, dev server): median frame 6ms, worst 12ms; at 4x slow CPU median 12ms with one frame of
   60 to 110ms at the release, where React renders the new current piece (a development build).
 
-- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `use-dots-row.ts`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`)
+- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `zoom-turn.ts`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`)
 
 ## Position dots (2026-12-26, pf-3x9.173)
 
@@ -1745,6 +1764,7 @@ are under 3:1 by day on a wide screen on purpose: they say "more this way", not 
 - **A step** changes looks and, in the middle of a long set, slides the row one place: `transform` and `opacity`, 220ms
   (`--duration-short-7`) on `--ease-step-quick`, the carousel step's curve. CSS transitions, so a quick run of steps
   carries on from what is drawn. Four hidden dots stay mounted past each end so that one sliding out finishes its fade.
+  Each dot keeps a layer of its own ("Layers of their own", above).
 - **The wrap holds still.** From the last piece to the first (or back) the row does not slide: 26 pieces would race 19
   places past in 220ms. The seven dots stay and take their new looks: the light goes out at one end and on at the other,
   and the taper changes sides. It is what a short set does anyway, so every length wraps the same way.
