@@ -1429,9 +1429,10 @@
   --text-3xl: 1.875rem;
   --text-4xl: 2.25rem;
 
-  /* Display steps for the highlight card title (Figma: 40 at ≥768, 32
-     at 375; the frames' 1.1 leading is superseded). Unitless, so both steps keep
-     the same ratio. */
+  /* Display steps, 40 and 32. --text-title-sm is the About title from 768
+     (about-reader.css); --text-title is read by dev pages only. The home cards'
+     titles are --text-2xl and page titles text-title-fluid. The leading is
+     unitless, so both steps keep the same ratio. */
   --text-title: 2.5rem;
   --text-title--line-height: var(--leading-display);
   --text-title--letter-spacing: -0.01em;

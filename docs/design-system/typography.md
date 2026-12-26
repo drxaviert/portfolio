@@ -251,7 +251,8 @@ Dat approved lifting both from their 9-10px minimums on 2026-11-28. The title st
 
 - Body and UI text: `text-base` or `text-sm`. Captions, rail, margin notes, tooltips: `text-xs`.
 - Labels and menu rows: `font-medium`. Card titles, reader `h2`, ruler card title: `font-semibold`.
-- Highlight card title: `text-title` at md and up, `text-title-sm` below. They keep the same ratio.
+- Page title: `text-title-fluid`. Home card title: `--text-2xl` on `--leading-display`. `text-title` and `text-title-sm`
+  title no card; the About title is the one public reader of `text-title-sm`.
 - Uppercase kickers take a tracking value from the Letter-spacing table; art surfaces use
   `--tracking-label` (`0.12em`).
 - Long measures use `text-wrap: pretty`; headings and card titles use `text-wrap: balance`.
