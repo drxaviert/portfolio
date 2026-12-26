@@ -327,13 +327,19 @@ The daily-painting card is dark by design in every phase.
 | `--art-plate-fg` | `#ece4d4` | `globals.css` |
 | `--art-plate-fg-dim` | `rgb(236 228 212 / 0.72)` | `globals.css` |
 | `--art-dialog-shadow` | `0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6)` | `globals.css` |
-| `--art-frame-shadow-near` / `-far` | `rgb(0 0 0 / 0.22)` / `rgb(0 0 0 / 0.6)` | `globals.css` |
-| `--art-fallback-sky-0`, `-1`, `-2` | `#d8c7a3`, `#c9b78f`, `#b9a77e` | `globals.css` |
-| `--art-fallback-water-0`, `-1` | `#7f8d7c`, `#5d6c61` | `globals.css` |
+| `--art-frame-shadow-near` | `rgb(0 0 0 / 0.22)` | `globals.css` |
+| `--art-frame-shadow-far` | `rgb(0 0 0 / 0.6)` | `globals.css` |
+| `--art-fallback-sky-0` | `#d8c7a3` | `globals.css` |
+| `--art-fallback-sky-1` | `#c9b78f` | `globals.css` |
+| `--art-fallback-sky-2` | `#b9a77e` | `globals.css` |
+| `--art-fallback-water-0` | `#7f8d7c` | `globals.css` |
+| `--art-fallback-water-1` | `#5d6c61` | `globals.css` |
 | `--art-fallback-sun` | `#edd9a7` | `globals.css` |
-| `--art-fallback-hill-far`, `-near` | `#8d9478`, `#6f7a63` | `globals.css` |
+| `--art-fallback-hill-far` | `#8d9478` | `globals.css` |
+| `--art-fallback-hill-near` | `#6f7a63` | `globals.css` |
 | `--art-fallback-ripple` | `#c8c6a4` | `globals.css` |
-| `--art-fallback-reed-0`, `-1` | `#3f4a3b`, `#4a5544` | `globals.css` |
+| `--art-fallback-reed-0` | `#3f4a3b` | `globals.css` |
+| `--art-fallback-reed-1` | `#4a5544` | `globals.css` |
 | `--art-fallback-edge` | `#000` | `globals.css` |
 
 Consumers: `src/components/home/art-card/art-card.css`, `painting-frame.css`, and the SVG fills in

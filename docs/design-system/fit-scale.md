@@ -43,7 +43,7 @@ reader is rastered at its final size and there is no scaled layer to mis-tile. C
 | --- | --- | --- |
 | Scale rule | `globals.css`, the `@media (min-width: 768px)` block after `[data-home-frame]` | `scale: var(--fit)` and `transform-origin: var(--fit-origin, 0 0)` for every non-scrolling fit-scaled surface |
 | Zoom rule | same block, `.wd-expand-layer` | `zoom: var(--fit)` for the surface that holds the scrolling reader |
-| `--fit-origin` | set on a surface that needs another origin | default top-left (layer); the reader dock sets `50% 0` |
+| `--fit-origin` | set on a surface that needs another origin | default top-left; the reader dock sets `50% 0` |
 | Reader | `readFitScale(el)` in `src/lib/fit-scale.ts` | the scale an element is painted at (computed `scale`), 1 if none |
 | Layout of a scaled box | the surface's own CSS | written in unscaled px, see the rules below |
 
@@ -58,16 +58,16 @@ Surfaces today: `.wd-expand-layer` (drawer-shell.css, **zoom**, see the rule abo
    `width` and every length inside; `scale` multiplies only the paint. Lengths inside the surface
    (px, rem, vw, dvh) paint identically under both, so the contents need no change. Only lengths that
    resolve against a containing block outside the surface differ.
-2. **Divide outside percentages by `--fit`.** The layer is `width/height: calc(100% / var(--fit))`
-   from `top: 0; left: 0`, so scaled back down it is the viewport (it is also the containing block
-   of its fixed panel and backdrop, which stay viewport-sized). The dock's width is
-   `min(1136px, calc(100% / var(--fit) - 32px))`.
+2. **Divide outside percentages by `--fit`.** The thumb clip is `width/height: calc(100% / var(--fit))`
+   from the top-left corner, so scaled back down it is the viewport. The dock's width is `--wd-nav-w`, a token
+   already in design px. The drawer layer is not scaled, it is zoomed, so it needs none of this: plain
+   `inset: 0`.
 3. **Position by where the scale origin leaves the box.** Origin top-left keeps the top-left corner
    where it is. The dock scales about its top centre, so `left` adds back `(1 - --fit) x width / 2`
    and `top` is `--fit x inset`. See the comment in nav-dock.css for the full derivation.
 4. **Read the scale back with `readFitScale()`, or as `rect.width / offsetWidth`.** Both are right
    for zoom and for scale; `morph.ts` `carryFrom` uses `readFitScale(layer)`. Never read
-   `getComputedStyle(el).zoom` for a fit-scaled surface (it is 1).
+   `getComputedStyle(el).zoom` yourself: it is 1 on a fit-scaled surface and the fit on the drawer layer.
 5. **Do not set `will-change: transform` on a fit-scaled surface.** A static scale is rastered at the
    scale, so text stays sharp; a promoted layer would be rastered at 1 and resampled.
 6. **A new surface:** add its selector to the scale rule, set `--fit-origin` if it is not top-left,
@@ -102,12 +102,12 @@ A fit surface paints text at `size * fit`, so at the 0.89 floor a 12px label pai
   the root layout. The flight's inline origin (`50% 0`) equals `--fit-origin`, so removing the inline
   value at the end of a flight does not move the dock. A `transform: scale()` rule would be
   overwritten by the flight; a wrapper would have to be added to `layout.tsx`.
-- **Layer is a transform, so it is a containing block.** Fixed descendants (the panel, the backdrop)
-  now resolve against the layer, which is viewport-sized once scaled, the same box as before. The
-  lightbox and the thumb clip are portalled to `<body>` and are not affected.
+- **The layer is not a containing block for fixed children.** `zoom` creates none, so the panel and the
+  backdrop resolve against the viewport, in the layer's own px. The lightbox and the thumb clip are portalled
+  to `<body>` and are not affected.
 - **The two others (pf-3x9.115.13).** `.wd-work-thumb-clip` (hover-thumb.css) and `.wd-message-column`
   (message-screen.css, 404 and error) moved to the same rule. How each is laid out:
-  - *Thumb clip* is `position: fixed`, so like the layer it is `inset: 0 auto auto 0` with
+  - *Thumb clip* is `position: fixed`, `inset: 0 auto auto 0` with
     `width/height: calc(100% / var(--fit))`. `placeThumb` needs no change: `rectZoom` is
     `rect / offsetWidth`, which is the scale, and a translate written inside a scaled box paints at
     `value * fit`, exactly as under zoom.
@@ -118,8 +118,9 @@ A fit surface paints text at `size * fit`, so at the 0.89 floor a 12px label pai
   - *Message column* also uses `trimFitFlowHeight` (`fit-scale.ts`, via `MessageColumnFrame`): the CSS
     `min-height`/`margin-bottom` is exact only while the content is shorter than a viewport (the
     404 is not), so the measured trim takes over after hydration.
-  - Known difference: a focus outline is painted at `width * --fit` under `scale` (1.78px for 2px)
-    where zoom snapped it to a device pixel (1px at 1x). Same as the drawer layer since #341.
+  - Focus rings read `--focus-ring-w`, which is sized to paint 2px on any fit surface
+    (radii-shadows-borders.md, "Focus outlines"). Under `scale` it paints `width * --fit`; under `zoom` Chrome
+    floors it to a whole px.
 
 ## Usage and measuring
 
@@ -138,7 +139,7 @@ panel) at 1440, 1300, 1282, 900 and 768.
 | a `scale` transform on a surface that holds a scroller | the `.wd-expand-layer` zoom rule | Chrome rasters the scroller at a fractional scale and streaks (pf-3x9.123) |
 | `transform: scale(var(--fit))` on the dock | the individual `scale` property | the flight owns `transform` |
 | `left: 50%` or `width: 100%` on a scaled box, unchanged | divide by `--fit` | the percentage resolves outside the scale |
-| `getComputedStyle(el).zoom` | `readFitScale(el)` | zoom is no longer set |
+| `getComputedStyle(el).zoom` | `readFitScale(el)` | only the drawer layer is zoomed; the others are scaled |
 
 ## Review checklist
 

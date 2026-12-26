@@ -22,8 +22,8 @@ Sizes are rem tokens declared in `@theme` in `src/app/globals.css`, so Tailwind'
 read them. The scale is not geometric: it has `--text-xs-plus` (13px) because live chrome already ran
 at 13px and we recorded it as a step rather than snapping it to 12 or 14. The two title steps carry
 their own leading (`--leading-display`, `1.25`) and tracking (`-0.01em`) through `--text-title--line-height` and
-`--text-title--letter-spacing`. Line numbers in the source columns below date from 2026-11-18; find a
-token with `rg -n "<token>:" src/app/globals.css`.
+`--text-title--letter-spacing`. Source columns name the file; find a token with
+`rg -n "<token>:" src/app/globals.css`.
 
 ## Families
 
@@ -54,13 +54,17 @@ card's container-query text) is the one exception, listed below.
 | `--text-sm` | `0.875rem` (14px) | inherited | — | `globals.css` | reader code, pre, table |
 | `--text-base` | `1rem` (16px) | inherited | — | `globals.css` | nav labels (`text-base`), theme menu rows, next-link |
 | `--text-body` | `1rem` (16px) | `--leading-prose` 1.7 | — | `@theme static` | **body copy, every page and width** (`text-body`): reader paragraphs, lists and meta values, About bio and long story, section-panel, message-screen and design-system prose. No page sets its own body size (pf-h2p.35; About's 14px phone override is gone) |
-| `--text-lg` | `1.125rem` (18px) | inherited | — | `globals.css` | reader `h2` |
-| `--text-xl` | `1.25rem` (20px) | inherited | — | `globals.css` | no shipped consumer found |
+| `--text-lg` | `1.125rem` (18px) | inherited | — | `globals.css` | reader `h2` below 768, the daily painting's title on a phone (`art-card.css`, `daily-painting-embed.css`) |
+| `--text-xl` | `1.25rem` (20px) | inherited | — | `globals.css` | index row title on `/work` and `/play` (`work-list.css` `.wd-work-title`), 1.3, weight 500 |
 | `--text-2xl` | `1.5rem` (24px) | inherited | — | `globals.css` | art dialog title (`src/components/home/art-card/art-card.css`); dev pages |
 | `--text-3xl` | `1.875rem` (30px) | inherited | — | `globals.css` | no shipped consumer found |
 | `--text-4xl` | `2.25rem` (36px) | inherited | — | `globals.css` | no shipped consumer found |
-| `--text-title` | `2.5rem` (40px) | `1.25` | `-0.01em` | `globals.css` | featured card and carousel title at `md`+, message-screen `h1` at `md`+ |
-| `--text-title-sm` | `2rem` (32px) | `1.25` | `-0.01em` | `globals.css` | the same titles below `md` (375 reference) |
+| `--text-title` | `2.5rem` (40px) | `1.25` | `-0.01em` | `globals.css` | no shipped consumer; page titles use `text-title-fluid`, which reaches the same 2.5rem from 768 |
+| `--text-title-sm` | `2rem` (32px) | `1.25` | `-0.01em` | `globals.css` | the About title from 768 (`about-reader.css` `.about-lead`) |
+
+Every page title, the case study, Play, the index pages, messages, is `text-title-fluid` (`page-header.tsx`): size
+`--title-fluid`, leading `--leading-display`, tracking `--title-fluid-tracking`. The home cards' titles
+(`feature-cards.css` `.fc-title`) are 24px / 1.25 / -0.01em / 600.
 
 Display steps are documented in place as Figma 40/44 at ≥768 and 32/35.2 at 375
 (comment at `src/app/globals.css`): those frames drew 1.1 (44 and 35.2); the site now leads them at `--leading-display` 1.25 (50 and 40).
@@ -71,7 +75,7 @@ Display steps are documented in place as Figma 40/44 at ≥768 and 32/35.2 at 37
 | --- | --- | --- |
 | 400 (default) | body copy, nav labels' inherited weight is overridden, most reader text | `src/app/globals.css` `@layer base` |
 | 500 | nav labels, theme menu rows, reader kicker, table head, tooltips (`font-medium`) | `src/components/home/nav-items.tsx`, `src/components/theme/theme-toggle.tsx` `ThemeToggle`, `src/components/work/reader.css` `.wd-kicker`, `.wd-table thead th` |
-| 600 | featured/carousel card title, reader `h2`, reader `strong`, ruler card title, message-screen `h1` (`font-semibold`), About lead | `src/components/home/home-cards.tsx`, `src/components/work/reader.css`, `.wd-projlink-link`, `src/components/work/scroll-ruler.css` `.wd-ruler-card-inner` |
+| 600 | home card title, reader `h2` below 768, reader `strong`, ruler card title, message-screen `h1` (`font-semibold`), About lead | `src/components/home/home-cards.tsx`, `src/components/work/reader.css`, `.wd-projlink-link`, `src/components/work/scroll-ruler.css` `.wd-ruler-card-inner` |
 
 No 700 weight is used in shipped CSS or TSX.
 
@@ -80,11 +84,12 @@ No 700 weight is used in shipped CSS or TSX.
 | Value | Where | Source |
 | --- | --- | --- |
 | `--leading-display` (1.25) | title tokens and `text-title-fluid` (case study, Play and message-screen titles; size `--title-fluid`: `clamp(1.75rem, 0.15rem + 8vw, 2rem)` below 768, 32px from 370px up, 2.5rem from 768; responsive.md) | `src/app/globals.css` |
-| `--leading-display-sm` (1.3) | small titles, 18-24px: art dialog title, reader `h2`, work-list title | `about-reader.css`, `art-card.css`, `reader.css`, `work-list.css` |
-| `--leading-caption` (1.42) | captions and small notes: reader rail, captions, margin notes, notes list, focus-viewer caption, art dialog day note, ruler card body | `reader.css`, `focus-viewer.css`, `art-card.css`, `scroll-ruler.css` |
+| `--leading-display-sm` (1.3) | small titles, 18-24px: art dialog title, reader `h2` below 768, work-list title | `art-card.css`, `reader.css`, `work-list.css` |
+| `--leading-caption` (1.42) | captions and small notes: reader rail, captions, margin notes, notes list, focus-viewer caption, art dialog day note, ruler card body, a phone index row's year | `reader.css`, `focus-viewer.css`, `art-card.css`, `scroll-ruler.css`, `work-list.css` |
 | `--leading-prose` (1.7) | reader paragraphs, subtitle, lists, quotes; work-list summary; art dialog synopsis and note; credit block; message-screen, section-panel and design-system prose (`leading-prose`) | `reader.css`, `work-list.css`, `art-card.css` |
 | `5` (= `1.25rem` on `text-base`) | nav labels, theme menu rows (`leading-5`) | `src/components/home/nav-item-class.ts` `NAV_ITEM_CLASS`; `src/components/theme/theme-toggle.tsx` `ThemeToggle` |
 | `1.15` | faux-UI headline | `src/components/faux-ui/faux-ui.css` `.fu-phone__title` |
+| `1.2` | art card kicker, title and artist lines | `src/components/home/art-card/art-card.css` |
 | `1.3` | faux-UI small line | `src/components/faux-ui/faux-ui.css` `.fu-shot` |
 | `1.35` | ruler card title | `src/components/work/scroll-ruler.css` `.wd-ruler-card-title` |
 | `1.4` | reader next-link | `src/components/work/reader.css` `.wd-projlink-link` |
@@ -102,7 +107,8 @@ All leading is unitless except `leading-5`, so a size change and its line can mo
 | `-0.02em` below 768, `-0.01em` from 768 (`--title-fluid-tracking`) | the page title, `text-title-fluid` | `src/app/globals.css` `:root` |
 | `-0.01em` | `--text-title`, `--text-title-sm` | `src/app/globals.css` |
 | `0.12em` (`--tracking-label`) | art card and art dialog uppercase labels | token at `src/app/globals.css`; used at `src/components/home/art-card/art-card.css` |
-| `0.09em` | reader kicker (`.wd-kicker`), uppercase | `src/components/work/reader.css` |
+| `-0.02em` | art dialog title | `src/components/home/art-card/art-card.css` `.art-dialog-title` |
+| `0.09em` | reader kicker (`.wd-kicker`), uppercase; in the phone's Previous / Next row it gives way first, `clamp(0em, (100vw - 18rem) / 32, 0.09em)` | `src/components/work/reader.css`; `project-nav.css` |
 | `0.08em` | page-header kicker (the 404's code), uppercase | `src/components/work/page-header.css` `.wd-page-kicker` |
 | `0.06em` | reader table head, uppercase | `src/components/work/reader.css` `.wd-table thead th` |
 | `-0.1px` | faux-UI 12–13px labels | `src/components/faux-ui/faux-ui.css` `.fu-nav-row`, `.fu-title`, `.fu-new`, `.fu-tile__label`, `.fu-panel__title` |
@@ -120,7 +126,8 @@ Sizes are tokens; leading is the literal listed.
 | Subtitle, meta value | `--text-body` 16px | `--leading-prose` 1.7 | `text-wrap: pretty` | `src/components/work/reader.css` |
 | Meta | `--text-xs` 12px | `1.5` | — | `globals.css` |
 | Body | `--text-body` 16px | `--leading-prose` 1.7 | `max-width: 68ch`, `text-wrap: pretty` | `globals.css` |
-| `h2` | `--text-lg` 18px | `--leading-display-sm` 1.3 | weight 600, `text-wrap: balance` | `globals.css` |
+| `h2`, below 768 | `--text-lg` 18px | `--leading-display-sm` 1.3 | weight 600, `text-wrap: balance` | `reader.css` `.wd-h2` |
+| `h2`, from 768 (a section label over a hairline; no study has an `h2` today) | `--text-sm` 14px | `1.4` | weight 400, `on-surface-variant`, `text-wrap: pretty` | `reader.css` `.wd-prose > .wd-h2` |
 | Lists | `--text-body` 16px | `--leading-prose` 1.7 | `max-width: 68ch`, `padding-inline-start: 1.35em` | `globals.css` |
 | Quote | inherits body | — | `padding-inline-start: 16px`, 2px inline border | `.wd-quote` |
 | Inline code | `--text-sm` 14px | — | mono stack, `padding: 1px 4px` | `globals.css` |

@@ -33,15 +33,13 @@ The same `HomeNav` is the home bar and the reader's top row; one dock in the roo
 | Item | Value | Source |
 | --- | --- | --- |
 | Home slot per frame | generated from `FRAMES` (tablet 852/370, laptop 712/300, desktop 776/326; see spacing-layout.md, Home frame set) | `src/lib/home-frames.ts` |
-| Top (below `md`) | the phone stack's slot, from CSS alone: 16px + safe top, the centring slack, `--home-stack-h`, 12px (pf-h2p.32.2) | `nav-dock.css` |
-| Landscape phone | home dock `position: fixed`, 12px above the bottom edge + safe area | `nav-dock.css` |
-| Left | `max(var(--page-gutter), calc(50% - 568px))` | `nav-dock.css` |
-| Width | `min(1136px, 100% - var(--page-gutter) * 2)` | `nav-dock.css` |
+| Phone (below `md`, or on its side) | `fixed` at the foot of the viewport on every page, `--nav-dock-bottom` above the edge | `nav-dock.css`; `globals.css` |
+| Left, width (home and phone) | `--home-dock-left`, `--home-dock-width` | `globals.css`; `home-frames.ts` |
 | z-index | `60` | `nav-dock.css` |
-| Reader position | `fixed`, `top: calc(var(--wd-panel-inset) + var(--wd-nav-inset))` | `nav-dock.css` |
+| Reader from `md` | `fixed`, `top: calc(var(--fit) * (var(--wd-panel-inset) + var(--wd-nav-inset)))`, width `--wd-nav-w`, centred | `nav-dock.css` |
 
-The dock corrects against `[data-nav-slot]` at runtime when it is off by more than `0.5px`, except
-when pinned (`src/components/nav/nav-dock.tsx`). Geometry: spacing-layout.md, "Nav dock".
+From `md` the home dock corrects against `[data-nav-slot]` at runtime when it is off by more than `0.5px`
+(`src/components/nav/nav-dock.tsx`). Geometry: spacing-layout.md, "Nav dock".
 
 ## Theme toggle
 
@@ -69,7 +67,7 @@ one button and the menu carries both sets.
 | Menu row, phase | `44px` high, `32px` start padding (`pl-8`) | `theme-toggle.tsx` `ThemeToggle` | `--radius-md` |
 | Row fill | selected `surface-container-high`; hover `surface-container` | `theme-toggle.tsx` `ThemeToggle` | `--surface-container-high`, `--surface-container` |
 | Icons | `16 × 16px`, stroke `1.4` | `theme-toggle.tsx` `GlyphIcon` | — |
-| Focus ring | `2px` `primary`, offset `0` (track) / `2px` (trigger) / `-2px` (rows) | `theme-toggle.tsx` `segmentClasses` | `--primary` |
+| Focus ring | `--focus-ring-w` (paints 2px) `primary`, offset `0` (track) / `2px` (trigger) / `-2px` (rows) | `theme-toggle.tsx` `segmentClasses` | `--primary` |
 
 The `34px` segment is the Figma `104px` track (3 × 33.33px) rounded up so every segment centre lands
 on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx` `SEGMENT_WIDTH`).
@@ -79,7 +77,7 @@ on an integer and the `106px` and `140px` tracks right-align (`theme-toggle.tsx`
 
 | Item | 375 | `md` (768) | `lg` (1024) | `xl` (1280) | Source |
 | --- | --- | --- | --- | --- | --- |
-| Now-playing card | `160 × 160` | `220 × 220` | `220 × 220` | `275w × 276h` | `src/components/home/now-playing-card.tsx` (`h-(--card-h) w-(--card-w)`; vars at `src/app/globals.css`) |
+| Now-playing card | `160 × 160` | `220 × 220` | `256 × 256` | `275w × 276h` | `src/components/home/now-playing-card.tsx` (`h-(--card-h) w-(--card-w)`); `FRAMES` in `src/lib/home-frames.ts` |
 | Featured card / band height | `420px` (no carousel; the phone stack is `--home-stack-h`) | `560px` | `384px` | `416px` | `src/components/home/home-layout.tsx` `HomeLayout` |
 | Featured card padding | `20px` (`p-5`) | `32px` (`md:p-8`) | same | same | `src/components/home/home-cards.tsx` `CARD_CLASS` |
 | Featured card radius | `12px` (`rounded-lg`) | same | same | same | `home-cards.tsx` `CARD_CLASS` |
@@ -144,14 +142,14 @@ The carousel remembers its position in memory for the life of the document (`sha
 | Nav inset | `16px`; `md` `28px` | `globals.css` | `--wd-nav-inset` |
 | Nav height | `64px` (`4rem`) | `globals.css` | `--wd-nav-height` |
 | Nav → content gap | `24px`; `md` `32px` | `globals.css` | `--wd-nav-content-gap` |
-| Column | below 768 `max-width: 582px` (`550px` measure + `2 × 16px` gutters); from 768 the shared 12-column drawer grid (`min(1024px, 100cqi - 96px)` + `2 × 16px` gutters; 24px gutter, 63.33px columns at 1440), scaled by `--fit` | `reader.css`; `drawer-grid.md` | `--wd-grid-w`, `--wd-grid-cols`, `--wd-col-gap` |
+| Column | below 768 `max-width: 582px` (`550px` measure + `2 × 16px` gutters); from 768 the shared 12-column drawer grid (`--wd-grid-w`, 1024px at 1440, + `2 × 16px` gutters; 24px gutter, 63.33px columns at 1440), scaled by `--fit` | `reader.css`; `drawer-grid.md` | `--wd-grid-w`, `--wd-grid-cols`, `--wd-col-gap` |
 | Back row | the column's own box (same `max-width`, same centre), no inline padding; top `nav inset + nav height + content gap` (`--nav-top-space`); the reading column below starts with `--wd-intro-gap` (40px; 8px below 768, responsive.md "Phone page header") | `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--wd-intro-gap` |
 | Column padding | inline `16px`, top `--wd-intro-gap` (40px; 52px to first content including the breadcrumb's 12px `--wd-crumb-gap`; 8px and 4px below 768), bottom `64px` | `reader.css` | `--wd-intro-gap`, `--wd-crumb-gap` |
 | Body measure | `68ch` | `reader.css` | `--text-base` |
 | Header band (`IntroBand`) | title, hairline across 1-12; Type at the start, Year and Client flush right on Next project's edge at every width (kicker label over value). A `PageHeader` underneath; below 768 the shared phone header, facts in one row (responsive.md) | `parts.tsx`, `page-header.tsx`; `reader.css` `.wd-band`, `page-header.css` | `--reader-gap-*` |
 | Previous / Next (`ProjectNav`) | one row across 1-12 shared by content, titles on one line, ticking past their share from 768; below it capped at `10ch` (a name over by under the fade's length shows whole) ticking inside that window (still with a `--wd-ticker-fade` (24) fade under reduced motion), half the row per side (pf-h2p.48); hover or focus shows the study's thumbnail (`useHoverThumb`) | `parts.tsx`; `project-nav.css` | `--wd-col-gap` |
 | Rail (every width but a phone's) | right margin past column 12: one `--reader-note-gap` (`64px`) past the content, less where the margin is narrower (about `23px` at 768, `37px` at 1023, `64px` from 1024), `width: max-content`, `min-width: 44px`, `z-index: 1`; the reach-to-top control only | `reader.css` | `--wd-rail-display`, `--wd-rail-air` |
-| Blur stack | height `nav inset + nav height`; six bands `1/2/4/8/16/32px`; `z-index: 1` | `src/components/work/reader.tsx`; `src/components/work/blur-stack.css` `.wd-blur-stack` | `--wd-nav-inset`, `--wd-nav-height` |
+| Blur stack | from 768 at the top, height `nav inset + nav height`; on a phone at the foot, `min-height: --nav-bottom-space`; six bands `1/2/4/8/16/32px`; `z-index: 1` | `src/components/work/reader.tsx`; `src/components/work/blur-stack.css` `.wd-blur-stack` | `--wd-nav-inset`, `--wd-nav-height` |
 | Blur stack props | `edge="bottom"` sets `data-edge="bottom"` and flips the band masks to build toward the bottom edge (default top); `tint={false}` sets `data-tint="none"` and drops the panel-surface gradient under the bands (the homepage edge bands use it so the glow keeps its colour); `--wd-blur-height` sets the stack height, falling back to `100%` of the containing block | `src/components/work/blur-stack.tsx`; `blur-stack.css` | `--wd-blur-height` |
 | Drawer name and first focus | the page's h1, `DRAWER_TITLE_ID`; `PageHeader` carries it by default, `titleId={null}` or another id for a header outside the drawer (pf-h2p.40) | `src/components/work/drawer-title.ts`; `drawer-shell.tsx`; `page-header.tsx` | — |
 | Drawer return focus | after the drawer closes, focus returns to the nav item of the section being closed (Work, Play or About; the study card for /work when the nav is off screen), never always Work (pf-3x9.129) and the focus ring shows only if the last input was keyboard navigation (Tab, Enter, Space, arrows, Home/End, PageUp/PageDown); a pointer press, or Esc or modifiers alone, counts as pointer, so a mouse close leaves no ring (PR #78) | `src/components/nav/input-modality.ts` `navigatingByKeyboard`; `src/components/work/drawer-shell.tsx` `DrawerShell` | none |
@@ -176,16 +174,16 @@ The index lives in the drawer panel, under the same nav, in the reader's own col
 
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |
-| Column | `max-width: 1120px`; top `nav inset + nav height + content gap`; inline `16px`, `md` `32px`; bottom `96px` + safe area | `work-index.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
-| Filter pill | `32px` high, `9999` radius, `0 14px` padding (`10px` right when on), `1px` outline → `--on-surface` fill when pressed; trailing X `16 × 16` at stroke `1.4` in a `0 → 24px` slot on an `8px` gap | `work-index.css`, `work-index.tsx` | `--outline-variant`, `--on-surface`, `--surface`, `--text-sm` |
-| Filter pill, hover and state | on hover: fill and border `color-mix(in oklab, var(--on-surface) 92%, var(--surface))`, X `0.7 → 1`; state change: slot and pad 160ms, in `--ease-emphasized-decelerate`, out `--ease-accelerate`; X turns `90°` clockwise out and back in at 160ms `--ease-decelerate`; reduced motion crossfades the fill and snaps the slot | `work-index.css` | `--ease-decelerate`, `--ease-emphasized-decelerate`, `--ease-accelerate`, `--duration-short-4`, `--duration-short-2` |
+| Column | `max-width: calc(var(--wd-grid-w) + 96px)` (1120px at 1440); top `--nav-top-space`; inline `32px`, below 768 `--page-gutter` less the rows' own `--wd-row-pad`; bottom `96px` + safe area, or `--nav-bottom-space` when larger | `work-index.css` `.wd-index-column` | `--wd-grid-w`, `--nav-top-space`, `--nav-bottom-space` |
+| Filter pill | `32px` high, `9999px` radius, `0 14px` padding (easing to 12px on a phone at 320), `1px` `--outline-variant` border; pressed: `--on-surface` fill and border, `--surface` ink. No icon | `work-index.css` `.wd-work-pill` | `--outline-variant`, `--on-surface`, `--surface`, `--text-sm` |
+| Filter pill, hover and state | hover (fine pointer): border `--outline`, ink `--on-surface`; a pressed pill's fill and border `color-mix(in oklab, var(--on-surface) 92%, var(--surface))`; colours cross in 160ms `--ease-decelerate`; press `scale(0.97)` in 120ms | `work-index.css` | `--outline`, `--ease-decelerate`, `--duration-short-4`, `--duration-short-2` |
 | Row | 12-column grid: year c1, title + summary c2-10, tag c11-12 right (`c1-10` without a year); `24px` gutter, `18px 16px` padding, 12px radius; hover fill `--surface-container` over 200ms | `work-list.css`, `work-list.tsx`; `drawer-grid.md` | `--wd-grid-cols`, `--wd-col-gap`, `--wd-list-row-pad-y`, `--text-xl`, `--text-sm`, `--surface-container`, `--on-surface-variant` |
 | Divider | `1px` `--outline-variant`, `16px` in from the row's text edges; none above the first row; the current row and the row after fade theirs over 200ms | `work-list.css` | `--outline-variant` |
 | Row dim | non-current row child `opacity: 0.4`, 200ms with an 80ms grace between rows; the divider stays at full opacity | `work-list.tsx`, `work-list.css` | `--ease-emphasized-decelerate` |
 | Thumbnail (shared: /work rows and a study's Previous / Next, `useHoverThumb`) | `480 × 360`, `--radius-lg`, `--shadow-card`, no border; the inner layer enters from `opacity: 0.6` and `scale(0.96)` | `hover-thumb.tsx`, `hover-thumb.css` | `--radius-lg`, `--shadow-card` |
-| Thumbnail layer | fixed `inset: 0`, viewport clip only, `z-index: 70` above the nav, `pointer-events: none`, portalled to `<body>`, follows the cursor 1:1 with one rAF `translate3d` per frame | `work-list.tsx`, `work-list.css` | none |
-| Cursor | `none` only over a hovered row that owns the thumbnail; normal on the nav, the rest of the page and for keyboard focus | `work-list.css` | none |
-| Reduced motion | thumbnail opacity only over 120ms, row dim and divider fades 120ms, no entrance; tracking stays 1:1 | `work-list.css` | none |
+| Thumbnail layer | fixed `inset: 0`, viewport clip only, `z-index: 70` above the nav, `pointer-events: none`, portalled to `<body>`; eases after the cursor, 0.2 of the remaining distance per frame (`FOLLOW_EASE`), one `translate3d` write per frame | `hover-thumb.tsx`, `hover-thumb.css` | none |
+| Cursor | always the normal one; the thumbnail sits clear of it (`FOLLOW_OFFSET`) | `hover-thumb.tsx` | none |
+| Reduced motion | thumbnail opacity only over 120ms, row dim and divider fades 120ms, no entrance; the thumbnail is placed at once, with no easing | `work-list.css`, `hover-thumb.tsx` | none |
 | Touch | no thumbnail | `hover-thumb.css` | none |
 | Forced colours | thumbnail gets a `1px CanvasText` border | `hover-thumb.css` | none |
 
@@ -197,7 +195,7 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 
 | Item | Value | Source | Tokens |
 | --- | --- | --- | --- |
-| Position | index: first child of the 1120px list column, with 16/32px inline padding; reader: a back row on the reading column's own box (582px below 768; the 1024px grid + gutters from 768), no inline padding, so the 8px wrapper margin + 8px item padding land on column 1; both with the same top clearance | `src/components/work/breadcrumb.css`, `work-index.css`, `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--reader-gutter` |
+| Position | index: first child of the list column (1120px at 1440), with its inline padding; reader: a back row on the reading column's own box (582px below 768; the 1024px grid + gutters from 768), no inline padding, so the 8px wrapper margin + 8px item padding land on column 1; both with the same top clearance | `src/components/work/breadcrumb.css`, `work-index.css`, `reader.css` | `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap`, `--reader-gutter` |
 | Alignment | wrapper `margin-left: 8px` + item `padding-left: 8px`; the first segment's ink lands on the year column's x | `breadcrumb.css`, `work-list.css` | — |
 | Row | `32px` high, no vertical padding; the same row as the nav item | `breadcrumb.css`, `nav-item-class.ts` | — |
 | Item | `32px` high, `0 8px` padding, `8px` radius, `16px` / `500` / `on-surface-variant`; hover → `on-surface` (the current segment stays grey) | `nav-item-class.ts`, `nav-items.css` | `--text-base`, `--radius-md`, `--on-surface-variant`, `--on-surface` |
@@ -234,8 +232,9 @@ The index Breadcrumb's Home link is the panel's first focusable from 768: Tab fr
 
 ## Layering (z-index)
 
-Only the values that are written. The ring layers use negative indices inside an `isolation: isolate`
-host, so they stay under their own card rather than under the page.
+Only the values that are written, and that stack inside one component or page. Page-level overlays (`10` and up)
+are in one table, spacing-layout.md "Layer order": pick a new overlay's number there. The ring layers use negative
+indices inside an `isolation: isolate` host, so they stay under their own card rather than under the page.
 
 | Layer | z-index | Source |
 | --- | --- | --- |
@@ -245,15 +244,13 @@ host, so they stay under their own card rather than under the page.
 | Blur stack (over reader content, under nav) | `1` | `src/components/work/blur-stack.css` `.wd-blur-stack` |
 | Reader rail (every width but a phone's) | `1` | `src/components/work/reader.css` `.wd-rail` |
 | Ruler | `2` | `src/components/work/scroll-ruler.css` `.wd-ruler` |
+| Overlay scrollbar (over the blur stack) | `3` | `src/components/ui/overlay-scrollbar.css` `.wd-scrollbar` |
+| Phone card stack's blur bands | `4` | `src/components/home/carousel/home-carousel.css` `.car-stack-blur` |
 | Hovered / focused ring host (card, nav bar) | `1` (transitioned `100ms steps(1)`) | `ring-hover.css` `.ring-host`, `.ring-host:hover`, `.ring-host:focus-visible` |
 | Nav raised while the phase row is open | `2` | `src/components/theme/theme-toggle.css` `.ring-host:has()` |
 | Theme menu (<768) | `3` | `src/components/theme/theme-toggle.tsx` `ThemeToggle` |
 | Hovered / focused carousel slide | `2` | `home-carousel.css` `.car-slide:hover` |
 | Carousel peek blur copy | `2` | `home-carousel.css` `.car-peek-blur` |
-| Entrance veil | `10` | `src/components/home/home-entrance.css` `.entrance-soft` |
-| Drawer layer and backdrop | `50` | `src/components/work/drawer-shell.css` `.wd-expand-layer` |
-| Nav dock | `60` | `src/components/nav/nav-dock.css` `.wd-nav-dock` |
-| Work hover thumbnail (above the nav, below nothing) | `70` | `src/components/work/hover-thumb.css` |
 | View-transition old root | `1` | `src/app/globals.css` `::view-transition-old(root)` |
 | Faux-UI cursor / panel (inside the 753 × 416 scene) | `6` / `50` | `src/components/faux-ui/faux-ui.css` `.fu-cursor` |
 
@@ -266,8 +263,8 @@ inside the card's box.
 | --- | --- |
 | Nav | `--surface-container-low`, `--surface-container` (hover fill base, current item), `--on-surface` (hover ink, label hover), `--shadow-card`, `--frame-line`, `--outline-variant`, `--orb-1/2/3`, `--orb-2-at`, `--orb-gradient`, `--radius-md`, `--radius-lg`, `--text-base`, `--primary` (focus) |
 | Theme toggle | `--toggle-track`, `--toggle-selected`, `--surface-container-low`, `--surface-container`, `--surface-container-high`, `--on-surface`, `--on-surface-variant`, `--primary`, `--shadow-card`, `--radius-md`, `--radius-lg`, `--text-base`, `--wd-phase-row-gap` |
-| Home cards | `--surface-container-low`, `--surface-container`, `--surface-container-high`, `--surface-container-highest`, `--surface-dim`, `--text-title`, `--text-title-sm`, `--radius-xs`, `--radius-lg`, `--shadow-card`, `--frame-line` |
-| Work drawer and carousel | `--surface-container-low`, `--surface-container-highest`, `--shadow-card`, `--frame-line`, `--outline-variant`, `--primary`, `--radius-lg`, `--text-xs` … `--text-lg`, `--text-title`, `--text-title-sm`, `--wd-panel-inset`, `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
+| Home cards | `--surface-container-low`, `--surface-container`, `--surface-container-high`, `--surface-container-highest`, `--radius-md`, `--radius-lg`, `--shadow-card`, `--frame-line`, `--card-w`, `--card-h` |
+| Work drawer and carousel | `--surface-container-low`, `--surface-container-highest`, `--shadow-card`, `--shadow-ambient-panel`, `--frame-line`, `--outline-variant`, `--primary`, `--radius-lg`, `--text-xs` … `--text-xl`, `--title-fluid`, `--wd-panel-inset`, `--wd-nav-inset`, `--wd-nav-height`, `--wd-nav-content-gap` |
 
 ### Inline text links in the about copy
 

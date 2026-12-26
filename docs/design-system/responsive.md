@@ -153,7 +153,7 @@ there, as `.wd-index-header ~ .wd-work-group` does; never change the header's ga
 - A tap that lands while a step or a spring-back is running only catches it: nothing opens
   (`home-carousel.tsx` `onActivate`).
 - Hidden band images load lazily (never fetched while `display: none`); stack posters load only for
-  cards near the visible slots (`band-image-loading.tsx`, `posterNear` in `face.tsx`).
+  cards near the visible slots (`band-image-loading.tsx`; `posterNear` in `face.tsx`).
 - `theme-color` follows the site phase, not the OS scheme (`THEME_COLOR`, `theme.ts`).
 
 ## How a new page opts in

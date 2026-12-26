@@ -13,7 +13,7 @@ Where: the nav head (the orb in the site nav dock) on every page with the dock, 
 - Route change: the dock lives in the root layout, so one instance persists; a head left away stays where it is on the next page. One clone only.
 - Slot marker: the dashed ring is re-measured from the live `.orb-shell` on events (route, resize, scroll, observers) and only until it holds still, never polled at rest (`head-slingshot-slot.ts`), so it sits in the current page's slot after any route change, back/forward or layout move. Head home: no ring. No slot on a page: no ring, head waits.
 - States: idle, press, drag, flight, rest (loop stopped), return. Reduced motion: pull capped at 14px, no band or flight, critically damped return, no deformation.
-- Resize re-clamps the head inside the window and wakes a resting head. Under 768 the gate hides the clone; it returns on widening. Unmount cleans up the rAF loop and listeners.
+- Resize re-clamps the head inside the window and wakes a resting head, at every width, phones included. Unmount cleans up the rAF loop and listeners.
 - Touch: `touch-action: none` on the head only; the rest of the page scrolls.
 - Values and mapping: docs/design-system/motion.md, "Nav head slingshot".
 - Music control while away (pf-5lp.55): the satellite play/pause dot lives inside `.orb-shell`, so the away state clears only the head link (`.orb-shell > .nav-logo`), never the shell. The dot stays visible and usable at the empty slot's 4 o'clock edge in every theme, as when the head is home; its 40px target extends right/bottom, away from the slot button, so they never share a hit area. Test: `head-slingshot-away-controls.test.ts`.

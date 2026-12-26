@@ -3,6 +3,7 @@
 Route: `src/app/(site)/(drawer)/design-system/page.tsx`, a `SectionPanel` (`wide`) holding
 `src/components/design-system/design-system-doc.tsx`. Content (prose, token lists, Copy markdown) lives in
 one module, `src/lib/design-system-content.ts`; it summarises `docs/design-system/`, which wins on conflict.
+Development only: the route is a 404 in a production build.
 
 ## On the page
 

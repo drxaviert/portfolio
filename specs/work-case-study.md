@@ -13,10 +13,10 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 
 ## Geometry (layout v4; see `docs/design-system/spacing-layout.md`, Reader)
 
-- From 768 the reader is the drawer's shared grid (`--wd-grid-cols`: meta 80 | content | aside 200; `docs/design-system/drawer-grid.md`),
+- From 768 the reader is the drawer's shared 12-column grid (`--wd-grid-cols`; `docs/design-system/drawer-grid.md`),
   scaled by `--fit`. Breadcrumb, Year, title, media, body and h2 labels share one left edge. Below 768: one column.
-- Header cells: Type at the start, Year and Client flush right on Next project's edge, each as wide as its own text so the visible Year to Client gap is 24px (16 at 320) at every width. A value too long for its space stays one line and ticks like the breadcrumb (`Ticker`; `motion.md`); the client gives way first. Reduced motion wraps it. Prose cols 1-2 (68ch cap), h2 `1 / -1` above its block,
-  margin notes and captions in the aside. Figures and contact sheet `1 / -1`. "Top" rail sits in the right margin (44px min).
+- Header cells: Type at the start, Year and Client flush right on Next project's edge, each as wide as its own text so the visible Year to Client gap is 24px (16 at 320) at every width. A value too long for its space stays one line and ticks like the breadcrumb (`Ticker`; `motion.md`); the client gives way first. Reduced motion wraps it. Prose c3-9 (68ch cap), h2 c1-12 above its block,
+  margin notes and captions c10-12. Wide figures, media rows and the contact sheet c1-12. "Top" rail sits in the right margin (44px min).
 - All spacing comes from the `--reader-*` tokens; type from the `--text-*` scale. Header to first figure equals last figure to footer (56px);
   below 768 it is 32px, figures sit 24px apart (stacked rows too) and the footer keeps 56px (`spacing-layout.md`, Phone reading rhythm).
 
@@ -30,13 +30,13 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
   (pf-h2p.48). First's Previous is the last study, last's Next the first.
   Titles only at every width, no arrows and no image in the phone footer (Dat, 2026-12-22). Below 768 (`project-nav.css`) each side's
   whole box is its target. Hover (fine pointer) or focus-visible shows the study's thumbnail (`specs/work-list-preview.md`) and draws a 1px underline from the anchored edge (left; Next right from 768). aria-labels "Previous project: X" / "Next project: X".
-- Breadcrumb Home closes and Work steps back; Esc closes; "↑ Top" rail, except on a phone (`specs/back-to-top.md`); scroll ruler beside the column.
+- Breadcrumb Home closes and Work steps back; Esc closes; "↑ Top" rail, except on a phone (`specs/back-to-top.md`). The scroll ruler exists but no page mounts it.
 - Case-study media: click an image or video to open the zoom dialog; click it, the × button or Esc to close (the next Esc steps the drawer).
-  Open FLIPs 450ms in-out cubic, close 300ms the same curve; the scrim, frame shadow and close button start with the flight, not the decode wait (250ms cap; video keeps its time). Night draws no frame shadow: on the near-black scrim it reads as a halo.
+  Open FLIPs 450ms in-out cubic, close 300ms the same curve; the scrim and close button start with the flight, not the decode wait (250ms cap; video keeps its time). The frame draws no shadow.
 - Zoom gallery: ArrowLeft / ArrowRight step through the study's media in reading order and wrap at both ends; the dialog
   names the current figure for assistive tech. Close returns focus to the opener. After a step, close fades in place (the
   opener's thumbnail may be out of view); from the opener it still flies back to that thumbnail.
-- Close to the homepage: the study content exits first (opacity 0, 7px down, 8px blur, 160ms accelerate) with the panel, scrim and nav holding still, then the 300ms panel flight runs (sequenced, pf-3x9.56); playing videos freeze on their frame at close start and resume on a re-open; reduced motion keeps the plain fade. The homepage card the panel lands on holds its face under the flight and fades it in (240ms, 7px up, 8px blur) as the panel goes (pf-3x9.58). The work index closes the same way (pf-3x9.57). Firefox Back has no exit (pf-3x9.53).
+- Close to the homepage: the drawer's one close (`specs/work-drawer.md`, "Close paths"); the home cards all fade back in with the panel. Playing videos freeze on their frame at close start and resume on a re-open. Firefox Back has no exit (pf-3x9.53).
 - Drawer clips and sound: only clips still inside the open panel resume after an interrupted close; a landed close drops the held list, so a closed study's unmuted video never replays under the next drawer (pf-3x9.79).
 - Exit snapshots (study → index, Back ghost) freeze each `<video>` on its current frame instead of snapping to frame 0 (pf-3x9.55).
 - Hover (>=768, fine pointer): the header, section, notes and Prev/Next hairlines light under the cursor like the

@@ -1,8 +1,9 @@
 /*
  * Material 3 role tokens for four time-of-day phases.
  *
- * Values mirror docs/design-system/tokens.md (Figma "Color · Dawn/Day/Dusk/
- * Night"). The pre-paint script in src/lib/theme-script.ts sets data-mode and
+ * This file is the source of truth for every value (ADR 0004); the pages in
+ * docs/design-system/ describe it, and tokens.md there is a 2026-11 Figma
+ * record. The pre-paint script in src/lib/theme-script.ts sets data-mode and
  * data-phase on <html> before paint, so `:root` is only the no-script fallback.
  *
  * Rules: cards and menus never get a stroke; they use --shadow-card.
@@ -67,8 +68,8 @@
 }
 
 /*
- * Nav orb stops, also registered so data-phase interpolates the gradient
- * instead of swapping it. Day values as initials; each phase block overrides.
+ * Nav orb stops, also registered (typed values, Day's as initials); each phase
+ * block overrides them. Like the horizon tokens they are not transitioned.
  */
 @property --orb-1 {
   syntax: "<color>";
@@ -156,8 +157,8 @@
 
   /*
    * Nav orb: the same gradient shape in every phase, composed from the
-   * registered stop tokens, so a switch interpolates the colours and the
-   * middle stop instead of swapping the image.
+   * registered stop tokens. A phase switch swaps the colours; the fade is the
+   * whole-page crossfade below, like everything else.
    */
   --orb-gradient: linear-gradient(
     45deg,
@@ -242,8 +243,9 @@
    * The scale floor (pf-5lp.33, pf-5lp.34). --fit and --home-fit never drop
    * below this, so a composition's text stays readable: 0.89 paints a 14px
    * label at 12.5px and a 16px paragraph at 14.2px, the smallest that still
-   * reads. Below the floor the page scrolls (vertical) or the composition
-   * reflows into the available width (the drawers); it never shrinks further.
+   * reads. Below the floor the drawers reflow into the available width, and
+   * the home frame first gives up its padding and card band, then scrolls
+   * (home-frames.ts, pf-h2p.72); nothing shrinks further.
    * The xl home frame, 1440 wide by design, is capped by its width ratio
    * (0.889 at 1280), so a floor above that cannot overflow it. One token: a dev-only
    * `?fitMin=0.7` (layout.tsx) overrides it on <html> to try values live.
@@ -401,9 +403,9 @@
      * top gap including the 1px top line, plus 1px of centring slack). The
      * width ratio is 100vw / 1440px; the height ratio stays 910px. Never grows
      * past 1 and never drops below --fit-min: width drives the scale, height
-     * only shrinks it down to the floor, and below the floor the page scrolls
-     * instead (a 1440x700 window renders at the floor and scrolls ~28px, not
-     * at 0.77). Length/length division is the tan(atan2()) trick faux-ui.css
+     * only shrinks it down to the floor, and below the floor the panel's own
+     * content scrolls instead (a 1440x700 window renders at the floor, not at
+     * 0.77). Length/length division is the tan(atan2()) trick faux-ui.css
      * uses; plain CSS cannot divide two lengths. The home page's own frames
      * (and their --home-fit, edge blur and dock slot) are generated from
      * src/lib/home-frames.ts.
@@ -609,9 +611,11 @@
  * Primitive palette.
  *
  * The raw layer: one token per colour the four phases actually use, named by
- * hue family and ordered by lightness inside the family. Nothing
- * below this block uses a raw hex; the semantic roles and the per-phase
- * overrides point here, so a hue can be retuned once and every role follows.
+ * hue family and ordered by lightness inside the family. The semantic roles
+ * and the per-phase overrides point here, so a hue can be retuned once and
+ * every role follows. The raw values below this block are the documented
+ * exceptions: the baked Dusk orb stops, the ring glow's rgb() stops, and the
+ * art card and painting-frame sets (docs/design-system/color.md).
  * Alpha steps are kept as their own primitives because they are painted
  * overlays, not a solid colour with a modifier.
  */
