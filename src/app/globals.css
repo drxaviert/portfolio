@@ -828,6 +828,19 @@
   --shadow-ambient-panel: 0 30px 70px -30px rgb(0 0 0 / 0.45);
   --shadow-ambient-popover: 0 14px 34px -14px rgb(0 0 0 / 0.5);
 
+  /* How the pointer's light fades from its centre to the rim of its 200px pool:
+     exp(-3x^2) * smoothstep(1 - x), sampled every 5%. The home page's frame
+     lines (frame-line-spotlight.css) and a case study's hairlines (reader.css)
+     both mask with it. */
+  --frame-spot-falloff:
+    rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.985) 5%, rgb(0 0 0 / 0.943) 10%,
+    rgb(0 0 0 / 0.878) 15%, rgb(0 0 0 / 0.795) 20%, rgb(0 0 0 / 0.7) 25%,
+    rgb(0 0 0 / 0.599) 30%, rgb(0 0 0 / 0.497) 35%, rgb(0 0 0 / 0.401) 40%,
+    rgb(0 0 0 / 0.313) 45%, rgb(0 0 0 / 0.236) 50%, rgb(0 0 0 / 0.172) 55%,
+    rgb(0 0 0 / 0.12) 60%, rgb(0 0 0 / 0.079) 65%, rgb(0 0 0 / 0.05) 70%,
+    rgb(0 0 0 / 0.029) 75%, rgb(0 0 0 / 0.015) 80%, rgb(0 0 0 / 0.007) 85%,
+    rgb(0 0 0 / 0.003) 90%, rgb(0 0 0 / 0.001) 95%, transparent 100%;
+
   --art-ground: #16120e;
   --art-lqip: #2a241c;
   --art-plate: #211e19;

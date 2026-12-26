@@ -663,7 +663,8 @@ The four 1px page frame lines share one rest colour across all four phases: `#d4
 - `src/app/globals.css` `--frame-spot-color` — Dusk spotlight accent
 - `src/app/globals.css` — Night spotlight `var(--primary)` at 0.85
 - `src/components/home/frame-line-spotlight.css` — 160ms (`--duration-short-4`) opacity transition
-- `src/components/home/frame-line-spotlight.tsx` `PROXIMITY` — proximity, pool radius and falloff constants
+- `src/components/home/frame-line-spotlight.tsx` `PROXIMITY` — proximity and pool radius constants
+- `src/app/globals.css` `--frame-spot-falloff` — the pool's falloff, shared with a case study's hairlines
 
 ## Glyph clipping
 
@@ -1818,8 +1819,8 @@ per-item animation.
 The case study's horizontal hairlines - the header rule (`.wd-cells`), each section label (`.wd-prose > .wd-h2`), the
 notes rule (`.wd-notes`) and the next-link rule (`.wd-projnav`) - take the homepage frame-line hover: a primary-coloured
 pool follows the pointer along the rule while it is within 80px. It reuses the frame-line tokens and timings:
-`--frame-spot-color` / `--frame-spot-opacity`, `--duration-short-4`, `--ease-emphasized-standard`, the same sampled
-exp(-3x^2) mask at a 200px radius.
+`--frame-spot-color` / `--frame-spot-opacity`, `--duration-short-4`, `--ease-emphasized-standard`, and
+`--frame-spot-falloff`, the one 21-stop mask both pages read, at a 200px radius ([color.md](./color.md)).
 
 - `rule-spotlight.tsx` writes `--rule-x` and `--rule-light` on the host; the pool is an `::after` (reader.css, end).
   One rAF-batched `pointermove` on the reader, plus scroll, blur and pointer-leave; fit zoom is divided out so the

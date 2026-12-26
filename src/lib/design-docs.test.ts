@@ -689,6 +689,35 @@ describe("values written in TypeScript and in CSS", () => {
     ).toBe(Number(size));
   });
 
+  it("the spotlight's falloff is its formula, and both pages' lines read it", () => {
+    const stops = [
+      ...base
+        .get("--frame-spot-falloff")!
+        .matchAll(/(?:rgb\(0 0 0 \/ ([\d.]+)\)|transparent) (\d+)%/g),
+    ].map(([, alpha, at]) => [Number(at) / 100, Number(alpha ?? 0)]);
+
+    expect(stops).toHaveLength(21);
+    for (const [x, alpha] of stops) {
+      const t = 1 - x;
+      expect(alpha).toBeCloseTo(Math.exp(-3 * x * x) * t * t * (3 - 2 * t), 2);
+    }
+
+    // The rule on the home lines, and on a case study's hairlines.
+    for (const [path, rule] of [
+      ["src/components/home/frame-line-spotlight.css", ".frame-spot-pool"],
+      ["src/components/work/reader.css", ".wd-projnav"],
+    ]) {
+      const masks = parseCss(read(path))
+        .filter(({ selector }) => selector.includes(rule))
+        .flatMap(({ body }) => body)
+        .filter(([name, value]) => name === "mask-image" && value !== "none")
+        .map(([, value]) => value);
+
+      expect(masks).toHaveLength(1);
+      expect(masks[0]).toContain("var(--frame-spot-falloff)");
+    }
+  });
+
   it("the edge blur's idle size is the same per frame as on :root", () => {
     const frames = homeFramesCss();
 

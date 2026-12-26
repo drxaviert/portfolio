@@ -398,6 +398,14 @@ hairlines, not to this material.
 
 The two ambient shadows are separate tokens because their values differ.
 
+### `--frame-spot-falloff`
+
+How the pointer's light fades from its centre to the rim of its 200px pool, as mask stops: `exp(-3x²) ·
+smoothstep(1 - x)`, sampled every 5% (21 stops). The same in every phase; the colour and strength are the phase
+roles `--frame-spot-color` and `--frame-spot-opacity`. The home frame lines (`.frame-spot-pool`) and a case
+study's hairlines (the `::after` in `reader.css`) read this one list, so the light cannot differ between them
+(pf-5lp.71).
+
 ### Perf HUD (dev-only)
 
 The canvas perf HUD (`src/components/canvas/perf-hud.tsx`) is a development tool and is not part of

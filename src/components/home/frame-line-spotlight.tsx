@@ -14,8 +14,8 @@ import "./frame-line-spotlight.css";
  * chosen prototype settings (see the frame-line hover handoff).
  *
  * One window pointermove listener batched in rAF. Each line clips a fixed
- * 400px radial-gradient pool (its falloff is the mask in
- * frame-line-spotlight.css) to its own 1px strip, so a pointer frame only
+ * 400px radial-gradient pool (its mask fades by --frame-spot-falloff,
+ * globals.css) to its own 1px strip, so a pointer frame only
  * writes one transform and one inherited opacity — both composited — instead of
  * rebuilding four mask-image gradients (a paint property) under the WebGL
  * horizon. Reduced motion hides the pools and fades the whole line instead.

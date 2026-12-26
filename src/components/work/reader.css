@@ -1268,10 +1268,10 @@
  * The home page's frame-line hover (home/frame-line-spotlight.css) on the
  * study's hairlines: the header rule, each section rule, the notes rule and
  * the next-link rule. An ::after on the same strip as the rule carries one
- * primary-coloured pool under the pointer (the same exp(-3x^2) falloff, 200px
- * radius, sampled at 0/20/40/... %). rule-spotlight.tsx writes --rule-x and
- * --rule-light on the host; same colour/opacity tokens, same 160ms
- * emphasized-standard fade, same visibility rule (>= 768, fine hover).
+ * primary-coloured pool under the pointer, 200px in radius. rule-spotlight.tsx
+ * writes --rule-x and --rule-light on the host; same colour, opacity and
+ * falloff tokens, same 160ms emphasized-standard fade, same visibility rule
+ * (>= 768, fine hover).
  */
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
   :is(
@@ -1291,29 +1291,11 @@
     background: var(--frame-spot-color, var(--primary));
     -webkit-mask-image: radial-gradient(
       circle 200px at var(--rule-x, -400px) 0,
-      rgb(0 0 0 / 1) 0%,
-      rgb(0 0 0 / 0.795) 20%,
-      rgb(0 0 0 / 0.599) 30%,
-      rgb(0 0 0 / 0.401) 40%,
-      rgb(0 0 0 / 0.236) 50%,
-      rgb(0 0 0 / 0.12) 60%,
-      rgb(0 0 0 / 0.05) 70%,
-      rgb(0 0 0 / 0.015) 80%,
-      rgb(0 0 0 / 0.003) 90%,
-      transparent 100%
+      var(--frame-spot-falloff)
     );
     mask-image: radial-gradient(
       circle 200px at var(--rule-x, -400px) 0,
-      rgb(0 0 0 / 1) 0%,
-      rgb(0 0 0 / 0.795) 20%,
-      rgb(0 0 0 / 0.599) 30%,
-      rgb(0 0 0 / 0.401) 40%,
-      rgb(0 0 0 / 0.236) 50%,
-      rgb(0 0 0 / 0.12) 60%,
-      rgb(0 0 0 / 0.05) 70%,
-      rgb(0 0 0 / 0.015) 80%,
-      rgb(0 0 0 / 0.003) 90%,
-      transparent 100%
+      var(--frame-spot-falloff)
     );
     opacity: calc(var(--frame-spot-opacity, 0.85) * var(--rule-light, 0));
     transition: opacity var(--duration-short-4) var(--ease-emphasized-standard);
