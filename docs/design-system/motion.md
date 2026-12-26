@@ -62,9 +62,6 @@ Every curve and duration here is either a shipped token in `src/app/globals.css`
 
 The shipped home entrance runs on one beat, `--entrance-beat` 220ms, in `home-entrance.css`
 (`[data-entrance-shipped]`): every length and start is a whole number of beats ("Home page entrance — Soft focus").
-The other variables in that file's first block (`--scale-*`, `--rise-*`, `--ring-*`, `--sky-*`, `--clear-*`, `--step-*`,
-`--grain-*`, `--grow-*`, `--breath-*`, `--mist-*`, `--dawn-*`) are left from variants that no longer exist; no rule
-reads them.
 
 Reduced motion uses `--entrance-reduced-duration` (`var(--duration-short-2)`, 120ms).
 
@@ -1640,7 +1637,8 @@ as robotic.
 - The length is TS constants (`SCROLL_DURATION_MIN`, `_MAX`, `SCROLL_FULL_PX`): it is worked out per jump and no
   stylesheet plays it. The curve is a token, read when the tween starts.
 - One tween per scroller: a second click restarts from the current position, no stacking. Wheel, touch, key or
-  pointer input cancels it where it is. Reduced motion jumps at once.
+  pointer input cancels it where it is; the About scroll is handed over instead ("Scroll on collapse"). Reduced motion
+  jumps at once.
 - The tween writes `scroll-behavior: auto` on the scroller for its length, so a CSS `scroll-behavior: smooth` rule
   cannot make each write lag. None exists today. No `scroll-snap`.
 - Focus still moves to the panel's title on "↑ Top", with `preventScroll: true`, so it never scrolls or shifts layout.
@@ -1818,13 +1816,23 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
   - **Cost:** the mask is within the noise at 4x CPU (40 frames in the close with it, 39 without, at 1440). The first
     close in a freshly started browser drops one longer frame while the GPU builds its shaders: about 110ms on a phone
     size against 45 without a mask, none after that. A painted gradient instead of a mask was longer (136 to 175ms).
-- **Scroll on collapse.** The closed page is shorter than the viewport, so the browser's max-scroll clamp would end
-  a scroll tied to the panel height at about 75% closed. `followCollapse()` pins `.wd-reader-column` at its current
-  height (`min-height`) so the clamp cannot fall under the scroll, tweens `scrollTop` to `min(start, max after
-  collapse)` for the full collapse, then releases the pin (the final `scrollTop` is within the new max, so nothing
-  moves, and the overlay scrollbar re-measures and hides). Wheel, touch, key or pointer input, a reopen or unmount
-  cancels and releases. Reduced motion has no panel transition, so the clamp is already the instant result and
-  nothing runs.
+- **Scroll on collapse.** The browser's max-scroll clamp would end a scroll tied to the panel height early, so
+  `followCollapse()` runs its own: `scrollTop` goes to `min(start, max after collapse)` for the full collapse. A page the
+  closed layout can still hold does not move at all.
+  - **The max is measured, not worked out (pf-3x9.167).** The height that leaves the panel is not the height that leaves
+    the page: beside a taller photo the page gives up less. `closedScrollMax()` takes the panel and the divider's box out
+    of the flow with a negative margin for one synchronous layout and reads the column, in the click, before anything is
+    painted. No breakpoint is involved, and nothing that transitions is touched. A resize or a reflow on the way
+    measures again.
+  - **The pin.** `.wd-reader-column` keeps its height at the click (`min-height`) so the clamp cannot fall under the
+    scroll, and lets go once the panel and the divider are shut (the final `scrollTop` is within the new max, so nothing
+    moves, and the overlay scrollbar re-measures and hides).
+  - **Input takes the scroll over.** After a wheel, touch, key or press the tween stops writing `scrollTop`, and the pin
+    comes down on the tween's own position: the reader scrolls freely above it and is eased back below it, never dropped
+    in one step. A reopen ends the tween where it is, and the pin waits for the panel to rest. A panel open at rest
+    drops any pin still there ("↑ Top" ended the follow, then a reopen cancelled its wait). Known limit: a single wheel
+    notch landing mid-close can be absorbed by smooth scrolling, and the page just carries on to its closed position.
+  - Reduced motion has no panel transition, so the clamp is already the instant result and nothing runs.
 - Expand (pf-3x9.43): an in-page reveal, not a drawer open, so it is a transition, not the drawer's armed keyframes, but it runs the drawer entrance's shared values (a study's, not the index pages'): 900ms on `cubic-bezier(0.25, 0.8, 0.25, 1)`, 10px rise, 10px defocus (`--wd-defocus`), one beat (80ms) per block, 5 at most; a phone's shorter values reach it through the same tokens. Only text blocks defocus (`.read-more__item:has(> .wd-p)`). Figures and the p5
   canvas fade and rise with no filter, because blurring a canvas repaints it every frame.
 - The body mounts hidden and flips `data-revealed` two frames later, so the first open has a closed style to
@@ -1839,7 +1847,7 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
   `.read-more__rulebox-in` (grid `0fr`/`1fr`, clipped on y), a sibling before the panel, so the panel's clip never
   reaches it. On collapse it is the next step of the copy's exit: the host (line plus `::after` glow as one unit)
   fades and defocuses 4px one 51ms beat after the blocks, on the same 850ms ease; the line span stays full
-  length and snaps back unseen. `followCollapse()` counts the box's height in the distance it tweens and waits for
+  length and snaps back unseen. `followCollapse()` counts the box's height in what leaves the page and waits for
   both the panel and the box to close. Spacing: [spacing-layout.md](./spacing-layout.md) "About page".
 
 Measured (headless Chromium, 1440 and 390): collapse underline start 41-46ms after the click, no long tasks, max
