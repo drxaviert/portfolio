@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { INDEX_SCROLL_ID } from "@/components/work/work-index-ids";
 import {
   COLOR_GROUPS,
+  LEADINGS,
   MOTION_JOBS,
   MOTION_TOKENS,
   PHASES,
@@ -15,6 +16,7 @@ import {
   TOKEN_NAMES,
   TYPE_STEPS,
   sectionMarkdown,
+  shownValue,
   toPx,
 } from "@/lib/design-system-content";
 import type { Block, DocSection, SectionId } from "@/lib/design-system-content";
@@ -206,6 +208,7 @@ function TypeSpecimen({ values }: { values: Values }) {
     <div className="divide-y divide-outline-variant rounded-lg bg-surface-container-low px-4 shadow-card">
       {TYPE_STEPS.map((step) => {
         const value = values[step.token] ?? "";
+        const px = toPx(value);
         return (
           <div
             key={step.token}
@@ -214,7 +217,7 @@ function TypeSpecimen({ values }: { values: Values }) {
             <p className="font-mono text-xs-plus text-on-surface-variant [overflow-wrap:anywhere]">
               {step.cls}{" "}
               <Value>
-                {value} {toPx(value) && `· ${toPx(value)}`}
+                {value} {px && px !== value && `· ${px}`}
               </Value>
             </p>
             <p
@@ -225,6 +228,16 @@ function TypeSpecimen({ values }: { values: Values }) {
           </div>
         );
       })}
+      <div className="grid gap-4 py-4 sm:grid-cols-2">
+        {LEADINGS.map((leading) => (
+          <p
+            key={leading.token}
+            className="font-mono text-xs-plus text-on-surface-variant [overflow-wrap:anywhere]"
+          >
+            {leading.cls} <Value>{values[leading.token] ?? ""}</Value>
+          </p>
+        ))}
+      </div>
       <div className="grid gap-4 py-4 sm:grid-cols-3">
         <p className="font-normal text-on-surface">font-normal 400</p>
         <p className="font-medium text-on-surface">font-medium 500</p>
@@ -524,14 +537,27 @@ export function DesignSystemDoc() {
   const [values, setValues] = useState<Values>({});
   const [active, setActive] = useState<SectionId>("intent");
   const stageRef = useRef<HTMLDivElement>(null);
+  const probeRef = useRef<HTMLSpanElement>(null);
 
   const read = useCallback((): Values => {
     const el = stageRef.current;
-    if (!el) return {};
-    const cs = getComputedStyle(el);
+    const probe = probeRef.current;
+    if (!el || !probe) return {};
+    const raw = getComputedStyle(el);
+    const used = getComputedStyle(probe);
     const out: Values = {};
     for (const name of TOKEN_NAMES)
-      out[name] = cs.getPropertyValue(name).trim();
+      out[name] = shownValue(name, raw.getPropertyValue(name), {
+        length: (token) => {
+          probe.style.fontSize = `var(${token})`;
+          return used.fontSize;
+        },
+        color: (token) => {
+          probe.style.backgroundColor = `var(${token})`;
+          return used.backgroundColor;
+        },
+      });
+    probe.removeAttribute("style");
     return out;
   }, []);
 
@@ -544,6 +570,22 @@ export function DesignSystemDoc() {
       attributeFilter: ["data-phase", "data-mode"],
     });
     return () => observer.disconnect();
+  }, []);
+
+  // The lengths divided by the fit follow a window drag.
+  useEffect(() => {
+    let frame = 0;
+    const onResize = () => {
+      frame ||= requestAnimationFrame(() => {
+        frame = 0;
+        setSiteTick((t) => t + 1);
+      });
+    };
+    window.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   useEffect(() => {
@@ -628,6 +670,8 @@ export function DesignSystemDoc() {
               : "bg-surface p-4 text-on-surface shadow-card sm:p-6"
           }`}
         >
+          {/* Tokens are read off this in the stage, so they are the preview's. */}
+          <span ref={probeRef} hidden />
           {SECTIONS.map((section, index) => (
             <section
               key={section.id}

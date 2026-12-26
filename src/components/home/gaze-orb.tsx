@@ -312,7 +312,7 @@ export function GazeOrb({
  * closed "^" in nav-items.css (the face smiles).
  */
 function Eye({ style }: { style: CSSProperties }) {
-  return <span className="orb-eye absolute bg-white" style={style} />;
+  return <span className="orb-eye absolute bg-on-orb" style={style} />;
 }
 
 /**

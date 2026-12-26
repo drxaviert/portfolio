@@ -26,19 +26,24 @@ import {
  * ghost) runs this same procedure, so a fix or a retune lands on all of them
  * and a future close path gets the behaviour by calling it.
  *
- * The model: the panel goes back into the nav's Work capsule it grew out of.
- * Nothing is sequenced that can overlap, and nothing cuts.
+ * The model: a close mirrors the open it follows. From 768 the panel rose from
+ * below the viewport, so it sinks back below it, carrying the nav (rise.ts).
+ * Below 768, and on a page with no home row for the nav, it grew out of the
+ * nav's Work capsule, so it goes back into it. Nothing is sequenced that can
+ * overlap, and nothing cuts.
  *
  *   t=0           content leaves (`wd-view-out`, CONTENT_MS, accelerate) with
  *                 panel, scrim and nav still. SKIPPED when the drawer is still
  *                 opening: there is no rest pose to hold, so the flight reverses
  *                 from the current pose at once and the content leaves with it.
- *   t=LEAD_MS     flight starts: the panel FLIPs to the capsule, the scrim fades
- *                 from where it is (not from 1), the nav flies home on the same
- *                 timing. Content is still finishing its exit (overlap).
+ *   t=LEAD_MS     flight starts: the panel sinks, or FLIPs to the capsule. The
+ *                 scrim fades from where it is (not from 1), the nav goes home
+ *                 on the same timing and, after a sink, the home cards fade
+ *                 back in. Content is still finishing its exit (overlap).
  *   t=FLIGHT-DISSOLVE_MS
- *                 the panel dissolves (opacity 1 -> 0, ease-out), so the
- *                 landing on the capsule is one continuous change, not a cut.
+ *                 capsule only: the panel dissolves (opacity 1 -> 0, ease-out),
+ *                 so the landing is one continuous change, not a cut. A sunk
+ *                 panel is off screen and stays opaque.
  *   t=landing     route leaves, phase settles closed.
  *
  * Reduced motion: no sequencing, no flight - the panel's own 120ms fade and the
@@ -62,7 +67,7 @@ export const CLOSE = {
   contentCapMs: 160 + 300,
   /** Content-exit time before the flight starts: it overlaps the exit's last 60ms. */
   leadMs: 100,
-  /** The panel's landing dissolve, over the last 110ms of the flight. */
+  /** The landing dissolve on the capsule, over the last 110ms of the flight. */
   dissolveMs: 110,
 } as const;
 

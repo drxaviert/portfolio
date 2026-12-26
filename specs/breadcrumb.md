@@ -23,7 +23,7 @@ the section panels and the play reader. Not on 404 or error: the phone dock lead
 - Home closes the drawer in a reader and exits on the index; the section link steps back to
   its index. Modified clicks follow the href instead of running the drawer action.
 - A double tap is one step back, and on a phone its tail opens nothing on the index (350ms, `drawer-shell.tsx`).
-- The current segment is not a link: `aria-current="page"`, `on-surface` ink and a 1px
+- The current segment is not a link: `aria-current="page"`, the links' `on-surface-variant` ink and a 1px
   underline 4px below the baseline. The ticker copy is `aria-hidden`, so the title reads once.
 
 ## Long titles

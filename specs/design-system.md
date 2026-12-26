@@ -3,6 +3,7 @@
 Route: `src/app/(site)/(drawer)/design-system/page.tsx`, a `SectionPanel` (`wide`) holding
 `src/components/design-system/design-system-doc.tsx`. Content (prose, token lists, Copy markdown) lives in
 one module, `src/lib/design-system-content.ts`; it summarises `docs/design-system/`, which wins on conflict.
+Development only: the route is a 404 in a production build.
 
 ## On the page
 
@@ -14,7 +15,9 @@ one module, `src/lib/design-system-content.ts`; it summarises `docs/design-syste
   stage only. "Site theme" is the real `ThemeToggle`.
   Main column under 34rem: five equal chips on one row, hours under the name (Site over two pairs under 13rem).
 - Specimens read live CSS vars with `getComputedStyle` (colour roles with Tailwind class and resolved value,
-  `--text-*` ramp, spacing, radii, motion tokens) and re-read on a preview or site phase change.
+  `--text-*` ramp, leading, spacing, radii, a selection of motion tokens) and re-read on a preview or site phase
+  change and on a window resize. A formula (`calc()`, `color-mix()`) is shown as what it comes to, read off a hidden
+  probe in the stage (`shownValue`): the drawer divides the two smallest type steps by its fit.
 - Motion: one demo per job (feedback, continuity, attention, ambient).
 
 ## Actions

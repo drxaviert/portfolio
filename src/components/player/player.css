@@ -1,15 +1,15 @@
 /*
  * One orb-gradient transport control for every player surface. The gradient is
- * the nav orb (--orb-gradient); the glyph is white in all four phases (Dat's
- * choice), and the button carries no shadow, drop-shadow or halo. Only the
- * press scale and the focus ring are state chrome.
+ * the nav orb (--orb-gradient); the glyph is --on-orb, white in all four phases
+ * (Dat's choice), and the button carries no shadow, drop-shadow or halo. Only
+ * the press scale and the focus ring are state chrome.
  */
 .player-orb-button {
   display: grid;
   border: 0;
   border-radius: 50%;
   background-image: var(--orb-gradient);
-  color: var(--palette-neutral-50);
+  color: var(--on-orb);
   cursor: pointer;
   place-items: center;
   -webkit-tap-highlight-color: transparent;

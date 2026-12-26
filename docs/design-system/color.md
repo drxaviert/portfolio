@@ -1,4 +1,4 @@
-# Colour — tokens as built (2026-11-18)
+# Colour — tokens as built (2026-12-26)
 
 ## Intent
 
@@ -29,8 +29,8 @@ primitives, section 2 lists the role-to-primitive map per phase, sections 3 to 5
 outside the roles and why.
 
 Source columns name the file. The token or symbol name in the row is what to search for, for example
-`rg -n "<token>:" src/app/globals.css`. Section 2 still carries old line numbers; ignore them.
-The values themselves were re-checked against source on 2026-11-29.
+`rg -n "<token>:" src/app/globals.css`. No line numbers: lines drift. The value tables are checked
+against source by `src/lib/design-docs.test.ts`.
 
 All colour lives in `src/app/globals.css`. Three layers, in order:
 
@@ -138,33 +138,56 @@ across families (e.g. `neutral-600` `#262626` vs `blue-600` `#60a8e2`).
 
 ## 2. Semantic roles per phase
 
-Resolved values are the primitive the role points at. Every row's source is the line in that phase's
-block; the block ranges are Day `379-469`, Dawn `471-548`, Dusk `550-628`, Night `630-706`.
+Resolved values are the primitive the role points at. Each column is one phase block in `globals.css`:
+`:root, [data-phase="day"]`, `[data-phase="dawn"]`, `[data-phase="dusk"]` and `[data-phase="night"]`.
 
-| Role | Day | Dawn | Dusk | Night | Day source |
-| --- | --- | --- | --- | --- | --- |
-| `--surface` | `neutral-200` `#e5e5e5` | `neutral-200` | `neutral-200` | `neutral-700` `#0d0d0d` | `:383` |
-| `--surface-dim` | `neutral-250` `#d9d9d9` | `neutral-250` | `neutral-250` | `neutral-800` `#000000` | `:384` |
-| `--surface-bright` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-550` `#333333` | `:385` |
-| `--surface-container-low` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-650` `#191919` | `:386` |
-| `--surface-container` | `neutral-100` `#f2f2f2` | `neutral-100` | `neutral-100` | `neutral-600` `#262626` | `:387` |
-| `--surface-container-high` | `neutral-200` `#e5e5e5` | `neutral-200` | `neutral-200` | `neutral-550` `#333333` | `:388` |
-| `--surface-container-highest` | `neutral-250` `#d9d9d9` | `neutral-250` | `neutral-250` | `neutral-500` `#404040` | `:389` |
-| `--on-surface` | `neutral-700` `#0d0d0d` | `neutral-700` | `neutral-700` | `neutral-100` `#f2f2f2` | `:391` |
-| `--on-surface-variant` | `neutral-450` `#4c4c4c` | `neutral-450` | `neutral-450` | `neutral-300` `#b2b2b2` | `:392` |
-| `--outline` | `neutral-350` `#999999` | `neutral-350` | `neutral-350` | `neutral-400` `#666666` | `:393` |
-| `--outline-variant` | `black-a8` `rgb(0 0 0 / .08)` | `black-a8` | `black-a8` | `white-a8` `rgb(255 255 255 / .08)` | `:394` |
-| `--primary` | `blue-750` `#3687d9` | `violet-450` `#d19ef9` | `amber-700` `#f0b075` | `red-50` `#fd6850` | `:396` |
-| `--on-primary` | `neutral-700` `#0d0d0d` | `neutral-700` | `neutral-700` | `neutral-700` | `:397` |
-| `--secondary` | `blue-700` `#3093f8` | `violet-300` `#edd8fc` | `amber-500` `#f9e0c8` | `red-150` `#f73131` | `:398` |
-| `--toggle-track` | `neutral-200` `#e5e5e5` | `neutral-200` | `neutral-200` | `neutral-700` `#0d0d0d` | `:417` |
-| `--toggle-selected` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-550` `#333333` | `:418` |
-| `--frame-line` | `oklch(89% 0.0138 247.97)` | `oklch(89% 0.0138 247.97)` | `oklch(89% 0.0138 247.97)` | `white-a8` | `:450` |
-| `--frame-spot-color` | `oklch(64% 0.147 251.74)` | `oklch(64% 0.147 309.23)` | `oklch(64% 0.146 63.06)` | `var(--primary)` | `:454` |
-| `--frame-spot-opacity` | `1` | `1` | `1` | `0.85` | `:455` |
+| Role | Day | Dawn | Dusk | Night |
+| --- | --- | --- | --- | --- |
+| `--surface` | `neutral-200` `#e5e5e5` | `neutral-200` | `neutral-200` | `neutral-700` `#0d0d0d` |
+| `--surface-dim` | `neutral-250` `#d9d9d9` | `neutral-250` | `neutral-250` | `neutral-800` `#000000` |
+| `--surface-bright` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-550` `#333333` |
+| `--surface-container-low` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-650` `#191919` |
+| `--surface-container` | `neutral-100` `#f2f2f2` | `neutral-100` | `neutral-100` | `neutral-600` `#262626` |
+| `--surface-container-high` | `neutral-200` `#e5e5e5` | `neutral-200` | `neutral-200` | `neutral-550` `#333333` |
+| `--surface-container-highest` | `neutral-250` `#d9d9d9` | `neutral-250` | `neutral-250` | `neutral-500` `#404040` |
+| `--on-surface` | `neutral-700` `#0d0d0d` | `neutral-700` | `neutral-700` | `neutral-100` `#f2f2f2` |
+| `--on-surface-variant` | `neutral-450` `#4c4c4c` | `neutral-450` | `neutral-450` | `neutral-300` `#b2b2b2` |
+| `--outline` | `neutral-350` `#999999` | `neutral-350` | `neutral-350` | `neutral-400` `#666666` |
+| `--outline-variant` | `black-a8` `rgb(0 0 0 / .08)` | `black-a8` | `black-a8` | `white-a8` `rgb(255 255 255 / .08)` |
+| `--primary` | `blue-750` `#3687d9` | `violet-450` `#d19ef9` | `amber-700` `#f0b075` | `red-50` `#fd6850` |
+| `--annotation` | `blue-700` `#3093f8` | `violet-550` `#cb83ff` | `amber-650` `#ffb451` | `red-50` `#fd6850` |
+| `--on-primary` | `neutral-700` `#0d0d0d` | `neutral-700` | `neutral-700` | `neutral-700` |
+| `--secondary` | `blue-700` `#3093f8` | `violet-300` `#edd8fc` | `amber-500` `#f9e0c8` | `red-150` `#f73131` |
+| `--toggle-track` | `neutral-200` `#e5e5e5` | `neutral-200` | `neutral-200` | `neutral-700` `#0d0d0d` |
+| `--toggle-selected` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-550` `#333333` |
+| `--media-edge` | `rgb(0 0 0 / 0.1)` | `rgb(0 0 0 / 0.1)` | `rgb(0 0 0 / 0.1)` | `rgb(255 255 255 / 0.1)` |
+| `--nav-hover-fill` | `color-mix(in oklab, var(--on-surface) 5%, var(--surface-container))` | as Day | as Day | as Day |
+| `--slider-track` | `color-mix(in oklab, var(--on-surface) 14%, transparent)` | as Day | as Day | `color-mix(in oklab, var(--on-surface) 20%, transparent)` |
+| `--on-orb` | `neutral-50` `#ffffff` | `neutral-50` | `neutral-50` | `neutral-50` |
+| `--scrim` | `rgb(8 8 8 / 0.4)` | `rgb(8 8 8 / 0.4)` | `rgb(8 8 8 / 0.4)` | `rgb(0 0 0 / 0.62)` |
+| `--frame-line` | `oklch(89% 0.0138 247.97)` | `oklch(89% 0.0138 247.97)` | `oklch(89% 0.0138 247.97)` | `white-a8` |
+| `--frame-spot-color` | `oklch(64% 0.147 251.74)` | `oklch(64% 0.147 309.23)` | `oklch(64% 0.146 63.06)` | `var(--primary)` |
+| `--frame-spot-opacity` | `1` | `1` | `1` | `0.85` |
 
-`--frame-line` resolves to `var(--palette-white-a8)` in Night (`:692`), not a literal.
-`src/app/layout.tsx:43-47` repeats `#e5e5e5` / `#0d0d0d` as the browser `themeColor`.
+`--frame-line` resolves to `var(--palette-white-a8)` in Night, not a literal.
+
+`--annotation` is the family-photo annotation ink (`src/components/about/family-photo-annotations.css`):
+a brighter step than `--primary` in the light phases, painted with normal blending. Night uses the same
+step as `--primary`.
+
+What the smaller roles are for, and who reads them:
+
+| Role | For | Readers |
+| --- | --- | --- |
+| `--media-edge` | the 1px inset ring that keeps a white or black picture's edge | `src/components/home/feature-cards/feature-cards.css` `.fc-frame`, `src/components/media/media-thumb.css` `.media-thumb` |
+| `--nav-hover-fill` | the hover pill, revealed at `0.55` | the nav and breadcrumb capsule (`src/components/home/nav-items.css` `.nav-glide`), links in the About copy (`src/components/about/about-reader.css`) |
+| `--slider-track` | the empty part of a slider | the now-playing bar (`src/components/home/now-playing-card.css`). The video controls' bar still has its own 14% in every phase |
+| `--on-orb` | the face and glyphs on `--orb-gradient`; white in every phase, Dat's choice | `gaze-orb.tsx`, `orb-expression.css`, `src/components/player/player.css`, `src/components/player/orb-player.css` |
+| `--scrim` | the dim behind the drawer | `src/components/work/drawer-shell.css` `.wd-expand-backdrop` |
+
+The browser's own chrome repeats `--surface` as two hex literals, because a `<meta>` cannot read a
+token: `THEME_COLOR` (`src/lib/theme.ts`) and the pre-paint copy in `src/lib/theme-script.ts`. The
+drift test pins both to `--surface`.
 
 ### Tracker ramp
 
@@ -179,46 +202,73 @@ stops at 3 and 4. The percentages are literal arguments of the mix.
 | `--tracker-3` | `blue-450` `#aed0ed` | `violet-400` `#e1c0fb` | `amber-550` `#f5cca6` | `red-250` `#6b352d` |
 | `--tracker-4` | `blue-550` `#81b6e2` | `violet-450` `#d19ef9` | `amber-700` `#f0b075` | `red-200` `#9d4739` |
 
-Sources: Day `:403-415`, Dawn `:491-503`, Dusk `:570-582`, Night `:650-662`. Consumers:
-`bg-tracker-0…4` swatches in `/dev/system` only; the home tracker widget was removed (pf-h2p.57).
+Consumers: `bg-tracker-0…4` swatches in `/dev/system` only; the home tracker widget was removed
+(pf-h2p.57). The ramp is kept on purpose.
 
 ### Horizon, orb, play
 
-| Role | Day | Dawn | Dusk | Night | Day source |
-| --- | --- | --- | --- | --- | --- |
-| `--horizon-base` | `blue-100` `#f1f3f6` | `blue-100` | `blue-100` | `neutral-750` `#090909` | `:425` |
-| `--horizon-mid` | `blue-200` `#ecf0f6` | `neutral-150` `#f2f1f0` | `blue-150` `#eef1f6` | `violet-800` `#0b0b0f` | `:426` |
-| `--horizon-mid-at` | `82%` | `82%` | `80%` | `90%` | `:427` |
-| `--horizon-3` | `blue-300` `#e5edf6` | `amber-350` `#f2ede5` | `amber-300` `#f2f0ec` | `violet-750` `#0d0d12` | `:428` |
-| `--horizon-1` | `blue-600` `#60a8e2` | `rose-200` `#ff90b9` | `blue-400` `#b4d8ff` | `violet-700` `#6763e4` | `:429` |
-| `--horizon-1-alpha` | `0.06` | `0.06` | `0.06` | `0.06` | `:430` |
-| `--horizon-2` | `blue-800` `#0071c1` | `violet-550` `#cb83ff` | `amber-650` `#ffb451` | `teal-50` `#afffea` | `:431` |
-| `--horizon-2-alpha` | `0.06` | `0.06` | `0.06` | `0.03` | `:432` |
-| `--orb-1` | `blue-600` | `rose-200` | `#a2c7f0` (blue-400 nudged, see below) | `amber-750` `#d6b49d` | `:443` |
-| `--orb-2` | `blue-800` | `violet-550` | `#e8afc9` (rose-50 nudged) | `red-50` | `:444` |
-| `--orb-2-at` | `100%` | `100%` | `50%` | `45%` | `:445` |
-| `--orb-3` | `blue-800` | `violet-550` | `#f1a332` (amber-650 nudged) | `red-50` | `:446` |
-| `--play-bg-top` | `amber-450` `#ffe97a` | `rose-150` `#f2a0c8` | `violet-600` `#9b8be0` | `blue-650` `#7f9bea` | `:462` |
-| `--play-bg-mid` | `green-50` `#a9d98b` | `red-100` `#e9786f` | `violet-500` `#b49ae6` | `violet-650` `#6670e0` | `:463` |
-| `--play-base` | `blue-500` `#8fb0f0` | `amber-600` `#f3c46b` | `teal-100` `#8fc3c9` | `rose-100` `#e7a6e0` | `:464` |
-| `--play-bg-bottom` | `var(--play-base)` | `var(--play-base)` | `var(--play-base)` | `var(--play-base)` | `:466` |
-| `--play-strand` | `amber-50` `#fffdf4` | `amber-100` `#fff8f4` | `violet-50` `#fdfbff` | `violet-150` `#eef0ff` | `:467` |
-| `--play-glow` | `amber-200` `#fff8d4` | `amber-400` `#ffe3d6` | `violet-250` `#efe7ff` | `violet-350` `#c9ccff` | `:468` |
+| Role | Day | Dawn | Dusk | Night |
+| --- | --- | --- | --- | --- |
+| `--horizon-base` | `blue-100` `#f1f3f6` | `blue-100` | `blue-100` | `neutral-750` `#090909` |
+| `--horizon-mid` | `blue-200` `#ecf0f6` | `neutral-150` `#f2f1f0` | `blue-150` `#eef1f6` | `violet-800` `#0b0b0f` |
+| `--horizon-mid-at` | `82%` | `82%` | `80%` | `90%` |
+| `--horizon-3` | `blue-300` `#e5edf6` | `amber-350` `#f2ede5` | `amber-300` `#f2f0ec` | `violet-750` `#0d0d12` |
+| `--horizon-1` | `blue-600` `#60a8e2` | `rose-200` `#ff90b9` | `rose-200` `#ff90b9` | `violet-700` `#6763e4` |
+| `--horizon-1-alpha` | `0.06` | `0.06` | `0.12` | `0.06` |
+| `--horizon-1-listen-damp` | not set | not set | `0.65` | not set |
+| `--horizon-2` | `blue-800` `#0071c1` | `violet-550` `#cb83ff` | `amber-650` `#ffb451` | `teal-50` `#afffea` |
+| `--horizon-2-alpha` | `0.06` | `0.06` | `0.06` | `0.03` |
+| `--orb-1` | `blue-600` | `rose-200` | `#a2c7f0` (blue-400 nudged, see below) | `amber-750` `#d6b49d` |
+| `--orb-2` | `blue-800` | `violet-550` | `#e8afc9` (rose-50 nudged) | `red-50` |
+| `--orb-2-at` | `100%` | `100%` | `50%` | `45%` |
+| `--orb-3` | `blue-800` | `violet-550` | `#f1a332` (amber-650 nudged) | `red-50` |
+| `--play-bg-top` | `amber-450` `#ffe97a` | `rose-150` `#f2a0c8` | `violet-600` `#9b8be0` | `blue-650` `#7f9bea` |
+| `--play-bg-mid` | `green-50` `#a9d98b` | `red-100` `#e9786f` | `violet-500` `#b49ae6` | `violet-650` `#6670e0` |
+| `--play-base` | `blue-500` `#8fb0f0` | `amber-600` `#f3c46b` | `teal-100` `#8fc3c9` | `rose-100` `#e7a6e0` |
+| `--play-bg-bottom` | `var(--play-base)` | `var(--play-base)` | `var(--play-base)` | `var(--play-base)` |
+| `--play-strand` | `amber-50` `#fffdf4` | `amber-100` `#fff8f4` | `violet-50` `#fdfbff` | `violet-150` `#eef0ff` |
+| `--play-glow` | `amber-200` `#fff8d4` | `amber-400` `#ffe3d6` | `violet-250` `#efe7ff` | `violet-350` `#c9ccff` |
 
 Dusk orb (pf-5lp.53): the original stops (blue-400, rose-50, amber-650) were 1.1 to 1.3:1 against the pale dusk sky, so the orb and the flying head vanished. Each stop is nudged in OKLCH, lightness x0.94 and chroma x1.06 (halfway to a darker x0.88 / x1.12 that Dat judged too dark), baked into `--orb-1/2/3` in the Dusk block. The nav orb and the flying clone read the same tokens. Dawn is unchanged.
 
-`--horizon-ring-glow` is the one role written as a literal `rgb()` per phase (Safari < 18 cannot parse
-`color-mix`), mirroring primitives:
+`--horizon-1-listen-damp` is set in Dusk only: while music plays, the left blob keeps 65% of its boosted
+alpha. Both readers (`horizon-shader.tsx`, `listenTint` in `horizon-background.tsx`) fall back to 1, so
+the other phases need no value.
 
-| Phase | Value | Source |
+`--horizon-ring-glow` is written as literal `rgb()` stops, so it stays valid below Safari 18. Every phase
+has the same shape: 45deg, three stops at 0%, 45% and 100%, the last two the same colour. The light
+phases run at 60% alpha, Night at 55%.
+
+| Phase | `--horizon-ring-glow` | Mirrors |
 | --- | --- | --- |
-| Day | `linear-gradient(45deg, rgb(96 168 226 / .75) 0%, rgb(0 113 193 / .75) 100%)` | `src/app/globals.css:436-440` |
-| Dawn | `linear-gradient(45deg, rgb(255 144 185 / .9) 0%, rgb(203 131 255 / .9) 100%)` | `:520-524` |
-| Dusk | `linear-gradient(45deg, rgb(240 176 117 / .9) 0%, rgb(224 128 48 / .9) 100%)` | `:600-604` |
-| Night | `linear-gradient(45deg, rgb(214 180 157 / .55) 0%, rgb(253 104 80 / .55) 45%, rgb(253 104 80 / .55) 100%)` | `:680-685` |
+| Day | `linear-gradient(45deg, rgb(96 168 226 / 0.6) 0%, rgb(0 113 193 / 0.6) 45%, rgb(0 113 193 / 0.6) 100%)` | `blue-600`, `blue-800` |
+| Dawn | `linear-gradient(45deg, rgb(255 144 185 / 0.6) 0%, rgb(203 131 255 / 0.6) 45%, rgb(203 131 255 / 0.6) 100%)` | `rose-200`, `violet-550` |
+| Dusk | `linear-gradient(45deg, rgb(240 176 117 / 0.6) 0%, rgb(224 128 48 / 0.6) 45%, rgb(224 128 48 / 0.6) 100%)` | `amber-700`, `amber-800`: the accent, not the blobs, for contrast on the pale surface |
+| Night | `linear-gradient(45deg, rgb(214 180 157 / 0.55) 0%, rgb(253 104 80 / 0.55) 45%, rgb(253 104 80 / 0.55) 100%)` | `amber-750`, `red-50`: the orb, not the blobs |
 
-Consumers: horizon background `src/components/horizon/horizon-background.tsx:254`, ring glow
-`src/components/home/ring-hover.css:36`, nav orb `src/components/home/gaze-orb.tsx:258-267`.
+Consumers: the `--horizon-*` base and blob tokens in `src/components/horizon/horizon-background.tsx` and
+`horizon-shader.tsx`; `--horizon-ring-glow` in `src/components/home/ring-hover.css`; `--orb-*`, through
+`--orb-gradient`, in `src/components/home/gaze-orb.tsx`.
+
+### Horizon blob geometry
+
+The same in every phase, on `:root`. Percentages are of the viewport and come from the Figma 1440 frame.
+Read by `blobBox` (`horizon-background.tsx`) and by `horizon-shader.tsx`.
+
+| Token | Value |
+| --- | --- |
+| `--horizon-blob-1-top` | `84%` |
+| `--horizon-blob-1-left` | `-14%` |
+| `--horizon-blob-1-width` | `63%` |
+| `--horizon-blob-1-height` | `41%` |
+| `--horizon-blob-2-top` | `80%` |
+| `--horizon-blob-2-left` | `49%` |
+| `--horizon-blob-2-width` | `69%` |
+| `--horizon-blob-2-height` | `45%` |
+| `--horizon-blob-blur` | `180px` |
+
+`--horizon-blob-blur` is the 1440 value; narrower windows scale it by one continuous factor
+(`src/components/horizon/glow-blur.ts`).
 
 ### Registered `@property` initial values
 
@@ -246,12 +296,14 @@ Consumers: horizon background `src/components/horizon/horizon-background.tsx:254
 
 | Where | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| Drawer backdrop | `var(--scrim)`; Night `var(--scrim-night)` (values in section 5) | `src/components/work/drawer-shell.css` | `.wd-expand-backdrop` |
 | Text selection | `color-mix(in oklab, var(--primary) 30%, transparent)` | `src/app/globals.css` | `::selection` |
 | Reader blur tint | `color-mix(in oklch, var(--surface-container-low) 60%, transparent)` | `src/components/work/blur-stack.css` | `.wd-blur-stack` gradient |
 | Entrance veil | `color-mix(in oklab, var(--surface-bright) calc(var(--soft-veil) * 100%), transparent)` | `src/components/home/home-entrance.css` | `.entrance-soft` |
 | Frame spotlight pool | `var(--frame-spot-color, var(--primary))`; fallback opacity `0.85` | `src/components/home/frame-line-spotlight.css` | `.frame-spot-pool`, `.frame-spot-glow` |
-| Nav hover capsule | `color-mix(in oklab, var(--on-surface) 5%, var(--surface-container))`, revealed at `0.55`; reduced motion fills the item with the same mix at `55%` alpha | `src/components/home/nav-items.css` | `.nav-glide`, reduced-motion hover fill |
+| Scrubber thumb shadow | `0 1px 2px` of `--palette-neutral-800` at 25%: the one primitive a component reads | `src/components/home/now-playing-card.css` | `.now-playing-progress-thumb` |
+| Card placeholders | bright `linear-gradient(160deg, #fff, #e9e9e9)`, dark `linear-gradient(160deg, #3a3a3a, #141414)`; they stand in for a picture, so they do not follow the phase | `src/components/home/feature-cards/feature-cards.css` | `.fc-frame[data-placeholder]` |
+| Orb face | pupils `#1c1233`, sweat bead `#bfe6ff`; the white parts are `--on-orb`. One drawn face, the same in every phase | `src/components/home/orb-expression.css` | `.orb-pupil`, `.orb-sweat` |
+| Sky fallback stars | points of `rgb(214 226 255)` at 35 to 50% and `rgb(235 240 255)` at 40 to 50% | `src/components/horizon/cosmic-sky.css` | `.cosmic-sky-fallback` in Night and Dusk |
 
 ## 4. Where `tokens.md` differs from the code
 
@@ -287,14 +339,21 @@ The daily-painting card is dark by design in every phase.
 | `--art-plate` | `#211e19` | `globals.css` |
 | `--art-plate-fg` | `#ece4d4` | `globals.css` |
 | `--art-plate-fg-dim` | `rgb(236 228 212 / 0.72)` | `globals.css` |
+| `--art-stage-glow` | `rgb(255 255 255 / 0.08)` | `globals.css` |
 | `--art-dialog-shadow` | `0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6)` | `globals.css` |
-| `--art-frame-shadow-near` / `-far` | `rgb(0 0 0 / 0.22)` / `rgb(0 0 0 / 0.6)` | `globals.css` |
-| `--art-fallback-sky-0`, `-1`, `-2` | `#d8c7a3`, `#c9b78f`, `#b9a77e` | `globals.css` |
-| `--art-fallback-water-0`, `-1` | `#7f8d7c`, `#5d6c61` | `globals.css` |
+| `--art-frame-shadow-near` | `rgb(0 0 0 / 0.22)` | `globals.css` |
+| `--art-frame-shadow-far` | `rgb(0 0 0 / 0.6)` | `globals.css` |
+| `--art-fallback-sky-0` | `#d8c7a3` | `globals.css` |
+| `--art-fallback-sky-1` | `#c9b78f` | `globals.css` |
+| `--art-fallback-sky-2` | `#b9a77e` | `globals.css` |
+| `--art-fallback-water-0` | `#7f8d7c` | `globals.css` |
+| `--art-fallback-water-1` | `#5d6c61` | `globals.css` |
 | `--art-fallback-sun` | `#edd9a7` | `globals.css` |
-| `--art-fallback-hill-far`, `-near` | `#8d9478`, `#6f7a63` | `globals.css` |
+| `--art-fallback-hill-far` | `#8d9478` | `globals.css` |
+| `--art-fallback-hill-near` | `#6f7a63` | `globals.css` |
 | `--art-fallback-ripple` | `#c8c6a4` | `globals.css` |
-| `--art-fallback-reed-0`, `-1` | `#3f4a3b`, `#4a5544` | `globals.css` |
+| `--art-fallback-reed-0` | `#3f4a3b` | `globals.css` |
+| `--art-fallback-reed-1` | `#4a5544` | `globals.css` |
 | `--art-fallback-edge` | `#000` | `globals.css` |
 
 Consumers: `src/components/home/art-card/art-card.css`, `painting-frame.css`, and the SVG fills in
@@ -304,17 +363,34 @@ keeps `rgb(0 0 0 / var(--seg-shade-*))`: its alpha is computed per segment, so i
 ### `--play-*`
 
 `--play-bg-top`, `--play-bg-mid`, `--play-base`, `--play-bg-bottom`, `--play-strand` and
-`--play-glow` are **phase** tokens, set per phase block (Day `globals.css`, Dawn `globals.css`, Dusk
-`--play-bg-top`, Night `--play-bg-top`). The play card fan and lab that read them were removed (pf-h2p.57);
-the tokens are kept.
+`--play-glow` are **phase** tokens, set per phase block (values in section 2). The play card fan and lab
+that read them were removed (pf-h2p.57); the tokens are kept on purpose.
 
-### `--scrim*` and `--shadow-ambient-*`
+### Painting-frame material (`--frame-*`)
+
+The daily painting's ornate frame, in two sets: gilt for Day, Dawn and Dusk, walnut for Night.
+`src/components/home/art-card/painting-frame.css` owns the frame's structure (widths, bevel and lip
+offsets); `globals.css` owns these colours only.
+
+| Token | Day / Dawn / Dusk | Night | Paints |
+| --- | --- | --- | --- |
+| `--frame-bevel-top` | `rgb(255 248 220 / 0.55)` | `rgb(255 231 190 / 0.18)` | top inner highlight |
+| `--frame-bevel-bottom` | `rgb(45 27 6 / 0.55)` | `rgb(0 0 0 / 0.55)` | bottom inner shade |
+| `--frame-lip-color` | `rgb(255 239 186 / 0.42)` | `rgb(176 138 74 / 0.65)` | the 2px inner lip |
+| `--frame-lip-inner` | `rgb(77 49 10 / 0.5)` | `rgb(36 21 13 / 0.55)` | ring inside the lip |
+| `--frame-lip-outer` | `rgb(255 240 190 / 0.25)` | `rgb(176 138 74 / 0.22)` | ring outside the lip |
+| `--frame-window-edge` | `rgb(43 27 8 / 0.9)` | `rgb(36 21 13 / 0.9)` | 1px edge of the window on the picture |
+| `--frame-face` | grain over an eight-stop gilt gradient | grain over an eight-stop walnut gradient | the moulding |
+| `--frame-mount` | five-stop gilt gradient | `#21150e` | the mount round the picture |
+
+`--frame-line`, `--frame-line-v-*` and `--frame-spot-*` share the prefix but belong to the home frame's
+hairlines, not to this material.
+
+### `--scrim-dialog` and `--shadow-ambient-*`
 
 | Token | Value | Source | Consumers |
 | --- | --- | --- | --- |
-| `--scrim` | `rgb(8 8 8 / 0.4)` | `globals.css` | drawer backdrop (`drawer-shell.css`) |
-| `--scrim-night` | `rgb(0 0 0 / 0.62)` | `globals.css` | drawer backdrop in Night (`drawer-shell.css`) |
-| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `globals.css` | art dialog overlay (`art-card.css`) |
+| `--scrim-dialog` | `rgb(0 0 0 / 0.55)` | `globals.css` | art dialog overlay (`art-card.css`), the media lightbox (`media-zoom.css`) |
 | `--shadow-ambient-panel` | `0 30px 70px -30px rgb(0 0 0 / 0.45)` | `globals.css` | drawer panel (`drawer-shell.css`) |
 | `--shadow-ambient-popover` | `0 14px 34px -14px rgb(0 0 0 / 0.5)` | `globals.css` | scroll-ruler hover card (`scroll-ruler.css`) |
 

@@ -1,9 +1,12 @@
 /*
  * Material 3 role tokens for four time-of-day phases.
  *
- * Values mirror docs/design-system/tokens.md (Figma "Color · Dawn/Day/Dusk/
- * Night"). The pre-paint script in src/lib/theme-script.ts sets data-mode and
- * data-phase on <html> before paint, so `:root` is only the no-script fallback.
+ * This file is the source of truth for every value (ADR 0004); the pages in
+ * docs/design-system/ describe it (tokens.md there is a 2026-11 Figma record)
+ * and src/lib/design-docs.test.ts keeps the two together. To add or change a
+ * token: docs/design-system/changing-tokens.md. The pre-paint script in
+ * src/lib/theme-script.ts sets data-mode and data-phase on <html> before paint,
+ * so `:root` is only the no-script fallback.
  *
  * Rules: cards and menus never get a stroke; they use --shadow-card.
  */
@@ -67,8 +70,8 @@
 }
 
 /*
- * Nav orb stops, also registered so data-phase interpolates the gradient
- * instead of swapping it. Day values as initials; each phase block overrides.
+ * Nav orb stops, also registered (typed values, Day's as initials); each phase
+ * block overrides them. Like the horizon tokens they are not transitioned.
  */
 @property --orb-1 {
   syntax: "<color>";
@@ -149,6 +152,14 @@
   --horizon-transition-duration: var(--duration-long-1);
   --horizon-transition-ease: var(--ease-standard);
 
+  /* Music mode: the glow, the sky, the edge blur and the now-playing card all
+     swell and settle on these. The shader runs the same numbers on its own
+     clock, from HORIZON_HOME_LISTENING (horizon-preset.ts);
+     design-docs.test.ts keeps the two equal. */
+  --horizon-listen-in: 3500ms;
+  --horizon-listen-out: 1200ms;
+  --horizon-listen-reduced: 400ms;
+
   /* Clock-driven (Auto / Day) phase switches. Nobody asked for these, so they
      arrive slowly enough to read as a change in light, not a repaint. */
   --phase-auto-transition-duration: var(--duration-extra-long-1);
@@ -156,8 +167,8 @@
 
   /*
    * Nav orb: the same gradient shape in every phase, composed from the
-   * registered stop tokens, so a switch interpolates the colours and the
-   * middle stop instead of swapping the image.
+   * registered stop tokens. A phase switch swaps the colours; the fade is the
+   * whole-page crossfade below, like everything else.
    */
   --orb-gradient: linear-gradient(
     45deg,
@@ -242,8 +253,9 @@
    * The scale floor (pf-5lp.33, pf-5lp.34). --fit and --home-fit never drop
    * below this, so a composition's text stays readable: 0.89 paints a 14px
    * label at 12.5px and a 16px paragraph at 14.2px, the smallest that still
-   * reads. Below the floor the page scrolls (vertical) or the composition
-   * reflows into the available width (the drawers); it never shrinks further.
+   * reads. Below the floor the drawers reflow into the available width, and
+   * the home frame first gives up its padding and card band, then scrolls
+   * (home-frames.ts, pf-h2p.72); nothing shrinks further.
    * The xl home frame, 1440 wide by design, is capped by its width ratio
    * (0.889 at 1280), so a floor above that cannot overflow it. One token: a dev-only
    * `?fitMin=0.7` (layout.tsx) overrides it on <html> to try values live.
@@ -401,9 +413,9 @@
      * top gap including the 1px top line, plus 1px of centring slack). The
      * width ratio is 100vw / 1440px; the height ratio stays 910px. Never grows
      * past 1 and never drops below --fit-min: width drives the scale, height
-     * only shrinks it down to the floor, and below the floor the page scrolls
-     * instead (a 1440x700 window renders at the floor and scrolls ~28px, not
-     * at 0.77). Length/length division is the tan(atan2()) trick faux-ui.css
+     * only shrinks it down to the floor, and below the floor the panel's own
+     * content scrolls instead (a 1440x700 window renders at the floor, not at
+     * 0.77). Length/length division is the tan(atan2()) trick faux-ui.css
      * uses; plain CSS cannot divide two lengths. The home page's own frames
      * (and their --home-fit, edge blur and dock slot) are generated from
      * src/lib/home-frames.ts.
@@ -609,9 +621,11 @@
  * Primitive palette.
  *
  * The raw layer: one token per colour the four phases actually use, named by
- * hue family and ordered by lightness inside the family. Nothing
- * below this block uses a raw hex; the semantic roles and the per-phase
- * overrides point here, so a hue can be retuned once and every role follows.
+ * hue family and ordered by lightness inside the family. The semantic roles
+ * and the per-phase overrides point here, so a hue can be retuned once and
+ * every role follows. The raw values below this block are the documented
+ * exceptions: the baked Dusk orb stops, the ring glow's rgb() stops, and the
+ * art card and painting-frame sets (docs/design-system/color.md).
  * Alpha steps are kept as their own primitives because they are painted
  * overlays, not a solid colour with a modifier.
  */
@@ -807,8 +821,6 @@
      (work-list.css). */
   --duration-stagger-2: 80ms;
 
-  --scrim: rgb(8 8 8 / 0.4);
-  --scrim-night: rgb(0 0 0 / 0.62);
   --scrim-dialog: rgb(0 0 0 / 0.55);
   --shadow-ambient-panel: 0 30px 70px -30px rgb(0 0 0 / 0.45);
   --shadow-ambient-popover: 0 14px 34px -14px rgb(0 0 0 / 0.5);
@@ -818,6 +830,8 @@
   --art-plate: #211e19;
   --art-plate-fg: #ece4d4;
   --art-plate-fg-dim: rgb(236 228 212 / 0.72);
+  /* The soft light at the top of the dialog's stage, over its tinted surface. */
+  --art-stage-glow: rgb(255 255 255 / 0.08);
   --art-dialog-shadow:
     0 2px 6px rgb(0 0 0 / 0.18), 0 40px 100px -24px rgb(0 0 0 / 0.6);
   --art-frame-shadow-near: rgb(0 0 0 / 0.22);
@@ -886,6 +900,26 @@
 
   --toggle-track: var(--palette-neutral-200);
   --toggle-selected: var(--palette-neutral-50);
+
+  /* 1px inset ring on a picture, so a white or black one keeps its edge on the
+     card or the page. */
+  --media-edge: rgb(0 0 0 / 0.1);
+  /* The hover pill under a nav item, a breadcrumb and a link in the About copy:
+     the ink at 5% into the container. The reader reveals it at 0.55. Set per
+     phase, like every role that is made of others: a var() resolves where it is
+     declared, so one copy on :root would not follow a phase preview. */
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+  /* The empty part of a slider. */
+  --slider-track: color-mix(in oklab, var(--on-surface) 14%, transparent);
+  /* The face and the glyphs drawn on --orb-gradient: white in every phase,
+     Dat's choice. */
+  --on-orb: var(--palette-neutral-50);
+  /* The dim behind the drawer. */
+  --scrim: rgb(8 8 8 / 0.4);
 
   /* Horizon glow · "bg / stripe gradient" (Day 121:2004): flat to 70%, then a
      tinted bottom edge. --horizon-1/2 are the bottom-corner blob hues with
@@ -978,6 +1012,16 @@
   --toggle-track: var(--palette-neutral-200);
   --toggle-selected: var(--palette-neutral-50);
 
+  --media-edge: rgb(0 0 0 / 0.1);
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+  --slider-track: color-mix(in oklab, var(--on-surface) 14%, transparent);
+  --on-orb: var(--palette-neutral-50);
+  --scrim: rgb(8 8 8 / 0.4);
+
   /* Horizon glow · Dawn 121:4483: pink and violet blobs, warm bottom edge. */
   --horizon-base: var(--palette-blue-100);
   --horizon-mid: var(--palette-neutral-150);
@@ -1059,6 +1103,16 @@
 
   --toggle-track: var(--palette-neutral-200);
   --toggle-selected: var(--palette-neutral-50);
+
+  --media-edge: rgb(0 0 0 / 0.1);
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+  --slider-track: color-mix(in oklab, var(--on-surface) 14%, transparent);
+  --on-orb: var(--palette-neutral-50);
+  --scrim: rgb(8 8 8 / 0.4);
 
   /* Horizon glow · Dusk 121:5722: cool blue blob, amber blob, 80% mid stop. */
   --horizon-base: var(--palette-blue-100);
@@ -1147,6 +1201,16 @@
 
   --toggle-track: var(--palette-neutral-700);
   --toggle-selected: var(--palette-neutral-550);
+
+  --media-edge: rgb(255 255 255 / 0.1);
+  --nav-hover-fill: color-mix(
+    in oklab,
+    var(--on-surface) 5%,
+    var(--surface-container)
+  );
+  --slider-track: color-mix(in oklab, var(--on-surface) 20%, transparent);
+  --on-orb: var(--palette-neutral-50);
+  --scrim: rgb(0 0 0 / 0.62);
 
   /* Horizon glow · Night 121:3244: near-black, a violet cast at 90%. */
   --horizon-base: var(--palette-neutral-750);
@@ -1287,6 +1351,7 @@
   --color-toggle-track: var(--toggle-track);
   --color-toggle-selected: var(--toggle-selected);
   --color-frame-line: var(--frame-line);
+  --color-on-orb: var(--on-orb);
 
   --font-sans:
     var(--font-work-sans), ui-sans-serif, system-ui, sans-serif,

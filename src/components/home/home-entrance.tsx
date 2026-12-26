@@ -8,7 +8,7 @@ export const BEAT_MS = 150;
 /** Frame lines start 2 beats in (the horizon and veil start at 0). */
 export const FRAME_LEAD_MS = 2 * BEAT_MS;
 
-/** The first card and the nav start 4 beats in; siblings follow half a beat apart. */
+/** The first card and the nav start 4 beats in, and every sibling with them (STAGGER_BEATS). */
 export const CARD_DELAY_MS = 4 * BEAT_MS;
 
 /** Beats between siblings (css --soft-stagger). 0 by design: the horizon and frame lines already lead, so the cards land together. 0.5 is the staggered version. */

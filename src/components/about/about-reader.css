@@ -121,14 +121,9 @@
    an equal negative margin, so the text never shifts. Hover is fine pointers
    only; keyboard focus gets the same pill. */
 .about-text .wd-link {
-  --nav-hover-fill: color-mix(
-    in oklab,
-    var(--on-surface) 5%,
-    var(--surface-container)
-  );
   padding: 2px 6px;
   margin: -2px -6px;
-  border-radius: var(--radius-md, 6px);
+  border-radius: var(--radius-md);
   /* At rest the link wears the body grey, like the breadcrumb's Home; hover
      lifts it to full ink, as the nav items do. */
   color: var(--on-surface-variant);

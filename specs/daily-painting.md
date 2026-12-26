@@ -4,9 +4,9 @@ Route: `/` (and the same HomeScreen under the `/work*` drawer).
 
 ## Layout
 
-- `src/app/(site)/layout.tsx` mounts `HomeScreen` and the daily `ArtCard` once for
+- `src/app/(site)/layout.tsx` mounts `HomeScreen`, the edge-blur bands and the daily `ArtCard` once for
   both routes and fetches `getTodaysArt` (cached per UTC day).
-- `page.tsx` renders only the edge-blur bands; `work/layout.tsx` only `WorkDrawer`.
+- `/`'s own page adds nothing; the `(drawer)` layout adds only the drawer.
 - Navigating `/` <-> `/work*` never remounts the card, carousel or player.
 
 ## Card

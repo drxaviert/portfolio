@@ -19,51 +19,15 @@ The shipped motion of the theme toggle, the Day phase row, the home nav's Glide 
 
 ## Tokens
 
-Every curve and duration here is either a shipped token in `src/app/globals.css` (`:root` motion scale) or a component variable that lives with its component. One token per distinct value: steps are never rounded together, and one-off choreography stays in the component, so the global scale stays small. TS-owned timings (the WAAPI highlight path, the close and trail-hold timers, the Glide springs) keep their literals so they run before CSS loads; a token named beside one is the scale step for that value, not a property the TS reads.
-
-| Easing token | Value | Role |
-| --- | --- | --- |
-| `--ease-standard` | `ease-in-out` | ambient loops, whole-page crossfade |
-| `--ease-decelerate` | `ease-out` | interaction feedback, entrances |
-| `--ease-accelerate` | `ease-in` | exits |
-| `--ease-linear` | `linear` | fades, demo loops |
-| `--ease-emphasized-decelerate` | `cubic-bezier(0.23, 1, 0.32, 1)` | row and segment entrances |
-| `--ease-emphasized-standard` | `cubic-bezier(0.32, 0.72, 0, 1)` | frame-line spotlight |
-| `--ease-spring` | `cubic-bezier(0.34, 1.3, 0.64, 1)` | icon settle |
-| `--ease-spring-grow` | `cubic-bezier(0.165, 0.84, 0.44, 1)` | ring grow |
-| `--ease-spring-follow` | `cubic-bezier(0.16, 1, 0.3, 1)` | ring glow follow |
-| `--ease-calm` | `cubic-bezier(0.4, 0, 0.2, 1)` | home entrance veil, cards, glow |
-| `--ease-step` | `steps(1)` | z-index raise |
-| `--ease-default` | `ease` | the site's close: drawer backdrop, content out, shadow crossfade |
-| `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | the rows that stay through a /work filter change |
-| `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | /work filter exit, canvas tiles' exit |
-| `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | painting full-view panel rise (Stripe dialog) |
-| `--ease-reveal` | `cubic-bezier(0.2, 0, 0, 1)` | painting full-view content reveal (Stripe dialog) |
-| `--ease-scroll-settle` | `cubic-bezier(0.55, 0, 0.1, 1)` | back to top |
-
-| Duration token | Value | Duration token | Value |
-| --- | --- | --- | --- |
-| `--duration-short-1` | 100ms | `--duration-medium-4` | 280ms |
-| `--duration-short-2` | 120ms | `--duration-medium-5` | 300ms |
-| `--duration-short-3` | 150ms | `--duration-medium-6` | 330ms |
-| `--duration-short-4` | 160ms | `--duration-medium-7` | 360ms |
-| `--duration-short-5` | 170ms | `--duration-long-1` | 400ms |
-| `--duration-short-6` | 180ms | `--duration-long-2` | 600ms |
-| `--duration-short-7` | 220ms | `--duration-long-3` | 800ms |
-| `--duration-short-8` | 230ms | `--duration-long-4` | 1000ms |
-| `--duration-short-9` | 200ms | `--duration-medium-8` | 700ms |
-| `--duration-stagger-1` | 40ms | | |
-| `--duration-medium-1` | 240ms | `--duration-extra-long-1` | 4000ms |
-| `--duration-medium-2` | 250ms | `--duration-extra-long-2` | 7800ms |
-| `--duration-medium-3` | 270ms | `--duration-extra-long-3` | 8000ms |
-| | | `--duration-extra-long-4` | 8200ms |
-| | | `--duration-ambient-1` | 16s |
-| | | `--duration-ambient-2` | 110s |
+Every curve and duration token, with its value and its readers, is in [motion-tokens.md](./motion-tokens.md), the one
+registry. This page names a token or a literal where a component uses it and does not list them again. One-off
+choreography stays in its component, so the global scale stays small. TS-owned timings (the WAAPI highlight path, the
+close and trail-hold timers, the Glide springs) keep their literals so they run before CSS loads; a token named beside
+one is the scale step for that value, not a property the TS reads.
 
 The shipped home entrance runs on one beat, `--entrance-beat` 150ms, in `home-entrance.css`
 (`[data-entrance-shipped]`): every length and start is a whole number of beats ("Home page entrance — Soft focus").
-
-Reduced motion uses `--entrance-reduced-duration` (`var(--duration-short-2)`, 120ms).
+Under reduced motion it uses `--entrance-reduced-duration` (`var(--duration-short-2)`, 120ms).
 
 ## Theme toggle hover
 
@@ -241,11 +205,11 @@ A frame writes one property: the capsule keeps the run's width and carries the p
 - `src/components/home/glide-capsule.tsx` `GlideCapsule` — direction, hold arming, reversal
 - `src/components/home/nav-items.tsx` `NavItems` — the item run: the three labels
 - `src/components/home/nav-items.css` — press `scale: 0.96`, 150ms (`--duration-short-3`) `ease-out` (`--ease-decelerate`)
-- `src/components/home/nav-items.css` `.nav-glide` — capsule fill: neutral 5% ink mix
+- `src/components/home/nav-items.css` `.nav-glide` — the capsule, filled with `--nav-hover-fill` (color.md)
 - `src/components/home/nav-items.css` `.nav-glide[data-visible]` — hover reveal at the 0.55 weight
 - `src/components/home/nav-items.css` — `data-fading` blanks the capsule for a break
 - `src/components/home/nav-items.css` — glyph tooltip, 300ms (`--duration-medium-5`) delay
-- `src/components/home/nav-items.css` `.nav-bar` — reduced-motion capsule hide
+- `src/components/home/nav-items.css` `@media (prefers-reduced-motion: reduce)` `.nav-glide` — reduced-motion capsule hide
 - `src/components/home/nav-items.css` `.nav-item:hover` — reduced-motion hover fill crossfade
 
 ## Nav orb gaze
@@ -297,10 +261,6 @@ Cost (headless Chromium trace of one 1440x900 hover, three runs): layout 0.7 to 
 
 Reduced motion is unchanged: the reduced path above reveals the ring inside the card with no growth.
 
-- `src/components/home/art-card/art-card.tsx` — shred state machine, WAAPI keyframes and timings, finish/exit, printer feed
-- `src/components/home/art-card/shred-strips.tsx` — strip/segment geometry, curl and exit drift
-- `src/components/home/art-card/use-ribbon-sway.ts` — hover sway springs
-- `src/components/home/art-card/painting-frame.css` — shredder slot, strip and segment layout
 - `src/components/home/ring-hover.css` — `.ring-frame`, `.ring-surface` rest geometry and the `inset` transitions; hover, focus and reduced-motion rules
 - `src/components/home/home-cards.tsx` — `.ring-card` is now only a marker on the featured card
 - `src/components/home/ring-pointer.tsx` `HOST` — the glow's pointer-follow variables
@@ -411,7 +371,9 @@ The row belongs to Day. It closes 100ms (`--duration-short-1`) after the pointer
 
 ## Work drawer — panel and backdrop
 
-The intercepted reader is one fixed panel over the live homepage. **It rises from below the viewport** (pf-3x9.124, approved by Dat 2026-12-14, timing B), carrying the nav: whatever opens it (a homepage card, the capsule, any in-page link) the panel starts fully below the viewport, opaque, at scale 0.97 (raised to at most 0.98 where the nav is nearly as wide as the panel, so the nav never overhangs it), and rises to rest in `--duration-long-4` on `--ease-emphasized-decelerate` while it grows to 1 on the same clock. The nav waits at home until the panel's top reaches its row, then rides the panel's edge up (the panel's `y` is the nav's one clock, `nav-dock.tsx startCarry`). The home cards fade out on the same timing. Every close, browser Back included, is the same move reversed (300ms, `ease`), from the live pose. A clicked card stays where it is under the scrim. Only `transform`, `scale`, `translate`, border radius (counter-scaled, so the corner stays at the rest radius) and `opacity` animate. One primitive, `rise.ts`; timing comes from the two tokens at run time. Below 768 the nav is hidden and the open is instant (the close fades).
+The intercepted reader is one fixed panel over the live homepage. **It rises from below the viewport** (pf-3x9.124, approved by Dat 2026-12-14, timing B), carrying the nav: whatever opens it (a homepage card, the capsule, any in-page link) the panel starts fully below the viewport, opaque, at scale 0.97 (raised to at most 0.98 where the nav is nearly as wide as the panel, so the nav never overhangs it), and rises to rest in `--duration-long-4` on `--ease-emphasized-decelerate` while it grows to 1 on the same clock. The nav waits at home until the panel's top reaches its row, then rides the panel's edge up (the panel's `y` is the nav's one clock, `nav-dock.tsx startCarry`). The home cards fade out on the same timing. Every close, browser Back included, is the same move reversed (300ms, `ease`), from the live pose. A clicked card stays where it is under the scrim. Only `transform`, `scale`, `translate`, border radius (counter-scaled, so the corner stays at the rest radius) and `opacity` animate. One primitive, `rise.ts`; timing comes from the two tokens at run time. The panel stays opaque all the way down: a desktop close has no landing dissolve. Below 768, and on a page with no home row for the nav, the panel opens out of the nav's Work capsule and closes back into it instead; on a phone the nav is the bottom dock and stands still.
+
+This section is the one description of the open and the close. Other sections and the specs link here; do not restate the numbers.
 
 **Archived: capsule open.** The earlier open, the panel growing out of the nav's Work capsule (`flyOpen` in `use-morph.ts`, `startCarry` in `nav-dock.tsx`, `CAROUSEL_OPEN_S` = 900ms on `CAROUSEL_EASE` = `cubic-bezier(0.25, 0.8, 0.25, 1)`, closing in 300ms back into the capsule's home rect), is kept at git tag and branch `archive/drawer-capsule-open` (the `main` commit before the rise shipped, 3c6c1ea). To bring it back: `git diff archive/drawer-capsule-open -- src/components/work src/components/nav` shows what changed; restore with `git checkout archive/drawer-capsule-open -- src/components/work/use-morph.ts src/components/work/close-choreography.ts src/components/nav/nav-dock.tsx src/components/work/drawer-shell.tsx`, delete `rise.ts` and its test, and re-run tsc and vitest. The capsule flight still exists in `use-morph.ts` as the fallback for a page with no home row for the nav.
 
@@ -423,7 +385,9 @@ A new way into or out of the drawer gets this for free: the open runs through `f
 | Content reveal, text study (`/work`, `/play`) and About | `data-reveal` flips to `on` | 0 | 0 | — | in the same commit as the flight, so the content and the panel share a first frame (`wd-enter-with-panel`, motion-tokens.md "With-panel entrance") |
 | Content reveal, index pages and the canvas study | `data-reveal` flips to `on` | duration − 300ms (`REVEAL_LEAD_S`) | 0 | — | on a Web Animation clock beside the flight, so the speed slider scales it with the flight |
 | Any close (768+) | panel `transform` (y), `scale`; nav `transform`; home cards `opacity` | `DRAWER_CLOSE_S` (300ms) | `CLOSE.leadMs` (100ms) | `DRAWER_CLOSE_EASE` (CSS `ease`) | current pose → below the viewport at the start scale; nav carried home; cards 0 → 1 |
-| Close with no capsule on screen (under 768) | panel `opacity`, `scale` | 300ms | 100ms | `ease` | 1 → 0, `CLOSE_SCALE` (0.95) about the visible centre |
+| Close into the capsule (under 768, or no home row for the nav) | panel `transform` (FLIP) | 300ms | 100ms | `ease` | current pose → the nav's Work capsule |
+| Same close, landing | panel `opacity` | 110ms (`CLOSE.dissolveMs`) | over the flight's last 110ms | `ease-out` | 1 → 0 |
+| Close with no capsule on screen either | panel `opacity`, `scale` | 300ms | 100ms | `ease` | 1 → 0, `CLOSE_SCALE` (0.95) about the visible centre |
 | Any open (under 768) | panel FLIP out of the nav's Work capsule; nav `transform` | `--wd-open-duration` (360ms, `entrance.css`; was 900ms) | 0 | `CAROUSEL_EASE` | capsule box → rest; content released at 60ms (pf-h2p.35), or with the panel on a text study and About. A landscape phone keeps the rise, on the same 360ms |
 | Close interrupts the open | panel `transform` | 300ms | 0 | `ease` | retargeted from the live pose, never from zero |
 | Study → study | panel, shadow, backdrop, nav | 0 | — | — | stay put; only the article swaps (see "Work drawer — study hand-off") |
@@ -435,7 +399,7 @@ A new way into or out of the drawer gets this for free: the open runs through `f
 
 **Measuring the capsule.** While the drawer is open the nav sits in the drawer's row, and between 768 and 1279 that row differs from home in x, width and zoom. `capsuleBox` therefore measures a hidden copy of the dock in its home state, never an offset from the live rect. The drawer's zoom is read from the layer that is on screen: during a Back exit the live layer is already hidden and measures 0 wide, so the exit's copy is the one to read (`drawerBox`). A direct load rests open with no flight and closes the same way.
 
-The open is the home carousel's step, read from its source rather than written down; the close is Stripe's dialog close, which Dat picked on 2026-11-20. Browser Back plays the same close on a cloned layer through the Navigation API; without the API (Firefox) Back has no reverse flight and the route simply changes.
+The capsule open's curve is the home carousel's step, read from its source rather than written down; the close is Stripe's dialog close, which Dat picked on 2026-11-20. Browser Back plays the same close on a cloned layer through the Navigation API; without the API (Firefox) Back has no reverse flight and the route simply changes.
 
 - `src/components/work/carousel-step.ts` — `CAROUSEL_OPEN_S`, `CAROUSEL_EASE`, `DRAWER_CLOSE_S`, `DRAWER_CLOSE_EASE`
 - `src/components/work/rise.ts` — the rise primitive: `riseTiming`, `riseOffset`, `riseStartScale`, `startGrow`, `riseFlight`, `fadeCards`
@@ -466,13 +430,15 @@ A CSS transition, so a change of direction turns round from the live position. I
 On a phone (`mq.phoneNav`) none of this section runs: the dock is in one place in both states, so it
 neither flies nor fades. From 768 on its side the drawer still rises, and the dock stands still over it.
 
-The one nav lives in the root layout and never remounts, so opening a study FLIPs it from the home slot to the panel's top row on the panel's own curve. Home is CSS geometry (1200px frame, 1136px bar, `max(pad + offset, 50dvh + offset/2 - 2rem)` with offsets 716px at 1280, 604 at 1024, 804 at 768 and 824 below), corrected at runtime against `[data-nav-slot]` when it drifts by more than 0.5px. The reader position is `--wd-panel-inset + --wd-nav-inset`: 44px from the viewport top at 768 and up, 16px below.
+The one nav lives in the root layout and never remounts. The panel carries it both ways, on the panel's own
+clock ("Work drawer — panel and backdrop"): it has no timing of its own while carried (`startCarry`).
+
+Home is CSS geometry, generated per home frame (`home-frames.ts`: zoom, top, `--home-dock-left`, `--home-dock-width`) and corrected at runtime against `[data-nav-slot]` when it drifts by more than 0.5px. The reader position is `--fit * (--wd-panel-inset + --wd-nav-inset)` from the viewport top: 44px at a fit of 1.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Study opened | dock `transform` | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | home top → reader top (`translateY` of the measured delta) |
-| Study closed | dock `transform` | 300ms | 0 | `ease` (`0.25, 0.1, 0.25, 1`), locked to the panel | reader top → home top |
-| Reduced motion, or no card | dock `opacity` | 60ms out + 60ms in | 0 | `ease-out` | 1 → 0 → 1, no transform |
+| Drawer opened or closed | dock `transform` | the panel's | the panel's | the panel's | home row ↔ reader row, riding the panel's top edge |
+| Reduced motion, or a route change with no flight | dock `opacity` | 60ms out + 60ms in | 0 | `ease-out` | 1 → 0 → 1, no transform |
 | Study → study | dock | 0 | 0 | — | stays at the reader position |
 | Resize mid-flight | dock | — | — | — | lands the move |
 | Home rest, drifted | dock `top` | 0 | — | — | slot top when the CSS is off by > 0.5px |
@@ -528,13 +494,13 @@ The ruler is chrome beside the article, not part of it: it is a sibling of the s
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Content released (`reveal`) | ruler `opacity`, `filter` | 900ms | 560ms | `cubic-bezier(0.25, 0.8, 0.25, 1)` | 0 / `blur(8px)` → 1 / `none` |
+| Content released (`reveal`) | ruler `opacity`, `filter` | 900ms | `--wd-ruler-enter-delay`: 80ms on a with-panel page (cap 0), 800ms on any other | `cubic-bezier(0.25, 0.8, 0.25, 1)` | 0 / `blur(8px)` → 1 / `none` |
 | Close starts (`closing`) | ruler `opacity`, `filter` | 160ms | 0 | `ease-out` | 1 / `none` → 0 / `blur(8px)` |
 | Reveal / closing, reduced motion | `opacity` only | 120ms | 0 | `ease-out` | the same states, `filter: none` |
 
 The strength is its own token, `--wd-ruler-blur: 8px`: Dat chose a strength that visibly smears the ticks at the start, and the article's 10px is for paragraphs. At rest the rule is `filter: none`, not `blur(0)`, so no filtered layer stays promoted — `none` interpolates from the blur as the identity, so the intro still melts. Nothing clips the bleed: the ruler, its frame and the layer are `overflow: visible` with no `contain`, and the fit measure keeps the column 161px clear of the panel's clipped edge at 1280.
 
-The 560ms is `calc(480ms + 80ms)`: the last block's beat plus the same 80ms step, so the ruler is the next beat after the content rather than a fade of its own.
+The delay is one step after the content's last (capped) beat, so the ruler is the next beat after the content rather than a fade of its own.
 
 Two implementation notes, both measured, both about the frame that starts a fade:
 
@@ -581,7 +547,7 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Incoming study | panel, shadow, backdrop, nav | 0 | — | — | stay exactly where they are |
 | Incoming study | content entrance | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | every block at once, the open's own move |
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
-| Close after a swap | panel `transform`, nav `transform` | 300ms | 100ms | `ease` | the capsule, like every close |
+| Close after a swap | the panel and the nav | — | — | — | like every close ("Work drawer — panel and backdrop") |
 | Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
 | Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
 | Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | `--work-hold` (160ms, from `data-hold`) + 60ms stagger, 6 beats at most; no lead | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
@@ -608,7 +574,7 @@ The shell is one instance for every drawer route (`src/app/(site)/(drawer)/layou
 
 ## Work drawer — geometry and popover sides
 
-One set of root tokens positions the drawer, so the nav, the blur zone, the reading column, the shared back row and the rail cannot drift apart. The drawer's nav sits 44px from the viewport top at 768 and up (16px below) and the study starts 32px under it (24px below 768).
+One set of root tokens positions the drawer, so the nav, the blur zone, the reading column, the shared back row and the rail cannot drift apart. The drawer's nav sits 44px from the viewport top at 768 and up and the study starts 32px under it (both times `--fit`). Below 768 the nav is the bottom dock (responsive.md, "Nav position"), so content starts at `--nav-top-space`, not under the nav.
 
 | Token | Below 768 | 768 and up | Read by |
 | --- | --- | --- | --- |
@@ -758,10 +724,9 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 
 - `src/components/home/home-entrance.css` `.entrance-soft` — veil layer, rest state hidden
 - `src/components/home/home-entrance.css` — `--soft-blur: 8px`
-- `src/components/home/home-entrance.css` — `--soft-card-delay: var(--duration-medium-2)` (250ms)
-- `src/components/home/home-entrance.css` — `--soft-stagger: 60ms`
+- `src/components/home/home-entrance.css` `[data-entrance-shipped]` — the shipped `--soft-*` values, in beats. The defaults above that block (1400ms, 250ms, 1100ms, 60ms) are the old prototype's and never apply (pf-h2p.66)
 - `src/components/home/home-entrance.css` `.wd-nav-dock[data-nav-state="home"]` — the Calm curve, scoped to the shipped entrance
-- `src/components/home/home-entrance.css` — card animation and the `250 + --entrance-h * 60` delay (`--soft-card-delay` + n × `--soft-stagger`)
+- `src/components/home/home-entrance.css` — card animation and its delay, `--soft-card-delay` + `--entrance-h` × `--soft-stagger` (0 when shipped)
 - `src/components/home/home-entrance.css` `@keyframes entrance-soft-focus` — `entrance-soft-focus` keyframes, shared by cards, nav and frame lines (opacity + 8px → 0 blur, no rise)
 - `src/components/home/home-entrance.css` `[data-entrance="soft"]:not(:has(.horizon-canvas-layer)) .horizon-motion-layer` — CSS fallback glow blur
 - `src/components/home/home-entrance.css` — registered `--soft-softness` and its animation
@@ -832,14 +797,13 @@ Nothing else in the glow moves at 1024 or 1280: the blob boxes are percentages o
 
 ## Work drawer — shipped entry, swap and close (2026-11-19)
 
-The drawer is one surface for `/work` and every `/work/<slug>`, and it never remounts between entries. How it opens, on a desktop and on a phone, is "Work drawer — panel and backdrop"; this section is the swap and the close. The panel keeps its final layout box the whole time and only `transform`/`opacity` animate; a close that interrupts the open retargets from the current pose.
+The drawer is one surface for `/work` and every `/work/<slug>`, and it never remounts between entries. How it opens, on a desktop and on a phone, is "Work drawer — panel and backdrop", and so is how it closes; this section is the swap, and what a close does to the page and the route. The panel keeps its final layout box the whole time; a close that interrupts the open retargets from the current pose.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
 | Index → study, study → index, study → study | outgoing view `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, frozen over the incoming view |
 | Same swap | incoming view `opacity` | 240ms (`--duration-medium-1`) | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 0 → 1 |
 | "← Work" (shared Breadcrumb) | the same cross-fade, towards `/work` | 160ms / 240ms | 0 | same | the study's view → the index's view; the panel does not move |
-| Close (index Esc/backdrop, or the logo anywhere) | panel `transform` | 300ms | 100ms | `ease` (`0.25, 0.1, 0.25, 1`) | current pose → the capsule's home rect (scale + fade when it is off screen) |
 | Opened, reduced motion | panel `opacity` | 120ms | 0 | `ease-out` | 0 → 1, no transform |
 | Swap/close, reduced motion | `opacity` only | 120ms | 0 | `ease-out` | the same states, no movement |
 
@@ -909,7 +873,8 @@ The /work index is one list of case studies inside the drawer panel, under the n
 - **Reduced motion.** The follow snaps to the target instead of easing; the thumbnail is opacity-only over 120ms (no scale), the row dim and divider fades are 120ms, and the entrance does not run.
 - **Touch.** No thumbnail at all: `show` is gated on `(hover: hover) and (pointer: fine)`, and the clip is `display: none` under `hover: none`. The list is the plain links, with the normal cursor.
 
-- `src/components/work/work-list.tsx` — `placeThumb` (follow, flip, clamp), the rAF loop, focus parking; the 80ms dim grace; the entrance cap; the portal layer
+- `src/components/work/hover-thumb.tsx` — `placeThumb` (follow, flip, clamp), the rAF loop, focus parking, the portal layer
+- `src/components/work/work-list.tsx` — the 80ms dim grace; the entrance cap
 - `src/components/work/work-list.css` — the 0.6 entry, 150ms exit, crossfade, dim, divider fade, reduced motion; the Breadcrumb's Soft-focus beat
 - `src/components/work/work-index.css` — the column and the arrival fade
 - `src/components/work/breadcrumb.tsx` / `breadcrumb.css` — the shared way back, its nav-item hover/press/focus and the Glide capsule reuse
@@ -947,8 +912,8 @@ The index rows join the drawer's open instead of waiting for it to land. The ent
 - **Filter.** A filter change is not this entrance: it has its own shorter clock ("Work index — Motion/3D filter").
 - **Reduced motion.** No entrance and no hold: the rows are simply visible.
 
-- `src/components/work/work-list.tsx` — arms at `opening`, scale-corrected row measure, `data-work-lead`
-- `src/components/work/work-list.css` — the hold, the two animations and the beats, on `--wd-index-enter-*` (`entrance.css`)
+- `src/components/work/work-list.tsx` — arms at `opening`, scale-corrected row measure
+- `src/components/work/work-list.css` — the hold, the lead (`[data-work-lead]`), the two animations and the beats, on `--wd-index-enter-*` (`entrance.css`)
 - `src/components/work/entrance.css` — `wd-enter-fade` / `wd-enter-defocus` keyframes (imported by `work-list.tsx`)
 
 ## Now-playing card & satellite
@@ -1096,7 +1061,7 @@ The live `/work/work-playground` study (Motion & Stills until it was renamed) is
 | Camera | `CAMERA_Z = 500`; drag zoom to `475`, easing at `0.975` per 60fps frame |
 | Parallax | limit `0.025`; easing at `0.82` per 60fps frame |
 | Plane crop | texture zoom `1.06` (cover), `1.0` at the viewer focus |
-| Video budget | 12 playing on desktop, 6 on mobile; visible check every `80ms`; `160px` margin; starts freeze above `3` px/frame, resume below `0.4` after `220ms` |
+| Video budget | 24 playing on desktop, 6 on mobile (`VIDEO_TUNING`, `video-textures.ts`); visible check every `80ms`; `160px` margin; starts freeze above `3` px/frame, resume below `0.4` after `220ms` |
 
 ### Intro timeline
 
@@ -1161,8 +1126,7 @@ The canvas is one focusable region, not one tab stop per tile. A Tab focus, or t
 
 - `src/components/canvas/keyboard-nav.ts` — `KEYBOARD_GLIDE_MS` 700 and the power3.inOut progress
 - `src/components/canvas/infinite-canvas.tsx` — `onGridKeyDown`, the capture handler for the focused tile
-- `src/components/canvas/infinite-canvas.tsx` — `updateHover`, which gives the focused tile the lift
-- `src/components/canvas/infinite-canvas.tsx` — `closeTarget`, which keeps the closed tile above siblings
+- `src/components/canvas/tile-hover.ts` — `updateHover`, which gives the focused tile the lift, and `closeTarget`, which keeps the closed tile above siblings
 
 ### Open and close (retuned 2026-11-27)
 
@@ -1219,13 +1183,11 @@ Dat approved the original invariant on 2026-11-25 (bd pf-9cv.13, PR #121); the 8
 - `src/components/canvas/infinite-canvas.tsx` — the open targets `centrePlaneScroll(...)`
 - `src/components/canvas/infinite-canvas.tsx` — `restWidth`/`restHeight` from `plane.tileWidth`/`tileHeight`; `tileWidth`/`tileHeight` from the lifted mesh
 - `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — reduced open writes the focus pose in one frame
-- `src/components/canvas/infinite-canvas.tsx` — `CLOSE_TARGET_RENDER_ORDER` 2
+- `src/components/canvas/tile-hover.ts` — `CLOSE_TARGET_RENDER_ORDER` 2, `closeTarget`, every sibling 0 while closing
 - `src/components/canvas/infinite-canvas.tsx` — the lens returns on `closeFadeProgress`
 - `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — the close's shrink and reduced fade
 - `src/components/canvas/infinite-canvas.tsx` — siblings fade on `closeSiblingFadeProgress`
 - `src/components/canvas/infinite-canvas.tsx` — the close lands on `restWidth`/`restHeight`
-- `src/components/canvas/infinite-canvas.tsx` — `closeTarget` for the close's render order
-- `src/components/canvas/infinite-canvas.tsx` — target `renderOrder` 2, every sibling 0 while closing
 - `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — the scroll reverse on the shrink timeline
 - `src/components/canvas/infinite-canvas.tsx` `InfiniteCanvas` — the close completes at `closeTotalMs`
 - `src/components/canvas/infinite-canvas.tsx` — `landClose`
@@ -1289,15 +1251,15 @@ The amplitude is 0 during the intro, open/close transitions, the viewer and redu
 | Out | **400ms**, power3.inOut |
 | Retarget | each plane's tween restarts from the value it had reached, so fast passes and interruptions never jump |
 | Pick | one inverse-lens raycast per frame at the last pointer position, idle only (not intro, drag/glide, transition or viewer) |
-| Intent | the cursor and the `View` chip wait **200ms** on the same tile; leaving or changing tiles cancels the wait. The 1.08x lift is not delayed |
-| Label | a pointer-following `View` chip, clamped inside the canvas; `opacity` 150ms, reduced motion 0ms |
+| Intent | the cursor and the label wait **200ms** on the same tile; leaving or changing tiles cancels the wait. The 1.08x lift is not delayed |
+| Label | a pointer-following pill that names the tile's project, clamped inside the canvas; `opacity` 150ms, reduced motion 0ms |
 | Cursor | pointer over a tile after the intent, grab in the gaps, grabbing while dragging; no hover on touch |
 | Order | idle only: the hovered/tweening plane raises `renderOrder` to 1; the closing featured plane takes 2 above every sibling |
 | Reduced motion | cursor change after the same intent, no scale; the label appears without a fade |
 
 - `src/components/canvas/hover.ts` — `intentMs` 200
-- `src/components/canvas/infinite-canvas.tsx` — `updateHover`, the intent clock and the cursor/label commit
-- `src/components/canvas/infinite-canvas.css` — `.cv-hover-label`, the `View` chip
+- `src/components/canvas/tile-hover.ts` — `updateHover`, the intent clock and the cursor/label commit
+- `src/components/canvas/infinite-canvas.css` — `.cv-hover-tag`, the label
 
 ### Globe lens
 
@@ -1314,7 +1276,7 @@ Full-screen post-pass: the scene renders into a **1.6×** render target (30% sou
 
 ### Runtime and performance
 
-The live study pauses the canvas when the route is not active, which stops the rAF and pauses every canvas video; the InfiniteCanvas effect disposes its renderer, render target, textures and video elements on unmount. The capability probe is cached and its context released, so the three open/close cycle test returns to the same context baseline (no leaked canvas contexts). Production idle + hover at 1440×900 with 12 videos measured **p95 8.1ms, max 8.9ms**, 0 frames over 17ms and 0 long tasks; GPU WebGL work was ~75ms per 10s with videos and ~23ms per 10s breathing + hover only.
+The live study pauses the canvas when the route is not active, which stops the rAF and pauses every canvas video; the InfiniteCanvas effect disposes its renderer, render target, textures and video elements on unmount. The capability probe is cached and its context released, so the three open/close cycle test returns to the same context baseline (no leaked canvas contexts). When the desktop budget was 12 videos (it is 24 now, not re-measured), production idle + hover at 1440×900 measured **p95 8.1ms, max 8.9ms**, 0 frames over 17ms and 0 long tasks; GPU WebGL work was ~75ms per 10s with videos and ~23ms per 10s breathing + hover only.
 
 ## Work reader — Lenis smooth scroll (2026-11-27)
 
@@ -1413,8 +1375,10 @@ Both roots carry a bottom-fading eased mask (opaque to 20%, gone by the bottom).
 | --- | --- | --- | --- |
 | night | 1 | 0 | stars only |
 | dusk | 0.9 (star gain 1.8) | 0.58 | OKLab colour mix, no white wash |
-| dawn | 0 | 0.6 | pale aurora |
-| day | 0 | 0.75 | wash 0.58 toward white; the sky stays bright |
+| dawn | 0 | 0.6 | pale aurora; `dawnAuroraGain` 3 |
+| day | 0 | 0.75 | wash 0.58 toward white; the sky stays bright; `dayAuroraGain` 3 |
+
+The two gains multiply the phase's aurora strength (`SKY_TUNING_DEFAULTS`); Dusk and Night have none.
 
 A phase change is a snap, repainted inside the theme view-transition crossfade; palettes re-read from the phase tokens.
 
@@ -1427,7 +1391,7 @@ A phase change is a snap, repainted inside the theme view-transition crossfade; 
 The canvases draw at full strength; nothing inside ramps, so the sky cannot drift from the horizon swell. The same preset tokens feed both.
 
 - **Ambient motion.** Star twinkle period 4-9s per star (rest depth 0.4); drift a full lap in about 13 min (far 0.2x, mid 0.5x, near 1x); aurora curtain fold cycle about 20s (rates 0.33 and 0.45 rad/s) with brightness pulses every 16s and 23s; a shooting star every 40-75s, night and dusk only.
-- **Audio bands** (smoothed, from `audioBands`): bass sways the aurora (x1 + 0.7 bass); mid brightens it (x1 + 0.4 mid) and deepens twinkle (+0.3); high adds shimmer and twinkle (+0.15, gain 3 by default); energy lifts overall brightness (x1 + 0.22 energy). All zeros give the resting values, so the time-driven motion is the whole picture. Production audio is still YouTube, so bands read 0 until the R2 upload is approved.
+- **Audio bands** (smoothed, from `audioBands`): bass sways the aurora (x1 + 0.7 bass); mid brightens it (x1 + 0.4 mid) and deepens twinkle (+0.3); high adds shimmer and twinkle (+0.15, gain 3 by default); energy lifts overall brightness (x1 + 0.22 energy). All zeros give the resting values, so the time-driven motion is the whole picture. The track is self-hosted on R2 (`audioUrlFor`, `now-playing-track.ts`; [media.md](./media.md)) and falls back to YouTube, whose bands read 0, only with no media base configured. Not checked against the live site: whether R2's headers let the analyser read real bands there.
 - **Progressive aurora blur.** The sharp aurora is composed through 5 blur levels crossfaded by height: 1px at the hem (62% of the layer) up to 28px at the top, curve exponent 1.4. A padded copy stops the rim from fading. Falls back to the unblurred aurora if the 2D context has no `filter`.
 - **Budget.** About 30fps (30ms frames), DPR capped at 1.5, aurora at 1/3+ resolution, rAF stops when not listening, fully faded, the tab is hidden or the work drawer covers it (only while a drawer rests landed over a narrow viewport (`ambient-hold.ts`); wide it keeps running at 15fps and the flights never hold it, pf-3x9.126; `html[data-overlay-open="true"]`, the same flag the horizon shader holds on; `src/components/horizon/cosmic-sky-layer.tsx`), and resumes on close. Resize repaints in the same frame, and the sky is a fixed scene the window crops (see "Cosmic sky — a fixed scene, cropped by the window").
 - **Music toggled under a drawer (pf-3x9.126).** State never waits: `ListeningSync` (`src/components/horizon/listening-sync.tsx`) writes `data-listening` the moment the player changes, whatever the drawer is doing. What a drawer changes is rendering only, decided in one place, `src/components/horizon/ambient-hold.ts` (`isAmbientHeld`, `ambientFrameMs`, `subscribeAmbientHold`; layers never read `data-overlay-open` or the 768 query themselves). **Wide (>= 768):** the layers keep running behind the landed drawer at `AMBIENT_COVERED_FRAME_MS` (15fps; one setting for the shader, the sky and the scenes), so the swell plays live in the strip around the panel. **Narrow (< 768, fully covered):** frames are held, and a state change jumps the shader ramp to its end (`settleListen`) so closing shows the current state with no replay; the CSS fades finish invisibly on their own clock. Crossing 768 while open re-evaluates through the same subscription. Perf (headless Chromium, software GL, drawer open, music on, main thread per second): running 123ms script / 269ms task at 1x, 747 / 937 at 4x; held 2 / 49 at 1x, 10 / 159 at 4x. The cost is the sky aurora `drawImage` compose; the 15fps throttle caps it on real GPUs, a software GL box saturates either way.
@@ -1475,8 +1439,8 @@ Approved 2026-11-27 (bd pf-9cv.20; PR #137). The Motion & Stills drag canvas blu
 - `src/components/canvas/edge-blur.ts` - `edgeBlurDepthPx`, the band depth
 - `src/components/canvas/edge-blur.ts` - `edgeBlurRadiusPx`, the DPR-aware peak radius
 - `src/components/canvas/edge-blur.ts` - `edgeBlurMask`, the eased mask the shaders mirror
-- `src/components/canvas/infinite-canvas.tsx` - `EDGE_H_FRAGMENT_SHADER`, the horizontal half and the 2x2 downsample
-- `src/components/canvas/infinite-canvas.tsx` - `COMPOSITE_FRAGMENT_SHADER`, vertical half, mask, tint, sRGB encode and vignette
+- `src/components/canvas/shaders.ts` - `EDGE_H_FRAGMENT_SHADER`, the horizontal half and the 2x2 downsample
+- `src/components/canvas/shaders.ts` - `COMPOSITE_FRAGMENT_SHADER`, vertical half, mask, tint, sRGB encode and vignette
 - `src/components/canvas/infinite-canvas.tsx` - `renderScene`: scene, screen target, horizontal pass, composite
 - `src/components/canvas/infinite-canvas.tsx` - `edgeBlurTarget` and the viewer suppression
 - `src/components/canvas/infinite-canvas.tsx` - `updateEdgeBlur`, the 200ms fade and the reduced-motion snap
@@ -1676,14 +1640,14 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 | --- | --- | --- | --- | --- | --- |
 | Zoom opens | picture `transform` | 450ms | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | thumbnail pose (`translate` + `scale`, origin top left) → `none` |
 | Zoom opens | `::backdrop` `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1; the `--scrim-dialog` fill is static, no blur |
-| Zoom opens | frame `box-shadow`, close `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | shadow `transparent` → `--art-dialog-shadow` (day only); close 0 → 1 |
+| Zoom opens | close button `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1 |
 | Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | the pose it is showing (mid-flight if closed early) → the thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
 | Zoom closes | `::backdrop` `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
 | Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
 
-The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim, the frame shadow and the close button fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
+The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim and the close button fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
 
-The frame clips to its 12px radius and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. At night the frame draws no shadow (`[data-phase="night"] .wd-lightbox-frame`): on the near-black scrim it only drew a darker band around the picture, which read as a halo.
+The frame clips to its 12px radius and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. The frame draws no shadow in any phase.
 
 A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`.
 
@@ -1714,15 +1678,12 @@ list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-
 **Blur entrance.** The section, GridRow and list rules are children of a row that already fades and defocuses, so they
 inherit that opacity and blur and only add the `wd-rule-draw` scale. The case-study header rule (`.wd-cells::before`) is
 not inside a cascade block, so it had the draw but no blur. It now runs `wd-rule-enter`: opacity 0 to 1, `--wd-defocus`
-to none and `scaleX(0)` to none in one animation, on `--wd-enter-duration` / `--wd-enter-ease`, at the 160ms beat. Sampled on
-`/work/growth-factors-deciem` at t=460ms, the rule and the YEAR label both read opacity 0.823 and `blur(1.77px)`; the value
-follows one beat behind.
+to none and `scaleX(0)` to none in one animation, on `--wd-enter-duration` / `--wd-enter-ease`.
 
-**Beats (case study).** The header labels (`.wd-cell .wd-kicker`) and the next-study link (`.wd-reader-main > .wd-projnav`)
-used to appear with no entrance; they now play the same fade and defocus. Order in ms: breadcrumb 0, title 80, header rule
-and labels 160, values 240, first body block 320, second 400, the rest 480, next-study link 560. A label shares the rule's
-beat and leads its value by one 80ms step. The `↑ Top` rail is a state-driven control (hidden at the top), so it is not on
-the cascade. Reduced motion is unchanged: no per-item animation.
+**No beats.** The rule, the header labels (`.wd-cell .wd-kicker`), their values, the body blocks and the next-study link
+(`.wd-reader-main > .wd-projnav`) all start together, on the panel's first frame (motion-tokens.md "With-panel
+entrance"). The `↑ Top` rail is a state-driven control (hidden at the top), so it has no entrance. Reduced motion: no
+per-item animation.
 
 - `src/components/work/entrance.css` (`wd-rule-enter`)
 
@@ -1903,7 +1864,7 @@ Shipped on `/about` (`src/components/about/family-photo-annotations.tsx`, `annot
 | Boil | 3 seeded path variants per stroke, swapped every `--boil-interval-frames` (3) frames; letters re-tilt with them; continues while held (ADR 0005) |
 | Re-entry | entering a face mid-erase resumes drawing from the matching ink; faces run independently |
 | Touch | tap toggles a face (one at a time); a tap elsewhere clears. Mouse leave is ignored while `isPhaseSwitching()` |
-| Colour | `var(--primary)`; multiply blend in light phases, normal at night |
+| Colour | `var(--annotation)`, a brighter step than `--primary` in the light phases (color.md); normal blending in every phase, because multiply over the photo darkened the ink |
 | Lettering | Permanent Marker via `next/font/google`, imported only by this component |
 | Reduced motion | fully drawn, variant 0, no boil; removed instantly |
 
@@ -1926,13 +1887,12 @@ The Previous / Next footer links lost their arrows; the title alone is the link.
 
 This is the shipped close, with no toggle and no old variant. Every way out of the drawer runs one procedure, `src/components/work/close-choreography.ts`, so a retune lands on all of them and a new close path gets the behaviour by calling it. The real close (`use-morph.ts` `close()`) and the Browser Back ghost (`playBackExit`) both call `planClose` -> `stageContent` -> `startFlight`; nothing is timed per path. Paths covered: button, Esc, backdrop, home link / breadcrumb, Work capsule, close during the open, Browser Back/Forward (ghost), rapid repeats, reopen during close.
 
-The model: the panel goes back into the capsule it grew out of. Overlap what can overlap; never cut.
+The model: a close mirrors the open it follows. Overlap what can overlap; never cut. Where the panel goes, and the numbers, are in "Work drawer — panel and backdrop"; this is the order.
 
 | Stage | Starts | What | Timing |
 | --- | --- | --- | --- |
 | Content out | t=0 | `wd-view-out` (opacity, 7px down, 8px blur) with the panel, scrim and nav still | 160ms, `--ease-accelerate`; skipped when the drawer is still opening (the content leaves with the flight) |
-| Flight | t=100ms (`CLOSE.leadMs`) | panel FLIPs into the capsule, nav flies home on the same timing, scrim fades | 300ms, `cubic-bezier(0.25, 0.1, 0.25, 1)` (`CLOSE.flight`) |
-| Landing | flight t=190ms | panel opacity 1 -> 0 | 110ms, ease-out (`CLOSE.dissolveMs`) |
+| Flight | t=100ms (`CLOSE.leadMs`) | from 768 the panel sinks below the viewport carrying the nav, and the home cards fade back in; below 768 it returns to the capsule and dissolves over the last 110ms. The scrim fades with it | `CLOSE.flight` (300ms, `ease`) |
 | Settled | flight end | route leaves, phase `closed` | |
 
 Rules the procedure guarantees:
@@ -1949,7 +1909,7 @@ Rules the procedure guarantees:
 
 Every path that re-aims a carousel run in flight (arrow, click, held key, the peek turning round, a cut-short run settling) goes through the same functions in `carousel-math.ts`; there are no per-path curves.
 
-- **Retarget curve** (`retargetEase(rate)`): a critically damped spring, `progress(x) = 1 - (1 + (w - v) x) e^(-w x)`, `x` = elapsed / duration, stiffness `w = RETARGET_STIFFNESS = 8`, renormalised to land on 1. It opens at exactly `v`, the lead card's drawn speed toward its new target (`leadRate`: the visible card edge with the furthest to go; drawn speed read from the run in flight, in travel per run-duration, capped at `RETARGET_MAX_RATE = 6`). From a standstill (`v = 0`) it builds up as a smooth bell (peak about 2.9x the average speed) instead of the old fixed quint-out that opened at about 4.5x and jumped the velocity at every click. Played as CSS `linear()` (96 samples) so the compositor runs the exact curve; browsers without `linear()` use `FALLBACK_EASING`. Run duration is unchanged (`stepDuration`, 900ms), a held key stays linear 360ms, a step from rest keeps the configured ease (`quick`, 0.25 0.8 0.25 1).
+- **Retarget curve** (`retargetEase(rate)`): a critically damped spring, `progress(x) = 1 - (1 + (w - v) x) e^(-w x)`, `x` = elapsed / duration, stiffness `w = RETARGET_STIFFNESS = 8`, renormalised to land on 1. It opens at exactly `v`, the lead card's drawn speed toward its new target (`leadRate`: the visible card edge with the furthest to go; drawn speed read from the run in flight, in travel per run-duration, capped at `RETARGET_MAX_RATE = 6`). From a standstill (`v = 0`) it builds up as a smooth bell (peak about 2.9x the average speed) instead of the old fixed quint-out that opened at about 4.5x and jumped the velocity at every click. Played as CSS `linear()` (96 samples) so the compositor runs the exact curve; browsers without `linear()` use `FALLBACK_EASE` (`home-carousel.tsx`). Run duration is unchanged (`stepDuration`, 900ms), a held key stays linear 360ms, a step from rest keeps the configured ease (`quick`, 0.25 0.8 0.25 1).
 - **Reversal:** a card drawn moving away from its new target cannot be continued without overshooting into its neighbours, so `rate` is 0 and it starts from a standstill on the bell. A velocity flip on a reversal is therefore intrinsic (documented gap, below).
 - **Drawn time:** the next run is planned from the poses on screen, read at the run's own clock animation's `currentTime` (`elapsedOf`), not `performance.now() - t0`. Under main-thread load the animation timeline lags the wall clock, and the wall clock plans from poses a frame or more ahead of what is painted.
 - **Row mask** (`leftMaskKeys`): the strength of `--car-rm` is `min(1, overhang / edgeWidth) * min(1, visible / MASK_SLIVER)` (28px, 16px) of the card most past the column's left edge, keyed at the exact crossings and played on the run's own easing. It is 0 while every card is inside the column and falls to 0 as the arriving card gets home. It replaced the time envelope (ease in, hold full from 35% to 65%, ease out), which dimmed the first ~26px of the arriving card while the leaving card's last sliver still overlapped it.

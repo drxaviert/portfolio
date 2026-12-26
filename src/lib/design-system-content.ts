@@ -114,6 +114,38 @@ export const COLOR_GROUPS: { label: string; roles: ColorRole[] }[] = [
     ],
   },
   {
+    label: "Component roles",
+    roles: [
+      {
+        token: "--annotation",
+        cls: "bg-(--annotation)",
+        use: "Family-photo annotation ink",
+      },
+      { token: "--frame-line", cls: "bg-frame-line", use: "Home hairlines" },
+      {
+        token: "--media-edge",
+        cls: "bg-(--media-edge)",
+        use: "Inset ring on a picture",
+      },
+      {
+        token: "--nav-hover-fill",
+        cls: "bg-(--nav-hover-fill)",
+        use: "Hover pill, at 55%",
+      },
+      {
+        token: "--slider-track",
+        cls: "bg-(--slider-track)",
+        use: "Empty part of a slider",
+      },
+      {
+        token: "--on-orb",
+        cls: "bg-on-orb",
+        use: "Face and glyphs on the orb",
+      },
+      { token: "--scrim", cls: "bg-(--scrim)", use: "Behind the drawer" },
+    ],
+  },
+  {
     label: "Tracker ramp",
     roles: [
       { token: "--tracker-0", cls: "bg-tracker-0", use: "Tracker level 0" },
@@ -135,6 +167,7 @@ export const TYPE_STEPS: TypeStep[] = [
   { token: "--text-xs-plus", cls: "text-xs-plus" },
   { token: "--text-sm", cls: "text-sm" },
   { token: "--text-base", cls: "text-base" },
+  { token: "--text-body", cls: "text-body" },
   { token: "--text-lg", cls: "text-lg" },
   { token: "--text-xl", cls: "text-xl" },
   { token: "--text-2xl", cls: "text-2xl" },
@@ -142,6 +175,13 @@ export const TYPE_STEPS: TypeStep[] = [
   { token: "--text-4xl", cls: "text-4xl" },
   { token: "--text-title-sm", cls: "text-title-sm" },
   { token: "--text-title", cls: "text-title" },
+];
+
+export const LEADINGS = [
+  { token: "--leading-prose", cls: "leading-prose" },
+  { token: "--leading-display", cls: "leading-display" },
+  { token: "--leading-display-sm", cls: "leading-display-sm" },
+  { token: "--leading-caption", cls: "leading-caption" },
 ];
 
 export const SPACE_STEPS = [1, 2, 3, 4, 6, 8, 12, 16];
@@ -153,6 +193,7 @@ export const RADII = [
   { token: "--radius-lg", cls: "rounded-lg" },
 ];
 
+/** `tokens` is what the demo runs on; `example` names the real thing, with its own tokens where they differ. */
 export const MOTION_JOBS = [
   {
     id: "feedback",
@@ -166,14 +207,15 @@ export const MOTION_JOBS = [
     job: "Continuity",
     says: "Same thing, now somewhere else.",
     tokens: "--duration-medium-5 / --ease-emphasized-decelerate",
-    example: "drawer open and close",
+    example:
+      "the drawer: opens in `--duration-long-4` on this curve, closes in `--duration-medium-5` on `--ease-default`",
   },
   {
     id: "attention",
     job: "Attention",
     says: "Look here, once.",
     tokens: "--duration-long-1 / --ease-emphasized-standard",
-    example: "frame-line spotlight",
+    example: "frame-line spotlight: `--duration-short-4` on this curve",
   },
   {
     id: "ambient",
@@ -184,6 +226,7 @@ export const MOTION_JOBS = [
   },
 ] as const;
 
+/** A selection. motion-tokens.md has the whole scale. */
 export const MOTION_TOKENS = [
   "--duration-short-3",
   "--duration-medium-5",
@@ -207,6 +250,31 @@ export function toPx(value: string, rootPx = 16): string {
   if (v.endsWith("rem")) return `${Math.round(n * rootPx * 100) / 100}px`;
   if (v.endsWith("px")) return `${n}px`;
   return "";
+}
+
+/**
+ * Reads a token's used value off an element: its length in px, or its colour.
+ */
+export type Probe = {
+  length: (token: string) => string;
+  color: (token: string) => string;
+};
+
+/**
+ * What to show for a token. An unregistered custom property reads back as the
+ * text it was given, so a plain value ("0.875rem", "#0d0d0d") is itself, and a
+ * formula is shown as what it comes to: the drawer layer redeclares --text-xs
+ * as calc(0.75rem / var(--fit)) (globals.css, the 12px label floor), and some
+ * colours are a color-mix().
+ */
+export function shownValue(token: string, raw: string, probe: Probe): string {
+  const text = raw.trim();
+
+  if (text.startsWith("color-mix(")) return probe.color(token) || text;
+  if (!/^(?:calc|min|max|clamp)\(/.test(text)) return text;
+
+  const px = parseFloat(probe.length(token));
+  return Number.isNaN(px) ? text : `${Math.round(px * 100) / 100}px`;
 }
 
 export const SECTIONS: DocSection[] = [
@@ -324,6 +392,10 @@ export const SECTIONS: DocSection[] = [
         text: "One family (Work Sans), a short size scale and three weights. Hierarchy comes from size and weight alone, so a page stays calm when colours change. Nothing readable is below 12px.",
       },
       {
+        kind: "p",
+        text: "Body copy is `text-body` on every page, and a page title is `text-title-fluid`. The two smallest steps are divided by the fit inside a scaled surface, this drawer included, so they paint at 12 and 13px or a little over; the value shown is the one here.",
+      },
+      {
         kind: "table",
         head: ["Weight", "Class", "Use"],
         rows: [
@@ -361,7 +433,14 @@ export const SECTIONS: DocSection[] = [
           `\`${s.cls}\``,
           r(s.token),
           toPx(r(s.token)),
-        ]),
+        ]).concat(
+          LEADINGS.map((l) => [
+            `\`${l.token}\``,
+            `\`${l.cls}\``,
+            r(l.token),
+            "",
+          ]),
+        ),
     },
   },
   {
@@ -379,7 +458,7 @@ export const SECTIONS: DocSection[] = [
           [
             "Composition",
             "Fixed geometry scaled to fit",
-            "`--fit` zoom: `min(1, 100vw / 1440, 100dvh / 910)`",
+            "`--fit`: `max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`",
           ],
           [
             "Reading page",
@@ -443,7 +522,7 @@ export const SECTIONS: DocSection[] = [
           ],
           [
             "Focused control",
-            "`2px solid var(--primary)`, offset 2px",
+            "`var(--focus-ring-w) solid var(--primary)`, offset 2px",
             "its own",
           ],
           [
@@ -484,8 +563,12 @@ export const SECTIONS: DocSection[] = [
         text: "Motion is feedback, not decoration. Every animation has a job, and the job decides its curve, its duration and whether it may exist. If we cannot name the job, we do not animate.",
       },
       {
+        kind: "p",
+        text: "The demos and the token list are a selection; `docs/design-system/motion-tokens.md` has the whole scale. One thing sits outside the four jobs: the family-photo annotations on About, drawn on a 12fps clock (`--fps-editorial`), an editorial exception nothing new takes.",
+      },
+      {
         kind: "table",
-        head: ["Job", "Tells the visitor", "Tokens", "Example"],
+        head: ["Job", "Tells the visitor", "The demo runs on", "On the site"],
         rows: MOTION_JOBS.map((j) => [
           j.job,
           j.says,
@@ -547,7 +630,7 @@ export const SECTIONS: DocSection[] = [
           [
             "Hierarchy",
             "Size, weight and surface step down in order; removing colour keeps the order",
-            "`text-title` / `font-semibold`; body `text-sm`; meta `text-xs text-on-surface-variant`",
+            "`text-title-fluid` / `font-semibold`; body `text-body`; meta `text-xs text-on-surface-variant`",
           ],
           [
             "Rhythm and spacing",
@@ -557,7 +640,7 @@ export const SECTIONS: DocSection[] = [
           [
             "Type",
             "Tokens throughout, unitless leading, balanced wrapping",
-            "`text-sm` reading copy at `leading-prose`",
+            "`text-body` reading copy at `leading-prose`",
           ],
           [
             "Colour and phase",

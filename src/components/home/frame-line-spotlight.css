@@ -48,54 +48,16 @@
   width: 400px;
   height: 400px;
   background: var(--frame-spot-color, var(--primary));
-  -webkit-mask-image: radial-gradient(
-    circle 200px,
-    rgb(0 0 0 / 1) 0%,
-    rgb(0 0 0 / 0.985) 5%,
-    rgb(0 0 0 / 0.943) 10%,
-    rgb(0 0 0 / 0.878) 15%,
-    rgb(0 0 0 / 0.795) 20%,
-    rgb(0 0 0 / 0.7) 25%,
-    rgb(0 0 0 / 0.599) 30%,
-    rgb(0 0 0 / 0.497) 35%,
-    rgb(0 0 0 / 0.401) 40%,
-    rgb(0 0 0 / 0.313) 45%,
-    rgb(0 0 0 / 0.236) 50%,
-    rgb(0 0 0 / 0.172) 55%,
-    rgb(0 0 0 / 0.12) 60%,
-    rgb(0 0 0 / 0.079) 65%,
-    rgb(0 0 0 / 0.05) 70%,
-    rgb(0 0 0 / 0.029) 75%,
-    rgb(0 0 0 / 0.015) 80%,
-    rgb(0 0 0 / 0.007) 85%,
-    rgb(0 0 0 / 0.003) 90%,
-    rgb(0 0 0 / 0.001) 95%,
-    transparent 100%
-  );
-  mask-image: radial-gradient(
-    circle 200px,
-    rgb(0 0 0 / 1) 0%,
-    rgb(0 0 0 / 0.985) 5%,
-    rgb(0 0 0 / 0.943) 10%,
-    rgb(0 0 0 / 0.878) 15%,
-    rgb(0 0 0 / 0.795) 20%,
-    rgb(0 0 0 / 0.7) 25%,
-    rgb(0 0 0 / 0.599) 30%,
-    rgb(0 0 0 / 0.497) 35%,
-    rgb(0 0 0 / 0.401) 40%,
-    rgb(0 0 0 / 0.313) 45%,
-    rgb(0 0 0 / 0.236) 50%,
-    rgb(0 0 0 / 0.172) 55%,
-    rgb(0 0 0 / 0.12) 60%,
-    rgb(0 0 0 / 0.079) 65%,
-    rgb(0 0 0 / 0.05) 70%,
-    rgb(0 0 0 / 0.029) 75%,
-    rgb(0 0 0 / 0.015) 80%,
-    rgb(0 0 0 / 0.007) 85%,
-    rgb(0 0 0 / 0.003) 90%,
-    rgb(0 0 0 / 0.001) 95%,
-    transparent 100%
-  );
+  --frame-spot-falloff:
+    rgb(0 0 0 / 1) 0%, rgb(0 0 0 / 0.985) 5%, rgb(0 0 0 / 0.943) 10%,
+    rgb(0 0 0 / 0.878) 15%, rgb(0 0 0 / 0.795) 20%, rgb(0 0 0 / 0.7) 25%,
+    rgb(0 0 0 / 0.599) 30%, rgb(0 0 0 / 0.497) 35%, rgb(0 0 0 / 0.401) 40%,
+    rgb(0 0 0 / 0.313) 45%, rgb(0 0 0 / 0.236) 50%, rgb(0 0 0 / 0.172) 55%,
+    rgb(0 0 0 / 0.12) 60%, rgb(0 0 0 / 0.079) 65%, rgb(0 0 0 / 0.05) 70%,
+    rgb(0 0 0 / 0.029) 75%, rgb(0 0 0 / 0.015) 80%, rgb(0 0 0 / 0.007) 85%,
+    rgb(0 0 0 / 0.003) 90%, rgb(0 0 0 / 0.001) 95%, transparent 100%;
+  -webkit-mask-image: radial-gradient(circle 200px, var(--frame-spot-falloff));
+  mask-image: radial-gradient(circle 200px, var(--frame-spot-falloff));
   /* Theme opacity x the light sampled this frame; both are CSS numbers. */
   opacity: calc(var(--frame-spot-opacity, 0.85) * var(--frame-spot-light, 0));
   pointer-events: none;

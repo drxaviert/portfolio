@@ -613,11 +613,7 @@
   padding: clamp(16px, 3vw, 32px);
   container-type: size;
   background:
-    radial-gradient(
-      90% 70% at 50% 10%,
-      var(--palette-white-a8),
-      transparent 60%
-    ),
+    radial-gradient(90% 70% at 50% 10%, var(--art-stage-glow), transparent 60%),
     color-mix(
       in oklab,
       var(--surface-container) 70%,

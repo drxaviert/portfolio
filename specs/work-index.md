@@ -9,9 +9,8 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   row with no year or no summary leaves no gap. A 72 x 54 still (`MediaThumb`, lazy, fixed box) sits
   right of the year and title, with the summary full width under both.
   From 768 there is no still: year, copy, role on the drawer grid.
-- Close to the homepage (logo, breadcrumb Home, Esc/backdrop, Back): content exits first (160ms
-  accelerate, panel still), then the 300ms flight to the nav's Work capsule (pf-3x9.57).
-  Reduced motion: plain 120ms fade.
+- Close to the homepage (logo, breadcrumb Home, Esc/backdrop, Back): the drawer's one close
+  (`specs/work-drawer.md`, "Close paths").
 - Title: the shared `PageHeader` "Work", drawn below 768 and read out only from 768, as on `/play`.
 - Top row from 768: breadcrumb ("Home / Work") left, filter pills right. Below 768: no
   breadcrumb (`specs/breadcrumb.md`); title, pills, list, each on its own line.

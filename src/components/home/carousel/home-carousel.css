@@ -1071,7 +1071,8 @@ section[data-orientation="vertical"] > .car-stack-blur {
   z-index: 4;
   pointer-events: none;
   visibility: hidden;
-  --car-bb: 8px;
+  /* The bands' peak (blur-stack.css). */
+  --wd-band-peak: 8px;
 }
 
 section[data-orientation="vertical"] > .car-stack-blur[data-edge="bottom"] {
@@ -1210,25 +1211,6 @@ section[data-orientation="vertical"]
 .car-stack-blur .wd-blur-band:nth-child(6) {
   --car-bp-solid: 0px;
   --car-bp-fade: 6.7px;
-}
-
-.car-stack-blur .wd-blur-band:nth-child(1) {
-  --wd-band-blur: calc(var(--car-bb) * 0.0625);
-}
-.car-stack-blur .wd-blur-band:nth-child(2) {
-  --wd-band-blur: calc(var(--car-bb) * 0.125);
-}
-.car-stack-blur .wd-blur-band:nth-child(3) {
-  --wd-band-blur: calc(var(--car-bb) * 0.25);
-}
-.car-stack-blur .wd-blur-band:nth-child(4) {
-  --wd-band-blur: calc(var(--car-bb) * 0.5);
-}
-.car-stack-blur .wd-blur-band:nth-child(5) {
-  --wd-band-blur: calc(var(--car-bb) * 0.75);
-}
-.car-stack-blur .wd-blur-band:nth-child(6) {
-  --wd-band-blur: calc(var(--car-bb));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -104,10 +104,6 @@
   pointer-events: auto;
 }
 
-[data-phase="night"] .wd-expand-backdrop {
-  background: var(--scrim-night);
-}
-
 .wd-expand-layer[data-phase="closing"] .wd-expand-backdrop {
   animation: wd-backdrop-out var(--wd-backdrop-out) both;
 }

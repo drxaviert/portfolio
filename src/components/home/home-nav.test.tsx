@@ -281,8 +281,17 @@ describe("HomeNav", () => {
     // The chosen hover: the ink at 5% into the container, revealed at the
     // original 0.55 weight. The orb keeps its gradient unfiltered, so it gets
     // no fill of its own.
+    const globals = readFileSync(
+      join(process.cwd(), "src", "app", "globals.css"),
+      "utf8",
+    );
+    expect(
+      globals.match(
+        /--nav-hover-fill: color-mix\(\s*in oklab,\s*var\(--on-surface\) 5%,\s*var\(--surface-container\)\s*\);/g,
+      ),
+    ).toHaveLength(4);
     expect(itemsCss).toMatch(
-      /\.nav-bar \{\s*--nav-hover-fill: color-mix\(\s*in oklab,\s*var\(--on-surface\) 5%,\s*var\(--surface-container\)\s*\);/,
+      /\.nav-glide \{[^}]*background-color: var\(--nav-hover-fill\);/,
     );
     expect(itemsCss).not.toMatch(/\.nav-logo:hover::after/);
   });

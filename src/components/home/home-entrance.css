@@ -19,8 +19,9 @@
  * animations so a client-side return to / in the same tab does not replay,
  * while a hard load (a new document) plays again.
  *
- * Variant timings (item = horizon order: nav, project, 3 slivers, top band)
- *   soft   (prototype defaults; the shipped page runs on --entrance-beat, see below)
+ * Timing: the shipped page runs on --entrance-beat (see below). The --soft-*
+ * defaults above that block are the removed prototype's and never apply
+ * (pf-h2p.66).
  *
  * The featured card (item 3) is the LCP element: it fades from 0.01, not 0, so
  * it counts from the first painted frame (see entrance-soft-card-lcp).
@@ -72,16 +73,13 @@
   --entrance-reduced-duration: var(--duration-short-2);
 }
 
-/*
- * The shipped entrance runs on the Calm curve. Scoped to the shipped attribute
- * so the prototype's curve picker keeps working on its own variants.
- */
+/* The shipped entrance runs on the Calm curve. */
 [data-entrance-shipped],
 :root:has([data-entrance="soft"][data-entrance-shipped])
   .wd-nav-dock[data-nav-state="home"] {
   --entrance-ease: var(--ease-calm);
   /* One beat token: every shipped start and duration is a whole number of
-     beats and siblings stagger by half a beat (docs/design-system/motion.md). */
+     beats (docs/design-system/motion.md). */
   --soft-duration: var(--entrance-duration);
   --soft-card-delay: calc(var(--entrance-beat) * 4);
   --soft-card-duration: calc(var(--entrance-duration) + var(--entrance-beat));
@@ -98,8 +96,7 @@
  * --entrance-h step (0..6; 0 beats by design, so the cards land together; 0.5
  * beat gave the staggered version). Total = 4 + 7 = 11 beats = 1650ms
  * (SHIPPED_ENTRANCE_TOTAL_MS).
- * Defined on the root so the dock and <main> all inherit it; the dev prototypes
- * never match, so their tokens and delays are unchanged.
+ * Defined on the root so the dock and <main> all inherit it.
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) {
   --entrance-beat: 150ms;
@@ -392,8 +389,7 @@
 /*
  * The shared root horizon is outside the entrance element, so the entrance
  * reaches it through :root:has() and the host carries the three tokens those
- * animations read. The in-layout rules above stay for the dev prototypes,
- * which draw their own horizon.
+ * animations read.
  */
 :root:has([data-entrance="soft"][data-entrance-shipped]) [data-horizon-shared] {
   --entrance-ease: var(--ease-calm);

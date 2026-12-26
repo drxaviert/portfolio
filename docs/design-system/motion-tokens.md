@@ -7,15 +7,16 @@ duration and whether it may exist at all. If we cannot name the job, we do not a
 
 ## Mental model
 
-Four jobs. Pick one before you pick a curve.
+Four jobs, plus one editorial exception ([ADR 0005](./decisions/0005-editorial-boil-exception.md)). Pick one before you
+pick a curve; nothing new takes the editorial row.
 
 | Job | What it tells the visitor | Curves | Durations | Example |
 | --- | --- | --- | --- | --- |
 | Feedback | "I heard you." A response to a pointer or key | `--ease-decelerate`, `--ease-emphasized-decelerate`, `--ease-spring` for a settle | `--duration-short-*`, up to `--duration-medium-5` | nav hover, segment press, icon settle |
 | Continuity | "This is the same thing, now somewhere else." State change, enter or exit | `--ease-emphasized-decelerate` in, `--ease-accelerate` or `--ease-default` out, `--ease-calm` for the long ones | `--duration-medium-*` to `--duration-long-*`; entrances stay within `--duration-medium-8` (700ms) | drawer open and close, work-list entrance |
 | Attention | "Look here." One moment that guides the eye, then rests | `--ease-emphasized-standard`, `--ease-spring-follow` | `--duration-short-*` to `--duration-long-*` | frame-line spotlight, ring glow follow |
-| Editorial | "Hand-made." Posterised strokes on a 12fps clock | stepped (no easing) | `--fps-editorial` 12, `--boil-interval-frames` 3 (`--boil-interval` 250ms) | /about photo annotations |
 | Ambient | "The world is alive." Background light that moves on its own | `--ease-standard` | `--duration-ambient-1` (16s) and up | horizon breathe (16s) and drift (110s) |
+| Editorial (the exception) | "Hand-made." Posterised strokes on a 12fps clock | stepped (no easing) | `--fps-editorial` 12, `--boil-interval-frames` 3 (`--boil-interval` 250ms) | /about photo annotations |
 
 Ambient has four rules. It runs for at least `--duration-ambient-1` per cycle. It never blocks input
 or moves anything a visitor must read or click. It is paused or static under
@@ -61,10 +62,10 @@ in component CSS; each new token carries exactly the value it replaced (strict v
 | `--ease-spring` | `cubic-bezier(0.34, 1.3, 0.64, 1)` | `globals.css` | icon settle (`theme-toggle.css`) |
 | `--ease-spring-grow` | `cubic-bezier(0.165, 0.84, 0.44, 1)` | `globals.css` | ring grow (`ring-hover.css`) |
 | `--ease-spring-follow` | `cubic-bezier(0.16, 1, 0.3, 1)` | `globals.css` | ring glow follow (`ring-hover.css`) |
-| `--ease-step` | `steps(1)` | `globals.css` | z-index raise (`ring-hover.css`) |
+| `--ease-step` | `steps(1)` | `globals.css` | z-index raise (`ring-hover.css`, `feature-cards.css`) |
 | `--ease-default` | `ease` (= `cubic-bezier(0.25, 0.1, 0.25, 1)`) | `globals.css` | the site's close: the drawer's backdrop and content out (`drawer-shell.css`), desktop shadow crossfade |
-| `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | `globals.css` | the rows that stay through a /work filter change (`GLIDE_EASE`, `row-glide.ts`) |
-| `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | `globals.css` | /work filter exit (`EASE_OUT`, `work-filter-motion.ts`), the canvas tiles' exit (`easeFade`, `canvas/exit.ts`) |
+| `--ease-expo-out` | `cubic-bezier(0.19, 1, 0.22, 1)` | `globals.css` | read only through a TS twin: the rows that stay through a /work filter change (`GLIDE_EASE`, `row-glide.ts`) |
+| `--ease-exit-in` | `cubic-bezier(0.4, 0, 1, 1)` | `globals.css` | read only through TS twins: /work filter exit (`EASE_OUT`, `work-filter-motion.ts`), the canvas tiles' exit (`easeFade`, `canvas/exit.ts`), the moon's exit (`MOON_EXIT_EASING`, `theme-toggle.tsx`) |
 | `--ease-out-quint` | `cubic-bezier(0.22, 1, 0.36, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view panel rise (`src/components/home/art-card/art-card.css`, Stripe dialog) |
 | `--ease-reveal` | `cubic-bezier(0.2, 0, 0, 1)` | `src/app/globals.css` (motion-scale block) | painting full-view content reveal (`art-card.css`, `art-dialog-reveal`) |
 | `--ease-scroll-settle` | `cubic-bezier(0.55, 0, 0.1, 1)` | `src/app/globals.css` (motion-scale block) | back to top (`scroll-tween.ts` reads it at runtime) |
@@ -105,7 +106,8 @@ focus-viewer chrome delay (`focus-viewer.css` `.cv-viewer[data-ready] .cv-viewer
 (`canvas-reader.css` `--cv-chrome-duration`) and the feature cards' main slot, `long-1` phase row, theme crossfade,
 the About expand and a filtered row's entrance (`--wd-filter-in-duration`), `long-2` icon settle and the filter's
 glide (`--wd-filter-glide-duration`), `long-3` ring grow, `long-4` ring glow follow and the drawer's rise,
-`extra-long-1` clock-driven crossfade, `ambient-1`/`ambient-2` horizon breathe/drift, `stagger-1` the phone's
+`extra-long-1` clock-driven crossfade, `extra-long-2`/`-3`/`-4` the drawn interface in one case study only
+(`faux-ui.css`), `ambient-1`/`ambient-2` horizon breathe/drift, `stagger-1` the phone's
 beat and a filtered row's step in (40ms); `stagger-2` the 80ms content beat
 (`entrance.css` `--wd-enter-step`, which the read-more runs on).
 
@@ -118,15 +120,28 @@ The usual entrance budget is 700ms. Four surfaces run longer on purpose. The fir
   horizon and veil from 0, the frame lines from beat 2, the cards and nav together from beat 4 for 7 beats
   (`home-entrance.css`, `SHIPPED_ENTRANCE_TOTAL_MS`). Chosen by Dat on 2026-11-14 after tuning twelve
   variants; the beat went from 220 to 150ms on 2026-12-25 (pf-5lp.66, motion.md).
-- The listening swell runs 3500ms in / 1200ms out (`--horizon-listen-in` / `--horizon-listen-out`;
-  `cosmic-sky.css` `.cosmic-sky`, `horizon-motion.css` `.horizon-listen-layer`) and the edge blur radius ramp reads the
-  same two variables (`viewport-edge-blur.css`; `HORIZON_HOME_LISTENING` is the source).
+- The listening swell runs 3500ms in / 1200ms out, on three tokens ("Music mode" below) that every surface of it reads.
 - The drawer opening, one surface: the panel rises for 1000ms (`--duration-long-4`) and its content enters for
   900ms (`--wd-enter-duration`, `entrance.css`), 800ms on an index page (`--wd-index-enter-duration`), on the
   carousel step's own curve.
 - The Work Playground intro runs 2500ms (`INTRO_MS`, `src/components/canvas/intro.ts`), once per visit, on the
   power curves of the reference it is taken from. Its exit takes 550ms (`EXIT_MS`, `src/components/canvas/exit.ts`).
   Dat chose both on 2026-12-26, after 1900ms in and 430ms out felt too fast (pf-9cv.33).
+
+### Music mode
+
+One set of lengths on `:root` for everything that swells while the track plays. The shader runs the same numbers on its
+own clock (`HORIZON_HOME_LISTENING`, `src/components/horizon/horizon-preset.ts`); the drift test keeps the two equal, so
+retune both together. The dev tuning panel writes its own values over them, on the glow's CSS fallback only.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--horizon-listen-in` | `3500ms` | the swell, on `--ease-calm` |
+| `--horizon-listen-out` | `1200ms` | the settle, on `--ease-calm` |
+| `--horizon-listen-reduced` | `400ms` | the one crossfade under reduced motion, on `--ease-standard` |
+
+Readers: `cosmic-sky.css`, `horizon-motion.css` (`.horizon-listen-layer`), `viewport-edge-blur.css` and
+`now-playing-card.css` (the art's dissolve and its glow).
 
 ### Exits
 
@@ -175,7 +190,7 @@ visible; the token is the value.
 | `--wd-filter-out-duration`, `-out-step`, `-in-duration`, `-in-step`, `-glide-duration` | `medium-1`, `16ms` (literal), `long-1`, `stagger-1`, `long-2`; a phone's in "Filter" | `entrance.css` `.wd-reader-panel`, read by `work-filter.ts` |
 | `--rm-collapse-duration`, `--rm-collapse-ease` | `850ms`, `cubic-bezier(0.77, 0, 0.175, 1)` (literals: Dat's pick, "Exits") | `src/components/about/read-more.css` |
 | `--rm-rule-delay`, `--rm-rule-close` | 0.06 and 0.2 of `--rm-collapse-duration`: `51ms`, `170ms` | `read-more.css` |
-| `--wd-fade-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `entrance.css`, `src/components/work/drawer-shell.css` |
+| `--wd-fade-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `src/components/work/drawer-shell.css` `.wd-expand-layer`; every drawer page inherits it |
 | `--wd-actions-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `src/components/work/reader.css` (the ruler) |
 | `--wd-ruler-out` | `var(--duration-short-4) var(--ease-decelerate)` | `reader.css` |
 | `--wd-ruler-enter-delay` | `calc((var(--wd-enter-cap, 9) + 1) * var(--wd-enter-step, 80ms))`: 800ms, or 80ms on a with-panel page (cap 0). No page mounts the ruler | `reader.css` |
@@ -234,7 +249,7 @@ Each is repeated here as the shipped number, not as a proposal to tokenise.
 | `PHASE_ROW_EXIT_MS` | `240` ms | `theme-toggle.tsx` |
 | `ROW_ENTER_SETTLE_MS` | `990` ms | `theme-toggle.tsx` |
 | `FADE_DURATION_MS` (glide) | `150` ms | `src/components/home/glide-capsule.tsx` |
-| `TRAIL_HOLD_MS` | `100` ms | `nav-items.tsx` |
+| `TRAIL_HOLD_MS` | `100` ms | `src/components/home/glide-capsule.tsx` |
 | `GLIDE_LEAD_SPRING` | stiffness `1100`, dampingRatio `0.9` | `src/components/home/glide-spring.ts` |
 | `GLIDE_TRAIL_SPRING` | stiffness `900`, dampingRatio `0.9` | `glide-spring.ts` |
 | `hover peek` timing | reveal `450ms`, retract `350ms`, leave `120ms` | `src/components/home/carousel/hover-peek.ts` `DEFAULT_HOVER_PEEK` |
@@ -248,6 +263,8 @@ Each is repeated here as the shipped number, not as a proposal to tokenise.
 | `KEYBOARD_GLIDE_MS` | `700` ms | `src/components/canvas/keyboard-nav.ts` |
 | `SCROLL_DURATION_MIN` / `_MAX` / `SCROLL_FULL_PX` | `600` ms, up to `900` ms from `4000` px | `src/components/motion/scroll-tween.ts` |
 | `OPEN_MS` / `CLOSE_MS` (media zoom) | `450` / `300` ms | `src/components/work/media-zoom.tsx` |
+| `OPEN_EASE`, `CLOSE_EASE` (media zoom); `POWER3_IN_OUT_EASE` (canvas) | `cubic-bezier(0.65, 0, 0.35, 1)` | `media-zoom.tsx`; `src/components/canvas/transition.ts` |
+| `CATCH_UP_EASE`, `FALL_EASE` (the shred); `CHROME_OUT_EASE` (canvas chrome out) | `cubic-bezier(0.55, 0, 1, 0.45)` | `src/components/home/art-card/art-card.tsx`; `src/components/work/canvas-reader.tsx` |
 
 ## Literal curves in CSS
 
@@ -256,6 +273,8 @@ Each is repeated here as the shipped number, not as a proposal to tokenise.
 | `cubic-bezier(0.23, 1, 0.32, 1)` | the token `--ease-emphasized-decelerate`; still literal in the drawer's content swap WAAPI call, which runs inside a commit | `src/components/work/drawer-shell.tsx` `DrawerShell`; `src/components/faux-ui/faux-ui.css` (comment) |
 | `ease` = `cubic-bezier(0.25, 0.1, 0.25, 1)` | the whole drawer close: panel and nav flight (`DRAWER_CLOSE_EASE`, TS literal), backdrop out, desktop shadow crossfade, content out (CSS via `--ease-default`) | `src/components/work/carousel-step.ts`; `src/components/work/drawer-shell.css` |
 | `cubic-bezier(0.34, 1.3, 0.64, 1)` | icon settle in CSS transitions | `src/components/theme/theme-toggle.css` `[data-sun]` |
+| `cubic-bezier(0.2, 0.9, 0.3, 1)` | the orb's darting pupils (`orb-dart`) | `src/components/home/orb-expression.css` |
+| `cubic-bezier(0.77, 0, 0.175, 1)` | `--rm-collapse-ease`, Dat's pick for the About collapse ("Exits") | `src/components/about/read-more.css` |
 | `ease-in-out` / `ease-out` / `ease-in` / `linear` | keyword literals in component rules | e.g. `src/components/home/carousel/edge-blur.ts` `DEFAULT_BLUR`, `src/components/work/drawer-shell.css` `--wd-backdrop-in` |
 
 ## Recurring duration literals
@@ -272,7 +291,7 @@ Recorded because they appear in more than one file and are not all a scale step:
 | `240ms` | `theme-toggle.css` (row exit); `reader.css` reads it as `--duration-medium-1` |
 | `160ms` | `reader.css` (ruler exit, via `--duration-short-4`) |
 | `120ms` | reduced-motion fades, `use-morph.ts`, `nav-items.tsx` reduced transitions, `hover-peek.ts` `PEEK_FADE_MS` |
-| `100ms` | ring edge fade and z-index step, `nav-items.tsx` trail hold, `theme-toggle.tsx` `StretchHighlight` row close delay |
+| `100ms` | ring edge fade and z-index step, `glide-capsule.tsx` trail hold, `theme-toggle.tsx` `StretchHighlight` row close delay |
 | `0.06s` | `nav-dock.tsx` `FADE_S` (half the 120ms reduced-motion crossfade) |
 
 ## Drawer curves as built
