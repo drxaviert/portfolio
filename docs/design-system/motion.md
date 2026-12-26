@@ -411,7 +411,9 @@ The row belongs to Day. It closes 100ms (`--duration-short-1`) after the pointer
 
 ## Work drawer — panel and backdrop
 
-The intercepted reader is one fixed panel over the live homepage. **It rises from below the viewport** (pf-3x9.124, approved by Dat 2026-12-14, timing B), carrying the nav: whatever opens it (a homepage card, the capsule, any in-page link) the panel starts fully below the viewport, opaque, at scale 0.97 (raised to at most 0.98 where the nav is nearly as wide as the panel, so the nav never overhangs it), and rises to rest in `--duration-long-4` on `--ease-emphasized-decelerate` while it grows to 1 on the same clock. The nav waits at home until the panel's top reaches its row, then rides the panel's edge up (the panel's `y` is the nav's one clock, `nav-dock.tsx startCarry`). The home cards fade out on the same timing. Every close, browser Back included, is the same move reversed (300ms, `ease`), from the live pose. A clicked card stays where it is under the scrim. Only `transform`, `scale`, `translate`, border radius (counter-scaled, so the corner stays at the rest radius) and `opacity` animate. One primitive, `rise.ts`; timing comes from the two tokens at run time. Below 768 the nav is hidden and the open is instant (the close fades).
+The intercepted reader is one fixed panel over the live homepage. **It rises from below the viewport** (pf-3x9.124, approved by Dat 2026-12-14, timing B), carrying the nav: whatever opens it (a homepage card, the capsule, any in-page link) the panel starts fully below the viewport, opaque, at scale 0.97 (raised to at most 0.98 where the nav is nearly as wide as the panel, so the nav never overhangs it), and rises to rest in `--duration-long-4` on `--ease-emphasized-decelerate` while it grows to 1 on the same clock. The nav waits at home until the panel's top reaches its row, then rides the panel's edge up (the panel's `y` is the nav's one clock, `nav-dock.tsx startCarry`). The home cards fade out on the same timing. Every close, browser Back included, is the same move reversed (300ms, `ease`), from the live pose. A clicked card stays where it is under the scrim. Only `transform`, `scale`, `translate`, border radius (counter-scaled, so the corner stays at the rest radius) and `opacity` animate. One primitive, `rise.ts`; timing comes from the two tokens at run time. The panel stays opaque all the way down: a desktop close has no landing dissolve. Below 768, and on a page with no home row for the nav, the panel opens out of the nav's Work capsule and closes back into it instead; on a phone the nav is the bottom dock and stands still.
+
+This section is the one description of the open and the close. Other sections and the specs link here; do not restate the numbers.
 
 **Archived: capsule open.** The earlier open, the panel growing out of the nav's Work capsule (`flyOpen` in `use-morph.ts`, `startCarry` in `nav-dock.tsx`, `CAROUSEL_OPEN_S` = 900ms on `CAROUSEL_EASE` = `cubic-bezier(0.25, 0.8, 0.25, 1)`, closing in 300ms back into the capsule's home rect), is kept at git tag and branch `archive/drawer-capsule-open` (the `main` commit before the rise shipped, 3c6c1ea). To bring it back: `git diff archive/drawer-capsule-open -- src/components/work src/components/nav` shows what changed; restore with `git checkout archive/drawer-capsule-open -- src/components/work/use-morph.ts src/components/work/close-choreography.ts src/components/nav/nav-dock.tsx src/components/work/drawer-shell.tsx`, delete `rise.ts` and its test, and re-run tsc and vitest. The capsule flight still exists in `use-morph.ts` as the fallback for a page with no home row for the nav.
 
@@ -423,7 +425,9 @@ A new way into or out of the drawer gets this for free: the open runs through `f
 | Content reveal, text study (`/work`, `/play`) and About | `data-reveal` flips to `on` | 0 | 0 | — | in the same commit as the flight, so the content and the panel share a first frame (`wd-enter-with-panel`, motion-tokens.md "With-panel entrance") |
 | Content reveal, index pages and the canvas study | `data-reveal` flips to `on` | duration − 300ms (`REVEAL_LEAD_S`) | 0 | — | on a Web Animation clock beside the flight, so the speed slider scales it with the flight |
 | Any close (768+) | panel `transform` (y), `scale`; nav `transform`; home cards `opacity` | `DRAWER_CLOSE_S` (300ms) | `CLOSE.leadMs` (100ms) | `DRAWER_CLOSE_EASE` (CSS `ease`) | current pose → below the viewport at the start scale; nav carried home; cards 0 → 1 |
-| Close with no capsule on screen (under 768) | panel `opacity`, `scale` | 300ms | 100ms | `ease` | 1 → 0, `CLOSE_SCALE` (0.95) about the visible centre |
+| Close into the capsule (under 768, or no home row for the nav) | panel `transform` (FLIP) | 300ms | 100ms | `ease` | current pose → the nav's Work capsule |
+| Same close, landing | panel `opacity` | 110ms (`CLOSE.dissolveMs`) | over the flight's last 110ms | `ease-out` | 1 → 0 |
+| Close with no capsule on screen either | panel `opacity`, `scale` | 300ms | 100ms | `ease` | 1 → 0, `CLOSE_SCALE` (0.95) about the visible centre |
 | Any open (under 768) | panel FLIP out of the nav's Work capsule; nav `transform` | `--wd-open-duration` (360ms, `entrance.css`; was 900ms) | 0 | `CAROUSEL_EASE` | capsule box → rest; content released at 60ms (pf-h2p.35), or with the panel on a text study and About. A landscape phone keeps the rise, on the same 360ms |
 | Close interrupts the open | panel `transform` | 300ms | 0 | `ease` | retargeted from the live pose, never from zero |
 | Study → study | panel, shadow, backdrop, nav | 0 | — | — | stay put; only the article swaps (see "Work drawer — study hand-off") |
@@ -435,7 +439,7 @@ A new way into or out of the drawer gets this for free: the open runs through `f
 
 **Measuring the capsule.** While the drawer is open the nav sits in the drawer's row, and between 768 and 1279 that row differs from home in x, width and zoom. `capsuleBox` therefore measures a hidden copy of the dock in its home state, never an offset from the live rect. The drawer's zoom is read from the layer that is on screen: during a Back exit the live layer is already hidden and measures 0 wide, so the exit's copy is the one to read (`drawerBox`). A direct load rests open with no flight and closes the same way.
 
-The open is the home carousel's step, read from its source rather than written down; the close is Stripe's dialog close, which Dat picked on 2026-11-20. Browser Back plays the same close on a cloned layer through the Navigation API; without the API (Firefox) Back has no reverse flight and the route simply changes.
+The capsule open's curve is the home carousel's step, read from its source rather than written down; the close is Stripe's dialog close, which Dat picked on 2026-11-20. Browser Back plays the same close on a cloned layer through the Navigation API; without the API (Firefox) Back has no reverse flight and the route simply changes.
 
 - `src/components/work/carousel-step.ts` — `CAROUSEL_OPEN_S`, `CAROUSEL_EASE`, `DRAWER_CLOSE_S`, `DRAWER_CLOSE_EASE`
 - `src/components/work/rise.ts` — the rise primitive: `riseTiming`, `riseOffset`, `riseStartScale`, `startGrow`, `riseFlight`, `fadeCards`
@@ -466,13 +470,15 @@ A CSS transition, so a change of direction turns round from the live position. I
 On a phone (`mq.phoneNav`) none of this section runs: the dock is in one place in both states, so it
 neither flies nor fades. From 768 on its side the drawer still rises, and the dock stands still over it.
 
-The one nav lives in the root layout and never remounts, so opening a study FLIPs it from the home slot to the panel's top row on the panel's own curve. Home is CSS geometry (1200px frame, 1136px bar, `max(pad + offset, 50dvh + offset/2 - 2rem)` with offsets 716px at 1280, 604 at 1024, 804 at 768 and 824 below), corrected at runtime against `[data-nav-slot]` when it drifts by more than 0.5px. The reader position is `--wd-panel-inset + --wd-nav-inset`: 44px from the viewport top at 768 and up, 16px below.
+The one nav lives in the root layout and never remounts. The panel carries it both ways, on the panel's own
+clock ("Work drawer — panel and backdrop"): it has no timing of its own while carried (`startCarry`).
+
+Home is CSS geometry, generated per home frame (`home-frames.ts`: zoom, top, `--home-dock-left`, `--home-dock-width`) and corrected at runtime against `[data-nav-slot]` when it drifts by more than 0.5px. The reader position is `--fit * (--wd-panel-inset + --wd-nav-inset)` from the viewport top: 44px at a fit of 1.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Study opened | dock `transform` | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | home top → reader top (`translateY` of the measured delta) |
-| Study closed | dock `transform` | 300ms | 0 | `ease` (`0.25, 0.1, 0.25, 1`), locked to the panel | reader top → home top |
-| Reduced motion, or no card | dock `opacity` | 60ms out + 60ms in | 0 | `ease-out` | 1 → 0 → 1, no transform |
+| Drawer opened or closed | dock `transform` | the panel's | the panel's | the panel's | home row ↔ reader row, riding the panel's top edge |
+| Reduced motion, or a route change with no flight | dock `opacity` | 60ms out + 60ms in | 0 | `ease-out` | 1 → 0 → 1, no transform |
 | Study → study | dock | 0 | 0 | — | stays at the reader position |
 | Resize mid-flight | dock | — | — | — | lands the move |
 | Home rest, drifted | dock `top` | 0 | — | — | slot top when the CSS is off by > 0.5px |
@@ -581,7 +587,7 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Incoming study | panel, shadow, backdrop, nav | 0 | — | — | stay exactly where they are |
 | Incoming study | content entrance | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | every block at once, the open's own move |
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
-| Close after a swap | panel `transform`, nav `transform` | 300ms | 100ms | `ease` | the capsule, like every close |
+| Close after a swap | the panel and the nav | — | — | — | like every close ("Work drawer — panel and backdrop") |
 | Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
 | Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
 | Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | `--work-hold` (160ms, from `data-hold`) + 60ms stagger, 6 beats at most; no lead | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
@@ -832,14 +838,13 @@ Nothing else in the glow moves at 1024 or 1280: the blob boxes are percentages o
 
 ## Work drawer — shipped entry, swap and close (2026-11-19)
 
-The drawer is one surface for `/work` and every `/work/<slug>`, and it never remounts between entries. How it opens, on a desktop and on a phone, is "Work drawer — panel and backdrop"; this section is the swap and the close. The panel keeps its final layout box the whole time and only `transform`/`opacity` animate; a close that interrupts the open retargets from the current pose.
+The drawer is one surface for `/work` and every `/work/<slug>`, and it never remounts between entries. How it opens, on a desktop and on a phone, is "Work drawer — panel and backdrop", and so is how it closes; this section is the swap, and what a close does to the page and the route. The panel keeps its final layout box the whole time; a close that interrupts the open retargets from the current pose.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
 | Index → study, study → index, study → study | outgoing view `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, frozen over the incoming view |
 | Same swap | incoming view `opacity` | 240ms (`--duration-medium-1`) | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 0 → 1 |
 | "← Work" (shared Breadcrumb) | the same cross-fade, towards `/work` | 160ms / 240ms | 0 | same | the study's view → the index's view; the panel does not move |
-| Close (index Esc/backdrop, or the logo anywhere) | panel `transform` | 300ms | 100ms | `ease` (`0.25, 0.1, 0.25, 1`) | current pose → the capsule's home rect (scale + fade when it is off screen) |
 | Opened, reduced motion | panel `opacity` | 120ms | 0 | `ease-out` | 0 → 1, no transform |
 | Swap/close, reduced motion | `opacity` only | 120ms | 0 | `ease-out` | the same states, no movement |
 
@@ -1926,13 +1931,12 @@ The Previous / Next footer links lost their arrows; the title alone is the link.
 
 This is the shipped close, with no toggle and no old variant. Every way out of the drawer runs one procedure, `src/components/work/close-choreography.ts`, so a retune lands on all of them and a new close path gets the behaviour by calling it. The real close (`use-morph.ts` `close()`) and the Browser Back ghost (`playBackExit`) both call `planClose` -> `stageContent` -> `startFlight`; nothing is timed per path. Paths covered: button, Esc, backdrop, home link / breadcrumb, Work capsule, close during the open, Browser Back/Forward (ghost), rapid repeats, reopen during close.
 
-The model: the panel goes back into the capsule it grew out of. Overlap what can overlap; never cut.
+The model: a close mirrors the open it follows. Overlap what can overlap; never cut. Where the panel goes, and the numbers, are in "Work drawer — panel and backdrop"; this is the order.
 
 | Stage | Starts | What | Timing |
 | --- | --- | --- | --- |
 | Content out | t=0 | `wd-view-out` (opacity, 7px down, 8px blur) with the panel, scrim and nav still | 160ms, `--ease-accelerate`; skipped when the drawer is still opening (the content leaves with the flight) |
-| Flight | t=100ms (`CLOSE.leadMs`) | panel FLIPs into the capsule, nav flies home on the same timing, scrim fades | 300ms, `cubic-bezier(0.25, 0.1, 0.25, 1)` (`CLOSE.flight`) |
-| Landing | flight t=190ms | panel opacity 1 -> 0 | 110ms, ease-out (`CLOSE.dissolveMs`) |
+| Flight | t=100ms (`CLOSE.leadMs`) | from 768 the panel sinks below the viewport carrying the nav, and the home cards fade back in; below 768 it returns to the capsule and dissolves over the last 110ms. The scrim fades with it | `CLOSE.flight` (300ms, `ease`) |
 | Settled | flight end | route leaves, phase `closed` | |
 
 Rules the procedure guarantees:
