@@ -11,7 +11,6 @@ import {
   FRAME_LEAD_MS,
   STAGGER_BEATS,
   HomeEntrancePlayed,
-  runEntranceGate,
   SHIPPED_ENTRANCE_TOTAL_MS,
   syncEntranceClock,
 } from "./home-entrance";
@@ -195,24 +194,6 @@ describe("shipped home entrance", () => {
     } finally {
       delete (doc as { getAnimations?: () => Animation[] }).getAnimations;
     }
-  });
-
-  it("keeps one gate at a time: a new run drops the last one's clock", async () => {
-    const root = document.documentElement;
-    runEntranceGate(root);
-    vi.advanceTimersByTime(SHIPPED_ENTRANCE_TOTAL_MS - 100);
-
-    runEntranceGate(root);
-    await vi.advanceTimersByTimeAsync(SHIPPED_ENTRANCE_TOTAL_MS - 1);
-    expect(root.dataset.entrancePlayed).toBeUndefined();
-
-    await vi.advanceTimersByTimeAsync(1);
-    expect(root.dataset.entrancePlayed).toBe("true");
-
-    // Nor does its 10s ceiling reach into a run that starts after it ended.
-    delete root.dataset.entrancePlayed;
-    vi.advanceTimersByTime(20_000);
-    expect(root.dataset.entrancePlayed).toBeUndefined();
   });
 
   it("does not mark when it is torn down before the sequence settles", () => {

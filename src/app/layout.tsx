@@ -81,9 +81,6 @@ const TIER_SCRIPT: string = DEV
 const SKY_ANCHOR_SCRIPT: string = DEV
   ? require("@/components/dev/sky-anchor-script").SKY_ANCHOR_SCRIPT
   : "";
-const ENTRANCE_BEAT_SCRIPT: string = DEV
-  ? require("@/components/dev/entrance-beat-script").ENTRANCE_BEAT_SCRIPT
-  : "";
 const MotionDebugLoader: (() => ReactNode) | null = DEV
   ? require("@/components/dev/motion-debug/loader").MotionDebugLoader
   : null;
@@ -108,9 +105,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         {DEV && <script dangerouslySetInnerHTML={{ __html: TIER_SCRIPT }} />}
         {DEV && (
           <script dangerouslySetInnerHTML={{ __html: SKY_ANCHOR_SCRIPT }} />
-        )}
-        {DEV && (
-          <script dangerouslySetInnerHTML={{ __html: ENTRANCE_BEAT_SCRIPT }} />
         )}
       </head>
       <body>

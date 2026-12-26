@@ -744,8 +744,6 @@ Tried and rejected (pf-5lp.62): a sequential variant (lead = duration, each laye
 
 **The beat is 150ms, 1650ms in all (pf-5lp.66).** Dat's pick on 2026-12-25, after replaying the same choreography at 220 (2420ms, live since 2026-11-14), 180 (1980), 150 and 120 (1320). It depends on the wait below (pf-5lp.67): a first visit's freezes are fixed lengths of time, so a shorter beat lost more of each fade to them (biggest one-frame jump of the cards on an empty GPU cache: 35% at 220, 51 at 180, 69 at 150, 84 at 120). Do not shorten the beat, or drop the wait, without measuring a first visit.
 
-**Compare the speed (dev only).** `/?entrance` replays the entrance at a beat of 220, 180, 150 or 120: keys 1 to 4 or the buttons, R to replay, Load for a real page load at that speed. The choice stays in the browser until `/?entrance=off`. `src/components/dev/entrance-compare.tsx`, `entrance-beat-script.ts`; absent from a production build.
-
 Cards run in horizon order (nav 0 at the bottom, then the project card, the three slivers, and the top band left to right), so the lowest card arrives first. The start pose is in the server markup and the CSS with `backwards` fill: no JS gate, no sharp-to-blurred pop, and the content rests visible if the animation never runs.
 
 | Reduced motion | Behaviour |
