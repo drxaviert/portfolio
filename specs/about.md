@@ -4,7 +4,7 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 
 ## Structure
 
-- Title: the bio headline in the shared `PageHeader`, no facts row; it names the dialog and takes focus on open (`work-drawer.md`). Below 768 the order is title (32px, 28px at 320), portrait, copy at 16px, with 48px + safe top above the title and 24px between it and the portrait, so the two read as one group (pf-ay5.37, `responsive.md`); from 768 the portrait is on columns 1-6 and the title and copy on 7-12.
+- Title: the bio headline in the shared `PageHeader`, no facts row; it names the dialog and takes focus on open (`work-drawer.md`). Below 768 the order is title (28px, `--text-title-xs`: three lines from 360), portrait, copy at 16px, with 48px + safe top above the title and 24px between it and the portrait, so the two read as one group (pf-ay5.37, `responsive.md`); from 768 the portrait is on columns 1-6 and the title and copy on 7-12.
 - The title and the copy read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`). The breadcrumb uses the reader back row (`.wd-reader-back-row`), so it shares the reader's left edge at every width. Below 768 it is the reader's single column.
 - No section rows and no hairlines: the page is the title, the portrait, the copy and the disclosure.
 - The portrait drifts inside its frame on scroll, like a case-study figure (pf-3x9.165); the annotations are part of the drifting layer, so they stay on the faces. Reduced motion or no view timelines: still.

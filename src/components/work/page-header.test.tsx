@@ -100,9 +100,13 @@ describe("page header", () => {
       "margin-bottom: var(--page-header-gap, var(--gap-section));",
     );
 
+    // A sentence, so one step under the shared title, which keeps its size.
+    expect(phone).toContain("--title-fluid: var(--text-title-xs);");
+    expect(globals).toContain("--text-title-xs: 1.75rem;");
+
     // Nowhere else: not from 768, not on another page.
     expect(about.replace(phone, "")).not.toMatch(
-      /--(?:wd-intro|page-header)-gap:/,
+      /--(?:wd-intro-gap|page-header-gap|title-fluid):/,
     );
   });
 

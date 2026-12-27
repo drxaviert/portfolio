@@ -1409,6 +1409,9 @@
    */
   --text-body: 1rem;
   --text-body--line-height: var(--leading-prose);
+  /* A page title that is a sentence, on a phone (/about, pf-ay5.37). Size only:
+     text-title-fluid brings the leading and the tracking. */
+  --text-title-xs: 1.75rem;
 }
 
 @theme {

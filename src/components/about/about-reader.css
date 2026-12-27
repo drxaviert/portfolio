@@ -56,7 +56,12 @@
     --wd-intro-gap: var(--gap-section);
   }
 
+  /* The title is a sentence, not a name, so it is one step under the shared
+     phone title: 28px holds it to three lines from 360 (32px took four up to
+     390). Set through the shared title's own variable, so its leading and
+     tracking, and the two airs above, follow. */
   .about-header {
+    --title-fluid: var(--text-title-xs);
     --page-header-gap: var(--gap-figure);
   }
 
