@@ -21,8 +21,8 @@ dots take presses as fast as they come.
 
 What belongs to one gesture:
 
-- a double or triple click, by the browser's own count (`detail` 2 and 3), so at the speed set in the
-  visitor's OS. A fourth click is a new gesture: whoever keeps clicking is answered;
+- up to three presses; a fourth is a new gesture, so whoever keeps clicking is answered;
+- with a mouse, the browser's own count (`detail` 2 and 3), so at the speed set in the visitor's OS;
 - a press on the same spot (`SAME_SPOT_PX`, 44px) within `REPEAT_MS` (350ms) of the last release. A
   phone gives every tap `detail` 1, so taps are counted here. Android's own double tap is 300ms, iOS's
   about 350ms, and nobody reads a new page and presses the same spot in less;

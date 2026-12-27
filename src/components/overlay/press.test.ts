@@ -76,6 +76,17 @@ describe("a press acts on the layer it started on", () => {
     expect(hits).toEqual(["page", "sheet"]);
   });
 
+  it("drops a slow triple tap whole, then answers the next one", () => {
+    // Each tap is timed from the one before: the third is 400ms from the first.
+    pressOn(page, { at: t });
+    pressOn(sheet, { at: t + 200 });
+    pressOn(sheet, { at: t + 400 });
+    expect(hits).toEqual(["page"]);
+
+    pressOn(sheet, { at: t + 600 });
+    expect(hits).toEqual(["page", "sheet"]);
+  });
+
   it("takes a page swapped inside one element for another layer", () => {
     pressOn(sheet, { at: t });
     sheet.dataset.layer = "/work/klaris";
@@ -142,7 +153,7 @@ describe("a press acts on the layer it started on", () => {
     pressOn(sheet, { at: t + 2100 });
     expect(hits).toEqual(["page"]);
 
-    pressOn(sheet, { at: t + 2000 + REPEAT_MS });
+    pressOn(sheet, { at: t + 2140 + REPEAT_MS });
     expect(hits).toEqual(["page", "sheet"]);
   });
 

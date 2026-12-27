@@ -42,6 +42,12 @@
  */
 export const REPEAT_MS = 350;
 
+/**
+ * A double and a triple press are the gestures there are. A fourth press is a new
+ * one, so somebody who keeps clicking is answered again.
+ */
+const MOST_PRESSES = 3;
+
 /** How far apart two such presses may land: one touch target. */
 export const SAME_SPOT_PX = 44;
 
@@ -71,8 +77,11 @@ const LAYER_SELECTOR = "dialog, [data-layer]";
 const SPENT: Layer = { root: null, name: "spent", box: null };
 
 let press: Press | null = null;
-/** The last click that was let through (or spent), which a repeat follows. */
-let last: (Point & { layer: Layer; at: number }) | null = null;
+/**
+ * The gesture so far, which a repeat follows: what its first click landed on, and
+ * when and where its latest one did.
+ */
+let last: (Point & { layer: Layer; at: number; count: number }) | null = null;
 /** When a layer last arrived later than the click that asked for it. */
 let arrivedAt = Number.NEGATIVE_INFINITY;
 /** When the browser saw the press that the crossfade's router hands on. */
@@ -114,7 +123,7 @@ function isRerouted(event: Event): boolean {
 }
 
 function follows(event: MouseEvent): boolean {
-  if (!last) return false;
+  if (!last || last.count >= MOST_PRESSES) return false;
 
   const at = handedOnAt ?? event.timeStamp;
 
@@ -130,9 +139,7 @@ function follows(event: MouseEvent): boolean {
  * another layer, and that is what the visitor meant.
  */
 function origin(event: MouseEvent): Layer | null {
-  // A double and a triple click are the gestures there are. A fourth click is a
-  // new one, so somebody who keeps clicking is answered again.
-  const counted = event.detail === 2 || event.detail === 3;
+  const counted = event.detail > 1 && event.detail <= MOST_PRESSES;
 
   return (press?.repeat || counted) && last ? last.layer : null;
 }
@@ -193,6 +200,7 @@ function onClick(event: MouseEvent): void {
   press = null;
 
   if (!spent && from && !sameLayer(from, layer)) {
+    if (last) last = { ...last, at: event.timeStamp, count: last.count + 1 };
     drop(event);
     return;
   }
@@ -202,6 +210,7 @@ function onClick(event: MouseEvent): void {
     y: event.clientY,
     layer: spent ? SPENT : layer,
     at: event.timeStamp,
+    count: 1,
   };
 
   if (spent) drop(event);
