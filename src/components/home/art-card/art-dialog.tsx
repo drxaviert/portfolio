@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import type { DailyArt } from "@/lib/daily-art";
 import { ArtImage, artImageSrc } from "./art-image";
 import { PaintingFrame } from "./painting-frame";
+import { pressedOutside } from "@/components/overlay/press";
+import { loopTab } from "@/components/overlay/tab-loop";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 
 /**
@@ -23,13 +25,11 @@ type ArtDialogProps = {
   onClose: () => void;
 };
 
-const FOCUSABLE =
-  'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
 const EXIT_BACKSTOP_MS = 1500;
 
 export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const closingRef = useRef(false);
   const exitRef = useRef<(() => void) | null>(null);
@@ -137,32 +137,7 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
         return;
       }
 
-      if (event.key !== "Tab") return;
-
-      const focusable = Array.from(
-        dialog.querySelectorAll<HTMLElement>(FOCUSABLE),
-      );
-
-      if (focusable.length === 0) {
-        event.preventDefault();
-        dialog.focus();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-
-      if (event.shiftKey && (active === first || !dialog.contains(active))) {
-        event.preventDefault();
-        last.focus();
-      } else if (
-        !event.shiftKey &&
-        (active === last || !dialog.contains(active))
-      ) {
-        event.preventDefault();
-        first.focus();
-      }
+      loopTab(event, [dialog]);
     };
 
     document.addEventListener("keydown", onKeyDown);
@@ -221,12 +196,15 @@ export function ArtDialog({ art, open, onClose }: ArtDialogProps) {
       onClick={(event) => {
         event.stopPropagation();
 
+        // The backdrop, and only for a press that began there too: a text
+        // selection let go past the panel's edge is not a dismiss.
         if (event.target !== event.currentTarget) return;
+        if (!pressedOutside(event, panelRef.current)) return;
 
         requestClose();
       }}
     >
-      <div className="art-dialog-panel">
+      <div ref={panelRef} className="art-dialog-panel">
         <button
           ref={closeRef}
           type="button"

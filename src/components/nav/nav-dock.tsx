@@ -39,6 +39,9 @@ import { useNavAutohide } from "./nav-autohide";
 import { NavMotionBlur, beginNavBlur, endNavBlur } from "./nav-motion-blur";
 // Starts tracking keyboard navigation before the drawer's code has loaded.
 import "./input-modality";
+// Watches every press from the first one on: the first click of a double-click
+// comes before the overlay it opens has loaded.
+import "@/components/overlay/press";
 import "./nav-dock.css";
 
 /** Half of the 120ms reduced-motion crossfade. */
@@ -608,6 +611,7 @@ export function NavDock() {
         hostRef={ref}
         className="wd-nav-dock"
         data-nav-dock=""
+        data-layer="nav"
         data-nav-state={initial}
         onClickCapture={onClickCapture}
       >

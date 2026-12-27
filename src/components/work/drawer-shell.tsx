@@ -9,8 +9,13 @@ import {
   useRef,
   useState,
 } from "react";
-import type { ReactNode } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
+import {
+  layerArrived,
+  pressedOutside,
+  pressThrough,
+} from "@/components/overlay/press";
 import { navigatingByKeyboard } from "@/components/nav/input-modality";
 import {
   DOCK_SELECTOR,
@@ -35,7 +40,6 @@ import {
   writeScrollOffsets,
 } from "./view-snapshot";
 import { useOverlayBehaviour } from "./use-overlay-behaviour";
-import { mq } from "@/lib/breakpoints";
 import { isDrawerPath } from "@/lib/drawer-routes";
 // The panel's own timing tokens: every route needs them, not only the pages
 // whose content happens to import this sheet (entrance.test.ts).
@@ -48,7 +52,7 @@ import "./drawer-shell.css";
  */
 type DrawerEntry = { key: string; node: ReactNode };
 
-/** How long after a step-back lands its burst of presses stops counting. */
+/** How long after a step-back lands its burst of Esc presses stops counting. */
 const ESC_BURST_MS = 350;
 
 /**
@@ -306,24 +310,19 @@ export function DrawerShell({
   /**
    * A step-back starts a route change; bursty presses (Esc, the backdrop, the
    * back link) during it must not each start another one, and the burst's tail
-   * must not close the drawer, or open the row that lands under the finger, the
-   * moment the index lands. A guard holds until the route is the index, then a
-   * short window swallows the rest of the same burst; a fresh press after it
-   * counts normally.
+   * must not close the drawer the moment the index lands. A guard holds until
+   * the route is the index, then a short window swallows the rest of the same
+   * burst; a fresh press after it counts normally. What the tail of a double
+   * click or tap lands on is not decided here: press.ts drops it for every
+   * layer.
    */
   const steppingRef = useRef(false);
   const stepLandedAt = useRef(Number.NEGATIVE_INFINITY);
-  // Whether a press in the drawer asked for that step (browser Back did not, so
-  // it has no burst to swallow).
-  const landedByPress = useRef(false);
   const wasOnIndex = useRef(onIndex);
 
   // A layout effect: the window is open before the index takes its first click.
   useLayoutEffect(() => {
-    if (onIndex && !wasOnIndex.current) {
-      stepLandedAt.current = Date.now();
-      landedByPress.current = steppingRef.current;
-    }
+    if (onIndex && !wasOnIndex.current) stepLandedAt.current = Date.now();
 
     wasOnIndex.current = onIndex;
     // Any landing ends the step, not only the index: one overtaken by another
@@ -365,31 +364,41 @@ export function DrawerShell({
     void close();
   }, [close, isLeaving, onIndex, requestStepBack]);
 
-  // The tail of a double tap on a phone's back link lands on the index, where a
-  // kept scroll puts a row under the same spot: it must not open. Captured, so it
-  // never reaches the row. A key press (detail 0) is not a tap, and neither is a
-  // modified click. Not from 768, where Esc and then a quick click on a row is a
-  // real thing to do.
+  // A press on the panel is never a press on the scrim behind it. The panel's
+  // content is inert until it lands (no hover may start under a moving page), so
+  // the browser hands a press on it to the scrim, which used to close the drawer
+  // that was opening. It goes to what the visitor saw there instead.
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const onScrimClick = useCallback(
+    (event: ReactMouseEvent) => {
+      if (pressedOutside(event, panelRef.current)) requestExit();
+      else pressThrough(event.nativeEvent, contentRef.current);
+    },
+    [panelRef, requestExit],
+  );
+
+  // A press held across the landing begins on the scrim and ends on the content:
+  // the browser gives its click to the layer, the element both share.
   useEffect(() => {
-    const layer = panelRef.current;
+    const layer = contentRef.current?.parentElement;
     if (!layer) return;
 
     const onClick = (event: MouseEvent) => {
-      if (event.detail === 0 || !landedByPress.current) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return;
-      }
-      if (Date.now() - stepLandedAt.current >= ESC_BURST_MS) return;
-      if (!window.matchMedia(mq.belowMd).matches) return;
-
-      event.preventDefault();
-      event.stopPropagation();
+      if (event.target !== layer) return;
+      if (pressedOutside(event, panelRef.current)) return;
+      pressThrough(event, contentRef.current);
     };
 
-    layer.addEventListener("click", onClick, true);
+    layer.addEventListener("click", onClick);
 
-    return () => layer.removeEventListener("click", onClick, true);
+    return () => layer.removeEventListener("click", onClick);
   }, [panelRef]);
+
+  // Every page of the drawer arrives a route change after the click that asked
+  // for it.
+  useLayoutEffect(() => {
+    layerArrived();
+  }, [view.key]);
 
   // A link click inside the view starts a swap: release its focus first (see
   // releaseFocusIn).
@@ -511,16 +520,24 @@ export function DrawerShell({
       data-phase={phase}
       data-reveal={reveal}
       data-view={onIndex ? "index" : "study"}
+      // Each page is its own layer: a double-click that swaps it acts once.
+      data-layer={view.key}
     >
       <BeforeSwap viewKey={view.key} onSwap={copyLeaving} />
       <SmoothScroll />
       <div
         className="wd-expand-backdrop"
         aria-hidden="true"
-        onClick={requestExit}
+        // On the scrim itself: a phone aims a tap at what has a handler of its
+        // own, and gave a tap here to the nearest link in the panel.
+        onClick={onScrimClick}
       />
 
-      <div className="wd-expand-content" inert={phase !== "open"}>
+      <div
+        ref={contentRef}
+        className="wd-expand-content"
+        inert={phase !== "open"}
+      >
         <div
           ref={panelRef}
           className="wd-reader-panel"

@@ -208,7 +208,7 @@ Both sides of the drawer use one `Breadcrumb` (`src/components/work/breadcrumb.t
 | Phone back link | the same section link, so the same row, 44px target, press and action, plus a left `ArrowIcon` (`arrow-icon.tsx`, shared with "↑ Top") 6px before the label and a read-out-only "Back to". Values in responsive.md "Phone page header" | `breadcrumb.css`, `arrow-icon.tsx` | `--wd-crumb-gap` |
 | Reader content | Home / Work / the study title (from 768); the title is static with `aria-current="page"`; past `240px` it becomes the ticker with the `24px` fade on both edges, a title that fits shows no mask | `breadcrumb.tsx`, `breadcrumb.css` | — |
 | Index action | Home runs the drawer's `exit` (step-back-or-close, generation + 350ms burst guards); a plain click is prevented, a modified click follows the `/` href | `breadcrumb.tsx`, `drawer-shell.tsx` | — |
-| Reader actions | Home closes the whole drawer to `/`; Work runs `stepBack`: history back when the index is the entry behind, else `/work`, with the panel and the list's scroll kept; modified clicks follow the hrefs. A burst of taps is one step back, and its tail does not open the row that lands under the finger (motion.md, "Burst guard") | `breadcrumb.tsx`, `use-morph.ts` | — |
+| Reader actions | Home closes the whole drawer to `/`; Work runs `stepBack`: history back when the index is the entry behind, else `/work`, with the panel and the list's scroll kept; modified clicks follow the hrefs. A burst of taps is one step back, and its tail does not open the row that lands under the finger ([input-layers.md](./input-layers.md)) | `breadcrumb.tsx`, `use-morph.ts` | — |
 | Index entrance | `opacity: 0` while `data-phase="opening"`, then `wd-enter-fade` + `wd-enter-defocus` (800ms, 10px rise, 10px blur) after a 100ms lead; rows follow a 60ms `--work-enter-i` stagger, 6 beats at most (motion-tokens.md "Index entrance"); a phone's shorter values are in motion-tokens.md "Phone entrance". Shared by /work, /play and /design-system; /about arms the same entrance with no lead and no stagger (motion-tokens.md "With-panel entrance") | `work-list.css` | `cubic-bezier(0.25, 0.8, 0.25, 1)` |
 | Reader entrance | rides the scroll column's reveal; the component has no animation of its own | `entrance.css`, `reader.css` | — |
 | Landmark | `<nav aria-label="Breadcrumb"><ol>`; separators are `aria-hidden`; Home and Work are links, the current segment is not | `breadcrumb.tsx` | — |
@@ -231,6 +231,9 @@ right fade.
 The index Breadcrumb's Home link is the panel's first focusable from 768: Tab from the focused `Work` title goes to the skip link, then to it. Below 768 it is not drawn, so the page's own first control is (`/work`: the All pill). In the reader the first focusable is Home, or below 768 the back link. The trap (`use-overlay-behaviour.ts`) counts drawn controls only, so it needs no rule for this. The reader keeps its reach-to-top control, the rail's `↑ Top` (not on a phone); only the way back moved.
 
 ## Layering (z-index)
+
+Which layer gets a press or a Tab is [input-layers.md](./input-layers.md); this is only what is painted
+over what.
 
 Only the values that are written, and that stack inside one component or page. Page-level overlays (`10` and up)
 are in one table, spacing-layout.md "Layer order": pick a new overlay's number there. The ring layers use negative

@@ -142,7 +142,10 @@ export function installPhaseSwitchInput(): () => void {
       new MouseEvent("mousedown", mouseInit(down)),
     );
 
-    if (!mousedown.defaultPrevented) focusLikeMousedown(press.element);
+    // A prevented copy prevents the original too, or the browser still selects a
+    // word on <html> for a double-click the page has dropped (press.ts).
+    if (mousedown.defaultPrevented) event.preventDefault();
+    else focusLikeMousedown(press.element);
   };
 
   const onClick = (event: Event) => {

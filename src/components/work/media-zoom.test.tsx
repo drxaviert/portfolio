@@ -4,6 +4,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageMedia, MediaManifest, VideoMedia } from "@/lib/media-types";
 import { claimSound, lightboxOpen } from "@/components/media/audio-state";
+// The live page gets this from the nav: it judges every press (pf-h2p.80).
+import "@/components/overlay/press";
+import { eventTime, pressOn } from "@/components/overlay/test-press";
 import { MediaZoom, MediaZoomProvider } from "./media-zoom";
 
 const css = readFileSync(
@@ -194,6 +197,31 @@ describe("MediaZoom", () => {
     fireEvent.click(document.querySelector("dialog img")!, { detail: 2 });
     await new Promise((resolve) => setTimeout(resolve, 0));
 
+    expect(document.querySelector("dialog")).not.toBeNull();
+  });
+
+  it("takes a double tap as one open, and one close (pf-h2p.80)", async () => {
+    setup();
+    const opener = screen.getByRole("button", { name: /enlarge image/i });
+    const picture = () => document.querySelector("dialog img")!;
+    const settle = () => act(() => new Promise((done) => setTimeout(done, 0)));
+    const t = eventTime() + 5000;
+
+    // A phone gives every tap `detail` 1, so the count cannot tell them apart.
+    pressOn(opener, { at: t });
+    pressOn(picture(), { at: t + 200 });
+    await settle();
+    expect(document.querySelector("dialog")).not.toBeNull();
+
+    // The other way round the second tap lands on the thumbnail, and must not
+    // open what the first has just closed.
+    pressOn(picture(), { at: t + 2000 });
+    await vi.waitFor(() => expect(document.querySelector("dialog")).toBeNull());
+    pressOn(opener, { at: t + 2200 });
+    await settle();
+    expect(document.querySelector("dialog")).toBeNull();
+
+    pressOn(opener, { at: t + 4000 });
     expect(document.querySelector("dialog")).not.toBeNull();
   });
 });
@@ -511,6 +539,21 @@ describe("MediaZoom in a study", () => {
     fireEvent.click(next, { detail: 1 });
     fireEvent.click(next, { detail: 2 });
     expect(shownSource()).toContain("/2.webp");
+  });
+
+  it("takes every quick tap on the dots, once it is open (pf-h2p.80)", () => {
+    setupGallery();
+    const t = eventTime() + 60_000;
+    pressOn(screen.getAllByRole("button", { name: /enlarge image/i })[0], {
+      at: t,
+    });
+    const next = screen.getByRole("button", { name: "Next" });
+
+    for (let tap = 0; tap < 4; tap += 1)
+      pressOn(next, { at: t + 200 + tap * 90, x: 300, y: 800 });
+
+    // Four steps round three pieces.
+    expect(shownSource()).toContain("/1.webp");
   });
 
   it("does not step a picture that is on its way home", () => {
