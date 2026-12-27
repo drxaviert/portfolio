@@ -751,6 +751,7 @@ The cost stays on the compositor: `opacity`, `translate` and `filter` per card, 
 | `prime` | everything, at `opacity: 0.001`: no pixel changes by a whole step, but it is really drawn. `.entrance-prime` adds one small swatch per range of blur radius | the browser reports the frame as shown (element timing; two frames in an engine without it) |
 
 - **A new layer needs nothing** if its keyframes start at `0.001` instead of `0`. A test pins it.
+- **At 0.001 a layout change counts.** Chrome leaves what is at opacity 0 out of its layout shift score, so the unseen first frame must already have the final geometry (pf-h2p.81; spacing-layout.md, "Nothing moves on load").
 - **It cannot get stuck.** Both steps are inline scripts, so the bundle can be late or fail. After 1000ms (`ENTRANCE_WAIT_CEILING_MS`) the run starts whatever has happened; without script, under reduced motion and off the homepage nothing is held.
 - **The clock is the animations' own `startTime`**, written to `data-entrance-start` when they really begin, so a late copy joins the frame the others are on.
 - **The horizon shader boots after the first paint** (`afterFirstPaint`, `src/lib/first-paint.ts`), in an idle moment once the run has started. The CSS floor shows until then, as it always did.

@@ -58,9 +58,15 @@
   }
 
   .dp-embed .art-card-scene {
+    display: flex;
     flex-direction: column;
     gap: 20px;
     height: auto;
+  }
+
+  /* Nothing to hold open beside a stacked painting (art-card.css). */
+  .dp-embed .art-card-scene::after {
+    content: none;
   }
 
   .dp-embed .art-card-label {
