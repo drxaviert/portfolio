@@ -281,11 +281,11 @@ describe("pressThrough", () => {
     expect(sheet).toHaveAttribute("inert");
   });
 
-  it("leaves content that takes its own presses alone", () => {
+  it("leaves a drag alone", () => {
     sheet.innerHTML = '<a id="row"></a>';
     under(document.getElementById("row")!);
     page.addEventListener("click", (event) => pressThrough(event, sheet));
-    pressOn(page, { at: t });
+    pressOn(page, { at: t, to: { x: 60, y: 0 } });
 
     expect(hits).toEqual(["page"]);
   });

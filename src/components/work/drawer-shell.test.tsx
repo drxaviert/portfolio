@@ -999,7 +999,25 @@ describe("DrawerShell", () => {
       x: PANEL.left + PANEL.width / 2,
       y: PANEL.top + PANEL.height / 2,
     };
+    let row: Element | null = null;
+    // jsdom has no hit testing.
+    document.elementFromPoint = () => row;
     pressOn(scrim, { at: eventTime() + 90_000, ...inside });
+    expect(layerElement()).toHaveAttribute("data-phase", "opening");
+
+    // What the visitor saw there gets it, also when the panel lands under the
+    // press and the browser gives the click to the layer both ends share.
+    row = screen.getByRole("link", { name: "Systems in motion" });
+    const opened = vi.fn((event: Event) => event.preventDefault());
+    row.addEventListener("click", opened);
+    pressOn(scrim, { at: eventTime() + 91_000, ...inside });
+    pressOn(scrim, {
+      at: eventTime() + 93_000,
+      ...inside,
+      release: layerElement(),
+    });
+    Reflect.deleteProperty(document, "elementFromPoint");
+    expect(opened).toHaveBeenCalledTimes(2);
     expect(layerElement()).toHaveAttribute("data-phase", "opening");
 
     // Beside the panel it is the scrim, and it interrupts the opening.

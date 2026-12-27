@@ -253,6 +253,9 @@ export function layerArrived(): void {
   arrivedAt = performance.now();
 }
 
+/** How far a press may drift and still be one on a single thing. */
+const DRIFT_PX = 10;
+
 /** Content fainter than this has not arrived yet, and nobody aimed at it. */
 const SHOWN = 0.5;
 
@@ -271,20 +274,27 @@ function opacityWithin(element: Element, root: Element): number {
 }
 
 /**
- * Hands a click to what is under it inside `content`, which is on screen but
- * still inert, so the browser gave the click to whatever is behind. Only to
- * something that can be seen: a block that has not faded in is not there yet.
+ * Hands a click to what is under it inside `content`, which is on screen but was
+ * inert when the press began, so the browser gave it to whatever is behind. Only
+ * to something that can be seen, a block that has not faded in is not there yet,
+ * and only a press that stayed where it was, not a drag.
  */
 export function pressThrough(
   event: MouseEvent,
   content: HTMLElement | null,
 ): void {
-  if (!content?.inert) return;
+  if (!content) return;
+
+  const { clientX: x, clientY: y } = event;
+  if (clickStart && Math.hypot(x - clickStart.x, y - clickStart.y) > DRIFT_PX) {
+    return;
+  }
 
   // Hit testing skips what is inert; it comes back before anything is painted.
+  const { inert } = content;
   content.inert = false;
-  const target = document.elementFromPoint(event.clientX, event.clientY);
-  content.inert = true;
+  const target = document.elementFromPoint(x, y);
+  content.inert = inert;
 
   if (!target || !content.contains(target)) return;
   if (opacityWithin(target, content) < SHOWN) return;
@@ -295,8 +305,8 @@ export function pressThrough(
       cancelable: true,
       composed: true,
       detail: event.detail,
-      clientX: event.clientX,
-      clientY: event.clientY,
+      clientX: x,
+      clientY: y,
       screenX: event.screenX,
       screenY: event.screenY,
       ctrlKey: event.ctrlKey,
