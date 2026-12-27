@@ -76,10 +76,33 @@ describe("page header", () => {
     expect(globals).toMatch(/--wd-intro-gap: 40px;\s*--wd-crumb-gap: 12px;/);
 
     // Those count to the capitals: the header's first line gives up the air
-    // above them, at any size, and no page has a top distance of its own.
+    // above them, at any size. Only /about sets its own top (next test).
     expect(globals).toContain("--cap-air: calc(0.5lh - 0.3165em);");
     expect(read("components/work/page-header.css")).toMatch(
       /@media \(max-width: 767\.98px\) \{[\s\S]*?\.wd-page-header > :first-child \{\s*margin-top: calc\(-1 \* var\(--cap-air\)\);/,
+    );
+  });
+
+  it("groups /about's title with its portrait on a phone only (pf-ay5.37)", () => {
+    const globals = read("app/globals.css");
+    const about = read("components/about/about-reader.css");
+    const phone = about.match(
+      /@media \(max-width: 767\.98px\) \{\s*\.about-reader \{[\s\S]*?\n\}/,
+    )![0];
+
+    // Steps of the phone rhythm, not numbers: 16 + 32 above, 24 below, the
+    // lower one counted from the baseline as the upper is to the capitals.
+    expect(phone).toContain("--wd-intro-gap: var(--gap-section);");
+    expect(phone).toContain("--page-header-gap: var(--gap-figure);");
+    expect(phone).toContain("margin-bottom: calc(-1 * var(--baseline-air));");
+    expect(globals).toContain("--baseline-air: calc(0.5lh - 0.3435em);");
+    expect(read("components/work/page-header.css")).toContain(
+      "margin-bottom: var(--page-header-gap, var(--gap-section));",
+    );
+
+    // Nowhere else: not from 768, not on another page.
+    expect(about.replace(phone, "")).not.toMatch(
+      /--(?:wd-intro|page-header)-gap:/,
     );
   });
 

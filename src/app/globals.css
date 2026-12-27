@@ -351,6 +351,9 @@
      height 0.66: (0.93 - 0.243) / 2 - 0.66). Read where it is used, so lh and em
      are that element's own and any size or leading works. */
   --cap-air: calc(0.5lh - 0.3165em);
+  /* Its twin: the air under the baseline of the last line, half the line box
+     less the font's half-content above it ((0.93 - 0.243) / 2). */
+  --baseline-air: calc(0.5lh - 0.3435em);
   --wd-grid-cols: repeat(var(--grid-cols), minmax(0, 1fr));
   /* The grid's own width, the narrower of: the scroller less the rows' 16px
      inset, the index column's 32px padding each side and the rail's room; and
@@ -503,6 +506,8 @@
  *   study       16 + the 32px "← Work" row + 4 + 8            = 60 + safe-top
  *
  * One pair for every page. An index page has no row, so it has no row's foot.
+ * /about is the one exception: its title introduces the portrait under it, so
+ * it re-sets --wd-intro-gap on its own reader (about-reader.css).
  * Width only, unlike the phone nav above: at 768 and wider a phone on its side
  * gets the desktop composition and its breadcrumb (breadcrumb.css).
  */

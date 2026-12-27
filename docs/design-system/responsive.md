@@ -98,15 +98,19 @@ space ticks on one line (the shared `Ticker`, `motion.md`); under reduced motion
 | --- | --- | --- |
 | Title | `text-title-fluid`: 32px, 28px at 320; 1.25; weight 600; `--title-fluid-tracking` -0.02em (-0.01em from 768) | `globals.css` |
 | Screen top to title, index page | 24px + safe top: `--nav-top-space` 16 + `--wd-intro-gap` 8 | `globals.css` "The phone page header" |
+| Screen top to title, `/about` | 48px + safe top: 16 + `--wd-intro-gap` re-set to `--gap-section` 32 | `about-reader.css` |
 | Screen top to title, study | 60px + safe top: 16 + the 32px back row + `--wd-crumb-gap` 4 + `--wd-intro-gap` 8 (12 under the row) | the same |
 | Back link | the trail's own section link: the nav item's 16px / 500 `on-surface-variant`, a 32px row with the 44px target, the "↑ Top" arrow turned left, 6px to the label. The arrow's ink starts on the title's left edge. No fill at rest | `breadcrumb.css`, `arrow-icon.tsx` |
 | Title to facts | 16px; label to value 4px | `page-header.css` |
-| Header to content | `--gap-section`, 32px, on every page | `page-header.css` `.wd-page-header` |
+| Header to content | `--gap-section`, 32px, on every page but `/about`: `--page-header-gap` re-set to `--gap-figure`, 24px from the last baseline to the portrait | `page-header.css` `.wd-page-header`; `about-reader.css` |
 | Facts | one row, never stacked. Type and Year hug their text (at most 36%); the last cell takes the rest and is the one that wraps. Gap 24px, down to 12px on a narrow row. A study differs: every cell hugs its own text (label or value, the wider), gap 24px, 16 at 320, at every width (`project-nav.css`) | `page-header.css` `.wd-cells` |
 
 - **Counted to the capitals.** Those distances are to the top of the title's capitals, not its line box: the
   header's first line (title, or the 404's kicker) gives up the air above them, `--cap-air` = `0.5lh - 0.3165em`,
   from Work Sans's metrics. It follows any size, leading or browser font size.
+- **`/about` is a title and its picture** (pf-ay5.37). Its title introduces the portrait, so there is twice the space
+  above it as below: 48 and 24. The gap below counts from the last baseline (`--baseline-air` = `0.5lh - 0.3435em`,
+  the twin of `--cap-air`), so it is also the one you see. A page that opens on a list or a study's facts keeps 24 and 32.
 - **CSS only.** The markup is the same at every width (`data-phone` on `.wd-breadcrumb`), so the server's first
   paint is right, nothing shifts on hydration and a live resize across 768 just switches. What is hidden is
   `display: none`: not a tab stop, not read out. The back link is read as "Back to Work".
