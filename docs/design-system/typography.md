@@ -77,9 +77,8 @@ Display steps are documented in place as Figma 40/44 at ≥768 and 32/35.2 at 37
 | 400 (default) | body copy, nav labels' inherited weight is overridden, most reader text | `src/app/globals.css` `@layer base` |
 | 500 | nav labels, theme menu rows, reader kicker, table head, tooltips (`font-medium`) | `src/components/home/nav-items.tsx`, `src/components/theme/theme-toggle.tsx` `ThemeToggle`, `src/components/work/reader.css` `.wd-kicker`, `.wd-table thead th` |
 | 600 | home card title, reader `h2` below 768, reader `strong`, ruler card title, message-screen `h1` (`font-semibold`), About lead | `src/components/home/home-cards.tsx`, `src/components/work/reader.css`, `.wd-projlink-link`, `src/components/work/scroll-ruler.css` `.wd-ruler-card-inner` |
-| 700 | the About title below 768 only (`--text-title-xs--font-weight`); 600 from 768 | `src/components/about/about-reader.css` `.about-lead` |
 
-That title is the only 700 (pf-ay5.37). Work Sans loads as one variable file, 100 to 900, so no weight adds a download.
+No 700 weight is used in shipped CSS or TSX.
 
 ## Line-heights
 
@@ -148,7 +147,7 @@ Sizes are tokens; leading is the literal listed unless it is a token.
 
 | Role | Below 768 | 768 and up | Other | Source |
 | --- | --- | --- | --- | --- |
-| Title (`h1.about-lead`) | `text-title-fluid` at `--text-title-xs` 28px, `--text-title-xs--line-height` (1.1), weight 700 (`--text-title-xs--font-weight`), above the portrait (was 24px under it, pf-h2p.35) | `--text-title-sm` 32px, `--text-title-sm--line-height` (1.25), `--text-title-sm--letter-spacing` (-0.01em) | weight 600, `text-wrap: balance`. "Toronto-based" never splits: a word joiner (U+2060) follows the hyphen, because Work Sans has no non-breaking hyphen. **Top alignment, from 768:** the portrait's top edge meets the cap height of the lead's first line (the H, D, T), not the line box. The line box carries half-leading plus the ascent-above-cap gap (about 5.5px at 32px), so `text-box-trim: trim-start` with `text-box-edge: cap alphabetic` removes it; measured in Chromium, Firefox and WebKit the "H" cap top lands within 0.5px of the image top (pixel-scanned at 1257x700, 1257x1000, 1440 and 1024). Where `text-box-trim` is unsupported, `lead-align.tsx` measures the same gap from the drawn font on a canvas (`(line-height - (ascent + descent)) / 2 + (ascent - cap height)`) and sets a negative `margin-top` on the h1, re-run on resize and font load (within about 1.25px when forced on). A fixed em constant was tried and rejected: the gap depends on each engine's font metrics | `src/components/about/about-reader.css`, `src/components/about/lead-align.tsx` |
+| Title (`h1.about-lead`) | `text-title-fluid` at `--text-title-xs` 28px, `--text-title-xs--line-height` (1.1), above the portrait (was 24px under it, pf-h2p.35) | `--text-title-sm` 32px, `--text-title-sm--line-height` (1.25), `--text-title-sm--letter-spacing` (-0.01em) | weight 600, `text-wrap: balance`. "Toronto-based" never splits: a word joiner (U+2060) follows the hyphen, because Work Sans has no non-breaking hyphen. **Top alignment, from 768:** the portrait's top edge meets the cap height of the lead's first line (the H, D, T), not the line box. The line box carries half-leading plus the ascent-above-cap gap (about 5.5px at 32px), so `text-box-trim: trim-start` with `text-box-edge: cap alphabetic` removes it; measured in Chromium, Firefox and WebKit the "H" cap top lands within 0.5px of the image top (pixel-scanned at 1257x700, 1257x1000, 1440 and 1024). Where `text-box-trim` is unsupported, `lead-align.tsx` measures the same gap from the drawn font on a canvas (`(line-height - (ascent + descent)) / 2 + (ascent - cap height)`) and sets a negative `margin-top` on the h1, re-run on resize and font load (within about 1.25px when forced on). A fixed em constant was tried and rejected: the gap depends on each engine's font metrics | `src/components/about/about-reader.css`, `src/components/about/lead-align.tsx` |
 | Bio and long-story body | `--text-body` 16px, `--leading-prose` (1.7) | the same | about 41 characters per line at 390, 35 at 320 (was 14px, pf-h2p.35); 53-65 at 1440 | `about-reader.css`, `reader.css` (`.wd-p`) |
 | Toggle label | `--text-sm` 14px, `1.5` | the same | weight 400; one step below the body at both sizes so the control sits back | `src/components/about/read-more.css` |
 
@@ -245,8 +244,7 @@ Dat approved lifting both from their 9-10px minimums on 2026-11-28. The title st
   pf-5lp.15.4). Canvas-px type is the one exception.
 - We chose to document odd sizes (`--text-xs-plus`, 13px) as steps, not to snap them. A bulk snap
   was tried and rejected (pf-5lp.4); the audit rule is to document current values.
-- We chose three weights: regular, medium for labels, semibold for titles. 700 has one exception, Dat's pick: the
-  About title on a phone, a sentence at 28px (pf-ay5.37). Do not spread it.
+- We chose no 700 weight. Three weights are enough: regular, medium for labels, semibold for titles.
 - We chose unitless line-heights so a size change carries its leading with it. `leading-5` on nav and
   menu rows is the one fixed value, because those rows need a fixed 20px line.
 - We chose a 12px floor for anything readable or interactive in the reader.
@@ -273,7 +271,7 @@ Why: px ignores the visitor's browser font setting; the token is rem.
 
 Avoid: `className="font-bold"`
 Prefer: `className="font-semibold"`
-Why: titles are 600; the About title on a phone is the one 700, through its token.
+Why: no 700 weight ships in the app.
 
 Avoid: `line-height: 20px;` on running text
 Prefer: `line-height: var(--leading-prose);`

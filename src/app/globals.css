@@ -1410,11 +1410,10 @@
   --text-body: 1rem;
   --text-body--line-height: var(--leading-prose);
   /* A page title that is a sentence, on a phone (/about, pf-ay5.37). It runs
-     to three lines, so it is led tighter than --leading-display, and it is the
-     site's one 700. The tracking is text-title-fluid's. */
+     to three lines, so it is led tighter than --leading-display. The tracking
+     is text-title-fluid's. */
   --text-title-xs: 1.75rem;
   --text-title-xs--line-height: 1.1;
-  --text-title-xs--font-weight: 700;
 }
 
 @theme {
