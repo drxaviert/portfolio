@@ -368,23 +368,31 @@ export function DrawerShell({
   // content is inert until it lands (no hover may start under a moving page), so
   // the browser hands a press on it to the scrim, which used to close the drawer
   // that was opening. It goes to what the visitor saw there instead.
-  // A press held across the landing begins on the scrim and ends on the content:
-  // the browser gives its click to the layer, the element both share.
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const scrimRef = useRef<HTMLDivElement | null>(null);
-  const onLayerClick = useCallback(
+  const onScrimClick = useCallback(
     (event: ReactMouseEvent) => {
-      const onScrim = event.target === scrimRef.current;
-      if (!onScrim && event.target !== event.currentTarget) return;
-
-      if (!pressedOutside(event, panelRef.current)) {
-        pressThrough(event.nativeEvent, contentRef.current);
-      } else if (onScrim) {
-        requestExit();
-      }
+      if (pressedOutside(event, panelRef.current)) requestExit();
+      else pressThrough(event.nativeEvent, contentRef.current);
     },
     [panelRef, requestExit],
   );
+
+  // A press held across the landing begins on the scrim and ends on the content:
+  // the browser gives its click to the layer, the element both share.
+  useEffect(() => {
+    const layer = contentRef.current?.parentElement;
+    if (!layer) return;
+
+    const onClick = (event: MouseEvent) => {
+      if (event.target !== layer) return;
+      if (pressedOutside(event, panelRef.current)) return;
+      pressThrough(event, contentRef.current);
+    };
+
+    layer.addEventListener("click", onClick);
+
+    return () => layer.removeEventListener("click", onClick);
+  }, [panelRef]);
 
   // Every page of the drawer arrives a route change after the click that asked
   // for it.
@@ -514,11 +522,16 @@ export function DrawerShell({
       data-view={onIndex ? "index" : "study"}
       // Each page is its own layer: a double-click that swaps it acts once.
       data-layer={view.key}
-      onClick={onLayerClick}
     >
       <BeforeSwap viewKey={view.key} onSwap={copyLeaving} />
       <SmoothScroll />
-      <div ref={scrimRef} className="wd-expand-backdrop" aria-hidden="true" />
+      <div
+        className="wd-expand-backdrop"
+        aria-hidden="true"
+        // On the scrim itself: a phone aims a tap at what has a handler of its
+        // own, and gave a tap here to the nearest link in the panel.
+        onClick={onScrimClick}
+      />
 
       <div
         ref={contentRef}

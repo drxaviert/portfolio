@@ -976,7 +976,9 @@ describe("DrawerShell", () => {
     expect(mocks.back).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
 
-    // One deliberate press on it still steps back.
+    // One deliberate press on it still steps back. On a phone too: a tap goes to
+    // an element with a handler of its own, which React marks with `onclick`.
+    expect((scrim as HTMLElement).onclick).not.toBeNull();
     pressOn(scrim, { at: t + 2000 });
     expect(mocks.back.mock.calls.length + mocks.push.mock.calls.length).toBe(1);
   });

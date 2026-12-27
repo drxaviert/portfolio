@@ -5,21 +5,20 @@
  * A layer is a surface that comes and goes over (or in place of) another one:
  * the drawer and each page in it, a full-screen view, a menu. When a click
  * opens, closes or swaps a layer, whatever is now under the pointer was not
- * what the visitor pressed. Three presses used to act on it anyway:
+ * what the visitor pressed. Two presses used to act on it anyway:
  *
  *   - the second click of a double-click, or the second tap of a double tap;
  *   - the click of a press that has just dismissed a layer by landing outside
- *     it (use-light-dismiss.ts calls `spendPress`);
- *   - a click whose press began on a layer that has gone since.
+ *     it (use-light-dismiss.ts calls `spendPress`).
  *
  * A layer that has moved counts as another one: the nav takes another shape and
  * place with the drawer it opens, and a different item is then under the pointer.
  *
- * All three are the same comparison, made once for the whole page in a window
- * capture listener: the layer the click lands on against the layer its gesture
- * started on. If they differ, the click is dropped before anything sees it. A
- * click on the same layer is never touched, so a toggle can be double-clicked
- * and a carousel stepped as fast as the visitor likes.
+ * One window capture listener settles it for the whole page: it compares the layer
+ * a repeated click lands on with the layer its gesture started on, and drops the
+ * click before anything sees it if they differ. A click on the same layer is never
+ * touched, so a toggle can be double-clicked and a carousel stepped as fast as the
+ * visitor likes, and neither is a single press.
  *
  * A new overlay gets this for free when it is a `<dialog>`. Anything else says
  * what it is with `data-layer="<name>"` on its root; a layer whose content is
@@ -60,8 +59,6 @@ type Layer = {
 
 /** The press in progress, from its pointerdown to its click. */
 type Press = Point & {
-  target: EventTarget | null;
-  layer: Layer;
   /** It follows the last click on the same spot, within REPEAT_MS. */
   repeat: boolean;
   /** It has dismissed a layer: that was its whole effect. */
@@ -128,18 +125,16 @@ function follows(event: MouseEvent): boolean {
 }
 
 /**
- * The layer the gesture behind this event started on. Null when there is nothing
- * to compare: a click with no press of its own (an assistive tool), or one let go
- * on the very thing it pressed, which may have moved meanwhile.
+ * The layer the double-click or double tap behind this event started on. Null for
+ * a single press: a phone may aim its click at a control next to the finger, on
+ * another layer, and that is what the visitor meant.
  */
 function origin(event: MouseEvent): Layer | null {
   // A double and a triple click are the gestures there are. A fourth click is a
   // new one, so somebody who keeps clicking is answered again.
   const counted = event.detail === 2 || event.detail === 3;
 
-  if ((press?.repeat || counted) && last) return last.layer;
-
-  return press && press.target !== event.target ? press.layer : null;
+  return (press?.repeat || counted) && last ? last.layer : null;
 }
 
 function drop(event: Event): void {
@@ -162,8 +157,6 @@ function onPointerDown(event: PointerEvent): void {
   if (event.button > 2) last = null;
 
   press = {
-    target: event.target,
-    layer: layerOf(event.target),
     x: event.clientX,
     y: event.clientY,
     repeat: follows(event),

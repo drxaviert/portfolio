@@ -128,10 +128,10 @@ describe("a press acts on the layer it started on", () => {
     expect(hits).toEqual(["page", "sheet"]);
   });
 
-  it("drops a click whose layer went away under the press", () => {
-    pressOn(dialog, { at: t, release: page });
+  it("answers a single tap the phone aims at a control on the next layer", () => {
+    pressOn(page, { at: t, release: sheet });
 
-    expect(hits).toEqual([]);
+    expect(hits).toEqual(["sheet"]);
   });
 
   it("holds an impatient second press until the layer has been there a moment", () => {

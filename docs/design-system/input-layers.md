@@ -29,7 +29,8 @@ What belongs to one gesture:
 - the same, counted from the arrival of a page that took its time (`layerArrived`, called by the
   drawer), so an impatient second tap on "← Work" does not open the row that lands under it.
 
-Never judged: the keyboard, a screen reader or a script (`detail` 0). A key press or a scroll in
+Never judged: a single press (a phone may aim it at a control next to the finger, on another layer),
+the keyboard, a screen reader or a script (`detail` 0). A key press or a scroll in
 between ends the gesture, so Esc and then a quick click is two things. Pointerdown is not stopped, so
 a drag or a scroll always starts.
 
@@ -47,6 +48,8 @@ a drag or a scroll always starts.
 - Tab: call `loopTab(event, [group, group])` with the layer's groups in Tab order. It joins the ends
   and leaves the rest to the browser. A layer that others can open over also checks `openDialog()`.
   Take stops from `tabStops`, never from a selector: in a radio group only the checked button is one.
+- Put a backdrop's `onClick` on the backdrop itself, not on an ancestor: a phone aims a tap at the
+  nearest element with a handler of its own.
 - Do not add a click guard (`event.detail > 1`), a timer or a "just opened" flag to a component.
 
 ## Per layer
