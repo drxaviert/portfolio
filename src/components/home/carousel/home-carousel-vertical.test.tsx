@@ -417,6 +417,40 @@ describe("vertical far-end (top) edge treatment", () => {
     ).toBe(false);
   });
 
+  // pf-h2p.81: the server's css must already be the geometry the script writes,
+  // placed the same way. scripts/layout-shift.mjs measures it in a browser.
+  it("stands in its final geometry before the script has measured", () => {
+    const css = readFileSync(
+      resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),
+      "utf8",
+    ).replace(/\r\n/g, "\n");
+    const block = (selector: string) => {
+      const at = css.indexOf(`\n${selector} {`);
+      expect(at, selector).toBeGreaterThan(-1);
+      return css.slice(at, css.indexOf("\n}", at));
+    };
+
+    // The faces' length comes from the slots, not from the script.
+    const stack = block('.car-row[data-orientation="vertical"]');
+    expect(stack).toContain("--car-len: var(--home-stack-h);");
+    expect(stack).toContain("--car-wide: calc(var(--u) * var(--c0));");
+
+    // Moved by --car-x, as the script does. `bottom: X` first and --car-x
+    // later is the same place on screen, but Chrome scores the switch.
+    const waiting = block(
+      '.car-row[data-orientation="vertical"]:not([data-ready]) .car-slide[data-slot]',
+    );
+    expect(waiting).toContain("--car-x: var(--slot-x, 0px);");
+    expect(waiting).toContain("height: var(--slot-w, auto);");
+    expect(waiting).not.toContain("bottom:");
+
+    // One table of slots, read by the row and the stack.
+    expect(css.match(/--slot-w: calc\(/g)).toHaveLength(4);
+    // A percentage has no place in --car-x (a length): it would read as 0.
+    for (const rule of css.matchAll(/--c-off: ([^;]+);/g))
+      expect(rule[1]).not.toContain("100%");
+  });
+
   it("claims touch for the stack, and the page only in a short viewport", () => {
     const css = readFileSync(
       resolve(process.cwd(), "src/components/home/carousel/home-carousel.css"),

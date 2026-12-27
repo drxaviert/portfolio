@@ -59,7 +59,7 @@ CI (`.github/workflows/ci.yml`) runs the format check, lint, typecheck, tests an
 | `src/app`                                               | Routes, layouts and `globals.css` (all design tokens) |
 | `src/components`, `src/lib`                             | UI and framework-free modules. `@/*` maps to `src/*`. |
 | `content/`                                              | Study MDX and media manifests                         |
-| `scripts/`                                              | Media pipeline, Daily Art tools, worktree cleanup     |
+| `scripts/`                                              | Media pipeline, layout shift check, worktree cleanup  |
 | [`docs/design-system/`](./docs/design-system/README.md) | Tokens, motion, layout, media, decisions              |
 | `specs/`                                                | One short spec per feature                            |
 | [`docs/beads.md`](./docs/beads.md)                      | Task tracking. Open work lives in beads (`bd ready`). |

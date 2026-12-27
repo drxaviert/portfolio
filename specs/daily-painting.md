@@ -12,6 +12,8 @@ Route: `/` (and the same HomeScreen under the `/work*` drawer).
 ## Card
 
 - Top-right "Today's painting": framed image, title, artist, synopsis, full-screen.
+- The painting stands still while the page loads: the text column is held open before its
+  text (`data-text-fills`, `art-card.css`, pf-h2p.81).
 - Clicking the painting shreds it; clicking again finishes. The card or the button
   opens the dialog (rise/fade; Close, Esc or backdrop closes). Shreds survive
   navigation; a hard load starts idle and reduced motion skips the descent.

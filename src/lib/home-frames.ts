@@ -14,6 +14,7 @@ import { BP } from "./breakpoints";
  *   --home-fit            width- and height-driven, floored, width-capped
  *   card size             --card-w / --card-h (now-playing, tracker, art stage)
  *   card band             --home-band-h, --home-cols (the carousel's columns)
+ *   column                --home-column-h, its whole height (also on a phone)
  *   short windows         --home-pad-y and --home-band-h give way to the
  *                         window's height (frames with a `minBandH`)
  *   frame box + hairlines [data-home-frame] size, padding and line positions
@@ -42,6 +43,18 @@ export const NAV_H = 64;
 export const SHORT_PAD_Y = 16;
 /** Only where the nav rides in the composition, not on a phone on its side. */
 export const SHORT_MIN_VH = "500.02px";
+
+/**
+ * The home column's whole height, as CSS: `above` (everything over the nav),
+ * the gap and the nav slot. The column is centred, and a browser may paint it
+ * while the HTML is still arriving: short of its nav slot it stood 38px low and
+ * then jumped up, at every width (pf-h2p.81). With this as its min-height it is
+ * complete from its first tag. The gap and the nav are written the way the
+ * column's own classes are (gap-3, h-16), so the sum still holds when the
+ * reader's text size changes the rem.
+ */
+const columnH = (above: string) =>
+  `calc(${above} + var(--spacing) * ${(FRAME_GAP + NAV_H) / 4})`;
 
 export type HomeFrame = {
   id: string;
@@ -154,6 +167,7 @@ export function mobileStackCss(): string {
   const { cols, minH, maxH, reserve } = MOBILE_STACK;
   return `html:root {
   --home-stack-h: clamp(${px(minH)}, calc(100dvh - ${px(reserve)} - var(--safe-top, 0px) - var(--safe-bottom, 0px)), ${px(maxH)});
+  --home-column-h: ${columnH("var(--home-stack-h)")};
   --home-s0: ${cols[0]};
   --home-s1: ${cols[1]};
   --home-s2: ${cols[2]};
@@ -330,6 +344,7 @@ function frameBlock(frame: HomeFrame, gate: string): string {
     --card-w: ${px(frame.card.w)};
     --card-h: ${px(frame.card.h)};
     --home-band-h: ${px(frame.band.h)};
+    --home-column-h: ${columnH(`${px(frame.card.h)} + var(--spacing) * ${FRAME_GAP / 4} + ${band}`)};
     --home-pad-y: ${px(frame.padY)};
     --home-c0: ${c0};
     --home-c1: ${c1};

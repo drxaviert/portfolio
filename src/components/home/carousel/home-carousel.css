@@ -20,8 +20,10 @@
   --c2: var(--home-c2);
   --c3: var(--home-c3);
   --cols: var(--home-cols);
+  /* The run's length: the row's width here, the stack's height below. */
+  --car-len: 100%;
   --u: calc(
-    (100% - var(--spacing) * 9) /
+    (var(--car-len) - var(--spacing) * 9) /
       (var(--c0) + var(--c1) + var(--c2) + var(--c3))
   );
   /* The short run's centring offset: 0 for the full four-column band. */
@@ -57,13 +59,17 @@
  */
 .car-row[data-slots="1"] {
   --cols: calc(var(--u) * var(--c0));
-  --c-off: calc((100% - var(--u) * var(--c0)) / 2);
+  --c-off: calc((var(--car-len) - var(--u) * var(--c0)) / 2);
 }
 
 .car-row[data-slots="2"] {
   --cols: calc(var(--u) * var(--c0)) calc(var(--u) * var(--c1));
   --c-off: calc(
-    (100% - (var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 3)) / 2
+    (
+        var(--car-len) -
+          (var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 3)
+      ) /
+      2
   );
 }
 
@@ -72,7 +78,7 @@
     calc(var(--u) * var(--c2));
   --c-off: calc(
     (
-        100% -
+        var(--car-len) -
           (var(--u) * (var(--c0) + var(--c1) + var(--c2)) + var(--spacing) * 6)
       ) /
       2
@@ -201,30 +207,41 @@
   --car-ov: initial;
 }
 
-/* Before the client has measured: slot boxes from the Figma ratios. */
+/*
+ * Before the client has measured: each slot's start and length along the run,
+ * from the same ratios the guide lays out. One table for both orientations; the
+ * rule after it turns the numbers into a box.
+ */
 .car-row:not([data-ready]) .car-slide[data-slot="0"] {
-  left: var(--c-off);
-  width: calc(var(--u) * var(--c0));
+  --slot-x: var(--c-off);
+  --slot-w: calc(var(--u) * var(--c0));
 }
 
 .car-row:not([data-ready]) .car-slide[data-slot="1"] {
-  left: calc(var(--c-off) + var(--u) * var(--c0) + var(--spacing) * 3);
-  width: calc(var(--u) * var(--c1));
+  --slot-x: calc(var(--c-off) + var(--u) * var(--c0) + var(--spacing) * 3);
+  --slot-w: calc(var(--u) * var(--c1));
 }
 
 .car-row:not([data-ready]) .car-slide[data-slot="2"] {
-  left: calc(
+  --slot-x: calc(
     var(--c-off) + var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 6
   );
-  width: calc(var(--u) * var(--c2));
+  --slot-w: calc(var(--u) * var(--c2));
 }
 
 .car-row:not([data-ready]) .car-slide[data-slot="3"] {
-  left: calc(
+  --slot-x: calc(
     var(--c-off) + var(--u) * (var(--c0) + var(--c1) + var(--c2)) +
       var(--spacing) * 9
   );
-  width: calc(var(--u) * var(--c3));
+  --slot-w: calc(var(--u) * var(--c3));
+}
+
+/* On the row the start is a percentage, which --car-x (a length) cannot hold,
+   so it is `left`. The stack places its cards by --car-x, as the script does. */
+.car-row:not([data-ready]) .car-slide[data-slot] {
+  left: var(--slot-x, 0px);
+  width: var(--slot-w, auto);
 }
 
 .car-row:not([data-ready]) .car-slide[data-offscreen] {
@@ -830,7 +847,14 @@
   --c0: var(--home-s0);
   --c1: var(--home-s1);
   --c2: var(--home-s2);
-  --u: calc((100% - var(--spacing) * 6) / (var(--c0) + var(--c1) + var(--c2)));
+  --car-len: var(--home-stack-h);
+  --u: calc(
+    (var(--car-len) - var(--spacing) * 6) / (var(--c0) + var(--c1) + var(--c2))
+  );
+  /* The main slot's length, which every face is laid out at. The script writes
+     the same number in px once it has measured; without it here the faces were
+     laid out at their own slot's length first and re-cropped (pf-h2p.81). */
+  --car-wide: calc(var(--u) * var(--c0));
 
   height: var(--home-stack-h);
   clip-path: inset(-6px -12px);
@@ -880,17 +904,6 @@
   height: calc(var(--u) * var(--c2));
 }
 
-/* A short run centres its own slots (slotCount): the same boxes, centred. */
-.car-row[data-orientation="vertical"][data-slots="1"] {
-  --c-off: calc((100% - var(--u) * var(--c0)) / 2);
-}
-
-.car-row[data-orientation="vertical"][data-slots="2"] {
-  --c-off: calc(
-    (100% - (var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 3)) / 2
-  );
-}
-
 .car-row[data-orientation="vertical"] .car-slide {
   top: auto;
   bottom: 0;
@@ -936,30 +949,18 @@
   }
 }
 
-/* Before the client has measured: slot boxes from the ratios. */
+/*
+ * Before the client has measured, the stack's cards already stand the way the
+ * script places them: at the bottom, moved up by --car-x. A card that stood at
+ * `bottom: X` and was then switched to that landed on the same pixels, but
+ * Chrome scored the switch as a layout shift of 0.16 on every page, since the
+ * home is mounted under all of them (pf-h2p.81; scripts/layout-shift.mjs).
+ */
 .car-row[data-orientation="vertical"]:not([data-ready]) .car-slide[data-slot] {
   left: 0;
   width: 100%;
-}
-
-.car-row[data-orientation="vertical"]:not([data-ready])
-  .car-slide[data-slot="0"] {
-  bottom: var(--c-off);
-  height: calc(var(--u) * var(--c0));
-}
-
-.car-row[data-orientation="vertical"]:not([data-ready])
-  .car-slide[data-slot="1"] {
-  bottom: calc(var(--c-off) + var(--u) * var(--c0) + var(--spacing) * 3);
-  height: calc(var(--u) * var(--c1));
-}
-
-.car-row[data-orientation="vertical"]:not([data-ready])
-  .car-slide[data-slot="2"] {
-  bottom: calc(
-    var(--c-off) + var(--u) * (var(--c0) + var(--c1)) + var(--spacing) * 6
-  );
-  height: calc(var(--u) * var(--c2));
+  height: var(--slot-w, auto);
+  --car-x: var(--slot-x, 0px);
 }
 
 /* The crop comes off the top: the card is anchored at the bottom of its box. */

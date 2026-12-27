@@ -11,6 +11,9 @@
   --art-card-pad: 10px;
   --art-gap: 10px;
   --art-label-min: 84px;
+  /* The synopsis's measure, in its own size of text, and the room after it. */
+  --art-synopsis-max: 62ch;
+  --art-label-pad: 4px;
   --art-frame-max: 44cqw;
   --art-frame-inset: calc(var(--art-card-pad) * 2);
 }
@@ -31,6 +34,7 @@
 @container (min-width: 460px) {
   .art-card-body {
     --art-card-pad: 12px;
+    --art-label-pad: 8px;
     --art-gap: clamp(20px, 3cqw, 36px);
     --art-label-min: 180px;
     --art-frame-max: 42cqw;
@@ -88,6 +92,35 @@
   gap: var(--art-gap);
   min-width: 0;
   height: 100%;
+}
+
+/*
+ * The painting and its text are centred together, so the painting's place
+ * depended on how much of the text was there: painted while the HTML was still
+ * arriving, it stood up to 286px too far right and then slid left (pf-h2p.81).
+ * With a text long enough to fill its column (data-text-fills, art-card.tsx)
+ * an empty box holds that column open from the first tag, at the width the
+ * synopsis will take. Only a title longer than the synopsis is wide still
+ * widens it. `:where` leaves the phone's stacked card (daily-painting-embed.css)
+ * to its own layout.
+ */
+.art-card-scene:where([data-text-fills]) {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: auto minmax(var(--art-label-min), max-content);
+}
+
+.art-card-scene:where([data-text-fills])::after {
+  content: "";
+  grid-area: 1 / 2;
+  width: calc(var(--art-synopsis-max) + var(--art-label-pad));
+  max-width: 100%;
+  height: 0;
+  font-size: var(--text-sm);
+}
+
+.art-card-scene:where([data-text-fills]) > .art-card-label {
+  grid-area: 1 / 2;
 }
 
 /*
@@ -243,13 +276,12 @@
   /* The text always keeps this much width; the frame gives way first. */
   min-width: var(--art-label-min);
   gap: 4px;
-  padding-inline: 0 4px;
+  padding-inline: 0 var(--art-label-pad);
 }
 
 @container (min-width: 460px) {
   .art-card-label {
     gap: 2px;
-    padding-inline: 0 8px;
   }
 }
 
@@ -339,7 +371,7 @@
   .art-card-synopsis {
     /* 2px label gap + 10px = 12px between the title block and the blurb. */
     margin-top: 10px;
-    max-width: 62ch;
+    max-width: var(--art-synopsis-max);
     font-size: var(--text-sm);
     line-height: 1.5;
     -webkit-line-clamp: 3;
