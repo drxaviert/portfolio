@@ -60,7 +60,8 @@ written in TypeScript and in CSS", so the two cannot part.
 - Every `| --token | value |` row, and every phase column, equals `globals.css`.
 - Every token named in the docs and specs exists, and every token in `globals.css` is named on a living page.
 - The four phase blocks set the same names.
-- No component reads a primitive or the phase. The exceptions are listed in the test, each with its reason.
+- No component reads a primitive or the phase. The exceptions are listed in the test (`EXEMPT`), each with its reason.
+  An entry is one declaration, one rule or one class, not a file: a second use in the same file fails.
 - Every token has a reader on a public page. The exceptions are listed the same way.
 - No doc cites a line number, and every `file` + `symbol` pair exists.
 - Values kept in TypeScript equal their tokens.

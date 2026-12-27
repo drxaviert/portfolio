@@ -9,9 +9,9 @@
  * so the exit is its own motion, not the entrance played backwards.
  */
 
-/** Mirrors `--fps-editorial` in globals.css. */
+/** Strokes move on twelve steps a second, the editorial look (ADR 0005). */
 export const ANNOTATION_FPS = 12;
-/** Mirrors `--boil-interval-frames` in globals.css. */
+/** Frames each hand-drawn variant holds: three is 250ms. */
 export const BOIL_EVERY_FRAMES = 3;
 /** Seeded hand-drawn variants per stroke. */
 export const BOIL_VARIANTS = 3;

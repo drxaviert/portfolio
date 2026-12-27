@@ -663,7 +663,8 @@ The four 1px page frame lines share one rest colour across all four phases: `#d4
 - `src/app/globals.css` `--frame-spot-color` — Dusk spotlight accent
 - `src/app/globals.css` — Night spotlight `var(--primary)` at 0.85
 - `src/components/home/frame-line-spotlight.css` — 160ms (`--duration-short-4`) opacity transition
-- `src/components/home/frame-line-spotlight.tsx` `PROXIMITY` — proximity, pool radius and falloff constants
+- `src/components/home/frame-line-spotlight.tsx` `PROXIMITY` — proximity and pool radius constants
+- `src/app/globals.css` `--frame-spot-falloff` — the pool's falloff, shared with a case study's hairlines
 
 ## Glyph clipping
 
@@ -1087,9 +1088,9 @@ The gray reveal is per plane: it starts on that plane's opacity delay, so a tile
 - `src/components/canvas/intro.ts` — `INTRO_MS`, `INTRO`, `introGray(elapsed, delay)` per plane
 - `src/components/canvas/infinite-canvas.tsx` — `updateIntro`, the clock; each plane writes its own `uGray`
 
-### Chrome entrance (a trial, pf-h2p.14)
+### Chrome entrance (pf-h2p.14)
 
-The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro clock, so it never appears over a grid that has not started: `translateY(7px)`, `opacity: 0` and `blur(8px)` to rest over **700ms** (`--duration-medium-8`) on `--ease-calm`. These were the index rows' own values when the pill took them; the rows have since moved to the index entrance (800ms, 10px, `--ease-step-quick`) and the pill has not, on a phone either. The rise settles the pill upward into place, the same direction as the rows. This surface has one chrome cluster, so there is nothing to stagger. Reduced motion: nothing animates (the pill is held at 0 until the intro starts, then is simply there). A 3s fallback reveals it if WebGL cannot start. It runs once per canvas mount with the intro, not on tile opens or viewer closes. A trial: Dat to judge.
+The bottom chrome (the breadcrumb and hint pill) waits for the canvas intro clock, so it never appears over a grid that has not started: `translateY(7px)`, `opacity: 0` and `blur(8px)` to rest over **700ms** (`--duration-medium-8`) on `--ease-calm`. These were the index rows' own values when the pill took them; the rows have since moved to the index entrance (800ms, 10px, `--ease-step-quick`) and the pill has not, on a phone either. The rise settles the pill upward into place, the same direction as the rows. This surface has one chrome cluster, so there is nothing to stagger. Reduced motion: nothing animates (the pill is held at 0 until the intro starts, then is simply there). A 3s fallback reveals it if WebGL cannot start. It runs once per canvas mount with the intro, not on tile opens or viewer closes. Dat kept these values on 2026-12-26 (pf-5lp.71): the pill plays with the 2500ms canvas intro, not with a list, so it does not follow the rows.
 
 | Trigger | Property | Duration | Delay | Easing | From -> to |
 | --- | --- | --- | --- | --- | --- |
@@ -1653,7 +1654,7 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 
 The open waits for the full-res picture's `decode()` (or the clip's seeded `seeked`) before it hides the thumbnail and starts the 450ms flight, capped at 250ms; the thumbnail stays visible until then and only `data-flying` hides it. `data-status` flips to `open` in that same `fly()` call, so the scrim, the close button and the dots fade in with the flight instead of dimming the page during the decode wait. The backdrop is opacity only: no `backdrop-filter` blur, so the drawer is not re-composited each frame. A video keeps its time: the lightbox is seeded from the thumbnail's `currentTime`, the thumbnail pauses on the lightbox's `playing`, and on close it seeks to the lightbox time + 300ms and plays hidden until the return flight and that seek land.
 
-The frame clips to its 12px radius and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. The frame draws no shadow in any phase.
+The frame clips to its `--radius-lg` (12px) corners and the inner `.wd-lightbox-media` carries no background or radius of its own: a second clip let the grey `.media` surface show through the antialiased corner as a light hairline. The frame draws no shadow in any phase.
 
 A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on `document`, ahead of the drawer's window listener, so one Esc closes the lightbox and the next steps the drawer. **Reduced motion:** the flight becomes a 150ms linear opacity crossfade of the picture, the frame/close transitions and the backdrop use 160ms (`--duration-short-4`) `linear`. A step is a 160ms crossfade of the two pictures where they stand; the frame does not change size.
 
@@ -1666,7 +1667,8 @@ open and close flight.
 
 - **How one frame is drawn by two.** Each piece draws the same moving frame: one scale for both axes, so that its picture
   covers it on the focal point, and a `clip-path: inset(… round …)` to it. The clip's edges and corners are divided by the
-  scale, so on screen the corners stay 12px. Transform, clip-path and opacity only: no width, no height, no layout.
+  scale, so on screen the corners stay `--radius-lg`, 12px (`restRadius`). Transform, clip-path and opacity only: no
+  width, no height, no layout.
 - **Never stretched.** Frame and picture each move in a straight line between two boxes; a mix of two boxes of one shape has
   that shape. The new picture ends whole, at scale 1: pixel for pixel the one that opens on its own.
 - **The curve.** `ease` does at most 13% of the way in one 60Hz frame, about the opening flight's 11%, answers in the first
@@ -1819,8 +1821,8 @@ per-item animation.
 The case study's horizontal hairlines - the header rule (`.wd-cells`), each section label (`.wd-prose > .wd-h2`), the
 notes rule (`.wd-notes`) and the next-link rule (`.wd-projnav`) - take the homepage frame-line hover: a primary-coloured
 pool follows the pointer along the rule while it is within 80px. It reuses the frame-line tokens and timings:
-`--frame-spot-color` / `--frame-spot-opacity`, `--duration-short-4`, `--ease-emphasized-standard`, the same sampled
-exp(-3x^2) mask at a 200px radius.
+`--frame-spot-color` / `--frame-spot-opacity`, `--duration-short-4`, `--ease-emphasized-standard`, and
+`--frame-spot-falloff`, the one 21-stop mask both pages read, at a 200px radius ([color.md](./color.md)).
 
 - `rule-spotlight.tsx` writes `--rule-x` and `--rule-light` on the host; the pool is an `::after` (reader.css, end).
   One rAF-batched `pointermove` on the reader, plus scroll, blur and pointer-leave; fit zoom is divided out so the
@@ -1985,10 +1987,10 @@ Shipped on `/about` (`src/components/about/family-photo-annotations.tsx`, `annot
 
 | Property | Value |
 | --- | --- |
-| Clock | one rAF loop quantised to `--fps-editorial` (12fps); stops when every face is idle; no React state per frame |
+| Clock | one rAF loop quantised to 12fps (`ANNOTATION_FPS`); stops when every face is idle; no React state per frame |
 | Draw-on | stroke `stroke-dashoffset` 1 to 0 on `pathLength=1`: shaft frames 0-2, head frame 3, circle frames 4-6; letters one per frame from frame 4 |
 | Draw-off | dashoffset 0 to -1 (erases from the stroke's start toward its tip), shaft frames 0-1, head 2, circle 3-4; letters drop out front to back, one per frame. Not a reverse of the draw-on |
-| Boil | 3 seeded path variants per stroke, swapped every `--boil-interval-frames` (3) frames; letters re-tilt with them; continues while held (ADR 0005) |
+| Boil | 3 seeded path variants per stroke, swapped every 3 frames (`BOIL_EVERY_FRAMES`); letters re-tilt with them; continues while held (ADR 0005) |
 | Re-entry | entering a face mid-erase resumes drawing from the matching ink; faces run independently |
 | Touch | tap toggles a face (one at a time); a tap elsewhere clears. Mouse leave is ignored while `isPhaseSwitching()` |
 | Colour | `var(--annotation)`, a brighter step than `--primary` in the light phases (color.md); normal blending in every phase, because multiply over the photo darkened the ink |

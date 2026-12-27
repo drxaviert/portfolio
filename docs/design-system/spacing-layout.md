@@ -395,7 +395,7 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | `--wd-nav-height` | `4rem` | `4rem` | `globals.css` |
 | `--wd-nav-content-gap` | `24px` | `32px` | `globals.css` |
 | `--wd-phase-row-gap` | `4px` | `4px` | `globals.css` |
-| Panel radius / elevation | none | `12px`, `--shadow-card` + ambient shadow | `src/components/work/drawer-shell.css` |
+| Panel radius / elevation | none | `--radius-lg` (12px), `--shadow-card` + ambient shadow | `src/components/work/drawer-shell.css` |
 | Column max width | `--reading-column` = `582px` (550 measure + 2 × `--reader-gutter` 16px), one centred column | `--wd-grid-w` ("Inner-page gutter": `min(100cqi - 96px - 2 * --wd-rail-room, --wd-nav-w - 2 * --wd-nav-outset - 32px)`, 1024px at 1440) + 2 × `--reader-gutter`; 12 columns, 24px gutter, 63.33px each at 1440, scaled by `--fit` | `reader.css` `.wd-reader-column`; `globals.css` `--wd-grid-w`, `--wd-rail-room`, `--wd-grid-cols`, `--wd-col-gap` |
 | Back row | the column's own box (same max-width, same centre line), no inline padding, so the breadcrumb's first letter (8px overhang + 8px item padding) sits on column 1, the title's left edge | same | `reader.css` `.wd-reader-back-row` |
 | Column padding | inline `--reader-gutter` (16px), top `--wd-intro-gap` (8px; with the back row's 4px foot, 12px to the title's capitals), bottom `64px` or the dock's room; the back row owns the clearance above | inline the same, top `--wd-intro-gap` (40px; 52px to first content with the breadcrumb's 12px margin), bottom `64px` | `reader.css` `.wd-reader-column` |
@@ -578,7 +578,7 @@ HTML that stops inside a painting's text moves that text, whose height only the 
 - The home band heights (`420` below `md`; `560/384/416` per frame) are frame data, not one scale. From `md` the
   dock's slot is derived per frame; below it the dock is fixed to the viewport's foot.
 - `--page-gap` (16px, 44px from 768) is the margin above a reader `h2` below 768 only, and no study has an `h2`
-  today. `--page-pad` has no reader.
+  today.
 - Below 768 the reader is one 582px column (550px of measure plus two 16px gutters); from 768 it is the shared
   12-column drawer grid (1024px at 1440, 24px gutter, scaled by `--fit`) and the 582px cap no longer applies.
   Body text is still capped at `68ch`.

@@ -52,6 +52,22 @@ export function readToken(name: string, element?: Element | null): string {
     .trim();
 }
 
+/** A CSS length ("12px", "0.75rem") in px, or null when it is neither. */
+export function parsePx(raw: string, rem: number): number | null {
+  const match = /^(\d*\.?\d+)(px|rem)$/.exec(raw.trim());
+  if (!match) return null;
+
+  return match[2] === "rem" ? Number(match[1]) * rem : Number(match[1]);
+}
+
+/** A length token in px at the browser's own font size, or null. */
+export function readPx(name: string): number | null {
+  if (typeof document === "undefined") return null;
+
+  const { fontSize } = getComputedStyle(document.documentElement);
+  return parsePx(readToken(name), parseFloat(fontSize) || 16);
+}
+
 /** A duration token in ms, or null. */
 export function readMs(name: string, element?: Element | null): number | null {
   return parseMs(readToken(name, element));
