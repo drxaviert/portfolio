@@ -93,7 +93,7 @@ The ring surface uses `--radius-lg` outside and `calc(var(--radius-lg) - 1px)` f
 | `--text-xs` … `--text-4xl` | 0.75 / 0.875 / 1 / 1.125 / 1.25 / 1.5 / 1.875 / 2.25rem | body and UI steps |
 | `--text-title` | 2.5rem / 1.25, tracking -0.01em | highlight card title, ≥768 |
 | `--text-title-sm` | 2rem / 1.25, tracking -0.01em | highlight card title, 375 |
-| `--text-title-xs` | `1.75rem` | the About title below 768 |
+| `--text-title-xs` | 1.75rem / 1.15 | the About title below 768 |
 | `--font-sans` | Work Sans → system sans | whole app |
 
 The reader (`components/work/reader.css`, `scroll-ruler.css`) declares no px sizes: each role reads a

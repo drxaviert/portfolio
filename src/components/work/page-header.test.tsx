@@ -102,7 +102,10 @@ describe("page header", () => {
 
     // A sentence, so one step under the shared title, which keeps its size.
     expect(phone).toContain("--title-fluid: var(--text-title-xs);");
-    expect(globals).toContain("--text-title-xs: 1.75rem;");
+    expect(phone).toContain("line-height: var(--text-title-xs--line-height);");
+    expect(globals).toMatch(
+      /--text-title-xs: 1\.75rem;\s*--text-title-xs--line-height: 1\.15;/,
+    );
 
     // Nowhere else: not from 768, not on another page.
     expect(about.replace(phone, "")).not.toMatch(
