@@ -350,11 +350,13 @@ The two cards share `--card-w` / `--card-h`: `160px` / `160px` below 768, then t
 | Gap | — | `12px` | `12px` | `12px` | `home-carousel.css`; `GAP = 12` in `carousel-math.ts` and `FRAME_GAP` in `home-frames.ts` |
 | Card shadow pad | `8px` | `8px` | `8px` | `8px` | `home-carousel.css` (`--car-shadow-pad`) |
 
-- Unit: `--u: calc((100% - 36px) / (var(--c0) + var(--c1) + var(--c2) + var(--c3)))`
-  (`home-carousel.css` `--u`). The `36px` is three 12px gaps.
-- Pre-measure placement: slot *n* left is `--c-off + --u * (sum of earlier columns) + 12px * n`, width
-  `--u` times its own column, `--c0` to `--c3` (`home-carousel.css`).
-- Short runs centre their own columns: `--c-off` is `(100% − u·Σc) / 2` for 1 slot, with `+12px` /
+- Unit: `--u: calc((var(--car-len) - 36px) / (var(--c0) + var(--c1) + var(--c2) + var(--c3)))`
+  (`home-carousel.css` `--u`). The `36px` is three 12px gaps. `--car-len` is the run's length: `100%` on the
+  row, `--home-stack-h` on the phone stack.
+- Pre-measure placement, one table for both orientations (`home-carousel.css`): slot *n* starts at `--slot-x` =
+  `--c-off + --u * (sum of earlier columns) + 12px * n` and is `--slot-w` = `--u` times its own column long
+  (`--c0` to `--c3`). The row reads them as `left` / `width`, the stack as `--car-x` / `height`.
+- Short runs centre their own columns: `--c-off` is `(--car-len − u·Σc) / 2` for 1 slot, with `+12px` /
   `+24px` for 2 and 3 slots (`home-carousel.css` `.car-row[data-slots="1"]`).
 - Row clip: rest `inset(-12px -6px)`; stepping `inset(-12px -4px -12px 0)`; peeking `inset(-12px 0 -12px -6px)`
   (`home-carousel.css` `.car-row`, `.car-row[data-stepping]`, `.car-row[data-peeking]`).
@@ -378,6 +380,8 @@ Edge blur, bottom (pf-ay5.29) and top (pf-ay5.32, mirrored by `--car-eb-dir`; to
 
 - Slots 3, bottom (main) first, weights `753 : 180 : 83`, gap `12px` (same `GAP` as the row).
 - Stack length `clamp(360px, 100dvh - 108px, 900px)` (`minH`, `maxH`, `reserve` 108).
+- Every face is laid out at the main slot's length, `--car-wide` = `--u * --c0`. CSS has it from the first paint; the
+  script then writes the same number in px (pf-h2p.81, "Nothing moves on load").
 - Top band and viewport edge-blur bands are hidden under `md` on the home page.
 
 ## Reader (drawer)
@@ -391,7 +395,7 @@ Since pf-7mp the reader reads the shared 12-column drawer grid ([drawer-grid.md]
 | `--wd-nav-height` | `4rem` | `4rem` | `globals.css` |
 | `--wd-nav-content-gap` | `24px` | `32px` | `globals.css` |
 | `--wd-phase-row-gap` | `4px` | `4px` | `globals.css` |
-| Panel radius / elevation | none | `12px`, `--shadow-card` + ambient shadow | `src/components/work/drawer-shell.css` |
+| Panel radius / elevation | none | `--radius-lg` (12px), `--shadow-card` + ambient shadow | `src/components/work/drawer-shell.css` |
 | Column max width | `--reading-column` = `582px` (550 measure + 2 × `--reader-gutter` 16px), one centred column | `--wd-grid-w` ("Inner-page gutter": `min(100cqi - 96px - 2 * --wd-rail-room, --wd-nav-w - 2 * --wd-nav-outset - 32px)`, 1024px at 1440) + 2 × `--reader-gutter`; 12 columns, 24px gutter, 63.33px each at 1440, scaled by `--fit` | `reader.css` `.wd-reader-column`; `globals.css` `--wd-grid-w`, `--wd-rail-room`, `--wd-grid-cols`, `--wd-col-gap` |
 | Back row | the column's own box (same max-width, same centre line), no inline padding, so the breadcrumb's first letter (8px overhang + 8px item padding) sits on column 1, the title's left edge | same | `reader.css` `.wd-reader-back-row` |
 | Column padding | inline `--reader-gutter` (16px), top `--wd-intro-gap` (8px; with the back row's 4px foot, 12px to the title's capitals), bottom `64px` or the dock's room; the back row owns the clearance above | inline the same, top `--wd-intro-gap` (40px; 52px to first content with the breadcrumb's 12px margin), bottom `64px` | `reader.css` `.wd-reader-column` |
@@ -513,12 +517,40 @@ Phones get the real pages at every width and orientation; the root layout mounts
 computer" screen (pf-ay5.33, guarded by `src/app/layout.test.tsx`). The old `?gate=on` parameter and
 stored gate session flags do nothing.
 
+## Nothing moves on load (pf-h2p.81)
+
+The home layout is mounted under every route, so a jump in it counts on all of them. One rule: **the server's HTML and
+CSS already are the final geometry, written the way the script will write it.** The script measures; it does not correct.
+
+- **The column knows its height.** `--home-column-h` (`home-frames.ts`, every frame and the phone) is the column's
+  `min-height`. It is centred, so a first paint that came before the rest of the HTML stood too low, then jumped: 0.02-0.04 without
+  the nav slot, up to 0.23 without the cards.
+- **Centred with a neighbour? Hold the neighbour's place.** The Daily Art painting and its text are centred together, so
+  the painting slid as the text arrived. An empty box keeps the text column open at the synopsis's own width
+  (`data-text-fills`, `art-card.css`).
+- **A length comes from the frame table, not from JS.** `--car-wide` once existed only after the script ran, and the
+  peek pictures visibly re-cropped.
+- **Same place is not enough: use the same properties.** The peeks stood at `bottom: X` and were switched to
+  `bottom: 0` plus a transform. No pixel moved, but Chrome scored it 0.16.
+- **Opacity 0 hides a shift from the score, 0.001 does not.** The entrance starts at 0.001 (motion.md), so its first
+  frame has to be right. Going back to 0 would only hide the jump.
+
+Check it on a production build with local media: `pnpm check:shift --url http://localhost:3282` (`scripts/layout-shift.mjs`;
+`--quick` for two cases). It loads five routes at ten sizes on a slow device, plus HTML that stops halfway, late and failed
+fonts, pictures and scripts, a return visit, the phases, the toolbar, a live resize and Back / Forward. It fails at a score of 0.01, or when a
+card's picture changes size. Run it after changing the home layout, the carousel or the entrance. It is not in CI,
+which has no browser.
+
+Known gap, under 0.01: HTML that stops inside the nav moves its right-aligned links and theme toggle as the rest arrives, and
+HTML that stops inside a painting's text moves that text, whose height only the words decide.
+
 ## Derived relationships present in the code
 
 | Derived value | Expression | Source |
 | --- | --- | --- |
-| Carousel unit | `(100% − 36px) / (c0+c1+c2+c3)` | `home-carousel.css` `--u` |
-| Carousel slot left/width | `c-off + u·Σc + 12n`, `u·cn` | `home-carousel.css` `.car-row:not([data-ready]) .car-slide[data-slot="0"]` |
+| Carousel unit | `(--car-len − gaps) / Σc`: 36px and four columns on the row, 24px and three on the stack | `home-carousel.css` `--u` |
+| Carousel slot start/length | `--slot-x` = `c-off + u·Σc + 12n`, `--slot-w` = `u·cn` | `home-carousel.css` `.car-row:not([data-ready]) .car-slide[data-slot="0"]` |
+| Home column height | `--home-column-h`: card h + 12 + `--home-band-h` + 12 + 64; phone `--home-stack-h` + 12 + 64 | `homeFramesCss` in `src/lib/home-frames.ts` |
 | Peek shift | `lastSlot.w + gap` | `src/components/home/carousel/hover-peek.ts` `peekLayout` |
 | Peek fade widths | `max(8, round(slot.w · 40 / 100))` | `src/components/home/carousel/home-carousel.tsx` `HomeCarousel` |
 | Phone dock's distance from the bottom edge | `--nav-dock-bottom = --nav-dock-gap + --safe-bottom + --nav-dock-slack` | `globals.css` |
@@ -536,7 +568,7 @@ stored gate session flags do nothing.
 
 | Case | What is measured | Source |
 | --- | --- | --- |
-| Carousel after first measure | slot boxes in px, then `data-ready` stops the CSS ratios applying | `home-carousel.css`; `src/components/home/carousel/carousel-dom.ts` |
+| Carousel after first measure | the same slot boxes in px, then `data-ready` stops the CSS ratios applying | `home-carousel.css`; `src/components/home/carousel/carousel-dom.ts` |
 | Nav dock home position | `[data-nav-slot]` top, corrected when off by > `0.5px` | `src/components/nav/nav-dock.tsx` |
 | Ruler right offset | available room beside the column | `scroll-ruler.tsx` `ScrollRuler` |
 | Blur stack height | passed as a `calc()` string, not a number | `src/components/work/reader.tsx` `Reader` |
@@ -546,7 +578,7 @@ stored gate session flags do nothing.
 - The home band heights (`420` below `md`; `560/384/416` per frame) are frame data, not one scale. From `md` the
   dock's slot is derived per frame; below it the dock is fixed to the viewport's foot.
 - `--page-gap` (16px, 44px from 768) is the margin above a reader `h2` below 768 only, and no study has an `h2`
-  today. `--page-pad` has no reader.
+  today.
 - Below 768 the reader is one 582px column (550px of measure plus two 16px gutters); from 768 it is the shared
   12-column drawer grid (1024px at 1440, 24px gutter, scaled by `--fit`) and the 582px cap no longer applies.
   Body text is still capped at `68ch`.

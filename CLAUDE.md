@@ -19,7 +19,7 @@ Next.js portfolio; design work runs in Orca worktrees.
 
 ## Design and MCP sessions
 
-- Opus orchestrates. Delegate Figma, Mobbin, Paper, and browser/design work to an Opus 5.6 subagent or Orca worker on xhigh effort (`--model claude-opus-5-6 --effort xhigh`). Opus makes the final judgment.
+- Opus orchestrates. Delegate Figma, Mobbin, Paper, and browser/design work to an Opus 5.6 subagent or Orca worker on medium effort (`--model claude-opus-5-6 --effort medium`). Opus makes the final judgment.
 - One design pass per session where practical.
 - Images stay out of the main chat: no screenshots, Figma/Paper exports, browser captures, or Read on image files. A short, single-purpose Sonnet subagent or worker looks and reports back in words only (what it saw, issues, `file:line` or node refs, saved path), never the image. Budget: at most 10 images or node exports per job; prefer node data and text scans. Put this rule in every worker brief that involves browser, Figma, Paper, or Mobbin work.
 - Task state lives in beads (see `docs/beads.md`).

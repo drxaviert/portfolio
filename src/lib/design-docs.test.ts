@@ -2,10 +2,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  ANNOTATION_FPS,
-  BOIL_EVERY_FRAMES,
-} from "@/components/about/annotation-timeline";
-import {
   PEEK_EASING,
   TURN_EASING,
 } from "@/components/home/carousel/hover-peek";
@@ -14,6 +10,7 @@ import { TOOLTIP_WARM_MS } from "@/components/nav/use-tooltip-warm";
 import { DRAWER_CLOSE_S } from "@/components/work/carousel-step";
 import { GLIDE_EASE } from "@/components/work/row-glide";
 import { EASE_OUT } from "@/components/work/work-filter-motion";
+import { restRadius } from "@/components/work/zoom-morph";
 import { homeFramesCss } from "./home-frames";
 import { THEME_INIT_SCRIPT } from "./theme-script";
 import { THEME_COLOR } from "./theme";
@@ -79,34 +76,51 @@ const UNREAD: Record<string, string[]> = {
     "--text-title",
   ],
   "read through a TypeScript twin, checked below": [
-    "--boil-interval",
     "--ease-exit-in",
     "--ease-expo-out",
   ],
   "read by Tailwind itself": ["--font-sans"],
-  "no reader left; proposed for deletion (pf-5lp.70)": [
-    "--page-pad",
-    "--reader-col-gap",
-    "--reader-grid",
-    "--palette-amber-800",
-    "--palette-blue-400",
-    "--palette-rose-50",
-  ],
 };
 
 /** Table rows whose value is a description, not a value to compare. */
 const PROSE_VALUES = ["--frame-face", "--frame-mount"];
 
-/** Files that read a primitive or the phase, and why. */
-const PHASE_AWARE: Record<string, string> = {
-  "src/components/home/home-cards.tsx": "the unused WorkSlivers (pf-h2p.66)",
-  "src/components/home/now-playing-card.css":
-    "the scrubber thumb's shadow: black in every phase",
-  "src/components/horizon/cosmic-sky.css":
-    "draws a different picture per phase (stars or aurora), not a colour",
-  "src/components/horizon/horizon-motion.css":
-    "a registered number that drives the glow's Night blend",
-};
+/**
+ * The primitives and the phases a component may read, one entry per use, and
+ * why. An entry is the exact declaration, rule or class, never the file: one
+ * more use beside it fails, and so does an entry whose use is gone.
+ */
+const EXEMPT: { file: string; why: string; uses: string[] }[] = [
+  {
+    file: "src/components/home/home-cards.tsx",
+    why: "the unused WorkSlivers (pf-h2p.66)",
+    uses: [
+      "dark:bg-surface-container-high",
+      "dark:bg-surface-container-highest",
+    ],
+  },
+  {
+    file: "src/components/home/now-playing-card.css",
+    why: "the scrubber thumb's shadow: black in every phase",
+    uses: [".now-playing-progress-thumb { box-shadow: --palette-neutral-800 }"],
+  },
+  {
+    file: "src/components/horizon/cosmic-sky.css",
+    why: "draws a different picture per phase (stars or aurora), not a colour",
+    uses: [
+      ':root:not([data-phase="night"]):not([data-phase="dusk"]) .cosmic-sky-fallback { background }',
+      ':root[data-phase="night"] .cosmic-sky-fallback, :root[data-phase="dusk"] .cosmic-sky-fallback { background }',
+      ':root[data-phase="dusk"] .cosmic-sky-fallback { filter }',
+    ],
+  },
+  {
+    file: "src/components/horizon/horizon-motion.css",
+    why: "a registered number that drives the glow's Night blend",
+    uses: [
+      ':root[data-phase="night"] .horizon-night-scope { --horizon-night-blend }',
+    ],
+  },
+];
 
 /* -------------------------------- parsing --------------------------------- */
 
@@ -442,24 +456,72 @@ describe("token names", () => {
 });
 
 describe("components read roles", () => {
-  const offenders = (pattern: RegExp, keep = isPublic) =>
-    [...code]
-      .filter(([path]) => keep(path) && path !== "src/app/globals.css")
-      .filter(([path]) => !(path in PHASE_AWARE))
-      .filter(([, source]) => pattern.test(source))
-      .map(([path]) => path);
+  const PRIMITIVE = /--palette-[\w-]+/g;
+  /** A selector with `[data-phase="night"]`, `[data-mode="night"]` or `.dark`. */
+  const PHASE =
+    /\[data-(?:phase|mode)\s*[~|^$*]?=\s*["']?(?:dawn|day|dusk|night)\b|\.dark(?![\w-])/;
+  /** The same in a stylesheet written in TypeScript, where a.dark is a property. */
+  const PHASE_IN_TS =
+    /(?:\[data-(?:phase|mode)\s*[~|^$*]?=\s*\\?["']?(?:dawn|day|dusk|night)\b|(?<=^|[^\w\])-]|html|:root)\.dark(?![\w-]))[^{}]*\{/g;
 
-  it("never a primitive", () => {
-    expect(offenders(/var\(--palette-/)).toEqual([]);
+  /** Every primitive a file reads and every phase it selects on, by name. */
+  function uses(path: string, source: string): string[] {
+    if (!path.endsWith(".css")) {
+      return [
+        ...(source.match(PRIMITIVE) ?? []),
+        ...(source.match(/(?<![\w-])dark:[^\s"'`]+/g) ?? []),
+        ...(source.match(PHASE_IN_TS) ?? []),
+      ];
+    }
+    return parseCss(source).flatMap(({ at, selector, body }) => {
+      const rule = [...at, selector].join(" ");
+      const primitives = body.flatMap(([name, value]) => {
+        const read = value.match(PRIMITIVE);
+        return read ? [`${rule} { ${name}: ${read.join(", ")} }`] : [];
+      });
+      const phase = PHASE.test(rule)
+        ? [`${rule} { ${body.map(([name]) => name).join(", ")} }`]
+        : [];
+      return [...primitives, ...phase];
+    });
+  }
+
+  const exempt = EXEMPT.flatMap(({ file, uses }) =>
+    uses.map((use) => `${file}: ${use}`),
+  );
+  const found = (extra: Record<string, string> = {}) =>
+    [...code]
+      .filter(([path]) => isPublic(path) && path !== "src/app/globals.css")
+      .flatMap(([path, source]) =>
+        uses(path, source + (extra[path] ?? "")).map(
+          (use) => `${path}: ${use}`,
+        ),
+      );
+
+  it("never a primitive or the phase, but for the listed uses", () => {
+    expect(found().sort()).toEqual([...exempt].sort());
   });
 
-  it("never the phase", () => {
-    // A stylesheet that selects on the phase, or a `dark:` utility.
-    expect(
-      offenders(
-        /\[data-phase="(?:dawn|day|dusk|night)"\][^{}]*\{|(?:^|[\s,}])\.dark\b[^{}]*\{|["'`\s]dark:[a-z]/,
-      ),
-    ).toEqual([]);
+  it("and a file with a listed use gets no other", () => {
+    const card = "src/components/home/now-playing-card.css";
+    const slivers = "src/components/home/home-cards.tsx";
+    const more = found({
+      [card]: `
+        [data-phase="night"] .now-playing-progress { opacity: 0.5; }
+        html.dark .now-playing-progress { opacity: 0.5; }
+        @media (hover: hover) { .now-playing-title { color: var(--palette-blue-50); } }
+        .now-playing-progress-thumb { box-shadow: 0 0 1px var(--palette-neutral-800); }`,
+      [slivers]: ` "dark:bg-surface" `,
+    });
+    for (const use of exempt) more.splice(more.indexOf(use), 1);
+
+    expect(more.sort()).toEqual([
+      `${slivers}: dark:bg-surface`,
+      `${card}: .now-playing-progress-thumb { box-shadow: --palette-neutral-800 }`,
+      `${card}: @media (hover: hover) .now-playing-title { color: --palette-blue-50 }`,
+      `${card}: [data-phase="night"] .now-playing-progress { opacity }`,
+      `${card}: html.dark .now-playing-progress { opacity }`,
+    ]);
   });
 });
 
@@ -652,6 +714,11 @@ describe("values written in TypeScript and in CSS", () => {
     ).toBe(ms("--duration-medium-5"));
   });
 
+  it("the lightbox frame's corner falls back to --radius-lg", () => {
+    // No stylesheet here, so this is the fallback, at a 16px font.
+    expect(restRadius()).toBe(parseFloat(base.get("--radius-lg")!) * 16);
+  });
+
   it("the theme toggle's timings are their tokens", () => {
     const toggle = "src/components/theme/theme-toggle.tsx";
     const text = (name: string) => constant(toggle, name).replace(/"/g, "");
@@ -689,6 +756,35 @@ describe("values written in TypeScript and in CSS", () => {
     ).toBe(Number(size));
   });
 
+  it("the spotlight's falloff is its formula, and both pages' lines read it", () => {
+    const stops = [
+      ...base
+        .get("--frame-spot-falloff")!
+        .matchAll(/(?:rgb\(0 0 0 \/ ([\d.]+)\)|transparent) (\d+)%/g),
+    ].map(([, alpha, at]) => [Number(at) / 100, Number(alpha ?? 0)]);
+
+    expect(stops).toHaveLength(21);
+    for (const [x, alpha] of stops) {
+      const t = 1 - x;
+      expect(alpha).toBeCloseTo(Math.exp(-3 * x * x) * t * t * (3 - 2 * t), 2);
+    }
+
+    // The rule on the home lines, and on a case study's hairlines.
+    for (const [path, rule] of [
+      ["src/components/home/frame-line-spotlight.css", ".frame-spot-pool"],
+      ["src/components/work/reader.css", ".wd-projnav"],
+    ]) {
+      const masks = parseCss(read(path))
+        .filter(({ selector }) => selector.includes(rule))
+        .flatMap(({ body }) => body)
+        .filter(([name, value]) => name === "mask-image" && value !== "none")
+        .map(([, value]) => value);
+
+      expect(masks).toHaveLength(1);
+      expect(masks[0]).toContain("var(--frame-spot-falloff)");
+    }
+  });
+
   it("the edge blur's idle size is the same per frame as on :root", () => {
     const frames = homeFramesCss();
 
@@ -711,10 +807,5 @@ describe("values written in TypeScript and in CSS", () => {
   it("the peek's curves are their tokens", () => {
     expect(PEEK_EASING).toBe(base.get("--ease-out-quint"));
     expect(TURN_EASING).toBe(base.get("--ease-calm"));
-  });
-
-  it("the annotations' clock is the editorial tokens'", () => {
-    expect(ANNOTATION_FPS).toBe(Number(base.get("--fps-editorial")));
-    expect(BOIL_EVERY_FRAMES).toBe(Number(base.get("--boil-interval-frames")));
   });
 });

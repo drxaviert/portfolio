@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { CarouselItem } from "./carousel/home-carousel";
 import { EMPTY_WORK_LABEL } from "./empty-work";
 import { HomeLayout } from "./home-layout";
 
@@ -36,6 +37,24 @@ describe("HomeLayout", () => {
     expect(
       screen.queryByRole("region", { name: "Selected work" }),
     ).not.toBeInTheDocument();
+  });
+
+  // pf-h2p.81: the column is centred, so a first paint that came before the nav
+  // slot's markup drew it 38px low.
+  it("holds the column's whole height from its first tag", () => {
+    const item = { slug: "a", title: "A" } as CarouselItem;
+    const column = (items: CarouselItem[]) => {
+      const { container, unmount } = render(<HomeLayout items={items} />);
+      const { className } = container
+        .querySelector("[data-nav-slot]")!
+        .closest(".my-auto")!;
+      unmount();
+      return className;
+    };
+
+    expect(column([item])).toContain("min-h-(--home-column-h)");
+    // One line instead of the cards is shorter than that on a phone.
+    expect(column([])).not.toContain("--home-column-h");
   });
 
   it("places the frame hairlines by the frame's own custom properties", () => {

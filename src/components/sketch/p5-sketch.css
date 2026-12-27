@@ -12,7 +12,7 @@
 .p5-sketch__canvas,
 .p5-sketch__code {
   min-width: 0;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--surface-container);
 }
 

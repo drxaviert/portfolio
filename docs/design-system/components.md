@@ -137,7 +137,7 @@ The carousel remembers its position in memory for the life of the document (`sha
 | --- | --- | --- | --- |
 | Drawer layer | `fixed`, `inset: 0`, `z-index: 50` | `src/components/work/drawer-shell.css` `.wd-expand-layer` | — |
 | Backdrop | `var(--scrim)`: `rgb(8 8 8 / 0.4)`, Night `rgb(0 0 0 / 0.62)` | `drawer-shell.css` | `--scrim` |
-| Panel at `md`+ | `12px` radius; `shadow-card` + `var(--shadow-ambient-panel)` (`0 30px 70px -30px rgb(0 0 0 / 0.45)`) | `src/components/work/drawer-shell.css` `.wd-reader-panel` | `--shadow-card`, `--shadow-ambient-panel` |
+| Panel at `md`+ | `--radius-lg` (12px); `shadow-card` + `var(--shadow-ambient-panel)` (`0 30px 70px -30px rgb(0 0 0 / 0.45)`) | `src/components/work/drawer-shell.css` `.wd-reader-panel` | `--shadow-card`, `--shadow-ambient-panel` |
 | Panel inset | `0px`; `md` `16px` | `src/app/globals.css` | `--wd-panel-inset` |
 | Nav inset | `16px`; `md` `28px` | `globals.css` | `--wd-nav-inset` |
 | Nav height | `64px` (`4rem`) | `globals.css` | `--wd-nav-height` |
@@ -177,7 +177,7 @@ The index lives in the drawer panel, under the same nav, in the reader's own col
 | Column | `max-width: calc(var(--wd-grid-w) + 96px)` (1120px at 1440); top `--nav-top-space`; inline `32px`, below 768 `--page-gutter` less the rows' own `--wd-row-pad`; bottom `96px` + safe area, or `--nav-bottom-space` when larger | `work-index.css` `.wd-index-column` | `--wd-grid-w`, `--nav-top-space`, `--nav-bottom-space` |
 | Filter pill | `32px` high, `9999px` radius, `0 14px` padding (easing to 12px on a phone at 320), `1px` `--outline-variant` border; pressed: `--on-surface` fill and border, `--surface` ink. No icon | `work-index.css` `.wd-work-pill` | `--outline-variant`, `--on-surface`, `--surface`, `--text-sm` |
 | Filter pill, hover and state | hover (fine pointer): border `--outline`, ink `--on-surface`; a pressed pill's fill and border `color-mix(in oklab, var(--on-surface) 92%, var(--surface))`; colours cross in 160ms `--ease-decelerate`; press `scale(0.97)` in 120ms | `work-index.css` | `--outline`, `--ease-decelerate`, `--duration-short-4`, `--duration-short-2` |
-| Row | 12-column grid: year c1, title + summary c2-10, tag c11-12 right (`c1-10` without a year); `24px` gutter, `18px 16px` padding, 12px radius; hover fill `--surface-container` over 200ms | `work-list.css`, `work-list.tsx`; `drawer-grid.md` | `--wd-grid-cols`, `--wd-col-gap`, `--wd-list-row-pad-y`, `--text-xl`, `--text-sm`, `--surface-container`, `--on-surface-variant` |
+| Row | 12-column grid: year c1, title + summary c2-10, tag c11-12 right (`c1-10` without a year); `24px` gutter, `18px 16px` padding, `--radius-lg` (12px) corners; hover fill `--surface-container` over 200ms | `work-list.css`, `work-list.tsx`; `drawer-grid.md` | `--wd-grid-cols`, `--wd-col-gap`, `--wd-list-row-pad-y`, `--text-xl`, `--text-sm`, `--surface-container`, `--on-surface-variant` |
 | Divider | `1px` `--outline-variant`, `16px` in from the row's text edges; none above the first row; the current row and the row after fade theirs over 200ms | `work-list.css` | `--outline-variant` |
 | Row dim | non-current row child `opacity: 0.4`, 200ms with an 80ms grace between rows; the divider stays at full opacity | `work-list.tsx`, `work-list.css` | `--ease-emphasized-decelerate` |
 | Thumbnail (shared: /work rows and a study's Previous / Next, `useHoverThumb`) | `480 × 360`, `--radius-lg`, `--shadow-card`, no border; the inner layer enters from `opacity: 0.6` and `scale(0.96)` | `hover-thumb.tsx`, `hover-thumb.css` | `--radius-lg`, `--shadow-card` |

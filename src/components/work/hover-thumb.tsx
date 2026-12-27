@@ -146,7 +146,7 @@ function HoverVideo({
 
   return (
     <div
-      className="relative h-full w-full overflow-hidden rounded-[12px] bg-surface-container"
+      className="relative h-full w-full overflow-hidden rounded-lg bg-surface-container"
       style={focalStyle(video.focal)}
     >
       <video
