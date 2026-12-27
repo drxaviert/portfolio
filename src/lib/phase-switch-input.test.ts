@@ -241,6 +241,22 @@ describe("phase switch input", () => {
     button.remove();
   });
 
+  it("lets a dropped press select nothing on <html> either (pf-h2p.80)", async () => {
+    await startCrossfade();
+    const button = document.createElement("button");
+    document.body.append(button);
+    button.addEventListener("mousedown", (event) => event.preventDefault());
+    stubElementFromPoint(button);
+    const stop = installPhaseSwitchInput();
+
+    press("pointerdown");
+    expect(press("mousedown").defaultPrevented).toBe(true);
+    expect(button).not.toHaveFocus();
+
+    stop();
+    button.remove();
+  });
+
   it("leaves a press alone when no crossfade is running", () => {
     const button = document.createElement("button");
     document.body.append(button);

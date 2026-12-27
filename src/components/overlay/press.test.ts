@@ -83,6 +83,26 @@ describe("a press acts on the layer it started on", () => {
     expect(hits).toEqual(["sheet"]);
   });
 
+  it("takes a layer that has moved for another one, the nav going up", () => {
+    const top = vi.spyOn(sheet, "getBoundingClientRect");
+    top.mockReturnValue(new DOMRect(200, 800, 400, 60));
+    pressOn(sheet, { at: t });
+    top.mockReturnValue(new DOMRect(150, 700, 400, 60));
+    pressOn(sheet, { at: t + 110, detail: 2 });
+    expect(hits).toEqual(["sheet"]);
+
+    // A single click it moves under is still one: it lets go of what it pressed.
+    pressOn(sheet, { at: t + 200, x: 90 });
+    expect(hits).toEqual(["sheet", "sheet"]);
+  });
+
+  it("answers a click on something that changes its page while it is held", () => {
+    sheet.addEventListener("pointerdown", () => (sheet.dataset.layer = "/new"));
+    pressOn(sheet, { at: t });
+
+    expect(hits).toEqual(["sheet"]);
+  });
+
   it("never touches repeated clicks on one layer", () => {
     for (let i = 0; i < 6; i += 1)
       pressOn(page, { at: t + i * 90, detail: i + 1 });

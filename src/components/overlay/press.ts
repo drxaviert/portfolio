@@ -12,6 +12,9 @@
  *     it (use-light-dismiss.ts calls `spendPress`);
  *   - a click whose press began on a layer that has gone since.
  *
+ * A layer that has moved counts as another one: the nav rides up with the drawer
+ * it opens, and a different item is then under the pointer.
+ *
  * All three are the same comparison, made once for the whole page in a window
  * capture listener: the layer the click lands on against the layer its gesture
  * started on. If they differ, the click is dropped before anything sees it. A
@@ -43,13 +46,17 @@ export const REPEAT_MS = 350;
 /** How far apart two such presses may land: one touch target. */
 export const SAME_SPOT_PX = 44;
 
-/** A layer as it was at one moment: its element and the name it had then. */
-type Layer = { root: Element | null; name: string | null };
+/** How far a layer may drift and still be where it was: rounding, no more. */
+const MOVED_PX = 4;
 
 type Point = { x: number; y: number };
 
+/** A layer as it was at one moment: its element, its name and its place. */
+type Layer = Point & { root: Element | null; name: string | null };
+
 /** The press in progress, from its pointerdown to its click. */
 type Press = Point & {
+  target: EventTarget | null;
   layer: Layer;
   /** It follows the last click on the same spot, within REPEAT_MS. */
   repeat: boolean;
@@ -60,7 +67,7 @@ type Press = Point & {
 const LAYER_SELECTOR = "dialog, [data-layer]";
 
 /** Matches no layer: what a gesture that has spent itself started on. */
-const SPENT: Layer = { root: null, name: "spent" };
+const SPENT: Layer = { root: null, name: "spent", x: 0, y: 0 };
 
 let press: Press | null = null;
 /** The last click that was let through (or spent), which a repeat follows. */
@@ -74,11 +81,22 @@ function layerOf(target: EventTarget | null): Layer {
   const root =
     target instanceof Element ? target.closest(LAYER_SELECTOR) : null;
 
-  return { root, name: root?.getAttribute("data-layer") ?? null };
+  const box = root?.getBoundingClientRect();
+
+  return {
+    root,
+    name: root?.getAttribute("data-layer") ?? null,
+    x: box?.left ?? 0,
+    y: box?.top ?? 0,
+  };
 }
 
 function sameLayer(a: Layer, b: Layer): boolean {
-  return a.root === b.root && a.name === b.name;
+  return (
+    a.root === b.root &&
+    a.name === b.name &&
+    Math.hypot(a.x - b.x, a.y - b.y) <= MOVED_PX
+  );
 }
 
 /**
@@ -100,8 +118,9 @@ function follows(event: MouseEvent): boolean {
 }
 
 /**
- * The layer the gesture behind this event started on, or null when that is not
- * known (a click with no press of its own, from an assistive tool).
+ * The layer the gesture behind this event started on. Null when there is nothing
+ * to compare: a click with no press of its own (an assistive tool), or one let go
+ * on the very thing it pressed, which may have moved meanwhile.
  */
 function origin(event: MouseEvent): Layer | null {
   // A double and a triple click are the gestures there are. A fourth click is a
@@ -110,7 +129,7 @@ function origin(event: MouseEvent): Layer | null {
 
   if ((press?.repeat || counted) && last) return last.layer;
 
-  return press?.layer ?? null;
+  return press && press.target !== event.target ? press.layer : null;
 }
 
 function drop(event: Event): void {
@@ -130,6 +149,7 @@ function onPointerDown(event: PointerEvent): void {
   if (event.button > 2) last = null;
 
   press = {
+    target: event.target,
     layer: layerOf(event.target),
     x: event.clientX,
     y: event.clientY,

@@ -13,7 +13,8 @@ Route: `/` (and the same HomeScreen under the `/work*` drawer).
 
 - Top-right "Today's painting": framed image, title, artist, synopsis, full-screen.
 - Clicking the painting shreds it; clicking again finishes. The card or the button
-  opens the dialog (rise/fade; Close, Esc or backdrop closes). Shreds survive
+  opens the dialog (rise/fade; Close, Esc or a press that begins and ends on the backdrop
+  closes). Shreds survive
   navigation; a hard load starts idle and reduced motion skips the descent.
 - `ArtDialog` portals to `document.body` and holds its chunk in state, so the first
   click opens without Suspense. Full image fades in (220ms) over the cached card image; hover prefetches it (`motion.md`).
