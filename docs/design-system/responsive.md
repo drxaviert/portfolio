@@ -97,7 +97,7 @@ space ticks on one line (the shared `Ticker`, `motion.md`); under reduced motion
 | Part | Value | Source |
 | --- | --- | --- |
 | Title | `text-title-fluid`: 32px, 28px at 320; 1.25; weight 600; `--title-fluid-tracking` -0.02em (-0.01em from 768) | `globals.css` |
-| Title, `/about` | `--text-title-xs` 28px at every phone width, on its own 1.15 leading (32.2px); same weight and tracking | `about-reader.css` `.about-header`, `.about-lead` |
+| Title, `/about` | `--text-title-xs` 28px at every phone width, on its own 1.1 leading (30.8px) and weight 700; same tracking. Line 2 has about 4px to spare at 360, so a wider setting takes a fourth line | `about-reader.css` `.about-header`, `.about-lead` |
 | Screen top to title, index page | 24px + safe top: `--nav-top-space` 16 + `--wd-intro-gap` 8 | `globals.css` "The phone page header" |
 | Screen top to title, `/about` | 48px + safe top: 16 + `--wd-intro-gap` re-set to `--gap-section` 32 | `about-reader.css` |
 | Screen top to title, study | 60px + safe top: 16 + the 32px back row + `--wd-crumb-gap` 4 + `--wd-intro-gap` 8 (12 under the row) | the same |

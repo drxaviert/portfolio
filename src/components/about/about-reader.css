@@ -65,9 +65,10 @@
     --page-header-gap: var(--gap-figure);
   }
 
-  /* Two classes, so the leading wins over the title utility's. Both airs are
+  /* Two classes, so the leading and weight win over the title's utilities. Both airs are
      cut from the line box, so 48 and 24 hold at any leading. */
   .about-reader .about-lead {
+    font-weight: var(--text-title-xs--font-weight);
     line-height: var(--text-title-xs--line-height);
     margin-bottom: calc(-1 * var(--baseline-air));
   }
