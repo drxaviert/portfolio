@@ -251,9 +251,14 @@ function watch() {
     return `${el.tagName.toLowerCase()}.${first}${slot ? ` in slot ${slot}` : ""}`;
   };
   window.__shifts = [];
+  // A new window size is meant to move things. Chrome leaves out what follows
+  // one within 500ms, but counts from the browser's side, and on a slow CPU the
+  // page's own frame can come later than that.
+  let resized = -Infinity;
+  window.addEventListener("resize", () => (resized = performance.now()));
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries())
-      if (!entry.hadRecentInput)
+      if (!entry.hadRecentInput && Math.abs(entry.startTime - resized) > 500)
         window.__shifts.push({
           t: entry.startTime,
           value: entry.value,
@@ -375,6 +380,13 @@ const cases = CASES.map((c) => {
   const name = `${full.size} ${full.route}${c.note ? ` ${c.note}` : ""}`;
   return { ...full, name, runs: [] };
 }).filter((c) => !only || c.name.includes(only));
+
+// A new browser compiles its GPU programs on the first page it draws and shows
+// no frame in any tab meanwhile, so that page is not one of the cases.
+const warmUp = await browser.newPage();
+await warmUp.goto(BASE);
+await settle(warmUp);
+await warmUp.close();
 
 const queue = cases.flatMap((c) => Array.from({ length: RUNS }, () => c));
 await Promise.all(
