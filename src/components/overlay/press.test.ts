@@ -4,6 +4,7 @@ import {
   SAME_SPOT_PX,
   layerArrived,
   pressedOutside,
+  pressThrough,
   spendPress,
 } from "./press";
 import { pressOn } from "./test-press";
@@ -89,6 +90,9 @@ describe("a press acts on the layer it started on", () => {
     pressOn(sheet, { at: t });
     top.mockReturnValue(new DOMRect(150, 700, 400, 60));
     pressOn(sheet, { at: t + 110, detail: 2 });
+    // At 768 it is relaid in place first: only its height tells.
+    top.mockReturnValue(new DOMRect(200, 800, 400, 54));
+    pressOn(sheet, { at: t + 150, detail: 2 });
     expect(hits).toEqual(["sheet"]);
 
     // A single click it moves under is still one: it lets go of what it pressed.
@@ -181,20 +185,26 @@ describe("a press acts on the layer it started on", () => {
     const forward = (event: Event) => {
       if (event.target !== root) return;
       event.stopImmediatePropagation();
-      sheet.dispatchEvent(
-        new (event.constructor as typeof MouseEvent)(event.type, {
-          bubbles: true,
-          cancelable: true,
-          detail: (event as MouseEvent).detail,
-          ...(event.type === "pointerdown" ? { isPrimary: true } : {}),
-        }),
-      );
+      const copy = new (event.constructor as typeof MouseEvent)(event.type, {
+        bubbles: true,
+        cancelable: true,
+        detail: (event as MouseEvent).detail,
+        ...(event.type === "pointerdown" ? { isPrimary: true } : {}),
+      });
+      // Made a little later than the event it stands for.
+      Object.defineProperty(copy, "timeStamp", { value: event.timeStamp + 30 });
+      sheet.dispatchEvent(copy);
     };
     const types = ["pointerdown", "mousedown", "click"];
     types.forEach((type) => window.addEventListener(type, forward, true));
 
-    pressOn(root);
+    pressOn(root, { at: t });
     expect(hits).toEqual(["sheet"]);
+
+    // A double tap is timed by the browser's event, not by the later copy.
+    pressOn(page, { at: t + 5000 });
+    pressOn(root, { at: t + 5030 + REPEAT_MS });
+    expect(hits).toEqual(["sheet", "page"]);
 
     types.forEach((type) => window.removeEventListener(type, forward, true));
   });
@@ -233,6 +243,51 @@ describe("a press that dismissed a layer", () => {
     dismissOnPress();
 
     expect(pressOn(page, { at: t, init: { ctrlKey: true } }).click).toBe(false);
+  });
+});
+
+describe("pressThrough", () => {
+  /** jsdom has no hit testing; like a browser's, this one skips what is inert. */
+  function under(target: Element) {
+    document.elementFromPoint = () =>
+      target.closest("[inert]") ? null : target;
+  }
+
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementFromPoint");
+  });
+
+  it.each([
+    ["shown", "0.9", ["row"]],
+    ["not there yet", "0.2", []],
+  ])("hands a press to an inert row that is %s", (_name, opacity, expected) => {
+    sheet.innerHTML = `<div style="opacity: ${opacity}"><a id="row"></a></div>`;
+    sheet.setAttribute("inert", "");
+    // jsdom has the attribute but not the property.
+    Object.defineProperty(sheet, "inert", {
+      get: () => sheet.hasAttribute("inert"),
+      set: (on: boolean) => sheet.toggleAttribute("inert", on),
+    });
+    const row = document.getElementById("row")!;
+    row.addEventListener("click", (event) => {
+      event.stopPropagation();
+      hits.push("row");
+    });
+    under(row);
+    page.addEventListener("click", (event) => pressThrough(event, sheet));
+    pressOn(page, { at: t });
+
+    expect(hits).toEqual(["page", ...expected]);
+    expect(sheet).toHaveAttribute("inert");
+  });
+
+  it("leaves content that takes its own presses alone", () => {
+    sheet.innerHTML = '<a id="row"></a>';
+    under(document.getElementById("row")!);
+    page.addEventListener("click", (event) => pressThrough(event, sheet));
+    pressOn(page, { at: t });
+
+    expect(hits).toEqual(["page"]);
   });
 });
 

@@ -29,7 +29,7 @@ Route: the one drawer over every `/work*` URL (`src/components/work/drawer-shell
 - The dialog is named by the page's h1 and the h1 takes focus (no scroll, no ring) on landing and after every swap. One id for every page, `DRAWER_TITLE_ID` (`drawer-title.ts`); `PageHeader` has it by default, a page drawing its own h1 (the canvas) sets it with `tabIndex={-1}`.
 - `dialog-title.test.tsx` runs every page file under `(drawer)` through the shell; a new page must be added there.
 - Tab cycles skip link -> panel -> nav -> skip link, in every theme mode; a full-screen view open over the drawer has Tab to itself. Not `aria-modal`: the nav has to stay in the accessibility tree.
-- One press, one layer (pf-h2p.80, `docs/design-system/input-layers.md`): a double-click opens or steps back once. The scrim takes only a press that begins and ends beside the panel, also while it rises. The page takes clicks once it is revealed, before the landing.
+- One press, one layer (pf-h2p.80, `docs/design-system/input-layers.md`): a double-click opens or steps back once. The scrim takes only a press that begins and ends beside the panel, also while it rises. A click on the rising panel goes to what can be seen there, a row for one.
 
 ## Archived and known gaps
 

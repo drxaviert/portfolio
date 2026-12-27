@@ -11,7 +11,11 @@ import {
 } from "react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
 import { SmoothScroll } from "@/components/motion/smooth-scroll";
-import { layerArrived, pressedOutside } from "@/components/overlay/press";
+import {
+  layerArrived,
+  pressedOutside,
+  pressThrough,
+} from "@/components/overlay/press";
 import { navigatingByKeyboard } from "@/components/nav/input-modality";
 import {
   DOCK_SELECTOR,
@@ -361,11 +365,14 @@ export function DrawerShell({
   }, [close, isLeaving, onIndex, requestStepBack]);
 
   // A press on the panel is never a press on the scrim behind it. The panel's
-  // content is inert until it is there to be read, and the browser hands a press
-  // on it to the scrim, which used to close the drawer that was opening.
+  // content is inert until it lands (no hover may start under a moving page), so
+  // the browser hands a press on it to the scrim, which used to close the drawer
+  // that was opening. It goes to what the visitor saw there instead.
+  const contentRef = useRef<HTMLDivElement | null>(null);
   const onScrimClick = useCallback(
     (event: ReactMouseEvent) => {
       if (pressedOutside(event, panelRef.current)) requestExit();
+      else pressThrough(event.nativeEvent, contentRef.current);
     },
     [panelRef, requestExit],
   );
@@ -406,8 +413,7 @@ export function DrawerShell({
     // from the first frame of the open until the close flight has ended
     // (`closed`), so a keyboard or screen-reader user can never reach it
     // behind the moving drawer (pf-3x9.127). The drawer's own content stays
-    // inert until it is revealed (`usable`), and the nav is outside the home
-    // root.
+    // inert until it lands (below), and the nav is outside the home root.
     lockScroll: phase !== "closed",
     lockHome: phase !== "closed",
     // Ambient decoration (horizon shader and CSS loops, cosmic sky, faux-ui
@@ -491,11 +497,6 @@ export function DrawerShell({
     focusTitle();
   }, [focusTitle, phase, view.key]);
 
-  // The content takes input from the moment it is shown, not from the landing: a
-  // page that can be read under a panel still settling can be clicked.
-  const usable =
-    phase === "open" || (phase === "opening" && reveal !== "pending");
-
   return (
     <div
       className="wd-expand-layer"
@@ -513,7 +514,11 @@ export function DrawerShell({
         onClick={onScrimClick}
       />
 
-      <div className="wd-expand-content" inert={!usable}>
+      <div
+        ref={contentRef}
+        className="wd-expand-content"
+        inert={phase !== "open"}
+      >
         <div
           ref={panelRef}
           className="wd-reader-panel"

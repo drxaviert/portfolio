@@ -12,8 +12,8 @@
  *     it (use-light-dismiss.ts calls `spendPress`);
  *   - a click whose press began on a layer that has gone since.
  *
- * A layer that has moved counts as another one: the nav rides up with the drawer
- * it opens, and a different item is then under the pointer.
+ * A layer that has moved counts as another one: the nav takes another shape and
+ * place with the drawer it opens, and a different item is then under the pointer.
  *
  * All three are the same comparison, made once for the whole page in a window
  * capture listener: the layer the click lands on against the layer its gesture
@@ -51,8 +51,12 @@ const MOVED_PX = 4;
 
 type Point = { x: number; y: number };
 
-/** A layer as it was at one moment: its element, its name and its place. */
-type Layer = Point & { root: Element | null; name: string | null };
+/** A layer as it was at one moment: its element, its name and its box. */
+type Layer = {
+  root: Element | null;
+  name: string | null;
+  box: DOMRect | null;
+};
 
 /** The press in progress, from its pointerdown to its click. */
 type Press = Point & {
@@ -67,13 +71,15 @@ type Press = Point & {
 const LAYER_SELECTOR = "dialog, [data-layer]";
 
 /** Matches no layer: what a gesture that has spent itself started on. */
-const SPENT: Layer = { root: null, name: "spent", x: 0, y: 0 };
+const SPENT: Layer = { root: null, name: "spent", box: null };
 
 let press: Press | null = null;
 /** The last click that was let through (or spent), which a repeat follows. */
 let last: (Point & { layer: Layer; at: number }) | null = null;
 /** When a layer last arrived later than the click that asked for it. */
 let arrivedAt = Number.NEGATIVE_INFINITY;
+/** When the browser saw the press that the crossfade's router hands on. */
+let handedOnAt: number | null = null;
 /** Where the click being handled was pressed (`pressedOutside`). */
 let clickStart: Point | null = null;
 
@@ -81,22 +87,24 @@ function layerOf(target: EventTarget | null): Layer {
   const root =
     target instanceof Element ? target.closest(LAYER_SELECTOR) : null;
 
-  const box = root?.getBoundingClientRect();
-
   return {
     root,
     name: root?.getAttribute("data-layer") ?? null,
-    x: box?.left ?? 0,
-    y: box?.top ?? 0,
+    box: root?.getBoundingClientRect() ?? null,
   };
 }
 
-function sameLayer(a: Layer, b: Layer): boolean {
-  return (
-    a.root === b.root &&
-    a.name === b.name &&
-    Math.hypot(a.x - b.x, a.y - b.y) <= MOVED_PX
+/** Its edges are where they were. The nav keeps its corner and changes height. */
+function sameBox(a: DOMRect | null, b: DOMRect | null): boolean {
+  if (!a || !b) return a === b;
+
+  return (["left", "top", "right", "bottom"] as const).every(
+    (edge) => Math.abs(a[edge] - b[edge]) <= MOVED_PX,
   );
+}
+
+function sameLayer(a: Layer, b: Layer): boolean {
+  return a.root === b.root && a.name === b.name && sameBox(a.box, b.box);
 }
 
 /**
@@ -111,8 +119,10 @@ function isRerouted(event: Event): boolean {
 function follows(event: MouseEvent): boolean {
   if (!last) return false;
 
+  const at = handedOnAt ?? event.timeStamp;
+
   return (
-    event.timeStamp - Math.max(last.at, arrivedAt) < REPEAT_MS &&
+    at - Math.max(last.at, arrivedAt) < REPEAT_MS &&
     Math.hypot(event.clientX - last.x, event.clientY - last.y) <= SAME_SPOT_PX
   );
 }
@@ -142,8 +152,11 @@ function onPointerDown(event: PointerEvent): void {
 
   if (isRerouted(event)) {
     press = null;
+    handedOnAt = event.timeStamp;
     return;
   }
+  // The copy comes at once, from a script; a press of the visitor's own is new.
+  if (event.isTrusted) handedOnAt = null;
 
   // The mouse's Back and Forward buttons change the page by themselves.
   if (event.button > 2) last = null;
@@ -156,6 +169,7 @@ function onPointerDown(event: PointerEvent): void {
     repeat: follows(event),
     spent: false,
   };
+  handedOnAt = null;
 }
 
 /**
@@ -237,6 +251,60 @@ export function spendPress(): void {
  */
 export function layerArrived(): void {
   arrivedAt = performance.now();
+}
+
+/** Content fainter than this has not arrived yet, and nobody aimed at it. */
+const SHOWN = 0.5;
+
+function opacityWithin(element: Element, root: Element): number {
+  let opacity = 1;
+
+  for (
+    let node: Element | null = element;
+    node && node !== root;
+    node = node.parentElement
+  ) {
+    opacity *= Number(getComputedStyle(node).opacity || 1);
+  }
+
+  return opacity;
+}
+
+/**
+ * Hands a click to what is under it inside `content`, which is on screen but
+ * still inert, so the browser gave the click to whatever is behind. Only to
+ * something that can be seen: a block that has not faded in is not there yet.
+ */
+export function pressThrough(
+  event: MouseEvent,
+  content: HTMLElement | null,
+): void {
+  if (!content?.inert) return;
+
+  // Hit testing skips what is inert; it comes back before anything is painted.
+  content.inert = false;
+  const target = document.elementFromPoint(event.clientX, event.clientY);
+  content.inert = true;
+
+  if (!target || !content.contains(target)) return;
+  if (opacityWithin(target, content) < SHOWN) return;
+
+  target.dispatchEvent(
+    new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      detail: event.detail,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      screenX: event.screenX,
+      screenY: event.screenY,
+      ctrlKey: event.ctrlKey,
+      shiftKey: event.shiftKey,
+      altKey: event.altKey,
+      metaKey: event.metaKey,
+    }),
+  );
 }
 
 /**

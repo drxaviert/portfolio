@@ -43,7 +43,7 @@ a drag or a scroll always starts.
   `returnFocusTo(trigger)` (`input-modality.ts`).
 - A backdrop: dismiss only when `pressedOutside(event, box)`. The press has to begin and end outside
   the box, so a text selection let go past the edge is not a dismiss, and neither is a press on a
-  panel that is still inert, which the browser hands to whatever is behind it.
+  panel that is still inert, which the browser hands to whatever is behind it (`pressThrough`).
 - Tab: call `loopTab(event, [group, group])` with the layer's groups in Tab order. It joins the ends
   and leaves the rest to the browser. A layer that others can open over also checks `openDialog()`.
   Take stops from `tabStops`, never from a selector: in a radio group only the checked button is one.
@@ -64,8 +64,9 @@ The Work Playground's viewer is part of its page: its tiles, swipes and Tab orde
 (specs/work-playground.md). So are the nav slingshot and the home carousel's rule for the second click
 of a double-click ([motion.md](./motion.md), "One guard for every pointer").
 
-The drawer's content takes input from the moment it is revealed, not from the landing: a row that can
-be read under a panel still settling can be clicked.
+The drawer's content is inert until the panel lands, so no hover starts under a moving page. A click on
+it before that still counts: `pressThrough` hands it to what is under the pointer, if that is at least
+half faded in. A row that can be read can be clicked.
 
 Tests: `press.test.ts`, `tab-loop.test.ts`, and "pf-h2p.80" in the drawer, lightbox, painting and theme
 suites. In a test use `pressOn` (`test-press.ts`); a bare `fireEvent.click` has `detail` 0 and reads as a
