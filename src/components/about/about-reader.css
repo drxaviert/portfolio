@@ -46,10 +46,32 @@
   transform: translate(-50%, calc(var(--about-photo-y) * -1));
 }
 
-/* Below 768 the title, and the gap from it to the portrait, are the shared page
-   header's, untouched; the portrait's own gap below separates it from the
-   copy. */
+/* Below 768 the title introduces the portrait, so the two read as one group:
+   twice the space above the title as under it (pf-ay5.37). On the glass, 48px
+   (16 + 32) from the screen top (plus safe-top) to the capitals, 24px from the
+   last baseline to the portrait. The shared header's 24 and 32 are for a title
+   that names a list or a study. */
 @media (max-width: 767.98px) {
+  .about-reader {
+    --wd-intro-gap: var(--gap-section);
+  }
+
+  /* The title is a sentence, not a name, so it is one step under the shared
+     phone title: 28px holds it to three lines from 360 (32px took four up to
+     390). Set through the shared title's own variable, so its tracking
+     follows. */
+  .about-header {
+    --title-fluid: var(--text-title-xs);
+    --page-header-gap: var(--gap-figure);
+  }
+
+  /* Two classes, so the leading wins over the title utility's. Both airs are
+     cut from the line box, so 48 and 24 hold at any leading. */
+  .about-reader .about-lead {
+    line-height: var(--text-title-xs--line-height);
+    margin-bottom: calc(-1 * var(--baseline-air));
+  }
+
   .about-text > :first-child {
     margin-top: 0;
   }

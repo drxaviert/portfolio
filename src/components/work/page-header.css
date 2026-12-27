@@ -38,10 +38,12 @@
 }
 
 @media (max-width: 767.98px) {
-  /* The one gap from a header to what follows it, on every page. No page sets
-     its own; one whose first block carries inner space cancels that instead. */
+  /* The one gap from a header to what follows it, on every page. One whose
+     first block carries inner space cancels that instead. A page whose title
+     belongs to the picture under it (/about) names a closer step in
+     --page-header-gap; nothing else sets it. */
   .wd-page-header {
-    margin-bottom: var(--gap-section);
+    margin-bottom: var(--page-header-gap, var(--gap-section));
   }
 
   /* The first line, title or kicker, starts on its capitals, so the distance

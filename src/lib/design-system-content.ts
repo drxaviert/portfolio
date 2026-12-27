@@ -173,6 +173,7 @@ export const TYPE_STEPS: TypeStep[] = [
   { token: "--text-2xl", cls: "text-2xl" },
   { token: "--text-3xl", cls: "text-3xl" },
   { token: "--text-4xl", cls: "text-4xl" },
+  { token: "--text-title-xs", cls: "text-title-xs" },
   { token: "--text-title-sm", cls: "text-title-sm" },
   { token: "--text-title", cls: "text-title" },
 ];

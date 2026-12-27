@@ -74,8 +74,9 @@ describe("phone reading rhythm", () => {
 
   it("closes every header on the section gap, from the shared header alone", () => {
     expect(phoneOf(header)).toMatch(
-      /\.wd-page-header \{\s*margin-bottom: var\(--gap-section\);/,
+      /\.wd-page-header \{\s*margin-bottom: var\(--page-header-gap, var\(--gap-section\)\);/,
     );
+    // /about names a closer step through that variable (page-header.test.tsx).
     for (const [path, name] of [
       ["components/work/reader.css", "wd-band"],
       ["components/about/about-reader.css", "about-header"],
