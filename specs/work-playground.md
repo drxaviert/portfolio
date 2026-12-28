@@ -20,7 +20,8 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
 - Browser Back/Forward away from the study.
 - Tile open, touch or pen: swipe left = next work, right = previous. Order: `items` (`CANVAS_MEDIA`, the arrow
   keys' order). A swipe stops at the first and last with resistance; arrow keys and the Previous / Next work
-  buttons (hidden until focused, always there for a screen reader) wrap. Closing lands on the current work's tile.
+  buttons (hidden until focused, always there for a screen reader) wrap, on the shared switch
+  (`docs/design-system/lightbox-switch.md`): one step for a held key, none before the tile has landed. Closing lands on the current work's tile.
 
 ## States
 

@@ -22,6 +22,8 @@ Route: `/work/work-playground` (`CanvasReader` -> `InfiniteCanvas`; dev proto at
 ## Actions
 
 - Drag/scroll pans; click a tile opens the focus viewer; arrow keys glide to the adjacent tile.
+- In the viewer, ArrowLeft / ArrowRight step in `items` order and wrap; a held key is one step. The frame glides to the next
+  work's size while the two crossfade (`docs/design-system/lightbox-switch.md`). Keys wait until the tile has landed.
 - Viewer project chip (`ProjectChip`, `focus-viewer.tsx`): a Next `Link` to
   `projectHref(project)` (`/work/<slug>`). A press that moves more than
   `PAN_TUNING.click.maxDistancePx` is a drag and does not navigate.

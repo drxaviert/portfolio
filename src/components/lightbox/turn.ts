@@ -1,4 +1,5 @@
 import {
+  indexAt,
   stripPages,
   updateStrip,
   type Strip,
@@ -7,9 +8,9 @@ import {
 } from "@/components/canvas/viewer-swipe";
 
 /**
- * A step in place (arrow keys, the dots) in the case-study lightbox, as data:
+ * A step in place (arrow keys, the dots) in a lightbox, as data:
  * the old piece gives way to the new one where it stands. How that looks is
- * zoom-morph.ts; the swipe is the strip's own motion and has no part in this.
+ * morph.ts; the swipe is the strip's own motion and has no part in this.
  *
  * Two frames at most are ever in it. The strip already holds the new piece as
  * its current one, so the dots, the keys and a close act on the piece the reader
@@ -24,7 +25,7 @@ export type Turn = {
   top: number;
 };
 
-export type ZoomStage = { strip: Strip; turn: Turn | null };
+export type Stage = { strip: Strip; turn: Turn | null };
 
 export type StageAction =
   | StripAction
@@ -37,7 +38,7 @@ export type StageAction =
   | { type: "over" };
 
 /** Every mounted frame, in the strip's order: a frame never changes places. */
-export function stagePages({ strip, turn }: ZoomStage): StripPage[] {
+export function stagePages({ strip, turn }: Stage): StripPage[] {
   if (!turn || strip.pages.some((page) => page.id === turn.from.id)) {
     return strip.pages;
   }
@@ -46,7 +47,7 @@ export function stagePages({ strip, turn }: ZoomStage): StripPage[] {
 
 /** What a frame does in the turn; nothing outside one. */
 export function turnRole(
-  { strip, turn }: ZoomStage,
+  { strip, turn }: Stage,
   page: StripPage,
 ): "wait" | "in" | "hold" | "out" | undefined {
   if (!turn) return undefined;
@@ -55,12 +56,37 @@ export function turnRole(
   return undefined;
 }
 
+/**
+ * The frame a step brings in: a mounted one, or a new one. A step goes round both
+ * ends, also on a strip where a swipe stops there.
+ */
+function nextPage(
+  { strip }: Stage,
+  pages: StripPage[],
+  by: -1 | 1,
+  count: number,
+): StripPage {
+  if (count < 2) return strip.current;
+  const at = strip.current.place + by;
+  const index = indexAt(at, count);
+  const place = strip.loop ? at : index;
+
+  return (
+    pages.find((page) => page.place === place) ?? {
+      id: Math.max(...pages.map((page) => page.id)) + 1,
+      index,
+      place,
+      kind: "viewer",
+    }
+  );
+}
+
 /** The strip at rest on `current`, which may be any mounted frame. */
 function restOn(
-  stage: ZoomStage,
+  stage: Stage,
   current: StripPage,
   count: number,
-): ZoomStage["strip"] {
+): Stage["strip"] {
   const { strip } = stage;
 
   return {
@@ -77,7 +103,7 @@ function restOn(
   };
 }
 
-function undo(stage: ZoomStage, count: number): ZoomStage {
+function undo(stage: Stage, count: number): Stage {
   const { strip, turn } = stage;
   if (!turn) return stage;
 
@@ -95,21 +121,15 @@ function undo(stage: ZoomStage, count: number): ZoomStage {
 }
 
 export function updateStage(
-  stage: ZoomStage,
+  stage: Stage,
   action: StageAction,
   count: number,
-): ZoomStage {
+): Stage {
   const { strip, turn } = stage;
 
   switch (action.type) {
     case "turn": {
-      const pages = stagePages(stage);
-      // The frame a swipe would bring in: a mounted one, or a new one.
-      const next = updateStrip(
-        { ...strip, pages },
-        { type: "commit", by: action.by },
-        count,
-      ).current;
+      const next = nextPage(stage, stagePages(stage), action.by, count);
       if (next.id === strip.current.id) return stage;
       // Back to the piece that is still leaving: the two change direction.
       if (next.id === turn?.from.id) return undo(stage, count);

@@ -1,14 +1,20 @@
-import { clipPose, coverBox, mixView, type Box, type View } from "./zoom-pose";
-import type { MediaManifest } from "@/lib/media-types";
+import {
+  clipPose,
+  coverBox,
+  mixView,
+  type Box,
+  type Picture,
+  type View,
+} from "./pose";
 import { readPx } from "@/lib/motion-tokens";
 
 /**
- * A step in place in the case-study lightbox, on screen: one frame that goes from
+ * A step in place in a lightbox, on screen: one frame that goes from
  * the old picture's size to the new one's while the two change inside it.
  *
  * There is no such frame in the DOM. Each piece has its own, and both draw the
  * same moving one: scaled as a whole until the picture covers it, and clipped to
- * it (zoom-pose.ts). So two edges lie on each other and read as one, no picture is
+ * it (pose.ts). So two edges lie on each other and read as one, no picture is
  * ever stretched, and the new one ends exactly as it rests. Transform, clip-path
  * and opacity only.
  *
@@ -25,7 +31,7 @@ import { readPx } from "@/lib/motion-tokens";
 export type Piece = {
   page: HTMLElement;
   frame: HTMLElement;
-  media: MediaManifest;
+  media: Picture;
 };
 
 export type Clock = {
@@ -41,23 +47,33 @@ type Way = Piece & { rest: Box; from: View; to: View };
 type Move = Way & { clock: Animation };
 
 /**
- * The frame's corner at rest, in px (media-zoom.css): --radius-lg, which follows
+ * The frame's corner at rest, in px: --radius-lg in every lightbox, which follows
  * the browser's font size. The token and not the frame, whose own corner is 0
  * while it moves. 12 is the token's value at the default font size.
  */
 export const restRadius = () => readPx("--radius-lg") ?? 12;
 
-const boxOf = ({ left, top, width, height }: Box): Box => ({
-  left,
-  top,
-  width,
-  height,
-});
+/**
+ * Screen px per layout px of a page: not 1 inside a css `zoom` (the drawer's
+ * --fit). offsetWidth is a whole number, so less than 1px apart is the same.
+ */
+export function pageZoom(page: HTMLElement): number {
+  const { width } = page.getBoundingClientRect();
+  return page.offsetWidth > 0 && Math.abs(width - page.offsetWidth) >= 1
+    ? width / page.offsetWidth
+    : 1;
+}
 
-/** `box` as the page has it: a page may be on its way with a swipe. */
+/** `box` as the page has it: a page may be zoomed, or on its way with a swipe. */
 export function onPage(page: HTMLElement, box: Box): Box {
   const { left, top } = page.getBoundingClientRect();
-  return { ...boxOf(box), left: box.left - left, top: box.top - top };
+  const zoom = pageZoom(page);
+  return {
+    left: (box.left - left) / zoom,
+    top: (box.top - top) / zoom,
+    width: box.width / zoom,
+    height: box.height / zoom,
+  };
 }
 
 const whole = (rest: Box): View => ({
@@ -76,6 +92,8 @@ const viewNow = ({ from, to, clock }: Move) =>
 function draw(move: Move) {
   const { style } = move.frame;
   const { transform, clipPath } = clipPose(move.rest, viewNow(move));
+  // The pose is from the top left corner, wherever the frame's own origin is.
+  style.transformOrigin = "0 0";
   style.transform = transform;
   style.clipPath = clipPath;
   // The clip has the corners; the element's own would be scaled.
@@ -83,12 +101,13 @@ function draw(move: Move) {
 }
 
 function undraw({ style }: HTMLElement) {
+  style.transformOrigin = "";
   style.transform = "";
   style.clipPath = "";
   style.borderRadius = "";
 }
 
-const covering = (view: View, media: MediaManifest): View => ({
+const covering = (view: View, media: Picture): View => ({
   ...view,
   picture: coverBox(view.frame, media),
 });
@@ -193,12 +212,15 @@ export function createMorph() {
      * The old piece while the new one is not ready: alone and at full strength.
      * Caught on the way to another piece's size, it goes back to its own.
      */
-    hold(piece: Piece, { ms, ease }: Clock) {
+    hold(
+      piece: Piece,
+      { ms, ease }: Pick<Clock, "ms" | "ease">,
+    ): Animation | null {
       const caught = moves.get(piece.frame);
       const now = viewOf(piece.frame);
       only(piece);
-      if (!caught || !now || goesHome(caught)) return;
-      send([{ ...caught, from: now, to: whole(caught.rest) }], {
+      if (!caught || !now || goesHome(caught)) return null;
+      return send([{ ...caught, from: now, to: whole(caught.rest) }], {
         duration: ms,
         easing: ease,
       });

@@ -6,7 +6,7 @@ import {
   picturePose,
   type Box,
   type View,
-} from "./zoom-pose";
+} from "./pose";
 
 const box = (left: number, top: number, width: number, height: number) => ({
   left,

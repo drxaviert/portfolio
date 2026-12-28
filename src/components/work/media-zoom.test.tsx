@@ -998,17 +998,6 @@ describe("MediaZoom, a step in place", () => {
     expect(pages()[0].current).toBe(true);
   });
 
-  it("has its timing in the stylesheet, and a short crossfade if reduced", () => {
-    const box = ruleOf(".wd-lightbox");
-    expect(box).toContain("--zoom-step: var(--duration-medium-5);");
-    expect(box).toContain("--zoom-step-ease: var(--ease-default);");
-    expect(box).toContain("--zoom-step-fade: var(--duration-short-6);");
-    const reduced = css.slice(css.indexOf("prefers-reduced-motion"));
-    expect(reduced).toMatch(/--zoom-step: var\(--duration-short-4\);/);
-    // The frame does the moving: no piece slides past another.
-    expect(css).not.toMatch(/translate: calc|--zoom-by/);
-  });
-
   it("lands on a resize, with the old piece gone in the same go", async () => {
     const waiting: (() => void)[] = [];
     const animate = vi.spyOn(Element.prototype, "animate").mockImplementation(

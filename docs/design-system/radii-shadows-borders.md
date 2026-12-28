@@ -130,7 +130,7 @@ outline by its fit and Chrome floors it to a whole px, so a literal `2px` painte
 - Every 12px corner outside the faux-UI scenes reads `--radius-lg` (`rounded-lg` in a class list), so they all follow the browser's
   font size together: 15px at a 20px font, 18px at 24px (pf-5lp.71). A box that must match one reads the token too: the
   canvas strip's clip is the panel's own corner (`canvas-reader.css` `.cv-viewer__slot`), and the lightbox's size
-  morph draws the frame's (`zoom-morph.ts` `restRadius`).
+  morph draws the frame's (`morph.ts` `restRadius`).
 - The ring's 1px edge is not a border: it is `background-color: var(--ring-line)` on an oversized
   frame, clipped to leave exactly 1px visible (`ring-hover.css` `.ring-frame`).
 

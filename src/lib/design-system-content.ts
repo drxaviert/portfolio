@@ -20,6 +20,7 @@ export type SectionId =
   | "space"
   | "radius"
   | "motion"
+  | "lightbox"
   | "rubric";
 
 export type Resolver = (token: string) => string;
@@ -615,6 +616,71 @@ export const SECTIONS: DocSection[] = [
       head: ["Token", "Resolved"],
       rows: (r) => MOTION_TOKENS.map((t) => [`\`${t}\``, r(t)]),
     },
+  },
+  {
+    id: "lightbox",
+    title: "Lightbox switch",
+    blocks: [
+      {
+        kind: "p",
+        text: "One switch steps between the items of every lightbox: the case-study lightbox, the Work Playground's viewer and this example. One frame glides from the old picture's size to the new one's while the two crossfade inside it, each in its own proportions. Open a picture, then use the arrow keys or the dots.",
+      },
+      {
+        kind: "list",
+        items: [
+          "The circles stay round: no picture is ever stretched, and none shows outside the frame.",
+          "Press quickly, or turn back halfway. A step goes on from the frame on screen, and never queues.",
+          "Two pictures of one size (the last two) only crossfade.",
+          "Under `prefers-reduced-motion` the frame does not move: a short crossfade where the pictures stand.",
+        ],
+      },
+      {
+        kind: "code",
+        text: `const { pages, pageProps, reset, turn } = useLightboxSwitch({
+  open, rootRef, trackRef, closingRef,
+  pictureAt: (index) => items[index],
+});
+
+<dialog ref={rootRef} data-lightbox-switch="">
+  <div ref={trackRef}>
+    {pages.map((page) => (
+      <div key={page.id} className="page" {...pageProps(page)}>
+        <div className="frame" data-switch-frame="">…</div>
+      </div>
+    ))}
+  </div>
+</dialog>`,
+      },
+      {
+        kind: "table",
+        head: ["What moves", "Token", "Value"],
+        rows: [
+          ["The frame", "`--lightbox-step`", "`--duration-medium-5`"],
+          ["Its curve", "`--lightbox-step-ease`", "`--ease-default`"],
+          ["The crossfade", "`--lightbox-step-fade`", "`--duration-short-6`"],
+          ["Its curve", "`--lightbox-step-fade-ease`", "`--ease-step-quick`"],
+        ],
+      },
+      {
+        kind: "pairs",
+        rows: [
+          {
+            avoid: "a crossfade or a slide of its own in a lightbox",
+            prefer: "`useLightboxSwitch`",
+            why: "One feel, and one place to fix it.",
+          },
+          {
+            avoid: "`transform` and `clip-path` as keyframes",
+            prefer: "one clock, both written in one frame",
+            why: "Chrome shows an animated clip frames late, so the picture leaves its frame.",
+          },
+        ],
+      },
+      {
+        kind: "p",
+        text: "How to adopt it, what interrupts what and the known limits: `docs/design-system/lightbox-switch.md`.",
+      },
+    ],
   },
   {
     id: "rubric",

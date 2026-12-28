@@ -55,10 +55,17 @@
   pointer-events: none;
 }
 
-/* The strip. Every frame shares the one centred cell and is set apart by its
-   own `translate` (viewer-swipe.ts); a swipe moves this layer and nothing
-   inside it. */
+/* The strip. A swipe moves this layer and nothing inside it. */
 .cv-viewer__track {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Every page is the whole screen, with its frame in the middle, and is set apart
+   by its own `translate` (viewer-swipe.ts). The two of a step lie on each other
+   (lightbox/). */
+.cv-viewer__page {
   position: absolute;
   inset: 0;
   display: grid;
@@ -84,6 +91,11 @@
   box-shadow: none;
 }
 
+/* The plane's own square corners, until a step rounds them (focus-viewer.tsx). */
+.cv-viewer__page[data-turn="hold"] .cv-viewer__frame[data-plane] {
+  border-radius: 0;
+}
+
 .cv-viewer[data-pending] .cv-viewer__backdrop {
   pointer-events: none;
 }
@@ -95,7 +107,9 @@
 }
 
 /* A close mid-swipe takes the open piece home; its neighbours just leave. */
-.cv-viewer[data-closing] .cv-viewer__frame:not([data-current]) {
+.cv-viewer[data-closing]
+  .cv-viewer__page:not([data-turn])
+  .cv-viewer__frame:not([data-current]) {
   opacity: 0;
   transition: opacity var(--duration-short-3) var(--ease-decelerate);
 }
@@ -341,13 +355,15 @@ img.cv-viewer__still {
    padding only has to stay out of its way, or a full-width frame sits off
    centre. */
 @media (max-width: 767.98px) {
-  .cv-viewer__track {
+  .cv-viewer__page {
     padding: 2vh 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cv-viewer[data-closing] .cv-viewer__frame:not([data-current]),
+  .cv-viewer[data-closing]
+    .cv-viewer__page:not([data-turn])
+    .cv-viewer__frame:not([data-current]),
   .cv-viewer[data-closing] .cv-viewer__caption,
   .cv-viewer[data-closing] .cv-viewer__close {
     transition: none;

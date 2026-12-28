@@ -65,6 +65,7 @@ Every foundation page has the same seven sections, in this order:
 - [components.md](./components.md): nav, theme toggle, home cards, tracker, work drawer and carousel; key dimensions, the tokens each reads, the shared z-index order.
 - [input-layers.md](./input-layers.md): which layer a press or a key belongs to; the shared rules for double-clicks, outside taps and Tab. Read it before building an overlay.
 - [media.md](./media.md): the `<Media>` frame and manifest, aspect ratios, video and reduced motion, posters, alt text, audio, build failures.
+- [lightbox-switch.md](./lightbox-switch.md): the one step between two items in every lightbox. Read it before building a lightbox.
 - [sliding-indicator.md](./sliding-indicator.md): the shared Glide capsule for nav active and hover pills.
 - [motion.md](./motion.md): the record of shipped motion, choreography by component.
 - [changing-tokens.md](./changing-tokens.md): how to add or change a token, step by step, and what the drift test checks. Start here for a new role.

@@ -8,7 +8,7 @@
  *             exit  fitted -> thumbnail, 300ms in-out cubic
  *   chrome    the close button and the position dots ride the backdrop's fade
  *   step      arrow keys and dots: one frame goes from the old picture's size to
- *             the new one's while they change inside it (zoom-morph.ts, drawn per frame)
+ *             the new one's while they change inside it (lightbox/, drawn per frame)
  */
 
 .wd-zoom {
@@ -53,13 +53,6 @@
   --zoom-gap: 5dvh;
   --zoom-band: var(--zoom-gap);
   --zoom-max-h: calc(100dvh - var(--zoom-gap) - var(--zoom-band));
-  /* A step in place (zoom-morph.ts reads these): the frame's way from one size to
-     the next, and the pictures' change in the first part of it. Not one of the
-     steeper curves: they do a fifth of the way in one frame, a lurch. */
-  --zoom-step: var(--duration-medium-5);
-  --zoom-step-ease: var(--ease-default);
-  --zoom-step-fade: var(--duration-short-6);
-  --zoom-step-fade-ease: var(--ease-step-quick);
 
   width: 100vw;
   max-width: none;
@@ -154,17 +147,6 @@
   z-index: 1;
 }
 
-/* A step in place: the new piece waits until its picture can be drawn, and then
-   lies over the old one, also when the step turns round (zoom-turn.ts). The rest
-   is zoom-morph.ts. */
-.wd-lightbox-page[data-turn="wait"] {
-  opacity: 0;
-}
-
-.wd-lightbox-page[data-top] {
-  z-index: 1;
-}
-
 /* A clip's transport bar has no part in the change of size: it leaves as the step
    starts and comes back, on its own fade, when its clip has arrived. */
 .wd-lightbox .wd-lightbox-page[data-turn] .video-controls {
@@ -250,7 +232,7 @@
 }
 
 /* The picture's own part of the flight, for a thumbnail that crops
-   (zoom-pose.ts): it is posed from its top left corner, like the frame. */
+   (lightbox/pose.ts): it is posed from its top left corner, like the frame. */
 .wd-lightbox-media .media-asset {
   transform-origin: top left;
 }
@@ -297,14 +279,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* A step is a short crossfade where the pieces stand, the old one on
-     --zoom-step-ease: it lets go late, so the two cover what is behind. */
-  .wd-lightbox {
-    --zoom-step: var(--duration-short-4);
-    --zoom-step-ease: var(--ease-standard);
-    --zoom-step-fade: var(--duration-short-4);
-  }
-
   .wd-lightbox-frame,
   .wd-lightbox[data-status] :is(.wd-lightbox-close, .wd-lightbox-dots) {
     transition-duration: var(--duration-short-4);

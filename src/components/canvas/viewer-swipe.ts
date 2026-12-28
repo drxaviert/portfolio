@@ -214,7 +214,7 @@ export type StripPage = {
 };
 
 /** The item at a place on the strip. */
-function indexAt(place: number, count: number): number {
+export function indexAt(place: number, count: number): number {
   return ((place % count) + count) % count;
 }
 

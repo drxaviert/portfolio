@@ -12,30 +12,24 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { createPortal, flushSync } from "react-dom";
+import { createPortal } from "react-dom";
 import { openLightbox, pauseInline } from "@/components/media/audio-state";
 import { PositionDots } from "@/components/ui/position-dots";
-import { openStrip } from "@/components/canvas/viewer-swipe";
 import type { MediaManifest } from "@/lib/media-types";
 import { pagePlace, useZoomSwipe } from "./use-zoom-swipe";
+import { onPage, restRadius, type Piece } from "@/components/lightbox/morph";
 import {
-  createMorph,
-  onPage,
-  restRadius,
-  type Clock,
-  type Piece,
-} from "./zoom-morph";
-import { coverBox, picturePose, type Box, type View } from "./zoom-pose";
+  coverBox,
+  picturePose,
+  type Box,
+  type View,
+} from "@/components/lightbox/pose";
+import {
+  atMost,
+  useLightboxSwitch,
+} from "@/components/lightbox/use-lightbox-switch";
 import { ZoomPiece } from "./zoom-piece";
-import {
-  stagePages,
-  turnRole,
-  updateStage,
-  type StageAction,
-  type ZoomStage,
-} from "./zoom-turn";
 import "./media-zoom.css";
-import { readMs, readToken } from "@/lib/motion-tokens";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /**
@@ -44,7 +38,7 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
  * viewer's contract). ArrowLeft / ArrowRight step through the study's other
  * media and wrap at both ends; `MediaZoomProvider` supplies the reading order.
  * One frame goes from the old piece's size to the new one's while the two change
- * inside it (zoom-turn.ts, zoom-morph.ts).
+ * inside it: the switch every lightbox shares (lightbox/use-lightbox-switch.ts).
  * The dots at the foot of the screen (position-dots.tsx) say so, and step on a
  * click; they stand in one place, whatever the picture. A finger swipes through them (use-zoom-swipe.ts): the pieces stand side by side
  * on a strip, a screen apart, and only the current one is mounted without touch.
@@ -60,7 +54,7 @@ import { prefersReducedMotion } from "@/lib/reduced-motion";
  *
  * A drifting thumbnail (parallax.css) shows a cropped, slid picture, so the
  * flight has a second part on the same clock: the picture inside the lightbox
- * frame goes from the thumbnail's crop to whole, and back (zoom-pose.ts).
+ * frame goes from the thumbnail's crop to whole, and back (lightbox/pose.ts).
  */
 
 // 450ms in-out cubic, not the 700ms quint: the quint front-loaded ~38% of the
@@ -71,7 +65,6 @@ const REDUCED_MS = 150; // the dialog's reduced-motion crossfade
 const OPEN_EASE = "cubic-bezier(0.65, 0, 0.35, 1)"; // in-out cubic
 const CLOSE_EASE = "cubic-bezier(0.65, 0, 0.35, 1)"; // the open curve, same path back
 const EXIT_BACKSTOP_MS = 1500;
-const DECODE_CAP_MS = 250; // never hold a flight or a step longer than this for a decode
 
 /** Pressing one of these is the control's business, never a dismiss. */
 const CONTROLS = "button, .position-dots, .video-controls";
@@ -84,34 +77,6 @@ function flightFrom(thumb: DOMRect, frame: DOMRect) {
   const dy = thumb.top - frame.top;
 
   return `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
-}
-
-/** Resolves when `ready` does or fails, and at the cap at the latest. */
-const atMost = (ready: Promise<unknown> | undefined) =>
-  Promise.race([
-    Promise.resolve(ready).catch(() => undefined),
-    new Promise<void>((resolve) => window.setTimeout(resolve, DECODE_CAP_MS)),
-  ]);
-
-/**
- * Whether the current piece is most of what is on screen. In a step two lie on
- * each other: the one on top decides, by how far it has faded.
- */
-function isSeen(track: HTMLElement | null): boolean {
-  const top = track?.querySelector<HTMLElement>("[data-top]");
-  if (!top) return true;
-  const covers = !(parseFloat(getComputedStyle(top).opacity) < 0.5);
-  return covers === top.hasAttribute("data-current");
-}
-
-/** The step's timing, from the stylesheet. Read when a step is asked for. */
-function readClock(dialog: HTMLElement | null): Clock {
-  return {
-    ms: readMs("--zoom-step", dialog) ?? 300,
-    ease: readToken("--zoom-step-ease", dialog) || "ease-out",
-    fadeMs: readMs("--zoom-step-fade", dialog) ?? 180,
-    fadeEase: readToken("--zoom-step-fade-ease", dialog) || "ease-out",
-  };
 }
 
 /** The drawn picture inside a media frame: the image or the clip itself. */
@@ -152,37 +117,15 @@ const shapeOf = ({ width, height }: MediaManifest) =>
  * What the opening flight shows of a piece: its frame and the picture in it, two
  * transforms on their way.
  */
-function flightView({ page, frame, media }: Piece): View {
+function flightView({ page, frame, media: picture }: Piece): View {
   const now = frame.getBoundingClientRect();
   const asset = assetOf(frame)?.getBoundingClientRect() ?? now;
 
   return {
     frame: onPage(page, now),
-    picture: onPage(page, coverBox(asset, media)),
+    picture: onPage(page, coverBox(asset, picture)),
     radius: (restRadius() * now.width) / (frame.offsetWidth || now.width),
   };
-}
-
-/** A close from the middle of a step, in the one frame that is on screen. */
-function flyHome(
-  morph: ReturnType<typeof createMorph>,
-  frame: HTMLElement,
-  shown: ZoomEntry | undefined,
-  thumb: ThumbView,
-): Animation | null {
-  const page = frame.parentElement;
-  if (!page || !shown) return null;
-
-  return morph.home(
-    { page, frame, media: shown.media },
-    {
-      frame: onPage(page, thumb.frame),
-      picture: onPage(page, thumb.box),
-      // As the flight from rest ends: its corners are scaled with the frame.
-      radius: (restRadius() * thumb.frame.width) / (frame.offsetWidth || 1),
-    },
-    { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" },
-  );
 }
 
 type ZoomEntry = {
@@ -267,10 +210,7 @@ export function MediaZoomProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Which piece is current, what is mounted beside it, and a step on its way. */
-type ZoomView = ZoomStage & { entries: ZoomEntry[] };
-
-const NOTHING: ZoomView = { entries: [], strip: openStrip(0, 0), turn: null };
+const NOTHING: ZoomEntry[] = [];
 
 export function MediaZoom({
   media,
@@ -283,8 +223,9 @@ export function MediaZoom({
 }) {
   const group = useContext(ZoomGroupContext);
   const [open, setOpen] = useState(false);
-  const [view, setView] = useState<ZoomView>(NOTHING);
-  const viewRef = useRef<ZoomView>(NOTHING);
+  /** The study's pieces, as they were when the lightbox opened. */
+  const [entries, setEntries] = useState(NOTHING);
+  const entriesRef = useRef(NOTHING);
   /** The opening flight is over: the live region may speak. */
   const [landed, setLanded] = useState(false);
   const hostRef = useRef<HTMLDivElement>(null);
@@ -294,18 +235,10 @@ export function MediaZoom({
   const closingRef = useRef(false);
   /** The opening flight: the frame's part and, for a cropped one, the picture's. */
   const openingRef = useRef<Animation[]>([]);
-  /** The frame's change of size in a step. */
-  const [morph] = useState(createMorph);
-  const clockRef = useRef<Clock | null>(null);
   /** A click has started in the open lightbox (`onClickCapture`). */
   const clickedRef = useRef(false);
   /** The last press landed on a control, wherever it was let go. */
   const pressedControlRef = useRef(false);
-
-  const setZoomView = useCallback((next: ZoomView) => {
-    viewRef.current = next;
-    setView(next);
-  }, []);
 
   /**
    * Focus rests on the dialog, not on Close: a key pressed there would light the
@@ -316,27 +249,51 @@ export function MediaZoom({
     [],
   );
 
-  const dispatch = useCallback(
-    (action: StageAction) => {
-      const now = viewRef.current;
-      const next = updateStage(now, action, now.entries.length);
-      if (next !== now) setZoomView({ entries: now.entries, ...next });
-    },
-    [setZoomView],
-  );
+  /** The strip the pieces stand on (use-zoom-swipe.ts moves it). */
+  const trackRef = useRef<HTMLDivElement>(null);
+  /** `arrive`, for a flight that a step has taken over. */
+  const arriveRef = useRef(() => {});
 
-  const readStrip = useCallback(
-    () => ({
-      strip: viewRef.current.strip,
-      count: viewRef.current.entries.length,
-    }),
-    [],
-  );
+  const catchFlight = useCallback((current: Piece) => {
+    const opening = openingRef.current;
+    if (opening.length === 0) return null;
+    openingRef.current = [];
+    const seen = flightView(current);
+    for (const animation of opening) animation.cancel();
+    return { seen, landed: () => arriveRef.current() };
+  }, []);
+
+  const {
+    strip,
+    turning,
+    pages,
+    pageProps,
+    placeOf,
+    reset,
+    dispatch,
+    read,
+    turn,
+    backToSeen,
+    active,
+    flyHome,
+  } = useLightboxSwitch({
+    open,
+    rootRef: dialogRef,
+    trackRef,
+    closingRef,
+    pictureAt: (index) => entries[index]?.media,
+    catchFlight,
+  });
+
+  const readStrip = useCallback(() => {
+    const { strip, count } = read();
+    return { strip, count };
+  }, [read]);
 
   /** Whether a finger may move the pieces: not before the picture has landed. */
   const swipeState = useCallback(() => {
     const dialog = dialogRef.current;
-    if (!dialog || closingRef.current || viewRef.current.entries.length < 2) {
+    if (!dialog || closingRef.current || entriesRef.current.length < 2) {
       return "off";
     }
     const flying = openingRef.current.some(
@@ -346,47 +303,28 @@ export function MediaZoom({
     return dialog.dataset.status === "open" && !flying ? "ready" : "wait";
   }, []);
 
-  /** The strip the pieces stand on (use-zoom-swipe.ts moves it). */
-  const trackRef = useRef<HTMLDivElement>(null);
-
   /** One piece on or back, in place: the keys and the dots. */
   const stepInPlace = useCallback(
     (by: -1 | 1) => {
-      clockRef.current = readClock(dialogRef.current);
       // Before the flight there is no picture to change: the new piece takes the
       // frame that is about to fly.
-      const flown = dialogRef.current?.dataset.status === "open";
-      dispatch(
-        flown
-          ? { type: "turn", by, seen: isSeen(trackRef.current) }
-          : { type: "step", by },
-      );
+      if (dialogRef.current?.dataset.status === "open") turn(by);
+      else dispatch({ type: "step", by });
     },
-    [dispatch],
+    [dispatch, turn],
   );
 
-  /**
-   * A close or a finger acts on what is on screen. Early in a step that is still
-   * the piece before: it is the current one again. In one commit, as both go on
-   * to measure or move it.
-   */
-  const backToSeen = useCallback(() => {
-    if (viewRef.current.turn && !isSeen(trackRef.current)) {
-      flushSync(() => dispatch({ type: "undo" }));
-    }
-  }, [dispatch]);
-
   const grab = useCallback(() => {
-    if (!viewRef.current.turn) return;
+    if (!read().turn) return;
     backToSeen();
     dispatch({ type: "over" });
-  }, [backToSeen, dispatch]);
+  }, [backToSeen, dispatch, read]);
 
   const { join, freeze, welcomeTouch } = useZoomSwipe({
     open,
     rootRef: dialogRef,
     trackRef,
-    at: view.strip.current.place,
+    at: strip.current.place,
     read: readStrip,
     state: swipeState,
     dispatch,
@@ -399,6 +337,9 @@ export function MediaZoom({
     setLanded(true);
     welcomeTouch();
   }, [welcomeTouch]);
+  useLayoutEffect(() => {
+    arriveRef.current = arrive;
+  }, [arrive]);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -433,8 +374,8 @@ export function MediaZoom({
     // Fly home only to the thumbnail the lightbox opened from. After an arrow
     // step the picture belongs to another figure, which may be scrolled away,
     // so that close fades in place instead of travelling to an unseen rect.
-    const { entries, strip } = viewRef.current;
-    const { index } = strip.current;
+    const entries = entriesRef.current;
+    const { index } = read().strip.current;
     const onOpenerThumb =
       entries.length === 0 || entries[index]?.host === hostRef.current;
 
@@ -521,10 +462,13 @@ export function MediaZoom({
     for (const animation of opening) animation.cancel();
     // In a step the frame is between two sizes, with a picture on its way out
     // still in it: they go home, or fade, as the one thing they look like.
-    const changing = morph.active();
+    const changing = active();
     const home =
       changing && thumb && !reduced
-        ? flyHome(morph, frame, shown, thumb)
+        ? flyHome(
+            { frame: thumb.frame, picture: thumb.box },
+            { duration: CLOSE_MS, easing: CLOSE_EASE, fill: "forwards" },
+          )
         : null;
     const fitted = frame.getBoundingClientRect();
 
@@ -586,34 +530,30 @@ export function MediaZoom({
       animation.finished.catch(() => undefined),
       thumbReady,
     ]).then(settle);
-  }, [backToSeen, freeze, morph]);
+  }, [active, backToSeen, flyHome, freeze, read]);
 
   const openZoom = useCallback(() => {
     const host = hostRef.current;
-    const entries = group?.list() ?? [];
-    const at = host ? entries.findIndex((entry) => entry.host === host) : -1;
+    const list = group?.list() ?? [];
+    const at = host ? list.findIndex((entry) => entry.host === host) : -1;
     const own = host ? { host, media, alt } : null;
+    const next = at >= 0 ? list : own ? [own] : NOTHING;
 
-    setZoomView(
-      at >= 0
-        ? {
-            entries,
-            strip: openStrip(at, entries.length, { loop: true }),
-            turn: null,
-          }
-        : { entries: own ? [own] : [], strip: openStrip(0, 1), turn: null },
-    );
+    entriesRef.current = next;
+    setEntries(next);
+    if (at >= 0) reset(at, next.length, { loop: true });
+    else reset(0, 1);
     clickedRef.current = false;
     pressedControlRef.current = false;
     setLanded(false);
     setOpen(true);
-  }, [alt, group, media, setZoomView]);
+  }, [alt, group, media, reset]);
 
   /** False when there is nowhere to go. */
   const step = useCallback(
     (by: -1 | 1) => {
       // A closing picture belongs to the thumbnail it is flying to.
-      if (viewRef.current.entries.length < 2 || closingRef.current) {
+      if (entriesRef.current.length < 2 || closingRef.current) {
         return false;
       }
 
@@ -665,9 +605,7 @@ export function MediaZoom({
       // The opener's own manifest, from the list taken when the lightbox opened:
       // the `media` prop would restart this effect when the article re-renders
       // underneath the dialog.
-      const opener = viewRef.current.entries.find(
-        (entry) => entry.host === host,
-      );
+      const opener = entriesRef.current.find((entry) => entry.host === host);
       const thumb = opener ? thumbView(host, opener.media) : null;
 
       // The thumbnail kept playing during the wait: re-read its time so the
@@ -778,85 +716,8 @@ export function MediaZoom({
     };
   }, [arrive, focusDialog, open]);
 
-  // A step in place: the old piece holds until the new one's picture (an image, a
-  // clip's poster) can be drawn, then the frame goes from one to the other
-  // (zoom-morph.ts), then the old piece goes.
-  const { turn } = view;
-  useLayoutEffect(() => {
-    const track = trackRef.current;
-    if (!open || !track) return;
-
-    const { entries, strip } = viewRef.current;
-    const pieceOf = (selector: string, index: number) => {
-      const page = track.querySelector<HTMLElement>(selector);
-      const frame = page?.querySelector<HTMLElement>(".wd-lightbox-frame");
-      const entry = entries[index];
-      return page && frame && entry
-        ? { page, frame, media: entry.media }
-        : null;
-    };
-    const to = pieceOf("[data-current]", strip.current.index);
-    const from =
-      turn && pieceOf("[data-turn]:not([data-current])", turn.from.index);
-    if (!turn || !to || !from) {
-      morph.release(to);
-      return;
-    }
-    const clock = clockRef.current ?? readClock(dialogRef.current);
-
-    let cancelled = false;
-    const next = (action: StageAction) => () => {
-      if (!cancelled && !closingRef.current) dispatch(action);
-    };
-
-    if (turn.shown) {
-      // A step during the opening flight goes on from where the flight has it.
-      const opening = openingRef.current;
-      openingRef.current = [];
-      const seen =
-        opening.length > 0 && !morph.active() ? flightView(from) : null;
-      for (const animation of opening) animation.cancel();
-      const arrived = opening.length > 0 ? arrive : undefined;
-
-      void morph
-        .turn(
-          { from, to, top: to.page.hasAttribute("data-top") ? to : from },
-          clock,
-          { seen, still: prefersReducedMotion() },
-        )
-        .then(next({ type: "over" }))
-        .then(arrived);
-    } else {
-      morph.hold(from, clock);
-      const image = to.frame.querySelector("img");
-      void atMost(image?.decode?.()).then(next({ type: "show" }));
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [arrive, dispatch, morph, open, turn]);
-
-  // A resize moves the places the frame is going between: the step lands.
-  useEffect(() => {
-    if (!open) return;
-    const land = () => {
-      if (!morph.active() || closingRef.current) return;
-      morph.cancel();
-      // At once, or the old piece stands behind the new one for a frame.
-      if (viewRef.current.turn?.shown) {
-        flushSync(() => dispatch({ type: "over" }));
-      }
-    };
-    window.addEventListener("resize", land);
-    return () => {
-      window.removeEventListener("resize", land);
-      morph.cancel();
-    };
-  }, [dispatch, morph, open]);
-
   // The piece that has left may have held the focus (its transport bar).
-  const { place } = view.strip.current;
+  const { place } = strip.current;
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
     if (!open || !dialog) return;
@@ -903,12 +764,11 @@ export function MediaZoom({
     };
   }, [focusDialog, open, requestClose, step]);
 
-  const { strip } = view;
   const { index } = strip.current;
-  const shown = view.entries[index];
+  const shown = entries[index];
   const shownMedia = shown?.media ?? media;
   const shownAlt = shown?.alt ?? alt;
-  const hasSiblings = view.entries.length > 1;
+  const hasSiblings = entries.length > 1;
 
   // One sound at a time. A clip with sound keeps the page's own clips down while
   // it is mounted; once there has been one, the lightbox does so until it closes,
@@ -922,8 +782,8 @@ export function MediaZoom({
     if (!open || !hasSound) return;
     soundRef.current ??= openLightbox();
     // The opener hands over to its own copy when the flight starts.
-    if (viewRef.current.strip.visited) pauseInline();
-  }, [hasSound, index, open]);
+    if (read().strip.visited) pauseInline();
+  }, [hasSound, index, open, read]);
   useEffect(() => {
     if (!open) return;
     return () => {
@@ -953,6 +813,7 @@ export function MediaZoom({
             <dialog
               ref={dialogRef}
               className="wd-lightbox"
+              data-lightbox-switch=""
               data-dots={hasSiblings ? "true" : undefined}
               // The dialog holds the focus, and a name that changes under the
               // focus is read out: with siblings the live region says which.
@@ -984,27 +845,22 @@ export function MediaZoom({
               }}
             >
               <div ref={trackRef} className="wd-lightbox-strip">
-                {stagePages(view).map((page) => {
-                  const entry = view.entries[page.index];
+                {pages.map((page) => {
+                  const entry = entries[page.index];
                   const isCurrent = page.id === strip.current.id;
                   const piece = entry?.media ?? media;
-                  const role = turnRole(view, page);
-                  // The old piece of a step stays where it is on the screen.
-                  const { place } = role ? strip.current : page;
 
                   return (
                     <div
                       key={page.id}
                       className="wd-lightbox-page"
-                      data-current={isCurrent || undefined}
-                      data-turn={role}
-                      data-top={turn?.top === page.id || undefined}
-                      inert={!isCurrent}
-                      style={{ transform: pagePlace(place) }}
+                      {...pageProps(page)}
+                      style={{ transform: pagePlace(placeOf(page)) }}
                     >
                       <div
                         ref={isCurrent ? frameRef : undefined}
                         className="wd-lightbox-frame"
+                        data-switch-frame=""
                         style={shapeOf(piece)}
                       >
                         <ZoomPiece
@@ -1012,7 +868,7 @@ export function MediaZoom({
                           media={piece}
                           alt={entry?.alt ?? alt}
                           active={isCurrent && !strip.moving}
-                          still={turn !== null}
+                          still={turning}
                         />
                       </div>
                     </div>
@@ -1023,12 +879,12 @@ export function MediaZoom({
                 <>
                   <p className="sr-only" aria-live="polite" aria-atomic="true">
                     {landed || strip.visited
-                      ? `${index + 1} of ${view.entries.length}: ${shownAlt || shownMedia.kind}`
+                      ? `${index + 1} of ${entries.length}: ${shownAlt || shownMedia.kind}`
                       : null}
                   </p>
                   <PositionDots
                     className="wd-lightbox-dots"
-                    count={view.entries.length}
+                    count={entries.length}
                     index={index}
                     onStep={step}
                   />

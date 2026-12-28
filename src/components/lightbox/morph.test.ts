@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MediaManifest } from "@/lib/media-types";
-import { createMorph, type Clock, type Piece } from "./zoom-morph";
-import type { Box } from "./zoom-pose";
+import { createMorph, type Clock, type Piece } from "./morph";
+import type { Box } from "./pose";
 
 type Run = {
   on: HTMLElement;
@@ -300,6 +300,27 @@ describe("a frame that changes size", () => {
 
     const target = { frame: SMALL, picture: SMALL, radius: 2 };
     expect(morph.home(b, target, { duration: 300 })).toBeNull();
+  });
+
+  it("writes layout px where the page is zoomed", () => {
+    // The drawer is fitted with css `zoom`: rects are screen px, styles are not.
+    const half = ({ left, top, width, height }: Box) => ({
+      left: left / 2,
+      top: top / 2,
+      width: width / 2,
+      height: height / 2,
+    });
+    const [from, to] = [piece(half(WIDE)), piece(half(TALL))];
+    for (const { page } of [from, to]) {
+      Object.defineProperty(page, "offsetWidth", { value: 800 });
+      page.getBoundingClientRect = () =>
+        ({ left: 0, top: 0, width: 400, height: 300 }) as DOMRect;
+    }
+    void createMorph().turn({ from, to, top: to }, CLOCK, go);
+    frameAt(0.5);
+    const frame = { left: 125, top: 50, width: 550, height: 500 };
+    expect(shown(WIDE, from.frame)).toEqual(frame);
+    expect(shown(TALL, to.frame)).toEqual(frame);
   });
 
   it("only fades under reduced motion", () => {

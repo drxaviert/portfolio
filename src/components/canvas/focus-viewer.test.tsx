@@ -156,38 +156,94 @@ describe("FocusViewer caption placement", () => {
 });
 
 describe("FocusViewer Arrow step", () => {
-  it("reveals and plays the DOM fallback video after a canvas-owned open", () => {
-    const onStep = vi.fn();
-    const onClosed = vi.fn();
-    const nextItem: CanvasItem = {
-      key: "test-1",
-      project: "Test",
-      media: { ...media, id: "test-video-1111111111" },
-    };
+  const items: CanvasItem[] = [0, 1, 2].map((i) => ({
+    key: `test-${i}`,
+    project: `Test ${i}`,
+    media: { ...media, id: `clip-${i}` },
+  }));
 
+  function setup(index = 0) {
+    const calls: string[] = [];
     const { container } = render(
       <FocusViewer
-        items={[item, nextItem]}
-        initialIndex={0}
+        items={items}
+        initialIndex={index}
         canvasOwned
-        onStep={onStep}
-        onClosed={onClosed}
+        takeStill={() => {
+          calls.push("still");
+          return { element: document.createElement("canvas") };
+        }}
+        onStep={() => calls.push("release")}
+        onClosing={() => ({ rect: null, prepared: Promise.resolve() })}
+        onClosed={vi.fn()}
       />,
     );
+    const root = container.querySelector(".cv-viewer")!;
+    const roles = () =>
+      [...root.querySelectorAll("[data-switch-page]")].map((page) => [
+        page.querySelector(".cv-viewer__slide")?.getAttribute("data-media-id"),
+        page.getAttribute("data-turn"),
+      ]);
+    const pass = (ms: number) =>
+      act(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+      });
+    return { root, roles, calls, pass };
+  }
+
+  it("steps through the shared switch: the plane's last frame gives way", async () => {
+    const { root, roles, calls, pass } = setup();
+    expect(root).toHaveAttribute("data-lightbox-switch");
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
-
-    expect(onStep).toHaveBeenCalledTimes(1);
-    expect(container.querySelector(".cv-viewer")).not.toHaveAttribute(
-      "data-canvas-owned",
-    );
-    expect(container.querySelector(".cv-viewer__slide")).not.toBeNull();
-    const video = container.querySelector(".cv-viewer__video");
-    expect(video).not.toBeNull();
-    expect(video).toHaveAttribute("data-visible");
+    // The still is taken before the plane goes, and stands in the old piece.
+    expect(calls).toEqual(["still", "release"]);
+    expect(root).not.toHaveAttribute("data-canvas-owned");
+    expect(roles()).toEqual([
+      ["clip-0", "hold"],
+      ["clip-1", "wait"],
+    ]);
     expect(
-      container.querySelector('[data-testid="viewer-video"]'),
+      root.querySelector('[data-turn="hold"] .cv-viewer__still canvas'),
     ).not.toBeNull();
+    // The new clip is its poster until the step is over.
+    expect(root.querySelector("video")).toBeNull();
+    expect(root).toHaveAttribute("aria-label", "Test");
+
+    await pass(300);
+    expect(roles()).toEqual([["clip-1", null]]);
+    expect(root.querySelector("video")).not.toBeNull();
+  });
+
+  it("goes round both ends, one step for a held key", async () => {
+    const { root, roles, pass } = setup(2);
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowRight", repeat: true });
+    await pass(300);
+    expect(roles()).toEqual([["clip-0", null]]);
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    await pass(300);
+    expect(roles()).toEqual([["clip-2", null]]);
+    expect(root.querySelectorAll(".cv-viewer__frame")).toHaveLength(1);
+  });
+
+  it("has two pieces at most, however fast the keys come", () => {
+    const { root, roles } = setup();
+    for (let i = 0; i < 4; i++)
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(roles()).toEqual([
+      ["clip-0", "hold"],
+      ["clip-1", "wait"],
+    ]);
+    expect(root.querySelector(".cv-viewer__chip")).toHaveTextContent("Test 1");
+  });
+
+  it("closes on the picture that is still on screen", () => {
+    const { root, roles } = setup();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    (root.querySelector("[data-top]") as HTMLElement).style.opacity = "0";
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(roles()).toEqual([["clip-0", null]]);
   });
 });
 
