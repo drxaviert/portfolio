@@ -8,7 +8,7 @@
  *             exit  fitted -> thumbnail, 300ms in-out cubic
  *   chrome    the close button and the position dots ride the backdrop's fade
  *   step      arrow keys and dots: one frame goes from the old picture's size to
- *             the new one's while they change inside it (zoom-morph.ts, WAAPI)
+ *             the new one's while they change inside it (zoom-morph.ts, drawn per frame)
  */
 
 .wd-zoom {

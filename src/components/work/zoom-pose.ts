@@ -104,34 +104,3 @@ export function clipPose(rest: Box, { frame, picture, radius }: View) {
     clipPath: `inset(${top} ${right} ${bottom} ${left} round ${px(radius / scale)})`,
   };
 }
-
-/** How many straight pieces a morph is made of. */
-const PIECES = 64;
-
-/**
- * The way from one view to another, for an element that rests at `rest`.
- *
- * The scale is straight from end to end, but a clip divided by it is not, and two
- * layers with one frame would part at the edges between samples. It bends most
- * where the picture is small, so the samples are even in scale and not in time:
- * within a tenth of a pixel for the site's own shapes, and a third from a 10:1
- * strip to a portrait (zoom-pose.test.ts).
- */
-export function morphKeyframes(rest: Box, from: View, to: View): Keyframe[] {
-  const grows = to.picture.width / from.picture.width;
-  const shareAt = (i: number) =>
-    Math.abs(grows - 1) < 0.001
-      ? i / PIECES
-      : (grows ** (i / PIECES) - 1) / (grows - 1);
-
-  return Array.from({ length: PIECES + 1 }, (_, i) => {
-    const offset = i === PIECES ? 1 : Math.min(Math.max(shareAt(i), 0), 1);
-
-    return {
-      ...clipPose(rest, mixView(from, to, offset)),
-      // The clip has the corners; the element's own would be scaled.
-      borderRadius: "0px",
-      offset,
-    };
-  });
-}
