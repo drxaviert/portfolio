@@ -1,10 +1,4 @@
-import {
-  coverBox,
-  mixView,
-  morphKeyframes,
-  type Box,
-  type View,
-} from "./zoom-pose";
+import { clipPose, coverBox, mixView, type Box, type View } from "./zoom-pose";
 import type { MediaManifest } from "@/lib/media-types";
 import { readPx } from "@/lib/motion-tokens";
 
@@ -17,6 +11,13 @@ import { readPx } from "@/lib/motion-tokens";
  * it (zoom-pose.ts). So two edges lie on each other and read as one, no picture is
  * ever stretched, and the new one ends exactly as it rests. Transform, clip-path
  * and opacity only.
+ *
+ * One clock moves both pieces and one write per frame draws them, because scale
+ * and clip are two halves of one shape and have to reach the screen together.
+ * Keyframes cannot promise that: Chrome moves an animated transform at once and
+ * rasters each animated clip-path beside it, so under load the clip came frames
+ * late and the picture jumped out of its frame (pf-3x9.176). The clock is a Web
+ * Animation with nothing in it, for its easing and its end.
  *
  * The one below is at full strength while the one on top fades, so nothing behind
  * them shows through; it lets go when the other covers it.
@@ -35,7 +36,9 @@ export type Clock = {
   fadeEase: string;
 };
 
-type Move = Piece & { rest: Box; from: View; to: View; run: Animation };
+/** A piece's way: where it rests, and the views it goes between. */
+type Way = Piece & { rest: Box; from: View; to: View };
+type Move = Way & { clock: Animation };
 
 /**
  * The frame's corner at rest, in px (media-zoom.css): --radius-lg, which follows
@@ -66,50 +69,89 @@ const whole = (rest: Box): View => ({
 /** Whether a move ends where its picture rests, whole. */
 const goesHome = ({ rest, to }: Move) => to.picture === rest;
 
+/** What a move shows now, by its clock after the easing. One that is over, its end. */
+const viewNow = ({ from, to, clock }: Move) =>
+  mixView(from, to, clock.effect?.getComputedTiming().progress ?? 1);
+
+function draw(move: Move) {
+  const { style } = move.frame;
+  const { transform, clipPath } = clipPose(move.rest, viewNow(move));
+  style.transform = transform;
+  style.clipPath = clipPath;
+  // The clip has the corners; the element's own would be scaled.
+  style.borderRadius = "0px";
+}
+
+function undraw({ style }: HTMLElement) {
+  style.transform = "";
+  style.clipPath = "";
+  style.borderRadius = "";
+}
+
 const covering = (view: View, media: MediaManifest): View => ({
   ...view,
   picture: coverBox(view.frame, media),
 });
 
 export function createMorph() {
-  /** By frame. A frame that has arrived is no longer in it. */
+  /** By frame. A frame that has arrived at its rest is no longer in it. */
   const moves = new Map<HTMLElement, Move>();
   /** By page. */
   const fades = new Map<HTMLElement, Animation>();
+  /** The clocks that have not ended. */
+  const running = new Set<Animation>();
+  let nextDraw = 0;
 
   function viewOf(frame: HTMLElement): View | null {
     const move = moves.get(frame);
-    const share = move?.run.effect?.getComputedTiming().progress;
-    return move && typeof share === "number"
-      ? mixView(move.from, move.to, share)
-      : null;
+    return move ? viewNow(move) : null;
   }
 
   function stop(frame: HTMLElement) {
-    moves.get(frame)?.run.cancel();
+    const clock = moves.get(frame)?.clock;
+    if (!clock) return;
     moves.delete(frame);
+    undraw(frame);
+    if ([...moves.values()].some((move) => move.clock === clock)) return;
+    running.delete(clock);
+    clock.cancel();
   }
 
-  function move(
-    piece: Piece,
-    rest: Box,
-    from: View,
-    to: View,
+  /** Every moving frame, in one go. */
+  function drawAll() {
+    cancelAnimationFrame(nextDraw);
+    for (const move of moves.values()) draw(move);
+    if (running.size > 0) nextDraw = requestAnimationFrame(drawAll);
+  }
+
+  /** Sends pieces on their way together, from this frame on. */
+  function send(
+    ways: Way[],
     timing: KeyframeAnimationOptions,
-  ): Animation {
-    stop(piece.frame);
-    const run = piece.frame.animate(morphKeyframes(rest, from, to), timing);
-    moves.set(piece.frame, { ...piece, rest, from, to, run });
-    // One that keeps its end pose is still in place of the picture's own.
-    if (timing.fill !== "forwards") {
-      void run.finished.then(
-        () => {
-          if (moves.get(piece.frame)?.run === run) moves.delete(piece.frame);
-        },
-        () => undefined,
-      );
-    }
-    return run;
+  ): Animation | null {
+    if (ways.length === 0) return null;
+    for (const { frame } of ways) stop(frame);
+
+    // On the root: any of the pieces may leave the page before the clock ends.
+    const clock = document.documentElement.animate(null, timing);
+    for (const way of ways) moves.set(way.frame, { ...way, clock });
+    running.add(clock);
+    drawAll();
+
+    void clock.finished.then(
+      () => {
+        running.delete(clock);
+        for (const move of [...moves.values()]) {
+          if (move.clock !== clock) continue;
+          // At rest there is nothing to draw. Any other end is kept until the
+          // piece is let go of, or it would show at its own size for a frame.
+          if (goesHome(move)) stop(move.frame);
+          else draw(move);
+        }
+      },
+      () => undefined, // cancelled
+    );
+    return clock;
   }
 
   /** What a page is faded to right now; `fresh` for one that is not fading. */
@@ -156,7 +198,7 @@ export function createMorph() {
       const now = viewOf(piece.frame);
       only(piece);
       if (!caught || !now || goesHome(caught)) return;
-      move(piece, caught.rest, now, whole(caught.rest), {
+      send([{ ...caught, from: now, to: whole(caught.rest) }], {
         duration: ms,
         easing: ease,
       });
@@ -194,11 +236,25 @@ export function createMorph() {
         const rest = { from: restOf(from), to: restOf(to) };
         const start = now.from ?? whole(rest.from);
         const end = whole(rest.to);
-        const timing = { duration: ms, easing: ease };
 
         runs.push(
-          move(from, rest.from, start, covering(end, from.media), timing),
-          move(to, rest.to, now.to ?? covering(start, to.media), end, timing),
+          send(
+            [
+              {
+                ...from,
+                rest: rest.from,
+                from: start,
+                to: covering(end, from.media),
+              },
+              {
+                ...to,
+                rest: rest.to,
+                from: now.to ?? covering(start, to.media),
+                to: end,
+              },
+            ],
+            { duration: ms, easing: ease },
+          ),
         );
 
         if (to === top) {
@@ -244,16 +300,18 @@ export function createMorph() {
       target: View,
       timing: KeyframeAnimationOptions,
     ): Animation | null {
-      let flight: Animation | null = null;
-      for (const piece of [...moves.values()]) {
-        const now = viewOf(piece.frame);
-        if (!now) continue;
-        const own = piece.frame === current.frame;
-        const to = own ? target : covering(target, piece.media);
-        const run = move(piece, piece.rest, now, to, timing);
-        if (own) flight = run;
-      }
-      return flight;
+      if (!moves.has(current.frame)) return null;
+      return send(
+        [...moves.values()].map((move) => ({
+          ...move,
+          from: viewNow(move),
+          to:
+            move.frame === current.frame
+              ? target
+              : covering(target, move.media),
+        })),
+        timing,
+      );
     },
 
     /** Everything to its place at once: a resize moves the places. */

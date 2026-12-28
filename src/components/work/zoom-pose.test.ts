@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   coverBox,
   mixView,
-  morphKeyframes,
+  clipPose,
   picturePose,
   type Box,
   type View,
@@ -49,7 +49,7 @@ describe("picturePose", () => {
   });
 });
 
-describe("morphKeyframes", () => {
+describe("clipPose", () => {
   const SCREEN = { width: 1440, height: 900 };
   /** A picture of this shape as the lightbox fits it. */
   const fitted = (ratio: number): Box => {
@@ -71,23 +71,13 @@ describe("morphKeyframes", () => {
   const numbers = (text: unknown) =>
     [...String(text).matchAll(/-?[\d.]+/g)].map(Number);
 
-  /** What the browser draws at `share`: straight between two keyframes. */
-  function drawn(rest: Box, frames: Keyframe[], share: number) {
-    const next = Math.max(
-      1,
-      frames.findIndex((frame) => frame.offset! >= share),
-    );
-    const [a, b] = [frames[next - 1], frames[next]];
-    const part = (share - a.offset!) / (b.offset! - a.offset!);
-    const at = (key: string) => {
-      const from = numbers(a[key]);
-      return numbers(b[key]).map((v, i) => from[i] + (v - from[i]) * part);
-    };
-    const [x, y, scale] = at("transform");
-    const [top, right, bottom, left, radius] = at("clipPath");
+  /** What the browser draws of a view. */
+  function drawn(rest: Box, view: View) {
+    const { transform, clipPath } = clipPose(rest, view);
+    const [x, y, scale] = numbers(transform);
+    const [top, right, bottom, left, radius] = numbers(clipPath);
 
     return {
-      scale,
       radius: radius * scale,
       left: rest.left + x + left * scale,
       top: rest.top + y + top * scale,
@@ -101,20 +91,13 @@ describe("morphKeyframes", () => {
     const [a, b] = [fitted(from), fitted(to)];
     const start = whole(a);
     const end = whole(b);
-    const leaving = morphKeyframes(a, start, {
-      ...end,
-      picture: coverBox(b, shape(from)),
-    });
-    const coming = morphKeyframes(
-      b,
-      { ...start, picture: coverBox(a, shape(to)) },
-      end,
-    );
+    const covered = { ...end, picture: coverBox(b, shape(from)) };
+    const covering = { ...start, picture: coverBox(a, shape(to)) };
     let edges = 0;
     let corner = 0;
     for (let share = 0; share <= 1; share += 0.0025) {
-      const one = drawn(a, leaving, share);
-      const two = drawn(b, coming, share);
+      const one = drawn(a, mixView(start, covered, share));
+      const two = drawn(b, mixView(covering, end, share));
       const want = mixView(start, end, share).frame;
       for (const layer of [one, two]) {
         edges = Math.max(
@@ -130,16 +113,9 @@ describe("morphKeyframes", () => {
     return { edges, corner };
   }
 
-  it("starts and ends on the whole picture, at its own size", () => {
-    const [a, b] = [fitted(0.8), fitted(2.39)];
-    const frames = morphKeyframes(
-      b,
-      { ...whole(a), picture: coverBox(a, shape(2.39)) },
-      whole(b),
-    );
-    expect(frames[0].offset).toBe(0);
-    expect(frames.at(-1)).toMatchObject({
-      offset: 1,
+  it("is the whole picture at rest, at its own size", () => {
+    const rest = fitted(2.39);
+    expect(clipPose(rest, whole(rest))).toEqual({
       transform: "translate(0px, 0px) scale(1)",
       clipPath: "inset(0px 0px 0px 0px round 12px)",
     });
@@ -153,16 +129,12 @@ describe("morphKeyframes", () => {
       [1.78, 1],
       [0.8, 0.801],
       [1, 1],
-    ]) {
-      const { edges, corner } = apart(from, to);
-      expect(edges, `${from} to ${to}`).toBeLessThan(0.1);
-      expect(corner).toBeLessThan(0.02);
-    }
-    for (const [from, to] of [
       [10, 0.8],
       [0.8, 10],
     ]) {
-      expect(apart(from, to).edges, `${from} to ${to}`).toBeLessThan(0.34);
+      const { edges, corner } = apart(from, to);
+      expect(edges, `${from} to ${to}`).toBeLessThan(0.01);
+      expect(corner).toBeLessThan(0.02);
     }
   });
 

@@ -1674,8 +1674,14 @@ open and close flight.
 - **The curve.** `ease` does at most 13% of the way in one 60Hz frame, about the opening flight's 11%, answers in the first
   frame and is half way at 88ms. `--ease-emphasized-standard` and `--ease-step-quick` do 23% and 18%: the lurch the flight
   was retuned away from. An ease-in-out falls behind on quick presses (15 to 28% done after 80ms, against 44%).
-- **Samples.** A clip divided by a moving scale is a curve, so the way is 64 keyframes, even in scale and not in time. The
-  two edges stay within 0.1px for the site's shapes, 0.34px from a 10:1 strip to a portrait.
+- **One clock, one write per frame (pf-3x9.176).** The clock is a Web Animation with no keyframes (its easing, its end); on
+  each frame a script reads it and writes `transform` and `clip-path` of both pieces together. **Never as keyframes:**
+  Chrome plays an animated `clip-path` off the main thread by rastering each clip, while the transform moves at once. The
+  clip then came frames late, at random, and the picture jumped or bulged out of its frame: up to 10px at normal speed and
+  14px at 6x slow CPU (/work/personal, 1440x900), now 1px at most, which is rounding. `getComputedStyle` does not show it: both values
+  are right on the main thread. Only composited frames do (a screencast, its pixels measured). The opacities stay keyframes.
+  The price: a busy main thread holds the frame for that long, both layers together, and it goes on from the right place.
+- **The old piece keeps the shared frame** until it is let go of, or it could show at its own size for one frame.
 - **Never empty.** The old picture stays at full strength below until the new one covers it, then lets go: 100% cover in
   every frame. It lets go rather than vanishing because of a file that is missing and a picture one can see through.
 - **No slide, also between two pieces of one size:** that step is the same morph with nothing to change, a plain 180ms
