@@ -12,6 +12,7 @@ import type {
   InfiniteCanvasHandle,
   LensSettings,
 } from "@/components/canvas/infinite-canvas";
+import { measureArea } from "@/components/lightbox/area";
 import type { Box } from "@/components/work/morph";
 import { readMs, readToken } from "@/lib/motion-tokens";
 import type { WorkMeta } from "@/lib/work";
@@ -187,7 +188,7 @@ export function CanvasReader({
   const reduce = useReducedMotion() ?? false;
   const rootRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const areaRef = useRef<HTMLDivElement | null>(null);
   const [leaving, setLeaving] = useState<Leaving | null>(null);
   const [wasActive, setWasActive] = useState(active);
   const leavingRef = useRef(false);
@@ -510,10 +511,7 @@ export function CanvasReader({
     [],
   );
 
-  const measureStage = useCallback(
-    () => stageRef.current?.getBoundingClientRect() ?? null,
-    [],
-  );
+  const focusArea = useCallback(() => measureArea(areaRef.current), []);
 
   const markViewerReady = useCallback(() => {
     canvasRef.current?.handoff();
@@ -533,7 +531,12 @@ export function CanvasReader({
         {meta.title}
       </h1>
 
-      <div ref={stageRef} className="cv-reader__stage">
+      {/* The room for an opened picture, for the canvas and the viewer both. */}
+      <div className="lightbox-probe" aria-hidden="true">
+        <div ref={areaRef} className="lightbox-area" />
+      </div>
+
+      <div className="cv-reader__stage">
         <InfiniteCanvas
           ref={canvasRef}
           items={items}
@@ -546,6 +549,7 @@ export function CanvasReader({
           onOpen={openViewer}
           onCanvasOpened={markCanvasOpened}
           onIntroStart={markIntroStarted}
+          focusArea={focusArea}
         />
       </div>
 
@@ -582,7 +586,7 @@ export function CanvasReader({
           onClosed={closeViewer}
           onProject={leaveQuick}
           takeStill={takeStill}
-          measureStage={measureStage}
+          measureArea={focusArea}
           onStep={() => {
             setViewerStepped(true);
             canvasRef.current?.releaseOpen();

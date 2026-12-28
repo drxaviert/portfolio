@@ -1132,8 +1132,8 @@ new size under a 180ms crossfade.
 - **The first step leaves the WebGL plane** the way a swipe does: the plane's last frame, copied to a 2D canvas, stands in the
   DOM slide, and the plane is dropped in the same commit. The plane has square corners: the step starts from them and rounds
   them to `--radius-lg` on its way, so they do not pop.
-- **One size for every work.** All are fitted to the canvas's own box (`measureStage`), as the opened plane and the swiped ones
-  are. A stepped work was fitted to the window before, so two works of one shape differed (1235 and 1253px wide at 1440x900).
+- **One size for every work.** All are fitted to one room (`measureArea`, [lightbox-switch.md](./lightbox-switch.md)), as the
+  opened plane and the swiped ones are. A stepped work was fitted to the window before, so two works of one shape differed (1235 and 1253px wide at 1440x900).
 - **A clip** comes in as its poster and starts when the step is over; the one that leaves stops at the key.
 - **During the open** a key is ignored until the tile has landed (1450ms), as before. A held key is one step.
 - **During a swipe** a step goes along with the strip. Round an end, where the strip does not go, it waits for the landing.
@@ -1153,7 +1153,7 @@ The canvas is one focusable region, not one tab stop per tile. A Tab focus, or t
 
 Open and close are each one timeline, owned by `TRANSITION` in `transition.ts`; the DOM viewer is chrome around a WebGL plane, so the media is not swapped mid-flight. On the live study the canvas-owned open still starts from the hover/breath-lifted mesh, so the click does not snap the tile down. The canvas-owned close lands on the resting tile (`plane.tileWidth`/`tileHeight`), not on that lifted mesh: the idle handoff clears hover and starts the breath at 0, so a snapshot of the lifted size would leave the tile a few percent too big until the first idle frame.
 
-Open: the clicked plane's periodic copy glides to the centre for **1000ms power3.inOut** (`glideMs` / `glideProgress`). `centrePlaneScroll` targets `nearestPeriodic(-base, scroll, 2 × halfPeriod)`, so a panned canvas opens the copy nearest the current scroll instead of flying back to the first-load slot. The camera travels to `CAMERA_Z` on the same progress, and the other planes fade over **900ms power3.inOut** (`fadeOutMs` / `fadeOutProgress`). The grow starts **150ms before the glide ends** (`growDelayMs` 850ms) and runs **600ms power3.out** (`growMs` / `growProgress`) to the `fitBox` focus rect (0.88 × 0.8 of the viewport), while the crop goes `1.06 -> 1` (`TEXTURE_ZOOM`). The canvas reports opened at **1450ms** (`growDelayMs + growMs`); the close button joins 200ms later and fades in over 180ms. The title chip does not wait for that: it starts with the grow (`growDelayMs` 850ms) and lands with the tile over `growMs` 600ms, `opacity` + a 6px `translate` rise on `--ease-decelerate` (reduced motion: no transition).
+Open: the clicked plane's periodic copy glides to the centre for **1000ms power3.inOut** (`glideMs` / `glideProgress`). `centrePlaneScroll` targets `nearestPeriodic(-base, scroll, 2 × halfPeriod)`, so a panned canvas opens the copy nearest the current scroll instead of flying back to the first-load slot. The camera travels to `CAMERA_Z` on the same progress, and the other planes fade over **900ms power3.inOut** (`fadeOutMs` / `fadeOutProgress`). The grow starts **150ms before the glide ends** (`growDelayMs` 850ms) and runs **600ms power3.out** (`growMs` / `growProgress`) to the picture's size in the lightbox's room (`fitArea`, `focusBox`; at most 0.88 × 0.8 of the panel). The glide's target is the middle of that room, not of the canvas: `focusY` px below it, while the crop goes `1.06 -> 1` (`TEXTURE_ZOOM`). The canvas reports opened at **1450ms** (`growDelayMs + growMs`); the close button joins 200ms later and fades in over 180ms. The title chip does not wait for that: it starts with the grow (`growDelayMs` 850ms) and lands with the tile over `growMs` 600ms, `opacity` + a 6px `translate` rise on `--ease-decelerate` (reduced motion: no transition).
 
 Close, first the tile: the viewer holds the focus rect through the **200ms cross-fade window** (`closeCrossFadeMs`) while its caption and close button leave over **150ms** (`closeCaptionMs`; the CSS uses the same literal on `opacity` with `--ease-decelerate`). The featured plane then shrinks focus -> resting tile over **600ms power3.inOut** (`closeShrinkMs` / `closeShrinkProgress`), 200-800ms. Every other plane stays at **opacity 0 until 710ms**, so the grid is not visible under the shrinking media. The grid scroll (`closeScrollOffset`) and lens warp (`closeFadeProgress` on `uStrength`) return on that same 200-800ms clock.
 
@@ -1166,7 +1166,7 @@ The featured plane holds `renderOrder = 2` for the whole close while every sibli
 | Tile clicked | grid `scroll` | 1000ms (`glideMs`) | 0 | power3.inOut (`glideProgress`) | current scroll -> `centrePlaneScroll(base, scroll, halfPeriod)` |
 | Tile clicked | camera `z` | 1000ms (same) | 0 | power3.inOut | current -> `CAMERA_Z` 500 |
 | Tile clicked | other planes `opacity` | 900ms (`fadeOutMs`) | 0 | power3.inOut (`fadeOutProgress`) | 1 -> 0 |
-| Tile clicked | plane `scale`, `uPlaneSizes`, `uZoom` | 600ms (`growMs`) | 850ms (`growDelayMs`) | power3.out (`growProgress`) | tile -> `fitBox`, crop `1.06 -> 1` |
+| Tile clicked | plane `scale`, `uPlaneSizes`, `uZoom` | 600ms (`growMs`) | 850ms (`growDelayMs`) | power3.out (`growProgress`) | tile -> `fitArea`, crop `1.06 -> 1` |
 | Close | caption + close `opacity` | 150ms (`closeCaptionMs`) | 0 | `ease-out` (`--ease-decelerate`) | 1 -> 0 |
 | Close | target plane `scale` | 600ms (`closeShrinkMs`) | 200ms (`closeCrossFadeMs`) | power3.inOut (`closeShrinkProgress`) | focus -> `restWidth` × `restHeight`, crop `1 -> 1.06` |
 | Close | grid `scroll` | 600ms (same) | 200ms (`closeCrossFadeMs`) | power3.inOut (`closeScrollOffset`) | focus offset -> pre-open `fromScrollX`/`fromScrollY` |
@@ -1655,7 +1655,7 @@ as robotic.
 
 ## Case-study media zoom (2026-12-02, pf-2qb.5; retuned pf-3x9.33)
 
-Clicking an image or video in a case study opens it in a native modal `<dialog>` lightbox. The picture FLIPs between the thumbnail's rect and its fitted rect (92vw or 90dvh, whichever binds first) with `transform` only, on the daily painting's full-view timing, retuned to a 450ms in-out cubic. WAAPI in `media-zoom.tsx`; the backdrop is CSS keyed on `data-status` (`initial` → `open` → `close`), as in `.art-dialog`.
+Clicking an image or video in a case study opens it in a native modal `<dialog>` lightbox. The picture FLIPs between the thumbnail's rect and its fitted rect (the room between the nav and the dots, at most 92% by 90% of the screen: [lightbox-switch.md](./lightbox-switch.md)) with `transform` only, on the daily painting's full-view timing, retuned to a 450ms in-out cubic. WAAPI in `media-zoom.tsx`; the backdrop is CSS keyed on `data-status` (`initial` → `open` → `close`), as in `.art-dialog`.
 
 | Trigger | Property | Duration | Delay | Easing | Values |
 | --- | --- | --- | --- | --- | --- |
@@ -1696,10 +1696,9 @@ way between the lowest a picture can reach and the bottom edge. **It never moves
 the rule reads the screen only (22 to 30px from the foot to the dots' centre). Only a resize, a turn of the phone or the
 address bar moves it. Tried and dropped: a row centred under each picture (round 1); it travelled between pieces.
 
-The picture keeps 5dvh above it, so the fit is 90dvh from 880px of height up and on every upright phone, where the width binds
-first. On a shorter screen a tall piece is a little smaller than without the band: 526px instead of 540 at 1440x600, 686
-instead of 691 at 1024x768, 347 instead of 371 at 915x412. It stays in the middle of the screen and moves up only as far as
-the band needs. A study with one piece has no band. The row lies under the picture (`z-index`), which flies over it.
+Above, the picture starts 12px under the nav, or under the X where there is no nav, and it stands in the middle of what is
+left between that and the band (pf-5lp.73; it was 5dvh from the top, over the nav). A tall piece is 498px high at 1366x650
+and 736 at 1440x900. A study with one piece has no band, only 5dvh. The row lies under the picture (`z-index`), which flies over it.
 
 **Layers of their own.** The X and each dot carry `will-change` for good. Without it Chrome paints them into a screen-sized
 layer with whatever the moving pictures do not overlap, and builds that layer anew two or three times in a swipe; each dot

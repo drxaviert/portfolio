@@ -3,6 +3,13 @@
  * by the live Work Playground study and the dev prototype alike.
  */
 
+/* Its controls, and the room they leave (lightbox/area.css). On the root, for the
+   canvas's own copy of that room, beside the viewer, reads the same. */
+:root {
+  --cv-close-inset: max(16px, var(--safe-top));
+  --cv-close-size: 44px;
+}
+
 .cv-viewer {
   position: fixed;
   inset: 0;
@@ -62,22 +69,17 @@
   pointer-events: none;
 }
 
-/* Every page is the whole screen, with its frame in the middle, and is set apart
-   by its own `translate` (viewer-swipe.ts). The two of a step lie on each other
+/* Every page is the whole screen, with its frame in the middle of the room for a
+   picture (lightbox/area.css, sized by fitArea), and is set apart by its own `translate` (viewer-swipe.ts). The two of a step lie on each other
    (lightbox/). */
 .cv-viewer__page {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template: 100% / 100%;
-  padding: 4vh 6vw;
   pointer-events: none;
-  place-items: center;
 }
 
 .cv-viewer__frame {
   position: relative;
-  grid-area: 1 / 1;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--surface-container-highest);
@@ -289,7 +291,7 @@ img.cv-viewer__still {
 
 .cv-viewer__close {
   position: fixed;
-  top: max(16px, env(safe-area-inset-top));
+  top: var(--cv-close-inset);
   right: max(16px, env(safe-area-inset-right));
   z-index: 2;
 }
@@ -297,8 +299,8 @@ img.cv-viewer__still {
 .cv-viewer__step,
 .cv-viewer__close {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: var(--cv-close-size);
+  height: var(--cv-close-size);
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -348,15 +350,6 @@ img.cv-viewer__still {
 @media (hover: hover) and (pointer: fine) {
   .cv-viewer__close:hover {
     background: var(--surface-container-high);
-  }
-}
-
-/* The frame is sized by fitBox (transition.ts) to the page gutter; the slot's
-   padding only has to stay out of its way, or a full-width frame sits off
-   centre. */
-@media (max-width: 767.98px) {
-  .cv-viewer__page {
-    padding: 2vh 0;
   }
 }
 

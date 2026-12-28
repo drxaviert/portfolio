@@ -59,6 +59,19 @@
   overflow: hidden;
   background: transparent;
   cursor: zoom-out;
+
+  /* The dots stand at the foot of the screen, on a phone above the nav there. */
+  --ds-dots-bottom: max(
+    calc(1rem + var(--safe-bottom)),
+    var(--nav-edge-bottom)
+  );
+  --ds-close-top: calc(1rem + var(--safe-top));
+  --ds-close-h: 2.75rem;
+  /* The room they leave a picture (lightbox/area.css). */
+  --lightbox-above: calc(
+    var(--ds-close-top) + var(--ds-close-h) + var(--lightbox-gap)
+  );
+  --lightbox-below: calc(var(--ds-dots-bottom) + var(--position-dots-h));
 }
 
 .ds-lightbox:focus-visible {
@@ -69,22 +82,16 @@
   background: var(--scrim-dialog);
 }
 
-/* A page is as large as the screen, with its frame at rest in the middle. */
+/* A page is as large as the screen, with its frame at rest in the middle of the
+   room for it. */
 .ds-lightbox-track,
 .ds-lightbox-page {
   position: absolute;
   inset: 0;
 }
 
-.ds-lightbox-page {
-  display: grid;
-  padding-block: 4rem;
-  place-items: center;
-}
-
 .ds-lightbox-frame {
-  width: min(92vw, calc((100dvh - 8rem) * var(--ds-w) / var(--ds-h)));
-  aspect-ratio: var(--ds-w) / var(--ds-h);
+  aspect-ratio: var(--picture-w) / var(--picture-h);
   overflow: hidden;
   border-radius: var(--radius-lg);
   will-change: transform;
@@ -92,7 +99,7 @@
 
 .ds-lightbox-dots {
   position: absolute;
-  bottom: calc(1rem + var(--safe-bottom));
+  bottom: var(--ds-dots-bottom);
   left: 50%;
   z-index: 1;
   translate: -50% 0;
@@ -100,10 +107,10 @@
 
 .ds-lightbox-close {
   position: absolute;
-  top: 1rem;
-  right: 1rem;
+  top: var(--ds-close-top);
+  right: calc(1rem + var(--safe-right));
   z-index: 1;
-  min-height: 2.75rem;
+  min-height: var(--ds-close-h);
   padding-inline: 1rem;
   border-radius: var(--radius-md);
   background: var(--surface-container-low);

@@ -1,0 +1,54 @@
+/*
+ * The room a lightbox has for its picture, for every lightbox (area.ts, and
+ * docs/design-system/lightbox-switch.md, "The room for the picture"). An element
+ * with this class, on a layer as large as the screen, IS that room: what is left
+ * between the nav and the lightbox's own controls. Pictures are fitted to it and
+ * stand in its middle; nothing else sizes or places one.
+ *
+ * The nav's edges come from its own geometry (--nav-edge-*, globals.css). A
+ * lightbox says where its controls are and how much of its layer it takes at most:
+ *
+ *   --lightbox-above   from the top of the screen to where a picture may start,
+ *                      under its own controls; --lightbox-below the same from the foot
+ *   --lightbox-beside  the same from each side (one number: the middle stays the middle)
+ *   --lightbox-max-w, --lightbox-max-h   the most a picture takes of the layer
+ *   --lightbox-px      screen px per px of the lightbox: 1, or the zoom it is in
+ */
+:root {
+  /* The least air between a picture and what is next to it. */
+  --lightbox-gap: 12px;
+}
+
+.lightbox-area {
+  position: absolute;
+  inset: max(
+      var(--nav-edge-top) / var(--lightbox-px, 1) + var(--lightbox-gap),
+      var(--lightbox-above, 0px)
+    )
+    var(--lightbox-beside, var(--page-gutter))
+    max(
+      var(--nav-edge-bottom) / var(--lightbox-px, 1) + var(--lightbox-gap),
+      var(--lightbox-below, 0px)
+    );
+  /* Narrower or lower than the room, it stays in the middle of it. */
+  max-width: var(--lightbox-max-w, 92%);
+  max-height: var(--lightbox-max-h, 90%);
+  margin: auto;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* A picture's frame: as large as it goes in there, in its own proportions. */
+.lightbox-fit {
+  width: min(100cqw, 100cqh * var(--picture-w) / var(--picture-h));
+}
+
+/* The room on its own, for a script to measure (measureArea). */
+.lightbox-probe {
+  position: fixed;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}

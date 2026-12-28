@@ -554,6 +554,8 @@ HTML that stops inside a painting's text moves that text, whose height only the 
 | Peek shift | `lastSlot.w + gap` | `src/components/home/carousel/hover-peek.ts` `peekLayout` |
 | Peek fade widths | `max(8, round(slot.w · 40 / 100))` | `src/components/home/carousel/home-carousel.tsx` `HomeCarousel` |
 | Phone dock's distance from the bottom edge | `--nav-dock-bottom = --nav-dock-gap + --safe-bottom + --nav-dock-slack` | `globals.css` |
+| The nav's edge on screen, for a lightbox | `--nav-edge-top = --fit × (--wd-panel-inset + --nav-top-clear)`; phone dock `--nav-edge-bottom = --nav-dock-bottom + --wd-nav-height × --home-fit`. Painted px, no gap; the other one is 0 (or the safe area) | `globals.css` |
+| Room for a lightbox's picture | from the nav's edge + `--lightbox-gap` (12px) to the lightbox's own controls; the picture is fitted to it and centred in it ([lightbox-switch.md](./lightbox-switch.md)) | `src/components/lightbox/area.css` |
 | Home dock slot per frame | `--home-pad-y + card h + 12 + --home-band-h + 12` (tablet 852, laptop 712, desktop 776 at full height) | `homeFramesCss`, `frameGeometry` in `src/lib/home-frames.ts` |
 | Nav dock width | home and phone `--home-dock-width`; reader from 768 `--wd-nav-w` | `nav-dock.css`; `globals.css`; `homeFramesCss` |
 | Frame fit | drawers `--fit = max(--fit-min, min(1, 100vw / 1440, 100dvh / 910))`; home per frame, `homeFitExpr` | `globals.css`; `src/lib/home-frames.ts` |

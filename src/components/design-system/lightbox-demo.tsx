@@ -13,6 +13,7 @@ import { useLightboxSwitch } from "@/components/lightbox/use-lightbox-switch";
 import { PositionDots } from "@/components/ui/position-dots";
 import { readMs } from "@/lib/motion-tokens";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import "@/components/lightbox/area.css";
 import "./lightbox-demo.css";
 
 /**
@@ -199,17 +200,19 @@ export function LightboxDemo() {
                       className="ds-lightbox-page"
                       {...pageProps(page)}
                     >
-                      <div
-                        className="ds-lightbox-frame"
-                        data-switch-frame=""
-                        style={
-                          {
-                            "--ds-w": item.width,
-                            "--ds-h": item.height,
-                          } as CSSProperties
-                        }
-                      >
-                        <Picture item={item} />
+                      <div className="lightbox-area">
+                        <div
+                          className="ds-lightbox-frame lightbox-fit"
+                          data-switch-frame=""
+                          style={
+                            {
+                              "--picture-w": item.width,
+                              "--picture-h": item.height,
+                            } as CSSProperties
+                          }
+                        >
+                          <Picture item={item} />
+                        </div>
                       </div>
                     </div>
                   );

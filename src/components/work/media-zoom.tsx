@@ -29,6 +29,7 @@ import {
   useLightboxSwitch,
 } from "@/components/lightbox/use-lightbox-switch";
 import { ZoomPiece } from "./zoom-piece";
+import "@/components/lightbox/area.css";
 import "./media-zoom.css";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 
@@ -111,7 +112,7 @@ function thumbView(
 
 /** A piece's proportions, for the stylesheet to fit it to the screen. */
 const shapeOf = ({ width, height }: MediaManifest) =>
-  ({ "--zoom-w": width, "--zoom-h": height }) as CSSProperties;
+  ({ "--picture-w": width, "--picture-h": height }) as CSSProperties;
 
 /**
  * What the opening flight shows of a piece: its frame and the picture in it, two
@@ -857,19 +858,21 @@ export function MediaZoom({
                       {...pageProps(page)}
                       style={{ transform: pagePlace(placeOf(page)) }}
                     >
-                      <div
-                        ref={isCurrent ? frameRef : undefined}
-                        className="wd-lightbox-frame"
-                        data-switch-frame=""
-                        style={shapeOf(piece)}
-                      >
-                        <ZoomPiece
-                          key={piece.id}
-                          media={piece}
-                          alt={entry?.alt ?? alt}
-                          active={isCurrent && !strip.moving}
-                          still={turning}
-                        />
+                      <div className="lightbox-area">
+                        <div
+                          ref={isCurrent ? frameRef : undefined}
+                          className="wd-lightbox-frame lightbox-fit"
+                          data-switch-frame=""
+                          style={shapeOf(piece)}
+                        >
+                          <ZoomPiece
+                            key={piece.id}
+                            media={piece}
+                            alt={entry?.alt ?? alt}
+                            active={isCurrent && !strip.moving}
+                            still={turning}
+                          />
+                        </div>
                       </div>
                     </div>
                   );

@@ -15,6 +15,32 @@
     var(--cv-reader-pill-row) + 2 * var(--cv-reader-pill-pad-y)
   );
   --cv-reader-pill-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 24px);
+  /* The caption's chip over an open tile, as high as the pill: from the foot of
+     the screen to its lower edge. */
+  --cv-chip-bottom: calc(var(--wd-panel-inset) + var(--cv-reader-pill-bottom));
+
+  /*
+   * The room for an open tile (lightbox/area.css): between the nav, or the close
+   * button where that is lower, and the row of the caption and the breadcrumb. At
+   * most 88% by 80% of the panel, but as the window grows past 768 never narrower
+   * than it was just below it (736: the screen less its gutters). The drawer is zoomed by --fit, the nav's edges
+   * are not.
+   */
+  --lightbox-px: var(--fit);
+  --lightbox-above: calc(
+    var(--cv-close-inset) + var(--cv-close-size) + var(--lightbox-gap)
+  );
+  --lightbox-below: calc(
+    var(--cv-chip-bottom) + var(--cv-reader-pill-height) + var(--lightbox-gap)
+  );
+  --lightbox-max-w: max(
+    0.88 * (100% - 2 * var(--wd-panel-inset)),
+    min(
+      100% - 2 * var(--wd-panel-inset) - 2 * var(--page-gutter),
+      736px / var(--fit)
+    )
+  );
+  --lightbox-max-h: calc(0.8 * (100% - 2 * var(--wd-panel-inset)));
 
   position: relative;
   flex: 1 1 auto;
@@ -144,10 +170,7 @@
  * translate, so only the bar's height is needed to line the centres up.
  */
 .cv-reader .cv-viewer__caption {
-  bottom: calc(
-    var(--wd-panel-inset) + var(--cv-reader-pill-bottom) +
-      var(--cv-reader-pill-height) / 2
-  );
+  bottom: calc(var(--cv-chip-bottom) + var(--cv-reader-pill-height) / 2);
   left: 50%;
   display: block;
   min-height: var(--cv-reader-pill-height);
@@ -177,16 +200,36 @@
   }
 
   .cv-reader .cv-viewer__caption {
-    bottom: calc(var(--wd-panel-inset) + var(--nav-bottom-space) - 8px);
+    bottom: calc(var(--cv-chip-bottom) - var(--cv-reader-pill-pad-y));
     transform: translate(-50%, 0);
+  }
+
+  /* The breadcrumb is at the top here, level with the close button. */
+  .cv-reader {
+    --cv-chip-bottom: calc(var(--wd-panel-inset) + var(--nav-bottom-space));
+    --lightbox-above: calc(
+      var(--wd-panel-inset) + var(--nav-top-space) +
+        var(--cv-reader-pill-height) + var(--lightbox-gap)
+    );
+  }
+}
+
+/* Below 768 a tile is as wide as everything else on the page. */
+@media (max-width: 767.98px) {
+  .cv-reader {
+    --lightbox-max-w: 100%;
   }
 }
 
 /* On its side an open tile fills the height, so the dock leaves with the same
    slide as on scroll (nav-dock.css) and the caption takes its place. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .cv-reader .cv-viewer__caption {
-    bottom: calc(var(--wd-panel-inset) + 16px + var(--safe-bottom));
+  .cv-reader {
+    --cv-chip-bottom: calc(
+      var(--wd-panel-inset) + 16px + var(--safe-bottom) +
+        var(--cv-reader-pill-pad-y)
+    );
+    --nav-edge-bottom: 0px;
   }
 }
 

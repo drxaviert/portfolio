@@ -13,6 +13,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { onPage, type Piece } from "@/components/lightbox/morph";
+import { fitArea } from "@/components/lightbox/area";
 import { coverBox } from "@/components/lightbox/pose";
 import { useLightboxSwitch } from "@/components/lightbox/use-lightbox-switch";
 import { useReducedMotion } from "@/components/home/use-reduced-motion";
@@ -25,7 +26,7 @@ import type { SwipeHost } from "./bind-viewer-swipe";
 import type { CanvasItem, CanvasStill, CloseTarget } from "./infinite-canvas";
 import { projectHref, projectLabel } from "./items";
 import { StripMedia } from "./strip-media";
-import { TRANSITION, fitBox } from "./transition";
+import { TRANSITION } from "./transition";
 import { PAN_TUNING } from "./use-pan";
 import { VIEWER_SWIPE, stripCentres, swipeRoom } from "./viewer-swipe";
 import "./focus-viewer.css";
@@ -219,7 +220,7 @@ export function FocusViewer({
   onClosed,
   onStep,
   takeStill,
-  measureStage,
+  measureArea,
   onProject,
 }: {
   items: CanvasItem[];
@@ -257,10 +258,10 @@ export function FocusViewer({
   /** The canvas-owned media as a still, read just before `onStep`. */
   takeStill?: () => CanvasStill | null;
   /**
-   * The canvas's box on screen, which its focus box is fitted to. The swipe
-   * strip fits to it too, so a take-over does not change the size.
+   * The room for a picture on screen (lightbox/area.ts). The canvas fits its plane
+   * to the same one, so a take-over does not change the size or the place.
    */
-  measureStage?: () => { width: number; height: number } | null;
+  measureArea?: () => { width: number; height: number } | null;
   /**
    * A plain click on the project chip: play the reader's exit, then run `go`
    * (the navigation to the case study).
@@ -413,7 +414,7 @@ export function FocusViewer({
   useLayoutEffect(() => {
     if (!open) return;
 
-    const box = measureStage?.() ?? viewport;
+    const box = measureArea?.() ?? viewport;
     const next = { width: box.width, height: box.height, scale: viewScale() };
     // Measured layout, corrected before the paint that would show it.
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -424,7 +425,7 @@ export function FocusViewer({
         ? current
         : next,
     );
-  }, [measureStage, open, viewScale, viewport]);
+  }, [measureArea, open, viewScale, viewport]);
 
   const placeStrip = useCallback((x: number) => {
     stripXRef.current = x;
@@ -800,8 +801,10 @@ export function FocusViewer({
       const scale = viewScale();
       const width = frame.offsetWidth || 1;
       const height = frame.offsetHeight || 1;
-      const centreX = frame.offsetLeft + width / 2;
-      const centreY = frame.offsetTop + height / 2;
+      // The frame's place on its page, by way of the room it stands in.
+      const room = frame.offsetParent as HTMLElement | null;
+      const centreX = (room?.offsetLeft ?? 0) + frame.offsetLeft + width / 2;
+      const centreY = (room?.offsetTop ?? 0) + frame.offsetTop + height / 2;
 
       return {
         x: (rect.left + rect.width / 2) / scale - centreX - stripOffset(),
@@ -1335,14 +1338,8 @@ export function FocusViewer({
                 !canvasOwned &&
                 page.kind === "viewer" &&
                 entry.key === initialKey;
-              const box = flown ? viewport : stage;
-              const fitted = fitBox(
-                piece.width,
-                piece.height,
-                box.width,
-                box.height,
-              );
-              const scale = flown ? 1 : stage.scale;
+              const fitted = fitArea(piece, stage);
+              const scale = stage.scale;
               const size = {
                 width: fitted.width / scale,
                 height: fitted.height / scale,
@@ -1355,74 +1352,78 @@ export function FocusViewer({
                   {...pageProps(page)}
                   style={{ translate: `${centres[placeOf(page)]}px 0` }}
                 >
-                  <div
-                    ref={isCurrent ? frameRef : undefined}
-                    className="cv-viewer__frame"
-                    data-switch-frame=""
-                    data-current={isCurrent || undefined}
-                    aria-hidden={!isCurrent || undefined}
-                    style={{ width: size.width, height: size.height }}
-                    onClick={
-                      isCurrent && closing && domMedia ? reopen : undefined
-                    }
-                  >
-                    {!isCurrent || domMedia ? (
-                      <div className="cv-viewer__content">
-                        <div
-                          key={entry.key}
-                          className="cv-viewer__slide"
-                          data-media-id={piece.id}
-                          data-media-kind={piece.kind}
-                        >
-                          {!flown ? (
-                            <StripMedia
-                              media={piece}
-                              width={fitted.width}
-                              full={page.kind === "viewer"}
-                              active={isCurrent && !strip.moving && !turning}
-                              still={page.index === openedIndex ? still : null}
-                            />
-                          ) : piece.kind === "image" ? (
-                            <MediaImage
-                              media={piece}
-                              alt={piece.alt}
-                              priority
-                              fullRes
-                              sizes={`${size.width}px`}
-                              className="cv-viewer__media"
-                            />
-                          ) : (
-                            <>
-                              <div
-                                className="cv-viewer__video"
-                                data-visible={videoVisible || undefined}
-                              >
-                                <MediaVideo
-                                  media={piece}
-                                  alt={piece.alt}
-                                  className="cv-viewer__media"
-                                  viewerOwned
-                                  loopMuted
-                                  deferPlayback={
-                                    !playback || !isCurrent || turning
-                                  }
-                                />
-                              </div>
-                              {posterVisible && entry.key === initialKey ? (
+                  <div className="lightbox-area">
+                    <div
+                      ref={isCurrent ? frameRef : undefined}
+                      className="cv-viewer__frame"
+                      data-switch-frame=""
+                      data-current={isCurrent || undefined}
+                      aria-hidden={!isCurrent || undefined}
+                      style={{ width: size.width, height: size.height }}
+                      onClick={
+                        isCurrent && closing && domMedia ? reopen : undefined
+                      }
+                    >
+                      {!isCurrent || domMedia ? (
+                        <div className="cv-viewer__content">
+                          <div
+                            key={entry.key}
+                            className="cv-viewer__slide"
+                            data-media-id={piece.id}
+                            data-media-kind={piece.kind}
+                          >
+                            {!flown ? (
+                              <StripMedia
+                                media={piece}
+                                width={fitted.width}
+                                full={page.kind === "viewer"}
+                                active={isCurrent && !strip.moving && !turning}
+                                still={
+                                  page.index === openedIndex ? still : null
+                                }
+                              />
+                            ) : piece.kind === "image" ? (
+                              <MediaImage
+                                media={piece}
+                                alt={piece.alt}
+                                priority
+                                fullRes
+                                sizes={`${size.width}px`}
+                                className="cv-viewer__media"
+                              />
+                            ) : (
+                              <>
                                 <div
-                                  className="cv-viewer__poster"
-                                  style={{
-                                    ...focalStyle(piece.focal),
-                                    backgroundImage: `url("${posterSrc ?? piece.poster.jpg}")`,
-                                  }}
-                                  aria-hidden="true"
-                                />
-                              ) : null}
-                            </>
-                          )}
+                                  className="cv-viewer__video"
+                                  data-visible={videoVisible || undefined}
+                                >
+                                  <MediaVideo
+                                    media={piece}
+                                    alt={piece.alt}
+                                    className="cv-viewer__media"
+                                    viewerOwned
+                                    loopMuted
+                                    deferPlayback={
+                                      !playback || !isCurrent || turning
+                                    }
+                                  />
+                                </div>
+                                {posterVisible && entry.key === initialKey ? (
+                                  <div
+                                    className="cv-viewer__poster"
+                                    style={{
+                                      ...focalStyle(piece.focal),
+                                      backgroundImage: `url("${posterSrc ?? piece.poster.jpg}")`,
+                                    }}
+                                    aria-hidden="true"
+                                  />
+                                ) : null}
+                              </>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ) : null}
+                      ) : null}
+                    </div>
                   </div>
                 </div>
               );

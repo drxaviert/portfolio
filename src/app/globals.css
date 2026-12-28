@@ -239,6 +239,15 @@
   --nav-top-clear: calc(var(--wd-nav-inset) + var(--wd-nav-height));
   --nav-top-space: calc(var(--nav-top-clear) + var(--wd-nav-content-gap));
   --nav-bottom-space: 0px;
+  /*
+   * The same bar in painted px from the edge of the screen, without a gap: down to
+   * its bottom edge where it is at the top, up to its top edge where it is at the
+   * foot. For what lies over the whole screen, a lightbox (lightbox/area.css).
+   */
+  --nav-edge-top: calc(
+    var(--fit) * (var(--wd-panel-inset) + var(--nav-top-clear))
+  );
+  --nav-edge-bottom: 0px;
 
   /* The home dock's column below 768: the phone gutter. From 768 each home
      frame writes its own (home-frames.ts). */
@@ -485,6 +494,10 @@
     );
     --nav-top-clear: var(--safe-top);
     --nav-top-space: calc(var(--nav-top-clear) + 16px);
+    --nav-edge-top: var(--safe-top);
+    --nav-edge-bottom: calc(
+      var(--nav-dock-bottom) + var(--wd-nav-height) * var(--home-fit)
+    );
     --nav-bottom-space: calc(
       var(--nav-dock-bottom) / var(--fit) + var(--wd-nav-height) *
         var(--home-fit) / var(--fit) + 24px - var(--wd-panel-inset)

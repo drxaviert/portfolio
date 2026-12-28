@@ -52,7 +52,18 @@
   /* The least space above and below the picture. */
   --zoom-gap: 5dvh;
   --zoom-band: var(--zoom-gap);
-  --zoom-max-h: calc(100dvh - var(--zoom-gap) - var(--zoom-band));
+  --zoom-close-inset: 16px;
+  --zoom-close-size: 40px;
+  --zoom-close-room: calc(
+    var(--zoom-close-inset) + var(--zoom-close-size) + var(--lightbox-gap)
+  );
+  /* The room for the picture (lightbox/area.css): under the nav and the close
+     button, over the dots' band; 92% by 90% of the screen at most. */
+  --lightbox-above: max(
+    var(--zoom-gap),
+    calc(var(--safe-top) + var(--zoom-close-room))
+  );
+  --lightbox-below: var(--zoom-band);
 
   width: 100vw;
   max-width: none;
@@ -76,6 +87,19 @@
 @media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
   .wd-lightbox {
     --scrim-lightbox: rgb(0 0 0 / 0.8);
+    /* The dock leaves for as long as this is open (nav-dock.css). */
+    --nav-edge-bottom: 0px;
+  }
+}
+
+/* On its side a phone has width to spare and no height: the picture keeps clear of
+   the close button beside it, not under it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wd-lightbox {
+    --lightbox-above: var(--zoom-gap);
+    --lightbox-beside: calc(
+      max(var(--safe-left), var(--safe-right)) + var(--zoom-close-room)
+    );
   }
 }
 
@@ -100,15 +124,8 @@
   outline: none;
 }
 
-/* The picture sits in the middle of the screen, and moves up only as far as the
-   band below it needs. */
-.wd-lightbox[open],
-.wd-lightbox-page {
+.wd-lightbox[open] {
   display: grid;
-  grid-template-rows:
-    minmax(var(--zoom-gap), 1fr) auto
-    minmax(var(--zoom-band), 1fr);
-  place-items: center;
 }
 
 .wd-lightbox::backdrop {
@@ -162,12 +179,9 @@
   transition: opacity var(--duration-short-3) var(--ease-default);
 }
 
-/* Fits both axes: 92vw wide or 90dvh tall (less for the dots' band on a short
-   screen), whichever binds first. */
+/* Its size is the shared `lightbox-fit`. */
 .wd-lightbox-frame {
   position: relative;
-  grid-row: 2;
-  width: min(92vw, calc(var(--zoom-max-h) * var(--zoom-w) / var(--zoom-h)));
   transform-origin: top left;
   will-change: transform;
   border-radius: var(--radius-lg);
@@ -180,8 +194,7 @@
    safe bottom of the screen. It reads the screen and never the picture, so only
    a resize or a turn of the phone moves the row. */
 .wd-lightbox-dots {
-  grid-row: 3;
-  align-self: end;
+  place-self: end center;
   /* On whole px: a round 8px dot between two pixels is a blurred one. */
   margin-bottom: round(
     (var(--zoom-band) + var(--safe-bottom) - var(--position-dots-h)) / 2,
@@ -239,13 +252,13 @@
 
 .wd-lightbox-close {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: calc(var(--safe-top) + var(--zoom-close-inset));
+  right: calc(var(--safe-right) + var(--zoom-close-inset));
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--zoom-close-size);
+  height: var(--zoom-close-size);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -279,7 +292,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .wd-lightbox-frame,
   .wd-lightbox[data-status] :is(.wd-lightbox-close, .wd-lightbox-dots) {
     transition-duration: var(--duration-short-4);
   }

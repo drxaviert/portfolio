@@ -1117,10 +1117,10 @@ describe("the place of the dots", () => {
     // The band is the screen's, and the picture is fitted above it.
     const band = ruleOf(".wd-lightbox[data-dots]");
     for (const rule of [row, band]) {
-      expect(rule).not.toMatch(/--zoom-[wh]\b|--zoom-fit/);
+      expect(rule).not.toMatch(/--picture-[wh]\b/);
     }
     expect(ruleOf(".wd-lightbox")).toContain(
-      "--zoom-max-h: calc(100dvh - var(--zoom-gap) - var(--zoom-band));",
+      "--lightbox-below: var(--zoom-band);",
     );
   });
 

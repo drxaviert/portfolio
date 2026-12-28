@@ -45,6 +45,8 @@ describe("one switch for every lightbox", () => {
       "data-lightbox-switch",
       "data-switch-frame",
       "{...pageProps(page)}",
+      // The room every picture is fitted to (area.css).
+      'className="lightbox-area"',
     ]) {
       expect(source).toContain(mark);
     }

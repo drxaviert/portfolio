@@ -16,6 +16,16 @@
   background: var(--surface);
   color: var(--on-surface);
   overscroll-behavior: none;
+
+  /* The room for an open tile (lightbox/area.css): the close button, the caption. */
+  --lightbox-above: calc(
+    var(--cv-close-inset) + var(--cv-close-size) + var(--lightbox-gap)
+  );
+  --lightbox-below: calc(
+    max(16px, var(--safe-bottom)) + 52px + var(--lightbox-gap)
+  );
+  --lightbox-max-w: 88%;
+  --lightbox-max-h: 80%;
 }
 
 .cv-stage {

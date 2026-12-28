@@ -29,6 +29,42 @@ Set once, in `lightbox-switch.css`, on `[data-lightbox-switch]`, and read when a
 
 A lightbox does not set these. Only the example does, for its slow motion.
 
+## The room for the picture
+
+**A picture is fitted to what is free between the nav and the lightbox's own controls, and stands in the middle of that.** Nothing
+lies over it, at any size of the screen. One element is that room, `.lightbox-area` (`src/components/lightbox/area.css`), on every
+page of every lightbox. Nothing else sizes or places a picture: no `vw`, no `dvh`, no breakpoint of a lightbox's own.
+
+| Edge | What sets it |
+| --- | --- |
+| Top | the nav's lower edge (`--nav-edge-top`) and `--lightbox-gap` (12px), or `--lightbox-above`, whichever is lower on the screen |
+| Foot | the same with a phone's dock (`--nav-edge-bottom`) and `--lightbox-below` |
+| Sides | `--lightbox-beside`, or the page gutter. One number for both, so that the middle stays the middle |
+| At most | `--lightbox-max-w`, `--lightbox-max-h`: a share of the screen, for a large one |
+
+- **The nav's edges** are in `globals.css` beside its other geometry, made of the tokens the bar itself stands on: a change of its
+  height, inset or scale moves the pictures with it. They are painted px; a lightbox inside a zoomed layer says so (`--lightbox-px`).
+- **A lightbox's own controls** place themselves by the same variables that it makes `--lightbox-above` and `-below` of, so the
+  button and the room cannot part.
+- **A nav that leaves** while the lightbox is open (a phone's dock) takes no room: set `--nav-edge-bottom: 0px` next to that rule's
+  condition. Do not send it away to win room.
+- **Two ways to use it.** In CSS, `lightbox-fit` on the frame, with `--picture-w` and `--picture-h` (container units of the
+  room). In a script, `fitArea(picture, measureArea(element))`: the canvas needs numbers for its WebGL plane, and the viewer's
+  frames take the same ones, so plane and frame are one box, also after a resize.
+- **Everything that moves goes to or from the frame at rest** (open, close, step, swipe), so it needs no number of its own.
+
+| Lightbox | Above | Below | At most |
+| --- | --- | --- | --- |
+| Case study | close button, 5dvh at least | the dots' band | 92% by 90% |
+| Work Playground | close button; on a phone the breadcrumb | the caption's chip | 88% by 80% of the panel; the page gutter on a phone |
+| The example | close button | the dots, over a phone's dock | 92% by 90% |
+
+On its side a phone has no height to give: there the case-study picture keeps clear of the close button at the sides.
+
+**Why (pf-5lp.73).** The pictures were fitted to a share of the window (80% or 90% of its height) and centred in it. The nav does not
+shrink below 0.89 of its size, so its lower edge stays at 96px: on a screen under about 950px high the tenth left above the
+picture is less than that. At 1366x650 the nav lay 20px over the picture on the canvas, and the case-study picture 57px over the nav.
+
 ## Adopting it
 
 ```tsx
@@ -44,7 +80,11 @@ const { pages, pageProps, reset, turn } = useLightboxSwitch({
   <div ref={trackRef}>
     {pages.map((page) => (
       <div key={page.id} className="page" {...pageProps(page)}>
-        <div className="frame" data-switch-frame="">…items[page.index]…</div>
+        <div className="lightbox-area">
+          <div className="frame lightbox-fit" data-switch-frame="" style={…--picture-w, --picture-h…}>
+            …items[page.index]…
+          </div>
+        </div>
       </div>
     ))}
   </div>
@@ -52,8 +92,8 @@ const { pages, pageProps, reset, turn } = useLightboxSwitch({
 ```
 
 1. Copy the shape of `lightbox-demo.tsx`, the smallest one.
-2. The page is as large as the screen (`position: absolute; inset: 0`), with the frame at its rest size in the middle. The frame has
-   the picture's shape, `overflow: hidden` and `--radius-lg`. Put no transition, transform or opacity of your own on either
+2. The page is as large as the screen (`position: absolute; inset: 0`), with the room in it and the frame in the room: import
+   `area.css` and say where your controls are (above). The frame has the picture's shape, `overflow: hidden` and `--radius-lg`. Put no transition, transform or opacity of your own on either
    while a step is on its way.
 3. `reset(index, count, { loop })` in the handler that opens it. `turn(1)` and `turn(-1)` step, and go round both ends.
 4. Ignore `event.repeat`: a held key is one step.
@@ -121,6 +161,8 @@ Everything goes on from the frame on screen, wherever it has got to. Nothing que
 - **The first step in a fresh browser** can lose 50 to 110ms once, while the GPU builds the shaders for a clipped, fading layer
   (a trace shows no script in it). The browser keeps them. The same frame was lost before the switch, under the snap.
 - **A busy main thread** holds the frame for that long: the price of one write per frame.
+- **Dragging the window** across 1024 or 768 closes the case-study lightbox: the columns of the page behind are dealt anew and
+  take the open figure with them. It did so before the switch.
 - **The frame has the picture's own shape at rest.** One that crops its picture is not supported.
 - Drawn pixels are measured in Chromium only. Real phones are not.
 
@@ -137,4 +179,4 @@ pattern: flat test colours hide a stretch.
 | After: largest share of the way in one frame (median) | 9% | 12% | 14% |
 | After: frames off, worst | 0 of 391, 2px | 0 of 459, 2px | 0 of 444, 2px |
 
-Tests: `turn.test.ts`, `morph.test.ts`, `pose.test.ts`, `one-switch.test.ts` beside the source, and each lightbox's own.
+Tests: `turn.test.ts`, `morph.test.ts`, `pose.test.ts`, `area.test.ts`, `one-switch.test.ts` beside the source, and each lightbox's own.
