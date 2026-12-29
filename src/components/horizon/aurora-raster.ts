@@ -39,9 +39,9 @@ export type AuroraRaster = {
   resolve(): void;
 };
 
-/** Opacity of a pixel holding this much light: equal when faint, easing to 1 (close to 1 - exp(-light), and cheaper). */
+/** Opacity of a pixel holding this much light: the same when faint, easing to 1 so stacked folds never clip. */
 export function rayOpacity(light: number): number {
-  return 1 - 1 / (1 + light + (light * light) / 2);
+  return light / Math.sqrt(1 + light * light);
 }
 
 export function createAuroraRaster(cols: number, rows: number): AuroraRaster {

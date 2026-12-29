@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { guardHome } from "@/components/home/home-cover";
-import { audioBands } from "@/components/player/audio-bands";
+import { audioBands, smoothToward } from "@/components/player/audio-bands";
 import {
   ambientFrameMs,
   isAmbientHeld,
@@ -17,6 +17,7 @@ import {
 import {
   AURORA_FOLDS,
   AURORA_SCALE,
+  AURORA_SWAY_EASE_S,
   REST_REACTIVITY,
   SKY_PHASE_PRESET,
   SKY_REF_WIDTH,
@@ -410,6 +411,8 @@ export function CosmicSky() {
     const auroraScale = AURORA_SCALE;
     let frame = 0;
     let clock = 0;
+    /** The bass sway the curtain has caught up with (`AURORA_SWAY_EASE_S`). */
+    let sway = REST_REACTIVITY.sway;
     let last = 0;
     let stars = 0;
     let aurora = 0;
@@ -803,6 +806,17 @@ export function CosmicSky() {
       const t = reduced ? REDUCED_T : clock;
       const bands = reduced ? null : audioBands.getBands();
       const react = bands ? mapBands(bands, tuning) : REST_REACTIVITY;
+
+      sway = reduced
+        ? REST_REACTIVITY.sway
+        : smoothToward(
+            sway,
+            react.sway,
+            dt,
+            AURORA_SWAY_EASE_S,
+            AURORA_SWAY_EASE_S,
+          );
+
       const starAlpha = stars * (target.starGain ?? 1);
       const phaseGain =
         phase === "dawn"
@@ -841,7 +855,7 @@ export function CosmicSky() {
         drawAurora(
           t * tuning.auroraSpeed,
           AURORA_PEAK * auroraAlpha * tuning.auroraOpacity * react.lift,
-          react.sway,
+          sway,
           react.auroraBright,
           react.shimmer,
         );

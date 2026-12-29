@@ -9,6 +9,7 @@ import {
   STAR_POOL_SIZE,
   auroraClearV,
   auroraEdgeSoftness,
+  auroraFoldAmount,
   auroraFade,
   auroraSheetDensity,
   auroraRayLength,
@@ -259,6 +260,66 @@ describe("aurora folds", () => {
     ).toBeGreaterThan(columns.length / 2);
   });
 
+  it("hangs smooth in some stretches and folds in others, about half and half", () => {
+    const flat = auroraSheetDensity(1);
+
+    for (const seed of seeds) {
+      const shares = [0, 40, 95, 170, 260, 375].map((t) => {
+        const lights = walk(seed, t, -4000, 8000).map(total);
+        // Blocks of 180 scene px: a fold anywhere in one, or flat all through.
+        const blocks = Array.from({ length: 133 }, (_, i) =>
+          lights.slice(i * 60, i * 60 + 60),
+        );
+        const share = (test: (block: number[]) => boolean) =>
+          blocks.filter(test).length / blocks.length;
+
+        return {
+          folded: share((block) => Math.max(...block) > flat * 1.6),
+          calm: share((block) =>
+            block.every((light) => Math.abs(light / flat - 1) < 0.35),
+          ),
+        };
+      });
+
+      for (const { folded, calm } of shares) {
+        expect(folded).toBeGreaterThan(0.2);
+        expect(folded).toBeLessThan(0.6);
+        expect(calm).toBeGreaterThan(0.2);
+      }
+    }
+  });
+
+  it("is one model: no bend is the flat sheet, and the bend eases between", () => {
+    expect(auroraFoldAmount(-9)).toBe(0);
+    expect(auroraFoldAmount(9)).toBe(1);
+    expect(auroraFoldAmount(0)).toBeCloseTo(AURORA_FOLDS.mix.amount, 9);
+
+    for (let wave = -2.4; wave < 2.4; wave += 0.01) {
+      const step = auroraFoldAmount(wave + 0.01) - auroraFoldAmount(wave);
+
+      expect(step).toBeGreaterThanOrEqual(0);
+      expect(step).toBeLessThan(0.012);
+    }
+  });
+
+  it("shows both states in the still frame of reduced motion, on a phone too", () => {
+    const flat = auroraSheetDensity(1);
+
+    for (const [first, cols] of [
+      [0, 480],
+      [171, 138],
+    ]) {
+      const lights = seeds.flatMap((seed) =>
+        walk(seed, 11, first, cols).map(total),
+      );
+
+      expect(lights.some((light) => light > flat * 1.6)).toBe(true);
+      expect(
+        lights.filter((light) => Math.abs(light / flat - 1) < 0.15).length,
+      ).toBeGreaterThan(cols / 4);
+    }
+  });
+
   it("is a fixed scene: another crop sees the same layers in the same place", () => {
     const wide = walk(seeds[0], 23.7, -80, 640);
     const phone = walk(seeds[0], 23.7, 171, 138);
@@ -279,7 +340,7 @@ describe("aurora folds", () => {
         const now = walk(seed, t, 0, 480).map(total);
         const step = Math.max(...now.map((v, i) => Math.abs(v - before[i])));
 
-        expect(step).toBeLessThan(limit / 4);
+        expect(step).toBeLessThan(0.75);
         expect(Math.abs(sum(now) - sum(before)) / 480).toBeLessThan(0.005);
         before = now;
       }
@@ -308,7 +369,8 @@ describe("aurora folds", () => {
   it("ends crisply in a fold, softly between, and ramps where the edge is steep", () => {
     const { crisp, soft, crispAt } = AURORA_FOLDS.edge;
 
-    expect(auroraEdgeSoftness(0, 0)).toBe(soft);
+    expect(auroraEdgeSoftness(0.3, 0)).toBe(soft);
+    expect(auroraEdgeSoftness(1, 0)).toBe(soft);
     expect(auroraEdgeSoftness(crispAt, 0)).toBe(crisp);
     expect(auroraEdgeSoftness(9, 0)).toBe(crisp);
     expect(auroraEdgeSoftness(9, 12)).toBeCloseTo(crisp + 12, 9);

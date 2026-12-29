@@ -203,6 +203,13 @@ export function mapBands(bands: SkyBands, tuning: SkyTuning): SkyReactivity {
   };
 }
 
+/**
+ * Seconds the curtain takes to follow the bass. The band itself lands beats in
+ * 60ms and turns on a dime, which made a crisp lower edge twitch up and down
+ * between frames (pf-5lp.78); a hanging sheet has weight.
+ */
+export const AURORA_SWAY_EASE_S = 0.25;
+
 export const REST_REACTIVITY: SkyReactivity = {
   lift: 1,
   twinkleDepth: TWINKLE_DEPTH_REST,
@@ -482,14 +489,17 @@ export function auroraFade(v: number, shape: AuroraShape): number {
 }
 
 /**
- * How a curtain folds (pf-5lp.77). It is one thin sheet hanging in space, seen
- * from the front. Walking along the sheet, `bends` push it sideways; where they
- * add up to more than a full turn the sheet doubles back, and a screen column
- * then looks through several layers of it. A layer is as bright
- * as it is edge-on (more sheet behind each pixel), so folds are bright, the
- * stretches between are faint, and both move because the sheet moves. The bends share no common
- * wavelength, so folds have no even spacing or width. Every phase, curtain and
- * width reads these numbers.
+ * How a curtain folds (pf-5lp.77, pf-5lp.78). It is one thin sheet hanging in
+ * space, seen from the front. Walking along the sheet, `bends` push it sideways;
+ * where they add up to more than a full turn the sheet doubles back, and a
+ * screen column then looks through several layers of it. A layer is as bright as
+ * it is edge-on (more sheet behind each pixel), so folds are bright, and they
+ * move because the sheet moves. The bends share no common wavelength, so folds
+ * have no even spacing or width.
+ *
+ * `mix` scales the bends along the sheet, from none to full: a smooth stretch is
+ * the same sheet hanging flat, not a second look. Every phase, curtain and width
+ * reads these numbers.
  */
 export const AURORA_FOLDS = {
   /**
@@ -501,15 +511,22 @@ export const AURORA_FOLDS = {
     { wave: 337, lean: 0.8, drift: -0.07 },
     { wave: 211, lean: 0.5, drift: 0.1 },
   ],
+  /**
+   * Where the sheet folds and where it hangs smooth. `amount`: the share of the
+   * curtain that folds, 0 none to 1 all. `patch`: typical scene px of one folded
+   * or smooth stretch. `drift`: scene px per second the stretches wander. `ease`:
+   * how gradually one turns into the other; higher is softer.
+   */
+  mix: { amount: 0.5, patch: 640, drift: 11, ease: 0.8 },
   /** Scene px the lower edge drops per px the sheet comes toward the viewer, so a fold's layers hang at different heights. */
   tilt: 0.3,
   /** Scene px a fold's upright sides are softened over, each way; without it they are hard bars. */
   sideSoft: 7,
-  /** Brightness of a flat sheet; above 1 it makes up for what `limit` and the raster's soft shoulder absorb, so the curtain keeps its overall strength. */
-  strength: 1.6,
+  /** Brightness of a flat sheet; above 1 it makes up for what the raster's soft shoulder absorbs, so a smooth stretch keeps the curtain's old strength. */
+  strength: 1.2,
   /** The brightest one layer gets, edge-on (1 is a flat sheet); eases in, so a tight fold never clips. */
-  limit: 3,
-  /** Softness of the lower edge in scene px: `soft` on a stretched part, `crisp` where a layer is `crispAt` times as bright as a flat sheet. */
+  limit: 2.4,
+  /** Softness of the lower edge in scene px: `soft` where the sheet is flat or stretched, `crisp` where a layer is `crispAt` times as bright as a flat sheet. */
   edge: { soft: 20, crisp: 5, crispAt: 1.6 },
   /** Scene height (0 top, 1 bottom of the sky) below which the curtain gets only the lightest blur, so both lower edges stay crisp. */
   blurFrom: 0.42,
@@ -520,6 +537,48 @@ export const AURORA_FOLD_REACH = AURORA_FOLDS.bends.reduce(
   (sum, { wave, lean }) => sum + (lean * wave) / (Math.PI * 2),
   0,
 );
+
+/**
+ * The slow waves whose sum decides where the sheet folds: `size` in patches (two
+ * to a wave), `speed` in drifts, `weight`. They run in opposite directions, so a
+ * stretch does not only slide by: it grows, shrinks and changes state in place.
+ */
+const MIX_WAVES = [
+  { size: 1, speed: 1, weight: 1 },
+  { size: 0.61, speed: -0.7, weight: 0.8 },
+  { size: 1.73, speed: 1.9, weight: 0.6 },
+] as const;
+const MIX_PEAK = MIX_WAVES.reduce((sum, { weight }) => sum + weight, 0);
+
+/** How strongly the sheet bends, 0 (hangs smooth) to 1 (folds fully), for a sum of `MIX_WAVES`. */
+export function auroraFoldAmount(wave: number): number {
+  const { amount, ease } = AURORA_FOLDS.mix;
+  const x = clamp(
+    (wave + (2 * amount - 1) * (MIX_PEAK + ease)) / (2 * ease) + 0.5,
+    0,
+    1,
+  );
+
+  return x * x * (3 - 2 * x);
+}
+
+/** Every wave along the sheet: radians per scene px, radians per second, and its turn per step of the walk. */
+const SHEET_WAVES = [
+  ...AURORA_FOLDS.bends.map(({ wave, drift }) => ({
+    k: (Math.PI * 2) / wave,
+    rate: drift as number,
+  })),
+  ...MIX_WAVES.map(({ size, speed }) => {
+    const k = Math.PI / (AURORA_FOLDS.mix.patch * size);
+
+    return { k, rate: -k * AURORA_FOLDS.mix.drift * speed };
+  }),
+].map(({ k, rate }) => ({
+  k,
+  rate,
+  stepSin: Math.sin(k * AURORA_SCALE),
+  stepCos: Math.cos(k * AURORA_SCALE),
+}));
 
 /**
  * One layer of the sheet crossing one raster column. `s` is where on the sheet
@@ -545,6 +604,9 @@ export function auroraSheetDensity(slope: number): number {
   return 1 / Math.hypot(slope, 1 / AURORA_FOLDS.limit);
 }
 
+/** The most the lower edge may fall within one reported layer, in the units of `hang` (raster rows). */
+const AURORA_RUN_DROP = 2;
+
 /**
  * Walk a curtain's sheet and report every layer each raster column looks
  * through. Steps are one column of sheet, split exactly over the columns they
@@ -564,6 +626,7 @@ export function walkAuroraSheet(
   const margin = Math.ceil(AURORA_FOLD_REACH / AURORA_SCALE) + 1;
   // The run of sheet inside the current column. A turn ends the run too: were the
   // two sides merged, they would split in one frame when the turn left the column.
+  // So does a steep edge, which one ray cannot stand in for.
   let column = 0;
   let heading = 0;
   let covered = 0;
@@ -595,24 +658,49 @@ export function walkAuroraSheet(
     high = Infinity;
   };
 
+  // Each wave turns by a fixed angle per step, so rotating it is exact and
+  // spares a dozen sines a step.
+  const startS = (first - margin) * AURORA_SCALE;
+  const sines = SHEET_WAVES.map(({ k, rate }, i) =>
+    Math.sin(startS * k + t * rate + seed * (i + 1)),
+  );
+  const cosines = SHEET_WAVES.map(({ k, rate }, i) =>
+    Math.cos(startS * k + t * rate + seed * (i + 1)),
+  );
+
   for (let j = -margin; j <= cols + margin; j += 1) {
     const s = (first + j) * AURORA_SCALE;
-    let x = s;
+    let push = 0;
     let depth = 0;
+    let wave = 0;
 
     for (let i = 0; i < bends.length; i += 1) {
-      const { wave, lean, drift } = bends[i];
-      const k = (Math.PI * 2) / wave;
-      const angle = s * k + t * drift + seed * (i + 1);
+      const swing = bends[i].lean / SHEET_WAVES[i].k;
 
-      x += (lean / k) * Math.sin(angle);
-      depth += (lean / k) * Math.cos(angle);
+      push += swing * sines[i];
+      depth += swing * cosines[i];
     }
+
+    for (let i = 0; i < MIX_WAVES.length; i += 1) {
+      wave += MIX_WAVES[i].weight * sines[bends.length + i];
+    }
+
+    for (let i = 0; i < SHEET_WAVES.length; i += 1) {
+      const { stepSin, stepCos } = SHEET_WAVES[i];
+      const sine = sines[i];
+
+      sines[i] = sine * stepCos + cosines[i] * stepSin;
+      cosines[i] = cosines[i] * stepCos - sine * stepSin;
+    }
+
+    const bend = auroraFoldAmount(wave);
+
+    depth *= bend;
 
     const edge = hang(s, depth);
 
     // Raster position, in columns from the left of the canvas.
-    x = x / AURORA_SCALE - first;
+    const x = (s + push * bend) / AURORA_SCALE - first;
 
     if (j === -margin) {
       column = Math.floor(x);
@@ -632,15 +720,20 @@ export function walkAuroraSheet(
         const share = Math.abs(to - from);
 
         if (share > 0) {
-          if (cell !== column || direction !== heading) {
+          const mix = Math.abs(to - lastX) / slope;
+          const start = lastEdge + (edge - lastEdge) * (mix - share / slope);
+          const end = lastEdge + (edge - lastEdge) * mix;
+
+          if (
+            cell !== column ||
+            direction !== heading ||
+            Math.max(low, start, end) - Math.min(high, start, end) >
+              AURORA_RUN_DROP
+          ) {
             flush();
             column = cell;
             heading = direction;
           }
-
-          const mix = Math.abs(to - lastX) / slope;
-          const start = lastEdge + (edge - lastEdge) * (mix - share / slope);
-          const end = lastEdge + (edge - lastEdge) * mix;
 
           covered += share;
           light += share * density;
@@ -673,7 +766,7 @@ export function walkAuroraSheet(
  */
 export function auroraEdgeSoftness(density: number, drop: number): number {
   const { soft, crisp, crispAt } = AURORA_FOLDS.edge;
-  const x = clamp(density / crispAt, 0, 1);
+  const x = clamp((density - 1) / (crispAt - 1), 0, 1);
 
   return soft + (crisp - soft) * x * x * (3 - 2 * x) + drop;
 }
