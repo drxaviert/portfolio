@@ -118,8 +118,10 @@ needs no upload and shows the real picture under `MEDIA_ORIGIN=local`.
 | Loading | `loading="lazy"` and `display: none` from 768 in the list, so a desktop list never fetches one |
 | Missing or failed | the plain surface; the box keeps its size. A manifest with no `thumb` falls back to its poster (heavy), and `row-still.test.ts` fails for a listed study. No `large`, or its file fails: the 384 still |
 
-Two entries have no 672 file and are soft in the grid at 2x. Work Playground: its loops (960x720) are only in the
-bucket. Daily Art: `play-daily-art.webp` is 240 wide, with the photo's dark edge in it; it needs a new export.
+Work Playground is the exception. Its stills are a centre crop of frame 0 of each phase loop (960x720, 452x339 at
+x 249, y 192, so the small pieces read at row size), so `<id>-672.webp` is 452px wide, not enlarged, and a little soft at
+2x. To remake one, crop the frame to that rectangle and pass the image to the command with `--large-only`. Daily Art has no
+672 file and is soft at 2x: `play-daily-art.webp` is 240 wide, with the photo's dark edge in it; it needs a new export.
 
 A new study: run the command for its `thumb:` id (or its `cover:` id when it has none).
 

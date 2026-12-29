@@ -26,5 +26,5 @@ Routes: `/work` and `/play`, from 1024 px. A List / Grid switch lays the same en
   before the swap turns it round from what is painted; a filter still running is finished at the swap.
 - Filter: `specs/work-index.md`; tiles that stay glide in x and y, arrivals enter row by row. Reduced motion: fades, no stagger.
 - Back from a study: same view, filter and scroll. Touch, reduced motion, data saver, a missing clip: the still stays.
-- A missing 672 still: the 384 one; none: the plain box. Work Playground and Daily Art are soft at 2x (media.md, Thumbnails).
+- A missing 672 still: the 384 one; none: the plain box. Work Playground (452px) and Daily Art (240px) are soft at 2x (media.md).
 - Crossing 1024 mid-list keeps the scroll offset, not the item.
