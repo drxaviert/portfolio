@@ -29,10 +29,20 @@
     "url": "/thumbs/linksys-logo-animation-original-ed5da7a735.webp",
     "width": 384,
     "height": 216,
+    "at": 5.3,
+    "loop": {
+      "from": 0,
+      "to": 6
+    },
     "large": {
       "url": "/thumbs/linksys-logo-animation-original-ed5da7a735-672.webp",
       "width": 672,
       "height": 378
+    },
+    "wide": {
+      "url": "/thumbs/linksys-logo-animation-original-ed5da7a735-1344.webp",
+      "width": 1344,
+      "height": 756
     }
   }
 }

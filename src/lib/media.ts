@@ -189,11 +189,40 @@ function readThumbFile(id: string, field: string, value: unknown): ThumbFile {
 
 function readThumb(id: string, value: unknown): MediaThumb {
   const thumb = readThumbFile(id, "thumb", value);
-  const { large } = value as Record<string, unknown>;
+  const { at, loop, tileFocal, large, wide } = value as Record<string, unknown>;
+  const isSecond = (n: unknown): n is number => typeof n === "number" && n >= 0;
+  if (at !== undefined && !isSecond(at)) {
+    invalid(id, "thumb.at must be a number of seconds");
+  }
+  if (
+    loop !== undefined &&
+    !(
+      isRecord(loop) &&
+      isSecond(loop.from) &&
+      isSecond(loop.to) &&
+      loop.from < loop.to
+    )
+  ) {
+    invalid(id, "thumb.loop must hold from and to, in seconds");
+  }
+  if (tileFocal !== undefined && !(isSecond(tileFocal) && tileFocal <= 100)) {
+    invalid(id, "thumb.tileFocal must be a number from 0 to 100");
+  }
 
-  return large === undefined
-    ? thumb
-    : { ...thumb, large: readThumbFile(id, "thumb.large", large) };
+  return {
+    ...thumb,
+    ...(at === undefined ? {} : { at }),
+    ...(loop === undefined
+      ? {}
+      : { loop: { from: loop.from as number, to: loop.to as number } }),
+    ...(tileFocal === undefined ? {} : { tileFocal }),
+    ...(large === undefined
+      ? {}
+      : { large: readThumbFile(id, "thumb.large", large) }),
+    ...(wide === undefined
+      ? {}
+      : { wide: readThumbFile(id, "thumb.wide", wide) }),
+  };
 }
 
 /**

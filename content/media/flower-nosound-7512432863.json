@@ -29,10 +29,20 @@
     "url": "/thumbs/flower-nosound-7512432863.webp",
     "width": 384,
     "height": 480,
+    "at": 16,
+    "loop": {
+      "from": 2.8,
+      "to": 19.4
+    },
     "large": {
       "url": "/thumbs/flower-nosound-7512432863-672.webp",
       "width": 672,
       "height": 840
+    },
+    "wide": {
+      "url": "/thumbs/flower-nosound-7512432863-1344.webp",
+      "width": 1344,
+      "height": 1680
     }
   }
 }

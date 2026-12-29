@@ -97,31 +97,37 @@ the list of pieces are in motion.md.
 
 ## Thumbnails (pf-h2p.38)
 
-A phone's index row shows a small still (a study's footer has none: Dat, 2026-12-22). Every poster is 1920 wide and is
-frame 0, so it is both far too heavy for a 72px box (or a 325px grid tile) and, for several pieces (Linksys, London Public
+A phone's index row shows a small still (a study's footer has none: Dat, 2026-12-22), and a grid tile a larger one. Every
+poster is 1920 wide and is frame 0, so it is both far too heavy for them and, for several pieces (Linksys, London Public
 Library, Eroxon, Xylo, the flower), a blank or black frame. The still is its own file:
 
 ```
-pnpm media:thumb <media-id> <original file> [--at <seconds>] [--large-only]
+pnpm media:thumb <media-id> <original file> [--at <seconds>] [--tiles-only]
 ```
 
-It writes `public/thumbs/<id>.webp` (384 wide, the whole frame, about 1 to 14 KB) and `<id>-672.webp` (the same
-frame for a grid tile at 2x, about 3 to 29 KB), and records `"thumb": { "url", "width", "height", "large": { … } }` in
-the manifest. `--large-only` adds the second to a manifest that has the first. It is part of the deploy, not the bucket, so it
-needs no upload and shows the real picture under `MEDIA_ORIGIN=local`.
+It writes the whole frame to `public/thumbs/` at three widths and records them in the manifest: `<id>.webp` (384, `thumb`,
+1 to 14 KB), `<id>-672.webp` (`thumb.large`, 3 to 29 KB) and `<id>-1344.webp` (`thumb.wide`, 7 to 72 KB: the largest
+picture, 643px, at 2x). `--tiles-only` leaves the 384 file alone. They are part of the deploy, not the bucket, so they need
+no upload and show the real picture under `MEDIA_ORIGIN=local`. It also records what a tile's clip needs:
+
+| `thumb` field | What it is |
+| --- | --- |
+| `at` | the second the still was taken at; the clip starts there, so the picture comes alive in place |
+| `loop` | `from`, `to`: where the clip has something to see, when it begins or ends on 0.2s or more of one flat tone. The still is back up over the rest (Linksys fades to black, the flower and London Public Library fade in) |
+| `tileFocal` | by hand: how far across the picture a resting tile's window sits, 0 to 100, where the centre and `focal` are both wrong. Tiles only, so no other crop moves |
 
 | Piece | Rule |
 | --- | --- |
 | Which still | `rowStill(work, phase)` in `src/lib/thumb-phase.ts`: the desktop hover's own piece (thumb clip, else thumb still, else cover) |
 | Frame | `MediaThumb` (`src/components/media/media-thumb.tsx`): fixed 4:3 box, 72px wide, 8px radius, 1px inner hairline, cropped on the focal point |
-| Grid tile | the same element at 16:9 from 1024 (drawer-grid.md, "Index grid view"); `srcset` picks 384 or 672 |
+| Grid tile | from 1024 a `<source>` offers `large` and `wide` at the width the tile draws (`tileSizes`, `tile-rows.ts`): 643px in a row of one or two, 424px in a row of three. The 384 file is the phone's |
 | Loading | `loading="lazy"` and `display: none` from 768 in the list, so a desktop list never fetches one |
-| Missing or failed | the plain surface; the box keeps its size. A manifest with no `thumb` falls back to its poster (heavy), and `row-still.test.ts` fails for a listed study. No `large`, or its file fails: the 384 still |
+| Missing or failed | the plain surface; the box keeps its size. A manifest with no `thumb` falls back to its poster (heavy), and `row-still.test.ts` fails for a listed study. A tile's file that fails: the next smaller one |
 
-Work Playground is the exception. Its stills are a centre crop of frame 0 of each phase loop (960x720, 452x339 at
-x 249, y 192, so the small pieces read at row size), so `<id>-672.webp` is 452px wide, not enlarged, and a little soft at
-2x. To remake one, crop the frame to that rectangle and pass the image to the command with `--large-only`. Daily Art has no
-672 file and is soft at 2x: `play-daily-art.webp` is 240 wide, with the photo's dark edge in it; it needs a new export.
+Work Playground: the 384 stills are a centre crop of frame 0 of each phase loop (452x339 of 960x720 at x 249, y 192, so the
+small pieces read at row size). The tile files are the whole frame, as its clip is, and stop at the loop's own 960px. To
+remake the 384 one, crop the frame first. Daily Art has one 240px still, so its tile shows it whole on the plain surface
+(`whole`, `lib/play.ts`) instead of enlarging it; a larger export can go in the same place.
 
 A new study: run the command for its `thumb:` id (or its `cover:` id when it has none).
 

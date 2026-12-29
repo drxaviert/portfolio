@@ -220,6 +220,20 @@ describe("validateManifest", () => {
       /thumb\.url/,
     );
     expect(() => read({ ...still, height: 0 })).toThrow(/thumb\.height/);
+    const full = {
+      ...still,
+      at: 5.3,
+      loop: { from: 0, to: 6 },
+      tileFocal: 90,
+      large: { ...still, width: 672 },
+      wide: { ...still, width: 1344 },
+    };
+    expect(read(full)).toEqual(full);
+    expect(() => read({ ...still, at: -1 })).toThrow(/thumb\.at/);
+    expect(() => read({ ...still, loop: { from: 6, to: 6 } })).toThrow(
+      /thumb\.loop/,
+    );
+    expect(() => read({ ...still, tileFocal: 101 })).toThrow(/tileFocal/);
   });
 
   it("reads the parallax opt-out, and nothing that would turn it on", () => {

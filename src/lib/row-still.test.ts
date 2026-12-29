@@ -26,21 +26,29 @@ describe("rowStill", () => {
     }
   });
 
-  it("has the grid tile's larger file, the same frame, still light", async () => {
+  it("has the grid tile's two files, in every phase, still light", async () => {
     for (const work of listWork()) {
-      const { large, width, height } = rowStill(work)!;
-      expect(large, `${work.slug}: run pnpm media:thumb`).toBeDefined();
-      const file = path.join(process.cwd(), "public", large!.url);
-      const size = await sharp(file).metadata();
-      expect([size.width, size.height], large!.url).toEqual([
-        large!.width,
-        large!.height,
-      ]);
-      // The Work Playground still is a centre crop of a 960px loop, which holds
-      // 452px: not enlarged (docs/design-system/media.md, Thumbnails).
-      expect(large!.width).toBe(work.slug === "work-playground" ? 452 : 672);
-      expect(large!.width / large!.height).toBeCloseTo(width / height, 1);
-      expect(fs.statSync(file).size, large!.url).toBeLessThan(40_000);
+      for (const phase of ["dawn", "day", "dusk", "night"] as const) {
+        const { large, wide, width, height } = rowStill(work, phase)!;
+        // The Work Playground's loops are 960px wide: not enlarged
+        // (docs/design-system/media.md, Thumbnails).
+        const widest = work.slug === "work-playground" ? 960 : 1344;
+        for (const [still, wants, bytes] of [
+          [large, 672, 40_000],
+          [wide, widest, 90_000],
+        ] as const) {
+          expect(still, `${work.slug}: run pnpm media:thumb`).toBeDefined();
+          const file = path.join(process.cwd(), "public", still!.url);
+          const size = await sharp(file).metadata();
+          expect([size.width, size.height], still!.url).toEqual([
+            still!.width,
+            still!.height,
+          ]);
+          expect(still!.width).toBe(wants);
+          expect(still!.width / still!.height).toBeCloseTo(width / height, 1);
+          expect(fs.statSync(file).size, still!.url).toBeLessThan(bytes);
+        }
+      }
     }
   });
 

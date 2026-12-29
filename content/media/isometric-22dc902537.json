@@ -33,10 +33,16 @@
     "url": "/thumbs/isometric-22dc902537.webp",
     "width": 384,
     "height": 216,
+    "at": 11.8333,
     "large": {
       "url": "/thumbs/isometric-22dc902537-672.webp",
       "width": 672,
       "height": 378
+    },
+    "wide": {
+      "url": "/thumbs/isometric-22dc902537-1344.webp",
+      "width": 1344,
+      "height": 756
     }
   }
 }

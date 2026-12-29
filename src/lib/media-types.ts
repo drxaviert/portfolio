@@ -27,13 +27,25 @@ export interface ThumbFile {
 }
 
 /**
- * The still an index page draws: the whole frame, about 384px wide, for a
- * phone's row. `large` is the same frame at 672px, for a grid tile on a dense
- * screen; without one the tile draws the small file. Both are written by
- * `pnpm media:thumb` into `public/thumbs`.
+ * The still an index page draws, the whole frame at three widths: 384 for a
+ * phone's row, and for a grid tile `large` (672) and `wide` (1344), the 1x and
+ * the 2x screen's. Written by `pnpm media:thumb` into `public/thumbs`.
  */
 export interface MediaThumb extends ThumbFile {
+  /** The second of the clip the still was taken at; absent means its start. */
+  at?: number;
+  /**
+   * The seconds between which the clip has something to see, when it begins or
+   * ends on blank frames: a tile keeps the still up over the rest of the loop.
+   */
+  loop?: { from: number; to: number };
+  /**
+   * How far across the picture a resting grid tile's window sits (0 to 100),
+   * where neither the centre nor `focal` is right. Edit the manifest by hand.
+   */
+  tileFocal?: number;
   large?: ThumbFile;
+  wide?: ThumbFile;
 }
 
 /** One encoded image variant, e.g. 1280w WebP. */
