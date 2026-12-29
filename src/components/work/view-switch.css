@@ -2,7 +2,8 @@
  * The List / Grid switch (view-switch.tsx): one outlined capsule on the filter
  * pills' 32px line, with the pills' type, border and timing. Its selected half
  * is a quiet surface fill, not the pills' ink, so a line with both reads as one
- * filter and one view, not as two filters.
+ * filter and one view, not as two filters. That fill is the shared segment
+ * highlight (segment-highlight.css), as in the theme picker.
  */
 .wd-view-switch {
   display: none;
@@ -10,6 +11,10 @@
 
 @media (min-width: 1024px) {
   .wd-view-switch {
+    --segment-highlight-fill: var(--surface-container-highest);
+    --segment-highlight-clip: 9999px;
+
+    position: relative;
     flex: none;
     display: flex;
     gap: 2px;
@@ -31,7 +36,9 @@
   }
 }
 
+/* Positioned, so the label paints above the capsule passing under it. */
 .wd-view-option {
+  position: relative;
   display: inline-flex;
   align-items: center;
   margin: 0;
@@ -46,15 +53,25 @@
   cursor: pointer;
   touch-action: manipulation;
   transition:
-    background-color var(--duration-short-4) var(--ease-decelerate),
     color var(--duration-short-4) var(--ease-decelerate),
     transform var(--duration-short-2) var(--ease-standard);
 }
 
+/*
+ * The selected half before the script has placed the capsule, and under reduced
+ * motion, where there is none. Same box and colour, so handing over shows
+ * nothing.
+ */
 html:not([data-index-view="grid"]) .wd-view-option[data-view="list"],
 html[data-index-view="grid"] .wd-view-option[data-view="grid"] {
   background: var(--surface-container-highest);
   color: var(--on-surface);
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .wd-view-switch .shape-layer[data-placed] ~ .wd-view-option {
+    background: transparent;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -87,7 +104,11 @@ html[data-index-view="grid"] .wd-view-option[data-view="grid"] {
 
 /* A fill is dropped in forced colours: the selected half takes the system's. */
 @media (forced-colors: active) {
-  .wd-view-option[aria-pressed="true"] {
+  .wd-view-switch .shape-layer {
+    display: none;
+  }
+
+  html .wd-view-switch .wd-view-option[aria-pressed="true"] {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;

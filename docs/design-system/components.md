@@ -58,7 +58,7 @@ one button and the menu carries both sets.
 | Track radius | `8px` (`rounded-md`) | `theme-toggle.tsx` `SegmentTrack` | `--radius-md` |
 | Track fill / selected fill | `toggle-track` / `toggle-selected` | `theme-toggle.tsx` `segmentClasses` | `--toggle-track`, `--toggle-selected` |
 | Segment | `28px` high (`h-7`), `6px` radius | `theme-toggle.tsx` `segmentClasses` | — |
-| Selection pill | `28px` high, `6px` radius, `2px` inside the track | `theme-toggle.tsx` `StretchHighlight`, `pillPath` | — |
+| Selection pill | `28px` high, `6px` radius, `2px` inside the track | `segment-highlight.tsx` `capsulePath`, sized by `theme-toggle.tsx` `highlightFrame` | — |
 | Phase-row gap | `4px` | `src/app/globals.css` | `--wd-phase-row-gap` |
 | Phase row anchor (home) | absolute, `right: 0`, `bottom: 100%`, `shadow-card` | `theme-toggle.tsx` `ThemeToggle` | `--shadow-card` |
 | Compact trigger (<768) | `32 × 32px` (`size-8`), `8px` radius, `toggle-track` fill, `shadow-card` | `theme-toggle.tsx` `ThemeToggle` | `--toggle-track`, `--shadow-card` |
@@ -235,7 +235,8 @@ The index Breadcrumb's Home link is the panel's first focusable from 768: Tab fr
 | Item | Value | Source |
 | --- | --- | --- |
 | Switch | `32px` capsule, 1px `--outline-variant`, `2px` padding and gap, 16px after the filter pills | `view-switch.css` |
-| Option | `12px` inline padding, `--text-sm` 500; selected `--surface-container-highest` and `--on-surface`; 44px touch target | `view-switch.css` |
+| Option | `12px` inline padding, `--text-sm` 500; selected `--on-surface`; 44px touch target | `view-switch.css` |
+| Highlight | the theme picker's capsules in `--surface-container-highest`, 26px high, fully rounded: [segment-highlight.md](./segment-highlight.md) | `segment-highlight.tsx`, `view-switch.css` |
 | Semantics | `role="group"` "View", two buttons with `aria-pressed`, as the filter pills | `view-switch.tsx` |
 | Tile | drawer-grid.md, "Index grid view" | `index-grid.css` |
 

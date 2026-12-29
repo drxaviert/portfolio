@@ -5,7 +5,6 @@ import type {
   ComponentPropsWithoutRef,
   FocusEvent,
   KeyboardEvent,
-  PointerEvent as ReactPointerEvent,
   ReactNode,
   Ref,
 } from "react";
@@ -15,12 +14,13 @@ import { useTheme } from "@/components/theme/theme-provider";
 import { isPhaseSwitching, whenPhaseSwitchEnds } from "@/lib/theme";
 import type { DayPhase, Mode } from "@/lib/theme";
 import {
-  createStretchFlight,
-  sampleStretchFlight,
-  type StretchFlight,
-} from "@/components/motion/stretch-flight";
+  SegmentHighlight,
+  canHover,
+  useSegmentHover,
+  type HighlightFrame,
+  type SegmentBox,
+} from "@/components/motion/segment-highlight";
 import "./theme-toggle.css";
-import { prefersReducedMotion } from "@/lib/reduced-motion";
 
 /** How long the phase row lingers after the pointer leaves it and the toggle. */
 export const PHASE_ROW_CLOSE_DELAY_MS = 100;
@@ -65,20 +65,6 @@ const PHASE_OPTIONS: PhaseOption[] = [
 ];
 
 type Glyph = Mode | "dawn" | "dusk" | "dayclock";
-
-/** False on touch-first devices, where the row is opened by tapping Day. */
-function canHover(): boolean {
-  return typeof window.matchMedia === "function"
-    ? window.matchMedia("(hover: hover)").matches
-    : true;
-}
-
-/** The highlight hover follows only a device that hovers with a fine pointer. */
-function canHoverHighlight(): boolean {
-  return typeof window.matchMedia === "function"
-    ? window.matchMedia("(hover: hover) and (pointer: fine)").matches
-    : true;
-}
 
 const ICON_SETTLE_DURATION = 600;
 const ICON_SETTLE_EASING = "cubic-bezier(0.34, 1.3, 0.64, 1)";
@@ -469,11 +455,6 @@ function trackWidth(segments: number): string {
 
 /* ---------- Selection highlight: stretch & snap ---------- */
 
-const TRACK_HEIGHT = 32;
-const SHAPE_PADDING = 2;
-const SHAPE_RADIUS = 6;
-const PILL_HEIGHT = 28;
-
 export {
   LEADING_DURATION_MS,
   TRAILING_DELAY_MS,
@@ -482,236 +463,30 @@ export {
   trailingEase,
 } from "@/components/motion/stretch-flight";
 
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
-}
+const SHAPE_PADDING = TRACK_INSET / 2;
 
-/** Rounded pill path; at rest this is the exact Figma silhouette. */
-function pillPath(x: number, width: number): string {
-  const w = Math.max(2, width);
-  const r = Math.min(SHAPE_RADIUS, PILL_HEIGHT / 2, w / 2);
-  const right = x + w;
-  const bottom = SHAPE_PADDING + PILL_HEIGHT;
-
-  return [
-    `M${round2(x + r)},${SHAPE_PADDING}`,
-    `H${round2(right - r)}`,
-    `A${r},${r} 0 0 1 ${round2(right)},${SHAPE_PADDING + r}`,
-    `V${bottom - r}`,
-    `A${r},${r} 0 0 1 ${round2(right - r)},${bottom}`,
-    `H${round2(x + r)}`,
-    `A${r},${r} 0 0 1 ${round2(x)},${bottom - r}`,
-    `V${SHAPE_PADDING + r}`,
-    `A${r},${r} 0 0 1 ${round2(x + r)},${SHAPE_PADDING}`,
-    "Z",
-  ].join("");
-}
-
-function segmentLeft(index: number): number {
-  return SHAPE_PADDING + index * SEGMENT_WIDTH;
-}
-
-type HighlightState = {
-  targetIndex: number | null;
-  placed: boolean;
-  lastVisible: boolean;
-  edgeLeft: number;
-  edgeRight: number;
-  flight: StretchFlight | null;
-  raf: number;
-};
-
-function createHighlightState(): HighlightState {
+/**
+ * The Figma track: 34px segments, 2px inside a 32px box. Known, so not
+ * measured: the capsule is right on the first client render, and in a phase row
+ * that is not open yet.
+ */
+function highlightFrame(segments: number): HighlightFrame {
   return {
-    targetIndex: null,
-    placed: false,
-    lastVisible: false,
-    edgeLeft: 0,
-    edgeRight: 0,
-    flight: null,
-    raf: 0,
+    width: segments * SEGMENT_WIDTH + TRACK_INSET,
+    height: 32,
+    inset: SHAPE_PADDING,
+    radius: 6,
   };
 }
 
-function snapHighlight(st: HighlightState, index: number): void {
-  const left = segmentLeft(index);
+function segmentBoxes(segments: number): SegmentBox[] {
+  return Array.from({ length: segments }, (_, index) => {
+    const left = SHAPE_PADDING + index * SEGMENT_WIDTH;
 
-  st.targetIndex = index;
-  st.edgeLeft = left;
-  st.edgeRight = left + SEGMENT_WIDTH;
-  st.flight = null;
+    return { left, right: left + SEGMENT_WIDTH };
+  });
 }
 
-function drawHighlight(path: SVGPathElement, st: HighlightState): void {
-  const left = Math.min(st.edgeLeft, st.edgeRight);
-  const right = Math.max(st.edgeLeft, st.edgeRight);
-
-  path.setAttribute("d", pillPath(left, right - left));
-}
-
-/**
- * One capsule path that stretches toward the new segment: the leading edge
- * leaves on its own, the trailing edge holds for the lag and then closes with a
- * stronger ease-out. Both edges are captured from the shape's current position,
- * so a new selection mid-flight retargets instead of restarting, and the layer
- * is exactly the track box, so nothing can paint outside it.
- */
-function StretchHighlight({
-  width,
-  targetIndex,
-  active,
-  visible = true,
-  hover = false,
-  hydrated = true,
-  layerRef,
-}: {
-  width: number;
-  targetIndex: number;
-  active: boolean;
-  visible?: boolean;
-  /**
-   * False while the index is only the server's placeholder. Nothing is drawn
-   * until it is true, and the first draw is a placement on the real index, so
-   * a visitor whose stored mode is not the placeholder never sees a flight.
-   */
-  hydrated?: boolean;
-  hover?: boolean;
-  layerRef?: Ref<HTMLSpanElement>;
-}) {
-  const pathRef = useRef<SVGPathElement>(null);
-  const stateRef = useRef<HighlightState>(createHighlightState());
-
-  useEffect(() => {
-    const path = pathRef.current;
-
-    if (!path) {
-      return;
-    }
-
-    const st = stateRef.current;
-    const stop = () => {
-      if (st.raf) {
-        window.cancelAnimationFrame(st.raf);
-        st.raf = 0;
-      }
-    };
-
-    // Nothing is drawn for the server's placeholder index: the capsule first
-    // appears on the real selection instead of on Auto and then jumping.
-    if (!hydrated) {
-      return;
-    }
-
-    if (!st.placed) {
-      snapHighlight(st, targetIndex);
-      st.placed = true;
-      st.lastVisible = visible;
-      drawHighlight(path, st);
-
-      return;
-    }
-
-    if (!active || prefersReducedMotion()) {
-      stop();
-      snapHighlight(st, targetIndex);
-      drawHighlight(path, st);
-
-      return;
-    }
-
-    if (!visible) {
-      st.lastVisible = false;
-
-      return;
-    }
-
-    if (!st.lastVisible) {
-      // The hover pill appears where the pointer already is, with no travel.
-      st.lastVisible = true;
-      stop();
-      snapHighlight(st, targetIndex);
-      drawHighlight(path, st);
-
-      return;
-    }
-
-    if (st.targetIndex === targetIndex) {
-      drawHighlight(path, st);
-
-      return;
-    }
-
-    const left = segmentLeft(targetIndex);
-
-    st.targetIndex = targetIndex;
-    st.flight = createStretchFlight(
-      st.edgeLeft,
-      st.edgeRight,
-      left,
-      left + SEGMENT_WIDTH,
-    );
-
-    stop();
-
-    const loop = (now: number) => {
-      const flight = st.flight;
-
-      if (!flight) {
-        return;
-      }
-
-      /* The clock starts on the first painted frame (see stretch-flight.ts). */
-      const next = sampleStretchFlight(flight, now);
-
-      st.edgeLeft = next.left;
-      st.edgeRight = next.right;
-
-      drawHighlight(path, st);
-
-      if (next.done) {
-        snapHighlight(st, targetIndex);
-        drawHighlight(path, st);
-        st.raf = 0;
-
-        return;
-      }
-
-      st.raf = window.requestAnimationFrame(loop);
-    };
-
-    st.raf = window.requestAnimationFrame(loop);
-
-    return stop;
-  }, [targetIndex, active, visible, width, hydrated]);
-
-  useEffect(() => {
-    const st = stateRef.current;
-
-    return () => {
-      if (st.raf) {
-        window.cancelAnimationFrame(st.raf);
-      }
-    };
-  }, []);
-
-  return (
-    <span
-      ref={layerRef}
-      aria-hidden="true"
-      className={hover ? "shape-layer shape-layer--hover" : "shape-layer"}
-    >
-      <svg
-        className="highlight-svg"
-        viewBox={`0 0 ${width} ${TRACK_HEIGHT}`}
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path ref={pathRef} />
-      </svg>
-    </span>
-  );
-}
 function segmentClasses(selected: boolean): string {
   return [
     // Figma 126:8942, rounded to 34x28 so both tracks share integer centers:
@@ -755,7 +530,7 @@ type SegmentTrackProps = {
   active?: boolean;
   /** The parent needs the root node; a callback keeps React refs out of props. */
   trackRef?: (node: HTMLDivElement | null) => void;
-  /** False until the client has read the real selection; see StretchHighlight. */
+  /** False until the client has read the real selection; see SegmentHighlight. */
   hydrated?: boolean;
 } & ComponentPropsWithoutRef<"div">;
 
@@ -776,118 +551,36 @@ export function SegmentTrack({
   onPointerLeave,
   ...rest
 }: SegmentTrackProps) {
-  const hoveredIndex = useRef<number | null>(null);
-  const trackElement = useRef<HTMLDivElement | null>(null);
-  const cancelHold = useRef<(() => void) | null>(null);
-  const [hoverTarget, setHoverTarget] = useState<number | null>(null);
-  const hoverLayer = useRef<HTMLSpanElement>(null);
-  const width = segments * SEGMENT_WIDTH + TRACK_INSET;
+  const hover = useSegmentHover<HTMLDivElement>({
+    segment: '[role="radio"]',
+    onLeave: onPointerLeave,
+    onEnter: (segment, track) => {
+      // The hovered icon replays the entrance settle once. The row skips this
+      // only while that icon's own entrance settle is still in flight, so the
+      // CSS settle continues without a second animation. The entering flag
+      // outlives every icon's settle (990ms), so it alone would swallow the
+      // hover of an icon that has already settled.
+      const isRow = track.hasAttribute("data-phase-row");
+      const entering = track.getAttribute("data-entering") === "true";
+      const reduced = window.matchMedia?.(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
 
-  function hidePill() {
-    hoveredIndex.current = null;
-    setHoverTarget(null);
-    hoverLayer.current?.classList.remove("is-visible");
-  }
-
-  useEffect(() => () => cancelHold.current?.(), []);
-
-  /**
-   * A theme crossfade takes hit testing away from the page, so the browser
-   * reports a leave for a pointer that has not moved and re-enters at the end.
-   * Hiding the capsule for that would blink it and replay the icon settle, so
-   * the leave is held until the crossfade ends and only honoured if :hover says
-   * the pointer is really gone.
-   */
-  function leaveTrack(event: ReactPointerEvent<HTMLDivElement>) {
-    cancelHold.current?.();
-    cancelHold.current = null;
-
-    if (isPhaseSwitching()) {
-      cancelHold.current = whenPhaseSwitchEnds(() => {
-        cancelHold.current = null;
-
-        if (trackElement.current?.matches(":hover")) {
-          return;
-        }
-
-        hidePill();
-        onPointerLeave?.(event);
-      });
-
-      return;
-    }
-
-    hidePill();
-    onPointerLeave?.(event);
-  }
-
-  /** Moves the faint hover capsule under the segment the pointer is on. */
-  function showPill(event: ReactPointerEvent<HTMLDivElement>) {
-    if (!canHover()) {
-      return;
-    }
-
-    const target = (event.target as Element).closest<HTMLElement>(
-      '[role="radio"]',
-    );
-
-    if (!target || !event.currentTarget.contains(target)) {
-      return;
-    }
-
-    const buttons = Array.from(
-      event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]'),
-    );
-    const index = buttons.indexOf(target);
-
-    if (index < 0) {
-      return;
-    }
-
-    const previous = hoveredIndex.current;
-
-    if (previous === index) {
-      return;
-    }
-
-    // The hovered icon replays the entrance settle once. The row skips this
-    // only while that icon's own entrance settle is still in flight, so the
-    // CSS settle continues without a second animation. The entering flag
-    // outlives every icon's settle (990ms), so it alone would swallow the
-    // hover of an icon that has already settled.
-    const isRow = event.currentTarget.hasAttribute("data-phase-row");
-    const entering =
-      event.currentTarget.getAttribute("data-entering") === "true";
-    const reduced = window.matchMedia?.(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-
-    if (!reduced && !(isRow && entering && isSettling(target))) {
-      playIconSettle(target);
-    }
-
-    // Fine-pointer hover only: touch has no hover to follow.
-    if (canHoverHighlight()) {
-      setHoverTarget(index);
-      hoverLayer.current?.classList.add("is-visible");
-    }
-
-    hoveredIndex.current = index;
-  }
+      if (!reduced && !(isRow && entering && isSettling(segment))) {
+        playIconSettle(segment);
+      }
+    },
+  });
 
   return (
     <div
       {...rest}
-      ref={(node) => {
-        trackElement.current = node;
-
-        trackRef?.(node);
-      }}
+      ref={trackRef}
       role="radiogroup"
       aria-label={label}
       style={{ width: trackWidth(segments) }}
-      onPointerOver={showPill}
-      onPointerLeave={leaveTrack}
+      onPointerOver={hover.onPointerOver}
+      onPointerLeave={hover.onPointerLeave}
       className={[
         "flex h-8 items-center rounded-md bg-toggle-track p-0.5",
         className,
@@ -895,20 +588,13 @@ export function SegmentTrack({
         .filter(Boolean)
         .join(" ")}
     >
-      <StretchHighlight
-        width={width}
-        targetIndex={hoverTarget ?? selectedIndex}
+      <SegmentHighlight
+        boxes={segmentBoxes(segments)}
+        frame={highlightFrame(segments)}
+        selectedIndex={selectedIndex}
+        hover={hover}
         active={active}
-        visible={hoverTarget !== null}
-        hover
-        hydrated={hydrated}
-        layerRef={hoverLayer}
-      />
-      <StretchHighlight
-        width={width}
-        targetIndex={selectedIndex}
-        active={active}
-        hydrated={hydrated}
+        ready={hydrated}
       />
       {children}
     </div>

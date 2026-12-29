@@ -64,9 +64,9 @@ export function gridFits(): boolean {
   );
 }
 
-/** The choice; "list" on the server and while hydrating. */
-export function useIndexView(): IndexView {
-  return useSyncExternalStore(subscribeIndexView, getIndexView, () => "list");
+/** The choice; null on the server and while hydrating, which cannot know it. */
+export function useIndexView(): IndexView | null {
+  return useSyncExternalStore(subscribeIndexView, getIndexView, () => null);
 }
 
 function subscribeGrid(listener: () => void) {

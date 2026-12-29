@@ -7,9 +7,9 @@ Routes: `/work` and `/play`, from 1024 px. A List / Grid switch lays the same en
 
 ## Switch
 
-- One outlined capsule on the breadcrumb's line, ending on the rows' edge; on `/work` after the filter pills.
-- List is the default. The choice is shared by both pages and kept in `localStorage` (`index-view`); a script in `<head>`
-  applies it before paint. Storage blocked: it lasts until a reload. Below 1024: always the list, no switch.
+- One outlined capsule ending on the rows' edge, after the filter pills on `/work`; its thumb is segment-highlight.md's.
+- List is the default. Both pages share the choice, kept in `localStorage` (`index-view`); a script in `<head>` applies it
+  before paint, thumb included. Storage blocked: it lasts until a reload. Below 1024: always the list, no switch.
 
 ## Grid
 

@@ -37,7 +37,7 @@ Radius literals that are not the tokens:
 
 | Value | Where | Source |
 | --- | --- | --- |
-| `6px` | theme segment, selection pill, shape layer, step tab, replay chip | `src/components/theme/theme-toggle.tsx` `segmentClasses`, `StretchHighlight`; `src/components/theme/theme-toggle.css` `.shape-layer`; `src/components/work/reader.css` `.wd-step-tab` |
+| `6px` | theme segment, selection pill, shape layer, step tab, replay chip | `src/components/theme/theme-toggle.tsx` `segmentClasses`, `highlightFrame`; `src/components/motion/segment-highlight.css` `.shape-layer`; `src/components/work/reader.css` `.wd-step-tab` |
 | `4px` | inline code, reader focus radii (rail, margin note) | `src/components/work/reader.css` `.wd-code`, `.wd-rail-top:focus-visible`, `.wd-code` |
 | `3px` | ruler section-tick row | `src/components/work/scroll-ruler.css` `.wd-ruler-tick-section` |
 | `2px` | footnote focus radius | `src/components/work/reader.css` `.wd-fnref a:focus-visible` |

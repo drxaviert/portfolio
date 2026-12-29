@@ -295,7 +295,7 @@ Recorded because they appear in more than one file and are not all a scale step:
 | `240ms` | `theme-toggle.css` (row exit); `reader.css` reads it as `--duration-medium-1` |
 | `160ms` | `reader.css` (ruler exit, via `--duration-short-4`) |
 | `120ms` | reduced-motion fades, `use-morph.ts`, `nav-items.tsx` reduced transitions, `hover-peek.ts` `PEEK_FADE_MS` |
-| `100ms` | ring edge fade and z-index step, `glide-capsule.tsx` trail hold, `theme-toggle.tsx` `StretchHighlight` row close delay |
+| `100ms` | ring edge fade and z-index step, `glide-capsule.tsx` trail hold, `theme-toggle.tsx` `PHASE_ROW_CLOSE_DELAY_MS` |
 | `0.06s` | `nav-dock.tsx` `FADE_S` (half the 120ms reduced-motion crossfade) |
 
 ## Drawer curves as built

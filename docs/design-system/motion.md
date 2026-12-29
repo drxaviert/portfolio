@@ -43,11 +43,11 @@ Under reduced motion it uses `--entrance-reduced-duration` (`var(--duration-shor
 
 Hover only applies on `(hover: hover) and (pointer: fine)`; the hover capsule is not shown on touch, where the row opens by tapping Day. Its motion is the same stretch & snap shape as the selection (see that section).
 
-- `src/components/theme/theme-toggle.css` `.shape-layer--hover` — hover layer opacity and 0.55
-- `src/components/theme/theme-toggle.css` `.shape-layer--hover.is-visible` — hover-only visible state
-- `src/components/theme/theme-toggle.tsx` `canHoverHighlight` — fine-pointer gate for the hover capsule
-- `src/components/theme/theme-toggle.tsx` `SegmentTrack` — pointer-over drives the hover path
-- `src/components/theme/theme-toggle.tsx` `StretchHighlight` — hover uses the same path runner
+- `src/components/motion/segment-highlight.css` `.shape-layer--hover` — hover layer opacity and 0.55
+- `src/components/motion/segment-highlight.css` `.shape-layer--hover.is-visible` — hover-only visible state
+- `src/components/motion/segment-highlight.tsx` `canHoverHighlight` — fine-pointer gate for the hover capsule
+- `src/components/theme/theme-toggle.tsx` `SegmentTrack` — pointer-over drives the hover path (`useSegmentHover`)
+- `src/components/motion/segment-highlight.tsx` `SegmentHighlight` — hover uses the same path runner
 - `src/components/theme/theme-toggle.tsx` `segmentClasses` — `active:scale-[0.96]` and the 150ms (`--duration-short-3`) `ease-out` (`--ease-decelerate`) segment transition
 - `src/components/theme/theme-toggle.css` `.segment:focus-visible .segment-tooltip` — tooltip fade
 
@@ -147,19 +147,19 @@ The timings are the shipped constants `LEADING_DURATION_MS = 180`, `TRAILING_DUR
 
 The flight is timed from the first frame that actually paints (`flight.start ??= now`), not from the click: a theme switch holds rendering while the page snapshots, so a clock started on the click would spend most of the 180 / 120 + 220ms there and the first visible frame would land near the end state. That keeps the stretch whole on the first frame after the switch.
 
-During a theme switch both tracks are lifted out of the root crossfade with a `view-transition-name` set only while `:root[data-phase-switching]` is present. Their group has no animation and its old image is dropped, so the live picker shows through while the rest of the page fades. The hover metaball is the second `StretchHighlight` inside the same track, so it uses the same clock and is in the same group: a hover stretch started just before a switch keeps going too. The names are removed when the crossfade settles (and a rapid switch hands the attribute to the newest transition), so nothing stays named after a switch.
+During a theme switch both tracks are lifted out of the root crossfade with a `view-transition-name` set only while `:root[data-phase-switching]` is present. Their group has no animation and its old image is dropped, so the live picker shows through while the rest of the page fades. The hover metaball is the second capsule inside the same track, so it uses the same clock and is in the same group: a hover stretch started just before a switch keeps going too. The names are removed when the crossfade settles (and a rapid switch hands the attribute to the newest transition), so nothing stays named after a switch.
 
 - `src/components/motion/stretch-flight.ts` — `TRAILING_DELAY_MS = 120`, `LEADING_DURATION_MS = 180`, `TRAILING_DURATION_MS = 220`
 - `src/components/motion/stretch-flight.ts` `leadingEase` — leading ease-out cubic, `1-(1-t)^3`
 - `src/components/motion/stretch-flight.ts` `trailingEase` — trailing ease-out quint, `1-(1-t)^5`
-- `src/components/theme/theme-toggle.tsx` `pillPath` — rest pill path (34x28, radius 6)
-- `src/components/theme/theme-toggle.tsx` `StretchHighlight` — the one-path runner and its rAF loop
+- `src/components/motion/segment-highlight.tsx` `capsulePath` — the capsule's path (here 34x28, radius 6)
+- `src/components/motion/segment-highlight.tsx` `SegmentHighlight` — the two capsules and their rAF loop, shared with the List / Grid switch ([segment-highlight.md](./segment-highlight.md))
 - `src/components/motion/stretch-flight.ts` `sampleStretchFlight` — `flight.start ??= now`, the first painted frame
 - `src/components/theme/theme-toggle.css` — tracks named only under `:root[data-phase-switching]`
 - `src/components/theme/theme-toggle.css` `::view-transition-group(theme-mode-track)` — group animation `none`, old image dropped, new image live
-- `src/components/theme/theme-toggle.css` `.shape-layer` — clipped track-sized highlight layer
-- `src/components/theme/theme-toggle.css` `.shape-layer--hover` — hover layer opacity and 0.55
-- `src/components/theme/theme-toggle.css` `.shape-layer` — reduced-motion layer hide + fill crossfade
+- `src/components/motion/segment-highlight.css` `.shape-layer` — clipped track-sized highlight layer, hidden under reduced motion
+- `src/components/motion/segment-highlight.css` `.shape-layer--hover` — hover layer opacity and 0.55
+- `src/components/theme/theme-toggle.css` `.segment` — reduced-motion fill crossfade
 
 ## Nav hover (Glide)
 
@@ -1550,7 +1550,9 @@ two never meet on one element. Values: motion-tokens.md "View change".
 | Switch, entering, each tile or row | `opacity`, `transform` | 400ms, after its place in the row stagger (80ms a row of tiles, 40ms a list row) | `--ease-emphasized-decelerate` | 0, `translateY(10px)` → rest |
 | Turned round before the swap | the same | the share still to cover | the same | painted → rest, no swap |
 | Reduced motion | `opacity` | 120ms each way | ease-out | fade only |
-| Switch fill | `background-color`, `color` | `--duration-short-4` | `--ease-decelerate` | as the filter pills |
+| Switch capsule | path `d` | 180ms, then 220ms after a 120ms hold | the theme picker's | stretches to the other half and closes on it; hover and interruptions too ([segment-highlight.md](./segment-highlight.md)) |
+| Switch labels | `color` | `--duration-short-4` | `--ease-decelerate` | as the filter pills |
+| Switch, reduced motion | `background-color` | `--duration-short-2` | linear | the fill crossfades, no capsule |
 | Tile clip in / out | `opacity` | `--duration-short-9` | `--ease-decelerate` | still ↔ clip |
 | Other tiles, while one is current | `opacity` | `--duration-short-9` | `--ease-emphasized-decelerate` | 1 → 0.6 (the list's rows: 0.4) |
 
