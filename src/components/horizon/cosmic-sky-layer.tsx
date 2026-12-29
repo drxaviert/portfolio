@@ -9,11 +9,19 @@ import {
   subscribeAmbientHold,
 } from "./ambient-hold";
 import {
+  RAY_ROWS,
+  createAuroraRaster,
+  type AuroraRaster,
+  type AuroraRay,
+} from "./aurora-raster";
+import {
+  AURORA_FOLDS,
   AURORA_SCALE,
   REST_REACTIVITY,
   SKY_PHASE_PRESET,
   SKY_REF_WIDTH,
   SKY_SCENE_HEIGHT,
+  auroraEdgeSoftness,
   auroraFade,
   auroraGrid,
   auroraRayLength,
@@ -32,6 +40,7 @@ import {
   starSceneXs,
   starSceneY,
   twinkle,
+  walkAuroraSheet,
   wrapDelta,
 } from "./cosmic-sky";
 import type {
@@ -70,13 +79,12 @@ const FRAME_MS = 30;
 const AURORA_PEAK = 0.5;
 /** Frozen clock under reduced motion, so the still frame is a good one. */
 const REDUCED_T = 11;
-const SPRITE_ROWS = 128;
+/** Where a ray crosses its column's lower-edge height, as a fraction of the ray. */
+const EDGE_REST = 0.9775;
 /** Blur levels blended by the vertical ramp; adjacent levels crossfade, so there is no step. */
 const BLUR_LEVELS = 5;
-/** Edge-extension margin around the blurred picture, in aurora-canvas px. */
-const BLUR_PAD = 48;
-/** Where the lowest hem sits, as a fraction of the layer height: the ramp's zero. */
-const BLUR_HEM = 0.62;
+/** Margin of sky drawn around the visible picture so the blur has real neighbours at the rims, in aurora-canvas px. */
+const BLUR_PAD = 32;
 /** A brightness pulse crosses 1.8 reference widths per cycle and repeats in space at that period. */
 const PULSE_SPAN = 1.8;
 /** Stars this far outside the window are not drawn. */
@@ -241,46 +249,27 @@ const STAR_COLORS: readonly Rgb[] = [
   [255, 247, 238],
 ];
 
-const smooth = (edge0: number, edge1: number, x: number) => {
-  const v = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
-
-  return v * v * (3 - 2 * v);
-};
-
 /**
  * One ray, top to bottom: the pastel gradient, fully clear up top and rising
- * toward a bright, sharp lower edge (`auroraFade`). Pre-rendered once per
- * curtain, so the fade is real transparency and adds no per-frame work.
+ * toward a bright lower edge (`auroraFade`). Computed once per curtain and
+ * palette, so the fade is real transparency and adds no per-frame work.
  */
-function makeCurtainSprite(
-  curtain: Colors,
-  shape: AuroraShape,
-): HTMLCanvasElement {
-  const sprite = document.createElement("canvas");
+function makeCurtainRay(curtain: Colors, shape: AuroraShape): AuroraRay {
+  const ray = new Float32Array(RAY_ROWS * 4);
+  const blend = curtain.lab ? mixLab : mixRgb;
 
-  sprite.width = 1;
-  sprite.height = SPRITE_ROWS;
-
-  const context = sprite.getContext("2d");
-
-  if (!context) return sprite;
-
-  for (let i = 0; i < SPRITE_ROWS; i += 1) {
-    const v = i / (SPRITE_ROWS - 1);
-    const blend = curtain.lab ? mixLab : mixRgb;
+  for (let i = 0; i < RAY_ROWS; i += 1) {
+    const v = i / (RAY_ROWS - 1);
     const color =
       v < 0.55
         ? blend(curtain.top, curtain.mid, v / 0.55)
         : blend(curtain.mid, curtain.base, (v - 0.55) / 0.45);
     const body = 0.22 + 0.78 * Math.pow(v, 1.7);
-    const hem = 1 - smooth(0.955, 1, v);
-    const alpha = body * auroraFade(v, shape) * hem;
 
-    context.fillStyle = `rgba(${color[0] | 0},${color[1] | 0},${color[2] | 0},${alpha.toFixed(4)})`;
-    context.fillRect(0, i, 1, 1);
+    ray.set([...color, body * auroraFade(v, shape)], i * 4);
   }
 
-  return sprite;
+  return ray;
 }
 
 /** A white-ish soft disc, for the softened stars at the very top edge. */
@@ -371,8 +360,9 @@ export function CosmicSky() {
     // The fixed star tiles; the window never changes them (pf-5lp.44).
     const tiles = createStarTiles();
     // The aurora is drawn sharp into rawCanvas, then composed into auroraCanvas
-    // through the progressive blur. padCanvas is the raw picture with its edges
-    // extended so blurring never fades the left, right or top rim.
+    // through the progressive blur. rawCanvas reaches BLUR_PAD columns past both
+    // sides of the window and padCanvas extends its top row, so blurring never
+    // fades the left, right or top rim.
     const makeLayer = () => {
       const canvas = document.createElement("canvas");
 
@@ -381,7 +371,9 @@ export function CosmicSky() {
     const raw = makeLayer();
     const padded = makeLayer();
     const level = makeLayer();
-    let curtainSprites: HTMLCanvasElement[] = [];
+    let curtainRays: AuroraRay[] = [];
+    let raster: AuroraRaster | null = null;
+    let rasterImage: ImageData | null = null;
     let paletteKey = "";
     const glowSprites = STAR_COLORS.map(makeGlowSprite);
     let edgeEl: Element | null = null;
@@ -445,11 +437,13 @@ export function CosmicSky() {
       auroraCanvas.style.left = `${grid.left}px`;
       auroraCanvas.style.width = `${grid.cols * auroraScale}px`;
       auroraCanvas.style.height = `${height}px`;
-      raw.canvas.width = auroraCanvas.width;
+      raw.canvas.width = auroraCanvas.width + BLUR_PAD * 2;
       raw.canvas.height = auroraCanvas.height;
+      raster = createAuroraRaster(raw.canvas.width, raw.canvas.height);
+      rasterImage = new ImageData(raster.pixels, raster.cols, raster.rows);
       level.canvas.width = auroraCanvas.width;
       level.canvas.height = auroraCanvas.height;
-      padded.canvas.width = auroraCanvas.width + BLUR_PAD * 2;
+      padded.canvas.width = raw.canvas.width;
       padded.canvas.height = auroraCanvas.height + BLUR_PAD;
       cleared = false;
       // A resize clears the canvases, so repaint in the same frame.
@@ -473,11 +467,11 @@ export function CosmicSky() {
     };
 
     /**
-     * A folded curtain: a sinuous, bright lower edge with a smooth silky body
-     * fading upward, mint at the hem shading to lilac and rose. Brightness only
-     * varies as wide, slow swells along the curtain (no per-column texture), so
-     * there are no lines or bands. Bass deepens the folds, mid brightens the
-     * body and hem, a slow pulse travels along each curtain.
+     * Two folded curtains (`walkAuroraSheet`): each layer of sheet a column
+     * looks through is one ray, as bright as the sheet it shows and hanging at
+     * its own height, so folds glow and their lower edges loop. Along the sheet
+     * the light only varies as wide, slow swells. Bass deepens the sway, mid
+     * brightens the curtain, a slow pulse travels along each one.
      */
     const drawAurora = (
       t: number,
@@ -488,71 +482,85 @@ export function CosmicSky() {
     ) => {
       const rawCtx = raw.ctx;
 
-      if (!rawCtx) return;
+      if (!rawCtx || !raster || !rasterImage) return;
 
-      const w = raw.canvas.width;
-      const h = raw.canvas.height;
+      const target = raster;
+      const h = target.rows;
 
-      rawCtx.clearRect(0, 0, w, h);
+      const sheet = {
+        first: grid.first - BLUR_PAD,
+        cols: target.cols,
+      };
+
+      target.clear();
 
       CURTAINS.forEach((curtain, index) => {
-        const sprite = curtainSprites[index];
+        const ray = curtainRays[index];
         const pulsePos = ((t / curtain.pulse) % 1) * PULSE_SPAN - 0.4;
 
-        for (let x = 0; x < w; x += 1) {
-          // u is scene x in reference widths (0..1 across the 1440 reference
-          // window), so a column's look depends on where it is in the scene,
-          // never on how wide the window is.
-          const u = ((grid.first + x) * auroraScale) / SKY_REF_WIDTH;
+        const hang = (s: number, depth: number) => {
+          const angle = (s / SKY_REF_WIDTH) * 6.283 * curtain.folds;
           const swing =
-            0.1 *
-              Math.sin(
-                u * 6.283 * curtain.folds + t * curtain.rate + curtain.phase,
-              ) +
-            0.05 *
-              Math.sin(
-                u * 6.283 * curtain.folds * 2.2 - t * curtain.rate * 1.4,
-              ) +
-            0.022 *
-              Math.sin(
-                u * 6.283 * curtain.folds * 4.6 + t * curtain.rate * 2.1,
-              );
-          const edge = (curtain.hem + swing * fold) * h;
-          // Two wide swells drifting sideways at different speeds.
-          const swell =
-            1 +
-            0.16 * Math.sin(u * 6.283 * 1.2 + t * 0.21 + curtain.phase * 2) +
-            (0.08 + shimmer * 0.12) *
-              Math.sin(u * 6.283 * 2.1 - t * 0.29 + curtain.phase);
-          // The pulse and the side fade repeat every reference width (the
-          // pulse every PULSE_SPAN), so any window width sees the same sky.
-          const pulse =
-            1 +
-            0.45 *
-              Math.exp(-((wrapDelta(u, pulsePos, PULSE_SPAN) / 0.14) ** 2));
-          const sides = 0.65 + 0.35 * Math.abs(Math.sin(Math.PI * u));
-          const a = alpha * bright * curtain.weight * swell * pulse * sides;
+            0.1 * Math.sin(angle + t * curtain.rate + curtain.phase) +
+            0.05 * Math.sin(angle * 2.2 - t * curtain.rate * 1.4) +
+            0.022 * Math.sin(angle * 4.6 + t * curtain.rate * 2.1);
 
-          if (a < 0.004) continue;
-
-          const length = auroraRayLength(edge, curtain, swell);
-
-          rawCtx.globalAlpha = Math.min(1, a);
-          rawCtx.drawImage(
-            sprite,
-            0,
-            0,
-            1,
-            SPRITE_ROWS,
-            x,
-            edge - length,
-            1,
-            length,
+          return (
+            (curtain.hem + swing * fold) * h +
+            (depth * AURORA_FOLDS.tilt) / auroraScale
           );
-        }
+        };
+
+        walkAuroraSheet(
+          curtain.phase,
+          t,
+          sheet,
+          hang,
+          (x, s, light, density, edge, drop) => {
+            // u is the place on the sheet in reference widths (0..1 across the
+            // 1440 reference window), never a share of the window.
+            const u = s / SKY_REF_WIDTH;
+            // Two wide swells drifting sideways at different speeds.
+            const swell =
+              1 +
+              0.16 * Math.sin(u * 6.283 * 1.2 + t * 0.21 + curtain.phase * 2) +
+              (0.08 + shimmer * 0.12) *
+                Math.sin(u * 6.283 * 2.1 - t * 0.29 + curtain.phase);
+            // The pulse and the side fade repeat every reference width (the
+            // pulse every PULSE_SPAN), so any window width sees the same sky.
+            const pulse =
+              1 +
+              0.45 *
+                Math.exp(-((wrapDelta(u, pulsePos, PULSE_SPAN) / 0.14) ** 2));
+            const sides = 0.65 + 0.35 * Math.abs(Math.sin(Math.PI * u));
+            const a =
+              alpha *
+              bright *
+              curtain.weight *
+              swell *
+              pulse *
+              sides *
+              AURORA_FOLDS.strength *
+              light;
+
+            if (a < 0.004) return;
+
+            const length = auroraRayLength(edge, curtain, swell);
+
+            target.add(
+              x,
+              ray,
+              edge - length * EDGE_REST,
+              length,
+              a,
+              auroraEdgeSoftness(density, drop * auroraScale) / auroraScale,
+            );
+          },
+        );
       });
 
-      rawCtx.globalAlpha = 1;
+      target.resolve();
+      rawCtx.putImageData(rasterImage, 0, 0);
     };
 
     /**
@@ -578,21 +586,34 @@ export function CosmicSky() {
         !("filter" in levelCtx) ||
         blurMax <= 0.05
       ) {
-        auroraCtx.drawImage(raw.canvas, 0, 0);
+        auroraCtx.drawImage(raw.canvas, -BLUR_PAD, 0);
         return;
       }
 
       const p = BLUR_PAD;
 
       padCtx.clearRect(0, 0, w + p * 2, h + p);
-      padCtx.drawImage(raw.canvas, p, p);
-      padCtx.drawImage(raw.canvas, 0, 0, 1, h, 0, p, p, h);
-      padCtx.drawImage(raw.canvas, w - 1, 0, 1, h, w + p, p, p, h);
+      // Three weighted copies (1/4, 1/2, 1/4) soften the folds' upright sides.
+      const side = AURORA_FOLDS.sideSoft / auroraScale;
+
+      padCtx.globalCompositeOperation = "lighter";
+
+      for (const [dx, weight] of [
+        [-side, 0.25],
+        [0, 0.5],
+        [side, 0.25],
+      ]) {
+        padCtx.globalAlpha = weight;
+        padCtx.drawImage(raw.canvas, dx, p);
+      }
+
+      padCtx.globalAlpha = 1;
+      padCtx.globalCompositeOperation = "source-over";
       padCtx.drawImage(padded.canvas, 0, p, w + p * 2, 1, 0, 0, w + p * 2, p);
 
       const lo = Math.min(blurMin, blurMax) / auroraScale;
       const hi = blurMax / auroraScale;
-      const hemY = BLUR_HEM * h;
+      const hemY = AURORA_FOLDS.blurFrom * h;
       const steps = 16;
 
       auroraCtx.globalCompositeOperation = "lighter";
@@ -755,12 +776,12 @@ export function CosmicSky() {
 
       const key = `${html.dataset.phase ?? ""}`;
 
-      if (key !== paletteKey || curtainSprites.length === 0) {
+      if (key !== paletteKey || curtainRays.length === 0) {
         const palette = readPalette(target.wash ?? PASTEL, target.lab ?? false);
 
         if (palette) {
-          curtainSprites = palette.map((colors, index) =>
-            makeCurtainSprite(colors, CURTAINS[index]),
+          curtainRays = palette.map((colors, index) =>
+            makeCurtainRay(colors, CURTAINS[index]),
           );
           paletteKey = key;
         }

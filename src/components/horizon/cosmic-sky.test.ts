@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
   AURORA_FADE,
+  AURORA_FOLDS,
   REST_REACTIVITY,
   SHOOTING_MIN_GAP,
   SKY_PHASE_PRESET,
   SKY_TUNING_DEFAULTS,
   STAR_POOL_SIZE,
   auroraClearV,
+  auroraEdgeSoftness,
   auroraFade,
+  auroraSheetDensity,
   auroraRayLength,
   edgeSoften,
   createStarPool,
@@ -20,6 +23,7 @@ import {
   resolvePhase,
   starCount,
   twinkle,
+  walkAuroraSheet,
 } from "./cosmic-sky";
 
 describe("phase mapping", () => {
@@ -194,6 +198,120 @@ describe("aurora ray length", () => {
 
   it("is hem + reach at rest, the length the aurora always had", () => {
     expect(auroraRayLength(shape.hem, shape, 0)).toBeCloseTo(0.72, 9);
+  });
+});
+
+describe("aurora folds", () => {
+  const seeds = [0.6, 3.1];
+  const { limit } = AURORA_FOLDS;
+  type Layer = {
+    s: number;
+    light: number;
+    density: number;
+    edge: number;
+    drop: number;
+  };
+  const walk = (seed: number, t: number, first: number, cols: number) => {
+    const columns: Layer[][] = Array.from({ length: cols }, () => []);
+
+    walkAuroraSheet(
+      seed,
+      t,
+      { first, cols },
+      (_, depth) => depth,
+      (column, s, light, density, edge, drop) =>
+        columns[column].push({ s, light, density, edge, drop }),
+    );
+
+    return columns;
+  };
+  const total = (layers: Layer[]) =>
+    layers.reduce((sum, { light }) => sum + light, 0);
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+
+  it("leaves no column bare: faint stretches, and folds several times brighter", () => {
+    for (const seed of seeds) {
+      for (const t of [0, 11, 47.3, 600]) {
+        const lights = walk(seed, t, -2000, 4000).map(total);
+
+        expect(Math.min(...lights)).toBeGreaterThan(0.2);
+        expect(Math.max(...lights)).toBeGreaterThan(8 * Math.min(...lights));
+        expect(sum(lights) / lights.length).toBeGreaterThan(0.75);
+        expect(sum(lights) / lights.length).toBeLessThan(1.1);
+      }
+    }
+  });
+
+  it("doubles back in uneven places: three layers in the folds, one between", () => {
+    const columns = walk(seeds[0], 11, -2000, 4000);
+    const folded = columns.map((layers) => layers.length >= 3);
+    const starts = folded.flatMap((on, i) => (on && !folded[i - 1] ? [i] : []));
+    const gaps = starts.slice(1).map((x, i) => x - starts[i]);
+    const mean = sum(gaps) / gaps.length;
+    const deviation = Math.sqrt(
+      sum(gaps.map((gap) => (gap - mean) ** 2)) / gaps.length,
+    );
+
+    expect(starts.length).toBeGreaterThan(10);
+    expect(deviation / mean).toBeGreaterThan(0.2);
+    expect(
+      columns.filter((layers) => layers.length === 1).length,
+    ).toBeGreaterThan(columns.length / 2);
+  });
+
+  it("is a fixed scene: another crop sees the same layers in the same place", () => {
+    const wide = walk(seeds[0], 23.7, -80, 640);
+    const phone = walk(seeds[0], 23.7, 171, 138);
+
+    phone.forEach((layers, i) => {
+      const same = wide[i + 251];
+
+      expect(layers.length).toBe(same.length);
+      expect(total(layers)).toBeCloseTo(total(same), 6);
+    });
+  });
+
+  it("never pops or flickers while folds are born, merge and cross the raster", () => {
+    for (const seed of seeds) {
+      let before = walk(seed, 0, 0, 480).map(total);
+
+      for (let t = 0.03; t < 60; t += 0.03) {
+        const now = walk(seed, t, 0, 480).map(total);
+        const step = Math.max(...now.map((v, i) => Math.abs(v - before[i])));
+
+        expect(step).toBeLessThan(limit / 4);
+        expect(Math.abs(sum(now) - sum(before)) / 480).toBeLessThan(0.005);
+        before = now;
+      }
+    }
+  });
+
+  it("keeps both sides of a turn apart, so they never split in one frame", () => {
+    for (const seed of seeds) {
+      for (let t = 0; t < 60; t += 0.5) {
+        for (const layers of walk(seed, t, 0, 480)) {
+          // One pass can cover a column once, never twice.
+          for (const { light, density } of layers) {
+            expect(light / density).toBeLessThanOrEqual(1 + 1e-9);
+          }
+        }
+      }
+    }
+  });
+
+  it("brightens as the sheet turns edge-on, but never past the limit", () => {
+    expect(auroraSheetDensity(0)).toBeCloseTo(limit, 9);
+    expect(auroraSheetDensity(3)).toBeCloseTo(1 / 3, 1);
+    expect(auroraSheetDensity(0.5)).toBeGreaterThan(auroraSheetDensity(1));
+  });
+
+  it("ends crisply in a fold, softly between, and ramps where the edge is steep", () => {
+    const { crisp, soft, crispAt } = AURORA_FOLDS.edge;
+
+    expect(auroraEdgeSoftness(0, 0)).toBe(soft);
+    expect(auroraEdgeSoftness(crispAt, 0)).toBe(crisp);
+    expect(auroraEdgeSoftness(9, 0)).toBe(crisp);
+    expect(auroraEdgeSoftness(9, 12)).toBeCloseTo(crisp + 12, 9);
   });
 });
 

@@ -427,7 +427,7 @@ export function auroraGrid(windowWidth: number, anchor: SkyAnchor): AuroraGrid {
 /**
  * How a curtain dissolves upward (pf-5lp.75): dense at its lower edge, its rays
  * thinning until nothing is left. Both numbers are the single source for every
- * phase, curtain and width; the falloff is baked into the cached ray sprite, so
+ * phase, curtain and width; the falloff is baked into the cached ray, so
  * it follows each column's own lower edge and costs nothing per frame.
  */
 export const AURORA_FADE = {
@@ -479,6 +479,203 @@ export function auroraFade(v: number, shape: AuroraShape): number {
   const x = clamp((v - clear) / (1 - clear), 0, 1);
 
   return Math.pow(x * x * (3 - 2 * x), AURORA_FADE.curve);
+}
+
+/**
+ * How a curtain folds (pf-5lp.77). It is one thin sheet hanging in space, seen
+ * from the front. Walking along the sheet, `bends` push it sideways; where they
+ * add up to more than a full turn the sheet doubles back, and a screen column
+ * then looks through several layers of it. A layer is as bright
+ * as it is edge-on (more sheet behind each pixel), so folds are bright, the
+ * stretches between are faint, and both move because the sheet moves. The bends share no common
+ * wavelength, so folds have no even spacing or width. Every phase, curtain and
+ * width reads these numbers.
+ */
+export const AURORA_FOLDS = {
+  /**
+   * `wave`: scene px per bend. `lean`: how hard it pushes; the sheet doubles
+   * back where the leans add up to more than 1. `drift`: radians per second.
+   */
+  bends: [
+    { wave: 540, lean: 1, drift: 0.05 },
+    { wave: 337, lean: 0.8, drift: -0.07 },
+    { wave: 211, lean: 0.5, drift: 0.1 },
+  ],
+  /** Scene px the lower edge drops per px the sheet comes toward the viewer, so a fold's layers hang at different heights. */
+  tilt: 0.3,
+  /** Scene px a fold's upright sides are softened over, each way; without it they are hard bars. */
+  sideSoft: 7,
+  /** Brightness of a flat sheet; above 1 it makes up for what `limit` and the raster's soft shoulder absorb, so the curtain keeps its overall strength. */
+  strength: 1.6,
+  /** The brightest one layer gets, edge-on (1 is a flat sheet); eases in, so a tight fold never clips. */
+  limit: 3,
+  /** Softness of the lower edge in scene px: `soft` on a stretched part, `crisp` where a layer is `crispAt` times as bright as a flat sheet. */
+  edge: { soft: 20, crisp: 5, crispAt: 1.6 },
+  /** Scene height (0 top, 1 bottom of the sky) below which the curtain gets only the lightest blur, so both lower edges stay crisp. */
+  blurFrom: 0.42,
+} as const;
+
+/** The furthest a bend can push the sheet sideways, in scene px. */
+export const AURORA_FOLD_REACH = AURORA_FOLDS.bends.reduce(
+  (sum, { wave, lean }) => sum + (lean * wave) / (Math.PI * 2),
+  0,
+);
+
+/**
+ * One layer of the sheet crossing one raster column. `s` is where on the sheet
+ * it is (scene px), `light` its brightness over the column (1 is a flat sheet
+ * that covers it), `density` the same without the share of the column it
+ * covers, `edge` the height of its lower edge and `drop` how far that edge falls
+ * inside the column (both as `hang` gives them).
+ */
+export type AuroraLayerVisit = (
+  column: number,
+  s: number,
+  light: number,
+  density: number,
+  edge: number,
+  drop: number,
+) => void;
+
+/**
+ * Brightness of a sheet that moves `slope` px across the screen per px along
+ * itself: 1 / slope, the sheet behind each pixel, easing to `limit` edge-on.
+ */
+export function auroraSheetDensity(slope: number): number {
+  return 1 / Math.hypot(slope, 1 / AURORA_FOLDS.limit);
+}
+
+/**
+ * Walk a curtain's sheet and report every layer each raster column looks
+ * through. Steps are one column of sheet, split exactly over the columns they
+ * cross, and the brightness belongs to the sheet rather than to the column, so
+ * a fold looks the same wherever it falls on the raster and does not flicker as
+ * it drifts. `hang` gives the height of the lower edge at `s`, `depth` scene px
+ * toward the viewer. The walk sits on the scene grid, so a window only crops it.
+ */
+export function walkAuroraSheet(
+  seed: number,
+  t: number,
+  { first, cols }: Pick<AuroraGrid, "first" | "cols">,
+  hang: (s: number, depth: number) => number,
+  visit: AuroraLayerVisit,
+): void {
+  const { bends } = AURORA_FOLDS;
+  const margin = Math.ceil(AURORA_FOLD_REACH / AURORA_SCALE) + 1;
+  // The run of sheet inside the current column. A turn ends the run too: were the
+  // two sides merged, they would split in one frame when the turn left the column.
+  let column = 0;
+  let heading = 0;
+  let covered = 0;
+  let light = 0;
+  let along = 0;
+  let height = 0;
+  let low = 0;
+  let high = 0;
+  let lastX = 0;
+  let lastEdge = 0;
+
+  const flush = () => {
+    if (covered > 1e-6 && column >= 0 && column < cols) {
+      visit(
+        column,
+        along / light,
+        light,
+        light / covered,
+        height / light,
+        low - high,
+      );
+    }
+
+    covered = 0;
+    light = 0;
+    along = 0;
+    height = 0;
+    low = -Infinity;
+    high = Infinity;
+  };
+
+  for (let j = -margin; j <= cols + margin; j += 1) {
+    const s = (first + j) * AURORA_SCALE;
+    let x = s;
+    let depth = 0;
+
+    for (let i = 0; i < bends.length; i += 1) {
+      const { wave, lean, drift } = bends[i];
+      const k = (Math.PI * 2) / wave;
+      const angle = s * k + t * drift + seed * (i + 1);
+
+      x += (lean / k) * Math.sin(angle);
+      depth += (lean / k) * Math.cos(angle);
+    }
+
+    const edge = hang(s, depth);
+
+    // Raster position, in columns from the left of the canvas.
+    x = x / AURORA_SCALE - first;
+
+    if (j === -margin) {
+      column = Math.floor(x);
+      flush();
+    } else {
+      // A step is one column of sheet, so its width on screen is its slope.
+      const slope = Math.abs(x - lastX);
+      const direction = x < lastX ? -1 : 1;
+      const density = auroraSheetDensity(slope);
+      let from = lastX;
+      let cell = Math.floor(lastX);
+
+      while (slope > 0) {
+        const wall = direction > 0 ? cell + 1 : cell;
+        const inside = direction > 0 ? x <= wall : x >= wall;
+        const to = inside ? x : wall;
+        const share = Math.abs(to - from);
+
+        if (share > 0) {
+          if (cell !== column || direction !== heading) {
+            flush();
+            column = cell;
+            heading = direction;
+          }
+
+          const mix = Math.abs(to - lastX) / slope;
+          const start = lastEdge + (edge - lastEdge) * (mix - share / slope);
+          const end = lastEdge + (edge - lastEdge) * mix;
+
+          covered += share;
+          light += share * density;
+          along +=
+            share *
+            density *
+            (s - AURORA_SCALE * (1 - mix + share / slope / 2));
+          height += (share * density * (start + end)) / 2;
+          low = Math.max(low, start, end);
+          high = Math.min(high, start, end);
+        }
+
+        if (inside) break;
+
+        from = wall;
+        cell += direction;
+      }
+    }
+
+    lastX = x;
+    lastEdge = edge;
+  }
+
+  flush();
+}
+
+/**
+ * Softness of the lower edge in scene px for a layer of this `density`, plus the
+ * `drop` of the edge inside the column, so a steep edge is a ramp, not steps.
+ */
+export function auroraEdgeSoftness(density: number, drop: number): number {
+  const { soft, crisp, crispAt } = AURORA_FOLDS.edge;
+  const x = clamp(density / crispAt, 0, 1);
+
+  return soft + (crisp - soft) * x * x * (3 - 2 * x) + drop;
 }
 
 /** Signed distance from `u` to the nearest copy of a pulse at `centre` that repeats every `period`. */
