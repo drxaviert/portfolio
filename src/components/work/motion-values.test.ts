@@ -187,7 +187,7 @@ describe("drawer motion values", () => {
       /\.wd-work-column \{\s*--work-enter-duration: var\(--wd-index-enter-duration\);/,
     );
     expect(list).toMatch(
-      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*min\(var\(--work-enter-i, 0\) \+ 1, var\(--wd-index-enter-cap\)\) \*\s*var\(--wd-index-enter-step\)\s*\);/,
+      /--work-enter-delay: calc\(\s*var\(--work-enter-lead, 0ms\) \+ var\(--work-hold, 0ms\) \+\s*\(\s*var\(--work-enter-first, 1\) \+ var\(--work-enter-x, 0\) \+\s*min\(\s*var\(--work-enter-i, 0\),\s*var\(--wd-index-enter-cap\) \+ var\(--work-enter-per, 1\) - 2\s*\)\s*\) \*\s*var\(--work-enter-step, var\(--wd-index-enter-step\)\)\s*\);/,
     );
     // A phone's index page has no breadcrumb: the copy that opens it takes the
     // empty beat (pf-ay5.34).

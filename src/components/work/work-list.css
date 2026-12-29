@@ -206,7 +206,7 @@
   .wd-work-group[data-work-dim]
     .wd-work-row-item:not([data-work-current])
     > .wd-work-row {
-    opacity: 0.4;
+    opacity: var(--wd-row-dim, 0.4);
   }
 }
 
@@ -270,8 +270,8 @@
 /* ---------- Entrance ---------- */
 
 /*
- * Every row enters at its index slot, on screen or not, up to the cap; the rest of
- * the list comes in on the cap's beat. `backwards` holds the 0 start through the
+ * Every row enters on its beat (entrance-stagger.ts), on screen or not, up to the
+ * cap; the rest come in on the cap's. `backwards` holds the 0 start through the
  * stagger delay and lets the final state return to the cascade, so the 40% dim
  * still applies after the animation (the dim bug this replaced).
  */
@@ -285,6 +285,7 @@
       .wd-breadcrumb,
       .wd-index-header,
       .wd-work-pill,
+      .wd-view-switch,
       .about-lead,
       .about-photo,
       .about-text > .wd-p,
@@ -306,6 +307,7 @@
       .wd-breadcrumb,
       .wd-index-header,
       .wd-work-pill,
+      .wd-view-switch,
       .about-lead,
       .about-photo,
       .about-text > .wd-p,
@@ -317,13 +319,14 @@
   /* The case study's rise and defocus, on entrance.css's values. About plays them
      all at once, on the case study's own length: no lead, no beat. An index page
      (/work, /play, /design-system) plays them as a cascade on the four
-     --wd-index-enter-* tokens: armed as the open starts, the Breadcrumb and the
-     pills go together on the lead, and the rows follow a step apart. */
+     --wd-index-enter-* tokens: armed as the open starts, the Breadcrumb, the
+     pills and the view switch go together on the lead, and the rows follow. */
   :is(.wd-work-column, .about-entrance)[data-work-anim="on"]
     :is(
       .wd-breadcrumb,
       .wd-index-header,
       .wd-work-pill,
+      .wd-view-switch,
       .wd-work-row-item[data-work-enter],
       .wd-section-copy[data-work-enter],
       .about-lead,
@@ -365,12 +368,40 @@
   }
 
   .wd-work-column[data-work-anim="on"]
-    :is(.wd-work-row-item, .wd-section-copy)[data-work-enter] {
+    :is(.wd-work-row-item, .wd-section-copy)[data-work-enter],
+  .wd-work-column
+    .wd-work-list-column[data-view-enter]
+    .wd-work-row-item[data-work-enter] {
     --work-enter-delay: calc(
       var(--work-enter-lead, 0ms) + var(--work-hold, 0ms) +
-        min(var(--work-enter-i, 0) + 1, var(--wd-index-enter-cap)) *
-        var(--wd-index-enter-step)
+        (
+          var(--work-enter-first, 1) + var(--work-enter-x, 0) +
+            min(
+              var(--work-enter-i, 0),
+              var(--wd-index-enter-cap) + var(--work-enter-per, 1) - 2
+            )
+        ) *
+        var(--work-enter-step, var(--wd-index-enter-step))
     );
+  }
+
+  /* The other view coming in after a List / Grid change (entrance-stagger.ts,
+     enterView): the same rows on the same rule, with the change's own clock, no
+     heading to wait for, and no blur. The attribute stays on until the next
+     change or the close: a delay that changes would start a finished row again. */
+  .wd-work-list-column[data-view-enter] {
+    --work-enter-lead: 0ms;
+    --work-hold: 0ms;
+    --work-enter-first: 0;
+    --work-enter-step: var(--wd-view-step);
+    --work-enter-duration: var(--wd-view-in);
+  }
+
+  .wd-work-column
+    .wd-work-list-column[data-view-enter]
+    .wd-work-row-item[data-work-enter] {
+    animation: wd-enter-fade var(--wd-view-in) var(--wd-view-ease)
+      var(--work-enter-delay, 0ms) backwards;
   }
 
   /* On a phone an index page has no breadcrumb to enter first, so the copy that

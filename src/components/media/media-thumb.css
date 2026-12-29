@@ -1,8 +1,9 @@
 /*
  * The small still beside a phone's text (docs/design-system/media.md,
  * Thumbnails). The box is a fixed 4:3 from its own CSS, so the row is the same
- * height before, during and without the image. Below 768 only: display: none
- * plus loading="lazy" means a wider screen never fetches one.
+ * height before, during and without the image. Below 768, and as a tile in the
+ * index grid (index-grid.css): display: none plus loading="lazy" means the
+ * desktop's list never fetches one.
  */
 .media-thumb {
   position: relative;

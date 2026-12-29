@@ -20,6 +20,7 @@ import "./work-index.css";
 export function SectionPanel({
   section,
   title,
+  controls,
   wide = false,
   label,
   aside,
@@ -30,11 +31,12 @@ export function SectionPanel({
   /**
    * The line the copy opens with, the page's h1. Omit it for a section that
    * leads straight with its list, as /work does: the h1 is then the section's
-   * name (drawn on a phone, read out only from 768), and `children` sit in the
-   * /work list group and own their rows' entrance (`data-work-enter` on each
-   * row item).
+   * name (drawn on a phone, read out only from 768), and `children` is the
+   * shared list (index-list.tsx), whose items carry their own entrance.
    */
   title?: string;
+  /** At the end of the breadcrumb's line: the List / Grid switch. */
+  controls?: ReactNode;
   /** Lets the body use the full column instead of the reading measure. */
   wide?: boolean;
   /** Small muted label in the left meta cell of the opening row. */
@@ -52,6 +54,7 @@ export function SectionPanel({
         <SectionEntrance className="wd-index-column wd-work-column">
           <div className="wd-work-controls">
             <Breadcrumb section={section} titled />
+            {controls}
           </div>
 
           {title === undefined ? (
@@ -65,7 +68,7 @@ export function SectionPanel({
           <IndexRail />
 
           {title === undefined ? (
-            <div className="wd-work-group">{children}</div>
+            children
           ) : (
             <div
               className="wd-section-copy"

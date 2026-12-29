@@ -902,8 +902,9 @@ The index rows join the drawer's open instead of waiting for it to land. The ent
 
 | Item | Starts at (from the open) | Opacity + 10px rise | Defocus |
 | --- | --- | --- | --- |
-| Breadcrumb (from 768), the phone title, filter pills | 100ms lead | 800ms `cubic-bezier(0.25, 0.8, 0.25, 1)` | 800ms, same curve, `blur(10px)` → none |
+| Breadcrumb (from 768), the phone title, filter pills, List / Grid switch | 100ms lead | 800ms `cubic-bezier(0.25, 0.8, 0.25, 1)` | 800ms, same curve, `blur(10px)` → none |
 | Row *i* (0-based), its hairline with it | 100ms + min(*i* + 1, 6) × 60ms | same | same |
+| Grid: tile *k* of the *n* in visual row *r* (all 0-based) | 100ms + 60ms + min(*r*, 3) × 120ms + *k* / (*n* − 1) × 40ms | same | same |
 
 - **Phone.** Lead 60ms, 40ms beats capped at 4, 220ms, no blur (motion-tokens.md "Phone entrance").
 - **Lead.** `[data-work-lead]` sets `--work-enter-lead` to `--wd-index-enter-lead` (100ms), so the panel is visibly growing first. An open with no `opening` phase arms at `open`, without the lead.
@@ -1515,13 +1516,13 @@ chains: the same rule. Nothing restarts from a keyframe's start.
 | Drawer entrance rows | `data-work-enter` is removed as the filter takes a row over, after its painted state is read |
 
 **Glide (pf-3x9.76).** Rows that stay when the mounted set changes (leavers unmount, arrivals
-mount) FLIP on the row's `translate` (composes with the `transform` above): the viewport tops
-are read before the commit, so a running glide, a scroll clamp and scroll anchoring are all in the
+mount) FLIP on the row's `translate` (composes with the `transform` above): the viewport corners
+(left too: in the grid view a tile changes column), divided by the drawer's `--fit` zoom, are read before the commit, so a running glide, a scroll clamp and scroll anchoring are all in the
 measure, and the row plays from where it was to rest.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Survivors after leavers unmount or arrivals mount | `translate` | 600ms (`--wd-filter-glide-duration`; phone 360ms) for a move of 96px or more, else the same share, 200ms floor | 0 | `--ease-expo-out`, the row geometry curve | `0 <old - new>px` → `0 0` |
+| Survivors after leavers unmount or arrivals mount | `translate` | 600ms (`--wd-filter-glide-duration`; phone 360ms) for a move of 96px or more, else the same share, 200ms floor | 0 | `--ease-expo-out`, the row geometry curve | `<old - new>px <old - new>px` → `0 0` |
 | Row off screen before and after | none | | | | |
 | Row off screen before, on screen after | as above, from just past the view edge | | | | |
 | Reduced motion | none (instant) | | | | |
@@ -1535,6 +1536,29 @@ as the entrance begins, and the entrance is staggered after it.
 - `src/components/work/row-glide.ts`, `use-row-glide.ts` — the glide
 - `src/components/work/work-filter.ts` — `readFilterTiming`, the timing in force; `src/components/work/entrance.css` holds the values
 - `src/components/work/work-index.css` — the pill's fill and hover
+
+## Index pages — List / Grid (pf-3x9.178, awaiting Dat's preview)
+
+The whole view fades, the layout is swapped while nothing shows, the other view enters row by row on the page entrance's
+own rule (motion-tokens.md "Row stagger"). No tile travels to its row, and there is no blur. `view-change.ts` plays the
+exit and the turn-round on the view; the rows' entrance is CSS on the rows (`[data-view-enter]`, `work-list.css`), so the
+two never meet on one element. Values: motion-tokens.md "View change".
+
+| Trigger | Property | Duration | Easing | From → to |
+| --- | --- | --- | --- | --- |
+| Switch, leaving | `opacity` | 120ms | ease-out | painted → 0 |
+| Switch, entering, each tile or row | `opacity`, `transform` | 400ms, after its place in the row stagger (80ms a row of tiles, 40ms a list row) | `--ease-emphasized-decelerate` | 0, `translateY(10px)` → rest |
+| Turned round before the swap | the same | the share still to cover | the same | painted → rest, no swap |
+| Reduced motion | `opacity` | 120ms each way | ease-out | fade only |
+| Switch fill | `background-color`, `color` | `--duration-short-4` | `--ease-decelerate` | as the filter pills |
+| Tile clip in / out | `opacity` | `--duration-short-9` | `--ease-decelerate` | still ↔ clip |
+| Other tiles, while one is current | `opacity` | `--duration-short-9` | `--ease-emphasized-decelerate` | 1 → 0.6 (the list's rows: 0.4) |
+
+- The swap finishes a filter that is still running (`RowMotionEngine.land`), while nothing shows: the rows that enter are
+  the final ones. A filter clicked during the entrance takes each row over from what is painted, as it does on a page load.
+- A change during the page's entrance fades the view as it is painted; the breadcrumb, pills and switch play on.
+- A clip loads after the pointer has rested 100ms (`CLIP_INTENT_MS`), so a sweep requests nothing. It shows only from
+  its first painted frame, because the still is not the clip's frame 0; leaving pauses it in place, then drops it.
 
 ## Work drawer — breadcrumb title ticker (2026-11-30, pf-3x9.19)
 
@@ -2282,7 +2306,7 @@ The sources, and the rule each one now follows:
    on mount (a fresh view is at 0 and a restored one fires a scroll event);
    `writeScrollOffsets` wrote 0 to a fresh copy; `WorkList` wrote its saved
    offset even when it was 0. All three now skip the no-op, and
-   `markEntranceRows` skips its rect reads for a list at the top.
+   `tagPlaces` (`entrance-stagger.ts`) skips its rect reads for a list at the top; the grid reads `offsetTop` once.
 4. **Mount-time measures.** Each measurer's mount `runNow()` read after the
    previous one's write (scrollbar, rule-spotlight geometry, back-to-top, ruler,
    breadcrumb, About's lead-align/read-more). They call `step.runInitial()`

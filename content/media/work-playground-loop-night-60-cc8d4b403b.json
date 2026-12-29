@@ -24,6 +24,11 @@
   "thumb": {
     "url": "/thumbs/work-playground-loop-night-60-cc8d4b403b.webp",
     "width": 384,
-    "height": 288
+    "height": 288,
+    "large": {
+      "url": "/thumbs/work-playground-loop-night-60-cc8d4b403b-672.webp",
+      "width": 452,
+      "height": 339
+    }
   }
 }

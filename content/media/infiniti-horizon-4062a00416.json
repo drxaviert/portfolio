@@ -32,6 +32,11 @@
   "thumb": {
     "url": "/thumbs/infiniti-horizon-4062a00416.webp",
     "width": 384,
-    "height": 216
+    "height": 216,
+    "large": {
+      "url": "/thumbs/infiniti-horizon-4062a00416-672.webp",
+      "width": 672,
+      "height": 378
+    }
   }
 }

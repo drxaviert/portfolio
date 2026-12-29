@@ -28,6 +28,11 @@
   "thumb": {
     "url": "/thumbs/ord-sv-ripple-01h-hd-prob4-3554f8ab40.webp",
     "width": 384,
-    "height": 216
+    "height": 216,
+    "large": {
+      "url": "/thumbs/ord-sv-ripple-01h-hd-prob4-3554f8ab40-672.webp",
+      "width": 672,
+      "height": 378
+    }
   }
 }

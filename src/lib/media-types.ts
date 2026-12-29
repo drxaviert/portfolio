@@ -19,14 +19,21 @@ export interface MediaFocal {
   y: number;
 }
 
-/**
- * The small still a phone's index row draws: the whole
- * frame, about 384px wide. Written by `pnpm media:thumb` into `public/thumbs`.
- */
-export interface MediaThumb {
+/** One still file in `public/thumbs`. */
+export interface ThumbFile {
   url: string;
   width: number;
   height: number;
+}
+
+/**
+ * The still an index page draws: the whole frame, about 384px wide, for a
+ * phone's row. `large` is the same frame at 672px, for a grid tile on a dense
+ * screen; without one the tile draws the small file. Both are written by
+ * `pnpm media:thumb` into `public/thumbs`.
+ */
+export interface MediaThumb extends ThumbFile {
+  large?: ThumbFile;
 }
 
 /** One encoded image variant, e.g. 1280w WebP. */

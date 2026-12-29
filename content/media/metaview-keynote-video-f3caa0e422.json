@@ -29,6 +29,11 @@
   "thumb": {
     "url": "/thumbs/metaview-keynote-video-f3caa0e422.webp",
     "width": 384,
-    "height": 216
+    "height": 216,
+    "large": {
+      "url": "/thumbs/metaview-keynote-video-f3caa0e422-672.webp",
+      "width": 672,
+      "height": 378
+    }
   }
 }

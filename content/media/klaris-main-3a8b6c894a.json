@@ -28,6 +28,11 @@
   "thumb": {
     "url": "/thumbs/klaris-main-3a8b6c894a.webp",
     "width": 384,
-    "height": 216
+    "height": 216,
+    "large": {
+      "url": "/thumbs/klaris-main-3a8b6c894a-672.webp",
+      "width": 672,
+      "height": 378
+    }
   }
 }

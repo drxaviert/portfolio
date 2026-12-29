@@ -24,6 +24,11 @@
   "thumb": {
     "url": "/thumbs/work-playground-loop-dusk-60-f4e817ba2f.webp",
     "width": 384,
-    "height": 288
+    "height": 288,
+    "large": {
+      "url": "/thumbs/work-playground-loop-dusk-60-f4e817ba2f-672.webp",
+      "width": 452,
+      "height": 339
+    }
   }
 }

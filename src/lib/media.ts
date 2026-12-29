@@ -6,6 +6,7 @@ import type {
   MediaManifest,
   MediaSource,
   MediaThumb,
+  ThumbFile,
   VideoHls,
 } from "./media-types";
 
@@ -173,17 +174,26 @@ function readFocal(id: string, value: unknown): MediaFocal {
 }
 
 /** A still in `public/thumbs`, so a site path; an https URL also reads. */
-function readThumb(id: string, value: unknown): MediaThumb {
-  if (!isRecord(value)) invalid(id, "thumb must be an object");
+function readThumbFile(id: string, field: string, value: unknown): ThumbFile {
+  if (!isRecord(value)) invalid(id, `${field} must be an object`);
   const { url, width, height } = value;
   if (!isUrl(url) && !(isText(url) && url.startsWith("/thumbs/"))) {
-    invalid(id, "thumb.url must be a /thumbs/ path or an https URL");
+    invalid(id, `${field}.url must be a /thumbs/ path or an https URL`);
   }
   if (!isDimension(width) || !isDimension(height)) {
-    invalid(id, "thumb.width and thumb.height must be positive integers");
+    invalid(id, `${field}.width and ${field}.height must be positive integers`);
   }
 
   return { url, width, height };
+}
+
+function readThumb(id: string, value: unknown): MediaThumb {
+  const thumb = readThumbFile(id, "thumb", value);
+  const { large } = value as Record<string, unknown>;
+
+  return large === undefined
+    ? thumb
+    : { ...thumb, large: readThumbFile(id, "thumb.large", large) };
 }
 
 /**

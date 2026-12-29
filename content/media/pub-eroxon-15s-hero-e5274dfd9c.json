@@ -29,7 +29,12 @@
   "thumb": {
     "url": "/thumbs/pub-eroxon-15s-hero-e5274dfd9c.webp",
     "width": 384,
-    "height": 216
+    "height": 216,
+    "large": {
+      "url": "/thumbs/pub-eroxon-15s-hero-e5274dfd9c-672.webp",
+      "width": 672,
+      "height": 378
+    }
   },
   "parallax": false
 }

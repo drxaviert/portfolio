@@ -230,6 +230,15 @@ right fade.
 
 The index Breadcrumb's Home link is the panel's first focusable from 768: Tab from the focused `Work` title goes to the skip link, then to it. Below 768 it is not drawn, so the page's own first control is (`/work`: the All pill). In the reader the first focusable is Home, or below 768 the back link. The trap (`use-overlay-behaviour.ts`) counts drawn controls only, so it needs no rule for this. The reader keeps its reach-to-top control, the rail's `↑ Top` (not on a phone); only the way back moved.
 
+### List / Grid switch and tile (/work, /play, from 1024)
+
+| Item | Value | Source |
+| --- | --- | --- |
+| Switch | `32px` capsule, 1px `--outline-variant`, `2px` padding and gap, 16px after the filter pills | `view-switch.css` |
+| Option | `12px` inline padding, `--text-sm` 500; selected `--surface-container-highest` and `--on-surface`; 44px touch target | `view-switch.css` |
+| Semantics | `role="group"` "View", two buttons with `aria-pressed`, as the filter pills | `view-switch.tsx` |
+| Tile | drawer-grid.md, "Index grid view" | `index-grid.css` |
+
 ## Layering (z-index)
 
 Which layer gets a press or a Tab is [input-layers.md](./input-layers.md); this is only what is painted

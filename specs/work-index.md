@@ -9,13 +9,14 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   row with no year or no summary leaves no gap. A 72 x 54 still (`MediaThumb`, lazy, fixed box) sits
   right of the year and title, with the summary full width under both.
   From 768 there is no still: year, copy, role on the drawer grid.
+- From 1024 a List / Grid switch at the end of the pills' line shows the same entries as tiles: `specs/index-grid.md`.
 - Close to the homepage (logo, breadcrumb Home, Esc/backdrop, Back): the drawer's one close
   (`specs/work-drawer.md`, "Close paths").
 - Title: the shared `PageHeader` "Work", drawn below 768 and read out only from 768, as on `/play`.
 - Top row from 768: breadcrumb ("Home / Work") left, filter pills right. Below 768: no
   breadcrumb (`specs/breadcrumb.md`); title, pills, list, each on its own line.
-- Entrance (Dat's pick, pf-3x9.161; motion-tokens.md "Index entrance"): breadcrumb and pills 100ms after the panel
-  starts, then the rows 60ms apart, 800ms each with their hairlines. From the sixth row on they share one beat, so the
+- Entrance (Dat's pick, pf-3x9.161; motion-tokens.md "Index entrance"): breadcrumb, pills and view switch 100ms after the panel
+  starts, then the rows 60ms apart (tiles: `specs/index-grid.md`), 800ms each with their hairlines. From the sixth row on they share one beat, so the
   last row starts at 460ms and no row is blank on an early scroll. Direct load or swap: no lead. A study's exit first: +160ms.
   Phone: 60ms, 40ms apart (4 beats), 220ms each, 440ms in all, no blur. Reduced motion: none.
 - Closing mid-entrance: the rows play on, a reopen carries on from there; hover thumbnail and dim go as the close starts.
