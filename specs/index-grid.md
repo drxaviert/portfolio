@@ -18,16 +18,13 @@ Routes: `/work` and `/play`, from 1024 px. A List / Grid switch lays the same en
 - Hover or keyboard focus (fine pointers only): after 100ms the clip loads and fades in on its first painted frame; the
   others dim to 60%. One clip at a time. Leaving stops it at once and fades back to the still; the next one starts at 0.
 
-## Motion (motion-tokens.md "Row stagger", also for another grid)
+## Motion and states (motion-tokens.md "Row stagger", also for another grid)
 
 - Entrance: row by row, 120ms a row, 40ms across it whatever it holds; from the fourth row on together. The list: 60ms a row.
 - The switch enters with the breadcrumb and pills, once, and works while it enters.
 - Changing view: 120ms fade out, swap, then the same stagger, quicker (80ms a row, 400ms each, no blur). A second click
   before the swap turns it round from what is painted; a filter still running is finished at the swap.
 - Filter: `specs/work-index.md`; tiles that stay glide in x and y, arrivals enter row by row. Reduced motion: fades, no stagger.
-
-## States
-
 - Back from a study: same view, filter and scroll. Touch, reduced motion, data saver, a missing clip: the still stays.
 - A missing 672 still: the 384 one; none: the plain box. Work Playground and Daily Art are soft at 2x (media.md, Thumbnails).
 - Crossing 1024 mid-list keeps the scroll offset, not the item.
