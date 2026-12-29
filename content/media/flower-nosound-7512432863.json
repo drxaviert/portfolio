@@ -28,6 +28,11 @@
   "thumb": {
     "url": "/thumbs/flower-nosound-7512432863.webp",
     "width": 384,
-    "height": 480
+    "height": 480,
+    "large": {
+      "url": "/thumbs/flower-nosound-7512432863-672.webp",
+      "width": 672,
+      "height": 840
+    }
   }
 }

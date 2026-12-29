@@ -29,6 +29,11 @@
   "thumb": {
     "url": "/thumbs/attitude-oceanly-2-66x-1920x1080-ahq-11-d208aa1314.webp",
     "width": 384,
-    "height": 216
+    "height": 216,
+    "large": {
+      "url": "/thumbs/attitude-oceanly-2-66x-1920x1080-ahq-11-d208aa1314-672.webp",
+      "width": 672,
+      "height": 378
+    }
   }
 }

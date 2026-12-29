@@ -28,6 +28,11 @@
   "thumb": {
     "url": "/thumbs/celixir-montage-b6dbcd412e.webp",
     "width": 384,
-    "height": 216
+    "height": 216,
+    "large": {
+      "url": "/thumbs/celixir-montage-b6dbcd412e-672.webp",
+      "width": 672,
+      "height": 378
+    }
   }
 }

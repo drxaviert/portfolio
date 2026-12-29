@@ -26,6 +26,26 @@ describe("rowStill", () => {
     }
   });
 
+  it("has the grid tile's larger file, the same frame, still light", async () => {
+    for (const work of listWork()) {
+      // Its source clips are only in the bucket: until they are fetched at ship
+      // time the tile draws the small still (docs/design-system/media.md).
+      if (work.slug === "work-playground") continue;
+
+      const { large, width, height } = rowStill(work)!;
+      expect(large, `${work.slug}: run pnpm media:thumb`).toBeDefined();
+      const file = path.join(process.cwd(), "public", large!.url);
+      const size = await sharp(file).metadata();
+      expect([size.width, size.height], large!.url).toEqual([
+        large!.width,
+        large!.height,
+      ]);
+      expect(large!.width).toBe(672);
+      expect(large!.width / large!.height).toBeCloseTo(width / height, 1);
+      expect(fs.statSync(file).size, large!.url).toBeLessThan(40_000);
+    }
+  });
+
   it("falls back to the poster or the cover, and to nothing for a drawn scene", () => {
     const focal = { x: 0, y: 50 };
     const clip = { src: "c.mp4", poster: "p.jpg", width: 16, height: 9, focal };

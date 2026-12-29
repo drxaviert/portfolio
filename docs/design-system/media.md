@@ -98,23 +98,28 @@ the list of pieces are in motion.md.
 ## Thumbnails (pf-h2p.38)
 
 A phone's index row shows a small still (a study's footer has none: Dat, 2026-12-22). Every poster is 1920 wide and is
-frame 0, so it is both far too heavy for a 72px box and, for several pieces (Linksys, London Public
+frame 0, so it is both far too heavy for a 72px box (or a 325px grid tile) and, for several pieces (Linksys, London Public
 Library, Eroxon, Xylo, the flower), a blank or black frame. The still is its own file:
 
 ```
-pnpm media:thumb <media-id> <original file> [--at <seconds>]
+pnpm media:thumb <media-id> <original file> [--at <seconds>] [--large-only]
 ```
 
-It writes `public/thumbs/<id>.webp` (384 wide, the whole frame, about 1 to 14 KB) and records
-`"thumb": { "url", "width", "height" }` in the manifest. It is part of the deploy, not the bucket, so it
+It writes `public/thumbs/<id>.webp` (384 wide, the whole frame, about 1 to 14 KB) and `<id>-672.webp` (the same
+frame for a grid tile at 2x, about 3 to 29 KB), and records `"thumb": { "url", "width", "height", "large": { … } }` in
+the manifest. `--large-only` adds the second to a manifest that has the first. It is part of the deploy, not the bucket, so it
 needs no upload and shows the real picture under `MEDIA_ORIGIN=local`.
 
 | Piece | Rule |
 | --- | --- |
 | Which still | `rowStill(work, phase)` in `src/lib/thumb-phase.ts`: the desktop hover's own piece (thumb clip, else thumb still, else cover) |
 | Frame | `MediaThumb` (`src/components/media/media-thumb.tsx`): fixed 4:3 box, 72px wide, 8px radius, 1px inner hairline, cropped on the focal point |
-| Loading | `loading="lazy"` and `display: none` from 768, so a desktop never fetches one |
-| Missing or failed | the plain surface; the box keeps its size. A manifest with no `thumb` falls back to its poster (heavy), and `row-still.test.ts` fails for a listed study |
+| Grid tile | the same element at 16:9 from 1024 (drawer-grid.md, "Index grid view"); `srcset` picks 384 or 672 |
+| Loading | `loading="lazy"` and `display: none` from 768 in the list, so a desktop list never fetches one |
+| Missing or failed | the plain surface; the box keeps its size. A manifest with no `thumb` falls back to its poster (heavy), and `row-still.test.ts` fails for a listed study. No `large`, or its file fails: the 384 still |
+
+Two entries have no 672 file and are soft in the grid at 2x. Work Playground: its loops (960x720) are only in the
+bucket. Daily Art: `play-daily-art.webp` is 240 wide, with the photo's dark edge in it; it needs a new export.
 
 A new study: run the command for its `thumb:` id (or its `cover:` id when it has none).
 
