@@ -1,7 +1,6 @@
 "use client";
 
-import type { CSSProperties, RefObject } from "react";
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { ThumbVideo } from "@/lib/media";
 import { useHoverCapable } from "@/lib/hover-capable";
 import { subscribeIndexView, useGridShown } from "@/lib/index-view";
@@ -39,7 +38,7 @@ export function IndexList({
   label,
   preview,
   rowMotion,
-  rowRefs,
+  onViewSwap,
 }: {
   entries: readonly IndexEntry[];
   label: string;
@@ -48,12 +47,16 @@ export function IndexList({
   /** Rows leaving or arriving on a filter change, by slug (work-index.tsx). */
   rowMotion?: Record<string, RowMotion>;
   /**
-   * The items, for a page that times their entrance itself (work-list.tsx).
-   * Without it every item takes its place in the cascade from the markup.
+   * The layout is about to be swapped, with nothing on screen: end anything
+   * still changing which items there are (work-index.tsx).
    */
-  rowRefs?: RefObject<(HTMLLIElement | null)[]>;
+  onViewSwap?: () => void;
 }) {
   const viewRef = useRef<HTMLDivElement | null>(null);
+  const onViewSwapRef = useRef(onViewSwap);
+  useEffect(() => {
+    onViewSwapRef.current = onViewSwap;
+  });
   const grid = useGridShown();
   const hoverCapable = useHoverCapable();
   const pointed = grid || preview !== undefined;
@@ -75,8 +78,10 @@ export function IndexList({
     const view = viewRef.current;
     if (!view) return;
 
-    const change = new ViewChange(view, () =>
-      view.closest<HTMLElement>(`#${INDEX_SCROLL_ID}`),
+    const change = new ViewChange(
+      view,
+      () => view.closest<HTMLElement>(`#${INDEX_SCROLL_ID}`),
+      () => onViewSwapRef.current?.(),
     );
     const stop = subscribeIndexView(() => change.sync());
 
@@ -119,9 +124,6 @@ export function IndexList({
             {entries.map(({ slug, clip, ...row }, index) => (
               <li
                 key={slug}
-                ref={(element) => {
-                  if (rowRefs) rowRefs.current[index] = element;
-                }}
                 className="wd-work-row-item"
                 data-work-index={index}
                 data-work-slug={slug}
@@ -130,12 +132,6 @@ export function IndexList({
                 }
                 data-work-filter={rowMotion?.[slug]?.kind}
                 inert={rowMotion?.[slug]?.kind === "out" ? true : undefined}
-                {...(rowRefs
-                  ? null
-                  : {
-                      "data-work-enter": "",
-                      style: { "--work-enter-i": index } as CSSProperties,
-                    })}
               >
                 <IndexRow {...row}>
                   {clip && grid ? (

@@ -28,7 +28,8 @@
   html[data-index-layout="grid"]
     .wd-work-list-column
     .wd-work-row-item::before {
-    display: none;
+    /* Not display: none, or a resize to the list would draw every rule in again. */
+    visibility: hidden;
   }
 
   /* The picture, then the title, then "role · year" on one line. */

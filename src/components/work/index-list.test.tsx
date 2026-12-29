@@ -177,15 +177,34 @@ describe("the view change", () => {
 
   const layout = () => root.dataset.indexLayout;
 
-  it("swaps the layout between the fade out and the fade in", () => {
-    show();
+  it("swaps the layout after the fade out, then enters row by row", () => {
+    const container = show();
+    const items = () => [
+      ...container.querySelectorAll<HTMLElement>("li[data-work-enter]"),
+    ];
     act(() => setIndexView("list"));
     expect(layout()).toBe("grid");
+    expect(items()).toHaveLength(0);
     legs[0].end();
     expect(layout()).toBe("list");
-    expect(legs[1].keyframes[0]).toMatchObject({ opacity: 0 });
+    // The view itself is let go: the rows' own entrance holds them at 0.
+    expect(legs).toHaveLength(1);
+    expect(legs[0].cancelled).toBe(true);
+    expect(container.querySelector("[data-view-enter]")).not.toBeNull();
+    expect(
+      items().map((item) => item.style.getPropertyValue("--work-enter-i")),
+    ).toEqual(["0", "1", "2"]);
+  });
+
+  it("is one fade each way, with no stagger, under reduced motion", () => {
+    media.push(REDUCED);
+    const container = show();
+    act(() => setIndexView("list"));
+    legs[0].end();
+    expect(legs[1].keyframes).toEqual([{ opacity: 0 }, { opacity: 1 }]);
     legs[1].end();
     expect(legs.every((leg) => leg.cancelled)).toBe(true);
+    expect(container.querySelector("li[data-work-enter]")).toBeNull();
   });
 
   it("comes back without a swap when turned round before it", () => {

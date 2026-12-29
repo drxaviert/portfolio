@@ -4,6 +4,9 @@ import {
   type FilterTiming,
   type RowMotion,
 } from "./work-filter";
+import { clearPlace, type Place } from "./entrance-stagger";
+
+type Start = Pick<Place, "i" | "x">;
 
 /**
  * The filter's row motion, driven by the Web Animations API so that an
@@ -108,6 +111,7 @@ export function plan(
   moving: boolean,
   reduce: boolean,
   timing: FilterTiming = FILTER_TIMING,
+  x = 0,
 ): Plan | null {
   const { blurPx } = timing;
   const to = target === "rest" ? REST : { ...EXIT_TO, blur: blurPx };
@@ -120,7 +124,7 @@ export function plan(
       : [timing.outMs, timing.outStepMs];
   const full = reduce ? timing.reducedMs : ms;
   const ease = reduce ? EASE_REDUCED : target === "rest" ? EASE_IN : EASE_OUT;
-  const delay = moving || reduce ? 0 : Math.min(i, timing.cap) * step;
+  const delay = moving || reduce ? 0 : (Math.min(i, timing.cap) + x) * step;
   const duration = scaledMs(full, left);
 
   // A leaving row from rest holds first, then goes.
@@ -155,10 +159,14 @@ export class RowMotionEngine {
     private timing: () => FilterTiming = () => FILTER_TIMING,
   ) {}
 
-  /** Make every row's motion match its phase. Call before paint. */
+  /**
+   * Make every row's motion match its phase. Call before paint. `places` are the
+   * starts of the rows arriving in this commit (entrance-stagger.ts).
+   */
   sync(
     rows: Readonly<Record<string, RowMotion | undefined>>,
     elements: ReadonlyMap<string, HTMLElement>,
+    places?: ReadonlyMap<string, Place>,
   ) {
     const reduce = this.reduced();
     const first = !this.started;
@@ -179,7 +187,8 @@ export class RowMotionEngine {
       const target: Target = motion.kind === "in" ? "rest" : "gone";
       const entry = this.entries.get(slug);
       if (entry?.target === target) continue;
-      this.retarget(slug, el, target, motion.i, fresh, reduce);
+      const at = places?.get(slug) ?? { i: motion.i, x: 0 };
+      this.retarget(slug, el, target, at, fresh, reduce);
     }
   }
 
@@ -187,7 +196,7 @@ export class RowMotionEngine {
     slug: string,
     el: HTMLElement,
     target: Target,
-    i: number,
+    at: Start,
     fresh: boolean,
     reduce: boolean,
   ) {
@@ -201,10 +210,9 @@ export class RowMotionEngine {
     old?.stop();
     // The drawer's entrance is a CSS animation on the same row; its rule would
     // keep painting under ours and show when ours is dropped.
-    el.removeAttribute("data-work-enter");
-    el.style.removeProperty("--work-enter-i");
+    clearPlace(el);
 
-    const next = plan(from, target, i, moving, reduce, timing);
+    const next = plan(from, target, at.i, moving, reduce, timing, at.x);
     const done = () => {
       this.entries.delete(slug);
       this.settle(slug, target);
@@ -240,6 +248,16 @@ export class RowMotionEngine {
         anim.cancel();
       },
     });
+  }
+
+  /** Put every moving row at its target now, for a change nobody can see. */
+  land() {
+    const landing = [...this.entries];
+    this.entries.clear();
+    for (const [slug, { target, stop }] of landing) {
+      stop();
+      this.settle(slug, target);
+    }
   }
 
   dispose() {

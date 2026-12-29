@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, type ReactNode } from "react";
+import { clearEntrance, rowItems, tagPlaces } from "./entrance-stagger";
 import { useDrawerEntrance } from "./use-drawer-entrance";
 
 /**
@@ -23,11 +24,14 @@ export function SectionEntrance({
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const play = useCallback((root: HTMLElement, inFlight: boolean) => {
+    clearEntrance(root);
+    tagPlaces(rowItems(root));
     if (inFlight) root.dataset.workLead = "";
     else delete root.dataset.workLead;
     root.dataset.workAnim = "on";
   }, []);
   const reset = useCallback((root: HTMLElement) => {
+    clearEntrance(root);
     delete root.dataset.workAnim;
     delete root.dataset.workLead;
   }, []);

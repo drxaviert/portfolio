@@ -379,17 +379,39 @@ blank until 1.9s, so scrolling early showed empty rows.
   | `--wd-index-enter-cap` | 6 | 4 | beats before the rest of the list shares the last one |
   | `--wd-index-enter-duration` | 800ms | `--duration-short-7` 220ms | each row, and its hairline |
 
-- **Counter:** `tagStagger` (`src/components/work/entrance-stagger.ts`). A *beat* is the elements
-  that land together; beats are numbered 0, 1, 2... in reading order into a custom property.
-  `markEntranceRows` (work list) calls it.
-- **Delay:** `lead + hold + min(--work-enter-i + 1, cap) * step`. The breadcrumb, the phone title and the
-  pills go together on `lead + hold`. Below 768 there is no breadcrumb (responsive.md, "Phone page header"):
+- **Delay:** `lead + hold + (the row's beats, capped + its place in the row) * step`: "Row stagger" below. The
+  breadcrumb, the phone title, the pills and the List / Grid switch go together on `lead + hold`. Below 768 there is no breadcrumb (responsive.md, "Phone page header"):
   the title and pills keep that beat, and on `/design-system`, where the breadcrumb had it alone, the copy takes it
   instead of following an empty one (`work-list.css`).
 - **From home at 1440:** first content at 100ms, the last row starts at 460ms and all is at rest at 1260ms, for any
   number of rows; `/play`, with two, 1020ms. A direct load is 100ms sooner.
+- **In the grid, at 1440:** rows of tiles start at 160, 280, 400 and 520ms, the last tile at 560ms.
 - **Unchanged:** the curve, the 10px rise, `--wd-defocus`, reduced motion (none).
 - **Close, reopen, swap:** the entrance is never dropped or restarted: "Interruptions" below.
+
+### Row stagger (`/work`, `/play`, any grid)
+
+The visual row is the step; the items of a row follow left to right inside one fixed spread. Dat's feedback on
+pf-3x9.178: row by row, smooth whatever the row holds. `placeItems` (`src/components/work/entrance-stagger.ts`, pure)
+turns the items' tops into places in beats; each clock multiplies by its own step.
+
+| In beats | Tiles | List (one column) | What it is |
+| --- | --- | --- | --- |
+| Row to row | 2 (`GRID_ROW_BEATS`) | 1 | a row of several has to read as one row |
+| First to last item of a row | 2/3 (`ROW_SPREAD_BEATS`) | 0 | the same for 2, 3 or more items; under the row step, so a row is on its way before the next starts |
+| Cap | 6 (four rows start apart, the rest with the fourth) | 5 | `--wd-index-enter-cap` − 1, up to a whole row |
+
+| Clock | Step | Tiles: row, spread | List: row |
+| --- | --- | --- | --- |
+| Page entrance | `--wd-index-enter-step` 60ms, after one beat for the heading | 120ms, 40ms | 60ms (as approved) |
+| View change | `--wd-view-step` 40ms, no wait | 80ms, 27ms | 40ms |
+| Filter arrivals | `--wd-filter-in-step` 40ms, no wait | 80ms, 27ms | 40ms (as approved; six steps) |
+
+- Rows come from `offsetTop`, once, as the entrance is armed: columns, a filter and a short last row need no case, and
+  a resize mid-entrance does not re-time it. A list is one column by definition and reads no layout.
+- **Another grid takes it** by rendering `IndexList`. A grid of its own calls `placeItems` with its items' tops and
+  gives each item `(i + x) * step` as its delay, capped at a whole row. Never `nth-child`, a column count or a delay per item.
+- No layout, no script or reduced motion: nothing is tagged, so the content is simply there.
 
 ### Filter (`/work`)
 
@@ -417,10 +439,11 @@ List to grid and back (pf-3x9.178), from 1024 only, so there is no phone set. `v
 | Token on `.wd-reader-panel` | Value | What it is |
 | --- | --- | --- |
 | `--wd-view-out` | `--duration-short-2` 120ms | the view that leaves: opacity, ease-out |
-| `--wd-view-in` | `--duration-medium-5` 300ms | the view that enters: opacity and a 7px rise |
+| `--wd-view-in` | `--duration-long-1` 400ms | each row or tile that enters: opacity and the 10px rise |
+| `--wd-view-step` | `--duration-stagger-1` 40ms | one beat ("Row stagger"): 667ms in all for tiles, 600ms for rows |
 | `--wd-view-ease` | `--ease-emphasized-decelerate` | the entrance's curve |
 
-The grid's own entrance is the index entrance above, tile by tile in reading order, on the same tokens and cap.
+The grid's own entrance is the index entrance above, row by row, on the same tokens.
 
 ### Phone
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { WorkMeta } from "@/lib/work";
 import { Breadcrumb } from "./breadcrumb";
 import {
@@ -20,6 +21,7 @@ import {
   settle,
 } from "./work-filter-model";
 import { RowMotionEngine } from "./work-filter-motion";
+import { measurePlaces, type Place } from "./entrance-stagger";
 import { useRowGlide } from "./use-row-glide";
 import { heightLeaving } from "./index-lines";
 import { ViewSwitch } from "./view-switch";
@@ -140,14 +142,31 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
   // Play each row's phase before paint: arrivals start from their first
   // frame, an interrupted row retargets from what the last frame painted.
   useLayoutEffect(() => {
-    engineRef.current?.sync(motion, rowElements());
+    const elements = rowElements();
+    // Arriving rows are in the DOM by this commit, so their places are the
+    // layout's: they enter row by row, like the page (entrance-stagger.ts).
+    const arriving = shown
+      .map((work) => work.slug)
+      .filter((slug) => !seenRef.current.has(slug) && elements.has(slug));
+    const places = measurePlaces(arriving.map((slug) => elements.get(slug)!));
+    engineRef.current?.sync(
+      motion,
+      elements,
+      new Map<string, Place>(arriving.map((slug, n) => [slug, places[n]])),
+    );
 
-    // Arriving rows are in the DOM by this commit: re-measure so the
-    // scrollbar's fade-in starts on the click's own frame.
-    const fresh = shown.some((work) => !seenRef.current.has(work.slug));
+    // Re-measure so the scrollbar's fade-in starts on the click's own frame.
+    const fresh = arriving.length > 0;
     seenRef.current = new Set(shown.map((work) => work.slug));
     if (fresh) announceScrollIntent(INDEX_SCROLL_ID, {});
   }, [motion, shown]);
+
+  // The view is about to change layout, unseen. Once for the rows that leave,
+  // once more for the ones their going lets in.
+  const land = () => {
+    flushSync(() => engineRef.current?.land());
+    flushSync(() => engineRef.current?.land());
+  };
 
   const select = (value: Filter) => {
     if (value === filter) return;
@@ -187,6 +206,7 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
     <WorkList
       works={shown}
       rowMotion={motion}
+      onViewSwap={land}
       topControl={
         <div className="wd-work-controls">
           <Breadcrumb titled />

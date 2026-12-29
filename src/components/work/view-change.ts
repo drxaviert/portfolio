@@ -6,6 +6,7 @@ import {
 } from "@/lib/index-view";
 import { readMs, readToken } from "@/lib/motion-tokens";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
+import { enterView } from "./entrance-stagger";
 import { ROW_GLIDE_ID } from "./row-glide";
 import { ENTER_FROM, readVis, remaining, scaledMs } from "./work-filter-motion";
 
@@ -13,17 +14,18 @@ import { ENTER_FROM, readVis, remaining, scaledMs } from "./work-filter-motion";
 const RANGE = { opacity: 1, y: ENTER_FROM.y, blur: 0 };
 
 /** entrance.css `--wd-view-*`, for a list no stylesheet reaches (tests). */
-const FALLBACK = { outMs: 120, inMs: 300, reducedMs: 120 };
+const FALLBACK = { outMs: 120, inMs: 400, reducedMs: 120 };
 
 /**
  * The change between list and grid: the whole view fades out, the layout is
- * swapped while nothing shows, and the new one fades in on a short rise. One
- * move on one element; no tile travels to its row.
+ * swapped while nothing shows, and the new one enters row by row, as the page
+ * itself does (entrance-stagger.ts). No tile travels to its row.
  *
  * It can be turned at any moment, on the filter's own handoff rule
  * (work-filter-motion.ts): each leg starts from what is painted and takes the
  * share of its length still to cover. Turned back before the swap, the view
- * that was leaving simply comes back.
+ * that was leaving simply comes back, its rows still wherever their entrance has
+ * got to: the fade out and back is on the view, the entrance on the rows.
  */
 export class ViewChange {
   private anim: Animation | null = null;
@@ -32,6 +34,8 @@ export class ViewChange {
   constructor(
     private view: HTMLElement,
     private scroller: () => HTMLElement | null,
+    /** Nothing shows and the layout is next: settle which items there are. */
+    private beforeSwap: () => void = () => {},
   ) {}
 
   /** Bring the page to the visitor's choice. */
@@ -69,8 +73,14 @@ export class ViewChange {
     this.play({ opacity: from.opacity, y: from.y }, { opacity: 0, y: from.y });
     if (!this.anim) return;
     (this.anim as Animation).onfinish = () => {
+      this.beforeSwap();
       this.swap();
-      this.enter(ENTER_FROM);
+      if (prefersReducedMotion()) {
+        this.enter(ENTER_FROM);
+        return;
+      }
+      enterView(this.view, this.scroller());
+      this.stop();
     };
   }
 
