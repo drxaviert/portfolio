@@ -8,10 +8,15 @@ import { readMs, readToken } from "@/lib/motion-tokens";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { enterView } from "./entrance-stagger";
 import { ROW_GLIDE_ID } from "./row-glide";
-import { ENTER_FROM, readVis, remaining, scaledMs } from "./work-filter-motion";
-
-/** How far apart the two poses are: the full fade and the short rise. */
-const RANGE = { opacity: 1, y: ENTER_FROM.y, blur: 0 };
+import { blurOf } from "./work-filter";
+import {
+  ENTER_FROM,
+  readVis,
+  remaining,
+  REST,
+  scaledMs,
+  type Vis,
+} from "./work-filter-motion";
 
 /** entrance.css `--wd-view-*`, for a list no stylesheet reaches (tests). */
 const FALLBACK = { outMs: 120, inMs: 400, reducedMs: 120 };
@@ -19,7 +24,8 @@ const FALLBACK = { outMs: 120, inMs: 400, reducedMs: 120 };
 /**
  * The change between list and grid: the whole view fades out, the layout is
  * swapped while nothing shows, and the new one enters row by row, as the page
- * itself does (entrance-stagger.ts). No tile travels to its row.
+ * itself does (entrance-stagger.ts), out of the same blur. The view goes into
+ * `--wd-defocus-out`, as a study that leaves does. No tile travels to its row.
  *
  * It can be turned at any moment, on the filter's own handoff rule
  * (work-filter-motion.ts): each leg starts from what is painted and takes the
@@ -70,13 +76,13 @@ export class ViewChange {
     const from = readVis(this.view);
     this.stop();
     this.leaving = true;
-    this.play({ opacity: from.opacity, y: from.y }, { opacity: 0, y: from.y });
+    this.play(from, { opacity: 0, y: from.y, blur: this.blur() });
     if (!this.anim) return;
     (this.anim as Animation).onfinish = () => {
       this.beforeSwap();
       this.swap();
       if (prefersReducedMotion()) {
-        this.enter(ENTER_FROM);
+        this.enter({ ...ENTER_FROM, blur: 0 });
         return;
       }
       enterView(this.view, this.scroller());
@@ -84,17 +90,19 @@ export class ViewChange {
     };
   }
 
-  private enter(from: { opacity: number; y: number }) {
+  /** What leaves blurs by this much; 0 on a touch screen. */
+  private blur() {
+    return blurOf(readToken("--wd-defocus-out", this.view) || "") ?? 0;
+  }
+
+  private enter(from: Vis) {
     this.stop();
-    this.play(from, { opacity: 1, y: 0 });
+    this.play(from, REST);
     if (!this.anim) return;
     (this.anim as Animation).onfinish = () => this.stop();
   }
 
-  private play(
-    from: { opacity: number; y: number },
-    to: { opacity: number; y: number },
-  ) {
+  private play(from: Vis, to: Vis) {
     const reduce = prefersReducedMotion();
     const out = to.opacity === 0;
     const full = reduce
@@ -102,14 +110,17 @@ export class ViewChange {
       : out
         ? (readMs("--wd-view-out", this.view) ?? FALLBACK.outMs)
         : (readMs("--wd-view-in", this.view) ?? FALLBACK.inMs);
-    const left = remaining(
-      { ...from, blur: 0 },
-      { ...to, blur: 0 },
-      RANGE,
-      reduce,
-    );
-    const pose = ({ opacity, y }: { opacity: number; y: number }) =>
-      reduce ? { opacity } : { opacity, transform: `translateY(${y}px)` };
+    // The full fade, the short rise and the full blur.
+    const range = { opacity: 1, y: ENTER_FROM.y, blur: this.blur() };
+    const left = remaining(from, to, range, reduce);
+    const pose = ({ opacity, y, blur }: Vis) =>
+      reduce
+        ? { opacity }
+        : {
+            opacity,
+            transform: `translateY(${y}px)`,
+            filter: blur > 0.01 ? `blur(${blur}px)` : "none",
+          };
 
     this.anim = this.view.animate([pose(from), pose(to)], {
       duration: scaledMs(full, left),

@@ -438,10 +438,20 @@ List to grid and back (pf-3x9.178), from 1024 only, so there is no phone set. `v
 
 | Token on `.wd-reader-panel` | Value | What it is |
 | --- | --- | --- |
-| `--wd-view-out` | `--duration-short-2` 120ms | the view that leaves: opacity, ease-out |
-| `--wd-view-in` | `--duration-long-1` 400ms | each row or tile that enters: opacity and the 10px rise |
+| `--wd-view-out` | `--duration-short-2` 120ms | the view that leaves: opacity and `--wd-defocus-out` (8px), ease-out |
+| `--wd-view-in` | `--duration-long-1` 400ms | each row or tile that enters: the page entrance's own fade, 10px rise and `--wd-defocus` (10px) |
 | `--wd-view-step` | `--duration-stagger-1` 40ms | one beat ("Row stagger"): 667ms in all for tiles, 600ms for rows |
 | `--wd-view-ease` | `--ease-emphasized-decelerate` | the entrance's curve |
+
+- **One entrance (pf-3x9.182, Dat: the switch lacked the blur).** The rows match the page entrance's rule in
+  `work-list.css`; `[data-view-enter]` only gives it this clock. The filter's rows leave and arrive in the 8px of
+  `--wd-defocus-out` too, so whatever comes or goes on an index page does it through a blur.
+- **Only what can be seen blurs:** rows more than 120px out of view fade (`data-work-enter="far"`), 7 or 8 of 20 blur. At
+  rest no filter and no running animation is left.
+- **Interrupted:** the view turns round from its painted opacity and blur. A touch screen (both tokens `none`) and reduced
+  motion have no blur.
+- **Cost**, production build, median and p95 frame, without blur to with it. 1x CPU: 7.6 / 8.4 to 7.6 / 8.4ms. 4x: 10 to 14 / 58 to 78 to
+  11 to 16 / 70 to 77ms, on a machine with other work running; the long frames are the layout swap's and are there without it.
 
 The grid's own entrance is the index entrance above, row by row, on the same tokens.
 
