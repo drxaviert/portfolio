@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { setIndexLayout, setIndexView } from "@/lib/index-view";
 import { IndexList, type IndexEntry } from "./index-list";
+import { ENTER_MS, LEAVE_MS } from "./focus-wall";
 import { CLIP_INTENT_MS } from "./tile-clip";
 import { ViewSwitch } from "./view-switch";
 
@@ -39,12 +40,27 @@ function show() {
     </ThemeProvider>,
   ).container;
 }
-const point = (container: HTMLElement, index: number) =>
-  fireEvent.pointerMove(container.querySelectorAll(".wd-work-row")[index], {
-    clientX: 10,
-    clientY: 10,
+/** The three tiles side by side: 100px each on a 127px picture, 12px apart. */
+function layOut() {
+  const style = window.getComputedStyle.bind(window);
+  vi.stubGlobal("getComputedStyle", (element: Element) => {
+    const width = element.matches("li")
+      ? "100px"
+      : element.matches(".media-thumb")
+        ? "127px"
+        : undefined;
+    return width || element.matches("ul")
+      ? { width, columnGap: "12px", paddingInlineStart: "0px" }
+      : style(element);
   });
-const rest = (ms = CLIP_INTENT_MS) =>
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(80);
+}
+const point = (container: HTMLElement, index: number, y = 10) =>
+  fireEvent.pointerMove(container.querySelectorAll(".wd-work-row")[index], {
+    clientX: 50 + index * 112,
+    clientY: y,
+  });
+const rest = (ms: number) =>
   act(() => {
     vi.advanceTimersByTime(ms);
   });
@@ -62,6 +78,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
   root.dataset.indexView = root.dataset.indexLayout = "grid";
+  layOut();
 });
 
 afterEach(() => {
@@ -99,7 +116,7 @@ describe("the switch", () => {
     // Every rule that lays out the grid sits in the one 1024 query.
     const grid = read("index-grid.css");
     const outside = grid.replace(
-      /@media \(min-width: 1024px\) \{[\s\S]*?\n\}/,
+      /@media \(min-width: 1024px\)[^{]*\{[\s\S]*?\n\}/g,
       "",
     );
     expect(grid).toContain('html[data-index-layout="grid"]');
@@ -113,6 +130,7 @@ describe("a tile's clip", () => {
     const videos = () => [...container.querySelectorAll("video")];
 
     point(container, 0);
+    rest(ENTER_MS);
     rest(CLIP_INTENT_MS - 1);
     point(container, 1);
     rest(CLIP_INTENT_MS - 1);
@@ -125,6 +143,7 @@ describe("a tile's clip", () => {
     const pause = vi.mocked(HTMLMediaElement.prototype.pause);
     pause.mockClear();
     fireEvent.pointerLeave(container.querySelector(".wd-work-list-column")!);
+    rest(LEAVE_MS);
     expect(pause).toHaveBeenCalled();
     rest(200);
     expect(videos()).toHaveLength(0);
@@ -133,7 +152,8 @@ describe("a tile's clip", () => {
   it("stays a still until the clip has painted a frame", () => {
     const container = show();
     point(container, 0);
-    rest();
+    rest(ENTER_MS);
+    rest(CLIP_INTENT_MS);
     const video = container.querySelector("video")!;
     expect(video).not.toHaveAttribute("data-shown");
     fireEvent.timeUpdate(video);
@@ -150,7 +170,87 @@ describe("a tile's clip", () => {
     const container = show();
     point(container, 0);
     rest(1000);
+    rest(1000);
     expect(container.querySelector("video")).toBeNull();
+  });
+});
+
+describe("the focus wall", () => {
+  /** Each window's width: the 127px picture less what its clip hides. */
+  const windows = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>(".media-thumb")].map(
+      ({ style }) => {
+        const [, right, , left] = style.clipPath.split(" ").map(parseFloat);
+        return 127 - left - right;
+      },
+    );
+  const sum = (widths: number[]) => widths.reduce((a, b) => a + b, 0);
+
+  it("tells every tile the length of its row", () => {
+    const rows = [...show().querySelectorAll("li")].map(
+      (item) => item.dataset.tileRow,
+    );
+    expect(rows).toEqual(["3", "3", "3"]);
+  });
+
+  it("opens the tile under the pointer and closes with nothing left behind", () => {
+    const container = show();
+    point(container, 1);
+    rest(ENTER_MS + 100);
+    expect(sum(windows(container))).toBeCloseTo(300, 1);
+    rest(1500);
+    expect(windows(container)).toEqual([86.5, 127, 86.5]);
+
+    fireEvent.pointerLeave(container.querySelector(".wd-work-list-column")!);
+    rest(2000);
+    expect(windows(container)).toEqual([NaN, NaN, NaN]);
+  });
+
+  it("opens nothing for a pointer that only passes, or for a finger", () => {
+    const container = show();
+    point(container, 0);
+    rest(ENTER_MS - 10);
+    fireEvent.pointerLeave(container.querySelector(".wd-work-list-column")!);
+    rest(500);
+    fireEvent.pointerMove(container.querySelector(".wd-work-row")!, {
+      clientX: 50,
+      clientY: 10,
+      pointerType: "touch",
+    });
+    rest(500);
+    expect(container.querySelector("[data-work-current]")).toBeNull();
+  });
+
+  it("follows the keyboard, and hands back to it when the pointer goes", () => {
+    const container = show();
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ":focus-visible" || matches.call(this, selector);
+    });
+    const current = () =>
+      container.querySelector<HTMLElement>("[data-work-current]")?.dataset
+        .workSlug;
+    act(() => container.querySelectorAll<HTMLElement>("a")[2].focus());
+    expect(current()).toBe("c");
+    point(container, 0);
+    rest(ENTER_MS);
+    expect(current()).toBe("a");
+    fireEvent.pointerLeave(container.querySelector(".wd-work-list-column")!);
+    rest(LEAVE_MS);
+    expect(current()).toBe("c");
+  });
+
+  it("still marks the tile under reduced motion, and moves nothing", () => {
+    media.push(REDUCED);
+    const container = show();
+    point(container, 1);
+    rest(1000);
+    expect(container.querySelector("[data-work-current]")).not.toBeNull();
+    expect(container.querySelector("[data-work-dim]")).not.toBeNull();
+    expect(windows(container)).toEqual([NaN, NaN, NaN]);
   });
 });
 

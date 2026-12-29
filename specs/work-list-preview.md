@@ -20,7 +20,7 @@ row styles, but its one entry has no media, so it has no preview.
 - Other rows dim to 40% while a row is current; the hovered row keeps the
   shipped surface-container fill and divider behaviour.
 
-- List view only. In the grid a tile plays its clip in place (`specs/index-grid.md`); the hook runs with `follow: false`.
+- List view only. In the grid a tile plays its clip in place (`specs/index-grid.md`); the hook is off there (`enabled: false`).
 
 ## States
 

@@ -6,6 +6,10 @@
  * after, play the difference down to zero. `translate`
  * is its own property, so it composes with the row's filter keyframes, which
  * animate `transform`.
+ *
+ * In the grid a tile can also change size, from a row of two to one of three.
+ * Its picture then scales down to the new size and the caption rides under it;
+ * the text itself never scales (`playResize`, on the same clock).
  */
 
 /** The work-list's own geometry curve: --ease-expo-out. */
@@ -51,6 +55,17 @@ export function glideMs(delta: Point, fullMs: number): number {
   return Math.max(GLIDE_MIN_MS, Math.round(fullMs * share));
 }
 
+/** A picture's old size over its new one; less than this apart is no change. */
+const MIN_SCALE_DELTA = 0.01;
+
+/** 1 when there is nothing to scale: a list, or a picture that kept its size. */
+export function resizeScale(before: number, after: number): number {
+  if (!(before > 0 && after > 0)) return 1;
+  const scale = before / after;
+
+  return Math.abs(scale - 1) < MIN_SCALE_DELTA ? 1 : scale;
+}
+
 type Glide = Pick<Animation, "cancel">;
 
 /**
@@ -63,14 +78,48 @@ export function playGlide(
   row: HTMLElement,
   delta: Point,
   fullMs: number,
+  /** It also changes size, which takes the full length. */
+  resized = false,
 ): Glide | null {
-  if (typeof row.animate !== "function") return null;
-  return row.animate(
+  return play(
+    row,
     [{ translate: `${delta.x}px ${delta.y}px` }, { translate: "0 0" }],
-    {
-      id: ROW_GLIDE_ID,
-      duration: glideMs(delta, fullMs),
-      easing: GLIDE_EASE,
-    },
+    resized ? fullMs : glideMs(delta, fullMs),
   );
+}
+
+/**
+ * The size change that goes with a tile's glide: `picture` starts at `scale` of
+ * its new `height` (layout px) and `captions` under it. For its whole length the
+ * tile's own glide has to run `fullMs` too, or the two would come apart.
+ */
+export function playResize(
+  picture: HTMLElement,
+  captions: Iterable<HTMLElement>,
+  scale: number,
+  height: number,
+  fullMs: number,
+): Glide[] {
+  const drop = `0 ${height * (scale - 1)}px`;
+
+  return [
+    play(picture, [{ scale: String(scale) }, { scale: "1" }], fullMs),
+    ...[...captions].map((caption) =>
+      play(caption, [{ translate: drop }, { translate: "0 0" }], fullMs),
+    ),
+  ].filter((glide) => glide !== null);
+}
+
+function play(
+  element: HTMLElement,
+  keyframes: Keyframe[],
+  duration: number,
+): Glide | null {
+  if (typeof element.animate !== "function") return null;
+
+  return element.animate(keyframes, {
+    id: ROW_GLIDE_ID,
+    duration,
+    easing: GLIDE_EASE,
+  });
 }

@@ -1,0 +1,421 @@
+import { rectZoom } from "@/components/home/layout-zoom";
+import { getIndexLayout, gridFits } from "@/lib/index-view";
+import { rowItems } from "./entrance-stagger";
+import {
+  carryWidths,
+  CLOSE_RATE,
+  type FocusRow,
+  OPEN_RATE,
+  pointedAt,
+  spring,
+  startsOf,
+  windowsOf,
+} from "./focus-row";
+
+type Tile = {
+  slug: string;
+  link: HTMLElement;
+  frame: HTMLElement | null;
+  edges: HTMLElement[];
+  /** Where its window is at rest, from the row's start. */
+  home: number;
+  /** The share of the hidden part that is hidden on the left, 0 to 1. */
+  focal: number;
+  picture: number;
+  /** The window's width now, and its speed (px/s). */
+  w: number;
+  v: number;
+};
+type Row = {
+  model: FocusRow;
+  tiles: Tile[];
+  open: number | null;
+  /** The windows are where they are heading. */
+  settled: boolean;
+};
+
+/** Rest this long on a tile before a row opens: a sweep down the page passes. */
+export const ENTER_MS = 70;
+/** Crossing the space between two rows does not close the first at once. */
+export const LEAVE_MS = 90;
+/** The page moved under a still pointer: decide this long after it stops. */
+export const SCROLL_MS = 140;
+/** Faster than this the pointer is on its way somewhere else. */
+const FAST_PX_PER_MS = 1.2;
+/** A speed older than this says nothing: the pointer has stopped. */
+const STALE_MS = 40;
+/** The longest step a late frame may take. */
+const MAX_STEP_S = 0.05;
+
+/** A used width in layout px, fractions kept; transforms do not change it. */
+const widthOf = (element: Element) =>
+  parseFloat(getComputedStyle(element).width) || 0;
+
+/**
+ * The focus wall's motion (motion.md, "Work index: focus wall"): it decides
+ * which tile the pointer or the keyboard means and moves the windows of its row
+ * (focus-row.ts). Each frame writes the clip and the transforms of the two or
+ * three tiles of a moving row; the cells, the row's height and the page are never
+ * laid out again. At rest nothing is written and the stylesheet (index-grid.css)
+ * draws the wall alone.
+ */
+export class FocusWall {
+  private rows: Row[] = [];
+  private list: HTMLElement | null = null;
+  /** The list's own padding at its start: where the first window begins. */
+  private inset = 0;
+  private active: string | null = null;
+  /** The tile the keyboard is on, and which of the two spoke last. */
+  private keyed: string | null = null;
+  private byKey = false;
+  private point: { x: number; y: number; t: number; speed: number } | null =
+    null;
+  private timer = 0;
+  private scrollTimer = 0;
+  private raf = 0;
+  private last = 0;
+
+  constructor(
+    private view: HTMLElement,
+    private onActive: (slug: string | null) => void,
+    /** Reduced motion: a tile is still chosen, and nothing moves. */
+    private still: () => boolean,
+  ) {
+    this.measure();
+  }
+
+  /**
+   * Read the grid as it is laid out now: at the start, on a resize and when the
+   * items change. A row that only changed size stays as it was, resting or
+   * open; in one that holds other tiles each window sets off from what it was
+   * showing.
+   */
+  measure() {
+    const was = new Map(
+      this.rows.flatMap((row) =>
+        row.tiles.map((tile) => [tile.slug, { row, tile }] as const),
+      ),
+    );
+    this.list = this.view.querySelector("ul");
+    this.rows =
+      this.list && getIndexLayout() === "grid" && gridFits()
+        ? this.read(this.list)
+        : [];
+    this.aim();
+
+    for (const row of this.rows) {
+      const { tiles, model } = row;
+      const before = tiles.map(({ slug }) => was.get(slug));
+      const old = before[0]?.row;
+      const same =
+        old !== undefined &&
+        old.tiles.length === tiles.length &&
+        before.every((entry) => entry?.row === old);
+
+      if (was.size === 0 || (same && old.settled && old.open === row.open)) {
+        this.settle(row);
+        continue;
+      }
+
+      // The same share of the picture, whatever size the picture is now.
+      const widths = carryWidths(
+        model.cells,
+        tiles.map(({ picture }, n) => {
+          const entry = before[n];
+          return entry ? (entry.tile.w * picture) / entry.tile.picture : null;
+        }),
+      );
+      tiles.forEach((tile, n) => {
+        tile.w = widths[n];
+        tile.v = same ? (before[n]?.tile.v ?? 0) : 0;
+      });
+      row.settled = false;
+      this.draw(row);
+    }
+
+    if (this.active !== null && !this.rowOf(this.active)) this.commit(null);
+    this.run();
+    // Other tiles may be under the pointer now.
+    this.scrolled();
+  }
+
+  move(x: number, y: number, t: number) {
+    const was = this.point;
+    const speed = was
+      ? Math.hypot(x - was.x, y - was.y) / Math.max(1, t - was.t)
+      : 0;
+    this.point = { x, y, t, speed };
+    this.byKey = false;
+    this.consider();
+  }
+
+  leave() {
+    this.point = null;
+    this.byKey = this.keyed !== null;
+    this.consider();
+  }
+
+  focus(slug: string | null) {
+    this.keyed = slug;
+    this.byKey = slug !== null;
+    if (slug === null) {
+      this.consider();
+      return;
+    }
+    this.commit(slug);
+    // Already open for the pointer: its ring needs the window's place.
+    const row = this.rowOf(slug);
+    if (row?.settled && row.open !== null) this.draw(row);
+  }
+
+  /** The page moves under a still pointer: decide once it has come to rest. */
+  scrolled() {
+    if (!this.point || this.byKey) return;
+    this.disarm();
+    window.clearTimeout(this.scrollTimer);
+    this.scrollTimer = window.setTimeout(() => this.consider(), SCROLL_MS);
+  }
+
+  /** Close whatever is open. */
+  reset() {
+    this.point = null;
+    this.keyed = null;
+    this.byKey = false;
+    window.clearTimeout(this.scrollTimer);
+    this.commit(null);
+  }
+
+  /** Stops where it is: the page is leaving, or the list is about to fade in. */
+  dispose() {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.disarm();
+    window.clearTimeout(this.scrollTimer);
+  }
+
+  private read(list: HTMLElement): Row[] {
+    const style = getComputedStyle(list);
+    const gap = parseFloat(style.columnGap) || 0;
+    this.inset = parseFloat(style.paddingInlineStart) || 0;
+    const byTop = new Map<number, HTMLElement[]>();
+    for (const item of rowItems(this.view)) {
+      const row = byTop.get(item.offsetTop);
+      if (row) row.push(item);
+      else byTop.set(item.offsetTop, [item]);
+    }
+    const first = [...byTop.keys()][0] ?? 0;
+
+    return [...byTop].map(([top, items]) => {
+      const cells = items.map(widthOf);
+      const pictures = items.map((item, n) => {
+        const picture = item.querySelector(".media-thumb");
+        return picture ? widthOf(picture) : cells[n];
+      });
+      const homes = startsOf(cells, gap);
+
+      return {
+        model: {
+          top: top - first,
+          bottom:
+            top - first + Math.max(...items.map((item) => item.offsetHeight)),
+          cells,
+          pictures,
+          gap,
+        },
+        tiles: items.map((item, n) => ({
+          slug: item.dataset.workSlug ?? "",
+          link: item.querySelector("a")!,
+          frame: item.querySelector<HTMLElement>(".media-thumb"),
+          edges: [...item.querySelectorAll<HTMLElement>(".media-thumb-edge")],
+          home: homes[n],
+          focal: Number(item.style.getPropertyValue("--tile-focal")) || 0,
+          picture: pictures[n],
+          w: cells[n],
+          v: 0,
+        })),
+        open: null,
+        settled: true,
+      };
+    });
+  }
+
+  /** The tile the visitor is on right now. */
+  private wanted(): string | null {
+    if (this.byKey) return this.keyed;
+    if (!this.point) return null;
+
+    if (!this.list) return null;
+    const box = this.list.getBoundingClientRect();
+    const zoom = rectZoom(this.list, box);
+    const x = (this.point.x - box.left) / zoom - this.inset;
+    const y = (this.point.y - box.top) / zoom;
+    const row = this.rows.find(
+      ({ model }) => y >= model.top && y < model.bottom,
+    );
+    const found = row ? pointedAt(row.model, row.open, x) : null;
+
+    return row && found !== null ? row.tiles[found].slug : null;
+  }
+
+  private consider() {
+    const slug = this.wanted();
+    if (slug === this.active) {
+      this.disarm();
+      return;
+    }
+    const row = this.rowOf(slug);
+    if (row && row === this.rowOf(this.active) && !this.fast()) {
+      this.commit(slug);
+      return;
+    }
+    // One wait at a time, and it decides at its end: a pointer trembling on a
+    // boundary still opens a tile, and a sweep opens none.
+    if (!this.timer) this.arm(slug === null ? LEAVE_MS : ENTER_MS);
+  }
+
+  private arm(ms: number) {
+    this.timer = window.setTimeout(() => {
+      this.timer = 0;
+      if (this.fast()) this.arm(ENTER_MS / 2);
+      else this.commit(this.wanted());
+    }, ms);
+  }
+
+  private disarm() {
+    window.clearTimeout(this.timer);
+    this.timer = 0;
+  }
+
+  private fast() {
+    return (
+      !this.byKey &&
+      this.point !== null &&
+      this.point.speed > FAST_PX_PER_MS &&
+      performance.now() - this.point.t < STALE_MS
+    );
+  }
+
+  private commit(slug: string | null) {
+    this.disarm();
+    if (slug === this.active) return;
+    this.active = slug;
+    this.onActive(slug);
+    this.aim();
+    this.run();
+  }
+
+  private rowOf(slug: string | null) {
+    return slug === null
+      ? undefined
+      : this.rows.find(({ tiles }) => tiles.some((t) => t.slug === slug));
+  }
+
+  /** Point every row at the layout the active tile asks for. */
+  private aim() {
+    for (const row of this.rows) {
+      const open = row.tiles.findIndex((tile) => tile.slug === this.active);
+      const next = open < 0 || this.still() ? null : open;
+      if (next === row.open) continue;
+      row.open = next;
+      row.settled = false;
+    }
+  }
+
+  private run() {
+    if (this.still()) {
+      for (const row of this.rows) if (!row.settled) this.settle(row);
+      return;
+    }
+    if (this.raf || this.rows.every((row) => row.settled)) return;
+    this.last = 0;
+    this.raf = requestAnimationFrame(this.tick);
+  }
+
+  private tick = (now: number) => {
+    // A late frame moves on by one long step, never by a jump across the wall.
+    const dt = this.last
+      ? Math.min(MAX_STEP_S, (now - this.last) / 1000)
+      : 1 / 60;
+    this.last = now;
+
+    for (const row of this.rows) {
+      if (row.settled) continue;
+      const to = windowsOf(row.model, row.open);
+      const rate = row.open === null ? CLOSE_RATE : OPEN_RATE;
+      let near = true;
+      row.tiles.forEach((tile, n) => {
+        [tile.w, tile.v] = spring(tile.w, tile.v, to[n], dt, rate);
+        if (Math.abs(tile.w - to[n]) > 0.2 || Math.abs(tile.v) > 4)
+          near = false;
+      });
+      if (near) this.settle(row);
+      else this.draw(row);
+    }
+
+    this.raf = this.rows.some((row) => !row.settled)
+      ? requestAnimationFrame(this.tick)
+      : 0;
+  };
+
+  private settle(row: Row) {
+    windowsOf(row.model, row.open).forEach((width, n) => {
+      row.tiles[n].w = width;
+      row.tiles[n].v = 0;
+    });
+    row.settled = true;
+    if (row.open !== null) {
+      this.draw(row);
+      return;
+    }
+    // At rest the stylesheet draws it, at any width.
+    row.tiles.forEach(release);
+  }
+
+  private draw(row: Row) {
+    const starts = startsOf(
+      row.tiles.map(({ w }) => w),
+      row.model.gap,
+    );
+    row.tiles.forEach((tile, n) => {
+      const { slug, link, frame, edges, home, picture, focal, w } = tile;
+      const left = Math.max(0, picture - w) * focal;
+      const right = Math.max(0, picture - w - left);
+
+      // The caption goes with its window: they are both in the link.
+      link.style.transform = shift(starts[n] - home);
+      // The ring is a pseudo-element: only a variable reaches it, and only the
+      // focused tile pays for one.
+      if (slug === this.keyed) link.style.setProperty("--tile-w", px(w));
+      if (!frame) {
+        // The plain frame of an entry without a picture is one too.
+        link.style.setProperty("--tile-l", px(left));
+        link.style.setProperty("--tile-r", px(right));
+        return;
+      }
+      frame.style.transform = shift(-left);
+      frame.style.clipPath = `inset(0 ${px(right)} 0 ${px(left)} round var(--radius-lg))`;
+      const [first, second] = edges;
+      if (!first || !second) return;
+      // The halves meet on a whole pixel, so the line shows no seam.
+      const middle = Math.round(left + w / 2);
+      first.style.transform = shift(left);
+      first.style.clipPath = `inset(0 ${px(picture - middle + left)} 0 0)`;
+      second.style.transform = shift(-right);
+      second.style.clipPath = `inset(0 0 0 ${px(middle + right)})`;
+    });
+  }
+}
+
+const px = (length: number) => `${length.toFixed(2)}px`;
+const shift = (length: number) => `translateX(${px(length)})`;
+
+/** Hand a tile back to the stylesheet. */
+function release({ link, frame, edges }: Tile) {
+  for (const name of ["--tile-w", "--tile-l", "--tile-r"]) {
+    link.style.removeProperty(name);
+  }
+  for (const element of [link, frame, ...edges]) {
+    element?.style.removeProperty("transform");
+    element?.style.removeProperty("clip-path");
+  }
+}

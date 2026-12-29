@@ -190,16 +190,15 @@ const getServerSnapshot = () => false;
  * With no pointer (a keyboard focus) it parks at the focused item. Touch never
  * gets it.
  *
- * `follow: false` keeps everything but the picture: which item is current, the
- * dim and the scroll under a still pointer, for a view that shows its media in
- * place (the index grid, index-list.tsx).
+ * `enabled: false` draws and loads nothing, for a page or a view without a
+ * thumbnail (/play, the index grid: index-list.tsx).
  */
 export function useHoverThumb({
   works,
   hostRef,
   scrollSelector,
   park = "row-end",
-  follow = true,
+  enabled = true,
 }: {
   /** Keep the array's identity while the studies are the same. */
   works: readonly WorkMeta[];
@@ -208,8 +207,7 @@ export function useHoverThumb({
   scrollSelector: string;
   /** Where a keyboard focus puts it: over a wide row's end, or above a link. */
   park?: "row-end" | "above";
-  /** False draws and loads no thumbnail; the hover state still runs. */
-  follow?: boolean;
+  enabled?: boolean;
 }) {
   const { phase } = useTheme();
   const [hovered, setHovered] = useState<number | null>(null);
@@ -440,15 +438,15 @@ export function useHoverThumb({
   // Other studies (a filter swaps the rows): the indices now name different
   // ones, so drop the hover and the thumbnail's images. The same when the
   // thumbnail comes or goes with the view.
-  const shownRef = useRef({ works, follow });
+  const shownRef = useRef({ works, enabled });
   useLayoutEffect(() => {
     const shown = shownRef.current;
-    if (shown.works === works && shown.follow === follow) return;
+    if (shown.works === works && shown.enabled === enabled) return;
 
-    shownRef.current = { works, follow };
+    shownRef.current = { works, enabled };
     resetHover();
     setSlots({ front: 1, items: [null, null] });
-  }, [works, follow, resetHover]);
+  }, [works, enabled, resetHover]);
 
   // The front slot's study sizes the box, in the frame its crossfade starts.
   const frontIndex = slots.items[slots.front];
@@ -489,25 +487,20 @@ export function useHoverThumb({
     else thumb.removeAttribute("data-work-fast");
   }, []);
 
-  const setSlotsFor = useCallback(
-    (index: number) => {
-      if (!follow) return;
+  const setSlotsFor = useCallback((index: number) => {
+    setSlots((previous) => {
+      if (previous.items[previous.front] === index) return previous;
 
-      setSlots((previous) => {
-        if (previous.items[previous.front] === index) return previous;
+      const front: 0 | 1 = previous.front === 0 ? 1 : 0;
+      const next: [number | null, number | null] = [
+        previous.items[0],
+        previous.items[1],
+      ];
+      next[front] = index;
 
-        const front: 0 | 1 = previous.front === 0 ? 1 : 0;
-        const next: [number | null, number | null] = [
-          previous.items[0],
-          previous.items[1],
-        ];
-        next[front] = index;
-
-        return { front, items: next };
-      });
-    },
-    [follow],
-  );
+      return { front, items: next };
+    });
+  }, []);
 
   const show = useCallback(
     (index: number) => {
@@ -758,7 +751,7 @@ export function useHoverThumb({
   });
 
   const thumb =
-    portalReady && follow
+    portalReady && enabled
       ? createPortal(
           <div
             className="wd-work-thumb-clip"

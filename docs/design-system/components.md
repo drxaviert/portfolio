@@ -237,7 +237,7 @@ The index Breadcrumb's Home link is the panel's first focusable from 768: Tab fr
 | Switch | `32px` capsule, 1px `--outline-variant`, `2px` padding and gap, 16px after the filter pills | `view-switch.css` |
 | Option | `12px` inline padding, `--text-sm` 500; selected `--surface-container-highest` and `--on-surface`; 44px touch target | `view-switch.css` |
 | Semantics | `role="group"` "View", two buttons with `aria-pressed`, as the filter pills | `view-switch.tsx` |
-| Tile | drawer-grid.md, "Index grid view" | `index-grid.css` |
+| Tile | drawer-grid.md, "Index grid view"; opens on hover and keyboard focus: motion.md, "Index pages: focus wall" | `index-grid.css`, `focus-wall.ts` |
 
 ## Layering (z-index)
 

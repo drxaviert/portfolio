@@ -34,6 +34,8 @@ export const PLAY: readonly PlayMeta[] = [
       width: 240,
       height: 388,
       focal: { x: 50, y: 12 },
+      // Too small to fill a tile, and a painting is not a thing to crop.
+      whole: true,
     },
   },
   {

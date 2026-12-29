@@ -1518,7 +1518,10 @@ chains: the same rule. Nothing restarts from a keyframe's start.
 **Glide (pf-3x9.76).** Rows that stay when the mounted set changes (leavers unmount, arrivals
 mount) FLIP on the row's `translate` (composes with the `transform` above): the viewport corners
 (left too: in the grid view a tile changes column), divided by the drawer's `--fit` zoom, are read before the commit, so a running glide, a scroll clamp and scroll anchoring are all in the
-measure, and the row plays from where it was to rest.
+measure, and the row plays from where it was to rest. A grid tile whose row changes length also changes size
+(`playResize`): its picture starts at the old size over the new one (`scale`) and the caption at the matching distance under
+it (`translate`), both on the tile's own clock, 600ms. Text never scales, and the ratio is the same in both rows, so
+nothing is stretched.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -1537,28 +1540,58 @@ as the entrance begins, and the entrance is staggered after it.
 - `src/components/work/work-filter.ts` — `readFilterTiming`, the timing in force; `src/components/work/entrance.css` holds the values
 - `src/components/work/work-index.css` — the pill's fill and hover
 
-## Index pages — List / Grid (pf-3x9.178, awaiting Dat's preview)
+## Index pages — List / Grid (pf-3x9.178; the blur pf-3x9.182, awaiting Dat's preview)
 
 The whole view fades, the layout is swapped while nothing shows, the other view enters row by row on the page entrance's
-own rule (motion-tokens.md "Row stagger"). No tile travels to its row, and there is no blur. `view-change.ts` plays the
+own rule, blur included (motion-tokens.md "Row stagger", "View change"). No tile travels to its row. `view-change.ts` plays the
 exit and the turn-round on the view; the rows' entrance is CSS on the rows (`[data-view-enter]`, `work-list.css`), so the
 two never meet on one element. Values: motion-tokens.md "View change".
 
 | Trigger | Property | Duration | Easing | From → to |
 | --- | --- | --- | --- | --- |
-| Switch, leaving | `opacity` | 120ms | ease-out | painted → 0 |
-| Switch, entering, each tile or row | `opacity`, `transform` | 400ms, after its place in the row stagger (80ms a row of tiles, 40ms a list row) | `--ease-emphasized-decelerate` | 0, `translateY(10px)` → rest |
+| Switch, leaving | `opacity`, `filter` | 120ms | ease-out | painted → 0, `blur(8px)` (`--wd-defocus-out`, as a study that leaves) |
+| Switch, entering, each tile or row | `opacity`, `transform`, `filter` | 400ms, after its place in the row stagger (80ms a row of tiles, 40ms a list row) | `--ease-emphasized-decelerate` | 0, `translateY(10px)`, `blur(10px)` (`--wd-defocus`; none out of view) → rest |
 | Turned round before the swap | the same | the share still to cover | the same | painted → rest, no swap |
 | Reduced motion | `opacity` | 120ms each way | ease-out | fade only |
 | Switch fill | `background-color`, `color` | `--duration-short-4` | `--ease-decelerate` | as the filter pills |
 | Tile clip in / out | `opacity` | `--duration-short-9` | `--ease-decelerate` | still ↔ clip |
-| Other tiles, while one is current | `opacity` | `--duration-short-9` | `--ease-emphasized-decelerate` | 1 → 0.6 (the list's rows: 0.4) |
+| Other rows of the list, while one is current | `opacity` | `--duration-short-9` | `--ease-emphasized-decelerate` | 1 → 0.4 (tiles: only with reduced motion, 0.6) |
 
 - The swap finishes a filter that is still running (`RowMotionEngine.land`), while nothing shows: the rows that enter are
   the final ones. A filter clicked during the entrance takes each row over from what is painted, as it does on a page load.
 - A change during the page's entrance fades the view as it is painted; the breadcrumb, pills and switch play on.
-- A clip loads after the pointer has rested 100ms (`CLIP_INTENT_MS`), so a sweep requests nothing. It shows only from
-  its first painted frame, because the still is not the clip's frame 0; leaving pauses it in place, then drops it.
+- The exit blurs too: a sharp page that goes and a soft one that comes read as two effects. It is one filter on the
+  view, for 7 frames, and turning back plays it down from what is painted.
+
+## Index pages: focus wall (pf-3x9.182, awaiting Dat's preview)
+
+In the grid a hovered or keyboard-focused tile opens to its whole picture and its neighbours in the row yield. Sizes:
+drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.ts` the intent and the frames,
+`use-focus-wall.ts` the hook `IndexList` runs; another grid gets it by rendering `IndexList`.
+
+| What | Value | Why |
+| --- | --- | --- |
+| Open | critically damped spring, rate 14 (`OPEN_RATE`): 95% in 340ms, still at about 480ms | no overshoot, so nothing leaves the row |
+| Close | the same, rate 10 (`CLOSE_RATE`): 95% in 475ms, still at about 670ms | leaving is calm |
+| First tile of a row | after 70ms (`ENTER_MS`) of rest | a sweep down the page opens nothing |
+| Next tile in the same row | at once | the visitor is already choosing |
+| Faster than 1.2px/ms | waits until it slows | a sweep across opens nothing |
+| Leaving | after 90ms (`LEAVE_MS`) | crossing to the next row does not close and reopen |
+| Page scrolled, filtered or resized under a still pointer | 140ms (`SCROLL_MS`) after it stops | tiles do not open as they pass |
+| Clip | 100ms (`CLIP_INTENT_MS`) after the tile is chosen, from `thumb.at`, faded in on its first painted frame over `--duration-short-9` | a pass requests nothing, and there is no cut |
+
+- **One rule holds the row.** All windows of a row run on one linear spring at one rate and their targets add up to the row, so
+  the sum, the gaps and the edges hold in every frame, however often it is retargeted (measured: within 0.13px).
+- **No oscillation.** The pointer is tested against the layout the row is heading for, never the one passing under it, and an
+  open window always covers its own resting cell.
+- **Nothing dims.** The 60% dim said the same thing as the yielding neighbours, on 19 tiles, ahead of the growth; the two
+  competed. With reduced motion nothing moves, so the dim is the signal there.
+- **Cost.** Written per frame on two or three tiles: `transform` and `clip-path`, straight on the elements. A custom property on
+  the link did the same at three times the style cost, because everything under it inherits. No layout, no `will-change`
+  (measured: no gain). At 1x CPU the p95 frame is 9ms; at 4x the median is 12 to 24ms while a row moves.
+- **Filter and resize.** `measure()` reads the layout again; a window that was showing something sets off from there. A tile left
+  alone opens in place.
+- **Keyboard** opens at once and wins until the pointer moves; when the pointer leaves, the focused tile opens again.
 
 ## Work drawer — breadcrumb title ticker (2026-11-30, pf-3x9.19)
 

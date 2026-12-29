@@ -17,7 +17,11 @@ export function pickThumbVideo(
 }
 
 /** A still image with the size it was encoded at and the part a crop keeps. */
-export type Still = MediaThumb & { focal?: MediaFocal };
+export type Still = MediaThumb & {
+  focal?: MediaFocal;
+  /** A grid tile shows it whole, as an object on the plain surface. */
+  whole?: boolean;
+};
 
 /**
  * The still a study shows in a phone's index row. It is
