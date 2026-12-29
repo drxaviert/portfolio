@@ -1,0 +1,35 @@
+/*
+ * The step between two items, for every lightbox (use-lightbox-switch.ts): its
+ * timing and the few rules its pages need. On the lightbox's root, or an element
+ * above its track. How it works: docs/design-system/lightbox-switch.md.
+ *
+ * The frame's way from one size to the next, and the pictures' change in the first
+ * part of it. Not one of the steeper curves: they do a fifth of the way in one
+ * frame, a lurch.
+ */
+[data-lightbox-switch] {
+  --lightbox-step: var(--duration-medium-5);
+  --lightbox-step-ease: var(--ease-default);
+  --lightbox-step-fade: var(--duration-short-6);
+  --lightbox-step-fade-ease: var(--ease-step-quick);
+}
+
+/* The new piece waits until its picture can be drawn, and then lies over the old
+   one, also when the step turns round (turn.ts). The rest is morph.ts. */
+[data-lightbox-switch] [data-switch-page][data-turn="wait"] {
+  opacity: 0;
+}
+
+[data-lightbox-switch] [data-switch-page][data-top] {
+  z-index: 1;
+}
+
+/* A step is a short crossfade where the pieces stand, the old one on
+   --lightbox-step-ease: it lets go late, so the two cover what is behind. */
+@media (prefers-reduced-motion: reduce) {
+  [data-lightbox-switch] {
+    --lightbox-step: var(--duration-short-4);
+    --lightbox-step-ease: var(--ease-standard);
+    --lightbox-step-fade: var(--duration-short-4);
+  }
+}

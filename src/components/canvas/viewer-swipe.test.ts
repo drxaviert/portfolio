@@ -14,7 +14,7 @@ import {
   type Strip,
   type StripPage,
 } from "./viewer-swipe";
-import { fitBox } from "./transition";
+import { fitArea } from "@/components/lightbox/area";
 
 const room = { next: 390, previous: 390 };
 
@@ -107,13 +107,14 @@ describe("stripCentres", () => {
     [844, 390],
     [1024, 768],
   ])("hides both neighbours at rest and clears the leaver at %ix%i", (w, h) => {
-    const centres = stripCentres(sizes, { width: w, height: h }, w);
+    const area = { width: w, height: h };
+    const centres = stripCentres(sizes, area, w);
     expect(centres[0]).toBe(0);
 
     for (let i = 1; i < sizes.length; i += 1) {
       const pitch = centres[i] - centres[i - 1];
-      const a = fitBox(sizes[i - 1].width, sizes[i - 1].height, w, h).width;
-      const b = fitBox(sizes[i].width, sizes[i].height, w, h).width;
+      const a = fitArea(sizes[i - 1], area).width;
+      const b = fitArea(sizes[i], area).width;
       // i-1 centred: i starts past the right edge. i centred: i-1 has left.
       expect(w / 2 + pitch - b / 2).toBeGreaterThan(w);
       expect(w / 2 - pitch + a / 2).toBeLessThan(0);

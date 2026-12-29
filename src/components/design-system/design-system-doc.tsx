@@ -22,6 +22,7 @@ import {
 import type { Block, DocSection, SectionId } from "@/lib/design-system-content";
 import { PHASE_STARTS } from "@/lib/theme";
 import type { Phase } from "@/lib/theme";
+import { LightboxDemo } from "./lightbox-demo";
 import "./design-system.css";
 
 type Preview = "site" | Phase;
@@ -461,6 +462,8 @@ function Specimen({ id, values }: { id: SectionId; values: Values }) {
       return <RadiusSpecimen values={values} />;
     case "motion":
       return <MotionSpecimen values={values} />;
+    case "lightbox":
+      return <LightboxDemo />;
     default:
       return null;
   }

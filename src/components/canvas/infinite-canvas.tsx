@@ -53,7 +53,6 @@ import {
   closeShrinkProgress,
   closeSiblingFadeProgress,
   fadeOutProgress,
-  fitBox,
   glideProgress,
   growProgress,
   nextPhase,
@@ -72,6 +71,7 @@ import type { CanvasTransition, Plane } from "./media-types";
 import { createMediaManager } from "./media-manager";
 import { projectPlaneRect } from "./projection";
 import { usePan } from "./use-pan";
+import { fitArea } from "@/components/lightbox/area";
 import { centrePlaneScroll, planePosition } from "./wrap";
 import {
   instrumentWebGL,
@@ -196,6 +196,8 @@ export type InfiniteCanvasProps = {
   onCanvasOpened: () => void;
   /** The intro clock has started (posters ready, or the wait timed out). */
   onIntroStart?: () => void;
+  /** The room an opened picture is fitted to and stands in the middle of. */
+  focusArea?: () => Box | null;
 };
 
 const CAMERA_Z = INTRO.cameraToZ;
@@ -308,6 +310,7 @@ export const InfiniteCanvas = forwardRef<
     onOpen,
     onCanvasOpened,
     onIntroStart,
+    focusArea,
   },
   ref,
 ) {
@@ -346,6 +349,7 @@ export const InfiniteCanvas = forwardRef<
   const onOpenRef = useRef(onOpen);
   const onCanvasOpenedRef = useRef(onCanvasOpened);
   const onIntroStartRef = useRef(onIntroStart);
+  const focusAreaRef = useRef(focusArea);
   const edgeBlurSuppressedRef = useRef(edgeBlurSuppressed);
 
   useImperativeHandle(ref, () => apiRef.current, []);
@@ -360,7 +364,8 @@ export const InfiniteCanvas = forwardRef<
 
   useEffect(() => {
     onIntroStartRef.current = onIntroStart;
-  }, [onIntroStart]);
+    focusAreaRef.current = focusArea;
+  }, [onIntroStart, focusArea]);
 
   useEffect(() => {
     lensRef.current = lens;
@@ -855,6 +860,7 @@ export const InfiniteCanvas = forwardRef<
       restHeight: 0,
       focusWidth: 0,
       focusHeight: 0,
+      focusY: 0,
       waitingForViewer: false,
       prepared: false,
       viewerOwned: false,
@@ -1101,6 +1107,22 @@ export const InfiniteCanvas = forwardRef<
       wake();
     }
 
+    /**
+     * The opened picture: its size, and how far its middle is below the canvas's
+     * own. The room for it is the lightbox's (lightbox/area.ts), which the viewer's
+     * frames are fitted to as well, so the plane and the frame are one box.
+     */
+    function focusBox(media: CanvasItem["media"]) {
+      const area = focusAreaRef.current?.() ?? null;
+      if (!area) return { ...fitArea(media, { width, height }), y: 0 };
+
+      const host = hostElement.getBoundingClientRect();
+      return {
+        ...fitArea(media, area),
+        y: area.top + area.height / 2 - (host.top + host.height / 2),
+      };
+    }
+
     function openPlane(plane: Plane): void {
       if (!introEndedFlag || pausedRef.current || exit) return;
       if (!canOpen(transition.phase)) return;
@@ -1125,7 +1147,7 @@ export const InfiniteCanvas = forwardRef<
       tileFocus.stopGlide();
       canvasOwnedRef.current = true;
 
-      const focus = fitBox(media.width, media.height, width, height);
+      const focus = focusBox(media);
       const startAt = canvasMedia.videoTime(plane.itemIndex);
       const now = performance.now();
       const fromScrollX = scrollRef.current.x;
@@ -1135,7 +1157,11 @@ export const InfiniteCanvas = forwardRef<
       // would make a panned canvas fly back to the first-load offset before
       // the clicked tile opened.
       const toScrollX = centrePlaneScroll(plane.baseX, fromScrollX, halfX);
-      const toScrollY = centrePlaneScroll(plane.baseY, fromScrollY, halfY);
+      const toScrollY = centrePlaneScroll(
+        plane.baseY - focus.y,
+        fromScrollY,
+        halfY,
+      );
       // The open starts from the lifted mesh (hover + breath) so the click
       // does not snap the tile down. The close must land on the resting tile
       // instead: the idle handoff clears hover and starts breath at 0, so a
@@ -1150,7 +1176,7 @@ export const InfiniteCanvas = forwardRef<
 
       if (reduced) {
         scrollRef.current.x = -plane.baseX;
-        scrollRef.current.y = -plane.baseY;
+        scrollRef.current.y = focus.y - plane.baseY;
         placePlanes();
         plane.mesh.visible = true;
         plane.mesh.scale.set(focus.width, focus.height, 1);
@@ -1181,10 +1207,15 @@ export const InfiniteCanvas = forwardRef<
           restHeight,
           focusWidth: focus.width,
           focusHeight: focus.height,
+          focusY: focus.y,
           viewerOwned: false,
         };
         loadingIndex = null;
         setTransitioning(false);
+        lensApplied = 0;
+        lensWanted = 0;
+        postMaterial.uniforms.uStrength.value = 0;
+        setVignette(0);
         renderScene();
         updateDebug();
         onOpenRef.current(plane.itemIndex, startAt, undefined, true);
@@ -1211,6 +1242,7 @@ export const InfiniteCanvas = forwardRef<
         restHeight,
         focusWidth: focus.width,
         focusHeight: focus.height,
+        focusY: focus.y,
         waitingForViewer: false,
         prepared: false,
         viewerOwned: false,
@@ -1366,10 +1398,14 @@ export const InfiniteCanvas = forwardRef<
       // Hand the flat projection back for the whole glide + grow, and restore
       // the warp with the other planes on close. The intro ramps it with the
       // camera push-in so opening the page never pops. Reduced motion keeps a
-      // constant base strength instead: there is no glide or grow to match.
+      // constant base strength instead: there is no glide or grow to match. Only
+      // the opened picture lies flat there too (openPlane), or it is drawn smaller
+      // than the frame that a step puts in its place.
       let factor = 1;
 
-      if (!reduced) {
+      if (reduced) {
+        if (transition.phase === "open" && !transition.viewerOwned) factor = 0;
+      } else {
         if (transition.phase === "opening") {
           factor = 1 - glideProgress(now - transition.startedAt);
         } else if (transition.phase === "open") {
@@ -1727,23 +1763,21 @@ export const InfiniteCanvas = forwardRef<
       // grid is invisible behind the DOM slide, so restore the resting warp
       // now: the close freezes the lens and computes its landing rect from it,
       // and restoring it on the landing frame instead snapped the tile.
-      if (!reduced) {
-        const strength = lensTargetStrength({
-          mode: lensRef.current.mode,
-          base: lensRef.current.strength,
-          boost: lensRef.current.boost,
-          speed: 0,
-          reduced,
-        });
+      const strength = lensTargetStrength({
+        mode: lensRef.current.mode,
+        base: lensRef.current.strength,
+        boost: lensRef.current.boost,
+        speed: 0,
+        reduced,
+      });
 
-        lensBase = strength;
-        lensApplied = strength;
-        lensWanted = strength;
-        postMaterial.uniforms.uStrength.value = strength;
-        setVignette(
-          lensRef.current.mode === "globe" ? lensRef.current.vignette : 0,
-        );
-      }
+      lensBase = strength;
+      lensApplied = strength;
+      lensWanted = strength;
+      postMaterial.uniforms.uStrength.value = strength;
+      setVignette(
+        lensRef.current.mode === "globe" ? lensRef.current.vignette : 0,
+      );
 
       renderScene();
       updateDebug();
@@ -2504,6 +2538,9 @@ export const InfiniteCanvas = forwardRef<
       // keep the media centred on the new base, and scale the pre-open offset
       // with the viewport so the close still lands in the same relative spot
       // instead of an absolute px offset that can fall off screen.
+      const media = index !== null ? items[index]?.media : undefined;
+      const focus = media ? focusBox(media) : null;
+      const focusY = focus?.y ?? t.focusY;
       if (!t.viewerOwned) {
         const focusPlane = t.phase === "closing" ? t.target : t.plane;
         const previousFocus =
@@ -2523,8 +2560,8 @@ export const InfiniteCanvas = forwardRef<
             scrollRef.current.y,
             t.fromScrollY,
             t.toScrollY,
-            previousFocus.baseY,
-            focusPlane.baseY,
+            previousFocus.baseY - t.focusY,
+            focusPlane.baseY - focusY,
             height / previousHeight,
             halfY,
           );
@@ -2541,11 +2578,10 @@ export const InfiniteCanvas = forwardRef<
         }
       }
 
-      const media = index !== null ? items[index]?.media : undefined;
-      if (media) {
-        const focus = fitBox(media.width, media.height, width, height);
+      if (focus) {
         t.focusWidth = focus.width;
         t.focusHeight = focus.height;
+        t.focusY = focus.y;
       }
       t.tileWidth = t.plane.tileWidth;
       t.tileHeight = t.plane.tileHeight;

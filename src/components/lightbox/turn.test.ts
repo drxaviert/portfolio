@@ -5,16 +5,16 @@ import {
   turnRole,
   updateStage,
   type StageAction,
-  type ZoomStage,
-} from "./zoom-turn";
+  type Stage,
+} from "./turn";
 
-const open = (index: number, count: number, touch = false): ZoomStage =>
+const open = (index: number, count: number, touch = false): Stage =>
   run(
     { strip: openStrip(index, count, { loop: true }), turn: null },
     count,
     ...(touch ? [{ type: "neighbours", on: true } as const] : []),
   );
-function run(stage: ZoomStage, count: number, ...actions: StageAction[]) {
+function run(stage: Stage, count: number, ...actions: StageAction[]) {
   return actions.reduce((at, action) => updateStage(at, action, count), stage);
 }
 const turn = (by: -1 | 1, seen = true) => ({ type: "turn", by, seen }) as const;
@@ -22,7 +22,7 @@ const show = { type: "show" } as const;
 const over = { type: "over" } as const;
 
 /** The frames in the turn: which piece, and what it does. */
-const roles = (stage: ZoomStage) =>
+const roles = (stage: Stage) =>
   stagePages(stage)
     .map((page) => [page.index, turnRole(stage, page)])
     .filter(([, role]) => role);
@@ -53,6 +53,23 @@ describe("a step in place", () => {
     expect(run(open(0, 5), 5, turn(-1)).strip.current.index).toBe(4);
     const one = open(0, 1);
     expect(run(one, 1, turn(1))).toBe(one);
+  });
+
+  it("goes round the ends of a strip that has them too", () => {
+    const at = (index: number): Stage => ({
+      strip: openStrip(index, 5),
+      turn: null,
+    });
+    const last = run(at(4), 5, turn(1));
+    // Its place on such a strip is its index.
+    expect(last.strip.current).toMatchObject({ index: 0, place: 0 });
+    expect(roles(last)).toEqual([
+      [0, "wait"],
+      [4, "hold"],
+    ]);
+    expect(run(at(0), 5, turn(-1)).strip.current.place).toBe(4);
+    // And back again is the same frame, turned round.
+    expect(run(last, 5, show, turn(-1)).strip.current.index).toBe(4);
   });
 
   it("uses the frame a finger's neighbour already has", () => {

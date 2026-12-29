@@ -73,9 +73,9 @@ All text starts 16px (`--page-gutter`) from the edge below 768:
 - Index pages (`/work`, `/play`): the column pads by `--page-gutter - --wd-row-pad`, and each row's
   own 16px inset puts the text on the same line (`work-index.css`). It was 48px before.
 - Design system: no rows, so `.ds-layout` takes the row inset itself (`design-system.css`).
-- Work Playground viewer: an opened tile is the viewport less 16px a side (`FIT.phoneGutter`,
-  `transition.ts`, the one number the canvas flight and the DOM frame share); 88% of it from 768. On its side it also gives up 80px above and below (`FIT.landscapeChrome`),
-  so the picture never runs under the breadcrumb pill or the caption.
+- Work Playground viewer: an opened tile is the viewport less the gutter a side, and 88% of the panel from 768 (never
+  narrower than just below it). Its height is what is free between the breadcrumb pill and the caption, or the nav and the
+  caption from 768: the room every lightbox uses (`lightbox/area.css`, [lightbox-switch.md](./lightbox-switch.md)).
 - Home: the frame pads by 16px plus the safe areas (`globals.css`, `[data-home-frame]` below 768);
   the stack length (`--home-stack-h`, `home-frames.ts`) reserves the same.
 - Messages (404, error): the message column's own 16px.

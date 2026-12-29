@@ -8,7 +8,7 @@
  *             exit  fitted -> thumbnail, 300ms in-out cubic
  *   chrome    the close button and the position dots ride the backdrop's fade
  *   step      arrow keys and dots: one frame goes from the old picture's size to
- *             the new one's while they change inside it (zoom-morph.ts, drawn per frame)
+ *             the new one's while they change inside it (lightbox/, drawn per frame)
  */
 
 .wd-zoom {
@@ -52,14 +52,18 @@
   /* The least space above and below the picture. */
   --zoom-gap: 5dvh;
   --zoom-band: var(--zoom-gap);
-  --zoom-max-h: calc(100dvh - var(--zoom-gap) - var(--zoom-band));
-  /* A step in place (zoom-morph.ts reads these): the frame's way from one size to
-     the next, and the pictures' change in the first part of it. Not one of the
-     steeper curves: they do a fifth of the way in one frame, a lurch. */
-  --zoom-step: var(--duration-medium-5);
-  --zoom-step-ease: var(--ease-default);
-  --zoom-step-fade: var(--duration-short-6);
-  --zoom-step-fade-ease: var(--ease-step-quick);
+  --zoom-close-inset: 16px;
+  --zoom-close-size: 40px;
+  --zoom-close-room: calc(
+    var(--zoom-close-inset) + var(--zoom-close-size) + var(--lightbox-gap)
+  );
+  /* The room for the picture (lightbox/area.css): under the nav and the close
+     button, over the dots' band; 92% by 90% of the screen at most. */
+  --lightbox-above: max(
+    var(--zoom-gap),
+    calc(var(--safe-top) + var(--zoom-close-room))
+  );
+  --lightbox-below: var(--zoom-band);
 
   width: 100vw;
   max-width: none;
@@ -83,6 +87,19 @@
 @media (max-width: 767.98px), (orientation: landscape) and (max-height: 500px) {
   .wd-lightbox {
     --scrim-lightbox: rgb(0 0 0 / 0.8);
+    /* The dock leaves for as long as this is open (nav-dock.css). */
+    --nav-edge-bottom: 0px;
+  }
+}
+
+/* On its side a phone has width to spare and no height: the picture keeps clear of
+   the close button beside it, not under it. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .wd-lightbox {
+    --lightbox-above: var(--zoom-gap);
+    --lightbox-beside: calc(
+      max(var(--safe-left), var(--safe-right)) + var(--zoom-close-room)
+    );
   }
 }
 
@@ -107,15 +124,8 @@
   outline: none;
 }
 
-/* The picture sits in the middle of the screen, and moves up only as far as the
-   band below it needs. */
-.wd-lightbox[open],
-.wd-lightbox-page {
+.wd-lightbox[open] {
   display: grid;
-  grid-template-rows:
-    minmax(var(--zoom-gap), 1fr) auto
-    minmax(var(--zoom-band), 1fr);
-  place-items: center;
 }
 
 .wd-lightbox::backdrop {
@@ -154,17 +164,6 @@
   z-index: 1;
 }
 
-/* A step in place: the new piece waits until its picture can be drawn, and then
-   lies over the old one, also when the step turns round (zoom-turn.ts). The rest
-   is zoom-morph.ts. */
-.wd-lightbox-page[data-turn="wait"] {
-  opacity: 0;
-}
-
-.wd-lightbox-page[data-top] {
-  z-index: 1;
-}
-
 /* A clip's transport bar has no part in the change of size: it leaves as the step
    starts and comes back, on its own fade, when its clip has arrived. */
 .wd-lightbox .wd-lightbox-page[data-turn] .video-controls {
@@ -180,12 +179,9 @@
   transition: opacity var(--duration-short-3) var(--ease-default);
 }
 
-/* Fits both axes: 92vw wide or 90dvh tall (less for the dots' band on a short
-   screen), whichever binds first. */
+/* Its size is the shared `lightbox-fit`. */
 .wd-lightbox-frame {
   position: relative;
-  grid-row: 2;
-  width: min(92vw, calc(var(--zoom-max-h) * var(--zoom-w) / var(--zoom-h)));
   transform-origin: top left;
   will-change: transform;
   border-radius: var(--radius-lg);
@@ -198,8 +194,7 @@
    safe bottom of the screen. It reads the screen and never the picture, so only
    a resize or a turn of the phone moves the row. */
 .wd-lightbox-dots {
-  grid-row: 3;
-  align-self: end;
+  place-self: end center;
   /* On whole px: a round 8px dot between two pixels is a blurred one. */
   margin-bottom: round(
     (var(--zoom-band) + var(--safe-bottom) - var(--position-dots-h)) / 2,
@@ -250,20 +245,20 @@
 }
 
 /* The picture's own part of the flight, for a thumbnail that crops
-   (zoom-pose.ts): it is posed from its top left corner, like the frame. */
+   (lightbox/pose.ts): it is posed from its top left corner, like the frame. */
 .wd-lightbox-media .media-asset {
   transform-origin: top left;
 }
 
 .wd-lightbox-close {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: calc(var(--safe-top) + var(--zoom-close-inset));
+  right: calc(var(--safe-right) + var(--zoom-close-inset));
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--zoom-close-size);
+  height: var(--zoom-close-size);
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -297,15 +292,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  /* A step is a short crossfade where the pieces stand, the old one on
-     --zoom-step-ease: it lets go late, so the two cover what is behind. */
-  .wd-lightbox {
-    --zoom-step: var(--duration-short-4);
-    --zoom-step-ease: var(--ease-standard);
-    --zoom-step-fade: var(--duration-short-4);
-  }
-
-  .wd-lightbox-frame,
   .wd-lightbox[data-status] :is(.wd-lightbox-close, .wd-lightbox-dots) {
     transition-duration: var(--duration-short-4);
   }

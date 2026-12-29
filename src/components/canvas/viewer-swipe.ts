@@ -15,7 +15,8 @@
  * the strip at any moment and carry on from where it is drawn.
  */
 
-import { FIT, fitBox } from "./transition";
+import { fitArea } from "@/components/lightbox/area";
+import { FIT } from "./transition";
 
 export const VIEWER_SWIPE = {
   /**
@@ -53,8 +54,8 @@ type Size = { width: number; height: number };
  * Each item's centre on the strip, in px, the first at 0. Neighbours are as far
  * apart as it takes for the wider of the two to clear the screen edge by one
  * gutter, so nothing shows beside the open item and a portrait piece does not
- * leave a screen of empty space behind it. `stage` is the box the frames are
- * fitted to, `screenW` the width they leave through; both in screen px.
+ * leave a screen of empty space behind it. `stage` is the room the frames are
+ * fitted to (lightbox/area.ts), `screenW` the width they leave through; both in screen px.
  */
 export function stripCentres(
   sizes: readonly Size[],
@@ -65,12 +66,7 @@ export function stripCentres(
   let previousWidth = 0;
 
   for (const [index, size] of sizes.entries()) {
-    const { width } = fitBox(
-      size.width,
-      size.height,
-      stage.width,
-      stage.height,
-    );
+    const { width } = fitArea(size, stage);
 
     centres.push(
       index === 0
@@ -214,7 +210,7 @@ export type StripPage = {
 };
 
 /** The item at a place on the strip. */
-function indexAt(place: number, count: number): number {
+export function indexAt(place: number, count: number): number {
   return ((place % count) + count) % count;
 }
 

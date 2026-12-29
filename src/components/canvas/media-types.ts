@@ -115,6 +115,8 @@ export type CanvasTransition = {
   restHeight: number;
   focusWidth: number;
   focusHeight: number;
+  /** How far the opened picture's middle is below the canvas's own, px. */
+  focusY: number;
   /** The grow is done and the viewer is preparing its first decoded frame. */
   waitingForViewer: boolean;
   /** The close target is at the focus and synced; the timeline has started. */

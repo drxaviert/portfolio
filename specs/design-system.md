@@ -8,7 +8,8 @@ Development only: the route is a 404 in a production build.
 ## On the page
 
 - Opens with the shared `PageHeader` (h1; phone design in `docs/design-system/responsive.md`).
-- One long page: Intent, Layers, Color & phases, Type, Space & layout, Radius & surfaces, Motion, Craft rubric.
+- One long page: Intent, Layers, Color & phases, Type, Space & layout, Radius & surfaces, Motion, Lightbox switch,
+  Craft rubric.
 - Sticky TOC: a right rail from 56rem up (width `clamp(8rem, 15vw, 12rem)`), a chip row below. The active
   link carries `aria-current="location"`.
 - Phase preview (Site, Dawn, Day, Dusk, Night, hours from `PHASE_STARTS`) scopes `data-phase` on the specimen
@@ -19,6 +20,8 @@ Development only: the route is a 404 in a production build.
   change and on a window resize. A formula (`calc()`, `color-mix()`) is shown as what it comes to, read off a hidden
   probe in the stage (`shownValue`): the drawer divides the two smallest type steps by its fit.
 - Motion: one demo per job (feedback, continuity, attention, ambient).
+- Lightbox switch: six drawn pictures (portrait, square, wide, very wide, two tall ones of one size) open a real lightbox on
+  the shared switch (`lightbox-demo.tsx`), with a slow-motion checkbox.
 
 ## Actions
 

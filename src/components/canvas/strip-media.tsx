@@ -7,8 +7,9 @@ import type { CanvasStill } from "./infinite-canvas";
 import type { MediaManifest } from "@/lib/media-types";
 
 /**
- * One item on the focus viewer's swipe strip. A neighbour is only a picture:
- * the image at the size it is drawn, or a clip's poster. A clip's file is
+ * One item on the focus viewer's strip. A neighbour is only a picture: the image
+ * at the size it is drawn, or a clip's poster. One that is stepped to by key is
+ * `full`: its largest image. A clip's file is
  * fetched when the item becomes the current one and the strip has stopped, and
  * its picture stays on top until the first frame is on screen.
  *
@@ -18,12 +19,14 @@ import type { MediaManifest } from "@/lib/media-types";
 export function StripMedia({
   media,
   width,
+  full = false,
   active,
   still,
 }: {
   media: MediaManifest;
   /** Drawn width, for the image's `sizes`. */
   width: number;
+  full?: boolean;
   /** The current item, at rest: its clip plays. */
   active: boolean;
   still: CanvasStill | null;
@@ -111,6 +114,7 @@ export function StripMedia({
           media={media}
           alt={media.alt}
           priority
+          fullRes={full}
           sizes={`${width}px`}
           className="cv-viewer__media"
         />

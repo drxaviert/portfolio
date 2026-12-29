@@ -10,7 +10,7 @@ import { TOOLTIP_WARM_MS } from "@/components/nav/use-tooltip-warm";
 import { DRAWER_CLOSE_S } from "@/components/work/carousel-step";
 import { GLIDE_EASE } from "@/components/work/row-glide";
 import { EASE_OUT } from "@/components/work/work-filter-motion";
-import { restRadius } from "@/components/work/zoom-morph";
+import { restRadius } from "@/components/lightbox/morph";
 import { homeFramesCss } from "./home-frames";
 import { THEME_INIT_SCRIPT } from "./theme-script";
 import { THEME_COLOR } from "./theme";

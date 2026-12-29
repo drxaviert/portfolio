@@ -9,7 +9,7 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
 - Full-bleed drag canvas; bottom pill with the breadcrumb (Home / Work / Work Playground) and hint.
   On a phone (`mq.phoneNav`) the pill is at the top, short of the viewer's close button, and the nav dock
   has the bottom; the caption sits above the dock. In landscape the dock leaves while a tile is open.
-- Focus viewer over the canvas when a tile is open; its frame keeps the 16px page gutter below 768
+- Focus viewer over the canvas when a tile is open; its frame is fitted between the nav (on a phone the breadcrumb) and the caption, and keeps the 16px page gutter below 768
   and, on a phone on its side, clears the pill and the caption.
 
 ## Actions
@@ -20,7 +20,8 @@ and tile states: `specs/drag-canvas.md`. Motion values: `docs/design-system/moti
 - Browser Back/Forward away from the study.
 - Tile open, touch or pen: swipe left = next work, right = previous. Order: `items` (`CANVAS_MEDIA`, the arrow
   keys' order). A swipe stops at the first and last with resistance; arrow keys and the Previous / Next work
-  buttons (hidden until focused, always there for a screen reader) wrap. Closing lands on the current work's tile.
+  buttons (hidden until focused, always there for a screen reader) wrap, on the shared switch
+  (`docs/design-system/lightbox-switch.md`): one step for a held key, none before the tile has landed. Closing lands on the current work's tile.
 
 ## States
 

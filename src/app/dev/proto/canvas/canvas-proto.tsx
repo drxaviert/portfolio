@@ -7,6 +7,7 @@ import { BREATH } from "@/components/canvas/breathing";
 import type { BreathSettings } from "@/components/canvas/breathing";
 import { HOVER } from "@/components/canvas/hover";
 import type { HoverSettings } from "@/components/canvas/hover";
+import { measureArea } from "@/components/lightbox/area";
 import { FocusViewer } from "@/components/canvas/focus-viewer";
 import { InfiniteCanvas } from "@/components/canvas/infinite-canvas";
 import type {
@@ -97,6 +98,8 @@ export function CanvasProto({
   const [hover, setHover] = useState<HoverSettings>(initialHover);
   const [copied, setCopied] = useState(false);
   const canvasRef = useRef<InfiniteCanvasHandle | null>(null);
+  const areaRef = useRef<HTMLDivElement | null>(null);
+  const focusArea = useCallback(() => measureArea(areaRef.current), []);
   const copyTimer = useRef(0);
 
   const openViewer = useCallback(
@@ -223,6 +226,10 @@ export function CanvasProto({
       className="cv-root"
       data-viewing={viewer && !viewerClosing ? "" : undefined}
     >
+      <div className="lightbox-probe" aria-hidden="true">
+        <div ref={areaRef} className="lightbox-area" />
+      </div>
+
       <div className="cv-stage">
         <InfiniteCanvas
           ref={canvasRef}
@@ -233,6 +240,7 @@ export function CanvasProto({
           hover={hover}
           onOpen={openViewer}
           onCanvasOpened={markCanvasOpened}
+          focusArea={focusArea}
         />
       </div>
 
@@ -384,6 +392,7 @@ export function CanvasProto({
           onReopen={markViewerReopened}
           onReopenLanded={markViewerReopenLanded}
           onClosed={closeViewer}
+          measureArea={focusArea}
         />
       ) : null}
     </main>

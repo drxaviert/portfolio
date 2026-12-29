@@ -3,7 +3,8 @@ import type { MediaFocal } from "@/lib/media-types";
 /** The parts of a DOMRect the poses need. */
 export type Box = { left: number; top: number; width: number; height: number };
 
-type Picture = { width: number; height: number; focal?: MediaFocal };
+/** A picture's proportions, and the point a crop keeps. */
+export type Picture = { width: number; height: number; focal?: MediaFocal };
 
 /** Under this many px (or this share of scale) two boxes are the same box. */
 const SAME = 0.1;

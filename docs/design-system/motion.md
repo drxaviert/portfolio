@@ -1123,6 +1123,24 @@ With a tile open, a finger (or pen) drags the open work and the next one comes i
 - **Cost (Chromium, 4x CPU, 390x844):** swipes 17ms a frame; one 50ms frame at the hand-over, one of 33 to 83ms as the clip mounts after the strip has stopped.
 - Source: `viewer-swipe.ts` (numbers and decisions, unit tested), `bind-viewer-swipe.ts` (gesture, shared with the case-study lightbox), `strip-media.tsx` (what a neighbour loads), `focus-viewer.tsx`.
 
+### Viewer step by key (pf-5lp.73, awaiting Dat's approval)
+
+ArrowLeft / ArrowRight (and the Previous / Next buttons) use the shared switch, [lightbox-switch.md](./lightbox-switch.md): the
+frame glides to the next work's size in 300ms while the two crossfade in the first 180ms. It replaces a box that snapped to the
+new size under a 180ms crossfade.
+
+- **The first step leaves the WebGL plane** the way a swipe does: the plane's last frame, copied to a 2D canvas, stands in the
+  DOM slide, and the plane is dropped in the same commit. The plane has square corners: the step starts from them and rounds
+  them to `--radius-lg` on its way, so they do not pop.
+- **One size for every work.** All are fitted to one room (`measureArea`, [lightbox-switch.md](./lightbox-switch.md)), as the
+  opened plane and the swiped ones are. A stepped work was fitted to the window before, so two works of one shape differed (1235 and 1253px wide at 1440x900).
+- **A clip** comes in as its poster and starts when the step is over; the one that leaves stops at the key.
+- **During the open** a key is ignored until the tile has landed (1450ms), as before. A held key is one step.
+- **During a swipe** a step goes along with the strip. Round an end, where the strip does not go, it waits for the landing.
+- **Close mid-step:** the frame on screen shrinks to the tile with both pictures in it, on the usual 600ms; a click on it takes
+  that back.
+- `src/components/canvas/focus-viewer.tsx` — `takeOver`, `fromPlane`, `joinSwipe`
+
 ### Keyboard (approved 2026-11-27)
 
 The canvas is one focusable region, not one tab stop per tile. A Tab focus, or the focus returned by a keyboard viewer close, selects the centre tile (or the tile the viewer closed on) and gives it the same 1.08x hover lift. While a tile is selected, ArrowLeft/Right/Up/Down glide the selection one grid cell at **700ms power3.inOut** (`cubic-bezier(0.65, 0, 0.35, 1)`), wrapping at both edges and retargeting from the current scroll if another key lands mid-glide. Enter opens the selected tile. Escape clears the selection and returns the surface to continuous pan; a pointer press, wheel or pointer move also clears it. With no tile selected, held arrows keep the existing acceleration/cruise pan (`3.4` px/frame per 60fps frame, cruise `25`). The viewer's own ArrowLeft/ArrowRight slide stepping is unchanged because it runs on the open viewer, not the grid. Reduced motion snaps the scroll and ticks the selection with no glide.
@@ -1135,7 +1153,7 @@ The canvas is one focusable region, not one tab stop per tile. A Tab focus, or t
 
 Open and close are each one timeline, owned by `TRANSITION` in `transition.ts`; the DOM viewer is chrome around a WebGL plane, so the media is not swapped mid-flight. On the live study the canvas-owned open still starts from the hover/breath-lifted mesh, so the click does not snap the tile down. The canvas-owned close lands on the resting tile (`plane.tileWidth`/`tileHeight`), not on that lifted mesh: the idle handoff clears hover and starts the breath at 0, so a snapshot of the lifted size would leave the tile a few percent too big until the first idle frame.
 
-Open: the clicked plane's periodic copy glides to the centre for **1000ms power3.inOut** (`glideMs` / `glideProgress`). `centrePlaneScroll` targets `nearestPeriodic(-base, scroll, 2 × halfPeriod)`, so a panned canvas opens the copy nearest the current scroll instead of flying back to the first-load slot. The camera travels to `CAMERA_Z` on the same progress, and the other planes fade over **900ms power3.inOut** (`fadeOutMs` / `fadeOutProgress`). The grow starts **150ms before the glide ends** (`growDelayMs` 850ms) and runs **600ms power3.out** (`growMs` / `growProgress`) to the `fitBox` focus rect (0.88 × 0.8 of the viewport), while the crop goes `1.06 -> 1` (`TEXTURE_ZOOM`). The canvas reports opened at **1450ms** (`growDelayMs + growMs`); the close button joins 200ms later and fades in over 180ms. The title chip does not wait for that: it starts with the grow (`growDelayMs` 850ms) and lands with the tile over `growMs` 600ms, `opacity` + a 6px `translate` rise on `--ease-decelerate` (reduced motion: no transition).
+Open: the clicked plane's periodic copy glides to the centre for **1000ms power3.inOut** (`glideMs` / `glideProgress`). `centrePlaneScroll` targets `nearestPeriodic(-base, scroll, 2 × halfPeriod)`, so a panned canvas opens the copy nearest the current scroll instead of flying back to the first-load slot. The camera travels to `CAMERA_Z` on the same progress, and the other planes fade over **900ms power3.inOut** (`fadeOutMs` / `fadeOutProgress`). The grow starts **150ms before the glide ends** (`growDelayMs` 850ms) and runs **600ms power3.out** (`growMs` / `growProgress`) to the picture's size in the lightbox's room (`fitArea`, `focusBox`; at most 0.88 × 0.8 of the panel). The glide's target is the middle of that room, not of the canvas: `focusY` px below it, while the crop goes `1.06 -> 1` (`TEXTURE_ZOOM`). The canvas reports opened at **1450ms** (`growDelayMs + growMs`); the close button joins 200ms later and fades in over 180ms. The title chip does not wait for that: it starts with the grow (`growDelayMs` 850ms) and lands with the tile over `growMs` 600ms, `opacity` + a 6px `translate` rise on `--ease-decelerate` (reduced motion: no transition).
 
 Close, first the tile: the viewer holds the focus rect through the **200ms cross-fade window** (`closeCrossFadeMs`) while its caption and close button leave over **150ms** (`closeCaptionMs`; the CSS uses the same literal on `opacity` with `--ease-decelerate`). The featured plane then shrinks focus -> resting tile over **600ms power3.inOut** (`closeShrinkMs` / `closeShrinkProgress`), 200-800ms. Every other plane stays at **opacity 0 until 710ms**, so the grid is not visible under the shrinking media. The grid scroll (`closeScrollOffset`) and lens warp (`closeFadeProgress` on `uStrength`) return on that same 200-800ms clock.
 
@@ -1148,7 +1166,7 @@ The featured plane holds `renderOrder = 2` for the whole close while every sibli
 | Tile clicked | grid `scroll` | 1000ms (`glideMs`) | 0 | power3.inOut (`glideProgress`) | current scroll -> `centrePlaneScroll(base, scroll, halfPeriod)` |
 | Tile clicked | camera `z` | 1000ms (same) | 0 | power3.inOut | current -> `CAMERA_Z` 500 |
 | Tile clicked | other planes `opacity` | 900ms (`fadeOutMs`) | 0 | power3.inOut (`fadeOutProgress`) | 1 -> 0 |
-| Tile clicked | plane `scale`, `uPlaneSizes`, `uZoom` | 600ms (`growMs`) | 850ms (`growDelayMs`) | power3.out (`growProgress`) | tile -> `fitBox`, crop `1.06 -> 1` |
+| Tile clicked | plane `scale`, `uPlaneSizes`, `uZoom` | 600ms (`growMs`) | 850ms (`growDelayMs`) | power3.out (`growProgress`) | tile -> `fitArea`, crop `1.06 -> 1` |
 | Close | caption + close `opacity` | 150ms (`closeCaptionMs`) | 0 | `ease-out` (`--ease-decelerate`) | 1 -> 0 |
 | Close | target plane `scale` | 600ms (`closeShrinkMs`) | 200ms (`closeCrossFadeMs`) | power3.inOut (`closeShrinkProgress`) | focus -> `restWidth` × `restHeight`, crop `1 -> 1.06` |
 | Close | grid `scroll` | 600ms (same) | 200ms (`closeCrossFadeMs`) | power3.inOut (`closeScrollOffset`) | focus offset -> pre-open `fromScrollX`/`fromScrollY` |
@@ -1637,7 +1655,7 @@ as robotic.
 
 ## Case-study media zoom (2026-12-02, pf-2qb.5; retuned pf-3x9.33)
 
-Clicking an image or video in a case study opens it in a native modal `<dialog>` lightbox. The picture FLIPs between the thumbnail's rect and its fitted rect (92vw or 90dvh, whichever binds first) with `transform` only, on the daily painting's full-view timing, retuned to a 450ms in-out cubic. WAAPI in `media-zoom.tsx`; the backdrop is CSS keyed on `data-status` (`initial` → `open` → `close`), as in `.art-dialog`.
+Clicking an image or video in a case study opens it in a native modal `<dialog>` lightbox. The picture FLIPs between the thumbnail's rect and its fitted rect (the room between the nav and the dots, at most 92% by 90% of the screen: [lightbox-switch.md](./lightbox-switch.md)) with `transform` only, on the daily painting's full-view timing, retuned to a 450ms in-out cubic. WAAPI in `media-zoom.tsx`; the backdrop is CSS keyed on `data-status` (`initial` → `open` → `close`), as in `.art-dialog`.
 
 | Trigger | Property | Duration | Delay | Easing | Values |
 | --- | --- | --- | --- | --- | --- |
@@ -1646,8 +1664,8 @@ Clicking an image or video in a case study opens it in a native modal `<dialog>`
 | Zoom opens | close button and position dots `opacity` | 250ms (`--duration-medium-2`) | 0, on the flight's first frame | `ease` (`--ease-default`) | 0 → 1 |
 | Zoom closes (Close, Esc, click) | picture `transform` | 300ms (`--duration-medium-5`) | 0 | `cubic-bezier(0.65, 0, 0.35, 1)` (in-out cubic) | the pose it is showing (mid-flight if closed early) → the thumbnail pose; the dialog closes after it finishes (1.5s backstop) |
 | Zoom closes | `::backdrop`, close button and position dots `opacity` | 300ms (`--duration-medium-5`) | 0 | `ease` (`--ease-default`) | 1 → 0 |
-| A step by key or dot | the frame, both pictures' `transform` and `clip-path` | 300ms (`--zoom-step`, `--duration-medium-5`) | until the new picture is decoded, 250ms at most | `ease` (`--zoom-step-ease`, `--ease-default`) | the frame on screen → the new piece's fitted rect, 12px corners throughout |
-| A step by key or dot | the picture on top (the new one), `opacity` | 180ms (`--zoom-step-fade`, `--duration-short-6`) | with the frame | `--ease-step-quick` (`--zoom-step-fade-ease`) | 0 → 1; the old one below stays at 1 and goes 1 → 0 in the 120ms after, covered |
+| A step by key or dot | the frame, both pictures' `transform` and `clip-path` | 300ms (`--lightbox-step`, `--duration-medium-5`) | until the new picture is decoded, 250ms at most | `ease` (`--lightbox-step-ease`, `--ease-default`) | the frame on screen → the new piece's fitted rect, 12px corners throughout |
+| A step by key or dot | the picture on top (the new one), `opacity` | 180ms (`--lightbox-step-fade`, `--duration-short-6`) | with the frame | `--ease-step-quick` (`--lightbox-step-fade-ease`) | 0 → 1; the old one below stays at 1 and goes 1 → 0 in the 120ms after, covered |
 | A step by key or dot | a clip's transport bar, `opacity` | 100ms (`--duration-short-1`) out, 170ms back | out at the key, back when its clip has arrived | `ease-out` (`--ease-decelerate`) | 1 → 0, 0 → 1 |
 | A step | the position dots | 220ms (`--duration-short-7`) | 0, at the key | `--ease-step-quick` | "Position dots", below |
 | Close control pressed | `transform` | 150ms (`--duration-short-3`) | 0 | `ease-out` (`--ease-decelerate`) | `scale(1)` → `scale(0.94)` |
@@ -1660,43 +1678,12 @@ A video plays on as a muted loop with no controls (`loopMuted`). Esc is taken on
 
 **Stepping, in reading order.** ArrowLeft/ArrowRight step through the study inside the open lightbox, wrapping at both ends like the canvas viewer. The group is in reading order, not DOM order: a masonry row deals its figures into columns, so each cell carries the index it had in the source and a step follows the order the figures were written in rather than down column 1, then column 2. Non-masonry studies keep DOM order, which is the Tab order. The dots at the foot of the screen show it ("Position dots", next).
 
-**A step in place: one frame that changes size.** The arrow keys and the dots take the frame from the old picture's fitted
-rect to the new one's (width, height, centre) while the two pictures change inside it. It reads as one object, not as two
-pictures of different sizes crossing. State: `zoom-turn.ts`. Motion: `zoom-morph.ts`. Geometry: `zoom-pose.ts`, shared with the
-open and close flight.
+**A step in place: one frame that changes size.** The arrow keys and the dots use the switch every lightbox shares:
+[lightbox-switch.md](./lightbox-switch.md) has its model, its interruption rules and its numbers. What is this lightbox's own:
 
-- **How one frame is drawn by two.** Each piece draws the same moving frame: one scale for both axes, so that its picture
-  covers it on the focal point, and a `clip-path: inset(… round …)` to it. The clip's edges and corners are divided by the
-  scale, so on screen the corners stay `--radius-lg`, 12px (`restRadius`). Transform, clip-path and opacity only: no
-  width, no height, no layout.
-- **Never stretched.** Frame and picture each move in a straight line between two boxes; a mix of two boxes of one shape has
-  that shape. The new picture ends whole, at scale 1: pixel for pixel the one that opens on its own.
-- **The curve.** `ease` does at most 13% of the way in one 60Hz frame, about the opening flight's 11%, answers in the first
-  frame and is half way at 88ms. `--ease-emphasized-standard` and `--ease-step-quick` do 23% and 18%: the lurch the flight
-  was retuned away from. An ease-in-out falls behind on quick presses (15 to 28% done after 80ms, against 44%).
-- **One clock, one write per frame (pf-3x9.176).** The clock is a Web Animation with no keyframes (its easing, its end); on
-  each frame a script reads it and writes `transform` and `clip-path` of both pieces together. **Never as keyframes:**
-  Chrome plays an animated `clip-path` off the main thread by rastering each clip, while the transform moves at once. The
-  clip then came frames late, at random, and the picture jumped or bulged out of its frame: up to 10px at normal speed and
-  14px at 6x slow CPU (/work/personal, 1440x900), now 1px at most, which is rounding. `getComputedStyle` does not show it: both values
-  are right on the main thread. Only composited frames do (a screencast, its pixels measured). The opacities stay keyframes.
-  The price: a busy main thread holds the frame for that long, both layers together, and it goes on from the right place.
-- **The old piece keeps the shared frame** until it is let go of, or it could show at its own size for one frame.
-- **Never empty.** The old picture stays at full strength below until the new one covers it, then lets go: 100% cover in
-  every frame. It lets go rather than vanishing because of a file that is missing and a picture one can see through.
-- **No slide, also between two pieces of one size:** that step is the same morph with nothing to change, a plain 180ms
-  crossfade. Compared with keeping round 2's 20px slide there: the slide shows two edges 20px apart all the way, against one,
-  and would need a rule for "the same size" (647 and 648px wide stand side by side on /work/personal).
-- **The old picture holds** until the new one's image (a clip's poster) is decoded, 250ms at most, the open flight's cap. The
-  dots and the live region answer at the key.
-- **A step during a step** starts from the frame on screen, wherever it has got to (measured within 0.2px). Back to the piece
-  that is leaving: the two turn round, the same one on top. On to a third: the one that shows the least is dropped, the
-  other is at full strength at once and goes on to its own size until the third is ready. Two frames at most, no queue. A
-  step during the opening flight takes over the flight's frame.
-- **A close mid-step** takes the frame on screen home, with both pictures in it; to a thumbnail off screen it fades as one.
-  In the first moments, while the old piece still shows the most, it goes to that one's thumbnail. A finger takes hold of the
-  piece that shows the most, and its frame finishes on the way.
-- **A resize lands it:** the places it moves between have moved.
+- **A step during the opening flight** takes over the flight's frame. A step before the flight has begun (the decode wait)
+  puts the new piece in the frame that is about to fly.
+- **A close mid-step** flies to the thumbnail of the piece that shows the most; to one off screen it fades as one.
 - **Clips.** The new one comes in as its poster, already loading, and plays when the step is over (about 320ms after the
   key). The old one stops at the key, on its frame. The transport bar leaves at the key and comes back at rest, so it is
   never seen scaled. Once a clip with sound has been shown, the page's own clips stay quiet until the lightbox closes
@@ -1709,10 +1696,9 @@ way between the lowest a picture can reach and the bottom edge. **It never moves
 the rule reads the screen only (22 to 30px from the foot to the dots' centre). Only a resize, a turn of the phone or the
 address bar moves it. Tried and dropped: a row centred under each picture (round 1); it travelled between pieces.
 
-The picture keeps 5dvh above it, so the fit is 90dvh from 880px of height up and on every upright phone, where the width binds
-first. On a shorter screen a tall piece is a little smaller than without the band: 526px instead of 540 at 1440x600, 686
-instead of 691 at 1024x768, 347 instead of 371 at 915x412. It stays in the middle of the screen and moves up only as far as
-the band needs. A study with one piece has no band. The row lies under the picture (`z-index`), which flies over it.
+Above, the picture starts 12px under the nav, or under the X where there is no nav, and it stands in the middle of what is
+left between that and the band (pf-5lp.73; it was 5dvh from the top, over the nav). A tall piece is 498px high at 1366x650
+and 736 at 1440x900. A study with one piece has no band, only 5dvh. The row lies under the picture (`z-index`), which flies over it.
 
 **Layers of their own.** The X and each dot carry `will-change` for good. Without it Chrome paints them into a screen-sized
 layer with whatever the moving pictures do not overlap, and builds that layer anew two or three times in a swipe; each dot
@@ -1758,7 +1744,7 @@ release speed. What differs:
 - **Measured** (Chromium, 412x915, dev server): median frame 6ms, worst 12ms; at 4x slow CPU median 12ms with one frame of
   60 to 110ms at the release, where React renders the new current piece (a development build).
 
-- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `zoom-turn.ts`, `zoom-morph.ts`, `zoom-pose.ts`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`)
+- `src/components/work/media-zoom.tsx`, `media-zoom.css`, `use-zoom-swipe.ts`, `zoom-piece.tsx`; slots wired in `media-parts.tsx` (`MediaSlot`); the step is `src/components/lightbox/`
 
 ## Position dots (2026-12-26, pf-3x9.173)
 
@@ -2542,7 +2528,7 @@ from the top).
 - Fallback: the same, for a browser without view timelines (`@supports`). The page is what it was; no script
   stands in.
 - Zoom: the lightbox flight carries a second part on the same clock, from the thumbnail's crop to the whole
-  picture and back (`zoom-pose.ts`), so neither hand-off jumps.
+  picture and back (`pose.ts`), so neither hand-off jumps.
 - Leaving pages: the snapshot of a view stops every animation in it but this one (`drawer-shell.css`). The copy
   keeps the scroll position, so it keeps the pose.
 - Placeholder: the layer inherits the frame's blur, so a late picture replaces it in place.
