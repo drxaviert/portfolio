@@ -12,6 +12,7 @@ import {
   ENTRANCE_CLOCK_SCRIPT,
   ENTRANCE_WAIT_SCRIPT,
 } from "@/lib/entrance-clock-script";
+import { INDEX_VIEW_SCRIPT } from "@/lib/index-view-script";
 import { THEME_INIT_SCRIPT } from "@/lib/theme-script";
 import "./globals.css";
 
@@ -96,6 +97,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           dangerouslySetInnerHTML={{ __html: homeFramesCss({ dev: DEV }) }}
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: INDEX_VIEW_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: JS_FLAG_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: ENTRANCE_WAIT_SCRIPT }} />
         {DEV && (

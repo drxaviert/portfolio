@@ -38,5 +38,5 @@ Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as 
 
 ## Known gaps
 
-- No hover thumbnail or filter on the Play index.
+- No hover thumbnail or filter on the Play index. From 1024 it has the List / Grid switch (`specs/index-grid.md`).
 - Copy has a `TODO(Dat)` for the year and role label.

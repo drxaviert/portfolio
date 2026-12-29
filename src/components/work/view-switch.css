@@ -1,0 +1,95 @@
+/*
+ * The List / Grid switch (view-switch.tsx): one outlined capsule on the filter
+ * pills' 32px line, with the pills' type, border and timing. Its selected half
+ * is a quiet surface fill, not the pills' ink, so a line with both reads as one
+ * filter and one view, not as two filters.
+ */
+.wd-view-switch {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .wd-view-switch {
+    flex: none;
+    display: flex;
+    gap: 2px;
+    height: 32px;
+    padding: 2px;
+    /* Ends on the rows' edge, with the pills' 12px foot. */
+    margin: 0 var(--wd-row-pad) 12px auto;
+    border: 1px solid var(--outline-variant);
+    border-radius: 9999px;
+  }
+
+  /* After the filter pills: they hold the line's free space, the switch its end. */
+  .wd-work-pills:has(+ .wd-view-switch) {
+    margin-inline-end: 0;
+  }
+
+  .wd-work-pills + .wd-view-switch {
+    margin-inline-start: 0;
+  }
+}
+
+.wd-view-option {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--on-surface-variant);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--duration-short-4) var(--ease-decelerate),
+    color var(--duration-short-4) var(--ease-decelerate),
+    transform var(--duration-short-2) var(--ease-standard);
+}
+
+html:not([data-index-view="grid"]) .wd-view-option[data-view="list"],
+html[data-index-view="grid"] .wd-view-option[data-view="grid"] {
+  background: var(--surface-container-highest);
+  color: var(--on-surface);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .wd-view-option:hover {
+    color: var(--on-surface);
+  }
+}
+
+.wd-view-option:active {
+  transform: scale(0.97);
+}
+
+.wd-view-option:focus-visible {
+  outline: var(--focus-ring-w) solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Reduced motion: the fill still crossfades, the press does not move. */
+@media (prefers-reduced-motion: reduce) {
+  .wd-view-option {
+    transition:
+      background-color var(--duration-short-2) linear,
+      color var(--duration-short-2) linear;
+  }
+
+  .wd-view-option:active {
+    transform: none;
+  }
+}
+
+/* A fill is dropped in forced colours: the selected half takes the system's. */
+@media (forced-colors: active) {
+  .wd-view-option[aria-pressed="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}

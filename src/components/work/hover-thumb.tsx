@@ -189,12 +189,17 @@ const getServerSnapshot = () => false;
  * item under the stationary pointer, and the media crossfades between items.
  * With no pointer (a keyboard focus) it parks at the focused item. Touch never
  * gets it.
+ *
+ * `follow: false` keeps everything but the picture: which item is current, the
+ * dim and the scroll under a still pointer, for a view that shows its media in
+ * place (the index grid, index-list.tsx).
  */
 export function useHoverThumb({
   works,
   hostRef,
   scrollSelector,
   park = "row-end",
+  follow = true,
 }: {
   /** Keep the array's identity while the studies are the same. */
   works: readonly WorkMeta[];
@@ -203,6 +208,8 @@ export function useHoverThumb({
   scrollSelector: string;
   /** Where a keyboard focus puts it: over a wide row's end, or above a link. */
   park?: "row-end" | "above";
+  /** False draws and loads no thumbnail; the hover state still runs. */
+  follow?: boolean;
 }) {
   const { phase } = useTheme();
   const [hovered, setHovered] = useState<number | null>(null);
@@ -431,15 +438,17 @@ export function useHoverThumb({
   }, [resetHover, scheduleThumb]);
 
   // Other studies (a filter swaps the rows): the indices now name different
-  // ones, so drop the hover and the thumbnail's images.
-  const shownRef = useRef(works);
+  // ones, so drop the hover and the thumbnail's images. The same when the
+  // thumbnail comes or goes with the view.
+  const shownRef = useRef({ works, follow });
   useLayoutEffect(() => {
-    if (shownRef.current === works) return;
+    const shown = shownRef.current;
+    if (shown.works === works && shown.follow === follow) return;
 
-    shownRef.current = works;
+    shownRef.current = { works, follow };
     resetHover();
     setSlots({ front: 1, items: [null, null] });
-  }, [works, resetHover]);
+  }, [works, follow, resetHover]);
 
   // The front slot's study sizes the box, in the frame its crossfade starts.
   const frontIndex = slots.items[slots.front];
@@ -480,20 +489,25 @@ export function useHoverThumb({
     else thumb.removeAttribute("data-work-fast");
   }, []);
 
-  const setSlotsFor = useCallback((index: number) => {
-    setSlots((previous) => {
-      if (previous.items[previous.front] === index) return previous;
+  const setSlotsFor = useCallback(
+    (index: number) => {
+      if (!follow) return;
 
-      const front: 0 | 1 = previous.front === 0 ? 1 : 0;
-      const next: [number | null, number | null] = [
-        previous.items[0],
-        previous.items[1],
-      ];
-      next[front] = index;
+      setSlots((previous) => {
+        if (previous.items[previous.front] === index) return previous;
 
-      return { front, items: next };
-    });
-  }, []);
+        const front: 0 | 1 = previous.front === 0 ? 1 : 0;
+        const next: [number | null, number | null] = [
+          previous.items[0],
+          previous.items[1],
+        ];
+        next[front] = index;
+
+        return { front, items: next };
+      });
+    },
+    [follow],
+  );
 
   const show = useCallback(
     (index: number) => {
@@ -743,21 +757,22 @@ export function useHoverThumb({
     );
   });
 
-  const thumb = portalReady
-    ? createPortal(
-        <div
-          className="wd-work-thumb-clip"
-          ref={clipRef}
-          aria-hidden="true"
-          data-work-active={active ? "" : undefined}
-        >
-          <div className="wd-work-thumb" ref={thumbRef}>
-            <div className="wd-work-thumb-in">{mediaSlots}</div>
-          </div>
-        </div>,
-        document.body,
-      )
-    : null;
+  const thumb =
+    portalReady && follow
+      ? createPortal(
+          <div
+            className="wd-work-thumb-clip"
+            ref={clipRef}
+            aria-hidden="true"
+            data-work-active={active ? "" : undefined}
+          >
+            <div className="wd-work-thumb" ref={thumbRef}>
+              <div className="wd-work-thumb-in">{mediaSlots}</div>
+            </div>
+          </div>,
+          document.body,
+        )
+      : null;
 
   return {
     /** The item the thumbnail is showing, by index. */

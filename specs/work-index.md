@@ -9,6 +9,7 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   row with no year or no summary leaves no gap. A 72 x 54 still (`MediaThumb`, lazy, fixed box) sits
   right of the year and title, with the summary full width under both.
   From 768 there is no still: year, copy, role on the drawer grid.
+- From 1024 a List / Grid switch at the end of the pills' line shows the same entries as tiles: `specs/index-grid.md`.
 - Close to the homepage (logo, breadcrumb Home, Esc/backdrop, Back): the drawer's one close
   (`specs/work-drawer.md`, "Close paths").
 - Title: the shared `PageHeader` "Work", drawn below 768 and read out only from 768, as on `/play`.

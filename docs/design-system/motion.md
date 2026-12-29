@@ -1515,13 +1515,13 @@ chains: the same rule. Nothing restarts from a keyframe's start.
 | Drawer entrance rows | `data-work-enter` is removed as the filter takes a row over, after its painted state is read |
 
 **Glide (pf-3x9.76).** Rows that stay when the mounted set changes (leavers unmount, arrivals
-mount) FLIP on the row's `translate` (composes with the `transform` above): the viewport tops
-are read before the commit, so a running glide, a scroll clamp and scroll anchoring are all in the
+mount) FLIP on the row's `translate` (composes with the `transform` above): the viewport corners
+(left too: in the grid view a tile changes column), divided by the drawer's `--fit` zoom, are read before the commit, so a running glide, a scroll clamp and scroll anchoring are all in the
 measure, and the row plays from where it was to rest.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
-| Survivors after leavers unmount or arrivals mount | `translate` | 600ms (`--wd-filter-glide-duration`; phone 360ms) for a move of 96px or more, else the same share, 200ms floor | 0 | `--ease-expo-out`, the row geometry curve | `0 <old - new>px` → `0 0` |
+| Survivors after leavers unmount or arrivals mount | `translate` | 600ms (`--wd-filter-glide-duration`; phone 360ms) for a move of 96px or more, else the same share, 200ms floor | 0 | `--ease-expo-out`, the row geometry curve | `<old - new>px <old - new>px` → `0 0` |
 | Row off screen before and after | none | | | | |
 | Row off screen before, on screen after | as above, from just past the view edge | | | | |
 | Reduced motion | none (instant) | | | | |
@@ -1535,6 +1535,25 @@ as the entrance begins, and the entrance is staggered after it.
 - `src/components/work/row-glide.ts`, `use-row-glide.ts` — the glide
 - `src/components/work/work-filter.ts` — `readFilterTiming`, the timing in force; `src/components/work/entrance.css` holds the values
 - `src/components/work/work-index.css` — the pill's fill and hover
+
+## Index pages — List / Grid (pf-3x9.178, awaiting Dat's preview)
+
+One move on one element: the whole view fades, the layout is swapped while nothing shows, the other view enters. No
+tile travels to its row, and there is no blur. Continuity, in `view-change.ts`; values in motion-tokens.md "View change".
+
+| Trigger | Property | Duration | Easing | From → to |
+| --- | --- | --- | --- | --- |
+| Switch, leaving | `opacity` | 120ms | ease-out | painted → 0 |
+| Switch, entering | `opacity`, `transform` | 300ms | `--ease-emphasized-decelerate` | 0, `translateY(7px)` → rest |
+| Turned round before the swap | the same | the share still to cover | the same | painted → rest, no swap |
+| Reduced motion | `opacity` | 120ms each way | ease-out | fade only |
+| Switch fill | `background-color`, `color` | `--duration-short-4` | `--ease-decelerate` | as the filter pills |
+| Tile clip in / out | `opacity` | `--duration-short-9` | `--ease-decelerate` | still ↔ clip |
+| Other tiles, while one is current | `opacity` | `--duration-short-9` | `--ease-emphasized-decelerate` | 1 → 0.6 (the list's rows: 0.4) |
+
+- The swap ends any filter glide (they were measured in the old layout); the filter's fades and the entrance run on.
+- A clip loads after the pointer has rested 100ms (`CLIP_INTENT_MS`), so a sweep requests nothing. It shows only from
+  its first painted frame, because the still is not the clip's frame 0; leaving pauses it in place, then drops it.
 
 ## Work drawer — breadcrumb title ticker (2026-11-30, pf-3x9.19)
 

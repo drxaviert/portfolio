@@ -1,17 +1,17 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { isDrawerPath } from "@/lib/drawer-routes";
 import { useTheme } from "@/components/theme/theme-provider";
-import { rowStill } from "@/lib/thumb-phase";
+import { pickThumbVideo, rowStill } from "@/lib/thumb-phase";
 import type { WorkMeta } from "@/lib/work";
 import { BlurStack } from "./blur-stack";
-import { IndexRow } from "./index-row";
+import { IndexList, type IndexEntry } from "./index-list";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import type { RowMotion } from "./work-filter";
 import { tagStagger } from "./entrance-stagger";
-import { navAtFoot, useHoverThumb, visibleTop } from "./hover-thumb";
+import { navAtFoot, visibleTop } from "./hover-thumb";
 import { useDrawerEntrance } from "./use-drawer-entrance";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
 import { IndexRail } from "./reader-rail";
@@ -24,18 +24,6 @@ import "./drawer-grid.css";
 /** The list keeps its place while a study is open. */
 let listScroll = 0;
 
-/**
- * The /work index list with one shared hover thumbnail.
- *
- * The row is the shipped list's voice: an 80px year when present, a flexible
- * main column,
- * a 200px right-aligned role, 18x16 padding, a 12px radius and the
- * surface-container hover fill, with a hairline --outline-variant divider
- * between rows. While a row is current the others drop to 40%.
- *
- * The thumbnail is the shared one (hover-thumb.tsx), the one preview at every
- * width. Touch has none; below 768 each row draws its own small still.
- */
 /** What the nav dock clears off the top of the list, in layout px. */
 const NAV_CLEAR = 104;
 
@@ -82,6 +70,10 @@ function markEntranceRows(
   return tagStagger(beats, { ...tag, from: found < 0 ? 0 : found });
 }
 
+/**
+ * The /work page's scroller and entrance around the shared list (index-list.tsx),
+ * which draws the studies as rows with one hover thumbnail, or as a grid.
+ */
 export function WorkList({
   works,
   topControl,
@@ -96,20 +88,21 @@ export function WorkList({
   const { phase } = useTheme();
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const listColumnRef = useRef<HTMLDivElement | null>(null);
   const rowRefs = useRef<(HTMLLIElement | null)[]>([]);
-  const {
-    current: currentRow,
-    active: thumbActive,
-    dimActive,
-    reset: resetHover,
-    hostProps,
-    thumb,
-  } = useHoverThumb({
-    works,
-    hostRef: listColumnRef,
-    scrollSelector: `#${INDEX_SCROLL_ID}`,
-  });
+  const entries = useMemo<IndexEntry[]>(
+    () =>
+      works.map((work) => ({
+        slug: work.slug,
+        href: `/work/${work.slug}`,
+        title: work.title,
+        year: work.year,
+        role: work.role,
+        summary: work.summary,
+        thumb: rowStill(work, phase),
+        clip: pickThumbVideo(work, phase),
+      })),
+    [works, phase],
+  );
 
   // A filter swaps the rows: drop the refs past the new end.
   useLayoutEffect(() => {
@@ -182,15 +175,13 @@ export function WorkList({
       delete root.dataset.workAnim;
       delete root.dataset.workLead;
       clearEntrance();
-      resetHover();
     },
-    [clearEntrance, resetHover],
+    [clearEntrance],
   );
 
   useDrawerEntrance(rootRef, {
     play: playEntrance,
     reset: resetEntrance,
-    onClosing: resetHover,
     playOnRest: true,
   });
 
@@ -209,49 +200,15 @@ export function WorkList({
 
           <IndexRail />
 
-          <div
-            className="wd-work-group"
-            data-work-dim={dimActive ? "" : undefined}
-            data-work-active={thumbActive ? "" : undefined}
-          >
-            <div
-              className="wd-work-list-column"
-              ref={listColumnRef}
-              {...hostProps}
-            >
-              <ul className="wd-work-list" aria-label="Case studies">
-                {works.map((work, index) => (
-                  <li
-                    key={work.slug}
-                    ref={(element) => {
-                      rowRefs.current[index] = element;
-                    }}
-                    className="wd-work-row-item"
-                    data-work-index={index}
-                    data-work-slug={work.slug}
-                    data-work-current={currentRow === index ? "" : undefined}
-                    data-work-filter={rowMotion?.[work.slug]?.kind}
-                    inert={
-                      rowMotion?.[work.slug]?.kind === "out" ? true : undefined
-                    }
-                  >
-                    <IndexRow
-                      href={`/work/${work.slug}`}
-                      title={work.title}
-                      year={work.year}
-                      role={work.role}
-                      summary={work.summary}
-                      thumb={rowStill(work, phase)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
+          <IndexList
+            entries={entries}
+            label="Case studies"
+            preview={works}
+            rowMotion={rowMotion}
+            rowRefs={rowRefs}
+          />
         </div>
       </div>
-
-      {thumb}
     </>
   );
 }

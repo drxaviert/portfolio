@@ -410,6 +410,18 @@ filter".
 - `readFilterTiming` (`work-filter.ts`) reads them on each click. `work-filter.test.ts` checks that the exit is the
   shorter half and that the whole change stays under a second.
 
+### View change (`/work`, `/play`)
+
+List to grid and back (pf-3x9.178), from 1024 only, so there is no phone set. `view-change.ts` reads them.
+
+| Token on `.wd-reader-panel` | Value | What it is |
+| --- | --- | --- |
+| `--wd-view-out` | `--duration-short-2` 120ms | the view that leaves: opacity, ease-out |
+| `--wd-view-in` | `--duration-medium-5` 300ms | the view that enters: opacity and a 7px rise |
+| `--wd-view-ease` | `--ease-emphasized-decelerate` | the entrance's curve |
+
+The grid's own entrance is the index entrance above, tile by tile in reading order, on the same tokens and cap.
+
 ### Phone
 
 - **Phone entrance (pf-h2p.35):** one block in `entrance.css` re-times the same tokens below 768 and

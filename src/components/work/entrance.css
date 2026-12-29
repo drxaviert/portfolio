@@ -53,6 +53,11 @@
   --wd-filter-in-duration: var(--duration-long-1);
   --wd-filter-in-step: var(--duration-stagger-1);
   --wd-filter-glide-duration: var(--duration-long-2);
+  /* The List / Grid change: the view leaves, the layout is swapped, the other
+     one enters (view-change.ts reads these). */
+  --wd-view-out: var(--duration-short-2);
+  --wd-view-in: var(--duration-medium-5);
+  --wd-view-ease: var(--ease-emphasized-decelerate);
   /* A study leaving for the index, and the index entrance's wait for it. */
   --wd-swap-out: var(--duration-short-4);
   /* The defocus: arriving content, and content that leaves. */

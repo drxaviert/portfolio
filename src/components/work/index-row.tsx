@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { MediaThumb } from "@/components/media/media-thumb";
 import { DRAWER_NAV } from "@/lib/drawer-routes";
@@ -13,6 +14,8 @@ export type IndexRowProps = {
   summary?: string;
   /** The phone's still; a row without one gives its text the whole width. */
   thumb?: Still | "orb" | null;
+  /** Drawn over the still: a grid tile's clip. */
+  children?: ReactNode;
 };
 
 /**
@@ -20,7 +23,8 @@ export type IndexRowProps = {
  * lists read the same at every width (work-list.css). From 768 it is the year,
  * the copy and the role on the drawer grid; on a phone the year is a meta line
  * above the title, a small still sits beside the two of them, and the summary
- * takes the full width below.
+ * takes the full width below. In the grid view the same markup is a tile: the
+ * still, the title, then role and year (index-grid.css).
  *
  * The list item around it stays with the page: it carries the entrance, the
  * divider and, on /work, the filter motion.
@@ -32,6 +36,7 @@ export function IndexRow({
   role,
   summary,
   thumb,
+  children,
 }: IndexRowProps) {
   return (
     <Link
@@ -53,7 +58,7 @@ export function IndexRow({
           </span>
         ) : null}
       </span>
-      {thumb ? <MediaThumb still={thumb} /> : null}
+      {thumb ? <MediaThumb still={thumb}>{children}</MediaThumb> : null}
       <span className="wd-work-role" dir="auto">
         {role}
       </span>

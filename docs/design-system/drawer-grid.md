@@ -66,6 +66,7 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
 | `/work` row | year | c1, one line; a longer "Current" runs into the gutter |
 | | title + summary | c2-10 (`c1-10` when the study has no year). Below about 900 it starts up to 11px late, so a year always ends 16px before it (`work-list.css`) |
 | | tag / role | c11-12, right |
+| `/work` and `/play` grid view, from 1024 | tile | c1-4 / c5-8 / c9-12, one `span 4` each |
 | `/play` heading | opening line | c1-9 |
 | `/play` row | year / title + summary / tag | c1 / c2-10 / c11-12 right |
 | `/play/<slug>` | header | the case study's band (`IntroBand`): title and hairline c1-12, Type / Year / Client under it |
@@ -88,6 +89,25 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
   `left: calc(100% + var(--wd-col-gap))`.
 - `/about` nests a `.wd-grid` inside the reader's c1-12 area: photo c1-6, copy c7-12 (each `500px`
   with a `24px` gutter at 1440). Below 768 the photo stacks above the copy.
+
+## Index grid view (pf-3x9.178)
+
+The one tile grid for index pages, from 1024: `src/components/work/index-grid.css`. It lays out the list's own
+items on `--wd-grid-cols`, so a page gets it by drawing its entries with `IndexList` and putting `ViewSwitch` in
+its controls. Do not write a second tile or a page's own columns.
+
+| Item | Value |
+| --- | --- |
+| Columns, gutter | three `span 4`, `--wd-col-gap` (24px); 325px a tile at 1440, 244 painted at 1024 |
+| Row gap | 40px |
+| Inset | `--wd-row-pad`, so tiles end on the rows' hairline edges |
+| First tile | `--wd-intro-gap` under the controls: no row padding to take off |
+| Picture | 16:9, `--radius-lg`, `MediaThumb`'s hairline |
+| Title | 12px under it, `--text-base` 500 |
+| Role · year | 2px under that, `--text-sm`, `--on-surface-variant` |
+
+The layout hangs on `html[data-index-layout]`, written before the first paint (`src/lib/index-view-script.ts`), and
+every rule sits in one `min-width: 1024px` query, so narrower windows are always the list.
 
 ## Breadcrumb to first content
 

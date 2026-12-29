@@ -21,6 +21,8 @@ import {
 } from "./work-filter-model";
 import { RowMotionEngine } from "./work-filter-motion";
 import { useRowGlide } from "./use-row-glide";
+import { heightLeaving } from "./index-lines";
+import { ViewSwitch } from "./view-switch";
 import { PageHeader } from "./page-header";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
 import { announceScrollIntent } from "@/components/ui/overlay-scrollbar";
@@ -167,12 +169,13 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
     );
     if (scroll && leaving.length > 0) {
       const gone = new Set(leaving.map(([slug]) => slug));
-      let removed = 0;
-      rowElements().forEach((row, slug) => {
-        if (gone.has(slug)) removed += row.offsetHeight;
-      });
+      const boxes = [...rowElements()].map(([slug, row]) => ({
+        top: row.offsetTop,
+        height: row.offsetHeight,
+        leaving: gone.has(slug),
+      }));
       announceScrollIntent(INDEX_SCROLL_ID, {
-        contentHeight: scroll.scrollHeight - removed,
+        contentHeight: scroll.scrollHeight - heightLeaving(boxes),
         holdMs: filterOutEndMs(timingRef.current, leaving.length, reduce) + 120,
       });
     }
@@ -201,6 +204,7 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
               </button>
             ))}
           </div>
+          <ViewSwitch />
         </div>
       }
     />
