@@ -56,7 +56,7 @@ page of every lightbox. Nothing else sizes or places a picture: no `vw`, no `dvh
 | Lightbox | Above | Below | At most |
 | --- | --- | --- | --- |
 | Case study | close button, 5dvh at least | the dots' band | 92% by 90% |
-| Work Playground | close button; on a phone the breadcrumb | the caption's chip | 88% by 80% of the panel; the page gutter on a phone |
+| Work Playground | close button; on a phone the breadcrumb | the caption's chip | 88% by 80% of the panel, past 768 never under 736px wide while the gutters allow; the page gutter on a phone |
 | The example | close button | the dots, over a phone's dock | 92% by 90% |
 
 On its side a phone has no height to give: there the case-study picture keeps clear of the close button at the sides.
