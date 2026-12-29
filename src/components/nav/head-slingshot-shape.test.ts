@@ -154,7 +154,7 @@ describe("squash and stretch", () => {
   });
 
   it("the stretch tracks speed within a couple of frames (no smoothing-away)", () => {
-    const body = newBody({ x: 300, y: 100, vx: 1800 });
+    const body = newBody({ x: 300, y: 100, vx: stretchRefSpeed(cfg) });
     const target = Math.log(1 + cfg.stretchAmount);
 
     for (let i = 0; i < 2; i++) stepShape(body, DT, cfg);
@@ -284,7 +284,13 @@ describe("round while spinning (pf-5lp.54)", () => {
 
   it("a spinning head at speed has the identity speed stretch", () => {
     const body = run(
-      newBody({ x: 300, y: 100, vx: 1800, vy: -300, omega: 20 }),
+      newBody({
+        x: 300,
+        y: 100,
+        vx: stretchRefSpeed(cfg),
+        vy: -300,
+        omega: 20,
+      }),
     );
 
     expect(Math.hypot(body.p, body.q)).toBeLessThan(1e-9);
@@ -294,7 +300,7 @@ describe("round while spinning (pf-5lp.54)", () => {
   });
 
   it("a non-spinning fast head still stretches", () => {
-    const body = run(newBody({ x: 300, y: 100, vx: 1800 }));
+    const body = run(newBody({ x: 300, y: 100, vx: stretchRefSpeed(cfg) }));
 
     expect(shapeAxis(body).m).toBeGreaterThan(
       Math.log(1 + cfg.stretchAmount) * 0.9,
@@ -359,7 +365,7 @@ describe("round while spinning (pf-5lp.54)", () => {
   });
 
   it("spin starting mid-flight eases the stretch out through the spring (no pop)", () => {
-    const body = run(newBody({ x: 300, y: 100, vx: 1800 }));
+    const body = run(newBody({ x: 300, y: 100, vx: stretchRefSpeed(cfg) }));
     let last = shapeAxis(body).m;
     let worst = 0;
 

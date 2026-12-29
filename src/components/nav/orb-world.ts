@@ -8,8 +8,9 @@
  * its (0, 0) sits in the viewport, re-read every advance, so scrolling or a
  * moving stage needs no event. The world runs the awake bodies together in the
  * same fixed substeps (cfg.step, 1/240 s) as the single-body flight, with the
- * pair test after every substep, so a 3200 px/s launch moves 13 px a step
- * against a 36 px diameter and cannot tunnel. A body that is held or reduced
+ * pair test after every substep, so a launch at the speed cap (cfg.maxSpeed,
+ * about 4270 px/s) moves 18 px a step against a 36 px diameter and cannot
+ * tunnel. A body that is held or reduced
  * is immovable (infinite mass): it pushes the other and never moves. Nothing
  * here owns a timer: the hosts' rAF loops call `advance`, and when every body
  * sleeps no loop runs.

@@ -85,20 +85,30 @@ export type SlingConfig = {
   reducedMaxPull: number;
 };
 
+/**
+ * How fast the whole flight plays (pf-5lp.76), relative to the first tuning. A
+ * floaty throw is gravity too weak for its launch speed, but raising gravity
+ * alone cuts the reach and raising launch power alone lengthens the hang. So
+ * one number scales every flight rate together: speeds and per-second drags by
+ * the tempo, accelerations by its square. The head then flies the SAME path
+ * (reach, bounces, landing spot) in 1 / tempo of the time.
+ */
+export const FLIGHT_TEMPO = 4 / 3;
+
 export const SLING_DEFAULTS: SlingConfig = {
   maxPull: 150,
   rubberSoft: 60,
   minPull: 14,
   dragThreshold: 5,
-  launchPower: 12,
-  maxSpeed: 3200,
-  gravity: 1800,
+  launchPower: 12 * FLIGHT_TEMPO,
+  maxSpeed: 3200 * FLIGHT_TEMPO,
+  gravity: 1800 * FLIGHT_TEMPO ** 2,
   restitution: 0.72,
   wallFriction: 0.06,
-  airDamping: 0.15,
-  floorDamping: 0.45,
-  rollFriction: 70,
-  bounceCutoff: 26,
+  airDamping: 0.15 * FLIGHT_TEMPO,
+  floorDamping: 0.45 * FLIGHT_TEMPO,
+  rollFriction: 70 * FLIGHT_TEMPO ** 2,
+  bounceCutoff: 26 * FLIGHT_TEMPO,
   sleepSpeed: 1.5,
   returnStiffness: 180,
   returnDamping: 0.78,
@@ -108,9 +118,9 @@ export const SLING_DEFAULTS: SlingConfig = {
   stretchAmount: 0.3,
   stretchCurve: 0.9,
   squashAmount: 0.22,
-  squashRefSpeed: 1400,
+  squashRefSpeed: 1400 * FLIGHT_TEMPO,
   rollFlatten: 0.05,
-  rollFlattenSpeed: 200,
+  rollFlattenSpeed: 200 * FLIGHT_TEMPO,
   spinStart: 2,
   spinFull: 8,
   deformStrength: 0.4,
