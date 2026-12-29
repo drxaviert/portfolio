@@ -424,6 +424,63 @@ export function auroraGrid(windowWidth: number, anchor: SkyAnchor): AuroraGrid {
   return { first, cols, left };
 }
 
+/**
+ * How a curtain dissolves upward (pf-5lp.75): dense at its lower edge, its rays
+ * thinning until nothing is left. Both numbers are the single source for every
+ * phase, curtain and width; the falloff is baked into the cached ray sprite, so
+ * it follows each column's own lower edge and costs nothing per frame.
+ */
+export const AURORA_FADE = {
+  /** Scene height (0 top of the window, 1 bottom of the sky) where a curtain at rest has fully dissolved. */
+  clearAt: 0,
+  /** Exponent on the eased falloff; above 1 thins the rays sooner above the lower edge. */
+  curve: 1,
+} as const;
+
+/** Rays are drawn this much longer than their rest length, times the slow swell (1 at rest). */
+export const AURORA_RAY_STRETCH = 0.05;
+
+/** A curtain's rest shape, as fractions of the scene height. */
+export type AuroraShape = {
+  /** Where the lower edge sits. */
+  hem: number;
+  /** How far above the scene top the rays start. */
+  reach: number;
+};
+
+/**
+ * Length of the ray whose lower edge is at `edge` (px from the scene top). The
+ * reach scales with the edge, so a crest near the top gets a shorter ray and
+ * still dissolves by the scene top; a fixed reach would push its clear part off
+ * screen and leave a cut line there. At rest it is hem + reach.
+ */
+export function auroraRayLength(
+  edge: number,
+  { hem, reach }: AuroraShape,
+  swell: number,
+): number {
+  return edge * (1 + reach / hem) * (1 + AURORA_RAY_STRETCH * swell);
+}
+
+/** Where along a ray (0 top, 1 lower edge) a curtain at rest crosses `AURORA_FADE.clearAt`. */
+export function auroraClearV({ hem, reach }: AuroraShape): number {
+  const length = auroraRayLength(hem, { hem, reach }, 1);
+
+  return clamp(1 - (hem - AURORA_FADE.clearAt) / length, 0, 1);
+}
+
+/**
+ * Opacity multiplier along a ray, `v` 0 at its top and 1 at its lower edge.
+ * Smoothstep eases both ends: it leaves zero with no slope, so there is no
+ * line where the curtain stops, and it holds full strength at the lower edge.
+ */
+export function auroraFade(v: number, shape: AuroraShape): number {
+  const clear = auroraClearV(shape);
+  const x = clamp((v - clear) / (1 - clear), 0, 1);
+
+  return Math.pow(x * x * (3 - 2 * x), AURORA_FADE.curve);
+}
+
 /** Signed distance from `u` to the nearest copy of a pulse at `centre` that repeats every `period`. */
 export function wrapDelta(u: number, centre: number, period: number): number {
   return (

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  AURORA_FADE,
   REST_REACTIVITY,
   SHOOTING_MIN_GAP,
   SKY_PHASE_PRESET,
   SKY_TUNING_DEFAULTS,
   STAR_POOL_SIZE,
+  auroraClearV,
+  auroraFade,
+  auroraRayLength,
   edgeSoften,
   createStarPool,
   edgeBlurAt,
@@ -128,6 +132,68 @@ describe("edge blur compensation", () => {
     expect(edgeSoften(32, 32).alpha).toBeCloseTo(0.7);
     expect(edgeSoften(32, 32).soften).toBeLessThanOrEqual(0.5);
     expect(edgeSoften(5, 0)).toEqual({ alpha: 1, soften: 0 });
+  });
+});
+
+describe("aurora fade", () => {
+  // Both curtains' rest shapes, plus one short and low, one tall and high.
+  const shapes = [
+    { hem: 0.62, reach: 0.32 },
+    { hem: 0.42, reach: 0.3 },
+    { hem: 0.8, reach: 0.05 },
+    { hem: 0.2, reach: 0.6 },
+  ];
+  const at = (i: number) => i / 500;
+
+  it("is full at the lower edge and fully clear at the clear line and above", () => {
+    expect(AURORA_FADE.clearAt).toBeGreaterThanOrEqual(0);
+
+    for (const shape of shapes) {
+      const clear = auroraClearV(shape);
+
+      expect(auroraFade(1, shape)).toBe(1);
+      expect(auroraFade(clear, shape)).toBe(0);
+      expect(auroraFade(clear / 2, shape)).toBe(0);
+      expect(auroraFade(0, shape)).toBe(0);
+    }
+  });
+
+  it("only ever thins upward, with no step and no line where it ends", () => {
+    for (const shape of shapes) {
+      const clear = auroraClearV(shape);
+
+      for (let i = 1; i <= 500; i += 1) {
+        const change = auroraFade(at(i), shape) - auroraFade(at(i - 1), shape);
+
+        expect(change).toBeGreaterThanOrEqual(0);
+        // Smoothstep's steepest slope is 1.5 over the fading part.
+        expect(change).toBeLessThan(
+          (1.6 * AURORA_FADE.curve) / 500 / (1 - clear),
+        );
+      }
+
+      // It leaves zero with almost no slope: 5% up the fade is still under 1%.
+      expect(auroraFade(clear + 0.05 * (1 - clear), shape)).toBeLessThan(0.01);
+    }
+  });
+});
+
+describe("aurora ray length", () => {
+  const shape = { hem: 0.42, reach: 0.3 };
+
+  it("has dissolved by the scene top wherever the sway puts the lower edge", () => {
+    for (const edge of [30, 60, 110, 189, 260, 350]) {
+      for (const swell of [0.7, 1, 1.36]) {
+        const top = 1 - edge / auroraRayLength(edge, shape, swell);
+
+        expect(top).toBeGreaterThan(0);
+        expect(auroraFade(top, shape)).toBeLessThan(0.005);
+      }
+    }
+  });
+
+  it("is hem + reach at rest, the length the aurora always had", () => {
+    expect(auroraRayLength(shape.hem, shape, 0)).toBeCloseTo(0.72, 9);
   });
 });
 

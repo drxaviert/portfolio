@@ -14,7 +14,9 @@ import {
   SKY_PHASE_PRESET,
   SKY_REF_WIDTH,
   SKY_SCENE_HEIGHT,
+  auroraFade,
   auroraGrid,
+  auroraRayLength,
   createStarTiles,
   edgeBlurAt,
   edgeSoften,
@@ -32,7 +34,12 @@ import {
   twinkle,
   wrapDelta,
 } from "./cosmic-sky";
-import type { AuroraGrid, EdgeBlur, SkyAnchor } from "./cosmic-sky";
+import type {
+  AuroraGrid,
+  AuroraShape,
+  EdgeBlur,
+  SkyAnchor,
+} from "./cosmic-sky";
 import { getSkyTuning, subscribeSkyTuning } from "./sky-tuning";
 import "./cosmic-sky.css";
 
@@ -77,11 +84,7 @@ const STAR_CULL = 4;
 
 type Rgb = readonly [number, number, number];
 
-type Curtain = {
-  /** Where the sharp lower edge sits, as a fraction of the layer height. */
-  hem: number;
-  /** How far above the layer top the rays extend, as a fraction of height. */
-  reach: number;
+type Curtain = AuroraShape & {
   /** Radians per second of the fold; 0.31 is a 20s cycle. */
   rate: number;
   folds: number;
@@ -245,10 +248,14 @@ const smooth = (edge0: number, edge1: number, x: number) => {
 };
 
 /**
- * One ray, top to bottom: the pastel gradient with a faint haze up top, rising
- * toward a bright, sharp lower edge. Pre-rendered once per curtain.
+ * One ray, top to bottom: the pastel gradient, fully clear up top and rising
+ * toward a bright, sharp lower edge (`auroraFade`). Pre-rendered once per
+ * curtain, so the fade is real transparency and adds no per-frame work.
  */
-function makeCurtainSprite(curtain: Colors): HTMLCanvasElement {
+function makeCurtainSprite(
+  curtain: Colors,
+  shape: AuroraShape,
+): HTMLCanvasElement {
   const sprite = document.createElement("canvas");
 
   sprite.width = 1;
@@ -267,7 +274,7 @@ function makeCurtainSprite(curtain: Colors): HTMLCanvasElement {
         : blend(curtain.mid, curtain.base, (v - 0.55) / 0.45);
     const body = 0.22 + 0.78 * Math.pow(v, 1.7);
     const hem = 1 - smooth(0.955, 1, v);
-    const alpha = body * hem;
+    const alpha = body * auroraFade(v, shape) * hem;
 
     context.fillStyle = `rgba(${color[0] | 0},${color[1] | 0},${color[2] | 0},${alpha.toFixed(4)})`;
     context.fillRect(0, i, 1, 1);
@@ -528,7 +535,7 @@ export function CosmicSky() {
 
           if (a < 0.004) continue;
 
-          const length = (edge + curtain.reach * h) * (1 + 0.05 * swell);
+          const length = auroraRayLength(edge, curtain, swell);
 
           rawCtx.globalAlpha = Math.min(1, a);
           rawCtx.drawImage(
@@ -752,7 +759,9 @@ export function CosmicSky() {
         const palette = readPalette(target.wash ?? PASTEL, target.lab ?? false);
 
         if (palette) {
-          curtainSprites = palette.map(makeCurtainSprite);
+          curtainSprites = palette.map((colors, index) =>
+            makeCurtainSprite(colors, CURTAINS[index]),
+          );
           paletteKey = key;
         }
       }
