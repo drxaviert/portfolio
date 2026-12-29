@@ -2359,13 +2359,18 @@ The first canvas-to-canvas copy flushes the source canvas's queued GPU draw:
    clip's own first frame (pf-3x9.101), so a warmed card (mounted paused at
    0:00) drawing it was a copy of the poster. `holdFrame` returns when nothing
    is held and `currentTime < FIRST_FRAME_S`.
-2. **A hovered clip stays mounted, paused, under the drawer.** `underDrawer`
-   (`feature-cards.tsx`) is the set of hovered titles at the moment the cards
-   are covered; their `<video>` keeps its place and is the held picture, so
-   nothing is copied. The drawer's landing (`OVERLAY_OPENED_EVENT`) clears it
-   with the hover memory, and `resetClip` marks the clip `discard` so the
-   unmount that follows does not draw a frame back over the reset (the card
-   returns on its poster, as before). The next mount of the clip lifts the mark.
+2. **Covering the cards only pauses their clips; it never unmounts one**
+   (pf-3x9.184). Whether a clip is mounted (`playing` in `feature-cards.tsx`)
+   does not read `covered`; only `paused` does (`suspended`). So each card's own
+   `<video>` is the held picture, front and side alike, from the open to the end
+   of the close, on every path in or out: nothing is copied when the drawer
+   opens, and nothing reloads, seeks or fades when it leaves. The drawer no longer
+   sends side cards back to their start (that was pf-3x9.101): they return on the
+   frame they stopped on. The old way kept two records, a saved time and a held
+   frame, and reset both at the landing; the unmount that followed wrote the time
+   back but not the frame, so the return showed the poster and then jumped. Cost:
+   up to three more paused clips stay mounted under a drawer (five in all, the
+   same as at home). Do not add a reset or an unmount on cover.
 
 Not changed: the stopping front card (already mounted paused, nothing drawn),
 the carousel step's hold (a clip that really played still draws its frame when

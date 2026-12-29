@@ -20,6 +20,7 @@ Route `/`. Desktop (`md` and up) is a horizontal row; the phone (<768px) section
 
 - Reduced motion: nothing moves; the changed slots crossfade (`CROSSFADE_MS`).
 - Live resize: `sync()` re-measures and lands every card at rest. The offset is kept in `sharedOffset` (`home-carousel.tsx`), so when the other orientation comes into view it shows the same work. The drawer does not remount the homepage.
+- Under a drawer: every card keeps its mounted clip, only paused, however the drawer opens or closes, so a side card comes back on the frame it stopped on, with no poster in between (pf-3x9.184). The front clip plays again from the first frame of the close; a side card only if the pointer is still on it. `docs/design-system/motion.md`, "Card / About open".
 - Wrap at both ends uses seam copies (ghosts) that fly in from the far end.
 - A reversal that cannot be re-aimed without stacking cards glides the run home (350ms), then plays the step from rest; further presses join it.
 - Any run cut short (that reversal, a caught slide let go, the peek turning round, a frozen step released) goes home on one plan, `restPlan` through `glideToRest`: cards keep their order, so none jump or cross. See `docs/design-system/motion.md`, "one plan to rest" (pf-3x9.144).

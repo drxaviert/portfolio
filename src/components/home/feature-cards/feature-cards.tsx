@@ -27,7 +27,6 @@ import {
   FeatureCardsReady,
   posterAhead,
   posterNear,
-  resetClip,
 } from "./face";
 import type { Cover } from "./face";
 import "./feature-cards.css";
@@ -251,8 +250,12 @@ export function FeatureCards({
   // to keep: nothing mounts under it, and the close flight starts them.
   const [seenHome, setSeenHome] = useState(!covered);
   if (!covered && !seenHome) setSeenHome(true);
-  // Covered clips stay mounted and paused on their frame (no decode, no remount),
-  // and play again from the first frame of the close flight.
+  // One rule for every way a drawer opens or closes (pf-3x9.184): covering the
+  // cards only pauses their clips. It never decides which are mounted, so each
+  // card's own <video> is its picture throughout, front and side alike: nothing
+  // is copied when the drawer opens (pf-3x9.115.10) and nothing reloads, seeks
+  // or fades when it leaves. Do not add `covered` to the `playing` prop below.
+  // The clips play again from the first frame of the close flight.
   const suspended = covered && !closing;
   const live = !covered || closing || seenHome;
   const rootRef = useRef<HTMLDivElement>(null);
@@ -275,50 +278,10 @@ export function FeatureCards({
     setHover((s) =>
       s.now === id ? s : { now: id, held: id ?? s.now ?? s.held },
     );
-  // The hovered cards (the one playing, the last one hovered) when a drawer
-  // started to cover the cards. Their <video> stays mounted, paused, under the
-  // drawer instead of unmounting, so the open commit copies no frame: the
-  // element itself is the held picture (pf-3x9.115.10). Emptied once the drawer
-  // has landed (below) or the cards are uncovered.
-  const [underDrawer, setUnderDrawer] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
-  const [drawerCovered, setDrawerCovered] = useState(covered);
-  if (drawerCovered !== covered) {
-    setDrawerCovered(covered);
-    setUnderDrawer(
-      covered
-        ? new Set([hover.now, hover.held].filter((t): t is string => !!t))
-        : new Set(),
-    );
-  }
   const pointHoverRef = useRef(pointHover);
   useEffect(() => {
     pointHoverRef.current = pointHover;
   });
-
-  // Once a drawer has landed over the cards, every side card goes back to its
-  // start (pf-3x9.101): the clip's saved time and held frame are dropped and the
-  // hover memory cleared, so however the drawer closes, the card returns on its
-  // poster (the clip's first frame) with nothing left to change. Cards in the
-  // main slot (`active`) keep their place. Until the drawer has landed the
-  // paused frame stays on show, so nothing pops while it grows (pf-3x9.100).
-  const resetRef = useRef<() => void>(() => {});
-  useEffect(() => {
-    resetRef.current = () => {
-      for (const [id, cover] of Object.entries(covers)) {
-        if (!active.has(id) && "video" in cover && cover.video)
-          resetClip(cover.video);
-      }
-      setHover({ now: null, held: null });
-      setUnderDrawer(new Set());
-    };
-  });
-  useEffect(() => {
-    const landed = () => resetRef.current();
-    window.addEventListener(OVERLAY_OPENED_EVENT, landed);
-    return () => window.removeEventListener(OVERLAY_OPENED_EVENT, landed);
-  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -530,7 +493,7 @@ export function FeatureCards({
     root.addEventListener("pointerover", over);
     return () => root.removeEventListener("pointerover", over);
   }, [wide]);
-  const warmOn = warm && wide && !reduced && !covered;
+  const warmOn = warm && wide && !reduced;
 
   // A hovered card that has a peek copy plays there, not in its offscreen twin.
   const peekIds = new Set(targets.filter((t) => t.peek).map((t) => t.id));
@@ -572,8 +535,7 @@ export function FeatureCards({
                     ((target.eligible &&
                       (active.has(target.id) || kept.has(target.id))) ||
                       (warmOn && (target.near || target.peek)) ||
-                      ((!covered || underDrawer.has(target.id)) &&
-                        (target.peek || !peekIds.has(target.id)) &&
+                      ((target.peek || !peekIds.has(target.id)) &&
                         (hover.now === target.id || hover.held === target.id))))
               }
               paused={
