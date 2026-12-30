@@ -1640,7 +1640,8 @@ drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.
   competed. With reduced motion nothing moves, so the dim is the signal there.
 - **Cost.** Written per frame on two or three tiles: `transform` and `clip-path`, straight on the elements. A custom property on
   the link did the same at three times the style cost, because everything under it inherits. No layout, no `will-change`
-  (measured: no gain). At 1x CPU the p95 frame is 9ms; at 4x the median is 12 to 24ms while a row moves.
+  (measured: no gain). At 1x CPU the p95 frame is 9ms; at 4x the median is 12 to 24ms while a row moves. The
+  growing picture adds about 1.5ms to that median (20.9 to 22.4ms, measured in turns with the build before it) and nothing at 1x.
 - **Filter and resize.** `measure()` reads the layout again; a window that was showing something sets off from there. A tile left
   alone opens in place.
 - **Keyboard** opens at once and wins until the pointer moves; when the pointer leaves, the focused tile opens again.
