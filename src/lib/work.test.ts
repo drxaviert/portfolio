@@ -1,7 +1,10 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { FILTERS } from "@/components/work/work-filter";
 import {
   FEATURED_SLUG,
   getWork,
+  inReadingOrder,
   listWork,
   nextWork,
   prevWork,
@@ -11,18 +14,17 @@ import {
 
 describe("workCardMedia", () => {
   it("uses the thumb clip the /work drawer plays, not the cover", () => {
-    for (const slug of ["shapes-in-motion", "personal"]) {
-      const work = getWork(slug)!;
-      const card = workCardMedia(work);
+    const clip = { src: "c.mp4", poster: "clip.jpg", width: 16, height: 9 };
+    const card = workCardMedia({
+      thumbVideo: clip,
+      coverImage: { fallback: "cover.webp" } as never,
+    });
 
-      expect(card?.video).toBe(work.thumbVideo?.src);
-      expect(card?.poster).toBe(work.thumbVideo?.poster);
-      expect(card?.poster).not.toBe(work.coverImage?.fallback);
-    }
+    expect(card).toEqual({ poster: "clip.jpg", video: "c.mp4" });
   });
 
   it("plays the full encode at card size, the canvas clip at row size", () => {
-    const work = getWork("shapes-in-motion")!;
+    const work = listWork().find(({ thumbVideo }) => thumbVideo)!;
 
     expect(workCardMedia(work, "card")?.video).toBe(work.thumbVideo?.full);
     expect(work.thumbVideo?.full).not.toBe(work.thumbVideo?.src);
@@ -96,26 +98,27 @@ describe("parseFrontmatter", () => {
 });
 
 describe("listWork", () => {
-  it("returns the visible case studies", () => {
-    expect(listWork()).toHaveLength(20);
+  it("returns every study file in content/work that is not hidden", () => {
+    const files = readdirSync("content/work")
+      .filter((file) => file.endsWith(".mdx"))
+      .map((file) => file.slice(0, -".mdx".length));
+
+    expect(
+      listWork()
+        .map((work) => work.slug)
+        .sort(),
+    ).toEqual(files.filter((slug) => getWork(slug)).sort());
   });
 
-  it("tags every study Motion/3D for the index filter, except Work Playground", () => {
-    for (const work of listWork()) {
-      if (work.slug === "work-playground") continue;
-      expect(work.role, work.slug).toBe("Motion/3D");
-      expect(work.tags, work.slug).toEqual(["Motion/3D"]);
+  it("puts every study under a filter that exists", () => {
+    for (const { slug, tags } of listWork()) {
+      for (const tag of tags) {
+        expect(
+          FILTERS,
+          `content/work/${slug}.mdx: "${tag}" is not a pill, so no filter shows it. Fix role: or tags:, or add the pill to FILTERS`,
+        ).toContain(tag);
+      }
     }
-  });
-
-  it("tags Work Playground Web and Curated, and nothing else Curated", () => {
-    const playground = listWork().find((w) => w.slug === "work-playground");
-
-    expect(playground?.role).toBe("Web");
-    expect(playground?.tags).toEqual(["Curated", "Web"]);
-    expect(listWork().filter((w) => w.tags.includes("Curated"))).toHaveLength(
-      1,
-    );
   });
 
   it("gives every study a known cover", () => {
@@ -126,28 +129,38 @@ describe("listWork", () => {
     }
   });
 
-  it("keeps the reading order stable", () => {
-    expect(listWork().map((work) => work.slug)).toEqual([
-      "ai-agents-google",
-      "klaris",
-      "shapes-in-motion",
-      "growth-factors-deciem",
-      "cellixir",
-      "tribeca-film-festival-deciem",
-      "niod-deciem",
-      "cash-app-cash-flow",
-      "urban-decay",
-      "linksys",
-      "london-public-library",
-      "infiniti",
-      "attitude",
-      "eroxon",
-      "good-form-rebrand",
-      "xylo-audio",
-      "lullavibes",
-      "metaview",
-      "work-playground",
-      "personal",
+  it("is in reading order", () => {
+    expect(listWork()).toEqual(inReadingOrder(listWork()));
+  });
+});
+
+describe("inReadingOrder", () => {
+  const study = (slug: string, year?: string) => ({ slug, year });
+  const slugs = (works: { slug: string }[]) => works.map(({ slug }) => slug);
+
+  it("follows the order given, and passes over a name with no study", () => {
+    expect(
+      slugs(inReadingOrder([study("a"), study("b")], ["b", "gone", "a"])),
+    ).toEqual(["b", "a"]);
+  });
+
+  it("puts studies the order does not name last: newest, then by name", () => {
+    const works = [
+      study("no-year"),
+      study("old", "2019"),
+      study("new-b", "2026"),
+      study("new-a", "2026"),
+      study("ongoing", "Current"),
+      study("listed", "2001"),
+    ];
+
+    expect(slugs(inReadingOrder(works, ["listed"]))).toEqual([
+      "listed",
+      "ongoing",
+      "new-a",
+      "new-b",
+      "old",
+      "no-year",
     ]);
   });
 });
@@ -166,21 +179,23 @@ describe("getWork", () => {
     expect(work?.coverImage?.width).toBeGreaterThan(0);
   });
 
-  it("gives every study a hover video from its canvas encode", () => {
-    for (const work of listWork()) {
-      expect(work.thumbImage, work.slug).toBeUndefined();
-      expect(work.thumbVideo?.src, work.slug).toMatch(/\/canvas\.mp4$/);
-      expect(work.thumbVideo?.poster, work.slug).toMatch(/\/poster\.jpg$/);
+  it("plays a study's hover video from its canvas encode", () => {
+    for (const { slug, thumbVideo } of listWork()) {
+      if (!thumbVideo) continue;
+      expect(thumbVideo.src, slug).toMatch(/\/canvas\.mp4$/);
+      expect(thumbVideo.poster, slug).toMatch(/\/poster\.jpg$/);
     }
   });
 
-  it("plays the named video for each study", () => {
-    expect(getWork("tribeca-film-festival-deciem")?.thumbVideo?.src).toContain(
-      "ord-sv-ripple-01h-hd-prob4-3554f8ab40",
-    );
-    expect(getWork("personal")?.thumbVideo?.src).toContain(
-      "flower-nosound-7512432863",
-    );
+  it("plays the video a study's thumb: names", () => {
+    for (const { slug, thumbVideo, thumbVideoByPhase } of listWork()) {
+      if (!thumbVideo || thumbVideoByPhase) continue;
+      const { thumb } = parseFrontmatter(
+        readFileSync(`content/work/${slug}.mdx`, "utf8"),
+      );
+
+      expect(thumbVideo.src, slug).toContain(`/${thumb.slice(6)}/`);
+    }
   });
 
   it("gives Work Playground one hover clip per phase", () => {
@@ -202,7 +217,6 @@ describe("getWork", () => {
     }
 
     expect(work?.thumbVideo).toBe(work?.thumbVideoByPhase?.day);
-    expect(getWork("personal")?.thumbVideoByPhase).toBeUndefined();
   });
 
   it("returns null for an unknown slug", () => {
@@ -210,46 +224,27 @@ describe("getWork", () => {
   });
 });
 
-describe("year", () => {
-  it("keeps the year on dated studies", () => {
-    expect(getWork("klaris")?.year).toBe("2025");
-  });
-
-  it("reads ongoing studies as Current", () => {
-    expect(getWork("personal")?.year).toBe("Current");
-    expect(getWork("work-playground")?.year).toBe("Current");
-  });
-});
-
 describe("nextWork", () => {
-  it("returns the following study in reading order", () => {
-    expect(nextWork("ai-agents-google").slug).toBe("klaris");
-  });
+  it("returns the following study in reading order, and wraps at the end", () => {
+    const slugs = listWork().map((work) => work.slug);
 
-  it("steps from the last 2D study to the canvas study", () => {
-    expect(nextWork("metaview").slug).toBe("work-playground");
-  });
-
-  it("wraps from the last study back to the first", () => {
-    expect(nextWork("personal").slug).toBe("ai-agents-google");
+    expect(slugs.map((slug) => nextWork(slug).slug)).toEqual([
+      ...slugs.slice(1),
+      slugs[0],
+    ]);
   });
 });
 
 describe("FEATURED_SLUG", () => {
-  it("is the study with the homepage card", () => {
-    expect(FEATURED_SLUG).toBe("ai-agents-google");
+  it("is a study on the site", () => {
+    expect(
+      listWork().map((work) => work.slug),
+      "FEATURED_SLUG (src/lib/work-order.ts) leads the homepage and /work: name another study",
+    ).toContain(FEATURED_SLUG);
   });
 });
 
 describe("prevWork", () => {
-  it("returns the preceding study in reading order", () => {
-    expect(prevWork("klaris").slug).toBe("ai-agents-google");
-  });
-
-  it("wraps from the first study back to the last", () => {
-    expect(prevWork("ai-agents-google").slug).toBe("personal");
-  });
-
   it("is the inverse of nextWork", () => {
     for (const { slug } of listWork()) {
       expect(prevWork(nextWork(slug).slug).slug).toBe(slug);

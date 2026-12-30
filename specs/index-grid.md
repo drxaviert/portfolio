@@ -1,6 +1,6 @@
 # Index grid
 
-Routes: `/work` and `/play`, from 1024 px. A List / Grid switch lays the same entries out as rows or tiles (pf-3x9.178, .182).
+Routes: `/work` and `/play`, from 1024 px. A List / Grid switch lays the same entries out as rows or tiles (pf-3x9.178, .182). To add or remove one: [the checklist](../docs/workflows/real-work-intake.md#adding-or-removing-a-project).
 
 - One list for both views and pages: `IndexList` (`src/components/work/index-list.tsx`) takes `entries`; `ViewSwitch` goes in
   the page's controls. A new index page needs only those two. Layout is CSS (`index-grid.css`) on `html[data-index-layout="grid"]`.

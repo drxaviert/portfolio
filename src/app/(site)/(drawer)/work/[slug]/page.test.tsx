@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { DRAWER_TITLE_ID } from "@/components/work/drawer-title";
-import { listWork } from "@/lib/work";
+import { FEATURED_SLUG, getWork, listWork, nextWork } from "@/lib/work";
 import WorkPage, { generateStaticParams } from "./page";
 
 const { notFound } = vi.hoisted(() => ({
@@ -24,8 +24,8 @@ vi.mock("next/navigation", () => ({
 
 // Vitest has no MDX transform; the body is a placeholder here. The page test
 // checks the article's wiring, not the compiled prose.
-vi.mock("../../../../../../content/work/ai-agents-google.mdx", () => ({
-  default: () => <p>Case-study body</p>,
+vi.mock("@/lib/work-bodies", () => ({
+  loadWorkBody: async () => ({ default: () => <p>Case-study body</p> }),
 }));
 
 // The live canvas branch is mocked here: the reader's WebGL lifecycle is
@@ -45,7 +45,7 @@ vi.mock("@/components/work/canvas-reader", () => ({
 }));
 
 async function renderStudy(
-  slug = "ai-agents-google",
+  slug = FEATURED_SLUG,
   query: { [key: string]: string | string[] | undefined } = {},
 ) {
   render(
@@ -84,7 +84,7 @@ describe("work page", () => {
 
     // The homepage card has the same title; the article's is the one by id.
     const title = document.getElementById(DRAWER_TITLE_ID);
-    expect(title).toHaveTextContent("AI Agents | Google");
+    expect(title).toHaveTextContent(getWork(FEATURED_SLUG)!.title);
     expect(screen.getByText("Case-study body")).toBeInTheDocument();
   });
 
@@ -105,9 +105,10 @@ describe("work page", () => {
   it("ends with the next study in reading order", async () => {
     await renderStudy();
 
+    const next = nextWork(FEATURED_SLUG);
     expect(
-      screen.getByRole("link", { name: "Next project: Klaris" }),
-    ).toHaveAttribute("href", "/work/klaris");
+      screen.getByRole("link", { name: `Next project: ${next.title}` }),
+    ).toHaveAttribute("href", `/work/${next.slug}`);
   });
 
   it("statically generates every visible study", () => {

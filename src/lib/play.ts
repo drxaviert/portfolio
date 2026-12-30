@@ -1,5 +1,3 @@
-import type { MDXProps } from "mdx/types";
-import type { ComponentType } from "react";
 import type { Still } from "./thumb-phase";
 
 /**
@@ -49,14 +47,6 @@ export const PLAY: readonly PlayMeta[] = [
     thumb: "orb",
   },
 ];
-
-export const PLAY_BODIES: Record<
-  string,
-  () => Promise<{ default: ComponentType<MDXProps> }>
-> = {
-  "daily-art": () => import("../../content/play/daily-art.mdx"),
-  "stressball-orb": () => import("../../content/play/stressball-orb.mdx"),
-};
 
 export function listPlay(): readonly PlayMeta[] {
   return PLAY;

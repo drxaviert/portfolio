@@ -6,7 +6,9 @@
  * recorded as `thumb`, `thumb.large` and `thumb.wide` in
  * `content/media/<id>.json`. A smaller source is not enlarged.
  *
- *   pnpm media:thumb <media-id> <original file> [--at <seconds>] [--tiles-only]
+ *   pnpm media:thumb <media-id> [original file] [--at <seconds>] [--tiles-only]
+ *
+ * The original defaults to the one `pnpm post` archived, media/archive/<id>.<ext>.
  *
  * `--tiles-only` leaves the 384 file alone and writes the other two.
  *
@@ -37,11 +39,11 @@ const at = atFlag > -1 ? Number(args.splice(atFlag, 2)[1]) : 0;
 const tilesFlag = args.indexOf("--tiles-only");
 const tilesOnly = tilesFlag > -1;
 if (tilesOnly) args.splice(tilesFlag, 1);
-const [id, source] = args;
+const [id, given] = args;
 
-if (!id || !source || !(at >= 0)) {
+if (!id || !(at >= 0)) {
   console.error(
-    "usage: pnpm media:thumb <media-id> <original file> [--at <seconds>] [--tiles-only]",
+    "usage: pnpm media:thumb <media-id> [original file] [--at <seconds>] [--tiles-only]",
   );
   process.exit(1);
 }
@@ -53,6 +55,16 @@ if (!existsSync(manifestPath)) {
 }
 
 const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+const archived = `media/archive/${id}${path.extname(manifest.original).toLowerCase()}`;
+const source = given ?? path.join(root, archived);
+if (!existsSync(source)) {
+  console.error(
+    given
+      ? `no file at ${given}`
+      : `no original at ${archived} (it stays on the machine that ran pnpm post): name the file, pnpm media:thumb ${id} <original file>`,
+  );
+  process.exit(1);
+}
 const isClip =
   manifest.kind === "video" && /\.(mp4|mov|webm|m4v)$/i.test(source);
 const input = isClip

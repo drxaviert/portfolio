@@ -58,6 +58,23 @@ const COVER_TARGET_WIDTH = 1280;
  */
 const cache = new Map<string, MediaManifest>();
 const localCache = new Map<string, MediaManifest>();
+const readAt = new Map<string, number>();
+
+/**
+ * `next dev` outlives an edit to a manifest, and a stale one hides the still
+ * that was just made. So there, and only there, a changed file is read again.
+ */
+function forgetIfChanged(id: string) {
+  if (process.env.NODE_ENV !== "development") return;
+
+  const file = path.join(MEDIA_DIR, `${id}.json`);
+  const at = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+  if (readAt.get(id) === at) return;
+
+  readAt.set(id, at);
+  cache.delete(id);
+  localCache.delete(id);
+}
 
 function invalid(id: string, reason: string): never {
   throw new Error(`content/media/${id}.json is invalid: ${reason}`);
@@ -375,6 +392,7 @@ export function rewriteMediaUrls(manifest: MediaManifest): MediaManifest {
 export function getMedia(id: string): MediaManifest {
   const local = localMediaEnabled();
   const originCache = local ? localCache : cache;
+  if (MEDIA_ID.test(id)) forgetIfChanged(id);
   const cached = originCache.get(id);
   if (cached) return cached;
 

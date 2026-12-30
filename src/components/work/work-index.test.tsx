@@ -16,7 +16,12 @@ import { DrawerActionsProvider } from "./drawer-actions";
 import { WorkIndex } from "./work-index";
 import { DRAWER_TITLE_ID } from "./drawer-title";
 
-const works = listWork();
+// The filter tests need one study alone under Curated and under Web, whatever the
+// site has today.
+const works = listWork().map((work) => ({
+  ...work,
+  tags: work.slug === "work-playground" ? ["Curated", "Web"] : ["Motion/3D"],
+}));
 
 function renderIndex(exit = vi.fn(), close = vi.fn()) {
   render(
@@ -269,6 +274,21 @@ describe("work index filter pills", () => {
     await user.click(screen.getByRole("button", { name: "All" }));
   });
 
+  it("leaves out a pill that no study is tagged with", () => {
+    render(
+      <ThemeProvider>
+        <WorkIndex works={works.filter(({ tags }) => !tags.includes("Web"))} />
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen
+        .getAllByRole("button", { pressed: false })
+        .map((b) => b.textContent),
+    ).toEqual(expect.not.arrayContaining(["Curated", "Web"]));
+    expect(screen.getByRole("button", { name: "Motion/3D" })).toBeVisible();
+  });
+
   it("takes the entrance off a row the filter moves, so the first click animates", async () => {
     const user = userEvent.setup();
     const { container } = mount();
@@ -342,8 +362,8 @@ describe("work index filter interrupts", () => {
       timeout: 3000,
     });
 
-    // Curated -> All: the 19 other rows arrive. Motion/3D mid-entrance keeps
-    // them: only Playground leaves, and the 19 must not lose their entrance
+    // Curated -> All: every other row arrives. Motion/3D mid-entrance keeps
+    // them: only Playground leaves, and they must not lose their entrance
     // (a row without it paints at full opacity: a pop).
     await user.click(screen.getByRole("button", { name: "All" }));
     expect(state("in")).toBe(works.length - 1);

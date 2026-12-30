@@ -190,17 +190,15 @@ describe("work list", () => {
 
   it("shows Current in the year cell for an ongoing study", () => {
     const { container } = renderList();
-    const personal = works.find((work) => work.slug === "personal");
-
-    expect(personal).toBeDefined();
+    const ongoing = works.find((work) => work.year === "Current")!;
     const link = container.querySelector<HTMLAnchorElement>(
-      'a.wd-work-row[href="/work/personal"]',
+      `a.wd-work-row[href="/work/${ongoing.slug}"]`,
     );
 
     expect(link).not.toBeNull();
     expect(link).not.toHaveAttribute("data-work-no-year");
     expect(link).toHaveAccessibleName(
-      `${personal!.title}, Current, ${personal!.role}`,
+      `${ongoing.title}, Current, ${ongoing.role}`,
     );
     expect(link?.querySelector(".wd-work-year")).toHaveTextContent("Current");
   });

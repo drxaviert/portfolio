@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
-import { listWork } from "@/lib/work";
+import { FEATURED_SLUG, getWork, listWork } from "@/lib/work";
 import Page from "./page";
 import SiteLayout from "./layout";
 import { ART_DATA_VERSION, getTodaysArt } from "@/lib/daily-art";
@@ -62,11 +62,11 @@ describe("home page", () => {
     // Below md the stacked card and from md the carousel card both render
     // (CSS picks one), so the featured study appears twice in the markup.
     const cards = screen.getAllByRole("link", {
-      name: "AI Agents | Google",
+      name: getWork(FEATURED_SLUG)!.title,
     });
     expect(cards.length).toBeGreaterThan(0);
     for (const link of cards) {
-      expect(link).toHaveAttribute("href", "/work/ai-agents-google");
+      expect(link).toHaveAttribute("href", `/work/${FEATURED_SLUG}`);
     }
     // The nav itself is one element in the root layout; the page reserves its
     // slot and nothing else.
@@ -111,20 +111,24 @@ describe("home page", () => {
     const titles = Array.from(slides, (s) =>
       s.getAttribute("aria-label")?.replace(/^\d+ of \d+: /, ""),
     );
-    expect(titles).not.toContain("Work Playground");
-    expect(titles).not.toContain("Personal");
-    expect(slides).toHaveLength(listWork().length - 2);
-    const at = (t: string) => titles.indexOf(t);
-    expect(at("NIOD | Deciem")).toBeGreaterThan(-1);
-    expect(at("NIOD | Deciem")).toBeLessThan(at("Cash Flow | Cash App"));
-    expect(at("Cash Flow | Cash App")).toBeLessThan(at("Urban Decay"));
-    expect(front()).toBe("AI Agents | Google");
+    // The featured study leads; the rest keep reading order.
+    const featured = getWork(FEATURED_SLUG)!.title;
+    expect(titles).toEqual([
+      featured,
+      ...listWork()
+        .filter(
+          ({ slug }) =>
+            ![FEATURED_SLUG, "work-playground", "personal"].includes(slug),
+        )
+        .map(({ title }) => title),
+    ]);
+    expect(front()).toBe(featured);
 
     fireEvent.keyDown(carousel, { key: "ArrowRight" });
-    expect(front()).toBe("Klaris");
+    expect(front()).toBe(titles[1]);
 
     fireEvent.keyDown(carousel, { key: "ArrowLeft" });
-    expect(front()).toBe("AI Agents | Google");
+    expect(front()).toBe(featured);
   });
 
   it("mounts the vertical stack for phones as the same carousel", async () => {

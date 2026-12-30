@@ -6,9 +6,9 @@ import type { WorkMeta } from "@/lib/work";
 import { Breadcrumb } from "./breadcrumb";
 import {
   FILTER_TIMING,
-  FILTERS,
   type Filter,
   filterOutEndMs,
+  filtersFor,
   filterWork,
   readFilterTiming,
 } from "./work-filter";
@@ -82,7 +82,8 @@ const sameSet = (a: Rows, b: Rows) => {
  * from 768, as on /play) and the filter pills at the top of the list.
  *
  * One pill is selected at a time (All, Curated, Web, Motion/3D) and reads as
- * filled; each study shows under the pills it is tagged with. The rows' motion
+ * filled; each study shows under the pills it is tagged with, and a pill no
+ * study is tagged with is not drawn. The rows' motion
  * is one model (work-filter-model.ts) played by one engine
  * (work-filter-motion.ts): leaving rows stay mounted while they rise and fade
  * out, arriving rows mount after the last one is gone, the rows that stay glide
@@ -91,6 +92,7 @@ const sameSet = (a: Rows, b: Rows) => {
  */
 export function WorkIndex({ works }: { works: WorkMeta[] }) {
   const [filter, setFilter] = useState<Filter>(rememberedFilter);
+  const filters = useMemo(() => filtersFor(works), [works]);
   const order = useMemo(() => works.map((work) => work.slug), [works]);
   const target = useMemo(
     () => filterWork(works, filter).map((work) => work.slug),
@@ -212,7 +214,7 @@ export function WorkIndex({ works }: { works: WorkMeta[] }) {
           <Breadcrumb titled />
           <PageHeader className="wd-index-header" title="Work" hiddenFromMd />
           <div className="wd-work-pills" role="group" aria-label="Filter work">
-            {FILTERS.map((name) => (
+            {filters.map((name) => (
               <button
                 key={name}
                 type="button"

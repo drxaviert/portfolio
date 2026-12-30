@@ -1,33 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   CANVAS_MEDIA,
-  CANVAS_MEDIA_COUNT,
   CANVAS_MEDIA_IDS,
   FEATURED_PROJECTS,
+  PROJECT_SLUGS,
   projectHref,
   projectLabel,
 } from "./items";
 import { listWork } from "@/lib/work";
-
-const PROJECT_COUNTS: Record<string, number> = {
-  Attitude: 1,
-  "Cash App": 1,
-  Cellixir: 5,
-  "Good Form Rebrand": 1,
-  Google: 1,
-  Infiniti: 1,
-  Klaris: 5,
-  Linksys: 4,
-  "London Public Library": 3,
-  Lullavibes: 1,
-  NIOD: 5,
-  Ordinary: 1,
-  Personal: 26,
-  "Shapes In Motion": 5,
-  "Tribeca Film Festival": 1,
-  "Urban Decay": 5,
-  Xylo: 1,
-};
 
 function projectRuns() {
   const runs: { project: string; start: number; end: number }[] = [];
@@ -42,21 +22,10 @@ function projectRuns() {
 }
 
 describe("canvas media order", () => {
-  it("lists every canvas file in the Optimized folder once", () => {
-    expect(CANVAS_MEDIA_IDS).toHaveLength(67);
-    expect(new Set(CANVAS_MEDIA_IDS).size).toBe(67);
-    expect(CANVAS_MEDIA_COUNT).toBe(67);
-  });
-
-  it("maps every id to its source project", () => {
-    const counts: Record<string, number> = {};
-
-    for (const item of CANVAS_MEDIA) {
-      expect(item.project).not.toBe("");
-      counts[item.project] = (counts[item.project] ?? 0) + 1;
-    }
-
-    expect(counts).toEqual(PROJECT_COUNTS);
+  it("lists every file once, under its project", () => {
+    expect(new Set(CANVAS_MEDIA_IDS).size).toBe(CANVAS_MEDIA_IDS.length);
+    for (const { id, project } of CANVAS_MEDIA)
+      expect(project, id).not.toBe("");
   });
 
   it("opens with the featured projects, in order", () => {
@@ -87,14 +56,19 @@ describe("canvas media order", () => {
 
   it("links every project with a case study to an existing page", () => {
     const pages = new Set(listWork().map((work) => `/work/${work.slug}`));
-    const unlinked: string[] = [];
 
-    for (const project of Object.keys(PROJECT_COUNTS)) {
+    for (const project of new Set(CANVAS_MEDIA.map((item) => item.project))) {
       const href = projectHref(project);
-      if (href === null) unlinked.push(project);
-      else expect(pages).toContain(href);
-    }
 
-    expect(unlinked).toEqual([]);
+      expect(
+        PROJECT_SLUGS,
+        `"${project}" is on the canvas: give it its study's slug in PROJECT_SLUGS, or null`,
+      ).toHaveProperty([project]);
+      if (href === null) continue;
+      expect(
+        pages,
+        `"${project}" on the canvas links to ${href}, which is not a study: set it to null in PROJECT_SLUGS`,
+      ).toContain(href);
+    }
   });
 });

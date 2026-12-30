@@ -14,8 +14,13 @@ export type WorkLayout = "reader" | "canvas";
 
 export { FEATURED_SLUG };
 
-/** Reading order for the list and for the wrap-around next-study link. */
-const WORK_ORDER = [
+/**
+ * Reading order for the list and for the wrap-around next-study link. A study is
+ * its file in content/work; this only says where it goes. One that is not named
+ * here follows the ones that are, and a name with no file is passed over: both
+ * say so in the server log.
+ */
+const WORK_ORDER: readonly string[] = [
   // 3D work, in the live site's order.
   "ai-agents-google",
   "klaris",
@@ -40,12 +45,10 @@ const WORK_ORDER = [
   "work-playground",
   // The personal page.
   "personal",
-] as const;
-
-export type WorkSlug = (typeof WORK_ORDER)[number];
+];
 
 export type WorkMeta = {
-  slug: WorkSlug;
+  slug: string;
   title: string;
   subtitle: string;
   /** Optional: the personal study has no year on the live site. */
@@ -74,20 +77,73 @@ export type WorkMeta = {
    */
   thumbVideoByPhase?: ThumbVideoByPhase;
   /**
-   * `hidden: true` in the file's frontmatter: the study stays in the repo and
-   * in `WORK_BODIES`, but every listing filters it out and its routes 404.
+   * `hidden: true` in the file's frontmatter: the study stays in the repo, but
+   * every listing filters it out and its routes 404.
    */
   hidden: boolean;
 };
 
-const WORK_SLUGS: readonly string[] = WORK_ORDER;
 const COVERS: readonly string[] = ["tiles", "window", "phone"];
 const MEDIA_COVER = /^media:([a-z0-9][a-z0-9-]*)$/;
 
 const CONTENT_DIR = path.join(process.cwd(), "content", "work");
 
-function isWorkSlug(value: string): value is WorkSlug {
-  return WORK_SLUGS.includes(value);
+/** The slug of every study file, listed or not. */
+function studySlugs(): string[] {
+  return fs
+    .readdirSync(CONTENT_DIR)
+    .filter((file) => file.endsWith(".mdx"))
+    .map((file) => file.slice(0, -".mdx".length));
+}
+
+const said = new Set<string>();
+
+/** A content slip the site can live with: named in the server log, once. */
+function warnOnce(message: string) {
+  if (said.has(message)) return;
+  said.add(message);
+  console.warn(`[work] ${message}`);
+}
+
+/** "2025" is 2025; "Current" is newer than any year; no year is the oldest. */
+function recency(year: string | undefined): number {
+  if (!year) return -Infinity;
+  const number = Number.parseInt(year, 10);
+  return Number.isNaN(number) ? Infinity : number;
+}
+
+/** The studies `order` names, in that order, then the others, newest first. */
+export function inReadingOrder<T extends { slug: string; year?: string }>(
+  works: readonly T[],
+  order: readonly string[] = WORK_ORDER,
+): T[] {
+  const place = (work: T) => {
+    const at = order.indexOf(work.slug);
+    return at < 0 ? order.length : at;
+  };
+
+  return [...works].sort((a, b) => {
+    const byPlace = place(a) - place(b);
+    if (byPlace !== 0) return byPlace;
+    const [yearA, yearB] = [recency(a.year), recency(b.year)];
+    if (yearA !== yearB) return yearA > yearB ? -1 : 1;
+    return a.slug.localeCompare(b.slug);
+  });
+}
+
+/**
+ * The index draws a study's own small stills. Without them it still works, on a
+ * soft or a needlessly heavy picture, so say what to run.
+ */
+function checkStills(slug: string, id: string) {
+  const { kind, thumb } = getMedia(id);
+  if (thumb?.large && thumb.wide) return;
+
+  warnOnce(
+    `content/work/${slug}.mdx shows ${id}, which has ${
+      thumb ? "no larger still, so its grid tile is soft" : "no index stills"
+    }. Run: pnpm media:thumb ${id}${kind === "video" ? " --at <seconds>" : ""}`,
+  );
 }
 
 function isCover(value: string | undefined): value is Cover {
@@ -167,7 +223,7 @@ function phaseThumbs(
   return clips;
 }
 
-function readWork(slug: WorkSlug): WorkMeta {
+function readWork(slug: string): WorkMeta {
   const file = path.join(CONTENT_DIR, `${slug}.mdx`);
   const fields = parseFrontmatter(fs.readFileSync(file, "utf8"));
   const { title, subtitle, year, role, summary, cover, thumb, layout, hidden } =
@@ -202,6 +258,16 @@ function readWork(slug: WorkSlug): WorkMeta {
   }
 
   const thumbVideoByPhase = phaseThumbs(slug, fields);
+  const shown = thumbVideoByPhase
+    ? THUMB_PHASES.map((phase) => fields[`thumb-${phase}`])
+    : [thumb || cover];
+
+  if (hidden !== "true") {
+    for (const value of shown) {
+      const id = MEDIA_COVER.exec(value)?.[1];
+      if (id) checkStills(slug, id);
+    }
+  }
 
   return {
     slug,
@@ -235,12 +301,28 @@ function readWork(slug: WorkSlug): WorkMeta {
 
 /** The studies on the site: every file in reading order that is not sunset. */
 export function listWork(): WorkMeta[] {
-  return WORK_ORDER.map(readWork).filter((work) => !work.hidden);
+  const slugs = studySlugs();
+  const works = slugs.map(readWork).filter((work) => !work.hidden);
+
+  for (const slug of WORK_ORDER) {
+    if (slugs.includes(slug)) continue;
+    warnOnce(
+      `WORK_ORDER in src/lib/work.ts names "${slug}", which has no content/work/${slug}.mdx. Remove the line, or fix the name.`,
+    );
+  }
+  for (const { slug } of works) {
+    if (WORK_ORDER.includes(slug)) continue;
+    warnOnce(
+      `content/work/${slug}.mdx is not in WORK_ORDER (src/lib/work.ts), so it is shown last. Add "${slug}" where it belongs.`,
+    );
+  }
+
+  return inReadingOrder(works);
 }
 
 /** One visible study; a hidden or unknown slug resolves to null (a 404). */
 export function getWork(slug: string): WorkMeta | null {
-  if (!isWorkSlug(slug)) return null;
+  if (!studySlugs().includes(slug)) return null;
 
   const work = readWork(slug);
   return work.hidden ? null : work;

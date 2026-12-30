@@ -63,7 +63,7 @@ middle. A manifest can name another part:
 ```
 
 **To set one:** open `content/media/<id>.json` (the id is the `thumb:` or `cover:` line in the study's
-MDX), add the line, restart the dev server (manifests are read once per process) and look at the home
+MDX), add the line, reload and look at the home
 page at 390 wide. `x` and `y` are percentages from the left and the top, CSS `object-position`
 semantics: 0 keeps the left (top) edge, 100 the right (bottom), 50 the middle. To centre a subject that
 sits at `s`% of a 16:9 frame in the phone card, use `x = (s - 21.5) / 0.57`. Both axes are required,
@@ -92,7 +92,7 @@ still:
 "parallax": false
 ```
 
-`false` is the only value; `pnpm post --force` keeps it; restart the dev server after adding it. The rule and
+`false` is the only value; `pnpm post --force` keeps it. The rule and
 the list of pieces are in motion.md.
 
 ## Thumbnails (pf-h2p.38)
@@ -102,8 +102,10 @@ poster is 1920 wide and is frame 0, so it is both far too heavy for them and, fo
 Library, Eroxon, Xylo, the flower), a blank or black frame. The still is its own file:
 
 ```
-pnpm media:thumb <media-id> <original file> [--at <seconds>] [--tiles-only]
+pnpm media:thumb <media-id> [original file] [--at <seconds>] [--tiles-only]
 ```
+
+The original defaults to the one `pnpm post` archived on this machine, `media/archive/<id>.<ext>`.
 
 It writes the whole frame to `public/thumbs/` at three widths and records them in the manifest: `<id>.webp` (384, `thumb`,
 1 to 14 KB), `<id>-672.webp` (`thumb.large`, 3 to 29 KB) and `<id>-1344.webp` (`thumb.wide`, 7 to 72 KB: the largest
@@ -129,7 +131,8 @@ small pieces read at row size). The tile files are the whole frame, as its clip 
 remake the 384 one, crop the frame first. Daily Art has one 240px still, so its tile shows it whole on the plain surface
 (`whole`, `lib/play.ts`) instead of enlarging it; a larger export can go in the same place.
 
-A new study: run the command for its `thumb:` id (or its `cover:` id when it has none).
+A new study: run the command for its `thumb:` id (or its `cover:` id when it has none). Until then the server log names the
+study and the command (`[work] …`) and the page draws the next smaller file, or the poster.
 
 ## Images
 

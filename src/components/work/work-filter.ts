@@ -18,6 +18,13 @@ export function filterWork(works: WorkMeta[], filter: Filter): WorkMeta[] {
   return works.filter((work) => work.tags.includes(filter));
 }
 
+/** The pills worth showing: one that would empty the list is left out. */
+export function filtersFor(works: WorkMeta[]): Filter[] {
+  return FILTERS.filter(
+    (filter) => filter === "All" || filterWork(works, filter).length > 0,
+  );
+}
+
 /** A row's part in a filter change: leaving, or arriving, `i` rows after the first. */
 export type RowMotion = { kind: "out" | "in"; i: number };
 

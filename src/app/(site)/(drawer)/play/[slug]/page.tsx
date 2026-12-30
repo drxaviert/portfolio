@@ -2,8 +2,9 @@ import { notFound } from "next/navigation";
 import type { Metadata, ResolvingMetadata } from "next";
 import { PlayReader } from "@/components/play/play-reader";
 import { mdxComponents } from "@/components/work/mdx-components";
-import { PLAY_BODIES, getPlay, listPlay } from "@/lib/play";
+import { getPlay, listPlay } from "@/lib/play";
 import { pageMetadata } from "@/lib/page-metadata";
+import { loadPlayBody } from "@/lib/work-bodies";
 
 export const instant = false;
 
@@ -38,7 +39,7 @@ export default async function PlayStudyPage({
 
   if (!meta) notFound();
 
-  const { default: Body } = await PLAY_BODIES[meta.slug]();
+  const { default: Body } = await loadPlayBody(meta.slug);
 
   return (
     <PlayReader meta={meta}>

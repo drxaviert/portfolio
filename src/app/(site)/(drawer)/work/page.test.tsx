@@ -1,7 +1,7 @@
 import { render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
-import { listWork } from "@/lib/work";
+import { FEATURED_SLUG, listWork } from "@/lib/work";
 import WorkIndexPage from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -55,7 +55,7 @@ describe("work index page", () => {
 
     expect(links).toHaveLength(listWork().length);
     expect(links[0]).toHaveAttribute("href", "/work/work-playground");
-    expect(links[1]).toHaveAttribute("href", "/work/ai-agents-google");
+    expect(links[1]).toHaveAttribute("href", `/work/${FEATURED_SLUG}`);
     expect(
       links.some(
         (link) => link.getAttribute("href") === "/work/work-playground",

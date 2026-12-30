@@ -11,6 +11,9 @@ import { parseEnv } from "node:util";
 
 export const R2_ENV_FILE = ".env.r2";
 
+/** The bucket's public host. Not a secret: every manifest names it. */
+export const R2_PUBLIC_HOST = "pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev";
+
 export const R2_ENV_KEYS = [
   "R2_ACCOUNT_ID",
   "R2_ACCESS_KEY_ID",
@@ -60,8 +63,8 @@ export function readR2PublicBaseUrl(root: string): string | null {
 
 export interface LoadR2EnvOptions {
   /**
-   * `false` requires only `R2_PUBLIC_BASE_URL`; `pnpm post --local` needs no
-   * upload credentials because it writes files under `media/local/`.
+   * `false` needs no `.env.r2` at all: `pnpm post --local` writes files under
+   * `media/local/`, and the manifest's URLs default to `R2_PUBLIC_HOST`.
    */
   requireCredentials?: boolean;
 }
@@ -84,9 +87,11 @@ export function loadR2Env(
     ]),
   ) as Record<R2EnvKey, string>;
 
-  const required = requireCredentials
-    ? R2_ENV_KEYS
-    : (["R2_PUBLIC_BASE_URL"] as const);
+  if (!requireCredentials) {
+    values.R2_PUBLIC_BASE_URL ||= `https://${R2_PUBLIC_HOST}`;
+  }
+
+  const required = requireCredentials ? R2_ENV_KEYS : [];
   const missing = required.filter((key) => !values[key]);
   if (missing.length > 0) {
     throw new Error(

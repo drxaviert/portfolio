@@ -1,17 +1,11 @@
 import type { NextConfig } from "next";
 import createMDX from "@next/mdx";
-import { readR2PublicBaseUrl } from "./scripts/lib/r2-env.ts";
-
-/**
- * The R2 public host is a constant so production never needs `.env.r2` or an
- * R2 env var. `R2_PUBLIC_BASE_URL` may still add an override host (for a custom
- * domain). The Blob host is gone: every rendered manifest now points at R2.
- */
-const R2_PUBLIC_HOST = "pub-45d68b9ea40441aeb7424d6b1a80a7c7.r2.dev";
+import { R2_PUBLIC_HOST, readR2PublicBaseUrl } from "./scripts/lib/r2-env.ts";
 
 /**
  * Public origin of the media bucket, no trailing slash: an https
- * `R2_PUBLIC_BASE_URL` when one is set, otherwise the constant host.
+ * `R2_PUBLIC_BASE_URL` (a custom domain) when one is set, otherwise the constant
+ * host, so production never needs `.env.r2` or an R2 env var.
  */
 function r2PublicBase(): string {
   const base = readR2PublicBaseUrl(process.cwd());

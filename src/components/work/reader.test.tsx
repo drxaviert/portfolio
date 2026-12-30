@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
 import { ThemeProvider } from "@/components/theme/theme-provider";
-import { getWork } from "@/lib/work";
+import { listWork, nextWork, workCardMedia } from "@/lib/work";
 import { DRAWER_TITLE_ID } from "./drawer-title";
 import { Reader } from "./reader";
 import { DrawerActionsProvider } from "./drawer-actions";
@@ -39,13 +39,14 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-function workMeta(slug = "ai-agents-google") {
-  const meta = getWork(slug);
-  if (!meta) throw new Error("missing fixture");
-  return meta;
-}
+// Any reader study followed by one with a hover clip.
+const STUDY = listWork().find(
+  (work) => work.layout === "reader" && nextWork(work.slug).thumbVideo,
+)!;
+const NEXT = nextWork(STUDY.slug);
+const NEXT_NAME = `Next project: ${NEXT.title}`;
 
-function renderReader(children: ReactNode, meta = workMeta()) {
+function renderReader(children: ReactNode, meta = STUDY) {
   return render(
     <ThemeProvider>
       <DrawerActionsProvider close={close} stepBack={stepBack} exit={vi.fn()}>
@@ -99,7 +100,7 @@ describe("reader content", () => {
   it("renders the header band: Type, Year and Client cells under the title", () => {
     renderReader(<p>Case-study body</p>);
 
-    const meta = workMeta();
+    const meta = STUDY;
     const cells = [...document.querySelectorAll(".wd-cells > .wd-cell")];
 
     expect(cells.map((cell) => cell.querySelector("dt")?.textContent)).toEqual([
@@ -117,7 +118,7 @@ describe("reader content", () => {
   });
 
   it("shows Current in the Year cell for an ongoing study", () => {
-    renderReader(<p>Case-study body</p>, workMeta("personal"));
+    renderReader(<p>Case-study body</p>, { ...STUDY, year: "Current" });
 
     expect(document.querySelector(".wd-cell-year")).toHaveTextContent(
       "Current",
@@ -132,14 +133,14 @@ describe("reader content", () => {
     // "Back to" is the phone's (breadcrumb.css); no stylesheet applies here.
     const work = screen.getByRole("link", { name: "Back to Work" });
     const title = screen
-      .getByText("AI Agents | Google", {
+      .getByText(STUDY.title, {
         selector: ".breadcrumb-text",
       })
       .closest(".breadcrumb-current")!;
     const row = document.querySelector(".wd-reader-back-row");
     const column = document.querySelector(".wd-reader-column");
 
-    expect(nav).toHaveTextContent("Home/Back to Work/AI Agents | Google");
+    expect(nav).toHaveTextContent(`Home/Back to Work/${STUDY.title}`);
     expect(home).toHaveAttribute("href", "/");
     expect(work).toHaveAttribute("href", "/work");
     expect(title).toHaveAttribute("aria-current", "page");
@@ -195,10 +196,10 @@ describe("reader content", () => {
     renderReader(<p>Case-study body</p>);
 
     const next = screen.getByRole("link", {
-      name: "Next project: Klaris",
+      name: NEXT_NAME,
     });
 
-    expect(next).toHaveAttribute("href", "/work/klaris");
+    expect(next).toHaveAttribute("href", `/work/${NEXT.slug}`);
     expect(next).toHaveAttribute("data-replace", "false");
   });
 
@@ -237,7 +238,7 @@ describe("reader content", () => {
 
     const clip = document.body.querySelector(".wd-work-thumb-clip")!;
     const prev = screen.getByRole("link", { name: /^Previous project: / });
-    const next = screen.getByRole("link", { name: "Next project: Klaris" });
+    const next = screen.getByRole("link", { name: NEXT_NAME });
     const touch = createEvent.pointerMove(next);
     Object.defineProperty(touch, "pointerType", { value: "touch" });
 
@@ -251,7 +252,7 @@ describe("reader content", () => {
     expect(clip).toHaveAttribute("data-work-active");
     expect(clip.querySelector("[data-front] video")).toHaveAttribute(
       "poster",
-      expect.stringContaining("klaris-main"),
+      workCardMedia(NEXT)!.poster,
     );
 
     fireEvent.pointerLeave(next.closest("nav")!);
@@ -293,7 +294,7 @@ describe("reader content", () => {
     renderReader(<p>Case-study body</p>);
 
     const next = screen.getByRole("link", {
-      name: "Next project: Klaris",
+      name: NEXT_NAME,
     });
     const click = createEvent.click(next);
     fireEvent(next, click);

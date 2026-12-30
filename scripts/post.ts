@@ -14,7 +14,7 @@
  * `--local` writes the same objects to `media/local/` instead of R2.
  */
 import { execFile } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import {
   mkdir,
   mkdtemp,
@@ -37,7 +37,6 @@ import type {
   MediaSource,
   VideoMedia,
 } from "../src/lib/media-types";
-import { WORK_BODIES } from "../src/lib/work-bodies.ts";
 import { HLS_MIN_DURATION } from "./lib/media-encoding.ts";
 import { mediaIdFor, slugify } from "./lib/media-id.ts";
 import {
@@ -181,16 +180,17 @@ interface ProbeResult {
 class UsageError extends Error {}
 
 /**
- * The studies the site can open, from the same importer map `/work/<slug>` uses.
- * A new study needs an entry there, so an unknown `--study` slug is caught before
- * any encoding or upload.
+ * A study is its file in `content/work`, so an unknown `--study` slug is caught
+ * before any encoding or upload.
  */
-const STUDY_SLUGS: readonly string[] = Object.keys(WORK_BODIES);
-
 export function assertStudySlug(slug: string): void {
-  if (!STUDY_SLUGS.includes(slug)) {
+  const slugs = readdirSync(path.join(ROOT, "content", "work"))
+    .filter((file) => file.endsWith(".mdx"))
+    .map((file) => file.slice(0, -".mdx".length));
+
+  if (!slugs.includes(slug)) {
     throw new UsageError(
-      `unknown study slug "${slug}"; expected one of: ${STUDY_SLUGS.join(", ")}`,
+      `unknown study slug "${slug}": there is no content/work/${slug}.mdx. Create it first, or use one of: ${slugs.join(", ")}`,
     );
   }
 }
@@ -1513,6 +1513,9 @@ async function run(): Promise<number> {
         if (job.previous?.focal) manifest.focal = job.previous.focal;
         if (job.previous?.thumb) manifest.thumb = job.previous.thumb;
         if (job.previous?.parallax === false) manifest.parallax = false;
+        if (job.previous?.kind === "video" && job.previous.controls) {
+          (manifest as VideoMedia).controls = true;
+        }
 
         const manifestPath = path.join(MANIFEST_DIR, `${job.id}.json`);
 

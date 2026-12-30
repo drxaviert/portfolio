@@ -104,8 +104,6 @@ export const CANVAS_MEDIA = [
 
 export const CANVAS_MEDIA_IDS = CANVAS_MEDIA.map((item) => item.id);
 
-export const CANVAS_MEDIA_COUNT = 67;
-
 const PROJECT_LABELS: Record<string, string> = {
   Attitdue: "Attitude",
 };
@@ -125,9 +123,10 @@ export const FEATURED_PROJECTS = [
 ] as const;
 
 /**
- * The case study (`content/work/<slug>.mdx`) behind each project folder.
+ * The case study (`content/work/<slug>.mdx`) behind each project folder; null for
+ * one that has none, whose chip is then not a link.
  */
-const PROJECT_SLUGS: Record<string, string> = {
+export const PROJECT_SLUGS: Record<string, string | null> = {
   Google: "ai-agents-google",
   NIOD: "niod-deciem",
   "Tribeca Film Festival": "tribeca-film-festival-deciem",
