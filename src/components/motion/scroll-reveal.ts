@@ -1,43 +1,36 @@
-import { readToken } from "@/lib/motion-tokens";
+import { registerResizeStep } from "@/lib/resize-step";
 
 /**
- * Reveal on scroll (pf-5lp.80): a block below the fold plays the page's entrance
- * (entrance.css: fade, 10px rise, defocus) when the reader scrolls it in, once.
- * What is on screen as the page opens is not touched: it enters with the panel.
+ * Reveal on scroll (pf-5lp.80): a block below the fold clears as it climbs the foot
+ * of the scroll box and fades back as it sinks, locked to the scroll position. The
+ * motion is a CSS view timeline (scroll-reveal.css); nothing here runs per frame. This
+ * file only says which blocks are on it, through their `data-scroll-reveal`:
  *
- * This file only decides when; scroll-reveal.css says what a state looks like,
- * on the entrance's own tokens. A block's state is its `data-scroll-reveal`:
+ *   (none)  on screen at the open: the with-panel entrance's
+ *   scrub   on the timeline
+ *   clear   at rest, whatever the scroll position
  *
- *   (none)  on screen at the open, or no script: the with-panel entrance's
- *   wait    below the fold, hidden
- *   in      entering
- *   done    shown, at rest; nothing plays again
+ * Two rules decide:
  *
- * It fails visible. The server never writes the attribute, and `wait` is only
- * written from the observer's own first report, so with no script, a late one or
- * an error there is no state in which something is hidden and nothing will show it.
+ *   A block that fits the first screen never scrubs. At the top of the page it would
+ *   rest part-faded with no way to scroll it clear.
+ *   A block on screen changes only with the scroll. It joins the timeline while it is
+ *   below the foot of the box, where joining cannot be seen, and if the page's length
+ *   changes under it (a disclosure, late media) it is cleared, not re-posed. The one
+ *   exception is the focus, which clears the block it lands in.
  *
- * Two observers per scroll box, no layout read and no per-frame work beyond
- * `scrollTop`:
+ * The last blocks cannot climb the whole distance, so each gets its shortfall in
+ * `--wd-scrub-short` and is clear when the page is at its end.
  *
- *   box   the box itself. Its first report sorts the blocks, after layout and
- *         without forcing one; later it knows what has come on screen
- *   line  the box less `--wd-scroll-reveal-inset` at the foot. Crossing it is the
- *         trigger. Everything above the box counts as crossed, so a block that was
- *         jumped over is shown too
- *
- * A block shows at once, with no fade, when the reader did not scroll to it by
- * hand: a jump (an anchor, a restored position, a dropped frame), focus, or a key
- * that moves the page or searches it. An observer reports one frame late, so those
- * act in their own event, before the frame is painted. And whatever is on screen when the scroll comes to rest is
- * revealed even if it is short of the line, so a resting page has no blank strip and
- * the last block never depends on how far the page can scroll.
+ * It fails visible: a browser without view timelines, a page without the script, and
+ * reduced motion have no block on the timeline. The procedure, for a new block or
+ * page: docs/design-system/motion.md, "Reveal on scroll".
  */
 export const SCROLL_REVEAL = "data-scroll-reveal";
 
 /**
  * What reveals. A row of figures is not one block: a tall one (Personal's 26
- * figures) would come in whole while most of it is still off screen, so its figures
+ * figures) would clear whole while most of it is still off screen, so its figures
  * go one by one, each the outer box of its media (never the parallax layer).
  */
 export const REVEAL_BLOCKS = [
@@ -52,178 +45,183 @@ export const REVEAL_BLOCKS = [
 /** Wrappers the with-panel entrance moves whole; below the fold they stand still. */
 export const REVEAL_WRAPPERS = ".wd-fig-row";
 
-/** Box heights a second above which a scroll is a jump: too fast to see a fade. */
-const JUMP_SPEED = 10;
-/** The longest frame a speed is worked out over, so a step after a pause counts. */
-const FRAME_MAX_MS = 32;
-const FRAME_MIN_MS = 4;
-/** No step of REST_PX or more for this long is a scroll at rest (Lenis' tail is). */
-export const REST_MS = 120;
-const REST_PX = 1;
+/** The scroll a block at the page's foot falls short by; see scroll-reveal.css. */
+export const SCRUB_SHORT = "--wd-scrub-short";
 /** Far enough up that no page is longer. */
 const ABOVE = "1000000px";
 
-/** Keys that move a page; find in page (Ctrl or Cmd with F or G, F3) is the other. */
-const MOVES = new Set([
-  "Tab",
-  " ",
-  "PageDown",
-  "PageUp",
-  "Home",
-  "End",
-  "ArrowDown",
-  "ArrowUp",
-  "F3",
-]);
-
-function movesPage(event: KeyboardEvent): boolean {
+export function supportsScrollReveal(): boolean {
   return (
-    MOVES.has(event.key) ||
-    ((event.ctrlKey || event.metaKey) && /^[fg]$/i.test(event.key))
+    typeof IntersectionObserver !== "undefined" &&
+    typeof CSS !== "undefined" &&
+    typeof CSS.supports === "function" &&
+    CSS.supports("animation-timeline: view()") &&
+    CSS.supports("animation-range: entry")
   );
+}
+
+/**
+ * How far the block's top is down the box's content, in layout px. Offsets, not
+ * rects: a rect is scaled by the panel's flight and by the reveal itself.
+ */
+function topIn(box: HTMLElement, block: HTMLElement): number {
+  let top = 0;
+  let node: Element | null = block;
+
+  while (node instanceof HTMLElement && node !== box && box.contains(node)) {
+    top += node.offsetTop;
+    node = node.offsetParent;
+  }
+  // The walk ends on the box, or past it when the box is not a containing block.
+  return node === box ? top : top - box.offsetTop;
+}
+
+export type ScrubPlace = {
+  /** Block's top in the content, box height, scroll position and its maximum. */
+  top: number;
+  height: number;
+  scroll: number;
+  max: number;
+  /** Where a block is clear, as a share of the box height above its foot. */
+  end: number;
+};
+
+/** What the page's geometry asks of one block. */
+export function placeBlock(place: ScrubPlace): {
+  scrubs: boolean;
+  below: boolean;
+  short: number;
+} {
+  const { top, height, scroll, max, end } = place;
+
+  return {
+    scrubs: top >= height,
+    below: top >= scroll + height,
+    // A pixel over: engines round the scroll, and 0.99 still draws a filter.
+    short: Math.max(0, Math.ceil(top - height * (1 - end) - max) + 1),
+  };
 }
 
 /** Starts the reveal on a scroll box. The returned function undoes all of it. */
 export function armScrollReveal(box: HTMLElement): () => void {
-  if (typeof IntersectionObserver === "undefined") return () => {};
+  if (!supportsScrollReveal()) return () => {};
 
-  const waiting = new Set<HTMLElement>();
-  const onScreen = new Set<HTMLElement>();
-  let line: IntersectionObserver | null = null;
-  // Not read: that would force a layout inside the open. A page that starts
-  // scrolled counts as a jump to where it is.
-  let lastTop = 0;
-  let lastTime = 0;
-  let rest = 0;
+  const watched = new Set<HTMLElement>();
+  let finding = false;
 
-  function show(block: HTMLElement, animate: boolean) {
-    if (!waiting.delete(block)) return;
-    onScreen.delete(block);
-    line?.unobserve(block);
-    inBox.unobserve(block);
-    block.setAttribute(SCROLL_REVEAL, animate ? "in" : "done");
-  }
+  const step = registerResizeStep({
+    targets: [box, ...box.children],
+    read() {
+      const end = getComputedStyle(box).getPropertyValue("--wd-scrub-end");
+      const height = box.clientHeight;
+      const view = {
+        height,
+        scroll: box.scrollTop,
+        max: box.scrollHeight - height,
+        end: (parseFloat(end) || 0) / 100,
+      };
 
-  function settleSoon() {
-    window.clearTimeout(rest);
-    rest = window.setTimeout(() => {
-      for (const block of [...onScreen]) show(block, true);
-    }, REST_MS);
-  }
+      return Array.from(
+        box.querySelectorAll<HTMLElement>(
+          `${REVEAL_BLOCKS}, ${REVEAL_WRAPPERS}`,
+        ),
+        // No box, no place: a block that is not displayed is left alone.
+        (block) =>
+          block.offsetParent
+            ? { block, ...placeBlock({ top: topIn(box, block), ...view }) }
+            : null,
+      );
+    },
+    write(places) {
+      for (const place of places) {
+        if (!place) continue;
+        const { block, scrubs, below, short } = place;
+        const state = block.getAttribute(SCROLL_REVEAL);
 
-  /** The first report: what is below the fold waits, the rest is left alone. */
-  function sort(entries: IntersectionObserverEntry[]) {
-    const inset = readToken("--wd-scroll-reveal-inset", box) || "0px";
-    line = new IntersectionObserver(
-      (crossings) => {
-        for (const { isIntersecting, target } of crossings) {
-          if (isIntersecting) show(target as HTMLElement, true);
+        if (!watched.has(block)) {
+          watched.add(block);
+          foot.observe(block);
         }
-      },
-      { root: box, rootMargin: `${ABOVE} 0px -${inset} 0px` },
-    );
+        // A row's figures move, not the row.
+        if (block.matches(REVEAL_WRAPPERS)) {
+          if (below) block.setAttribute(SCROLL_REVEAL, "clear");
+          continue;
+        }
 
-    for (const { isIntersecting, target } of entries) {
-      const block = target as HTMLElement;
+        const value = `${short}px`;
+        const same =
+          (block.style.getPropertyValue(SCRUB_SHORT) || "0px") === value;
 
-      if (isIntersecting || block.matches(REVEAL_WRAPPERS)) {
-        inBox.unobserve(block);
-        if (!isIntersecting) block.setAttribute(SCROLL_REVEAL, "done");
-        continue;
+        if (
+          scrubs &&
+          below &&
+          !finding &&
+          !block.contains(document.activeElement)
+        ) {
+          block.setAttribute(SCROLL_REVEAL, "scrub");
+        } else if (state === "scrub" && (!scrubs || !same)) {
+          block.setAttribute(SCROLL_REVEAL, "clear");
+        }
+        if (!same) block.style.setProperty(SCRUB_SHORT, value);
       }
+    },
+  });
 
-      waiting.add(block);
-      block.setAttribute(SCROLL_REVEAL, "wait");
-      line.observe(block);
-    }
-  }
-
-  const inBox = new IntersectionObserver(
+  // A cleared block that has sunk below the foot can join the timeline again.
+  const foot = new IntersectionObserver(
     (entries) => {
-      if (!line) return sort(entries);
-
-      for (const { isIntersecting, target } of entries) {
-        const block = target as HTMLElement;
-
-        if (!waiting.has(block)) continue;
-        if (isIntersecting) onScreen.add(block);
-        else onScreen.delete(block);
-      }
-      // Not only a scroll brings a block in: a resize or a closing disclosure does.
-      if (onScreen.size > 0) settleSoon();
+      if (entries.some(({ isIntersecting }) => !isIntersecting)) step.request();
     },
     { root: box, rootMargin: `${ABOVE} 0px 0px 0px` },
   );
 
-  function onScroll(event: Event) {
-    const top = box.scrollTop;
-    const step = Math.abs(top - lastTop);
-    const ms = Math.min(
-      FRAME_MAX_MS,
-      Math.max(FRAME_MIN_MS, event.timeStamp - lastTime),
-    );
-
-    lastTop = top;
-    lastTime = event.timeStamp;
-    if (waiting.size === 0) return;
-    if ((step / ms) * 1000 > JUMP_SPEED * box.clientHeight) showReached();
-    if (step >= REST_PX) settleSoon();
-  }
-
-  /** After a jump: everything down to the foot of the box. Reads layout, once a jump. */
-  function showReached() {
-    const foot = box.getBoundingClientRect().bottom;
-    const reached = [...waiting].filter(
-      (block) => block.getBoundingClientRect().top < foot,
-    );
-
-    for (const block of reached) show(block, false);
-  }
-
-  /** A reader on the keyboard gets the whole page: no key press is animated. */
-  function onKey(event: KeyboardEvent) {
-    if (event.defaultPrevented || !movesPage(event)) return;
-    for (const block of [...waiting]) show(block, false);
-  }
-
+  /**
+   * What takes the focus is clear, and stays so until it has sunk below the foot: a
+   * figure keeps one pose while the zoom that was opened from it takes the focus.
+   */
   function onFocus(event: FocusEvent) {
-    for (const block of waiting) {
-      if (block.contains(event.target as Node)) return show(block, false);
+    (event.target as Element)
+      .closest(`[${SCROLL_REVEAL}="scrub"]`)
+      ?.setAttribute(SCROLL_REVEAL, "clear");
+  }
+
+  /** Find in page: a match can be anywhere, so the whole page is readable. */
+  function onKey(event: KeyboardEvent) {
+    const find =
+      event.key === "F3" ||
+      ((event.ctrlKey || event.metaKey) && /^[fg]$/i.test(event.key));
+
+    if (!find) return;
+    finding = true;
+    for (const block of box.querySelectorAll(`[${SCROLL_REVEAL}="scrub"]`)) {
+      block.setAttribute(SCROLL_REVEAL, "clear");
     }
   }
 
-  function onEnd(event: AnimationEvent) {
-    const block = event.target as HTMLElement;
-
-    if (
-      event.animationName === "wd-enter-fade" &&
-      block.getAttribute(SCROLL_REVEAL) === "in"
-    ) {
-      block.setAttribute(SCROLL_REVEAL, "done");
-    }
+  /** Scrolling by hand again: what is still below the foot goes back on. */
+  function onHand() {
+    if (!finding) return;
+    finding = false;
+    step.request();
   }
 
-  for (const block of box.querySelectorAll(
-    `${REVEAL_BLOCKS}, ${REVEAL_WRAPPERS}`,
-  )) {
-    inBox.observe(block);
-  }
-  box.addEventListener("scroll", onScroll, { passive: true });
+  // The next frame, not now: a read here would force a layout inside the open.
+  step.request();
   box.addEventListener("focusin", onFocus);
-  box.addEventListener("animationend", onEnd);
-  // On the window, so a dialog over the page has already taken its own keys.
   window.addEventListener("keydown", onKey);
+  box.addEventListener("wheel", onHand, { passive: true });
+  box.addEventListener("touchmove", onHand, { passive: true });
 
   return () => {
-    window.clearTimeout(rest);
-    inBox.disconnect();
-    line?.disconnect();
-    box.removeEventListener("scroll", onScroll);
+    step.destroy();
+    foot.disconnect();
     box.removeEventListener("focusin", onFocus);
-    box.removeEventListener("animationend", onEnd);
     window.removeEventListener("keydown", onKey);
-    for (const block of box.querySelectorAll(`[${SCROLL_REVEAL}]`)) {
+    box.removeEventListener("wheel", onHand);
+    box.removeEventListener("touchmove", onHand);
+    for (const block of watched) {
       block.removeAttribute(SCROLL_REVEAL);
+      block.style.removeProperty(SCRUB_SHORT);
     }
   };
 }

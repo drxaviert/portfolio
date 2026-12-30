@@ -11,9 +11,9 @@ Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src
 
 ## Entrance
 
-- Everything enters at once, on the first frame of the panel's rise: breadcrumb, title, portrait, copy (Dat's pick, pf-3x9.150). No lead and no stagger; 900ms, 10px rise and 10px defocus. The same entrance as a case study, from one class, `wd-enter-with-panel` (`motion-tokens.md`, "With-panel entrance").
+- Everything on screen enters at once, on the first frame of the panel's rise: breadcrumb, title, portrait, copy (Dat's pick, pf-3x9.150). No lead and no stagger; 900ms, 10px rise and 10px defocus. The same entrance as a case study, from one class, `wd-enter-with-panel` (`motion-tokens.md`, "With-panel entrance").
 - Direct load, or arriving inside the open drawer: the same, with no panel to follow. A direct load is held until hydration, because `EvenRag` breaks the paragraphs then. Phones: 220ms, no blur. Reduced motion: no animation.
-- Closing or reopening mid-entrance carries it on; it never snaps to full or restarts.
+- Closing or reopening mid-entrance carries it on; it never snaps to full or restarts. Copy below the fold (phones, short windows) reveals on scroll, both ways, as in a case study (pf-5lp.80; `motion.md`, "Reveal on scroll").
 
 ## On the page
 

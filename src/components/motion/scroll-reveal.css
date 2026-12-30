@@ -1,68 +1,7 @@
 /*
- * Reveal on scroll (pf-5lp.80): what each state of a block looks like. When a
- * state changes is scroll-reveal.ts.
- *
- * The entrance is the page's own: entrance.css's keyframes on its --wd-enter-*
- * tokens, so a phone gets its 220ms and no blur, and a copy of a page that leaves
- * mid-reveal is frozen like any other entrance (view-snapshot.ts matches the
- * names). The one value of its own is --wd-scroll-reveal-inset, beside the others
- * in entrance.css.
- *
- * A block with a state is this sheet's alone: the with-panel entrance would play on
- * it unseen, below the fold. So every state clears that animation, and the
- * selectors outrank its rules in entrance.css and work-list.css.
- *
- * Under no-preference like every entrance: with reduced motion there is no
- * scroll reveal and nothing is hidden. Only a screen hides: a print has the whole page.
- */
-@media (prefers-reduced-motion: no-preference) {
-  .wd-expand-layer[data-reveal]
-    .wd-reader-scroll.wd-enter-with-panel
-    [data-scroll-reveal],
-  .wd-expand-layer[data-reveal]
-    .wd-reader-scroll.wd-enter-with-panel
-    [data-scroll-reveal]::before {
-    animation: none;
-  }
-
-  @media screen {
-    .wd-expand-layer[data-reveal]
-      .wd-reader-scroll.wd-enter-with-panel
-      [data-scroll-reveal="wait"] {
-      opacity: 0;
-    }
-  }
-
-  .wd-expand-layer[data-reveal]
-    .wd-reader-scroll.wd-enter-with-panel
-    [data-scroll-reveal="in"] {
-    animation:
-      wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease) backwards,
-      wd-enter-defocus var(--wd-enter-duration) var(--wd-enter-blur-ease)
-        backwards;
-  }
-
-  /* No blur over moving pictures: a filter on a video or a canvas is worked out
-     again for every frame it draws. */
-  .wd-expand-layer[data-reveal]
-    .wd-reader-scroll.wd-enter-with-panel
-    [data-scroll-reveal="in"]:has(video, canvas) {
-    animation: wd-enter-fade var(--wd-enter-duration) var(--wd-enter-ease)
-      backwards;
-  }
-
-  /* A section's hairline is drawn in with it, as at the open. */
-  .wd-expand-layer[data-reveal]
-    .wd-reader-scroll.wd-enter-with-panel
-    [data-scroll-reveal="in"]:is(.wd-h2, .wd-grid-row)::before {
-    transform-origin: left center;
-    animation: wd-rule-draw var(--wd-enter-duration) var(--wd-enter-ease)
-      backwards;
-  }
-}
-
-/*
- * The scrubbed reveal (scroll-scrub.ts): the same place, locked to the scroll.
+ * Reveal on scroll (pf-5lp.80): how a block looks on its way in. Which blocks are on
+ * the timeline is scroll-reveal.ts; the values are the --wd-scrub-* tokens in
+ * entrance.css.
  *
  * The timeline is the block's own view(). Its range is measured on the scroll box
  * only: the view's top edge is moved down to --wd-scrub-end above the foot, so
@@ -70,13 +9,14 @@
  * is. --wd-scrub-short takes off what a block at the page's end cannot climb. A view
  * timeline ignores transforms, so the scale does not feed back into the progress.
  *
- * `backwards`, not `both`: past the range the block has no effect on it at all, so no
+ * `backwards`, not `both`: past the range the animation has no effect at all, so no
  * layer is kept for a block that is clear.
  *
  * The scale is from the top centre: the edge that sets the progress stays where the
  * layout has it, and side-by-side figures keep one top line.
  *
- * The name keeps the wd-enter- prefix, which is what view-snapshot.ts freezes.
+ * The names keep the wd-enter- prefix, which is what view-snapshot.ts freezes on a
+ * copy of a page that leaves.
  */
 @keyframes wd-enter-scrub {
   from {
@@ -98,6 +38,21 @@
   }
 }
 
+/* A block with a state is this sheet's alone: the with-panel entrance would play on
+   it unseen, below the fold. The selectors outrank its rules in entrance.css and
+   work-list.css. */
+@media (prefers-reduced-motion: no-preference) {
+  .wd-expand-layer[data-reveal]
+    .wd-reader-scroll.wd-enter-with-panel
+    [data-scroll-reveal],
+  .wd-expand-layer[data-reveal]
+    .wd-reader-scroll.wd-enter-with-panel
+    [data-scroll-reveal]::before {
+    animation: none;
+  }
+}
+
+/* `screen`: a print has the whole page. */
 @supports (animation-timeline: view()) and (animation-range: entry) {
   @media screen and (prefers-reduced-motion: no-preference) {
     .wd-expand-layer[data-reveal]
@@ -115,6 +70,8 @@
         calc(-1 * var(--wd-scrub-short, 0px));
     }
 
+    /* No blur over moving pictures: a filter on a video or a canvas is worked out
+       again for every frame it draws. */
     .wd-expand-layer[data-reveal]
       .wd-reader-scroll.wd-enter-with-panel
       [data-scroll-reveal="scrub"]:has(video, canvas) {

@@ -36,10 +36,7 @@
      (reader.css). A study's own blocks have no beats. */
   --wd-enter-step: var(--duration-stagger-2);
   --wd-enter-cap: 9;
-  /* Reveal on scroll (motion/scroll-reveal.ts): how far above the foot of the
-     scroll box a block's top has to come before it enters. */
-  --wd-scroll-reveal-inset: 12%;
-  /* The scrubbed reveal (motion/scroll-scrub.ts). A block starts with its top at
+  /* Reveal on scroll (motion/scroll-reveal.ts). A block starts with its top at
      --wd-scrub-start above the foot of the scroll box and is clear at
      --wd-scrub-end, both shares of the box, so a tall block clears as early as a
      short one. From: this scale, rise and blur, at opacity 0. */
@@ -103,7 +100,6 @@
     --wd-enter-duration: var(--duration-short-7);
     --wd-enter-step: var(--duration-stagger-1);
     --wd-enter-cap: 4;
-    --wd-scroll-reveal-inset: 6%;
     --wd-index-enter-lead: 60ms;
     --wd-index-enter-step: var(--duration-stagger-1);
     --wd-index-enter-cap: 4;
