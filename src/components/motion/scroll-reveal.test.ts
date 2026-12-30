@@ -243,7 +243,8 @@ describe("scroll-reveal.css", () => {
   });
 
   it("hides on a screen only, so a print has the whole page", () => {
-    expect(css.match(/opacity: 0/g)).toHaveLength(1);
+    const rules = css.replace(/@keyframes [\w-]+ \{( \w+ \{[^}]*\})* \}/g, "");
+    expect(rules.match(/opacity: 0/g)).toHaveLength(1);
     expect(css).toMatch(/@media screen \{ [^{}]*"wait"\] \{ opacity: 0; \}/);
   });
 

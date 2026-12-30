@@ -3,10 +3,16 @@
 import { useRef, type ReactNode } from "react";
 import { useDrawerEntrance } from "@/components/work/use-drawer-entrance";
 import { armScrollReveal } from "./scroll-reveal";
+import { armScrollScrub } from "./scroll-scrub";
 import "./scroll-reveal.css";
 
 /** The running reveal of each scroll box, so a reset undoes exactly its own. */
 const armed = new WeakMap<HTMLElement, () => void>();
+
+/** Preview only (pf-5lp.80): `?reveal=once` is round 1. Goes before the PR. */
+function playsOnce(): boolean {
+  return new URLSearchParams(window.location.search).get("reveal") === "once";
+}
 
 function disarm(box: HTMLElement) {
   armed.get(box)?.();
@@ -15,7 +21,7 @@ function disarm(box: HTMLElement) {
 
 function arm(box: HTMLElement) {
   disarm(box);
-  armed.set(box, armScrollReveal(box));
+  armed.set(box, playsOnce() ? armScrollReveal(box) : armScrollScrub(box));
 }
 
 /**

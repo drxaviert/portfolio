@@ -60,3 +60,65 @@
       backwards;
   }
 }
+
+/*
+ * The scrubbed reveal (scroll-scrub.ts): the same place, locked to the scroll.
+ *
+ * The timeline is the block's own view(). Its range is measured on the scroll box
+ * only: the view's top edge is moved down to --wd-scrub-end above the foot, so
+ * `exit-crossing 0%` is the block's top reaching that height, however tall the block
+ * is. --wd-scrub-short takes off what a block at the page's end cannot climb. A view
+ * timeline ignores transforms, so the scale does not feed back into the progress.
+ *
+ * `backwards`, not `both`: past the range the block has no effect on it at all, so no
+ * layer is kept for a block that is clear.
+ *
+ * The scale is from the top centre: the edge that sets the progress stays where the
+ * layout has it, and side-by-side figures keep one top line.
+ *
+ * The name keeps the wd-enter- prefix, which is what view-snapshot.ts freezes.
+ */
+@keyframes wd-enter-scrub {
+  from {
+    opacity: 0;
+    transform: translateY(var(--wd-scrub-rise)) scale(var(--wd-scrub-scale));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes wd-enter-scrub-blur {
+  from {
+    filter: var(--wd-scrub-blur);
+  }
+  to {
+    filter: none;
+  }
+}
+
+@supports (animation-timeline: view()) and (animation-range: entry) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .wd-expand-layer[data-reveal]
+      .wd-reader-scroll.wd-enter-with-panel
+      [data-scroll-reveal="scrub"] {
+      transform-origin: 50% 0;
+      animation-name: wd-enter-scrub, wd-enter-scrub-blur;
+      animation-duration: auto;
+      animation-timing-function: linear;
+      animation-fill-mode: backwards;
+      animation-timeline: view(
+        block calc(100% - var(--wd-scrub-end)) var(--wd-scrub-start)
+      );
+      animation-range: entry-crossing 0% exit-crossing
+        calc(-1 * var(--wd-scrub-short, 0px));
+    }
+
+    .wd-expand-layer[data-reveal]
+      .wd-reader-scroll.wd-enter-with-panel
+      [data-scroll-reveal="scrub"]:has(video, canvas) {
+      animation-name: wd-enter-scrub;
+    }
+  }
+}

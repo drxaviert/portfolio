@@ -1,0 +1,215 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SCROLL_REVEAL } from "./scroll-reveal";
+import { armScrollScrub, placeBlock, SCRUB_SHORT } from "./scroll-scrub";
+
+const read = (file: string) =>
+  readFileSync(join(process.cwd(), "src", "components", file), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\( /g, "(")
+    .replace(/ \)/g, ")");
+
+describe("placeBlock", () => {
+  const view = { height: 1000, scroll: 0, max: 2000, end: 0.3 };
+
+  it("never scrubs a block that is on the first screen", () => {
+    // At the top of the page it could not be scrolled clear.
+    expect(placeBlock({ ...view, top: 999 }).scrubs).toBe(false);
+    expect(placeBlock({ ...view, top: 1000 }).scrubs).toBe(true);
+  });
+
+  it("knows what is below the foot of the box", () => {
+    expect(placeBlock({ ...view, scroll: 500, top: 1499 }).below).toBe(false);
+    expect(placeBlock({ ...view, scroll: 500, top: 1500 }).below).toBe(true);
+  });
+
+  it("takes off what a block at the page's end cannot climb", () => {
+    // Clear at scroll 1500, well inside the page.
+    expect(placeBlock({ ...view, top: 2200 }).short).toBe(0);
+    // Would be clear at 2150, 150 past the end; one pixel over for rounding.
+    expect(placeBlock({ ...view, top: 2850 }).short).toBe(151);
+  });
+});
+
+describe("armScrollScrub", () => {
+  const HEIGHT = 1000;
+  let box: HTMLElement;
+  let content = 3000;
+  let frames: FrameRequestCallback[] = [];
+  let report: (entries: { isIntersecting: boolean }[]) => void;
+  let disarm = () => {};
+  const get = (id: string) => box.querySelector<HTMLElement>(`#${id}`)!;
+  const state = (id: string) => get(id).getAttribute(SCROLL_REVEAL);
+  const frame = () => frames.splice(0).forEach((run) => run(0));
+  /** The page was laid out again (the resize step's own trigger). */
+  const relayout = () => {
+    window.dispatchEvent(new Event("resize"));
+    frame();
+  };
+
+  function place(id: string, top: number) {
+    Object.defineProperties(get(id), {
+      offsetTop: { value: top, configurable: true },
+      offsetParent: { value: box, configurable: true },
+    });
+  }
+
+  beforeEach(() => {
+    content = 3000;
+    frames = [];
+    vi.stubGlobal("CSS", { supports: () => true });
+    vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) =>
+      frames.push(run),
+    );
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(callback: typeof report) {
+          report = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    box = document.createElement("div");
+    box.style.setProperty("--wd-scrub-end", "30%");
+    box.innerHTML = `<div class="wd-prose">
+      <figure class="wd-fig" id="first"></figure>
+      <p id="text"><a href="#x" id="link">x</a></p>
+      <div class="wd-fig-row" id="row"><figure class="wd-fig" id="tile"></figure></div>
+      <p id="last"></p></div>`;
+    document.body.append(box);
+    Object.defineProperties(box, {
+      clientHeight: { value: HEIGHT },
+      scrollHeight: { get: () => content },
+    });
+    place("first", 400);
+    place("text", 1200);
+    place("row", 1600);
+    place("tile", 1600);
+    place("last", 2900);
+  });
+
+  afterEach(() => {
+    disarm();
+    disarm = () => {};
+    document.body.innerHTML = "";
+    vi.unstubAllGlobals();
+  });
+
+  const arm = () => {
+    disarm = armScrollScrub(box);
+    frame();
+  };
+
+  it("puts on the timeline only what is below the fold, a row by its figures", () => {
+    arm();
+
+    expect(["first", "text", "row", "tile", "last"].map(state)).toEqual([
+      null,
+      "scrub",
+      "done",
+      "scrub",
+      "scrub",
+    ]);
+    expect(get("last").style.getPropertyValue(SCRUB_SHORT)).toBe("201px");
+  });
+
+  it("does nothing where view timelines are missing", () => {
+    vi.stubGlobal("CSS", { supports: () => false });
+    arm();
+
+    expect(box.querySelector(`[${SCROLL_REVEAL}]`)).toBeNull();
+  });
+
+  it("clears a block on screen when the page's length changes under it", () => {
+    arm();
+    box.scrollTop = 2000;
+    content = 4000;
+    relayout();
+
+    expect(state("last")).toBe("done");
+    // One whose range did not change stays locked to the scroll.
+    expect(state("text")).toBe("scrub");
+  });
+
+  it("puts a cleared block back once it has sunk below the foot", () => {
+    arm();
+    get("link").dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    expect(state("text")).toBe("done");
+
+    report([{ isIntersecting: false }]);
+    frame();
+    expect(state("text")).toBe("scrub");
+  });
+
+  it("does not take a block back while it holds the focus", () => {
+    arm();
+    get("link").focus();
+    report([{ isIntersecting: false }]);
+    frame();
+
+    expect(state("text")).toBe("done");
+  });
+
+  it("clears the page for find, until the reader scrolls by hand", () => {
+    arm();
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "f", ctrlKey: true }),
+    );
+    relayout();
+    expect(box.querySelector(`[${SCROLL_REVEAL}="scrub"]`)).toBeNull();
+
+    box.dispatchEvent(new Event("wheel"));
+    frame();
+    expect(state("text")).toBe("scrub");
+  });
+
+  it("undoes everything", () => {
+    arm();
+    disarm();
+
+    expect(box.querySelector(`[${SCROLL_REVEAL}]`)).toBeNull();
+    expect(get("last").style.getPropertyValue(SCRUB_SHORT)).toBe("");
+  });
+});
+
+describe("the scrub's CSS", () => {
+  const css = read("motion/scroll-reveal.css");
+  const rule = css.match(
+    /\[data-scroll-reveal="scrub"\] \{([^}]*animation-timeline[^}]*)\}/,
+  )![1];
+
+  it("measures its range on the scroll box, not on the block", () => {
+    expect(rule).toContain(
+      "view(block calc(100% - var(--wd-scrub-end)) var(--wd-scrub-start))",
+    );
+    expect(rule).toContain(
+      "animation-range: entry-crossing 0% exit-crossing calc(-1 * var(--wd-scrub-short, 0px))",
+    );
+  });
+
+  it("takes its look from tokens, declared with the entrance's", () => {
+    const tokens = read("work/entrance.css");
+
+    for (const name of ["start", "end", "scale", "rise", "blur"]) {
+      expect(css, name).toContain(`var(--wd-scrub-${name})`);
+      expect(tokens, name).toContain(`--wd-scrub-${name}:`);
+    }
+  });
+
+  it("has names a leaving copy is frozen by (view-snapshot.ts)", () => {
+    const names = css.match(/@keyframes [\w-]+/g)!;
+
+    expect(names).toHaveLength(2);
+    for (const name of names) expect(name).toMatch(/^@keyframes wd-enter-/);
+  });
+
+  it("runs on a screen, with motion welcome, where view timelines exist", () => {
+    expect(css).toMatch(
+      /@supports \(animation-timeline: view\(\)\) and \(animation-range: entry\) \{ @media screen and \(prefers-reduced-motion: no-preference\) \{/,
+    );
+  });
+});
