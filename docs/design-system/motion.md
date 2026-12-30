@@ -551,7 +551,7 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
 | Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
 | Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | `--work-hold` (160ms, from `data-hold`) + 60ms stagger, 6 beats at most; no lead | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
-| Any section → `/about` | everything (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | all at once, over the outgoing page's fade |
+| Any section → `/about` | everything on screen (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | all at once, over the outgoing page's fade; copy below the fold follows the scroll ("Reveal on scroll") |
 | Any section → `/work`, `/play` | breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | 0 + 60ms stagger, 6 beats at most; no lead, the panel is already there | `cubic-bezier(0.25, 0.8, 0.25, 1)` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
 | Direct load of `/work`, `/play`, `/design-system` (`/about`: all at once, 0) | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | 0 + 60ms stagger, 6 beats at most (the `/design-system` copy is slot 1: 120ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
 
@@ -2672,8 +2672,9 @@ Opacity runs 0 to 1 and all of it is `linear`. `--wd-scrub-short` is not a token
 **The rules** the script keeps:
 
 - A block whose top is on the first screen never scrubs. At the top of the page it could not be scrolled clear.
-- A block joins the timeline only while it is below the foot, so nothing jumps. If the page's length changes under one
-  on screen (a disclosure, late media), it is cleared.
+- A block joins the timeline only while it is below the foot, so joining never shows. One on screen is cleared when a
+  new layout changes its `--wd-scrub-short` (a disclosure near the page's end). Any other layout change that moves it
+  re-poses it: late media above a half-clear figure pushes it down, and it fades back some.
 - The last blocks cannot climb 30%. Each takes its shortfall off its range, so the page's end is always clear.
 - Focus clears the block it lands in until that block has sunk below the foot. A figure therefore keeps one pose while
   its zoom opens. Ctrl or Cmd with F or G, and F3, clear the page until the next wheel or touch scroll.

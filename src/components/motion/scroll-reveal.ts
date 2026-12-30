@@ -14,10 +14,14 @@ import { registerResizeStep } from "@/lib/resize-step";
  *
  *   A block that fits the first screen never scrubs. At the top of the page it would
  *   rest part-faded with no way to scroll it clear.
- *   A block on screen changes only with the scroll. It joins the timeline while it is
- *   below the foot of the box, where joining cannot be seen, and if the page's length
- *   changes under it (a disclosure, late media) it is cleared, not re-posed. The one
- *   exception is the focus, which clears the block it lands in.
+ *   A block joins the timeline only while it is below the foot of the box, where
+ *   joining cannot be seen. On screen, the focus landing in it clears it, and so does
+ *   a new layout that changes its `--wd-scrub-short` (a disclosure near the page's
+ *   end): its range would move under it.
+ *
+ * The pose is a function of where the block is. So a layout that moves a block
+ * without changing its shortfall, like late media above it, re-poses it: pushed down,
+ * a half-clear figure fades back some.
  *
  * The last blocks cannot climb the whole distance, so each gets its shortfall in
  * `--wd-scrub-short` and is clear when the page is at its end.
