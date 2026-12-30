@@ -36,6 +36,9 @@
      (reader.css). A study's own blocks have no beats. */
   --wd-enter-step: var(--duration-stagger-2);
   --wd-enter-cap: 9;
+  /* Reveal on scroll (motion/scroll-reveal.ts): how far above the foot of the
+     scroll box a block's top has to come before it enters. */
+  --wd-scroll-reveal-inset: 12%;
   /* The index entrance, on /work and /play alike (Dat's pick, pf-3x9.161). The
      lead is the wait when the page is armed as the drawer starts opening, so the
      panel is visibly growing first. The rows past the cap share its beat, so none
@@ -91,6 +94,7 @@
     --wd-enter-duration: var(--duration-short-7);
     --wd-enter-step: var(--duration-stagger-1);
     --wd-enter-cap: 4;
+    --wd-scroll-reveal-inset: 6%;
     --wd-index-enter-lead: 60ms;
     --wd-index-enter-step: var(--duration-stagger-1);
     --wd-index-enter-cap: 4;
