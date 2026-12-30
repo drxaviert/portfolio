@@ -25,6 +25,12 @@ type DrawerEntrance = {
    * swap mounted always plays.
    */
   playOnRest: boolean;
+  /**
+   * Also play when the bundle came so late that the server's markup is already
+   * showing. For an entrance that touches only what is off screen
+   * (scroll-reveal-box.tsx); any other would play over what is being read.
+   */
+  playLate?: boolean;
 };
 
 /**
@@ -53,7 +59,14 @@ type DrawerEntrance = {
  */
 export function useDrawerEntrance(
   rootRef: RefObject<HTMLElement | null>,
-  { play, onOpen, reset, onClosing, playOnRest }: DrawerEntrance,
+  {
+    play,
+    onOpen,
+    reset,
+    onClosing,
+    playOnRest,
+    playLate = false,
+  }: DrawerEntrance,
 ) {
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -67,7 +80,7 @@ export function useDrawerEntrance(
     // The bundle came so late that data-js-late had already let the server's
     // markup show: it is on screen, so it does not enter over itself.
     const shown = "jsLate" in document.documentElement.dataset;
-    let entered = resting && (!playOnRest || shown);
+    let entered = resting && (!playOnRest || (shown && !playLate));
 
     if (swapped && root.closest("[data-hold]")) {
       root.dataset.workHold = "";
@@ -129,5 +142,5 @@ export function useDrawerEntrance(
       delete root.dataset.workHold;
       reset(root);
     };
-  }, [rootRef, play, onOpen, reset, onClosing, playOnRest]);
+  }, [rootRef, play, onOpen, reset, onClosing, playOnRest, playLate]);
 }

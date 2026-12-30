@@ -3,6 +3,9 @@
  * /play, and on About, everything enters at once, on the frame the panel starts to
  * rise.
  *
+ * What is below the fold at the open waits and reveals on scroll instead
+ * (motion/scroll-reveal.ts).
+ *
  * One class on the page's scroll column says so, and both halves of the
  * entrance read it: entrance.css sets the beat cap to 0 under it, and
  * use-morph.ts releases the content with the flight. A page takes the entrance

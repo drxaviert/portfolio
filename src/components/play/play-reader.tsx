@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { PlayMeta } from "@/lib/play";
 import { BlurStack } from "@/components/work/blur-stack";
+import { ScrollRevealBox } from "@/components/motion/scroll-reveal-box";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { Breadcrumb } from "@/components/work/breadcrumb";
 import { IntroBand, READER_SCROLL_ID } from "@/components/work/parts";
@@ -33,7 +34,7 @@ export function PlayReader({
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
       <RuleSpotlight />
 
-      <div
+      <ScrollRevealBox
         id={READER_SCROLL_ID}
         className={`wd-reader-scroll ${ENTER_WITH_PANEL}`}
       >
@@ -54,7 +55,7 @@ export function PlayReader({
             </div>
           </div>
         </div>
-      </div>
+      </ScrollRevealBox>
     </>
   );
 }

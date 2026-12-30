@@ -455,7 +455,7 @@ Home is CSS geometry, generated per home frame (`home-frames.ts`: zoom, top, `--
 
 ## Work drawer — content entrance
 
-**No study cascades.** On a text study, under `/work` or `/play`, and on About, every block starts on the first frame of the panel's rise, with no lead or beat. The procedure is "With-panel entrance" in motion-tokens.md (Dat, 2026-12-24, pf-3x9.150, pf-3x9.160). Only the index rows still run on a beat ("Entrance stagger" there).
+**No study cascades.** On a text study, under `/work` or `/play`, and on About, every block on screen starts on the first frame of the panel's rise, with no lead or beat; the blocks below the fold follow the scroll instead ("Reveal on scroll"). The procedure is "With-panel entrance" in motion-tokens.md (Dat, 2026-12-24, pf-3x9.150, pf-3x9.160). Only the index rows still run on a beat ("Entrance stagger" there).
 
 **Phones** run the same entrances on shorter values of the same tokens (a study 220ms, an index 440ms in all with 40ms beats, no blur): "Phone entrance" in motion-tokens.md. The numbers below are the desktop's.
 
@@ -545,13 +545,13 @@ The mark is one element: its top edge is a `translateY` and its height a `scaleY
 | Next project | outgoing view copy `opacity` | 160ms | 0 | `cubic-bezier(0.23, 1, 0.32, 1)` | 1 → 0, then the copy is removed; mid-entrance it starts from what the page showed (motion-tokens.md "With-panel entrance") |
 | Next project | incoming view `opacity` (`wd-view-in`) | 240ms (`--duration-medium-1`) | 0 | `--ease-emphasized-decelerate` | 0 → 1 |
 | Incoming study | panel, shadow, backdrop, nav | 0 | — | — | stay exactly where they are |
-| Incoming study | content entrance | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | every block at once, the open's own move |
+| Incoming study | content entrance | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | every block on screen at once, the open's own move |
 | Back / Forward | route | — | — | — | the previous study, through the same swap |
 | Close after a swap | the panel and the nav | — | — | — | like every close ("Work drawer — panel and backdrop") |
 | Reduced motion | outgoing copy, then incoming scroll column `opacity` | 160ms, 120ms | 0 | as above, `ease-out` | opacity only, no transform or blur |
 | Study → index | leaving study (copy) `opacity`, `transform`, `filter` | 160ms (`--duration-short-4`) | 0 | `ease-in` (`--ease-accelerate`) | 1 / rest / none → 0 / `translateY(7px)` / `blur(8px)`, the index entrance's own offset and blur run backwards; breadcrumb, Esc and Back alike |
 | Study → index | index breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | `--work-hold` (160ms, from `data-hold`) + 60ms stagger, 6 beats at most; no lead | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the normal index entrance, held for the study's exit |
-| Any section → `/about` | everything (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | all at once, over the outgoing page's fade |
+| Any section → `/about` | everything on screen (`wd-enter-fade` + `wd-enter-defocus`) | 900ms | 0 | `cubic-bezier(0.25, 0.8, 0.25, 1)` | all at once, over the outgoing page's fade; copy below the fold follows the scroll ("Reveal on scroll") |
 | Any section → `/work`, `/play` | breadcrumb + rows (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | 0 + 60ms stagger, 6 beats at most; no lead, the panel is already there | `cubic-bezier(0.25, 0.8, 0.25, 1)` | replays when the index arrives in an already-open drawer; one trigger (`use-drawer-entrance.ts`) shared with the section panels |
 | Direct load of `/work`, `/play`, `/design-system` (`/about`: all at once, 0) | breadcrumb + rows or copy (`wd-enter-fade` + `wd-enter-defocus`) | 800ms | 0 + 60ms stagger, 6 beats at most (the `/design-system` copy is slot 1: 120ms) | `cubic-bezier(0.25, 0.8, 0.25, 1)` | the same entrance as a click-through from home, played at rest (not in flight, no lead). Both views pass `playOnRest: true` to `use-drawer-entrance.ts`, so no page special-cases it; `/work` used to appear instantly |
 
@@ -1912,6 +1912,7 @@ list row rules, `GridRow` rules (About, Play), the case-study header rule (`.wd-
 
 - Transform only. The rule is a `::before` inside the row, so it cannot show before the row's own fade; it starts
   with the row and finishes with it. It cannot lead the text (the row is still at opacity 0), so no negative delay.
+- A section rule below the fold is not drawn: it comes in with its block, on the scroll ("Reveal on scroll").
 - `backwards` fill: the base style is the end state, so a replay or an interrupted open leaves nothing to unwind.
   Rows being filtered (`data-work-filter`) and rows after `clearEntrance` do not draw.
 - Reduced motion: no draw. The rules are present with their row (rows themselves follow their existing reduced
@@ -1926,7 +1927,7 @@ not inside a cascade block, so it had the draw but no blur. It now runs `wd-rule
 to none and `scaleX(0)` to none in one animation, on `--wd-enter-duration` / `--wd-enter-ease`.
 
 **No beats.** The rule, the header labels (`.wd-cell .wd-kicker`), their values, the body blocks and the next-study link
-(`.wd-reader-main > .wd-projnav`) all start together, on the panel's first frame (motion-tokens.md "With-panel
+(`.wd-reader-main > .wd-projnav`), where they are on screen, all start together, on the panel's first frame (motion-tokens.md "With-panel
 entrance"). The `↑ Top` rail is a state-driven control (hidden at the top), so it has no entrance. Reduced motion: no
 per-item animation.
 
@@ -2661,7 +2662,69 @@ from the top).
   picture and back (`pose.ts`), so neither hand-off jumps.
 - Leaving pages: the snapshot of a view stops every animation in it but this one (`drawer-shell.css`). The copy
   keeps the scroll position, so it keeps the pose.
+- Reveal on scroll: the figure around the frame scales, the frame inside it does not know. A view timeline ignores
+  transforms, so the drift is the same mid-reveal.
 - Placeholder: the layer inherits the frame's blur, so a late picture replaces it in place.
 
 **To remove it:** set `--parallax-travel: 0`, or drop `parallax` in `media-parts.tsx` `Figure` and the two classes
 in `about/page.tsx` (keep `overflow: hidden` and `position: relative` on `.about-photo-crop`).
+
+## Reveal on scroll (2026-12-30, pf-5lp.80)
+
+On case studies, play studies and About, a block below the fold clears as it climbs the foot of the scroll box and
+fades back as it sinks. It is locked to the scroll: it stops where the reader stops, part-faded if that is where the
+block is. Dat chose it over a timed fade that played once ("go with this version"). Only the foot of the box does this;
+nothing fades at the top. Not on `/`, the index lists, the design-system page or the canvas study.
+
+**The primitive** (`src/components/motion/scroll-reveal.{ts,css}`, worn through `ScrollRevealBox`). The motion is a
+CSS view timeline; the script only marks which blocks are on it, so nothing runs per frame.
+
+| Token (`entrance.css`, `.wd-reader-panel`) | Value | What it sets |
+| --- | --- | --- |
+| `--wd-scrub-start` | `0%` | where a block starts: its top this far above the foot of the box |
+| `--wd-scrub-end` | `30%` | where it is clear. A share of the box, never of the block, so a tall block clears as early as a short one |
+| `--wd-scrub-scale` | `0.9` | from this scale, from the top centre, so side-by-side figures keep one top line |
+| `--wd-scrub-rise` | `10px` | the entrance's rise |
+| `--wd-scrub-blur` | `var(--wd-defocus)` | 10px; none on a phone or any touch screen |
+
+Opacity runs 0 to 1 and all of it is `linear`. `--wd-scrub-short` is not a token: the script sets it on a block.
+
+| `data-scroll-reveal` | The block |
+| --- | --- |
+| none | was on screen at the open: the with-panel entrance's (motion-tokens.md "With-panel entrance") |
+| `scrub` | on the timeline |
+| `clear` | at rest, whatever the scroll position |
+
+**The rules** the script keeps:
+
+- A block whose top is on the first screen never scrubs. At the top of the page it could not be scrolled clear.
+- A block joins the timeline only while it is below the foot, so joining never shows. One on screen is cleared when a
+  new layout changes its `--wd-scrub-short` (a disclosure near the page's end). Any other layout change that moves it
+  re-poses it: late media above a half-clear figure pushes it down, and it fades back some.
+- The last blocks cannot climb 30%. Each takes its shortfall off its range, so the page's end is always clear.
+- Focus clears the block it lands in until that block has sunk below the foot. A figure therefore keeps one pose while
+  its zoom opens. Ctrl or Cmd with F or G, and F3, clear the page until the next wheel or touch scroll.
+- Blocks are placed by offsets, not rects: the panel's flight scales every rect.
+
+**A new block.** A child of `.wd-prose` or `.about-text`, and a `Figure` in a `Row`, reveals by itself. Anything else
+joins `REVEAL_BLOCKS`: pick the outer block, never `.parallax-layer`. A wrapper whose parts should come in one by one
+joins `REVEAL_WRAPPERS`, and its parts `REVEAL_BLOCKS`.
+
+**A new page.** Wear `wd-enter-with-panel` on a `ScrollRevealBox` as the scroll box. It must sit in the drawer layer.
+
+**Opt out.** A block: exclude it in `REVEAL_BLOCKS`; it is then simply there. A page: scroll in a plain `div`.
+A block with a video or a canvas in it loses only the blur, by itself.
+
+**Around it.**
+
+- Reduced motion and print: none, everything is clear.
+- Fallback: no view timelines (before Chrome and Edge 115, Safari 26, Firefox 159), no script or a script error:
+  everything is clear. A bundle later than 3s still arms it (`playLate`, `use-drawer-entrance.ts`).
+- Leaving pages: the keyframes are named `wd-enter-*`, so a copy keeps each block part-faded as it was
+  (`view-snapshot.ts`). A close and a reopen leave the states alone; a closed drawer drops them.
+- Read more: its block reveals as one; the blocks inside keep their own timed reveal.
+- The dev speed slider does not slow it: there is no clock to slow.
+
+**To retune,** edit the tokens. **To remove it,** swap `ScrollRevealBox` for a `div` in `reader.tsx`,
+`play-reader.tsx` and `about-reader.tsx`: every block then enters with the panel again.
+`scroll-reveal.test.ts` pins the rules.
