@@ -15,7 +15,7 @@ import type { AuroraRaster } from "./aurora-raster";
  */
 
 /** Raster columns and rows in one cell; the spread is several cells, so the grid never shows. */
-export const GLOW_CELL = 8;
+export const GLOW_CELL = 12;
 /** Scene px per cell. */
 export const GLOW_CELL_PX = GLOW_CELL * AURORA_SCALE;
 /** A few raster pixels per cell are plenty for an average: every second column, every fourth row. */

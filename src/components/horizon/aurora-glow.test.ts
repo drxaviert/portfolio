@@ -28,34 +28,38 @@ describe("aurora light on the sky", () => {
 
     glow.update(curtain(160, 0, 160));
 
+    const middle = glow.cols >> 1;
     const below = Math.ceil(300 / GLOW_CELL_PX);
-    const at = (below * glow.cols + 10) * 4;
+    const at = (below * glow.cols + middle) * 4;
 
     expect(glow.pixels[at + 3]).toBeGreaterThan(20);
     expect(Math.abs(glow.pixels[at] - 200)).toBeLessThanOrEqual(1);
     expect(Math.abs(glow.pixels[at + 1] - 100)).toBeLessThanOrEqual(1);
 
     for (let y = below; y + 1 < glow.rows; y += 1) {
-      expect(alphaAt(glow, 10, y + 1)).toBeLessThanOrEqual(
-        alphaAt(glow, 10, y),
+      expect(alphaAt(glow, middle, y + 1)).toBeLessThanOrEqual(
+        alphaAt(glow, middle, y),
       );
     }
 
-    expect(alphaAt(glow, 10, glow.rows - 1)).toBe(0);
+    expect(alphaAt(glow, middle, glow.rows - 1)).toBe(0);
     expect(glow.rows * GLOW_CELL_PX).toBe(AURORA_BLEND.light.height);
   });
 
   it("is brightest under the curtain, grows with it, and goes when it goes", () => {
     const glow = createAuroraGlow(0, 320);
+    const row = Math.round(216 / GLOW_CELL_PX);
+    const under = Math.floor(30 / GLOW_CELL);
+    const far = Math.floor(300 / GLOW_CELL);
 
     glow.update(curtain(320, 0, 80, 0.4));
 
-    const faint = alphaAt(glow, 4, 9);
+    const faint = alphaAt(glow, under, row);
 
     expect(faint).toBeGreaterThan(0);
-    expect(alphaAt(glow, 36, 9)).toBe(0);
+    expect(alphaAt(glow, far, row)).toBe(0);
     glow.update(curtain(320, 0, 80, 1.2));
-    expect(alphaAt(glow, 4, 9)).toBeGreaterThan(faint);
+    expect(alphaAt(glow, under, row)).toBeGreaterThan(faint);
     glow.update(createAuroraRaster(320, ROWS));
     expect(glow.pixels.some((v) => v !== 0)).toBe(false);
   });
