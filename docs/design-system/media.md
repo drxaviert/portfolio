@@ -201,6 +201,9 @@ inside `@media (hover: hover) and (pointer: fine)`; a tap-focused link must not 
 the tapped carousel card above the main card at step start). A new hover path imports the helper; it does not
 copy the media query string.
 
+The index grid is the one exception to the first half: its tiles go by the pointer alone (`src/lib/pointer-spot.ts`), so a
+mouse works on a laptop whose primary input is its touch screen (motion.md, "Index pages: focus wall").
+
 ### No masks or clips over video (pf-ay5.24)
 
 Android Chrome takes a `<video>` off its hardware path, and blinks it, when a `mask-image` (and

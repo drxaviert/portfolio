@@ -8,7 +8,6 @@ import {
   useRef,
 } from "react";
 import type { ThumbVideo } from "@/lib/media";
-import { useHoverCapable } from "@/lib/hover-capable";
 import { subscribeIndexView, useGridShown } from "@/lib/index-view";
 import type { WorkMeta } from "@/lib/work";
 import { useHoverThumb } from "./hover-thumb";
@@ -74,7 +73,6 @@ export function IndexList({
     onViewSwapRef.current = onViewSwap;
   });
   const grid = useGridShown();
-  const hoverCapable = useHoverCapable();
   const listed = !grid && preview !== undefined;
   const hover = useHoverThumb({
     works: preview ?? NO_PREVIEW,
@@ -86,7 +84,6 @@ export function IndexList({
   const wall = useFocusWall(
     viewRef,
     grid,
-    hoverCapable,
     entries.map(({ slug }) => slug).join(),
   );
   const current = grid
@@ -96,7 +93,7 @@ export function IndexList({
       : -1;
   const hostProps = grid ? wall.hostProps : listed ? hover.hostProps : null;
   const { reset: resetHover } = hover;
-  const { reset: resetWall } = wall;
+  const { reset: resetWall, look: lookAgain } = wall;
 
   useLayoutEffect(() => {
     const view = viewRef.current;
@@ -115,16 +112,18 @@ export function IndexList({
     };
   }, []);
 
-  // The drawer starts to close: a hover does not follow the panel out.
+  // The drawer starts to close: a hover does not follow the panel out. Open, it
+  // takes the pointer again, which may have been resting there all along.
   useLayoutEffect(() => {
     const layer = viewRef.current?.closest<HTMLElement>(".wd-expand-layer");
     if (!layer) return;
 
     const observer = new MutationObserver(() => {
       const { phase } = layer.dataset;
-      if (phase !== "closing" && phase !== "closed") return;
-      resetHover();
-      resetWall();
+      if (phase === "closing" || phase === "closed") {
+        resetHover();
+        resetWall();
+      } else if (phase === "open") lookAgain();
     });
     observer.observe(layer, {
       attributes: true,
@@ -132,7 +131,7 @@ export function IndexList({
     });
 
     return () => observer.disconnect();
-  }, [resetHover, resetWall]);
+  }, [resetHover, resetWall, lookAgain]);
 
   return (
     <>
@@ -161,10 +160,7 @@ export function IndexList({
               >
                 <IndexRow {...row} tileSizes={tileSizes(lengths[index])}>
                   {clip && grid ? (
-                    <TileClip
-                      video={clip}
-                      active={hoverCapable && current === index}
-                    />
+                    <TileClip video={clip} active={current === index} />
                   ) : null}
                 </IndexRow>
               </li>

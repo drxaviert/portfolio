@@ -1,9 +1,6 @@
-import type {
-  FocusEvent as ReactFocusEvent,
-  PointerEvent as ReactPointerEvent,
-  RefObject,
-} from "react";
+import type { FocusEvent as ReactFocusEvent, RefObject } from "react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { PointerSpot } from "@/lib/pointer-spot";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { FocusWall } from "./focus-wall";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
@@ -12,13 +9,12 @@ import { INDEX_SCROLL_ID } from "./work-index-ids";
  * The focus wall of the grid view (focus-wall.ts) on the list in `viewRef`, and
  * the slug of the tile it has open. Off, it holds nothing and hears nothing.
  * `items` names what is mounted, in order: the wall reads the layout again when
- * it changes, and whenever the list changes size.
+ * it changes, and whenever the list changes size. Where the pointer is comes from
+ * pointer-spot.ts; `look` asks again after a change nothing here can hear.
  */
 export function useFocusWall(
   viewRef: RefObject<HTMLElement | null>,
   on: boolean,
-  /** The pointer can hover; without one only the keyboard opens a tile. */
-  hover: boolean,
   items: string,
 ) {
   const [current, setCurrent] = useState<string | null>(null);
@@ -28,10 +24,12 @@ export function useFocusWall(
     const view = viewRef.current;
     if (!on || !view) return;
 
-    const wall = new FocusWall(view, setCurrent, prefersReducedMotion);
+    const pointer = new PointerSpot((moved) => wallRef.current?.look(moved));
+    const wall = new FocusWall(view, pointer, setCurrent, prefersReducedMotion);
     wallRef.current = wall;
+    const unwatch = pointer.watch();
     const scroll = view.closest<HTMLElement>(`#${INDEX_SCROLL_ID}`);
-    const onScroll = () => wall.scrolled();
+    const onScroll = () => wall.scrolled(scroll?.scrollTop ?? 0);
     scroll?.addEventListener("scroll", onScroll, { passive: true });
     const resize =
       typeof ResizeObserver === "function"
@@ -40,6 +38,7 @@ export function useFocusWall(
     resize?.observe(view);
 
     return () => {
+      unwatch();
       scroll?.removeEventListener("scroll", onScroll);
       resize?.disconnect();
       wall.dispose();
@@ -57,19 +56,16 @@ export function useFocusWall(
   }, [items]);
 
   const reset = useCallback(() => wallRef.current?.reset(), []);
+  const look = useCallback(() => wallRef.current?.look(), []);
 
   return {
     current,
     /** Drops the hover and the focus: the drawer is on its way out. */
     reset,
+    /** What is under the pointer may have changed: ask again. */
+    look,
     /** Spread on the element in `viewRef`. */
     hostProps: {
-      onPointerMove: (event: ReactPointerEvent) => {
-        // A finger on a hybrid laptop reports moves too: never for touch.
-        if (event.pointerType === "touch" || !hover) return;
-        wallRef.current?.move(event.clientX, event.clientY, event.timeStamp);
-      },
-      onPointerLeave: () => wallRef.current?.leave(),
       onFocus: (event: ReactFocusEvent) => {
         if (!event.target.matches(":focus-visible")) return;
         const item = event.target.closest<HTMLElement>("[data-work-slug]");

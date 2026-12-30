@@ -1573,15 +1573,24 @@ drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.
 | --- | --- | --- |
 | Open | critically damped spring, rate 14 (`OPEN_RATE`): 95% in 340ms, still at about 480ms | no overshoot, so nothing leaves the row |
 | Close | the same, rate 10 (`CLOSE_RATE`): 95% in 475ms, still at about 670ms | leaving is calm |
-| First tile of a row | after 70ms (`ENTER_MS`) of rest | a sweep down the page opens nothing |
+| First tile of a row | after 70ms (`ENTER_MS`), at the next frame | a sweep down the page opens nothing, also on a busy page, where the pointer's moves arrive late |
 | Next tile in the same row | at once | the visitor is already choosing |
 | Faster than 1.2px/ms | waits until it slows | a sweep across opens nothing |
 | Leaving | after 90ms (`LEAVE_MS`) | crossing to the next row does not close and reopen |
-| Page scrolled, filtered or resized under a still pointer | 140ms (`SCROLL_MS`) after it stops | tiles do not open as they pass |
+| Page scrolling under the pointer | waits while it goes faster than 0.15px/ms (`PAGE_FAST_PX_PER_MS`), then the same 70ms | tiles do not open as they pass, and the slow last half second of a smooth scroll does not hold them back |
+| Page loaded, reopened, filtered, resized or changed view under a still pointer | the same 70ms | how the pointer got there does not matter |
 | Clip | 100ms (`CLIP_INTENT_MS`) after the tile is chosen, from `thumb.at`, faded in on its first painted frame over `--duration-short-9` | a pass requests nothing, and there is no cut |
 
 - **One rule holds the row.** All windows of a row run on one linear spring at one rate and their targets add up to the row, so
   the sum, the gaps and the edges hold in every frame, however often it is retargeted (measured: within 0.13px).
+- **The hover rule: a tile answers to where the pointer is, not to the event that brought it.** `wanted()` (focus-wall.ts) is
+  the one answer, from `PointerSpot.over()` (`src/lib/pointer-spot.ts`: the last place on screen, whether something covers the
+  view there, and `:hover` for a pointer that has not moved since the page came up). While it differs from the open tile a wait
+  is always running, and nothing cancels it but agreement. A new way for tiles to get under the pointer only calls `look()`;
+  never add a timer or a guard of its own. Any other hover surface that scrolls or changes under the pointer starts from
+  `PointerSpot`. The growth never waits for the clip.
+- **The pointer decides, not the device.** A mouse or a pen counts on a laptop that reports its touch screen first; a finger,
+  and the mouse event a browser makes up after a tap, never do.
 - **No oscillation.** The pointer is tested against the layout the row is heading for, never the one passing under it, and an
   open window always covers its own resting cell.
 - **Nothing dims.** The 60% dim said the same thing as the yielding neighbours, on 19 tiles, ahead of the growth; the two
