@@ -1248,6 +1248,12 @@ it was tuned on, so the order and the overlaps stay the same.
 - `src/components/work/drawer-actions.tsx` — `useEscToClose`: one window (bubble) listener runs the study's guard before the drawer's Esc, after any popover's document listener
 - `src/components/canvas/teardown.ts` `TEARDOWN` — `TEARDOWN`, the deferred context loss
 
+### Resize during an animation (pf-3x9.189)
+
+Any canvas resize must apply the current animation state and draw in the same task as the size change. A resize
+clears the drawing buffer, so a frame left to the next rAF shows an empty or un-posed canvas. Here `resize()` runs
+the loop's own pose step, `updatePlanes(0, now)` (`dt` 0 advances no clock), before its one paint.
+
 ### Breathing
 
 | Value | Setting |

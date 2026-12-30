@@ -957,11 +957,11 @@ export const InfiniteCanvas = forwardRef<
           const entry = canvasMedia.ensureTexture(url);
           const videoTexture = canvasMedia.videoTexture(itemIndex);
           const loaded = Boolean(videoTexture || entry.loaded);
-          const opacity = loaded && introEndedFlag ? 1 : 0;
           const opacityDelay =
             INTRO.opacityDelayMinMs +
             ((col * 73 + row * 37 + itemIndex * 19) %
               (INTRO.opacityDelayMaxMs - INTRO.opacityDelayMinMs + 1));
+          const opacity = loaded ? introAlpha(opacityDelay) : 0;
 
           const material = new THREE.ShaderMaterial({
             uniforms: {
@@ -1455,11 +1455,25 @@ export const InfiniteCanvas = forwardRef<
      * before the next tick corrected it.
      */
     function planeGray(opacityDelay: number, exitFromGray?: number): number {
-      if (exit) return exitFromGray ?? 0;
+      if (exitFromGray !== undefined) return exitFromGray;
       if (reduced) return 0;
       if (introElapsed < 0) return 1;
 
       return introGray(introElapsed, opacityDelay);
+    }
+
+    /**
+     * planeGray's twin for opacity: a loaded tile's alpha on the intro clock,
+     * 0 before it starts and 1 once it has ended. Fresh planes start from it
+     * too, so a resize mid-intro does not paint an empty grid.
+     */
+    function introAlpha(opacityDelay: number): number {
+      if (introElapsed < 0) return 0;
+      if (introEndedFlag) return 1;
+
+      return reduced
+        ? reducedOpacity(introElapsed)
+        : introPlaneOpacity(introElapsed, opacityDelay);
     }
 
     function updatePlanes(dt: number, now: number): boolean {
@@ -1651,12 +1665,14 @@ export const InfiniteCanvas = forwardRef<
 
       if (exit) {
         for (const plane of planes) {
-          plane.opacity = exitOpacity(
-            exit.elapsed,
-            plane.exitDelay ?? 0,
-            plane.exitFromOpacity ?? 0,
-            exit.reduced,
-          );
+          plane.opacity = exit.ended
+            ? 0
+            : exitOpacity(
+                exit.elapsed,
+                plane.exitDelay ?? 0,
+                plane.exitFromOpacity ?? 0,
+                exit.reduced,
+              );
           plane.material.uniforms.uOpacity.value = plane.opacity;
         }
 
@@ -1664,15 +1680,10 @@ export const InfiniteCanvas = forwardRef<
       }
 
       for (const plane of planes) {
-        const alpha =
-          introElapsed < 0
-            ? 0
-            : introRunning
-              ? reduced
-                ? reducedOpacity(introElapsed)
-                : introPlaneOpacity(introElapsed, plane.opacityDelay)
-              : 1;
-        const target = plane.loaded && plane.mesh.visible ? alpha : 0;
+        const target =
+          plane.loaded && plane.mesh.visible
+            ? introAlpha(plane.opacityDelay)
+            : 0;
 
         if (introRunning || introElapsed < 0) {
           plane.opacity = target;
@@ -2186,21 +2197,11 @@ export const InfiniteCanvas = forwardRef<
     }
 
     /**
-     * Start the exit from whatever is on screen (mid-intro included): camera,
-     * spread and grey hold where they are, and each visible tile fades in
-     * place from its current opacity, on its own staggered start.
+     * Record each placed tile's exit pose (the grey and opacity it leaves from)
+     * and its place in the stagger. Runs at the trigger, and again for the
+     * fresh planes when a resize rebuilds the grid mid-exit.
      */
-    function startExit(): Promise<void> | null {
-      if (exit) return exit.done;
-      if (disposed || pausedRef.current || transition.phase !== "idle") {
-        return null;
-      }
-
-      let resolve: () => void = () => undefined;
-      const done = new Promise<void>((settle) => {
-        resolve = settle;
-      });
-
+    function stageExitTiles(): { tiles: number; lastDelay: number } {
       // The fov makes one world unit one px at CAMERA_Z.
       const pxPerWorld = CAMERA_Z / camera.position.z;
       let tiles = 0;
@@ -2223,6 +2224,27 @@ export const InfiniteCanvas = forwardRef<
         lastDelay = Math.max(lastDelay, plane.exitDelay);
         tiles += 1;
       }
+
+      return { tiles, lastDelay };
+    }
+
+    /**
+     * Start the exit from whatever is on screen (mid-intro included): camera,
+     * spread and grey hold where they are, and each visible tile fades in
+     * place from its current opacity, on its own staggered start.
+     */
+    function startExit(): Promise<void> | null {
+      if (exit) return exit.done;
+      if (disposed || pausedRef.current || transition.phase !== "idle") {
+        return null;
+      }
+
+      let resolve: () => void = () => undefined;
+      const done = new Promise<void>((settle) => {
+        resolve = settle;
+      });
+
+      const { tiles, lastDelay } = stageExitTiles();
 
       exit = {
         startedAt: performance.now(),
@@ -2504,7 +2526,7 @@ export const InfiniteCanvas = forwardRef<
      * A resize disposes and rebuilds every plane. Re-point an in-flight
      * viewer transition at the fresh meshes (the old ones are removed), and
      * re-apply the pose the viewer expects: the held tile while it decodes,
-     * or a hidden grid once it owns the screen.
+     * or a hidden grid once it owns the screen. resize() places and paints.
      */
     function rebindTransitionAfterResize(
       planeIndex: number | null,
@@ -2710,14 +2732,6 @@ export const InfiniteCanvas = forwardRef<
           hiddenPlane.material.uniforms.uOpacity.value = 0;
         }
       }
-
-      // buildPlanes left the fresh meshes at their unwrapped base; apply the
-      // retargeted scroll before painting, or a paused open (image media does
-      // not wake the loop) would show the media off centre.
-      placePlanes();
-
-      renderScene();
-      updateDebug();
     }
 
     function resize(): void {
@@ -2833,8 +2847,18 @@ export const InfiniteCanvas = forwardRef<
 
       // setSize cleared the drawing buffer and buildPlanes made new meshes.
       // Place and repaint in this same task so the browser never presents a
-      // cleared or unplaced canvas; wake() alone draws one frame late.
+      // cleared or unplaced canvas; wake() alone draws one frame late, and a
+      // paused open (image media does not wake the loop) not at all.
       placePlanes();
+      if (exit) {
+        const { tiles, lastDelay } = stageExitTiles();
+        exit.tiles = tiles;
+        exit.endMs = exitEndMs(lastDelay, exit.reduced);
+      }
+      // The fresh planes take the loop's current pose (intro, exit, open or
+      // close) through the loop's own step; dt 0 advances nothing. With the DOM
+      // viewer in charge, the rebind above already set the pose.
+      if (!transition.viewerOwned) updatePlanes(0, performance.now());
       renderScene();
       updateDebug();
       wake();
