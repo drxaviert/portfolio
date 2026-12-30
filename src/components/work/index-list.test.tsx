@@ -250,6 +250,48 @@ describe("the focus wall", () => {
     expect(windows(container)).toEqual([NaN, NaN, NaN]);
   });
 
+  it.each(["the other view", "a narrow window"])(
+    "leaves nothing of an open row for %s",
+    (change) => {
+      const resized = new Set<() => void>();
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        get matches() {
+          return media.includes(query);
+        },
+        media: query,
+        addEventListener: (_: string, heard: () => void) => resized.add(heard),
+        removeEventListener: (_: string, heard: () => void) =>
+          resized.delete(heard),
+      }));
+      const leg = { onfinish: null as null | (() => void), cancel() {} };
+      vi.spyOn(Element.prototype, "animate").mockReturnValue(
+        leg as unknown as Animation,
+      );
+      const container = show();
+      point(container, 2);
+      rest(ENTER_MS + 100);
+      const written = () =>
+        [
+          ...container.querySelectorAll<HTMLElement>(
+            "li a, .media-thumb, .media-thumb-edge",
+          ),
+        ].filter(({ style }) => style.transform || style.clipPath);
+      expect(written().length).toBeGreaterThan(0);
+
+      if (change === "the other view") {
+        act(() => setIndexView("list"));
+        // The grid on its way out stays as it was painted.
+        expect(written().length).toBeGreaterThan(0);
+        act(() => leg.onfinish?.());
+        expect(root.dataset.indexLayout).toBe("list");
+      } else {
+        media = [HOVER];
+        act(() => resized.forEach((heard) => heard()));
+      }
+      expect(written()).toEqual([]);
+    },
+  );
+
   it("opens nothing for a pointer that only passes, or for a finger", () => {
     const container = show();
     point(container, 0);

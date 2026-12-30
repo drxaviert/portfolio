@@ -7,6 +7,7 @@ import {
 import { readMs, readToken } from "@/lib/motion-tokens";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { enterView } from "./entrance-stagger";
+import { releaseTiles } from "./focus-wall";
 import { ROW_GLIDE_ID } from "./row-glide";
 import { blurOf } from "./work-filter";
 import {
@@ -132,6 +133,8 @@ export class ViewChange {
   }
 
   private swap() {
+    // An open row's transforms and clips belong to the tiles, not to the rows.
+    releaseTiles(this.view);
     // A filter's glide was measured in the layout that is going.
     this.view.getAnimations?.({ subtree: true }).forEach((animation) => {
       if (animation.id === ROW_GLIDE_ID) animation.cancel();

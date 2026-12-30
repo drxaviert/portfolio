@@ -196,11 +196,16 @@ export class FocusWall {
     this.commit(null);
   }
 
-  /** Stops where it is: the page is leaving, or the list is about to fade in. */
+  /**
+   * Stops where it is: the page is leaving, or the list is about to fade in,
+   * and releaseTiles() follows at the swap. A window too narrow for a grid has
+   * no swap, so the tiles are handed back here.
+   */
   dispose() {
     cancelAnimationFrame(this.raf);
     this.raf = 0;
     this.disarm();
+    if (!gridFits()) releaseTiles(this.view);
   }
 
   private read(list: HTMLElement): Row[] {
@@ -234,9 +239,7 @@ export class FocusWall {
         },
         tiles: items.map((item, n) => ({
           slug: item.dataset.workSlug ?? "",
-          link: item.querySelector("a")!,
-          frame: item.querySelector<HTMLElement>(".media-thumb"),
-          edges: [...item.querySelectorAll<HTMLElement>(".media-thumb-edge")],
+          ...partsOf(item),
           home: homes[n],
           focal: Number(item.style.getPropertyValue("--tile-focal")) || 0,
           picture: pictures[n],
@@ -432,8 +435,20 @@ export class FocusWall {
 const px = (length: number) => `${length.toFixed(2)}px`;
 const shift = (length: number) => `translateX(${px(length)})`;
 
+/** What the wall writes on, in one item. */
+const partsOf = (item: HTMLElement) => ({
+  link: item.querySelector("a")!,
+  frame: item.querySelector<HTMLElement>(".media-thumb"),
+  edges: [...item.querySelectorAll<HTMLElement>(".media-thumb-edge")],
+});
+
+/** Every tile in `view` as the stylesheet draws it: none of it is the list's. */
+export function releaseTiles(view: HTMLElement) {
+  for (const item of rowItems(view)) release(partsOf(item));
+}
+
 /** Hand a tile back to the stylesheet. */
-function release({ link, frame, edges }: Tile) {
+function release({ link, frame, edges }: ReturnType<typeof partsOf>) {
   for (const name of ["--tile-w", "--tile-l", "--tile-r"]) {
     link.style.removeProperty(name);
   }
