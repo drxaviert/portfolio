@@ -1570,7 +1570,7 @@ as the entrance begins, and the entrance is staggered after it.
 - `src/components/work/work-filter.ts` — `readFilterTiming`, the timing in force; `src/components/work/entrance.css` holds the values
 - `src/components/work/work-index.css` — the pill's fill and hover
 
-## Index pages — List / Grid (pf-3x9.178; the blur pf-3x9.182, awaiting Dat's preview)
+## Index pages — List / Grid (pf-3x9.178; the blur pf-3x9.182)
 
 The whole view fades, the layout is swapped while nothing shows, the other view enters row by row on the page entrance's
 own rule, blur included (motion-tokens.md "Row stagger", "View change"). No tile travels to its row. `view-change.ts` plays the
@@ -1595,7 +1595,7 @@ two never meet on one element. Values: motion-tokens.md "View change".
 - The exit blurs too: a sharp page that goes and a soft one that comes read as two effects. It is one filter on the
   view, for 7 frames, and turning back plays it down from what is painted.
 
-## Index pages: focus wall (pf-3x9.182; pace and card growth pf-3x9.187, awaiting Dat's preview)
+## Index pages: focus wall (pf-3x9.182; pace and card growth pf-3x9.187)
 
 In the grid a hovered or keyboard-focused tile opens to its whole picture and its neighbours in the row yield. Sizes:
 drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.ts` the intent and the frames,
