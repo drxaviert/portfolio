@@ -41,14 +41,14 @@ Route: `/work/[slug]` (`Reader`), in the drawer panel. `/play/[slug]` reuses the
 - Exit snapshots (study → index, Back ghost) freeze each `<video>` on its current frame instead of snapping to frame 0 (pf-3x9.55).
 - Hover (>=768, fine pointer): the header, section, notes and Prev/Next hairlines light under the cursor like the
   homepage frame lines — one primary pool within 80px, 160ms fade; reduced motion fades the whole rule.
-- Open morph targets the panel (`use-morph.ts`). Every block, the header rule and the breadcrumb enter at once, on the first
+- Open morph targets the panel (`use-morph.ts`). Every block on screen, the header rule and the breadcrumb enter at once, on the first
   frame of the panel's rise (Dat's pick, pf-3x9.150): no lead, no stagger, 900ms, 10px rise, 10px defocus; the header rule also
   draws scaleX 0 to 1 and h2 rules draw with their block. One class, `wd-enter-with-panel` (`motion-tokens.md`, "With-panel
-  entrance"). Direct load and Previous / Next: the same, with no panel to follow. Closing or reopening mid-entrance carries it on.
+  entrance"). Direct load and Previous / Next: the same, with no panel to follow. Closing or reopening mid-entrance carries it on. Blocks below the fold reveal on scroll (pf-5lp.80): opacity, scale from 90%, 10px rise and blur, locked to the scroll both ways, clear 30% up the box; no blur on phones or over video; clear at the page's end and on focus (`motion.md`, "Reveal on scroll").
 - A direct load enters from first paint, without waiting for the bundle; hydration, early or late, replays nothing. Body blocks fade from 0.01, not 0, so the opening media counts for LCP.
 - Phones: the same in 220ms, no blur; the panel opens in 360ms.
 - `/play/<slug>` enters the same way, through the same class (pf-3x9.160). Not the canvas study: it has its own intro.
-- Reduced motion: opacity-only, no per-item animation, no line draw.
+- Reduced motion: opacity-only, no per-item animation, no line draw, no reveal on scroll.
 
 ## Video controls (pf-2qb.9)
 

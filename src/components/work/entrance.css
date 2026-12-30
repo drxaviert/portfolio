@@ -36,6 +36,15 @@
      (reader.css). A study's own blocks have no beats. */
   --wd-enter-step: var(--duration-stagger-2);
   --wd-enter-cap: 9;
+  /* Reveal on scroll (motion/scroll-reveal.ts). A block starts with its top at
+     --wd-scrub-start above the foot of the scroll box and is clear at
+     --wd-scrub-end, both shares of the box, so a tall block clears as early as a
+     short one. From: this scale, rise and blur, at opacity 0. */
+  --wd-scrub-start: 0%;
+  --wd-scrub-end: 30%;
+  --wd-scrub-scale: 0.9;
+  --wd-scrub-rise: 10px;
+  --wd-scrub-blur: var(--wd-defocus);
   /* The index entrance, on /work and /play alike (Dat's pick, pf-3x9.161). The
      lead is the wait when the page is armed as the drawer starts opening, so the
      panel is visibly growing first. The rows past the cap share its beat, so none
