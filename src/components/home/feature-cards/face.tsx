@@ -5,7 +5,6 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
-  useReducer,
   useRef,
   useState,
   type RefObject,
@@ -94,10 +93,10 @@ export function posterAhead(slot: number, total: number, slots: number) {
 }
 
 /**
- * Where each clip stopped, by src. A card that leaves the front slot (or is
- * covered by a drawer) unmounts its <video>, so the next mount of the same clip
- * seeks back here instead of starting at 0:00 (pf-3x9.51). Only the front card
- * ever has a decoder; the rest is one number per clip.
+ * Where each clip stopped, by src. A clip whose card no longer needs it unmounts
+ * its <video>, so the next mount of the same clip seeks back here instead of
+ * starting at 0:00 (pf-3x9.51). Read together with `frames` below: a time with no
+ * frame to cover the seek shows the poster first, then jumps (pf-3x9.184).
  */
 const resumeAt = new Map<string, number>();
 
@@ -110,29 +109,8 @@ export function rememberTime(src: string, time: number) {
 }
 
 /**
- * Puts a clip back at its start (pf-3x9.101): the saved time and the held frame
- * go, so the next mount shows the poster, which is the clip's own first frame.
- * Run while a drawer fully covers the card, so the change is never seen. Mounted
- * held copies of that clip redraw (the canvas empties) through the listeners.
- */
-const resetListeners = new Set<() => void>();
-/** Clips just reset: the next stop of their element holds no frame. */
-const discard = new Set<string>();
-
-export function resetClip(src: string) {
-  resumeAt.delete(src);
-  // A clip still mounted under the drawer (feature-cards.tsx underDrawer) stops
-  // next, and must not draw its frame back over the reset.
-  discard.add(src);
-  const canvas = frames.get(src);
-  if (canvas) canvas.width = canvas.height = 0;
-  frames.delete(src);
-  for (const listener of resetListeners) listener();
-}
-
-/**
- * The last frame each clip showed (pf-3x9.59). A clip that stops (its card left
- * the front, or a drawer covers the cards) unmounts its <video>, and the poster
+ * The last frame each clip showed (pf-3x9.59). A clip whose card has been away
+ * from the front for a while unmounts its <video>, and the poster
  * underneath is the clip's first frame, which read as the card snapping back to
  * the start. So the unmounting <video> draws its current frame onto a canvas
  * here, and the card shows that until the clip plays again. One small canvas per
@@ -167,7 +145,6 @@ export function clearFrames() {
  * a draw inside the open commit (pf-3x9.115.10).
  */
 export function holdFrame(src: string, video: HTMLVideoElement) {
-  if (discard.has(src)) return;
   if (!frames.has(src) && video.currentTime < FIRST_FRAME_S) return;
   const { videoWidth, videoHeight } = video;
   if (video.readyState < 2 || !videoWidth || !videoHeight) return;
@@ -318,7 +295,6 @@ function Video({
     // React does not reflect `muted` to the attribute; set it before play().
     const video = ref.current;
     if (!video) return;
-    discard.delete(src);
     video.muted = true;
 
     // Whether the clip is at the saved time (or there was none to go to).
@@ -473,12 +449,6 @@ function HeldFrame({
   playing: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
-  // Bumped when a clip was put back at its start, so the drawn copy is dropped.
-  const [resets, bumpResets] = useReducer((n: number) => n + 1, 0);
-  useEffect(() => {
-    resetListeners.add(bumpResets);
-    return () => void resetListeners.delete(bumpResets);
-  }, []);
 
   useLayoutEffect(() => {
     const canvas = ref.current;
@@ -495,7 +465,7 @@ function HeldFrame({
     canvas.getContext("2d")?.drawImage(held, 0, 0);
     canvas.hidden = false;
     // `playing` re-runs it when a clip stops, after its frame was just held.
-  }, [src, covered, playing, resets]);
+  }, [src, covered, playing]);
 
   return <canvas ref={ref} className="fc-media fc-held" hidden />;
 }
@@ -598,13 +568,9 @@ export function Face({
                 // One rule: the held copy shows whenever no mounted clip is
                 // showing its own frame. A clip that is not mounted (`playing`
                 // false) always needs it, even when `paused` is set: a drawer
-                // covering the cards sets `paused` on every face, and the
-                // unmounted hover-paused ones read that as "my element holds
-                // the frame", hid the copy and fell back to the poster
-                // (pf-3x9.100).
-                // A clip remounted paused at a saved time (a drawer closed
-                // before it had landed, so nothing reset it) is covered the
-                // same way until it has painted that frame (pf-3x9.101).
+                // covering the cards sets `paused` on every face (pf-3x9.100).
+                // A clip remounted paused at a saved time is covered the same
+                // way until it has painted that frame (pf-3x9.101).
                 covered={!playing || !shown}
                 playing={playing}
               />

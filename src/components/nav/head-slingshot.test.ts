@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  FLIGHT_TEMPO,
   SLING_DEFAULTS as cfg,
   classifyPress,
+  launchSpin,
   launchVelocity,
   newBody,
   pullOffset,
@@ -9,6 +11,7 @@ import {
   stepFlight,
   stepReturn,
 } from "./head-slingshot";
+import type { SlingConfig } from "./head-slingshot";
 
 const BOUNDS = { width: 600, height: 400 };
 const DT = 1 / 60;
@@ -22,11 +25,11 @@ describe("head slingshot physics", () => {
     expect(rubber(cfg.maxPull + 50, cfg)).toBeGreaterThan(cfg.maxPull);
   });
 
-  it("v1 launch is locked: 150px down is 1800px/s straight up (pf-5lp.54)", () => {
+  it("launch is locked: 150px down is 2400px/s straight up (pf-5lp.54, .76)", () => {
     const v = launchVelocity(pullOffset({ x: 0, y: 150 }, cfg), cfg)!;
 
     expect(v.x).toBeCloseTo(0, 6);
-    expect(v.y).toBeCloseTo(-1800, 6);
+    expect(v.y).toBeCloseTo(-2400, 6);
   });
 
   it("a tiny pull cancels; a real pull fires the opposite way, proportionally", () => {
@@ -46,7 +49,12 @@ describe("head slingshot physics", () => {
   });
 
   it("never leaves the viewport, even with a huge dt", () => {
-    const body = newBody({ x: 100, y: 100, vx: 3200, vy: -3200 });
+    const body = newBody({
+      x: 100,
+      y: 100,
+      vx: cfg.maxSpeed,
+      vy: -cfg.maxSpeed,
+    });
 
     for (let i = 0; i < 60 * 30; i++) {
       stepFlight(body, BOUNDS, i % 7 === 0 ? 0.5 : DT, cfg);
@@ -93,8 +101,10 @@ describe("head slingshot physics", () => {
         expect(body.vx).toBeGreaterThan(0);
       }
 
-      // The only cut is the sleep threshold, under 2px/s.
-      if (body.vx === 0) expect(prev).toBeLessThan(cfg.sleepSpeed + 1);
+      // The only cut is the sleep threshold (plus one frame of friction).
+      if (body.vx === 0) {
+        expect(prev).toBeLessThan(cfg.sleepSpeed + cfg.rollFriction * DT + 0.1);
+      }
 
       expect(body.omega).toBeCloseTo((body.vx / cfg.radius) * cfg.spin, 0);
       prev = body.vx;
@@ -134,6 +144,88 @@ describe("head slingshot physics", () => {
     }
 
     expect(done).toBe(true);
+  });
+});
+
+describe("flight tempo (pf-5lp.76)", () => {
+  // The tuning the tempo is relative to: same path, slower clock.
+  const v1: SlingConfig = {
+    ...cfg,
+    launchPower: 12,
+    maxSpeed: 3200,
+    gravity: 1800,
+    airDamping: 0.15,
+    floorDamping: 0.45,
+    rollFriction: 70,
+    bounceCutoff: 26,
+  };
+  const PHONE = { width: 412, height: 915 };
+  const DESKTOP = { width: 1440, height: 900 };
+
+  function fly(
+    run: SlingConfig,
+    raw: { x: number; y: number },
+    bounds: { width: number; height: number },
+    hz: number,
+  ) {
+    const from = { x: 192, y: bounds.height - 60 };
+    const v = launchVelocity(pullOffset(raw, run), run)!;
+    const body = newBody({
+      ...from,
+      vx: v.x,
+      vy: v.y,
+      omega: launchSpin(v, run),
+    });
+    let top = body.y;
+    let landed = 0;
+    let t = 0;
+
+    while (t < 20) {
+      const down = body.vy > 0;
+      const asleep = stepFlight(body, bounds, 1 / hz, run);
+
+      t += 1 / hz;
+      top = Math.min(top, body.y);
+      if (!landed && down && body.vy <= 0) landed = t;
+      if (asleep) break;
+    }
+
+    return { rise: from.y - top, landed, settled: t };
+  }
+
+  it.each([
+    ["weak", { x: -28, y: 28 }],
+    ["medium", { x: -64, y: 64 }],
+    ["full", { x: -106, y: 106 }],
+    ["straight up", { x: 0, y: 150 }],
+    ["past the band", { x: -300, y: 300 }],
+  ])("a %s pull keeps its reach and lands a tempo sooner", (_, raw) => {
+    for (const bounds of [PHONE, DESKTOP]) {
+      const before = fly(v1, raw, bounds, 240);
+      const after = fly(cfg, raw, bounds, 240);
+
+      expect(Math.abs(after.rise - before.rise)).toBeLessThan(4);
+      expect(before.landed / after.landed).toBeCloseTo(FLIGHT_TEMPO, 1);
+      expect(before.settled / after.settled).toBeGreaterThan(1.25);
+    }
+  });
+
+  it("the speed cap never clips a real pull, however far it is dragged", () => {
+    const longest = cfg.maxPull + cfg.rubberSoft;
+
+    expect(longest * cfg.launchPower).toBeLessThan(cfg.maxSpeed);
+  });
+
+  it("flies the same at every refresh rate", () => {
+    const ref = fly(cfg, { x: -106, y: 106 }, DESKTOP, 240);
+
+    for (const hz of [30, 60, 90, 120, 144, 165]) {
+      const run = fly(cfg, { x: -106, y: 106 }, DESKTOP, hz);
+
+      expect(Math.abs(run.rise - ref.rise)).toBeLessThan(4);
+      expect(Math.abs(run.landed - ref.landed)).toBeLessThan(0.05);
+      expect(Math.abs(run.settled - ref.settled)).toBeLessThan(0.15);
+    }
   });
 });
 

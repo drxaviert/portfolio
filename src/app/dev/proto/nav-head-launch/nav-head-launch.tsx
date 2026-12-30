@@ -174,7 +174,7 @@ export function NavHeadLaunch() {
               <label key={knob.key} className="mb-1.5 block">
                 <span className="flex justify-between">
                   {knob.label}
-                  <output>{config[knob.key]}</output>
+                  <output>{Number(config[knob.key].toFixed(3))}</output>
                 </span>
                 <input
                   type="range"

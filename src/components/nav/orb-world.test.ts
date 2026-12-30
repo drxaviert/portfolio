@@ -114,7 +114,7 @@ describe("advanceOrbs", () => {
   });
 
   it("does not tunnel at the speed cap", () => {
-    const a = newBody({ x: 50, y: 150, vx: 3200 });
+    const a = newBody({ x: 50, y: 150, vx: SLING_DEFAULTS.maxSpeed });
     const b = newBody({ x: 250, y: 150 });
 
     registerOrb(entryFor("a", a).entry);
