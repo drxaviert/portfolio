@@ -25,6 +25,10 @@ import {
   starCount,
   twinkle,
   walkAuroraSheet,
+  AURORA_BLEND,
+  auroraSide,
+  auroraRim,
+  skyMaskAt,
 } from "./cosmic-sky";
 
 describe("phase mapping", () => {
@@ -180,6 +184,35 @@ describe("aurora fade", () => {
       // It leaves zero with almost no slope: 5% up the fade is still under 1%.
       expect(auroraFade(clear + 0.05 * (1 - clear), shape)).toBeLessThan(0.01);
     }
+  });
+});
+
+describe("aurora in the sky", () => {
+  it("follows the left glow, then the right one, without a jump", () => {
+    expect(auroraSide(-0.2)).toBe(0);
+    expect(auroraSide(0)).toBe(0);
+    expect(auroraSide(0.5)).toBeCloseTo(0.5);
+    expect(auroraSide(1)).toBe(1);
+
+    for (let u = 0; u < 1; u += 0.01) {
+      const step = auroraSide(u + 0.01) - auroraSide(u);
+
+      expect(step).toBeGreaterThanOrEqual(0);
+      expect(step).toBeLessThan(0.03);
+    }
+  });
+
+  it("lights only the lower edge", () => {
+    expect(auroraRim(0)).toBe(0);
+    expect(auroraRim(AURORA_BLEND.rim.from)).toBe(0);
+    expect(auroraRim(1)).toBeCloseTo(AURORA_BLEND.rim.white);
+  });
+
+  it("reads the mask the layer is painted with", () => {
+    expect(skyMaskAt(0)).toBe(1);
+    expect(skyMaskAt(0.2)).toBe(1);
+    expect(skyMaskAt(1)).toBe(0);
+    expect(maskGradient()).toContain(`${skyMaskAt(0.6).toFixed(3)}) 60%`);
   });
 });
 

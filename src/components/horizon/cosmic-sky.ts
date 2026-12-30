@@ -532,6 +532,40 @@ export const AURORA_FOLDS = {
   blurFrom: 0.42,
 } as const;
 
+/**
+ * How the aurora belongs to the sky behind it (pf-5lp.81). That sky is pale and
+ * takes its hue from two corner glows, left and right. Every phase, curtain and
+ * width reads these numbers.
+ */
+export const AURORA_BLEND = {
+  /**
+   * How far the curtain's hue turns to that of the glow on its side (0 keeps the
+   * curtain's own, 1 takes the glow's), and the window share over which left
+   * hands over to right, as the sky's own hue does.
+   */
+  follow: { amount: 0.75, from: 0.1, to: 0.9 },
+  /** The curtain's light on the sky: `strength`, how far it spreads (scene px), how far it falls below the curtain, and where it has ended. */
+  light: { strength: 0.7, spreadX: 66, spreadY: 95, drop: 55, height: 648 },
+  /** The lower edge is lit: how far it goes to white, and the stretch of the ray (0 top, 1 lower edge) that gets there. */
+  rim: { white: 0.15, from: 0.78, to: 0.95 },
+} as const;
+
+/** Which glow the curtain follows at `u` of the window: 0 the left one, 1 the right one. A share of the window, because the glows are. */
+export function auroraSide(u: number): number {
+  const { from, to } = AURORA_BLEND.follow;
+  const x = clamp((u - from) / (to - from), 0, 1);
+
+  return x * x * (3 - 2 * x);
+}
+
+/** How far toward white the ray is at `v` (0 top, 1 lower edge). */
+export function auroraRim(v: number): number {
+  const { white, from, to } = AURORA_BLEND.rim;
+  const x = clamp((v - from) / (to - from), 0, 1);
+
+  return white * x * x * (3 - 2 * x);
+}
+
 /** The furthest a bend can push the sheet sideways, in scene px. */
 export const AURORA_FOLD_REACH = AURORA_FOLDS.bends.reduce(
   (sum, { wave, lean }) => sum + (lean * wave) / (Math.PI * 2),
@@ -794,6 +828,13 @@ export function nextShootingGap(random: () => number): number {
   return SHOOTING_MIN_GAP + random() * (SHOOTING_MAX_GAP - SHOOTING_MIN_GAP);
 }
 
+/** How much of the sky shows at `t` of its height (0 top, 1 bottom). */
+export function skyMaskAt(t: number): number {
+  const s = clamp((t - 0.2) / 0.8, 0, 1);
+
+  return 1 - s * s * (3 - 2 * s);
+}
+
 /** Eased mask stops: opaque at the top, gone by the bottom, no hard edge. */
 export function maskGradient(): string {
   const stops: string[] = [];
@@ -801,10 +842,10 @@ export function maskGradient(): string {
 
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
-    const s = clamp((t - 0.2) / 0.8, 0, 1);
-    const alpha = 1 - s * s * (3 - 2 * s);
 
-    stops.push(`rgba(0,0,0,${alpha.toFixed(3)}) ${(t * 100).toFixed(0)}%`);
+    stops.push(
+      `rgba(0,0,0,${skyMaskAt(t).toFixed(3)}) ${(t * 100).toFixed(0)}%`,
+    );
   }
 
   return `linear-gradient(to bottom, ${stops.join(", ")})`;
