@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromLab, toLab, turnHue, type Rgb } from "./aurora-color";
+import { enrich, fromLab, toLab, turnHue, type Rgb } from "./aurora-color";
 
 const hue = (c: Rgb) => {
   const [, a, b] = toLab(c);
@@ -27,6 +27,23 @@ describe("aurora colour", () => {
     // Within what sRGB can show of that hue.
     expect(Math.abs(l - l0)).toBeLessThan(0.015);
     expect(Math.abs(Math.hypot(a, b) - Math.hypot(a0, b0))).toBeLessThan(0.015);
+  });
+
+  it("enriches a colour without darkening it, as far as sRGB goes", () => {
+    for (const gain of [1, 1.2, 5]) {
+      const rich = enrich(rose, gain);
+      const [l, a, b] = toLab(rich);
+      const [l0, a0, b0] = toLab(rose);
+
+      expect(l).toBeCloseTo(l0, 2);
+      expect(gap(hue(rich), hue(rose))).toBeLessThan(2);
+      expect(Math.hypot(a, b)).toBeGreaterThanOrEqual(
+        Math.hypot(a0, b0) - 1e-3,
+      );
+      if (gain === 1.2) {
+        expect(Math.hypot(a, b) / Math.hypot(a0, b0)).toBeCloseTo(1.2, 1);
+      }
+    }
   });
 
   it("does nothing at 0, matches at 1, and leaves greys alone", () => {

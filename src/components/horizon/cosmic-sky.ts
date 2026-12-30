@@ -30,7 +30,7 @@ export type SkyStrengths = {
  */
 export const SKY_PHASE_PRESET: Record<SkyPhase, SkyStrengths> = {
   night: { stars: 1, aurora: 0 },
-  dusk: { stars: 0.9, aurora: 0.58, starGain: 1.8, wash: 0, lab: true },
+  dusk: { stars: 0.9, aurora: 0.5, starGain: 1.8, wash: 0, lab: true },
   dawn: { stars: 0, aurora: 0.6 },
   day: { stars: 0, aurora: 0.75, wash: 0.58 },
 };
@@ -522,8 +522,8 @@ export const AURORA_FOLDS = {
   tilt: 0.3,
   /** Scene px a fold's upright sides are softened over, each way; without it they are hard bars. */
   sideSoft: 7,
-  /** Brightness of a flat sheet; above 1 it makes up for what the raster's soft shoulder absorbs, so a smooth stretch keeps the curtain's old strength. */
-  strength: 1.2,
+  /** Brightness of a flat sheet; above 1 it makes up for what the raster's soft shoulder and the top fade absorb, so a smooth stretch shows as much as the curtain did before it faded and folded (pf-5lp.81). */
+  strength: 1.8,
   /** The brightest one layer gets, edge-on (1 is a flat sheet); eases in, so a tight fold never clips. */
   limit: 2.4,
   /** Softness of the lower edge in scene px: `soft` where the sheet is flat or stretched, `crisp` where a layer is `crispAt` times as bright as a flat sheet. */
@@ -544,10 +544,10 @@ export const AURORA_BLEND = {
    * hands over to right, as the sky's own hue does.
    */
   follow: { amount: 0.75, from: 0.1, to: 0.9 },
+  /** How much richer the curtain's colour is than the washed phase tokens, at the same lightness: it stands out by colour, not by being darker than the sky. */
+  chroma: 1.6,
   /** The curtain's light on the sky: `strength`, how far it spreads (scene px), how far it falls below the curtain, and where it has ended. */
-  light: { strength: 0.7, spreadX: 66, spreadY: 95, drop: 55, height: 648 },
-  /** The lower edge is lit: how far it goes to white, and the stretch of the ray (0 top, 1 lower edge) that gets there. */
-  rim: { white: 0.15, from: 0.78, to: 0.95 },
+  light: { strength: 0.7, spreadX: 66, spreadY: 85, drop: 55, height: 648 },
 } as const;
 
 /** Which glow the curtain follows at `u` of the window: 0 the left one, 1 the right one. A share of the window, because the glows are. */
@@ -556,14 +556,6 @@ export function auroraSide(u: number): number {
   const x = clamp((u - from) / (to - from), 0, 1);
 
   return x * x * (3 - 2 * x);
-}
-
-/** How far toward white the ray is at `v` (0 top, 1 lower edge). */
-export function auroraRim(v: number): number {
-  const { white, from, to } = AURORA_BLEND.rim;
-  const x = clamp((v - from) / (to - from), 0, 1);
-
-  return white * x * x * (3 - 2 * x);
 }
 
 /** The furthest a bend can push the sheet sideways, in scene px. */

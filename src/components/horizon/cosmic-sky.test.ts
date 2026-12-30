@@ -25,9 +25,7 @@ import {
   starCount,
   twinkle,
   walkAuroraSheet,
-  AURORA_BLEND,
   auroraSide,
-  auroraRim,
   skyMaskAt,
 } from "./cosmic-sky";
 
@@ -200,12 +198,6 @@ describe("aurora in the sky", () => {
       expect(step).toBeGreaterThanOrEqual(0);
       expect(step).toBeLessThan(0.03);
     }
-  });
-
-  it("lights only the lower edge", () => {
-    expect(auroraRim(0)).toBe(0);
-    expect(auroraRim(AURORA_BLEND.rim.from)).toBe(0);
-    expect(auroraRim(1)).toBeCloseTo(AURORA_BLEND.rim.white);
   });
 
   it("reads the mask the layer is painted with", () => {

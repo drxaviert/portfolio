@@ -8,7 +8,7 @@ import {
   isAmbientHeld,
   subscribeAmbientHold,
 } from "./ambient-hold";
-import { mixLab, mixRgb, turnHue, type Rgb } from "./aurora-color";
+import { enrich, mixLab, mixRgb, turnHue, type Rgb } from "./aurora-color";
 import { GLOW_CELL_PX, createAuroraGlow, type AuroraGlow } from "./aurora-glow";
 import {
   RAY_ROWS,
@@ -29,7 +29,6 @@ import {
   auroraFade,
   auroraGrid,
   auroraRayLength,
-  auroraRim,
   auroraSide,
   createStarTiles,
   edgeBlurAt,
@@ -136,9 +135,7 @@ const SIDE_STEPS = 48;
 /** How far the phase colours are washed toward white, so they read pastel. */
 const PASTEL = 0.45;
 
-const WHITE: Rgb = [255, 255, 255];
-
-const pastel = (c: Rgb, wash: number): Rgb => mixRgb(c, WHITE, wash);
+const pastel = (c: Rgb, wash: number): Rgb => mixRgb(c, [255, 255, 255], wash);
 
 let probe: CanvasRenderingContext2D | null = null;
 
@@ -251,8 +248,7 @@ const STAR_COLORS: readonly Rgb[] = [
 
 /**
  * One ray, top to bottom: the pastel gradient, fully clear up top and rising
- * toward a bright lower edge (`auroraFade`) that is lit toward white
- * (`auroraRim`). Computed once per curtain and palette, so the fade is real
+ * toward a bright lower edge (`auroraFade`). Computed once per curtain and palette, so the fade is real
  * transparency and adds no per-frame work.
  */
 function makeCurtainRay(curtain: Colors, shape: AuroraShape): AuroraRay {
@@ -267,10 +263,7 @@ function makeCurtainRay(curtain: Colors, shape: AuroraShape): AuroraRay {
         : blend(curtain.mid, curtain.base, (v - 0.55) / 0.45);
     const body = 0.22 + 0.78 * Math.pow(v, 1.7);
 
-    ray.set(
-      [...mixRgb(color, WHITE, auroraRim(v)), body * auroraFade(v, shape)],
-      i * 4,
-    );
+    ray.set([...color, body * auroraFade(v, shape)], i * 4);
   }
 
   return ray;
@@ -287,7 +280,8 @@ function makeSideRays(
   glows: readonly [Rgb, Rgb],
 ): AuroraRay[] {
   const [left, right] = glows.map((glow) => {
-    const turn = (c: Rgb) => turnHue(c, glow, AURORA_BLEND.follow.amount);
+    const turn = (c: Rgb) =>
+      enrich(turnHue(c, glow, AURORA_BLEND.follow.amount), AURORA_BLEND.chroma);
 
     return makeCurtainRay(
       {

@@ -32,18 +32,50 @@ export const toLab = (c: Rgb): Rgb => {
   ];
 };
 
-export const fromLab = (c: Rgb): Rgb => {
+/** OKLab to sRGB on a 0..255 scale; outside that range the colour does not exist in sRGB. */
+const fromLabRaw = (c: Rgb): Rgb => {
   const l = (c[0] + 0.3963377774 * c[1] + 0.2158037573 * c[2]) ** 3;
   const m = (c[0] - 0.1055613458 * c[1] - 0.0638541728 * c[2]) ** 3;
   const s = (c[0] - 0.0894841775 * c[1] - 1.291485548 * c[2]) ** 3;
-  const clip = (v: number) => Math.min(255, Math.max(0, fromLinear(v)));
 
   return [
-    clip(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    clip(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    clip(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
+    fromLinear(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
+    fromLinear(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
+    fromLinear(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
   ];
 };
+
+export const fromLab = (c: Rgb): Rgb => {
+  const [r, g, b] = fromLabRaw(c);
+  const clip = (v: number) => Math.min(255, Math.max(0, v));
+
+  return [clip(r), clip(g), clip(b)];
+};
+
+/**
+ * Multiply a colour's chroma by `gain` and keep its lightness and hue. Where
+ * sRGB cannot show that much, it takes the most it can, so nothing clips.
+ */
+export function enrich(color: Rgb, gain: number): Rgb {
+  const [l, a, b] = toLab(color);
+  const at = (k: number): Rgb => [l, a * k, b * k];
+  const fits = (k: number) =>
+    fromLabRaw(at(k)).every((v) => v >= -0.01 && v <= 255.01);
+
+  if (fits(gain)) return fromLab(at(gain));
+
+  let low = Math.min(1, gain);
+  let high = gain;
+
+  for (let i = 0; i < 12; i += 1) {
+    const mid = (low + high) / 2;
+
+    if (fits(mid)) low = mid;
+    else high = mid;
+  }
+
+  return fromLab(at(low));
+}
 
 /** Mix in OKLab: the midpoint of two hues keeps its chroma instead of greying. */
 export const mixLab = (a: Rgb, b: Rgb, t: number): Rgb =>
