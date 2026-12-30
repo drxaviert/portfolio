@@ -437,7 +437,7 @@ const shift = (length: number) => `translateX(${px(length)})`;
 
 /** What the wall writes on, in one item. */
 const partsOf = (item: HTMLElement) => ({
-  link: item.querySelector("a")!,
+  link: item.querySelector<HTMLElement>("a")!,
   frame: item.querySelector<HTMLElement>(".media-thumb"),
   edges: [...item.querySelectorAll<HTMLElement>(".media-thumb-edge")],
 });
