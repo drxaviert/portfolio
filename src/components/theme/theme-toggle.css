@@ -530,40 +530,7 @@
 
 /* ---------- Selection highlight — stretch & snap ---------- */
 
-/*
- * One SVG capsule in a clipped layer under the icons. The path is redrawn only
- * while it moves (leading edge 180ms, trailing edge 220ms after a 120ms hold),
- * so the fill is crisp at any size and can never leave the rounded track box.
- */
-.shape-layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  border-radius: 6px;
-  pointer-events: none;
-}
-
-.shape-layer .highlight-svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.shape-layer path {
-  fill: var(--toggle-selected);
-}
-
-/* The faint hover capsule uses the same motion at the documented 0.55 weight. */
-.shape-layer--hover {
-  opacity: 0;
-  transition: opacity var(--duration-short-3) var(--ease-decelerate);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .shape-layer--hover.is-visible {
-    opacity: 0.55;
-  }
-}
+/* The capsules are the shared segment highlight's (segment-highlight.css). */
 
 /*
  * The path paints the selected fill, so the segment itself stays transparent
@@ -580,10 +547,6 @@
  * crossfades in 120ms, exactly like the previous selection feedback.
  */
 @media (prefers-reduced-motion: reduce) {
-  .shape-layer {
-    display: none;
-  }
-
   .segment[role="radio"] {
     transition: color var(--duration-short-3) var(--ease-decelerate);
   }
@@ -697,6 +660,9 @@
   }
 }
 
-:root[data-phase-switching] .shape-layer path {
+:root[data-phase-switching]
+  :is([data-mode-track], [data-phase-row])
+  .shape-layer
+  path {
   transition: fill var(--surface-fade-duration) var(--surface-fade-ease);
 }

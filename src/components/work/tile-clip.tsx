@@ -15,7 +15,7 @@ import {
 
 /** A pointer crossing the grid passes a tile faster than this: no request. */
 export const CLIP_INTENT_MS = 100;
-/** --duration-short-9, the fade back to the still (index-grid.css). */
+/** --duration-short-9, the fade to and from the still (index-grid.css). */
 const FADE_MS = 200;
 
 /** Reduced motion and data saver keep the still. */
@@ -27,11 +27,13 @@ function keepsStill(): boolean {
 
 /**
  * The clip a grid tile plays while it is the current one. Nothing is mounted or
- * requested until the pointer has rested on the tile. The still underneath is
- * not the clip's first frame (which is often blank), so the clip fades in on
- * its first painted frame; it stops the moment it is left, fades back to the
- * still and is dropped, so the next hover starts from the top. A clip that
- * fails or is refused never shows and the still stays.
+ * requested until the pointer has rested on the tile. It starts on the still's
+ * own second (`thumb.at`; a clip's first frame is often blank) and fades in on
+ * its first painted frame, so the picture comes alive in place. A piece that
+ * fades in or out has blank frames where its loop meets: the still is back up
+ * over those (`thumb.loop`). The clip stops the moment it is left, fades back to
+ * the still and is dropped, so the next hover starts over. One that fails or is
+ * refused never shows and the still stays.
  */
 export function TileClip({
   video,
@@ -60,7 +62,13 @@ function Clip({ video, active }: { video: ThumbVideo; active: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
   const [painted, setPainted] = useState(false);
   // One file for this hover: a swap mid-play would show the still again.
-  const [src] = useState(() => clipForFps(video, lowFpsNow()).src);
+  const [src] = useState(() => {
+    const { src: file } = clipForFps(video, lowFpsNow());
+
+    return video.thumb?.at ? `${file}#t=${video.thumb.at}` : file;
+  });
+  const { from = 0, to = Infinity } = video.thumb?.loop ?? {};
+  const seamless = from === 0 && to === Infinity;
 
   // The source is set here, not in the markup, so leaving can drop it and stop
   // the download with it.
@@ -87,16 +95,20 @@ function Clip({ video, active }: { video: ThumbVideo; active: boolean }) {
     }
 
     let live = true;
-    const show = () => {
-      if (live) setPainted(true);
+    let frame = 0;
+    const show = (_now?: unknown, meta?: { mediaTime: number }) => {
+      if (!live) return;
+      const at = meta?.mediaTime ?? element.currentTime;
+      setPainted(at >= from && at < to - FADE_MS / 1000);
+      if (!seamless && meta) frame = element.requestVideoFrameCallback(show);
     };
 
     // The still covers a play() the browser refuses.
     Promise.resolve(element.play()).catch(() => {});
     if (typeof element.requestVideoFrameCallback === "function") {
-      element.requestVideoFrameCallback(show);
+      frame = element.requestVideoFrameCallback(show);
     } else {
-      element.addEventListener("timeupdate", show, { once: true });
+      element.addEventListener("timeupdate", show, { once: seamless });
     }
 
     const check = window.setTimeout(() => {
@@ -110,8 +122,9 @@ function Clip({ video, active }: { video: ThumbVideo; active: boolean }) {
       live = false;
       window.clearTimeout(check);
       element.removeEventListener("timeupdate", show);
+      if (frame) element.cancelVideoFrameCallback(frame);
     };
-  }, [active, video.fallback]);
+  }, [active, from, to, seamless, video.fallback]);
 
   return (
     <video

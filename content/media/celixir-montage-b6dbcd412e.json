@@ -29,10 +29,16 @@
     "url": "/thumbs/celixir-montage-b6dbcd412e.webp",
     "width": 384,
     "height": 216,
+    "at": 4.875,
     "large": {
       "url": "/thumbs/celixir-montage-b6dbcd412e-672.webp",
       "width": 672,
       "height": 378
+    },
+    "wide": {
+      "url": "/thumbs/celixir-montage-b6dbcd412e-1344.webp",
+      "width": 1344,
+      "height": 756
     }
   }
 }

@@ -19,17 +19,27 @@ import { useSyncExternalStore } from "react";
 export const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
 
 export function canHover(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia(HOVER_QUERY).matches
-  );
+  return matches(HOVER_QUERY);
 }
 
 /** A pointer that can really hover: not touch (the pen hovers, a finger does not). */
 export function isHoverPointer(event: { pointerType?: string }): boolean {
   return event.pointerType !== "touch";
 }
+
+/**
+ * Some input can hover, whichever is the primary one: a laptop that counts its
+ * touch screen as primary still has a trackpad. Only for a surface that also
+ * goes by each event's own pointer (pointer-spot.ts, the index grid).
+ */
+const ANY_HOVER_QUERY = "(any-hover: hover) and (any-pointer: fine)";
+
+const matches = (query: string) =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia(query).matches;
+
+export const anyHover = () => matches(ANY_HOVER_QUERY);
 
 function subscribe(onChange: () => void) {
   if (typeof window.matchMedia !== "function") return () => {};

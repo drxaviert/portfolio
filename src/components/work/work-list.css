@@ -316,7 +316,8 @@
     opacity: 0;
   }
 
-  /* The case study's rise and defocus, on entrance.css's values. About plays them
+  /* The case study's rise and defocus, on entrance.css's values. The rows of a
+     List / Grid change play the very same two, on that change's clock (below). About plays them
      all at once, on the case study's own length: no lead, no beat. An index page
      (/work, /play, /design-system) plays them as a cascade on the four
      --wd-index-enter-* tokens: armed as the open starts, the Breadcrumb, the
@@ -333,7 +334,10 @@
       .about-photo,
       .about-text > .wd-p,
       .about-text > .read-more
-    ) {
+    ),
+  .wd-work-column
+    .wd-work-list-column[data-view-enter]
+    .wd-work-row-item[data-work-enter] {
     animation:
       wd-enter-fade var(--work-enter-duration, var(--wd-enter-duration))
         var(--wd-enter-ease) backwards,
@@ -386,8 +390,8 @@
   }
 
   /* The other view coming in after a List / Grid change (entrance-stagger.ts,
-     enterView): the same rows on the same rule, with the change's own clock, no
-     heading to wait for, and no blur. The attribute stays on until the next
+     enterView): the same rows on the same rule, blur and all, with the change's
+     own clock and no heading to wait for. The attribute stays on until the next
      change or the close: a delay that changes would start a finished row again. */
   .wd-work-list-column[data-view-enter] {
     --work-enter-lead: 0ms;
@@ -395,13 +399,15 @@
     --work-enter-first: 0;
     --work-enter-step: var(--wd-view-step);
     --work-enter-duration: var(--wd-view-in);
+    --wd-enter-ease: var(--wd-view-ease);
+    --wd-enter-blur-ease: var(--wd-view-ease);
   }
 
+  /* Out of sight: a fade costs nothing there, a blur would. */
   .wd-work-column
     .wd-work-list-column[data-view-enter]
-    .wd-work-row-item[data-work-enter] {
-    animation: wd-enter-fade var(--wd-view-in) var(--wd-view-ease)
-      var(--work-enter-delay, 0ms) backwards;
+    .wd-work-row-item[data-work-enter="far"] {
+    animation-name: wd-enter-fade;
   }
 
   /* On a phone an index page has no breadcrumb to enter first, so the copy that

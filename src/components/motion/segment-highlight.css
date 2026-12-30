@@ -1,0 +1,46 @@
+/*
+ * The segmented controls' highlight (segment-highlight.tsx): SVG capsules in a
+ * clipped layer under the labels. A path is redrawn only while it moves
+ * (leading edge 180ms, trailing edge 220ms after a 120ms hold), so the fill is
+ * crisp at any size and can never leave the track's box.
+ *
+ * A control sets on its track:
+ *   --segment-highlight-fill   the capsule's colour, a surface role
+ *   --segment-highlight-clip   the track's own radius
+ */
+.shape-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--segment-highlight-clip, 6px);
+  pointer-events: none;
+}
+
+.shape-layer .highlight-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.shape-layer path {
+  fill: var(--segment-highlight-fill, var(--toggle-selected));
+}
+
+/* The faint hover capsule uses the same motion at the documented 0.55 weight. */
+.shape-layer--hover {
+  opacity: 0;
+  transition: opacity var(--duration-short-3) var(--ease-decelerate);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shape-layer--hover.is-visible {
+    opacity: 0.55;
+  }
+}
+
+/* Reduced motion drops the travel: each control crossfades its segments' fill. */
+@media (prefers-reduced-motion: reduce) {
+  .shape-layer {
+    display: none;
+  }
+}

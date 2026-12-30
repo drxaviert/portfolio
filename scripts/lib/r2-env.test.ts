@@ -2,7 +2,12 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadR2Env, R2_ENV_KEYS, readR2PublicBaseUrl } from "./r2-env.ts";
+import {
+  loadR2Env,
+  R2_ENV_KEYS,
+  R2_PUBLIC_HOST,
+  readR2PublicBaseUrl,
+} from "./r2-env.ts";
 
 const FILLED = [
   "R2_ACCOUNT_ID=account-123",
@@ -51,6 +56,12 @@ describe("loadR2Env", () => {
     process.env.R2_ACCOUNT_ID = "from-shell";
 
     expect(loadR2Env(root).accountId).toBe("from-shell");
+  });
+
+  it("needs no file for a local run: the URLs name the public host", () => {
+    expect(loadR2Env(root, { requireCredentials: false }).publicBaseUrl).toBe(
+      `https://${R2_PUBLIC_HOST}`,
+    );
   });
 
   it("names every missing key without printing any value", () => {

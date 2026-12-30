@@ -10,6 +10,7 @@ import DrawerLayout from "./layout";
 import PlayPage from "./play/page";
 import PlayStudyPage from "./play/[slug]/page";
 import WorkIndexPage from "./work/page";
+import { listWork } from "@/lib/work";
 import WorkPage from "./work/[slug]/page";
 
 const mocks = vi.hoisted(() => ({ pathname: "/about" }));
@@ -32,13 +33,15 @@ vi.mock("next/font/google", () => ({
   Permanent_Marker: () => ({ className: "", style: { fontFamily: "marker" } }),
 }));
 
-// Vitest has no MDX transform; the bodies are placeholders here.
-vi.mock("../../../../content/work/klaris.mdx", () => ({
-  default: () => <p>Body</p>,
-}));
-vi.mock("../../../../content/play/daily-art.mdx", () => ({
-  default: () => <p>Body</p>,
-}));
+// Vitest has no MDX transform; every body is a placeholder here.
+vi.mock("@/lib/work-bodies", () => {
+  const body = async () => ({ default: () => <p>Body</p> });
+  return { loadWorkBody: body, loadPlayBody: body };
+});
+
+/** Any study in the reader layout. */
+const STUDY = listWork().find((work) => work.layout === "reader")!;
+const STUDY_PATH = `/work/${STUDY.slug}`;
 
 const params = (slug: string) => ({
   params: Promise.resolve({ slug }),
@@ -60,7 +63,7 @@ const PAGES: Record<
   ],
   work: [{ path: "/work", page: () => <WorkIndexPage /> }],
   "work/[slug]": [
-    { path: "/work/klaris", page: () => WorkPage(params("klaris")) },
+    { path: STUDY_PATH, page: () => WorkPage(params(STUDY.slug)) },
     // The other study layout: the full-panel canvas.
     {
       path: "/work/work-playground",
@@ -138,14 +141,7 @@ describe("the drawer dialog's name and first focus", () => {
   });
 
   it("follows the page through swaps inside the open drawer", async () => {
-    const steps = [
-      "/about",
-      "/play",
-      "/about",
-      "/work",
-      "/work/klaris",
-      "/about",
-    ];
+    const steps = ["/about", "/play", "/about", "/work", STUDY_PATH, "/about"];
     const names: string[] = [];
     let view: ReturnType<typeof render> | null = null;
 
@@ -169,7 +165,7 @@ describe("the drawer dialog's name and first focus", () => {
       "Play",
       names[0],
       "Work",
-      "Klaris",
+      STUDY.title,
       names[0],
     ]);
   });

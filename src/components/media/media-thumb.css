@@ -24,16 +24,21 @@
 }
 
 /* The home cards' hairline, so a white or black still keeps its edge on the
-   page. */
-.media-thumb::after {
-  content: "";
+   page. Two boxes, each drawing its own half, so that a tile's window can open
+   by moving them: nothing is laid out again. */
+.media-thumb-edge {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   box-shadow: inset 0 0 0 1px var(--media-edge);
+  clip-path: inset(0 50% 0 0);
 }
 
-.media-thumb > img {
+.media-thumb-edge + .media-thumb-edge {
+  clip-path: inset(0 0 0 50%);
+}
+
+.media-thumb img {
   position: absolute;
   inset: 0;
   width: 100%;

@@ -29,10 +29,20 @@
     "url": "/thumbs/lpl-main-ccdd1a1d24.webp",
     "width": 384,
     "height": 216,
+    "at": 12.0333,
+    "loop": {
+      "from": 0.4,
+      "to": 15
+    },
     "large": {
       "url": "/thumbs/lpl-main-ccdd1a1d24-672.webp",
       "width": 672,
       "height": 378
+    },
+    "wide": {
+      "url": "/thumbs/lpl-main-ccdd1a1d24-1344.webp",
+      "width": 1344,
+      "height": 756
     }
   }
 }

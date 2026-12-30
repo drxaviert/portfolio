@@ -5,6 +5,8 @@ import {
   glideDeltas,
   glideMs,
   playGlide,
+  playResize,
+  resizeScale,
   ROW_GLIDE_ID,
 } from "./row-glide";
 import { FILTER_TIMING } from "./work-filter";
@@ -81,5 +83,39 @@ describe("playGlide", () => {
     expect(glideMs(at(-300, 100), 600)).toBe(600);
     expect(glideMs(at(0, 48), 600)).toBe(300);
     expect(glideMs(at(4), 600)).toBe(GLIDE_MIN_MS);
+  });
+});
+
+describe("a tile that changes size", () => {
+  const spy = () => {
+    const animate = vi.fn(() => ({ cancel() {} }));
+    return { animate, el: { animate } as unknown as HTMLElement };
+  };
+
+  it("scales only a picture that had and has a size, and a different one", () => {
+    expect(resizeScale(357, 235)).toBeCloseTo(1.519, 3);
+    expect(resizeScale(235, 235.5)).toBe(1);
+    expect(resizeScale(0, 235)).toBe(1);
+    expect(resizeScale(357, 0)).toBe(1);
+  });
+
+  it("carries the caption under the picture's edge, unscaled, on one clock", () => {
+    const [row, picture, title] = [spy(), spy(), spy()];
+    playGlide(row.el, at(10), 600, true);
+    playResize(picture.el, [title.el], 1.5, 200, 600);
+
+    expect(picture.animate).toHaveBeenCalledWith(
+      [{ scale: "1.5" }, { scale: "1" }],
+      { id: ROW_GLIDE_ID, duration: 600, easing: GLIDE_EASE },
+    );
+    expect(title.animate).toHaveBeenCalledWith(
+      [{ translate: "0 100px" }, { translate: "0 0" }],
+      expect.objectContaining({ duration: 600 }),
+    );
+    // A short move would take less; the picture's scale would then come apart.
+    expect(row.animate).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ duration: 600 }),
+    );
   });
 });

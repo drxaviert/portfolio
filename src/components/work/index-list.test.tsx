@@ -5,9 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { setIndexLayout, setIndexView } from "@/lib/index-view";
 import { IndexList, type IndexEntry } from "./index-list";
+import * as wall from "./focus-wall";
 import { CLIP_INTENT_MS } from "./tile-clip";
 import { ViewSwitch } from "./view-switch";
+import { INDEX_SCROLL_ID } from "./work-index-ids";
 
+/** The wait, then the frame that decides. */
+const FRAME_MS = 16;
+const ENTER_MS = wall.ENTER_MS + FRAME_MS;
+const LEAVE_MS = wall.LEAVE_MS + FRAME_MS;
 const root = document.documentElement;
 const clip = (name: string) => ({
   src: `/${name}.mp4`,
@@ -34,17 +40,52 @@ const REDUCED = "(prefers-reduced-motion: reduce)";
 function show() {
   return render(
     <ThemeProvider>
-      <ViewSwitch />
-      <IndexList entries={entries} label="Things" />
+      <div id={INDEX_SCROLL_ID}>
+        <ViewSwitch />
+        <IndexList entries={entries} label="Things" />
+      </div>
     </ThemeProvider>,
   ).container;
 }
-const point = (container: HTMLElement, index: number) =>
+/** The three tiles side by side: 100px each on a 127px picture, 12px apart. */
+function layOut() {
+  const style = window.getComputedStyle.bind(window);
+  vi.stubGlobal("getComputedStyle", (element: Element) => {
+    const width = element.matches("li")
+      ? "100px"
+      : element.matches(".media-thumb")
+        ? "127px"
+        : undefined;
+    return width || element.matches("ul")
+      ? { width, columnGap: "12px", paddingInlineStart: "0px" }
+      : style(element);
+  });
+  vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(80);
+  covered = false;
+  document.elementFromPoint = (x, y) =>
+    covered || x > 324 || y > 80
+      ? document.body
+      : document.querySelectorAll(".wd-work-row")[Math.floor(x / 112)];
+}
+/** Something else is on top of the grid. */
+let covered = false;
+const point = (container: HTMLElement, index: number, y = 10) =>
   fireEvent.pointerMove(container.querySelectorAll(".wd-work-row")[index], {
-    clientX: 10,
+    clientX: 50 + index * 112,
+    clientY: y,
+  });
+/** Off the grid, on the page. */
+const away = () =>
+  fireEvent.pointerMove(document.body, { clientX: 900, clientY: 900 });
+/** What the browser sends when the page changed under a still pointer. */
+const arrive = (container: HTMLElement, index: number) =>
+  fireEvent.pointerOver(container.querySelectorAll(".wd-work-row")[index], {
+    clientX: 50 + index * 112,
     clientY: 10,
   });
-const rest = (ms = CLIP_INTENT_MS) =>
+const open = (container: HTMLElement) =>
+  container.querySelector<HTMLElement>("[data-work-current]")?.dataset.workSlug;
+const rest = (ms: number) =>
   act(() => {
     vi.advanceTimersByTime(ms);
   });
@@ -62,6 +103,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
   root.dataset.indexView = root.dataset.indexLayout = "grid";
+  layOut();
 });
 
 afterEach(() => {
@@ -89,6 +131,26 @@ describe("the switch", () => {
     expect(root.dataset.indexView).toBe("list");
   });
 
+  it("shows a remembered choice from CSS until the capsule is placed", () => {
+    const { container } = render(<ViewSwitch />);
+    const css = readFileSync(join(__dirname, "view-switch.css"), "utf8");
+
+    // No layout here, so nothing is measured: no capsule, and <html> decides.
+    expect(container.querySelector("[data-placed]")).toBeNull();
+    expect(container.querySelector("path[d]")).toBeNull();
+    expect(css).toContain(
+      'html[data-index-view="grid"] .wd-view-option[data-view="grid"]',
+    );
+    // The fill is given up only to a capsule that is there and will show.
+    expect(css.replace(/\s+/g, " ")).toContain(
+      "@media (prefers-reduced-motion: no-preference) and (forced-colors: none) { .wd-view-switch .shape-layer[data-placed] ~ .wd-view-option { background: transparent; } }",
+    );
+    // The capsules come first, under the labels, and out of the a11y tree.
+    const [hover, selected, ...options] = container.firstElementChild!.children;
+    expect([hover, selected].every((l) => l.ariaHidden === "true")).toBe(true);
+    expect(options.map((o) => o.tagName)).toEqual(["BUTTON", "BUTTON"]);
+  });
+
   it("only exists from 1024, like the grid", () => {
     const read = (name: string) =>
       readFileSync(join(__dirname, name), "utf8").replace(/\r\n/g, "\n");
@@ -99,7 +161,7 @@ describe("the switch", () => {
     // Every rule that lays out the grid sits in the one 1024 query.
     const grid = read("index-grid.css");
     const outside = grid.replace(
-      /@media \(min-width: 1024px\) \{[\s\S]*?\n\}/,
+      /@media \(min-width: 1024px\)[^{]*\{[\s\S]*?\n\}/g,
       "",
     );
     expect(grid).toContain('html[data-index-layout="grid"]');
@@ -113,6 +175,7 @@ describe("a tile's clip", () => {
     const videos = () => [...container.querySelectorAll("video")];
 
     point(container, 0);
+    rest(ENTER_MS);
     rest(CLIP_INTENT_MS - 1);
     point(container, 1);
     rest(CLIP_INTENT_MS - 1);
@@ -124,7 +187,8 @@ describe("a tile's clip", () => {
 
     const pause = vi.mocked(HTMLMediaElement.prototype.pause);
     pause.mockClear();
-    fireEvent.pointerLeave(container.querySelector(".wd-work-list-column")!);
+    away();
+    rest(LEAVE_MS);
     expect(pause).toHaveBeenCalled();
     rest(200);
     expect(videos()).toHaveLength(0);
@@ -133,7 +197,8 @@ describe("a tile's clip", () => {
   it("stays a still until the clip has painted a frame", () => {
     const container = show();
     point(container, 0);
-    rest();
+    rest(ENTER_MS);
+    rest(CLIP_INTENT_MS);
     const video = container.querySelector("video")!;
     expect(video).not.toHaveAttribute("data-shown");
     fireEvent.timeUpdate(video);
@@ -142,7 +207,6 @@ describe("a tile's clip", () => {
 
   it.each([
     ["reduced motion", () => media.push(REDUCED)],
-    ["a touch screen", () => (media = [WIDE])],
     ["the list", () => (root.dataset.indexView = "list")],
     ["a window under 1024", () => (media = [HOVER])],
   ])("never plays with %s", (_name, set) => {
@@ -150,7 +214,223 @@ describe("a tile's clip", () => {
     const container = show();
     point(container, 0);
     rest(1000);
+    rest(1000);
     expect(container.querySelector("video")).toBeNull();
+  });
+});
+
+describe("the focus wall", () => {
+  /** Each window's width: the 127px picture less what its clip hides. */
+  const windows = (container: HTMLElement) =>
+    [...container.querySelectorAll<HTMLElement>(".media-thumb")].map(
+      ({ style }) => {
+        const [, right, , left] = style.clipPath.split(" ").map(parseFloat);
+        return 127 - left - right;
+      },
+    );
+  const sum = (widths: number[]) => widths.reduce((a, b) => a + b, 0);
+
+  it("tells every tile the length of its row", () => {
+    const rows = [...show().querySelectorAll("li")].map(
+      (item) => item.dataset.tileRow,
+    );
+    expect(rows).toEqual(["3", "3", "3"]);
+  });
+
+  it("opens the tile under the pointer and closes with nothing left behind", () => {
+    const container = show();
+    point(container, 1);
+    rest(ENTER_MS + 100);
+    expect(sum(windows(container))).toBeCloseTo(300, 1);
+    rest(1500);
+    expect(windows(container)).toEqual([86.5, 127, 86.5]);
+
+    away();
+    rest(2000);
+    expect(windows(container)).toEqual([NaN, NaN, NaN]);
+  });
+
+  it.each(["the other view", "a narrow window"])(
+    "leaves nothing of an open row for %s",
+    (change) => {
+      const resized = new Set<() => void>();
+      vi.stubGlobal("matchMedia", (query: string) => ({
+        get matches() {
+          return media.includes(query);
+        },
+        media: query,
+        addEventListener: (_: string, heard: () => void) => resized.add(heard),
+        removeEventListener: (_: string, heard: () => void) =>
+          resized.delete(heard),
+      }));
+      const leg = { onfinish: null as null | (() => void), cancel() {} };
+      vi.spyOn(Element.prototype, "animate").mockReturnValue(
+        leg as unknown as Animation,
+      );
+      const container = show();
+      point(container, 2);
+      rest(ENTER_MS + 100);
+      const written = () =>
+        [
+          ...container.querySelectorAll<HTMLElement>(
+            "li a, .media-thumb, .media-thumb-edge",
+          ),
+        ].filter(({ style }) => style.transform || style.clipPath);
+      expect(written().length).toBeGreaterThan(0);
+
+      if (change === "the other view") {
+        act(() => setIndexView("list"));
+        // The grid on its way out stays as it was painted.
+        expect(written().length).toBeGreaterThan(0);
+        act(() => leg.onfinish?.());
+        expect(root.dataset.indexLayout).toBe("list");
+      } else {
+        media = [HOVER];
+        act(() => resized.forEach((heard) => heard()));
+      }
+      expect(written()).toEqual([]);
+    },
+  );
+
+  it("opens nothing for a pointer that only passes, or for a finger", () => {
+    const container = show();
+    point(container, 0);
+    rest(wall.ENTER_MS - 10);
+    away();
+    rest(500);
+    fireEvent.pointerMove(container.querySelector(".wd-work-row")!, {
+      clientX: 50,
+      clientY: 10,
+      pointerType: "touch",
+    });
+    rest(500);
+    expect(container.querySelector("[data-work-current]")).toBeNull();
+  });
+
+  it("follows the keyboard, and hands back to it when the pointer goes", () => {
+    const container = show();
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ":focus-visible" || matches.call(this, selector);
+    });
+    const current = () =>
+      container.querySelector<HTMLElement>("[data-work-current]")?.dataset
+        .workSlug;
+    act(() => container.querySelectorAll<HTMLElement>("a")[2].focus());
+    expect(current()).toBe("c");
+    point(container, 0);
+    rest(ENTER_MS);
+    expect(current()).toBe("a");
+    away();
+    rest(LEAVE_MS);
+    expect(current()).toBe("c");
+  });
+
+  it("still marks the tile under reduced motion, and moves nothing", () => {
+    media.push(REDUCED);
+    const container = show();
+    point(container, 1);
+    rest(1000);
+    expect(container.querySelector("[data-work-current]")).not.toBeNull();
+    expect(container.querySelector("[data-work-dim]")).not.toBeNull();
+    expect(windows(container)).toEqual([NaN, NaN, NaN]);
+  });
+});
+
+describe("whatever brings the pointer onto a tile", () => {
+  /** The page moves by `px` a frame, as a smooth scroll does. */
+  const scroll = (container: HTMLElement, px: number, frames: number) => {
+    const page = container.querySelector(`#${INDEX_SCROLL_ID}`)!;
+    for (let n = 0; n < frames; n++) {
+      page.scrollTop += px;
+      fireEvent.scroll(page);
+      rest(16);
+    }
+  };
+
+  it("opens it in the slow end of a scroll, without waiting for the last pixel", () => {
+    const container = show();
+    scroll(container, 40, 10);
+    point(container, 1);
+    scroll(container, 1, 12);
+    expect(open(container)).toBe("b");
+  });
+
+  it("opens nothing while the page is going past, then what it stops on", () => {
+    const container = show();
+    arrive(container, 1);
+    scroll(container, 20, 60);
+    expect(open(container)).toBeUndefined();
+    rest(200);
+    expect(open(container)).toBe("b");
+  });
+
+  it("opens it when the page brought it there and the pointer never moved", () => {
+    const container = show();
+    arrive(container, 2);
+    rest(ENTER_MS);
+    expect(open(container)).toBe("c");
+  });
+
+  it("goes by the mouse on a laptop whose first input is its touch screen", () => {
+    media = [WIDE];
+    const container = show();
+    point(container, 0);
+    rest(ENTER_MS);
+    expect(open(container)).toBe("a");
+    rest(CLIP_INTENT_MS);
+    expect(container.querySelector("video")).not.toBeNull();
+  });
+
+  it("does not open under something that covers it, and does once that goes", () => {
+    const container = show();
+    covered = true;
+    point(container, 0);
+    rest(500);
+    expect(open(container)).toBeUndefined();
+    covered = false;
+    arrive(container, 0);
+    rest(ENTER_MS);
+    expect(open(container)).toBe("a");
+  });
+
+  it("opens it after the layout under the pointer was swapped", () => {
+    const container = show();
+    point(container, 1);
+    rest(ENTER_MS);
+    act(() => {
+      setIndexView("list");
+      setIndexLayout("list");
+    });
+    expect(open(container)).toBeUndefined();
+    act(() => {
+      setIndexView("grid");
+      setIndexLayout("grid");
+    });
+    arrive(container, 1);
+    rest(ENTER_MS);
+    expect(open(container)).toBe("b");
+  });
+
+  it("leaves the keyboard its tile when the page scrolls under the pointer", () => {
+    const container = show();
+    point(container, 0);
+    rest(ENTER_MS);
+    const matches = Element.prototype.matches;
+    vi.spyOn(Element.prototype, "matches").mockImplementation(function (
+      this: Element,
+      selector: string,
+    ) {
+      return selector === ":focus-visible" || matches.call(this, selector);
+    });
+    act(() => container.querySelectorAll<HTMLElement>("a")[2].focus());
+    scroll(container, 20, 5);
+    arrive(container, 0);
+    rest(500);
+    expect(open(container)).toBe("c");
   });
 });
 

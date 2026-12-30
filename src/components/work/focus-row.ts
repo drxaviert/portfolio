@@ -1,0 +1,113 @@
+/**
+ * The focus wall's arithmetic, without a DOM (motion.md, "Work index: focus
+ * wall"). A tile is a window of fixed height on a 16:9 picture that never
+ * changes size. At rest the window is narrower than the picture; the focused
+ * tile's opens to the whole of it and the others in its row share what is left,
+ * so the row's width, its height and its gaps are the same at every moment.
+ */
+export type FocusRow = {
+  top: number;
+  bottom: number;
+  /** The resting windows' widths, in layout px, left to right. */
+  cells: readonly number[];
+  /** Each whole picture's width: the most its window can show. */
+  pictures: readonly number[];
+  gap: number;
+};
+
+const sum = (widths: readonly number[]) => widths.reduce((a, b) => a + b, 0);
+
+/** Every window's width while `open` is the focused one. */
+export function windowsOf(row: FocusRow, open: number | null): number[] {
+  const { cells, pictures } = row;
+  // A row of one has nobody to yield to: it already shows its whole picture.
+  if (open === null || cells.length < 2) return [...cells];
+
+  const all = sum(cells);
+  const big = Math.min(Math.max(cells[open], pictures[open]), all);
+  const left = (all - big) / (all - cells[open]);
+
+  return cells.map((cell, n) => (n === open ? big : cell * left));
+}
+
+/** Where windows of these widths start: side by side, one gap apart. */
+export function startsOf(widths: readonly number[], gap: number): number[] {
+  let x = 0;
+
+  return widths.map((width) => {
+    const start = x;
+    x += width + gap;
+    return start;
+  });
+}
+
+/**
+ * Which tile the pointer means: the one whose window it is over in the layout
+ * the row is heading for, not the one passing under it mid-move. An open window
+ * always covers its own resting cell, so a still pointer never changes the
+ * answer and the wall cannot oscillate; leaving the open tile takes a real step
+ * past its far edge. Half a gap belongs to each neighbour.
+ */
+export function pointedAt(
+  row: FocusRow,
+  open: number | null,
+  x: number,
+): number | null {
+  const widths = windowsOf(row, open);
+  const half = row.gap / 2;
+  const found = startsOf(widths, row.gap).findIndex(
+    (start, n) => x >= start - half && x < start + widths[n] + half,
+  );
+
+  return found < 0 ? null : found;
+}
+
+/**
+ * The widths a row starts from when its items or its size change under it: what
+ * was on screen (`null` for a tile that is new to the row), made to fill the
+ * row exactly. New tiles take what the known ones leave.
+ */
+export function carryWidths(
+  cells: readonly number[],
+  seen: readonly (number | null)[],
+): number[] {
+  // Alone it owes nobody a sum: it opens or closes from where it was.
+  if (cells.length === 1) return [seen[0] ?? cells[0]];
+
+  const all = sum(cells);
+  const known = sum(seen.map((width) => width ?? 0));
+  const fresh = sum(cells.filter((_, n) => seen[n] === null));
+  if (fresh > 0 && known < all) {
+    return cells.map((cell, n) => seen[n] ?? (cell * (all - known)) / fresh);
+  }
+
+  const widths = cells.map((cell, n) => seen[n] ?? cell);
+  const over = sum(widths);
+  return widths.map((width) => (width * all) / over);
+}
+
+/** Spring rates: opening settles in about 480ms, closing in about 670ms. */
+export const OPEN_RATE = 14;
+export const CLOSE_RATE = 10;
+
+/**
+ * One step of a critically damped spring, exact for any `dt` (s). Every window
+ * of a row runs on this one linear rule at one rate, so whatever moment it is
+ * retargeted the widths still add up to the row.
+ */
+export function spring(
+  value: number,
+  velocity: number,
+  target: number,
+  dt: number,
+  rate: number,
+): [value: number, velocity: number] {
+  const from = value - target;
+  const push = velocity + rate * from;
+  const decay = Math.exp(-rate * dt);
+
+  return [
+    target + (from + push * dt) * decay,
+    (velocity - rate * push * dt) * decay,
+  ];
+}

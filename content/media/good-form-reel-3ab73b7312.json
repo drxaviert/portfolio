@@ -29,10 +29,16 @@
     "url": "/thumbs/good-form-reel-3ab73b7312.webp",
     "width": 384,
     "height": 216,
+    "at": 59,
     "large": {
       "url": "/thumbs/good-form-reel-3ab73b7312-672.webp",
       "width": 672,
       "height": 378
+    },
+    "wide": {
+      "url": "/thumbs/good-form-reel-3ab73b7312-1344.webp",
+      "width": 1344,
+      "height": 756
     }
   }
 }

@@ -144,15 +144,28 @@ export function clearEntrance(root: HTMLElement) {
   rowItems(root).forEach(clearPlace);
 }
 
+/** Rows within this many px of the scroller's box count as in view. */
+const NEAR_PX = 120;
+
 /**
  * Play the rows again in a layout that was just swapped, on the view change's
- * clock (`[data-view-enter]`, work-list.css).
+ * clock (`[data-view-enter]`, work-list.css). Rows out of sight only fade: the
+ * blur is for what can be seen.
  */
 export function enterView(view: HTMLElement, scroll: HTMLElement | null) {
   const items = rowItems(view);
   items.forEach(clearPlace);
   // A CSS animation only starts over if its style was once seen without it.
   void view.offsetWidth;
+  const box = scroll?.getBoundingClientRect();
+  const far = items.filter((item) => {
+    if (!box) return false;
+    const { top, bottom } = item.getBoundingClientRect();
+    return bottom < box.top - NEAR_PX || top > box.bottom + NEAR_PX;
+  });
   view.dataset.viewEnter = "";
   tagPlaces(items, scroll && scroll.scrollTop > 0 ? scroll : null);
+  for (const item of far) {
+    if (item.hasAttribute("data-work-enter")) item.dataset.workEnter = "far";
+  }
 }

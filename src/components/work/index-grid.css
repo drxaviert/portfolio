@@ -1,28 +1,85 @@
 /*
  * The grid view of an index page: the same list items and the same links as the
- * rows (index-list.tsx, index-row.tsx), laid out as three even tiles on the
- * drawer's 12 columns, c1-4 / c5-8 / c9-12. Only this file knows the grid; what
- * a tile leaves out (the summary, the hairline, the hover fill) it hides here.
+ * rows (index-list.tsx, index-row.tsx), laid out as a wall of pictures on the
+ * drawer's 12 columns. Only this file knows the grid; what a tile leaves out
+ * (the summary, the hairline, the hover fill) it hides here.
+ *
+ * Two rules make the wall (docs/design-system/drawer-grid.md, "Index grid view"):
+ *
+ *   rhythm   rows alternate 2 and 3 tiles, for any count. tile-rows.ts writes the
+ *            length of each item's row as data-tile-row; everything about a size
+ *            follows from it here.
+ *   focus    a tile is a window on a picture that keeps its size. At rest it
+ *            hides --tile-hide of the picture's width; focus-wall.ts opens it by
+ *            moving and clipping the picture, and no cell is laid out again.
  *
  * Behind html[data-index-layout] (lib/index-view.ts), set before the first
  * paint, and from 1024 only: below it the list is the one view.
  */
+
+/* The one length written while a window moves, and only on the focused tile. Not
+   inherited, so the write restyles the ring and nothing else under the link. */
+@property --tile-w {
+  syntax: "<length-percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
 @media (min-width: 1024px) {
   html[data-index-layout="grid"] .wd-work-group:has(> .wd-work-list-column) {
     /* No row padding to take off the shared gap. */
     margin-top: var(--wd-intro-gap);
+    /* A picture's hidden part must not make the panel scroll sideways. The rows'
+       inset is inside the box, so a focus ring is not cut. */
+    overflow-x: clip;
   }
 
   html[data-index-layout="grid"] .wd-work-list-column > .wd-work-list {
+    /* Tighter than the text gutter, so a row reads as one wall. Tiles span 6 or 4
+       of the 12 columns, so the outer edges are the grid's whatever the gap. */
+    --tile-gap: calc(var(--spacing) * 3);
+    /* What a resting window shows of a picture, width over height. The one knob
+       for how much is cropped at rest and how much a tile grows: 7:5 on 16:9
+       hides 21% and grows 1.27 times, in both kinds of row. */
+    --tile-rest: 7 / 5;
+    --tile-grow: calc(16 / 9 / (var(--tile-rest)));
     display: grid;
     grid-template-columns: var(--wd-grid-cols);
-    gap: 40px var(--wd-col-gap);
+    gap: calc(var(--spacing) * 9) var(--tile-gap);
     padding-inline: var(--wd-row-pad);
   }
 
   html[data-index-layout="grid"] .wd-work-list-column .wd-work-row-item {
+    /* Tiles in the row. --tile-min is the narrowest a window gets, beside an open
+       one, as a share of its cell: the caption's measure, so no caption ever
+       wraps again or meets its neighbour. */
+    --tile-n: 3;
+    --tile-min: calc((var(--tile-n) - var(--tile-grow)) / (var(--tile-n) - 1));
     grid-column: span 4;
     min-width: 0;
+  }
+
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    .wd-work-row-item[data-tile-row="2"] {
+    --tile-n: 2;
+    grid-column: span 6;
+  }
+
+  /* Alone it has no neighbour to yield to, so it is a large tile already open. */
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    .wd-work-row-item[data-tile-row="1"] {
+    width: calc((100% - var(--tile-gap)) / 2 * var(--tile-grow));
+    grid-column: 1 / -1;
+  }
+
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    .wd-work-row-item[data-tile-row="1"]
+    > .wd-work-row {
+    --tile-grow: 1;
+    --tile-min: 1;
   }
 
   html[data-index-layout="grid"]
@@ -32,21 +89,26 @@
     visibility: hidden;
   }
 
-  /* The picture, then the title, then "role · year" on one line. */
+  /*
+   * The picture, then the title, then "role · year" on one line. The window's own
+   * lengths at rest. In motion focus-wall.ts writes what they give (the
+   * transforms, the clip) straight on the elements: a custom property that changes
+   * every frame would restyle everything under the link, at 3 times the cost.
+   *
+   *   --tile-w  its width, for the focus ring
+   *   --tile-l  what it hides of the picture on the left     --tile-r  and right
+   */
   html[data-index-layout="grid"] .wd-work-list-column .wd-work-row {
+    --tile-hide: calc(100% * (1 - 1 / var(--tile-grow)));
+    --tile-l: calc(var(--tile-focal, 0.5) * var(--tile-hide));
+    --tile-r: calc((1 - var(--tile-focal, 0.5)) * var(--tile-hide));
     grid-template-columns: auto minmax(0, 1fr);
     gap: 0;
     padding: 0;
     align-items: baseline;
     background: none;
-    /* A light dim: the other tiles stay readable as pictures. */
-    --wd-row-dim: 0.6;
-  }
-
-  html[data-index-layout="grid"]
-    .wd-work-list-column
-    .wd-work-row:focus-visible {
-    outline-offset: 6px;
+    /* The opening window is the signal; the rest of the wall stays lit. */
+    --wd-row-dim: 1;
   }
 
   html[data-index-layout="grid"] .wd-work-list-column .wd-work-main {
@@ -55,6 +117,7 @@
 
   html[data-index-layout="grid"] .wd-work-list-column .wd-work-title {
     grid-area: 2 / 1 / auto / -1;
+    max-width: calc(100% * var(--tile-min));
     margin-top: 12px;
     font-size: var(--text-base);
     line-height: 1.4;
@@ -79,8 +142,8 @@
     content: "\00a0· ";
   }
 
-  /* The row's own still (media-thumb.css), at the tile's size. An entry with
-     no picture keeps the plain frame, so the captions stay on one line. */
+  /* The row's own still (media-thumb.css), whole, and the window on it. An entry
+     with no picture keeps the plain frame, so the captions stay on one line. */
   html[data-index-layout="grid"]
     .wd-work-list-column
     .wd-work-row
@@ -90,9 +153,12 @@
     .wd-work-row:not(:has(> .media-thumb))::before {
     display: block;
     grid-area: 1 / 1 / auto / -1;
-    width: 100%;
+    width: calc(100% * var(--tile-grow));
     aspect-ratio: 16 / 9;
-    border-radius: var(--radius-lg);
+    border-radius: 0;
+    transform: translateX(calc(-1 * var(--tile-l)));
+    transform-origin: 0 0;
+    clip-path: inset(0 var(--tile-r) 0 var(--tile-l) round var(--radius-lg));
   }
 
   html[data-index-layout="grid"]
@@ -102,10 +168,80 @@
     background: var(--surface-container-high);
   }
 
-  /* The orb keeps the phone still's share of the frame's height (2/3). */
+  /* The hairline's halves, met in the middle of the window. */
+  html[data-index-layout="grid"] .wd-work-list-column .media-thumb-edge {
+    --tile-half: calc(100% - 50% / var(--tile-grow));
+    border-radius: var(--radius-lg);
+    transform: translateX(var(--tile-l));
+    clip-path: inset(0 var(--tile-half) 0 0);
+  }
+
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    .media-thumb-edge
+    + .media-thumb-edge {
+    transform: translateX(calc(-1 * var(--tile-r)));
+    clip-path: inset(0 0 0 var(--tile-half));
+  }
+
+  /* An object shown whole on the plain surface: the orb, and a picture with
+     `whole` (lib/play.ts). Both take the phone orb's share of the height, 2/3. */
   html[data-index-layout="grid"] .wd-work-list-column .media-thumb-orb {
     width: auto;
     height: 66.67%;
+  }
+
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    .media-thumb[data-whole]
+    img {
+    inset: 0;
+    width: auto;
+    height: 66.67%;
+    margin: auto;
+  }
+
+  /* The cells stand still under the moving windows, so only what is drawn takes
+     the pointer: a click opens what is under it, at any moment. */
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    :is(.wd-work-row-item, .wd-work-row) {
+    pointer-events: none;
+  }
+
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    .wd-work-row
+    :is(.media-thumb, .wd-work-title, .wd-work-role, .wd-work-year) {
+    pointer-events: auto;
+  }
+
+  /* The ring goes with the window. */
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    .wd-work-row:focus-visible {
+    outline: none;
+  }
+
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    .wd-work-row:focus-visible::after {
+    content: "";
+    grid-area: 1 / 1 / auto / -1;
+    align-self: stretch;
+    --tile-w: inherit;
+    width: var(--tile-w);
+    border-radius: var(--radius-lg);
+    outline: var(--focus-ring-w) solid var(--primary);
+    outline-offset: 2px;
+    pointer-events: none;
+  }
+}
+
+/* Nothing grows with reduced motion, so the others dim instead. */
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  html[data-index-layout="grid"] .wd-work-list-column .wd-work-row {
+    --wd-row-dim: 0.6;
   }
 }
 

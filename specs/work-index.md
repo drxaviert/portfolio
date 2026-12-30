@@ -3,7 +3,8 @@
 Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer panel.
 
 - Rows: one per study from `listWork()` (year, title, summary, role). Order: Work Playground
-  (`PINNED_SLUG`), the featured study (`FEATURED_SLUG`), then `WORK_ORDER`.
+  (`PINNED_SLUG`), the featured study (`FEATURED_SLUG`), then `WORK_ORDER`,
+  then any study it does not name, newest first (docs/workflows/real-work-intake.md, "Adding or removing a project").
 - One row component for /work and /play: `IndexRow` (`src/components/work/index-row.tsx`). Below 768
   the year is a 13px meta line above the title and the copy takes the full row width (pf-h2p.38); a
   row with no year or no summary leaves no gap. A 72 x 54 still (`MediaThumb`, lazy, fixed box) sits
@@ -30,7 +31,7 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
   survives client navigation; a reload starts on All.
 - Membership is the study's `tags` frontmatter (defaults to `role`). Work Playground: `role: Web`,
   `tags: Curated, Web` (under All, Curated, Web; not Motion/3D). Every other study is Motion/3D.
-  Nothing is pinned through a filter.
+  Nothing is pinned through a filter. A pill no study is tagged with is not drawn.
 - Selected: filled ink; others outlined. Hover (fine pointers): fill steps 8% toward `--surface`,
   or border `--outline` and ink `--on-surface`. No X cue.
 

@@ -58,6 +58,23 @@ const COVER_TARGET_WIDTH = 1280;
  */
 const cache = new Map<string, MediaManifest>();
 const localCache = new Map<string, MediaManifest>();
+const readAt = new Map<string, number>();
+
+/**
+ * `next dev` outlives an edit to a manifest, and a stale one hides the still
+ * that was just made. So there, and only there, a changed file is read again.
+ */
+function forgetIfChanged(id: string) {
+  if (process.env.NODE_ENV !== "development") return;
+
+  const file = path.join(MEDIA_DIR, `${id}.json`);
+  const at = fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs ?? 0;
+  if (readAt.get(id) === at) return;
+
+  readAt.set(id, at);
+  cache.delete(id);
+  localCache.delete(id);
+}
 
 function invalid(id: string, reason: string): never {
   throw new Error(`content/media/${id}.json is invalid: ${reason}`);
@@ -189,11 +206,40 @@ function readThumbFile(id: string, field: string, value: unknown): ThumbFile {
 
 function readThumb(id: string, value: unknown): MediaThumb {
   const thumb = readThumbFile(id, "thumb", value);
-  const { large } = value as Record<string, unknown>;
+  const { at, loop, tileFocal, large, wide } = value as Record<string, unknown>;
+  const isSecond = (n: unknown): n is number => typeof n === "number" && n >= 0;
+  if (at !== undefined && !isSecond(at)) {
+    invalid(id, "thumb.at must be a number of seconds");
+  }
+  if (
+    loop !== undefined &&
+    !(
+      isRecord(loop) &&
+      isSecond(loop.from) &&
+      isSecond(loop.to) &&
+      loop.from < loop.to
+    )
+  ) {
+    invalid(id, "thumb.loop must hold from and to, in seconds");
+  }
+  if (tileFocal !== undefined && !(isSecond(tileFocal) && tileFocal <= 100)) {
+    invalid(id, "thumb.tileFocal must be a number from 0 to 100");
+  }
 
-  return large === undefined
-    ? thumb
-    : { ...thumb, large: readThumbFile(id, "thumb.large", large) };
+  return {
+    ...thumb,
+    ...(at === undefined ? {} : { at }),
+    ...(loop === undefined
+      ? {}
+      : { loop: { from: loop.from as number, to: loop.to as number } }),
+    ...(tileFocal === undefined ? {} : { tileFocal }),
+    ...(large === undefined
+      ? {}
+      : { large: readThumbFile(id, "thumb.large", large) }),
+    ...(wide === undefined
+      ? {}
+      : { wide: readThumbFile(id, "thumb.wide", wide) }),
+  };
 }
 
 /**
@@ -346,6 +392,7 @@ export function rewriteMediaUrls(manifest: MediaManifest): MediaManifest {
 export function getMedia(id: string): MediaManifest {
   const local = localMediaEnabled();
   const originCache = local ? localCache : cache;
+  if (MEDIA_ID.test(id)) forgetIfChanged(id);
   const cached = originCache.get(id);
   if (cached) return cached;
 

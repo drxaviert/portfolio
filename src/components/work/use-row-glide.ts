@@ -2,7 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { rectZoom } from "@/components/home/layout-zoom";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
-import { glideDeltas, playGlide, type Point } from "./row-glide";
+import {
+  glideDeltas,
+  playGlide,
+  playResize,
+  type Point,
+  resizeScale,
+} from "./row-glide";
 
 type Glide = { cancel: () => void };
 type Measured = {
@@ -10,7 +16,13 @@ type Measured = {
   left: number;
   top: number;
   height: number;
+  /** A grid tile's picture; a list draws none on a desktop. */
+  picture: HTMLElement | null;
+  /** Its height on screen, 0 for none. */
+  pictureHeight: number;
 };
+
+const CAPTIONS = ".wd-work-title, .wd-work-role, .wd-work-year";
 
 /** Every mounted row's on-screen corner, and the row, by slug. */
 function measure(): {
@@ -22,11 +34,14 @@ function measure(): {
   const scroll = document.getElementById(INDEX_SCROLL_ID);
   scroll?.querySelectorAll<HTMLElement>("li[data-work-slug]").forEach((row) => {
     const rect = row.getBoundingClientRect();
+    const picture = row.querySelector<HTMLElement>(".media-thumb");
     rows.set(row.dataset.workSlug as string, {
       row,
       left: rect.left,
       top: rect.top,
       height: rect.height,
+      picture,
+      pictureHeight: picture?.getBoundingClientRect().height ?? 0,
     });
   });
   const view = scroll?.getBoundingClientRect() ?? null;
@@ -93,12 +108,31 @@ export function useRowGlide(key: string, fullMs: () => number): () => void {
     const outside = (m: Measured) =>
       !view || m.top > view.bottom || m.top + m.height < view.top;
 
-    for (const [slug, delta] of glideDeltas(starts, ends)) {
-      const was = from.get(slug)!;
-      const now = after.get(slug)!;
-      if (outside(was) && outside(now)) continue;
-      const glide = playGlide(now.row, delta, fullMsRef.current());
-      if (glide) running.current.set(slug, glide);
+    const deltas = glideDeltas(starts, ends);
+    const ms = fullMsRef.current();
+    for (const [slug, now] of after) {
+      const was = from.get(slug);
+      if (!was || (outside(was) && outside(now))) continue;
+      const delta = deltas.get(slug);
+      const scale = resizeScale(was.pictureHeight, now.pictureHeight);
+      const resized = scale !== 1 && now.picture !== null;
+      const glides = [
+        delta ? playGlide(now.row, delta, ms, resized) : null,
+        ...(resized
+          ? playResize(
+              now.picture!,
+              now.row.querySelectorAll<HTMLElement>(CAPTIONS),
+              scale,
+              now.pictureHeight / zoom,
+              ms,
+            )
+          : []),
+      ].filter((glide) => glide !== null);
+      if (glides.length > 0) {
+        running.current.set(slug, {
+          cancel: () => glides.forEach((glide) => glide.cancel()),
+        });
+      }
     }
   }, [key]);
 

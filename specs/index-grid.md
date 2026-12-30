@@ -1,30 +1,30 @@
 # Index grid
 
-Routes: `/work` and `/play`, from 1024 px. A List / Grid switch lays the same entries out as rows or tiles (pf-3x9.178).
+Routes: `/work` and `/play`, from 1024 px. A List / Grid switch lays the same entries out as rows or tiles (pf-3x9.178, .182). To add or remove one: [the checklist](../docs/workflows/real-work-intake.md#adding-or-removing-a-project).
 
 - One list for both views and pages: `IndexList` (`src/components/work/index-list.tsx`) takes `entries`; `ViewSwitch` goes in
   the page's controls. A new index page needs only those two. Layout is CSS (`index-grid.css`) on `html[data-index-layout="grid"]`.
 
 ## Switch
 
-- One outlined capsule on the breadcrumb's line, ending on the rows' edge; on `/work` after the filter pills.
-- List is the default. The choice is shared by both pages and kept in `localStorage` (`index-view`); a script in `<head>`
-  applies it before paint. Storage blocked: it lasts until a reload. Below 1024: always the list, no switch.
+- One outlined capsule ending on the rows' edge, after the filter pills on `/work`; its thumb is segment-highlight.md's.
+- List is the default. Both pages share the choice, kept in `localStorage` (`index-view`); a script in `<head>` applies it
+  before paint, thumb included. Storage blocked: it lasts until a reload. Below 1024: always the list, no switch.
 
-## Grid
+## Grid (drawer-grid.md "Index grid view"; motion.md "Index pages: focus wall")
 
-- Three even columns (c1-4, 5-8, 9-12), 24px gutter, 40px between rows. A short last row stays left.
-- Tile: a 16:9 still (cropped on its focal point, never stretched), title, then role and year. The whole tile is the link.
-- Hover or keyboard focus (fine pointers only): after 100ms the clip loads and fades in on its first painted frame; the
-  others dim to 60%. One clip at a time. Leaving stops it at once and fades back to the still; the next one starts at 0.
+- In the 12-column grid. Rows alternate 2 large and 3 smaller tiles, always full, for any count (`tile-rows.ts`). All: 2 3 four times; Motion/3D (19) ends 2 2; `/play`: one large row; one entry (Curated, Web): a large tile already open.
+- Tile: a 7:5 window on a 16:9 still, never stretched, then title, then role and year. The whole tile is the link.
+- Hover or keyboard focus (70ms rest): the window opens to the whole picture (1.27 times), its neighbours yield, the clip plays
+  from the still's own second. Row width and height, gaps and page never change; nothing dims. One clip at a time.
+- Whatever put the pointer there opens the tile: a move, a scroll, a load, Back, a filter or a view change. Never a finger.
+- A sweep or a passing scroll opens nothing, a still pointer never flips, leaving closes gently. A click opens what is drawn under it.
 
-## Motion and states (motion-tokens.md "Row stagger", also for another grid)
+## Motion and states (motion-tokens.md "Row stagger", "View change")
 
-- Entrance: row by row, 120ms a row, 40ms across it whatever it holds; from the fourth row on together. The list: 60ms a row.
-- The switch enters with the breadcrumb and pills, once, and works while it enters.
-- Changing view: 120ms fade out, swap, then the same stagger, quicker (80ms a row, 400ms each, no blur). A second click
-  before the swap turns it round from what is painted; a filter still running is finished at the swap.
-- Filter: `specs/work-index.md`; tiles that stay glide in x and y, arrivals enter row by row. Reduced motion: fades, no stagger.
-- Back from a study: same view, filter and scroll. Touch, reduced motion, data saver, a missing clip: the still stays.
-- A missing 672 still: the 384 one; none: the plain box. Work Playground (452px) and Daily Art (240px) are soft at 2x (media.md).
-- Crossing 1024 mid-list keeps the scroll offset, not the item.
+- Entrance: row by row, 120ms a row, 40ms across it; from the fourth row on together. The list: 60ms a row.
+- Changing view: 120ms fade and blur out, swap, then the page entrance's fade, rise and blur, quicker (80ms a row, 400ms each).
+  A second click before the swap turns it round from what is painted; a filter still running is finished at the swap.
+- Filter: `specs/work-index.md`; tiles that stay glide, and scale if their row's length changes; captions never scale.
+- Back from a study: same view, filter and scroll. Touch: a tap opens. Data saver: no clip. Reduced motion: no growth, blur or
+  clip; the others dim to 60%. A missing still: the next smaller file, then the plain box. A missing clip: the still.

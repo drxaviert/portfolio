@@ -43,11 +43,11 @@ Under reduced motion it uses `--entrance-reduced-duration` (`var(--duration-shor
 
 Hover only applies on `(hover: hover) and (pointer: fine)`; the hover capsule is not shown on touch, where the row opens by tapping Day. Its motion is the same stretch & snap shape as the selection (see that section).
 
-- `src/components/theme/theme-toggle.css` `.shape-layer--hover` — hover layer opacity and 0.55
-- `src/components/theme/theme-toggle.css` `.shape-layer--hover.is-visible` — hover-only visible state
-- `src/components/theme/theme-toggle.tsx` `canHoverHighlight` — fine-pointer gate for the hover capsule
-- `src/components/theme/theme-toggle.tsx` `SegmentTrack` — pointer-over drives the hover path
-- `src/components/theme/theme-toggle.tsx` `StretchHighlight` — hover uses the same path runner
+- `src/components/motion/segment-highlight.css` `.shape-layer--hover` — hover layer opacity and 0.55
+- `src/components/motion/segment-highlight.css` `.shape-layer--hover.is-visible` — hover-only visible state
+- `src/components/motion/segment-highlight.tsx` `canHoverHighlight` — fine-pointer gate for the hover capsule
+- `src/components/theme/theme-toggle.tsx` `SegmentTrack` — pointer-over drives the hover path (`useSegmentHover`)
+- `src/components/motion/segment-highlight.tsx` `SegmentHighlight` — hover uses the same path runner
 - `src/components/theme/theme-toggle.tsx` `segmentClasses` — `active:scale-[0.96]` and the 150ms (`--duration-short-3`) `ease-out` (`--ease-decelerate`) segment transition
 - `src/components/theme/theme-toggle.css` `.segment:focus-visible .segment-tooltip` — tooltip fade
 
@@ -147,19 +147,19 @@ The timings are the shipped constants `LEADING_DURATION_MS = 180`, `TRAILING_DUR
 
 The flight is timed from the first frame that actually paints (`flight.start ??= now`), not from the click: a theme switch holds rendering while the page snapshots, so a clock started on the click would spend most of the 180 / 120 + 220ms there and the first visible frame would land near the end state. That keeps the stretch whole on the first frame after the switch.
 
-During a theme switch both tracks are lifted out of the root crossfade with a `view-transition-name` set only while `:root[data-phase-switching]` is present. Their group has no animation and its old image is dropped, so the live picker shows through while the rest of the page fades. The hover metaball is the second `StretchHighlight` inside the same track, so it uses the same clock and is in the same group: a hover stretch started just before a switch keeps going too. The names are removed when the crossfade settles (and a rapid switch hands the attribute to the newest transition), so nothing stays named after a switch.
+During a theme switch both tracks are lifted out of the root crossfade with a `view-transition-name` set only while `:root[data-phase-switching]` is present. Their group has no animation and its old image is dropped, so the live picker shows through while the rest of the page fades. The hover metaball is the second capsule inside the same track, so it uses the same clock and is in the same group: a hover stretch started just before a switch keeps going too. The names are removed when the crossfade settles (and a rapid switch hands the attribute to the newest transition), so nothing stays named after a switch.
 
 - `src/components/motion/stretch-flight.ts` — `TRAILING_DELAY_MS = 120`, `LEADING_DURATION_MS = 180`, `TRAILING_DURATION_MS = 220`
 - `src/components/motion/stretch-flight.ts` `leadingEase` — leading ease-out cubic, `1-(1-t)^3`
 - `src/components/motion/stretch-flight.ts` `trailingEase` — trailing ease-out quint, `1-(1-t)^5`
-- `src/components/theme/theme-toggle.tsx` `pillPath` — rest pill path (34x28, radius 6)
-- `src/components/theme/theme-toggle.tsx` `StretchHighlight` — the one-path runner and its rAF loop
+- `src/components/motion/segment-highlight.tsx` `capsulePath` — the capsule's path (here 34x28, radius 6)
+- `src/components/motion/segment-highlight.tsx` `SegmentHighlight` — the two capsules and their rAF loop, shared with the List / Grid switch ([segment-highlight.md](./segment-highlight.md))
 - `src/components/motion/stretch-flight.ts` `sampleStretchFlight` — `flight.start ??= now`, the first painted frame
 - `src/components/theme/theme-toggle.css` — tracks named only under `:root[data-phase-switching]`
 - `src/components/theme/theme-toggle.css` `::view-transition-group(theme-mode-track)` — group animation `none`, old image dropped, new image live
-- `src/components/theme/theme-toggle.css` `.shape-layer` — clipped track-sized highlight layer
-- `src/components/theme/theme-toggle.css` `.shape-layer--hover` — hover layer opacity and 0.55
-- `src/components/theme/theme-toggle.css` `.shape-layer` — reduced-motion layer hide + fill crossfade
+- `src/components/motion/segment-highlight.css` `.shape-layer` — clipped track-sized highlight layer, hidden under reduced motion
+- `src/components/motion/segment-highlight.css` `.shape-layer--hover` — hover layer opacity and 0.55
+- `src/components/theme/theme-toggle.css` `.segment` — reduced-motion fill crossfade
 
 ## Nav hover (Glide)
 
@@ -1518,7 +1518,10 @@ chains: the same rule. Nothing restarts from a keyframe's start.
 **Glide (pf-3x9.76).** Rows that stay when the mounted set changes (leavers unmount, arrivals
 mount) FLIP on the row's `translate` (composes with the `transform` above): the viewport corners
 (left too: in the grid view a tile changes column), divided by the drawer's `--fit` zoom, are read before the commit, so a running glide, a scroll clamp and scroll anchoring are all in the
-measure, and the row plays from where it was to rest.
+measure, and the row plays from where it was to rest. A grid tile whose row changes length also changes size
+(`playResize`): its picture starts at the old size over the new one (`scale`) and the caption at the matching distance under
+it (`translate`), both on the tile's own clock, 600ms. Text never scales, and the ratio is the same in both rows, so
+nothing is stretched.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -1537,28 +1540,69 @@ as the entrance begins, and the entrance is staggered after it.
 - `src/components/work/work-filter.ts` — `readFilterTiming`, the timing in force; `src/components/work/entrance.css` holds the values
 - `src/components/work/work-index.css` — the pill's fill and hover
 
-## Index pages — List / Grid (pf-3x9.178, awaiting Dat's preview)
+## Index pages — List / Grid (pf-3x9.178; the blur pf-3x9.182, awaiting Dat's preview)
 
 The whole view fades, the layout is swapped while nothing shows, the other view enters row by row on the page entrance's
-own rule (motion-tokens.md "Row stagger"). No tile travels to its row, and there is no blur. `view-change.ts` plays the
+own rule, blur included (motion-tokens.md "Row stagger", "View change"). No tile travels to its row. `view-change.ts` plays the
 exit and the turn-round on the view; the rows' entrance is CSS on the rows (`[data-view-enter]`, `work-list.css`), so the
 two never meet on one element. Values: motion-tokens.md "View change".
 
 | Trigger | Property | Duration | Easing | From → to |
 | --- | --- | --- | --- | --- |
-| Switch, leaving | `opacity` | 120ms | ease-out | painted → 0 |
-| Switch, entering, each tile or row | `opacity`, `transform` | 400ms, after its place in the row stagger (80ms a row of tiles, 40ms a list row) | `--ease-emphasized-decelerate` | 0, `translateY(10px)` → rest |
+| Switch, leaving | `opacity`, `filter` | 120ms | ease-out | painted → 0, `blur(8px)` (`--wd-defocus-out`, as a study that leaves) |
+| Switch, entering, each tile or row | `opacity`, `transform`, `filter` | 400ms, after its place in the row stagger (80ms a row of tiles, 40ms a list row) | `--ease-emphasized-decelerate` | 0, `translateY(10px)`, `blur(10px)` (`--wd-defocus`; none out of view) → rest |
 | Turned round before the swap | the same | the share still to cover | the same | painted → rest, no swap |
 | Reduced motion | `opacity` | 120ms each way | ease-out | fade only |
-| Switch fill | `background-color`, `color` | `--duration-short-4` | `--ease-decelerate` | as the filter pills |
+| Switch capsule | path `d` | 180ms, then 220ms after a 120ms hold | the theme picker's | stretches to the other half and closes on it; hover and interruptions too ([segment-highlight.md](./segment-highlight.md)) |
+| Switch labels | `color` | `--duration-short-4` | `--ease-decelerate` | as the filter pills |
+| Switch, reduced motion | `background-color` | `--duration-short-2` | linear | the fill crossfades, no capsule |
 | Tile clip in / out | `opacity` | `--duration-short-9` | `--ease-decelerate` | still ↔ clip |
-| Other tiles, while one is current | `opacity` | `--duration-short-9` | `--ease-emphasized-decelerate` | 1 → 0.6 (the list's rows: 0.4) |
+| Other rows of the list, while one is current | `opacity` | `--duration-short-9` | `--ease-emphasized-decelerate` | 1 → 0.4 (tiles: only with reduced motion, 0.6) |
 
 - The swap finishes a filter that is still running (`RowMotionEngine.land`), while nothing shows: the rows that enter are
   the final ones. A filter clicked during the entrance takes each row over from what is painted, as it does on a page load.
 - A change during the page's entrance fades the view as it is painted; the breadcrumb, pills and switch play on.
-- A clip loads after the pointer has rested 100ms (`CLIP_INTENT_MS`), so a sweep requests nothing. It shows only from
-  its first painted frame, because the still is not the clip's frame 0; leaving pauses it in place, then drops it.
+- The exit blurs too: a sharp page that goes and a soft one that comes read as two effects. It is one filter on the
+  view, for 7 frames, and turning back plays it down from what is painted.
+
+## Index pages: focus wall (pf-3x9.182, awaiting Dat's preview)
+
+In the grid a hovered or keyboard-focused tile opens to its whole picture and its neighbours in the row yield. Sizes:
+drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.ts` the intent and the frames,
+`use-focus-wall.ts` the hook `IndexList` runs; another grid gets it by rendering `IndexList`.
+
+| What | Value | Why |
+| --- | --- | --- |
+| Open | critically damped spring, rate 14 (`OPEN_RATE`): 95% in 340ms, still at about 480ms | no overshoot, so nothing leaves the row |
+| Close | the same, rate 10 (`CLOSE_RATE`): 95% in 475ms, still at about 670ms | leaving is calm |
+| First tile of a row | after 70ms (`ENTER_MS`), at the next frame | a sweep down the page opens nothing, also on a busy page, where the pointer's moves arrive late |
+| Next tile in the same row | at once | the visitor is already choosing |
+| Faster than 1.2px/ms | waits until it slows | a sweep across opens nothing |
+| Leaving | after 90ms (`LEAVE_MS`) | crossing to the next row does not close and reopen |
+| Page scrolling under the pointer | waits while it goes faster than 0.15px/ms (`PAGE_FAST_PX_PER_MS`), then the same 70ms | tiles do not open as they pass, and the slow last half second of a smooth scroll does not hold them back |
+| Page loaded, reopened, filtered, resized or changed view under a still pointer | the same 70ms | how the pointer got there does not matter |
+| Clip | 100ms (`CLIP_INTENT_MS`) after the tile is chosen, from `thumb.at`, faded in on its first painted frame over `--duration-short-9` | a pass requests nothing, and there is no cut |
+
+- **One rule holds the row.** All windows of a row run on one linear spring at one rate and their targets add up to the row, so
+  the sum, the gaps and the edges hold in every frame, however often it is retargeted (measured: within 0.13px).
+- **The hover rule: a tile answers to where the pointer is, not to the event that brought it.** `wanted()` (focus-wall.ts) is
+  the one answer, from `PointerSpot.over()` (`src/lib/pointer-spot.ts`: the last place on screen, whether something covers the
+  view there, and `:hover` for a pointer that has not moved since the page came up). While it differs from the open tile a wait
+  is always running, and nothing cancels it but agreement. A new way for tiles to get under the pointer only calls `look()`;
+  never add a timer or a guard of its own. Any other hover surface that scrolls or changes under the pointer starts from
+  `PointerSpot`. The growth never waits for the clip.
+- **The pointer decides, not the device.** A mouse or a pen counts on a laptop that reports its touch screen first; a finger,
+  and the mouse event a browser makes up after a tap, never do.
+- **No oscillation.** The pointer is tested against the layout the row is heading for, never the one passing under it, and an
+  open window always covers its own resting cell.
+- **Nothing dims.** The 60% dim said the same thing as the yielding neighbours, on 19 tiles, ahead of the growth; the two
+  competed. With reduced motion nothing moves, so the dim is the signal there.
+- **Cost.** Written per frame on two or three tiles: `transform` and `clip-path`, straight on the elements. A custom property on
+  the link did the same at three times the style cost, because everything under it inherits. No layout, no `will-change`
+  (measured: no gain). At 1x CPU the p95 frame is 9ms; at 4x the median is 12 to 24ms while a row moves.
+- **Filter and resize.** `measure()` reads the layout again; a window that was showing something sets off from there. A tile left
+  alone opens in place.
+- **Keyboard** opens at once and wins until the pointer moves; when the pointer leaves, the focused tile opens again.
 
 ## Work drawer — breadcrumb title ticker (2026-11-30, pf-3x9.19)
 

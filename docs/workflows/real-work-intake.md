@@ -8,6 +8,30 @@ So every case study tells the same story — *I build systems that produce motio
 proves the system can live in a product by rebuilding its core idea as something interactive on the
 web.
 
+## Adding or removing a project
+
+**Add to /work**
+
+1. Media: `pnpm post` (section 1). For a local trial, `pnpm post --local` and `MEDIA_ORIGIN=local`: no credentials, no upload.
+2. Study: `content/work/<slug>.mdx`, copied from a similar one. Required: `title`, `subtitle`, `role`, `summary`, `cover: media:<id>`.
+   Usual: `year`, `thumb: media:<id>` (the clip hover plays; without it, a still) and `tags` (the pills; default `role`).
+3. Stills: `pnpm media:thumb <id> --at <seconds>` for the `thumb:` id (else `cover:`), on a second that shows the piece.
+4. Order: its line in `WORK_ORDER` (`src/lib/work.ts`). Without one it comes last, newest first.
+5. Optional: `thumb.tileFocal` in the manifest if the grid crops the subject; `CANVAS_MEDIA` and `PROJECT_SLUGS`
+   (`src/components/canvas/items.ts`) to put it on the Work Playground.
+
+**Add to /play:** `content/play/<slug>.mdx`, an entry in `PLAY` (`src/lib/play.ts`), its `thumb` still in `public/thumbs/`.
+
+**Remove:** `hidden: true` in the study keeps it for later. For good, take out the MDX file and its `WORK_ORDER` line (or `PLAY`
+entry). If it was `FEATURED_SLUG` (`src/lib/work-order.ts`) name another; if it is on the canvas, `null` in `PROJECT_SLUGS`;
+add a redirect in `next.config.ts` for its old address.
+
+**Check:** `pnpm test` and the dev server's log, where lines starting `[work]` name a study missing from the order, an order line
+with no study, or missing stills and the command to run. Then /work and /play as List and Grid.
+
+**Automatic:** the page, rows of 2 and 3, filters (a pill with no study is not drawn), hover clip, phone list, next and previous,
+homepage card, sitemap, 404 list. An MDX file in `content/work` is live as soon as it ships: a draft needs `hidden: true`.
+
 ## 1. Media
 
 Images and video are encoded and hosted by `pnpm post`; only a small JSON manifest is committed.
@@ -56,7 +80,7 @@ file is skipped and an edited file becomes a new id.
 | `--webm` | Also encode a VP9 WebM. |
 | `--poster-at <sec>` | Poster frame timestamp, default `0`. It must be inside the clip's duration. |
 | `--post "<caption>"` | Also write `content/posts/<yyyy-mm-dd>-<slug>.mdx`, frontmatter only (`date`, `caption`, `media: [ids]`). |
-| `--study <slug>` | Validate the slug against the studies the site can open, then print `Paste into content/work/<slug>.mdx:` above a `<Figure><Media /></Figure>` snippet for each id ingested in the run; the slug does not filter. An unknown slug is a usage error before any encode or upload. |
+| `--study <slug>` | Check that `content/work/<slug>.mdx` exists, then print `Paste into content/work/<slug>.mdx:` above a `<Figure><Media /></Figure>` snippet for each id ingested in the run; the slug does not filter. An unknown slug is a usage error before any encode or upload. |
 | `--force` | Re-encode even when `content/media/<id>.json` already exists. The R2 migration uses it. |
 | `--skip-existing` | HEAD each R2 object and leave an existing key untouched. |
 | `--local` | Write the encoded objects to `media/local/` instead of R2; the manifest still records the R2 URL. Use this before R2 credentials exist, or to build a local test set. |

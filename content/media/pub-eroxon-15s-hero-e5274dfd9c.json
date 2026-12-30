@@ -30,10 +30,21 @@
     "url": "/thumbs/pub-eroxon-15s-hero-e5274dfd9c.webp",
     "width": 384,
     "height": 216,
+    "at": 12,
+    "loop": {
+      "from": 0.2,
+      "to": 15
+    },
+    "tileFocal": 90,
     "large": {
       "url": "/thumbs/pub-eroxon-15s-hero-e5274dfd9c-672.webp",
       "width": 672,
       "height": 378
+    },
+    "wide": {
+      "url": "/thumbs/pub-eroxon-15s-hero-e5274dfd9c-1344.webp",
+      "width": 1344,
+      "height": 756
     }
   },
   "parallax": false

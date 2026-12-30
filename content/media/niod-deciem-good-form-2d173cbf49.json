@@ -30,10 +30,16 @@
     "url": "/thumbs/niod-deciem-good-form-2d173cbf49.webp",
     "width": 384,
     "height": 216,
+    "at": 15.015,
     "large": {
       "url": "/thumbs/niod-deciem-good-form-2d173cbf49-672.webp",
       "width": 672,
       "height": 378
+    },
+    "wide": {
+      "url": "/thumbs/niod-deciem-good-form-2d173cbf49-1344.webp",
+      "width": 1344,
+      "height": 756
     }
   }
 }

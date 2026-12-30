@@ -66,7 +66,7 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
 | `/work` row | year | c1, one line; a longer "Current" runs into the gutter |
 | | title + summary | c2-10 (`c1-10` when the study has no year). Below about 900 it starts up to 11px late, so a year always ends 16px before it (`work-list.css`) |
 | | tag / role | c11-12, right |
-| `/work` and `/play` grid view, from 1024 | tile | c1-4 / c5-8 / c9-12, one `span 4` each |
+| `/work` and `/play` grid view, from 1024 | tile | `span 6` in a row of two, `span 4` in a row of three, on its own tighter gap |
 | `/play` heading | opening line | c1-9 |
 | `/play` row | year / title + summary / tag | c1 / c2-10 / c11-12 right |
 | `/play/<slug>` | header | the case study's band (`IntroBand`): title and hairline c1-12, Type / Year / Client under it |
@@ -90,24 +90,37 @@ existing rows directly on `--wd-grid-cols`; that is the same template, not a sec
 - `/about` nests a `.wd-grid` inside the reader's c1-12 area: photo c1-6, copy c7-12 (each `500px`
   with a `24px` gutter at 1440). Below 768 the photo stacks above the copy.
 
-## Index grid view (pf-3x9.178)
+## Index grid view (pf-3x9.178, rhythm rows and focus wall pf-3x9.182)
 
 The one tile grid for index pages, from 1024: `src/components/work/index-grid.css`. It lays out the list's own
 items on `--wd-grid-cols`, so a page gets it by drawing its entries with `IndexList` and putting `ViewSwitch` in
 its controls. Do not write a second tile or a page's own columns.
 
+**Rhythm.** Rows alternate 2 large and 3 smaller tiles and every row is full, for any count (`tile-rows.ts`, written
+on each item as `data-tile-row`). The remainder after the fives picks the row that leads; at most one neighbour repeats,
+at the end: 2 = `2`, 3 = `3`, 4 = `2 2`, 5 = `2 3`, 7 = `2 3 2`, 19 = `2 3 2 3 2 3 2 2`, 20 = `2 3` four times. One item
+alone is a large tile already open, as tall as any large row.
+
+**Focus.** A tile is a window on a 16:9 picture that keeps its size: resting it shows 7:5 of it, focused the whole.
+Motion: motion.md, "Index pages: focus wall".
+
 | Item | Value |
 | --- | --- |
-| Columns, gutter | three `span 4`, `--wd-col-gap` (24px); 325px a tile at 1440, 244 painted at 1024 |
-| Row gap | 40px |
-| Inset | `--wd-row-pad`, so tiles end on the rows' hairline edges |
-| First tile | `--wd-intro-gap` under the controls: no row padding to take off |
-| Picture | 16:9, `--radius-lg`, `MediaThumb`'s hairline |
-| Title | 12px under it, `--text-base` 500 |
+| Width | the drawer grid, both edges on the breadcrumb's and the switch's: never wider than the list, so the nav stays wider (pf-3x9.121) |
+| `--tile-gap` | `--spacing` x 3 (12px) between tiles, so a row reads as one wall; the 24px gutter is for text columns |
+| Row gap | `--spacing` x 9 (36px), caption to next picture |
+| `--tile-rest` | 7:5. The one knob for both kinds of row: it hides 21% of the picture's width at rest and gives 1.27 times growth (`--tile-grow`). 4:3 hid 25%; 3:2 grew a small tile by only 62px |
+| Pair at 1440 / 1366 x 650 (painted) | 500 x 357, opens to 635 beside 365 / 450 x 322, opens to 572 beside 329 |
+| Triple at 1440 / 1366 x 650 (painted) | 330 x 235, opens to 419 beside 285 / 297 x 212, opens to 377 beside 257 |
+| Resting crop | the piece's `focal`, or `thumb.tileFocal` in its manifest where that cuts something (Eroxon: 90) |
+| Picture | `--radius-lg`, `MediaThumb`'s hairline, drawn as two halves so a window opens without layout |
+| Title | 12px under it, `--text-base` 500; its measure is the narrowest its window gets (`--tile-min`), so it never wraps again |
 | Role · year | 2px under that, `--text-sm`, `--on-surface-variant` |
+| Inset, first tile | `--wd-row-pad`, so tiles end on the rows' hairline edges; `--wd-intro-gap` under the controls |
+| Object on a surface | the orb, and a picture with `whole` (`lib/play.ts`): 2/3 of the tile's height, centred, not cropped |
 
 The layout hangs on `html[data-index-layout]`, written before the first paint (`src/lib/index-view-script.ts`), and
-every rule sits in one `min-width: 1024px` query, so narrower windows are always the list.
+every rule sits behind `min-width: 1024px`, so narrower windows are always the list.
 
 ## Breadcrumb to first content
 

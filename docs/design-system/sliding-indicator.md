@@ -1,8 +1,8 @@
 # Sliding indicator (nav active pill)
 
 One motion, `stretch-flight.ts` (`src/components/motion/`), moves every sliding highlight: the phase picker
-(`theme-toggle.tsx`), the scroll ruler and the nav's active pill (`stretch-capsule.tsx`). Timing and easing live
-only there; the picker and the nav both call `createStretchFlight` / `sampleStretchFlight`.
+and the List / Grid switch ([segment-highlight.md](./segment-highlight.md)), the scroll ruler and the nav's active pill (`stretch-capsule.tsx`). Timing and easing live
+only there; `segment-highlight.tsx` and the nav both call `createStretchFlight` / `sampleStretchFlight`.
 
 ## What the picker does (and so does the nav)
 
@@ -27,5 +27,6 @@ current edges. The clock starts on the first painted frame.
 
 ## Adding an indicator
 
+A segmented control uses [segment-highlight.md](./segment-highlight.md) and writes none of this. Anything else:
 Keep the shape as two edges, call `createStretchFlight(edgeLeft, edgeRight, targetLeft, targetRight)` on retarget
 and `sampleStretchFlight(flight, now)` in the frame loop. Do not add a new timing or an opacity crossfade.

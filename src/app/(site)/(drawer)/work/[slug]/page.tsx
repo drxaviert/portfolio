@@ -8,7 +8,7 @@ import { Reader } from "@/components/work/reader";
 import { getMedia } from "@/lib/media";
 import { pageMetadata } from "@/lib/page-metadata";
 import { getWork, listWork } from "@/lib/work";
-import { WORK_BODIES } from "@/lib/work-bodies";
+import { loadWorkBody } from "@/lib/work-bodies";
 import { workMetadata } from "@/lib/work-metadata";
 
 // The study needs the slug to exist at all, so there is no instant shell to
@@ -65,7 +65,7 @@ export default async function WorkPage({
     );
   }
 
-  const { default: Body } = await WORK_BODIES[meta.slug]();
+  const { default: Body } = await loadWorkBody(meta.slug);
 
   return (
     <Reader meta={meta}>

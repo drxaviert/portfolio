@@ -14,6 +14,8 @@ export type IndexRowProps = {
   summary?: string;
   /** The phone's still; a row without one gives its text the whole width. */
   thumb?: Still | "orb" | null;
+  /** How wide a grid tile draws the still, as `<img sizes>` (tile-rows.ts). */
+  tileSizes?: string;
   /** Drawn over the still: a grid tile's clip. */
   children?: ReactNode;
 };
@@ -36,6 +38,7 @@ export function IndexRow({
   role,
   summary,
   thumb,
+  tileSizes,
   children,
 }: IndexRowProps) {
   return (
@@ -58,7 +61,11 @@ export function IndexRow({
           </span>
         ) : null}
       </span>
-      {thumb ? <MediaThumb still={thumb}>{children}</MediaThumb> : null}
+      {thumb ? (
+        <MediaThumb still={thumb} tileSizes={tileSizes}>
+          {children}
+        </MediaThumb>
+      ) : null}
       <span className="wd-work-role" dir="auto">
         {role}
       </span>

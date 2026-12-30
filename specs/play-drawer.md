@@ -14,7 +14,7 @@ Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as 
 
 ## Study
 
-- `PlayStudyPage` loads `content/play/<slug>.mdx` through `PLAY_BODIES` and renders it in
+- `PlayStudyPage` loads `content/play/<slug>.mdx` through `loadPlayBody` (`src/lib/work-bodies.ts`) and renders it in
   `PlayReader`: breadcrumb ("Home / Play / Title"; one "← Play" link below 768), rail, intro, prose; no cover, no next link.
 - Enters like a `/work` study (`wd-enter-with-panel`, motion-tokens.md "With-panel entrance", pf-3x9.160): every block on
   the first frame of the panel's rise; on a direct load, from first paint, whenever the bundle comes; as a swap (the index
@@ -34,7 +34,7 @@ Routes: `/play` (index) and `/play/<slug>` (a study), inside the same drawer as 
 
 - `drawer-shell.tsx` and `use-morph.ts` treat `/work/<slug>` and `/play/<slug>` alike
   (study vs section root); the breadcrumb's middle link goes to the section root.
-- Adding a study: add its meta and importer to `src/lib/play.ts` and an MDX file.
+- Adding a study: its entry in `src/lib/play.ts` and an MDX file (docs/workflows/real-work-intake.md, "Adding or removing a project").
 
 ## Known gaps
 
