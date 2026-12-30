@@ -250,6 +250,44 @@ describe("the focus wall", () => {
     expect(windows(container)).toEqual([NaN, NaN, NaN]);
   });
 
+  it("grows the picture of the open tile, still and clip as one, 5px a side", () => {
+    const container = show();
+    const pictures = [
+      ...container.querySelectorAll<HTMLElement>(".media-thumb-picture"),
+    ];
+    const scales = () => pictures.map(({ style }) => style.transform);
+    point(container, 1);
+    rest(ENTER_MS);
+    // 80px high: 10 more.
+    expect(scales()).toEqual(["", "scale(1.125)", ""]);
+    rest(CLIP_INTENT_MS);
+    expect(pictures[1]).toContainElement(container.querySelector("video"));
+    expect(pictures[1]).toContainElement(pictures[1].querySelector("img"));
+
+    // With the row, not after it.
+    point(container, 2);
+    expect(scales()).toEqual(["", "", "scale(1.125)"]);
+    away();
+    rest(LEAVE_MS);
+    expect(scales()).toEqual(["", "", ""]);
+  });
+
+  it("opens and closes in the stylesheet's durations", () => {
+    root.style.setProperty("--wd-wall-open", "1000ms");
+    root.style.setProperty("--wd-wall-close", "100ms");
+    const container = show();
+    point(container, 1);
+    rest(ENTER_MS + 300);
+    const early = windows(container)[1];
+    expect(early).toBeGreaterThan(101);
+    expect(early).toBeLessThan(120);
+    rest(1200);
+    away();
+    rest(LEAVE_MS + 200);
+    expect(windows(container)).toEqual([NaN, NaN, NaN]);
+    root.removeAttribute("style");
+  });
+
   it.each(["the other view", "a narrow window"])(
     "leaves nothing of an open row for %s",
     (change) => {
@@ -273,7 +311,7 @@ describe("the focus wall", () => {
       const written = () =>
         [
           ...container.querySelectorAll<HTMLElement>(
-            "li a, .media-thumb, .media-thumb-edge",
+            "li a, .media-thumb, .media-thumb-picture, .media-thumb-edge",
           ),
         ].filter(({ style }) => style.transform || style.clipPath);
       expect(written().length).toBeGreaterThan(0);
@@ -337,6 +375,11 @@ describe("the focus wall", () => {
     expect(container.querySelector("[data-work-current]")).not.toBeNull();
     expect(container.querySelector("[data-work-dim]")).not.toBeNull();
     expect(windows(container)).toEqual([NaN, NaN, NaN]);
+    for (const { style } of container.querySelectorAll<HTMLElement>(
+      ".media-thumb-picture",
+    )) {
+      expect(style.transform).toBe("");
+    }
   });
 });
 

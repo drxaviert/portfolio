@@ -23,6 +23,11 @@
   }
 }
 
+.media-thumb-picture {
+  position: absolute;
+  inset: 0;
+}
+
 /* The home cards' hairline, so a white or black still keeps its edge on the
    page. Two boxes, each drawing its own half, so that a tile's window can open
    by moving them: nothing is laid out again. */

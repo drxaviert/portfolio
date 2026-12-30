@@ -1,7 +1,7 @@
 import { anyHover, isHoverPointer } from "./hover-capable";
 
-/** A speed older than this says nothing: the pointer has stopped. */
-const STALE_MS = 40;
+/** No move for this long: the pointer has stopped, and its speed says nothing. */
+export const STOPPED_MS = 40;
 /** A browser's made-up mouse events after a tap come within this. */
 const TAP_MS = 500;
 
@@ -75,7 +75,7 @@ export class PointerSpot {
 
   /** How fast the pointer itself is going, in px/ms. */
   speed(): number {
-    return this.at && performance.now() - this.at.t < STALE_MS
+    return this.at && performance.now() - this.at.t < STOPPED_MS
       ? this.at.speed
       : 0;
   }

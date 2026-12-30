@@ -86,9 +86,14 @@ export function carryWidths(
   return widths.map((width) => (width * all) / over);
 }
 
-/** Spring rates: opening settles in about 480ms, closing in about 670ms. */
-export const OPEN_RATE = 14;
-export const CLOSE_RATE = 10;
+/** `rate * seconds` at which a critically damped spring has 1% left to go. */
+const SETTLED = 6.638;
+
+/**
+ * The rate at which the spring below is there, bar 1%, after `ms`: what makes a
+ * duration token a spring. Half of the way takes a quarter of that time.
+ */
+export const rateFor = (ms: number) => SETTLED / (Math.max(1, ms) / 1000);
 
 /**
  * One step of a critically damped spring, exact for any `dt` (s). Every window

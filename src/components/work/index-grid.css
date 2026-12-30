@@ -168,6 +168,14 @@
     background: var(--surface-container-high);
   }
 
+  /* The home cards' hover growth, on the picture inside its window: the window's
+     own height, gaps and edges are the row's and stay. focus-wall.ts writes the
+     scale, --hover-grow-y a side; still and clip share the box, so they are the
+     same size at every moment. */
+  html[data-index-layout="grid"] .wd-work-list-column .media-thumb-picture {
+    transition: transform var(--hover-grow-duration) var(--hover-grow-ease);
+  }
+
   /* The hairline's halves, met in the middle of the window. */
   html[data-index-layout="grid"] .wd-work-list-column .media-thumb-edge {
     --tile-half: calc(100% - 50% / var(--tile-grow));

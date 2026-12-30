@@ -242,7 +242,7 @@ The eyes are decorative (`aria-hidden`); the Home link keeps its name and 44px t
 
 ## Home card hover ring
 
-Every ring host (the home cards, the carousel columns, the nav bar) is one surface: a frame, the glow inside it, and the fill. Growth animates the layers' layout `inset`, not a `clip-path` or a `transform`. At rest the fill is the Figma card box and the frame is one pixel larger and transparent. On hover or focus the fill grows to (grow − 1px) and the frame to grow, so the 1px edge keeps its width while the fill grows 2.5px x / 5px y into the gutters (`--ring-grow-x` 3.5px, `--ring-grow-y` 6px for the frame edge).
+Every ring host (the home cards, the carousel columns, the nav bar) is one surface: a frame, the glow inside it, and the fill. Growth animates the layers' layout `inset`, not a `clip-path` or a `transform`. At rest the fill is the Figma card box and the frame is one pixel larger and transparent. On hover or focus the fill grows to (grow − 1px) and the frame to grow, so the 1px edge keeps its width while the fill grows 2.5px x / 5px y into the gutters (`--hover-grow-x`, `--hover-grow-y`; the frame edge is 1px more, `--ring-grow-x` 3.5px, `--ring-grow-y` 6px). A carousel card's media grows with its fill and covers it, so the picture itself scales too: 1.024 on a 416px side card, 1.007 on the main one. The growth, its length and its curve are the shared `--hover-grow-*` tokens (motion-tokens.md, "Hover growth"), which the index grid's pictures use as well.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -1595,7 +1595,7 @@ two never meet on one element. Values: motion-tokens.md "View change".
 - The exit blurs too: a sharp page that goes and a soft one that comes read as two effects. It is one filter on the
   view, for 7 frames, and turning back plays it down from what is painted.
 
-## Index pages: focus wall (pf-3x9.182, awaiting Dat's preview)
+## Index pages: focus wall (pf-3x9.182; pace and picture growth pf-3x9.187, awaiting Dat's preview)
 
 In the grid a hovered or keyboard-focused tile opens to its whole picture and its neighbours in the row yield. Sizes:
 drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.ts` the intent and the frames,
@@ -1603,16 +1603,27 @@ drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.
 
 | What | Value | Why |
 | --- | --- | --- |
-| Open | critically damped spring, rate 14 (`OPEN_RATE`): 95% in 340ms, still at about 480ms | no overshoot, so nothing leaves the row |
-| Close | the same, rate 10 (`CLOSE_RATE`): 95% in 475ms, still at about 670ms | leaving is calm |
-| First tile of a row | after 70ms (`ENTER_MS`), at the next frame | a sweep down the page opens nothing, also on a busy page, where the pointer's moves arrive late |
+| Open | critically damped spring that is there, bar 1%, after `--wd-wall-open` (`--duration-medium-5`, 300ms): half way in 76ms, 90% in 176ms | no overshoot, so nothing leaves the row |
+| Close | the same after `--wd-wall-close` (`--duration-long-1`, 400ms): 90% in 235ms | leaving is calm |
+| Picture of the open tile | `transform: scale`, `--hover-grow-y` (5px) a side, over `--hover-grow-duration` (800ms) on `--hover-grow-ease`, in and out | the home cards' own hover growth ("Home card hover ring"), inside the frame |
+| First tile of a row | after 40ms (`ENTER_MS`), in that same frame | a sweep down the page opens nothing, also on a busy page, where the pointer's moves arrive late |
 | Next tile in the same row | at once | the visitor is already choosing |
 | Faster than 1.2px/ms | waits until it slows | a sweep across opens nothing |
 | Leaving | after 90ms (`LEAVE_MS`) | crossing to the next row does not close and reopen |
-| Page scrolling under the pointer | waits while it goes faster than 0.15px/ms (`PAGE_FAST_PX_PER_MS`), then the same 70ms | tiles do not open as they pass, and the slow last half second of a smooth scroll does not hold them back |
-| Page loaded, reopened, filtered, resized or changed view under a still pointer | the same 70ms | how the pointer got there does not matter |
+| Page scrolling under the pointer | waits while it goes faster than 0.15px/ms (`PAGE_FAST_PX_PER_MS`), then the same 40ms | tiles do not open as they pass, and the slow last half second of a smooth scroll does not hold them back |
+| Page loaded, reopened, filtered, resized or changed view under a still pointer | the same 40ms | how the pointer got there does not matter |
 | Clip | 100ms (`CLIP_INTENT_MS`) after the tile is chosen, from `thumb.at`, faded in on its first painted frame over `--duration-short-9` | a pass requests nothing, and there is no cut |
 
+- **Tokens give the length, a spring gives the curve** (pf-3x9.187; before, the rates 14 and 10 belonged to nothing).
+  `rateFor(ms)` turns a duration into the rate. A cubic-bezier would jump in speed each time the pointer changes its mind half
+  way; the spring carries on from the speed it has. To retune, change the two tokens in `entrance.css`, nothing else.
+- **The waits are not motion tokens.** Nothing moves in them: they say when the pointer means it. `ENTER_MS` is `STOPPED_MS`
+  (`pointer-spot.ts`), the time it takes to know that a pointer has stopped; a longer one is only delay.
+- **The picture grows inside its window, not the tile.** A home card grows outward into its gutters. Here that would push past
+  the column's edge, over the 12px gap and towards the caption, so the frame keeps to the row and the picture in it takes the
+  same 5px a side: 1.028 on a large tile, 1.042 on a small one at 1440, against 1.024 on a home side card. The still and the clip
+  are in one box (`.media-thumb-picture`) and that box scales, so they match at the handover. It starts in the frame the
+  window does. A row of one, with no window to open, has this alone.
 - **One rule holds the row.** All windows of a row run on one linear spring at one rate and their targets add up to the row, so
   the sum, the gaps and the edges hold in every frame, however often it is retargeted (measured: within 0.13px).
 - **The hover rule: a tile answers to where the pointer is, not to the event that brought it.** `wanted()` (focus-wall.ts) is

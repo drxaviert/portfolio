@@ -30,16 +30,17 @@
  */
 
 .ring-host {
-  /* How far the ring grows past the host box on hover (into the gutters). */
-  --ring-grow-y: 6px;
-  --ring-grow-x: 3.5px;
+  /* How far the ring grows past the host box on hover (into the gutters): the
+     fill takes the shared hover growth (globals.css), the frame is 1px more. */
+  --ring-grow-y: calc(var(--hover-grow-y) + 1px);
+  --ring-grow-x: calc(var(--hover-grow-x) + 1px);
   --ring-radius: var(--radius-lg);
   --ring-inner-radius: calc(var(--radius-lg) - 1px);
   --ring-glow-size: 614px;
-  --ring-grow: var(--duration-long-3);
+  --ring-grow: var(--hover-grow-duration);
   --ring-follow: var(--duration-long-4);
   --ring-fade: var(--duration-medium-2);
-  --ring-ease: var(--ease-spring-grow);
+  --ring-ease: var(--hover-grow-ease);
   --ring-follow-ease: var(--ease-spring-follow);
   --ring-line: var(--frame-line);
   --ring-glow: var(--horizon-ring-glow);

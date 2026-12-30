@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   carryWidths,
-  CLOSE_RATE,
   type FocusRow,
-  OPEN_RATE,
   pointedAt,
+  rateFor,
   spring,
   startsOf,
   windowsOf,
@@ -75,7 +74,7 @@ describe("spring", () => {
         [it.cells.length - 1, 200],
       ] as const) {
         const to = windowsOf(it, open);
-        const rate = open === null ? CLOSE_RATE : OPEN_RATE;
+        const rate = rateFor(open === null ? 400 : 300);
         for (let n = 0; n < steps; n += 1) {
           const next = widths.map((w, k) =>
             spring(w, speeds[k], to[k], n % 3 ? 1 / 60 : 0.05, rate),
@@ -90,6 +89,26 @@ describe("spring", () => {
         expect(widths[n]).toBeCloseTo(w, 1),
       );
     }
+  });
+});
+
+describe("rateFor", () => {
+  /** Share of the way done after `ms`, in frames of 1/120s. */
+  const after = (ms: number, rate: number) => {
+    let [value, velocity] = [0, 0];
+    for (let n = 0; n < Math.round(ms / (1000 / 120)); n += 1) {
+      [value, velocity] = spring(value, velocity, 1, 1 / 120, rate);
+    }
+    return value;
+  };
+
+  it.each([300, 400])("is there, bar 1%%, after %ims", (ms) => {
+    expect(after(ms, rateFor(ms))).toBeCloseTo(0.99, 3);
+    expect(after(ms / 4, rateFor(ms))).toBeCloseTo(0.5, 1);
+  });
+
+  it("takes any duration a token could hold", () => {
+    expect(Number.isFinite(rateFor(0))).toBe(true);
   });
 });
 

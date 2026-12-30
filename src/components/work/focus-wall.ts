@@ -1,13 +1,13 @@
 import { rectZoom } from "@/components/home/layout-zoom";
 import { getIndexLayout, gridFits } from "@/lib/index-view";
-import type { PointerSpot } from "@/lib/pointer-spot";
+import { readMs, readPx } from "@/lib/motion-tokens";
+import { type PointerSpot, STOPPED_MS } from "@/lib/pointer-spot";
 import { rowItems } from "./entrance-stagger";
 import {
   carryWidths,
-  CLOSE_RATE,
   type FocusRow,
-  OPEN_RATE,
   pointedAt,
+  rateFor,
   spring,
   startsOf,
   windowsOf,
@@ -17,12 +17,16 @@ type Tile = {
   slug: string;
   link: HTMLElement;
   frame: HTMLElement | null;
+  /** The still and the clip, inside the frame. */
+  image: HTMLElement | null;
   edges: HTMLElement[];
   /** Where its window is at rest, from the row's start. */
   home: number;
   /** The share of the hidden part that is hidden on the left, 0 to 1. */
   focal: number;
   picture: number;
+  /** The picture's size while its tile is the open one, 1 at rest. */
+  grown: number;
   /** The window's width now, and its speed (px/s). */
   w: number;
   v: number;
@@ -35,8 +39,14 @@ type Row = {
   settled: boolean;
 };
 
-/** Rest this long on a tile before a row opens: a sweep down the page passes. */
-export const ENTER_MS = 70;
+/** entrance.css `--wd-wall-*` and globals.css, for a list no stylesheet reaches. */
+const FALLBACK = { openMs: 300, closeMs: 400, growPx: 5 };
+/**
+ * Rest this long on a tile before a row opens: a sweep down the page passes. As
+ * long as it takes to know that the pointer has stopped, and no longer: until
+ * the first frame moves, the visitor is only waiting.
+ */
+export const ENTER_MS = STOPPED_MS;
 /** Crossing the space between two rows does not close the first at once. */
 export const LEAVE_MS = 90;
 /** Faster than this the pointer is on its way somewhere else. */
@@ -89,6 +99,11 @@ export class FocusWall {
   private asking = 0;
   private raf = 0;
   private last = 0;
+  /** The spring's rates, from the stylesheet's durations. */
+  private rate = {
+    open: rateFor(FALLBACK.openMs),
+    close: rateFor(FALLBACK.closeMs),
+  };
 
   constructor(
     private view: HTMLElement,
@@ -113,6 +128,10 @@ export class FocusWall {
       ),
     );
     this.list = this.view.querySelector("ul");
+    this.rate = {
+      open: rateFor(readMs("--wd-wall-open", this.view) ?? FALLBACK.openMs),
+      close: rateFor(readMs("--wd-wall-close", this.view) ?? FALLBACK.closeMs),
+    };
     this.rows =
       this.list && getIndexLayout() === "grid" && gridFits()
         ? this.read(this.list)
@@ -219,6 +238,8 @@ export class FocusWall {
       else byTop.set(item.offsetTop, [item]);
     }
     const first = [...byTop.keys()][0] ?? 0;
+    // The home cards' own growth: as many px a side, whatever the tile's size.
+    const grow = 2 * (readPx("--hover-grow-y") ?? FALLBACK.growPx);
 
     return [...byTop].map(([top, items]) => {
       const cells = items.map(widthOf);
@@ -237,15 +258,20 @@ export class FocusWall {
           pictures,
           gap,
         },
-        tiles: items.map((item, n) => ({
-          slug: item.dataset.workSlug ?? "",
-          ...partsOf(item),
-          home: homes[n],
-          focal: Number(item.style.getPropertyValue("--tile-focal")) || 0,
-          picture: pictures[n],
-          w: cells[n],
-          v: 0,
-        })),
+        tiles: items.map((item, n) => {
+          const parts = partsOf(item);
+          const height = parts.frame?.offsetHeight ?? 0;
+          return {
+            slug: item.dataset.workSlug ?? "",
+            ...parts,
+            grown: height > 0 ? 1 + grow / height : 1,
+            home: homes[n],
+            focal: Number(item.style.getPropertyValue("--tile-focal")) || 0,
+            picture: pictures[n],
+            w: cells[n],
+            v: 0,
+          };
+        }),
         open: null,
         settled: true,
       };
@@ -293,11 +319,11 @@ export class FocusWall {
     this.timer = window.setTimeout(() => {
       // On a busy page the pointer's moves wait for the next frame, and a sweep
       // looks like a stop until they arrive: decide once they are in.
-      this.asking = requestAnimationFrame(() => {
+      this.asking = requestAnimationFrame((now) => {
         this.timer = this.asking = 0;
         const slug = this.wanted();
         if (this.fast(slug)) this.arm(ENTER_MS / 2);
-        else this.commit(slug);
+        else this.commit(slug, now);
       });
     }, ms);
   }
@@ -321,13 +347,14 @@ export class FocusWall {
     );
   }
 
-  private commit(slug: string | null) {
+  /** `now` when a frame is already being made: the row moves in it. */
+  private commit(slug: string | null, now?: number) {
     this.disarm();
     if (slug === this.active) return;
     this.active = slug;
     this.onActive(slug);
     this.aim();
-    this.run();
+    this.run(now);
   }
 
   private rowOf(slug: string | null) {
@@ -341,20 +368,28 @@ export class FocusWall {
     for (const row of this.rows) {
       const open = row.tiles.findIndex((tile) => tile.slug === this.active);
       const next = open < 0 || this.still() ? null : open;
+      // Its transition is the stylesheet's (index-grid.css), so a change of mind
+      // turns it round from what is painted, as the windows do.
+      row.tiles.forEach(({ image, grown }, n) => {
+        if (n === next)
+          image?.style.setProperty("transform", `scale(${grown})`);
+        else image?.style.removeProperty("transform");
+      });
       if (next === row.open) continue;
       row.open = next;
       row.settled = false;
     }
   }
 
-  private run() {
+  private run(now?: number) {
     if (this.still()) {
       for (const row of this.rows) if (!row.settled) this.settle(row);
       return;
     }
     if (this.raf || this.rows.every((row) => row.settled)) return;
     this.last = 0;
-    this.raf = requestAnimationFrame(this.tick);
+    if (now === undefined) this.raf = requestAnimationFrame(this.tick);
+    else this.tick(now);
   }
 
   private tick = (now: number) => {
@@ -367,7 +402,7 @@ export class FocusWall {
     for (const row of this.rows) {
       if (row.settled) continue;
       const to = windowsOf(row.model, row.open);
-      const rate = row.open === null ? CLOSE_RATE : OPEN_RATE;
+      const rate = row.open === null ? this.rate.close : this.rate.open;
       let near = true;
       row.tiles.forEach((tile, n) => {
         [tile.w, tile.v] = spring(tile.w, tile.v, to[n], dt, rate);
@@ -439,6 +474,7 @@ const shift = (length: number) => `translateX(${px(length)})`;
 const partsOf = (item: HTMLElement) => ({
   link: item.querySelector<HTMLElement>("a")!,
   frame: item.querySelector<HTMLElement>(".media-thumb"),
+  image: item.querySelector<HTMLElement>(".media-thumb-picture"),
   edges: [...item.querySelectorAll<HTMLElement>(".media-thumb-edge")],
 });
 
@@ -448,11 +484,11 @@ export function releaseTiles(view: HTMLElement) {
 }
 
 /** Hand a tile back to the stylesheet. */
-function release({ link, frame, edges }: ReturnType<typeof partsOf>) {
+function release({ link, frame, image, edges }: ReturnType<typeof partsOf>) {
   for (const name of ["--tile-w", "--tile-l", "--tile-r"]) {
     link.style.removeProperty(name);
   }
-  for (const element of [link, frame, ...edges]) {
+  for (const element of [link, frame, image, ...edges]) {
     element?.style.removeProperty("transform");
     element?.style.removeProperty("clip-path");
   }
