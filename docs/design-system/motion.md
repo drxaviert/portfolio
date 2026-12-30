@@ -1387,16 +1387,17 @@ Approved 2026-11-27 (bd pf-ixo.3). While the horizon is listening, the top 450px
 
 | Layer | Element | z-index | Paints |
 | --- | --- | --- | --- |
+| The aurora's light on the sky | `.cosmic-sky[data-cosmic-sky-glow]` (fixed, top, 648px), first in the DOM so it is under the curtain | under the edge blur (40) | one small canvas, a cell per 36px, upscaled (see "Cosmic sky — the aurora in the sky") |
 | Aurora + stars below the blur | `.cosmic-sky` (fixed, top, 450px: the fixed scene height) | under the edge blur (40) | quarter-res aurora canvas upscaled, then the star canvas |
 | Stars in the edge-blur band | `.cosmic-sky--top` | 41 | stars above `--edge-blur-frame-height`, so the 32px blur cannot erase them |
 | Reader / nav dock | existing | 50 / 60 | stay above the sky |
 
-Both roots carry a bottom-fading eased mask (opaque to 20%, gone by the bottom). The band is clamped to the empty content margin, so the z-41 canvas never covers a card or the nav. Stars inside the band are drawn as soft radial glows (local blur = max * (1 - y/h)^2) so the backdrop blur leaves soft points instead of dissolving them.
+The curtain and star roots carry a bottom-fading eased mask (`skyMaskAt`: opaque to 20%, gone by the bottom); the light's root has none, since its pixels are weighted by the same mask and ease out on their own. The band is clamped to the empty content margin, so the z-41 canvas never covers a card or the nav. Stars inside the band are drawn as soft radial glows (local blur = max * (1 - y/h)^2) so the backdrop blur leaves soft points instead of dissolving them.
 
 | Phase | Stars | Aurora | Notes |
 | --- | --- | --- | --- |
 | night | 1 | 0 | stars only |
-| dusk | 0.9 (star gain 1.8) | 0.58 | OKLab colour mix, no white wash |
+| dusk | 0.9 (star gain 1.8) | 0.5 | OKLab colour mix, no white wash |
 | dawn | 0 | 0.6 | pale aurora; `dawnAuroraGain` 3 |
 | day | 0 | 0.75 | wash 0.58 toward white; the sky stays bright; `dayAuroraGain` 3 |
 
@@ -1406,7 +1407,7 @@ A phase change is a snap, repainted inside the theme view-transition crossfade; 
 
 | Trigger | Property | Duration | Easing |
 | --- | --- | --- | --- |
-| Playback starts | opacity of both sky roots (CSS transition) | 3500ms (`--horizon-listen-in`) | `--ease-calm` |
+| Playback starts | opacity of the three sky roots (CSS transition) | 3500ms (`--horizon-listen-in`) | `--ease-calm` |
 | Playback pauses | same | 1200ms (`--horizon-listen-out`) | `--ease-calm` |
 | Reduced motion | same, one crossfade | 400ms (`--horizon-listen-reduced`) | `--ease-standard` |
 
@@ -1424,6 +1425,8 @@ The canvases draw at full strength; nothing inside ramps, so the sky cannot drif
 - `src/components/horizon/cosmic-sky.ts` - `AURORA_FADE`, `AURORA_FOLDS`, `walkAuroraSheet`, `SKY_PHASE_PRESET`, `SKY_TUNING_DEFAULTS`, `mapBands`, star pool, `maskGradient`, `edgeBlurAt`
 - `src/components/horizon/cosmic-sky-layer.tsx` - the canvases, rAF loop, aurora blur, cleanup
 - `src/components/horizon/aurora-raster.ts` - the aurora's pixel buffer: sums the rays' light, one upload per frame
+- `src/components/horizon/aurora-glow.ts` - the aurora's light on the sky, made from the raster's pixels
+- `src/components/horizon/aurora-color.ts` - OKLab hue turn, chroma gain and mixing
 - `src/components/horizon/cosmic-sky.css` - fade timing, z-index, fallback
 - `src/components/horizon/sky-tuner-section.tsx` / `sky-tuning.ts` - panel and live store
 - `src/components/horizon/cosmic-sky.test.ts` - phase, band, pool, mask and edge-blur coverage
@@ -1448,7 +1451,7 @@ Approved 2026-12-29. Each of the two curtains is one thin sheet hanging in space
 | `bends` (`wave`, `lean`, `drift`) | 540 / 337 / 211px, 1 / 0.8 / 0.5, 0.05 / -0.07 / 0.1 rad/s | space folds, deepen them (they need leans adding up past 1), move them |
 | `tilt` | 0.3 | hang a fold's layers further apart |
 | `sideSoft` | 7px | soften a fold's upright sides |
-| `strength` | 1.2 | brighten the whole curtain, smooth parts included |
+| `strength` | 1.8 | brighten the whole curtain, smooth parts included |
 | `limit` | 2.4 | brighten folds only |
 | `edge` (`soft`, `crisp`, `crispAt`) | 20px, 5px, 1.6 | shape the lower edge |
 | `blurFrom` | 0.42 | start the blur lower or higher |
@@ -1457,6 +1460,29 @@ Approved 2026-12-29. Each of the two curtains is one thin sheet hanging in space
 
 - **Cost.** 4x CPU throttle, headed Chromium, 1440 wide, median script time per second against the fade alone: day 236 vs 238ms, dusk 297 vs 304ms, with the same p95 frame time.
 - **Known gaps.** The home cards cover most of the sky (about 158px stays open per side at 1440, 390px at 1920, 16px on a phone), so at 1440 the mix shows over time rather than at a glance. The CSS fallback without a 2D canvas has no folds. Brightness steps slightly to the current music level on return from a hidden tab. Below 768px the home music card is hidden, so music, and with it the aurora, cannot be started there. Not yet checked on a real phone, Safari or Firefox (pf-5lp.79).
+
+### Cosmic sky — the aurora in the sky (pf-5lp.81)
+
+Approved 2026-12-30. The curtain used to read as a separate layer: the sky under it did not react and its hue was unrelated to the sky beside it. Three things tie them together; the sky itself is not darkened.
+
+- **Light on the sky.** Made from the curtain's own pixels of the same frame (`aurora-glow.ts`): averaged into cells of 36 scene px (every 2nd raster column and 4th row), spread sideways and downward, pushed below the lower edge, and painted under the curtain. It moves, brightens and changes colour with the curtain, fades on the same CSS transition and is cleared with it. Pixels the sky's mask hides cast none, and it eases to nothing over the last third of its 648px. Cells sit on the scene grid, so a resize only slides it.
+- **Hue turned to the sky.** Each curtain's colours turn in OKLab toward the hue the sky shows on that side: `--horizon-base` with that corner's glow over it at its listening alpha (for the left corner `--horizon-1-alpha` x `intensityBoost` x `--horizon-1-listen-damp`; the right corner reads its own), not the glow token alone, which overshoots. Left hands over to right between 10% and 90% of the window. 48 rays per curtain are baked once per phase, and each raster column picks one.
+- **Richer chroma.** After the turn, chroma is multiplied at the same lightness, held inside sRGB (`enrich`): the curtain stands out by colour, not by being darker than the sky.
+
+| `AURORA_BLEND` (`cosmic-sky.ts`) | Value | Turn it to |
+| --- | --- | --- |
+| `follow.amount` | 0.75 | match the sky more (1 takes the glow's hue) or keep the curtain's own (0) |
+| `follow.from`, `follow.to` | 0.1, 0.9 | move where left hands over to right (shares of the window) |
+| `chroma` | 1.6 | make the curtain's colour richer or paler (1 is the washed phase tokens) |
+| `light.strength` | 0.7 | tint the sky more or less |
+| `light.spreadX`, `light.spreadY` | 66px, 85px | widen or soften the light (keep above 0; the cell is 36px) |
+| `light.drop` | 55px | carry the light further below the lower edge |
+| `light.height` | 648px | end the light lower or higher |
+
+The other two numbers for visible strength are `AURORA_FOLDS.strength` (curtain brightness, smooth parts included) and `SKY_PHASE_PRESET[phase].aurora` (one phase; dusk is 0.5 because its turned, richer colours are stronger). The first version of the blend also lightened the lower edge toward white; it was removed because it cost visible strength.
+
+- **Cost.** 4x CPU throttle, 7 alternating runs, before the blend against this one, median script time per second: day 230 to 272ms, dusk 296 to 305ms, p95 frame time 8.1ms for both.
+- **Known gaps.** Flicker rose: reversals of 10 or more out of 255 in 30s went day 1 to 11, dawn 2 to 5, dusk 0 to 0 (worst 15). At the loudest passages up to 1.3% of the curtain's pixels are almost fully opaque, so detail inside the brightest folds flattens a little. Dusk's step across the lower edge is above what it was before the blend. The curtain is still darker than the pale sky; true light would need a darker sky. The light is not dithered like the horizon canvas (row steps of at most 1 of 255). The CSS fallback without a 2D canvas has no light and no hue turn. Below 768px the sky is almost grey, so the hue match is loose there. Dusk stars are drawn over the curtain. Not yet checked on a real phone, Safari or Firefox (pf-5lp.79).
 
 ### Cosmic sky — a fixed scene, cropped by the window (pf-5lp.43)
 
