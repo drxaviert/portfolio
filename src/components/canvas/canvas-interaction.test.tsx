@@ -12,8 +12,14 @@ import type { CanvasItem, InfiniteCanvasHandle } from "./infinite-canvas";
  * Written against the code before those three moved out of the effect.
  */
 
-/** The tile scene the renderer last drew, for mesh scale and paint order. */
-const drawn = vi.hoisted(() => ({ tiles: [] as unknown[] }));
+/**
+ * The tile scene the renderer last drew, for mesh scale and paint order, and
+ * the brightest tile of every draw so far.
+ */
+const drawn = vi.hoisted(() => ({
+  tiles: [] as unknown[],
+  peaks: [] as number[],
+}));
 
 vi.mock("three", async (importOriginal) => {
   const actual = await importOriginal<typeof import("three")>();
@@ -30,7 +36,17 @@ vi.mock("three", async (importOriginal) => {
     setSize() {}
     setRenderTarget() {}
     render(scene: { children: unknown[] }) {
-      if (scene.children.length > 1) drawn.tiles = scene.children;
+      if (scene.children.length <= 1) return;
+      drawn.tiles = scene.children;
+      drawn.peaks.push(
+        Math.max(
+          ...(scene.children as import("three").Mesh[]).map(
+            (mesh) =>
+              (mesh.material as import("three").ShaderMaterial).uniforms
+                .uOpacity.value as number,
+          ),
+        ),
+      );
     }
     initTexture() {}
     getContext() {
@@ -159,7 +175,7 @@ function run(ms: number): void {
   });
 }
 
-function mount({ reduced = false, amplitude = 0.06 } = {}) {
+function mount({ reduced = false, amplitude = 0.06, settleMs = 6000 } = {}) {
   reducedMotion = reduced;
   const handle = createRef<InfiniteCanvasHandle>();
   const onOpen = vi.fn();
@@ -178,7 +194,7 @@ function mount({ reduced = false, amplitude = 0.06 } = {}) {
   const view = render(canvas(false));
   const pause = () => view.rerender(canvas(true));
   const resume = () => view.rerender(canvas(false));
-  run(6000);
+  run(settleMs);
   const surface = view.container.querySelector<HTMLDivElement>(".cv-surface")!;
   const tag = view.container.querySelector<HTMLSpanElement>(".cv-hover-tag")!;
 
@@ -466,6 +482,19 @@ function openSelected(surface: HTMLDivElement): void {
   run(1500);
 }
 
+function resizeTo(width: number, height: number): void {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
+    new DOMRect(0, 0, width, height),
+  );
+  Object.defineProperty(HTMLElement.prototype, "clientWidth", {
+    configurable: true,
+    get: () => width,
+  });
+  act(() => {
+    window.dispatchEvent(new Event("resize"));
+  });
+}
+
 describe("canvas tile interaction edges", () => {
   it("paints the lifted tile over its siblings and draws it larger", () => {
     // Without the breath, only the lift changes a tile's size.
@@ -503,16 +532,7 @@ describe("canvas tile interaction edges", () => {
     run(600);
     const before = drawn.tiles[0];
 
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(0, 0, 900, 700),
-    );
-    Object.defineProperty(HTMLElement.prototype, "clientWidth", {
-      configurable: true,
-      get: () => 900,
-    });
-    act(() => {
-      window.dispatchEvent(new Event("resize"));
-    });
+    resizeTo(900, 700);
     // The rebuild itself takes the cursor; the next sample commits it again.
     run(32);
     expect(drawn.tiles[0]).not.toBe(before);
@@ -714,5 +734,90 @@ describe("canvas tile interaction edges", () => {
     tabTo(surface);
 
     expect(proto().hoverIndex).toBe(target.index);
+  });
+});
+
+/**
+ * A resize rebuilds every plane and paints in the same task (pf-3x9.189). That
+ * paint is what the browser shows, so it must carry the pose of the animation
+ * it interrupts: no empty grid mid-intro, no full-strength grid mid-leave.
+ */
+describe("canvas resize during an animation", () => {
+  /** A new layout can hand "brightest" to another tile: a hair, not a pop. */
+  const RELAYOUT = 0.02;
+
+  /** The brightest tile of each draw while the window is dragged narrower. */
+  function peaksWhileDragging(): number[] {
+    const from = drawn.peaks.length - 1;
+
+    for (let step = 1; step <= 5; step += 1) {
+      const before = drawn.tiles[0];
+      resizeTo(WIDTH - step * 40, HEIGHT - step * 20);
+      run(16);
+      expect(drawn.tiles[0]).not.toBe(before);
+    }
+
+    return drawn.peaks.slice(from);
+  }
+
+  const steps = (peaks: number[]) =>
+    peaks.slice(1).map((peak, i) => peak - peaks[i]);
+
+  it.each([
+    { name: "the intro", reduced: false, settleMs: 700 },
+    { name: "the reduced-motion intro", reduced: true, settleMs: 100 },
+  ])("keeps $name fading in", ({ reduced, settleMs }) => {
+    mount({ reduced, settleMs });
+    expect(proto().introEnded).toBe(false);
+
+    const peaks = peaksWhileDragging();
+
+    expect(peaks[0]).toBeGreaterThan(0);
+    expect(peaks.at(-1)).toBeLessThan(1);
+    expect(Math.min(...steps(peaks))).toBeGreaterThan(-RELAYOUT);
+  });
+
+  it.each([
+    { name: "settled", settleMs: 6000 },
+    { name: "mid-intro", settleMs: 900 },
+  ])("keeps the exit fading out ($name)", async ({ settleMs }) => {
+    const { handle } = mount({ settleMs });
+    let left = false;
+    act(() => {
+      void handle.current!.exit()!.then(() => {
+        left = true;
+      });
+    });
+    run(200);
+
+    const peaks = peaksWhileDragging();
+
+    expect(Math.max(...steps(peaks))).toBeLessThan(RELAYOUT);
+    expect(peaks.at(-1)).toBeGreaterThan(0);
+
+    run(600);
+    await act(async () => {});
+    expect(left).toBe(true);
+    expect(drawn.peaks.at(-1)).toBe(0);
+
+    // Gone stays gone: a late resize must not bring the grid back.
+    resizeTo(700, 700);
+    run(32);
+    expect(drawn.peaks.at(-1)).toBe(0);
+  });
+
+  it("keeps the open tile fading out when the route leaves", () => {
+    const { surface, handle } = mount();
+    tabTo(surface);
+    openSelected(surface);
+    act(() => {
+      void handle.current!.fadeOpen();
+    });
+    run(200);
+
+    const peaks = peaksWhileDragging();
+
+    expect(peaks[0]).toBeLessThan(1);
+    expect(Math.max(...steps(peaks))).toBeLessThan(RELAYOUT);
   });
 });
