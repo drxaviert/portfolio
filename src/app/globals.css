@@ -739,6 +739,14 @@
  * variable, but only as an alias of one of these.
  */
 :root {
+  /* How far, how long and on which curve a hovered card grows: the home cards'
+     ring and media (ring-hover.css, feature-cards.css). An index tile takes the
+     lengths, on its own spring (focus-wall.ts). The lengths are per side. */
+  --hover-grow-y: 5px;
+  --hover-grow-x: 2.5px;
+  --hover-grow-duration: var(--duration-long-3);
+  --hover-grow-ease: var(--ease-spring-grow);
+
   --ease-standard: ease-in-out;
   --ease-decelerate: ease-out;
   --ease-accelerate: ease-in;

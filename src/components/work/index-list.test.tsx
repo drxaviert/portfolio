@@ -5,15 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { setIndexLayout, setIndexView } from "@/lib/index-view";
 import { IndexList, type IndexEntry } from "./index-list";
-import * as wall from "./focus-wall";
-import { CLIP_INTENT_MS } from "./tile-clip";
+import { CLIP_AGAIN_MS, CLIP_INTENT_MS } from "./tile-clip";
 import { ViewSwitch } from "./view-switch";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
 
-/** The wait, then the frame that decides. */
 const FRAME_MS = 16;
-const ENTER_MS = wall.ENTER_MS + FRAME_MS;
-const LEAVE_MS = wall.LEAVE_MS + FRAME_MS;
 const root = document.documentElement;
 const clip = (name: string) => ({
   src: `/${name}.mp4`,
@@ -57,7 +53,12 @@ function layOut() {
         ? "127px"
         : undefined;
     return width || element.matches("ul")
-      ? { width, columnGap: "12px", paddingInlineStart: "0px" }
+      ? {
+          width,
+          height: "80px",
+          columnGap: "12px",
+          paddingInlineStart: "0px",
+        }
       : style(element);
   });
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(80);
@@ -170,12 +171,11 @@ describe("the switch", () => {
 });
 
 describe("a tile's clip", () => {
-  it("waits for the pointer to rest, one at a time, and is dropped after", () => {
+  it("waits until the tile is open, one at a time, and is dropped after", () => {
     const container = show();
     const videos = () => [...container.querySelectorAll("video")];
 
     point(container, 0);
-    rest(ENTER_MS);
     rest(CLIP_INTENT_MS - 1);
     point(container, 1);
     rest(CLIP_INTENT_MS - 1);
@@ -187,17 +187,46 @@ describe("a tile's clip", () => {
 
     const pause = vi.mocked(HTMLMediaElement.prototype.pause);
     pause.mockClear();
+    fireEvent.timeUpdate(videos()[0]);
     away();
-    rest(LEAVE_MS);
     expect(pause).toHaveBeenCalled();
-    rest(200);
+    // It fades first.
+    rest(199);
+    expect(videos()).toHaveLength(1);
+    rest(1);
     expect(videos()).toHaveLength(0);
+  });
+
+  it("lets go at once of one that has not shown yet", () => {
+    const container = show();
+    point(container, 0);
+    rest(CLIP_INTENT_MS);
+    expect(container.querySelector("video")).not.toBeNull();
+    away();
+    rest(0);
+    expect(container.querySelector("video")).toBeNull();
+  });
+
+  it("comes sooner once it has been loaded to the end", () => {
+    const container = show();
+    point(container, 2);
+    rest(CLIP_INTENT_MS);
+    const video = container.querySelector("video")!;
+    Object.defineProperties(video, {
+      duration: { value: 4 },
+      buffered: { value: { length: 1, start: () => 0, end: () => 4 } },
+    });
+    away();
+    rest(500);
+    expect(container.querySelector("video")).toBeNull();
+    point(container, 2);
+    rest(CLIP_AGAIN_MS);
+    expect(container.querySelector("video")).not.toBeNull();
   });
 
   it("stays a still until the clip has painted a frame", () => {
     const container = show();
     point(container, 0);
-    rest(ENTER_MS);
     rest(CLIP_INTENT_MS);
     const video = container.querySelector("video")!;
     expect(video).not.toHaveAttribute("data-shown");
@@ -220,13 +249,19 @@ describe("a tile's clip", () => {
 });
 
 describe("the focus wall", () => {
-  /** Each window's width: the 127px picture less what its clip hides. */
-  const windows = (container: HTMLElement) =>
+  /** Each card as painted: its height, 80 at rest, and its width. */
+  const cards = (container: HTMLElement) =>
     [...container.querySelectorAll<HTMLElement>(".media-thumb")].map(
       ({ style }) => {
         const [, right, , left] = style.clipPath.split(" ").map(parseFloat);
-        return 127 - left - right;
+        const scale = Number(/scale\((.*)\)/.exec(style.transform)?.[1]);
+        return { width: (127 - left - right) * scale, height: 80 * scale };
       },
+    );
+  /** Each window's width: the card without its growth, half as much across. */
+  const windows = (container: HTMLElement) =>
+    cards(container).map(
+      ({ width, height }) => Math.round((width - (height - 80) / 2) * 10) / 10,
     );
   const sum = (widths: number[]) => widths.reduce((a, b) => a + b, 0);
 
@@ -240,14 +275,80 @@ describe("the focus wall", () => {
   it("opens the tile under the pointer and closes with nothing left behind", () => {
     const container = show();
     point(container, 1);
-    rest(ENTER_MS + 100);
-    expect(sum(windows(container))).toBeCloseTo(300, 1);
+    rest(100);
+    expect(sum(windows(container))).toBeCloseTo(300, 0);
     rest(1500);
     expect(windows(container)).toEqual([86.5, 127, 86.5]);
 
     away();
     rest(2000);
     expect(windows(container)).toEqual([NaN, NaN, NaN]);
+  });
+
+  it("grows the open card 5px up and down and 2.5px a side, with its window", () => {
+    const container = show();
+    point(container, 1);
+    rest(80);
+    const half = cards(container)[1];
+    expect(half.height).toBeGreaterThan(83);
+    expect(half.height).toBeLessThan(89);
+    // One movement: the same share of both ways.
+    expect((half.height - 80) / 10).toBeCloseTo(
+      (windows(container)[1] - 100) / 27,
+      2,
+    );
+
+    rest(1500);
+    const [left, open, right] = cards(container);
+    expect(open.height).toBeCloseTo(90, 2);
+    expect(open.width).toBeCloseTo(132, 1);
+    expect([left.height, right.height]).toEqual([80, 80]);
+    const frame = container.querySelectorAll<HTMLElement>(".media-thumb")[1];
+    expect(frame.style.transform).toMatch(/, -5px\) scale/);
+    expect(frame).toContainElement(container.querySelector("video"));
+
+    // Turned round half way, no card jumps.
+    point(container, 2);
+    rest(FRAME_MS);
+    expect(cards(container)[1].height).toBeGreaterThan(87);
+    rest(1500);
+    expect(cards(container).map(({ height }) => Math.round(height))).toEqual([
+      80, 80, 90,
+    ]);
+  });
+
+  it("grows a tile that is alone, with no window to open", () => {
+    const container = render(
+      <ThemeProvider>
+        <div id={INDEX_SCROLL_ID}>
+          <IndexList entries={entries.slice(0, 1)} label="One" />
+        </div>
+      </ThemeProvider>,
+    ).container;
+    point(container, 0);
+    rest(1000);
+    expect(cards(container)[0].height).toBeCloseTo(90, 2);
+    away();
+    rest(1000);
+    expect(
+      container.querySelector<HTMLElement>(".media-thumb")!.style.transform,
+    ).toBe("");
+  });
+
+  it("opens and closes in the stylesheet's durations", () => {
+    root.style.setProperty("--wd-wall-open", "1000ms");
+    root.style.setProperty("--wd-wall-close", "100ms");
+    const container = show();
+    point(container, 1);
+    rest(300);
+    const early = windows(container)[1];
+    expect(early).toBeGreaterThan(101);
+    expect(early).toBeLessThan(120);
+    rest(1200);
+    away();
+    rest(200);
+    expect(windows(container)).toEqual([NaN, NaN, NaN]);
+    root.removeAttribute("style");
   });
 
   it.each(["the other view", "a narrow window"])(
@@ -269,13 +370,13 @@ describe("the focus wall", () => {
       );
       const container = show();
       point(container, 2);
-      rest(ENTER_MS + 100);
+      rest(100);
       const written = () =>
         [
           ...container.querySelectorAll<HTMLElement>(
             "li a, .media-thumb, .media-thumb-edge",
           ),
-        ].filter(({ style }) => style.transform || style.clipPath);
+        ].filter(({ style }) => style.length > 0);
       expect(written().length).toBeGreaterThan(0);
 
       if (change === "the other view") {
@@ -292,12 +393,62 @@ describe("the focus wall", () => {
     },
   );
 
-  it("opens nothing for a pointer that only passes, or for a finger", () => {
+  it("answers a pointer that only passes, in the frame it enters, tile by tile", () => {
     const container = show();
-    point(container, 0);
-    rest(wall.ENTER_MS - 10);
+    const seen = [0, 1, 2].map((n) => {
+      point(container, n);
+      expect(open(container)).toBe(["a", "b", "c"][n]);
+      const before = windows(container)[n] || 100;
+      rest(FRAME_MS);
+      return windows(container)[n] - before;
+    });
+    seen.forEach((grown) => expect(grown).toBeGreaterThan(0));
+    // A row in passing is still one row.
+    expect(sum(windows(container))).toBeCloseTo(300, 0);
     away();
-    rest(500);
+    expect(open(container)).toBeUndefined();
+    expect(container.querySelector("video")).toBeNull();
+  });
+
+  it("holds the open tile a little way past the list, and no further", () => {
+    const container = show();
+    const at = (x: number, y: number) =>
+      fireEvent.pointerMove(document.body, { clientX: x, clientY: y });
+    const page = container.querySelector(`#${INDEX_SCROLL_ID}`)!;
+    const list = document.elementFromPoint;
+    document.elementFromPoint = (x, y) =>
+      x < 0 || y > 84 ? page : list.call(document, x, y);
+    at(-8, 10);
+    expect(open(container)).toBeUndefined();
+    at(3, 10);
+    expect(open(container)).toBe("a");
+    for (const [x, y] of [
+      [-8, 10],
+      [3, 10],
+      [3, 90],
+      [3, 80],
+    ]) {
+      at(x, y);
+      expect(open(container)).toBe("a");
+    }
+    at(3, 100);
+    expect(open(container)).toBeUndefined();
+
+    // Nor under the page's own bar, once the list has scrolled beneath it.
+    const rect = { left: 0, top: 0, right: 324, bottom: 84, width: 0 };
+    vi.spyOn(
+      container.querySelector("ul")!,
+      "getBoundingClientRect",
+    ).mockReturnValue(rect as DOMRect);
+    at(3, 10);
+    expect(open(container)).toBe("a");
+    document.elementFromPoint = () => page;
+    at(3, 9);
+    expect(open(container)).toBeUndefined();
+  });
+
+  it("opens nothing for a finger", () => {
+    const container = show();
     fireEvent.pointerMove(container.querySelector(".wd-work-row")!, {
       clientX: 50,
       clientY: 10,
@@ -322,10 +473,8 @@ describe("the focus wall", () => {
     act(() => container.querySelectorAll<HTMLElement>("a")[2].focus());
     expect(current()).toBe("c");
     point(container, 0);
-    rest(ENTER_MS);
     expect(current()).toBe("a");
     away();
-    rest(LEAVE_MS);
     expect(current()).toBe("c");
   });
 
@@ -361,6 +510,7 @@ describe("whatever brings the pointer onto a tile", () => {
 
   it("opens nothing while the page is going past, then what it stops on", () => {
     const container = show();
+    scroll(container, 20, 2);
     arrive(container, 1);
     scroll(container, 20, 60);
     expect(open(container)).toBeUndefined();
@@ -371,7 +521,6 @@ describe("whatever brings the pointer onto a tile", () => {
   it("opens it when the page brought it there and the pointer never moved", () => {
     const container = show();
     arrive(container, 2);
-    rest(ENTER_MS);
     expect(open(container)).toBe("c");
   });
 
@@ -379,7 +528,6 @@ describe("whatever brings the pointer onto a tile", () => {
     media = [WIDE];
     const container = show();
     point(container, 0);
-    rest(ENTER_MS);
     expect(open(container)).toBe("a");
     rest(CLIP_INTENT_MS);
     expect(container.querySelector("video")).not.toBeNull();
@@ -393,14 +541,12 @@ describe("whatever brings the pointer onto a tile", () => {
     expect(open(container)).toBeUndefined();
     covered = false;
     arrive(container, 0);
-    rest(ENTER_MS);
     expect(open(container)).toBe("a");
   });
 
   it("opens it after the layout under the pointer was swapped", () => {
     const container = show();
     point(container, 1);
-    rest(ENTER_MS);
     act(() => {
       setIndexView("list");
       setIndexLayout("list");
@@ -411,14 +557,12 @@ describe("whatever brings the pointer onto a tile", () => {
       setIndexLayout("grid");
     });
     arrive(container, 1);
-    rest(ENTER_MS);
     expect(open(container)).toBe("b");
   });
 
   it("leaves the keyboard its tile when the page scrolls under the pointer", () => {
     const container = show();
     point(container, 0);
-    rest(ENTER_MS);
     const matches = Element.prototype.matches;
     vi.spyOn(Element.prototype, "matches").mockImplementation(function (
       this: Element,

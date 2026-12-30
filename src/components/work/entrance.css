@@ -69,6 +69,10 @@
   --wd-view-in: var(--duration-long-1);
   --wd-view-step: var(--duration-stagger-1);
   --wd-view-ease: var(--ease-emphasized-decelerate);
+  /* A hovered tile opens and closes, and its row with it. focus-wall.ts runs a
+     spring that is there (99%) after this long. */
+  --wd-wall-open: var(--duration-medium-5);
+  --wd-wall-close: var(--duration-long-1);
   /* A study leaving for the index, and the index entrance's wait for it. */
   --wd-swap-out: var(--duration-short-4);
   /* The defocus: arriving content, and content that leaves. */

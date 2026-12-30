@@ -1,10 +1,28 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 import { FILTERS } from "@/components/work/work-filter";
 import {
   FEATURED_SLUG,
   getWork,
   inReadingOrder,
+  isHidden,
   listWork,
   nextWork,
   prevWork,
@@ -86,15 +104,172 @@ describe("parseFrontmatter", () => {
     expect(parseFrontmatter(crlf).title).toBe("A study");
   });
 
-  it("reads the hidden switch", () => {
-    const HIDDEN = BODY.replace("---\n\n# Body", "hidden: true\n---\n\n# Body");
-
-    expect(parseFrontmatter(HIDDEN).hidden).toBe("true");
-  });
-
   it("returns nothing when there is no block", () => {
     expect(parseFrontmatter("# Body\n")).toEqual({});
   });
+});
+
+describe("isHidden", () => {
+  it.each([
+    ["the plain line", "---\ntitle: A\nhidden: true\n---\n"],
+    ["capitals, quotes and a comment", '---\nHidden: "True" # wip\n---\n'],
+    ["a BOM and CRLF", "\uFEFF---\r\nhidden: true\r\n---\r\n"],
+    [
+      "lines that are not fields",
+      '---\ntitle: "A: [\n\t- {\nhidden: true\n---\n',
+    ],
+    ["said twice, once true", "---\nhidden: true\nhidden: false\n---\n"],
+    ["a block nobody closed", "---\ntitle: A\nhidden: true\n\nBody\n"],
+  ])("reads %s", (_, source) => {
+    expect(isHidden(source)).toBe(true);
+  });
+
+  it.each([
+    ["no line", "---\ntitle: A\n---\n"],
+    ["false", "---\nhidden: false\n---\n"],
+    ["a line in the body", "---\ntitle: A\n---\n\nhidden: true\n"],
+    ["a line in the body, block not closed", "---\ntitle: A\n\nhidden: true\n"],
+    ["no block", "hidden: true\n"],
+    ["an empty file", ""],
+  ])("is public with %s", (_, source) => {
+    expect(isHidden(source)).toBe(false);
+  });
+
+  it.each(["yes", "", "ture"])("does not guess at hidden: %s", (value) => {
+    expect(() => isHidden(`---\nhidden: ${value}\n---\n`)).toThrow(
+      /expected true or false/,
+    );
+  });
+});
+
+describe("a study file that is not finished", () => {
+  const FIELDS: Record<string, string> = {
+    title: "Draft",
+    subtitle: "Subtitle",
+    role: "Motion",
+    summary: "Summary",
+    cover: "tiles",
+  };
+  const file = (fields: Record<string, string>) =>
+    `---\n${Object.entries(fields)
+      .map(([key, value]) => `${key}: ${value}`)
+      .join("\n")}\n---\n\nBody\n`;
+  const without = (key: string) =>
+    Object.fromEntries(Object.entries(FIELDS).filter(([name]) => name !== key));
+
+  /** [what is wrong, the frontmatter, what the message has to name] */
+  const SLIPS: [string, Record<string, string>, string][] = [
+    ...Object.keys(FIELDS).map(
+      (key): [string, Record<string, string>, string] => [
+        `no ${key}`,
+        without(key),
+        key,
+      ],
+    ),
+    ["nothing at all", {}, "title, subtitle, role, summary"],
+    ["an unknown cover", { ...FIELDS, cover: "nope" }, "cover"],
+    ["a cover with no manifest", { ...FIELDS, cover: "media:gone-0" }, "cover"],
+    ["a malformed thumb", { ...FIELDS, thumb: "gone" }, "thumb"],
+    ["a thumb with no manifest", { ...FIELDS, thumb: "media:gone-0" }, "thumb"],
+    [
+      "one phase of four",
+      { ...FIELDS, "thumb-day": "media:gone-0" },
+      "thumb-day",
+    ],
+    ["an unknown layout", { ...FIELDS, layout: "sheet" }, "layout"],
+  ];
+
+  let site = "";
+  let warn: MockInstance<typeof console.warn>;
+  const write = (slug: string, source: string) =>
+    writeFileSync(path.join(site, "content", "work", `${slug}.mdx`), source);
+  const load = async () => {
+    vi.resetModules();
+    return import("./work");
+  };
+  const lines = () =>
+    warn.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) => line.includes("draft.mdx"));
+
+  beforeEach(() => {
+    site = mkdtempSync(path.join(tmpdir(), "work-"));
+    mkdirSync(path.join(site, "content", "work"), { recursive: true });
+    vi.spyOn(process, "cwd").mockReturnValue(site);
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    write("shown", file({ ...FIELDS, title: "Shown" }));
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.resetModules();
+    rmSync(site, { recursive: true, force: true });
+  });
+
+  it.each(SLIPS)(
+    "hidden, with %s: left out, one log line",
+    async (_, fields, names) => {
+      write("draft", file({ ...fields, hidden: "true" }));
+      const work = await load();
+
+      expect(work.listWork().map(({ slug }) => slug)).toEqual(["shown"]);
+      work.listWork();
+      expect(work.getWork("draft")).toBeNull();
+      expect(work.nextWork("shown").slug).toBe("shown");
+      expect(work.prevWork("shown").slug).toBe("shown");
+      expect(lines()).toHaveLength(1);
+      expect(lines()[0]).toContain("content/work/draft.mdx");
+      expect(lines()[0]).toContain(names);
+      expect(lines()[0]).toContain("It is hidden");
+    },
+  );
+
+  it("hidden and complete: left out, nothing to say", async () => {
+    write("draft", file({ ...FIELDS, hidden: "true" }));
+    const work = await load();
+
+    expect(work.listWork().map(({ slug }) => slug)).toEqual(["shown"]);
+    expect(lines()).toEqual([]);
+  });
+
+  it("hidden, in a block nobody closed: left out", async () => {
+    write("draft", "---\ntitle: Draft\nhidden: true\n\nBody\n");
+    const work = await load();
+
+    expect(work.listWork().map(({ slug }) => slug)).toEqual(["shown"]);
+    expect(lines()[0]).toContain("has no frontmatter");
+  });
+
+  it.each(SLIPS)(
+    "public, with %s: stops, naming it",
+    async (_, fields, names) => {
+      write("draft", file(fields));
+      const work = await load();
+
+      expect(() => work.listWork()).toThrow("content/work/draft.mdx");
+      expect(() => work.listWork()).toThrow(names);
+      expect(() => work.getWork("draft")).toThrow(names);
+    },
+  );
+
+  it.each([
+    ["no block", "Body\n", "has no frontmatter"],
+    ["an empty file", "", "has no frontmatter"],
+    [
+      "a block nobody closed",
+      "---\ntitle: Draft\n\nBody\n",
+      "has no frontmatter",
+    ],
+    ["hidden: yes", file({ ...FIELDS, hidden: "yes" }), 'hidden "yes"'],
+  ])(
+    "not known to be hidden, with %s: stops, so it is never published",
+    async (_, source, message) => {
+      write("draft", source);
+      const work = await load();
+
+      expect(() => work.listWork()).toThrow(message);
+      expect(() => work.listWork()).toThrow("content/work/draft.mdx");
+    },
+  );
 });
 
 describe("listWork", () => {

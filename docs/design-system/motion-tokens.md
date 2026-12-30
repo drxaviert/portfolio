@@ -111,6 +111,19 @@ glide (`--wd-filter-glide-duration`), `long-3` ring grow, `long-4` ring glow fol
 beat and a filtered row's step in (40ms); `stagger-2` the 80ms content beat
 (`entrance.css` `--wd-enter-step`, which the read-more runs on).
 
+### Hover growth
+
+How a hovered card grows, in one place (`src/app/globals.css`, pf-3x9.187). The home cards read it through `--ring-*`
+(`ring-hover.css`, `feature-cards.css`), the index grid's tiles directly (`focus-wall.ts`, `index-grid.css`). A tile takes the
+two lengths only: it grows on its window's spring (`--wd-wall-open`, `--wd-wall-close`), as one movement. Another card that
+grows under the pointer takes these, never a scale of its own.
+
+| Token | Value | What it is |
+| --- | --- | --- |
+| `--hover-grow-y` / `--hover-grow-x` | `5px` / `2.5px` | how far, per side, whatever the card's size |
+| `--hover-grow-duration` | `var(--duration-long-3)` (800ms) | in and out; 90% is there after about 350ms |
+| `--hover-grow-ease` | `var(--ease-spring-grow)` | starts at speed, long soft end |
+
 ### Calm exception: entrances over 700ms
 
 The usual entrance budget is 700ms. Four surfaces run longer on purpose. The first two are on `--ease-calm`
@@ -156,6 +169,9 @@ An exit is not slower than its entrance, with one exception that Dat chose. As b
 | Work Playground | 2500ms | 550ms |
 | Media zoom, painting full view | 450ms, 700ms | 300ms |
 
+A hover that ends is not an exit: a home card goes back over the 800ms it came in on, and a tile of the index grid closes in
+400ms after opening in 300ms, so that leaving stays calm.
+
 **The exception: the About collapse.** It closes a tall column of text and scrolls the page back with it, so it is
 read as one slow fold, not as a dismissal. Dat tried 300ms on the site's close and rejected it as much too fast
 (2026-12-25, pf-3x9.164), and picked the original 1000ms fold "only a tad faster": **850ms** on
@@ -175,10 +191,11 @@ visible; the token is the value.
 | `--phase-auto-transition-duration` | `var(--duration-extra-long-1)` | `globals.css` |
 | `--phase-auto-transition-ease` | `var(--ease-standard)` | `globals.css` |
 | reduced-motion crossfade durations | `var(--duration-short-3) !important` | `globals.css` |
-| `--ring-grow` | `var(--duration-long-3)` | `src/components/home/ring-hover.css` |
+| `--ring-grow-y`, `--ring-grow-x` | `calc(var(--hover-grow-y) + 1px)`, `calc(var(--hover-grow-x) + 1px)` | `src/components/home/ring-hover.css` |
+| `--ring-grow` | `var(--hover-grow-duration)` = `--duration-long-3` | `src/components/home/ring-hover.css` |
 | `--ring-follow` | `var(--duration-long-4)` | `ring-hover.css` |
 | `--ring-fade` | `var(--duration-medium-2)` | `ring-hover.css` |
-| `--ring-ease` | `var(--ease-spring-grow)` | `ring-hover.css` |
+| `--ring-ease` | `var(--hover-grow-ease)` = `--ease-spring-grow` | `ring-hover.css` |
 | `--ring-follow-ease` | `var(--ease-spring-follow)` | `ring-hover.css` |
 | `--entrance-ease` | `var(--ease-emphasized-decelerate)`, then `var(--ease-calm)` when shipped | `src/components/home/home-entrance.css` |
 | `--entrance-beat`, `--entrance-duration` | `150ms`; 6 beats = `900ms` | `home-entrance.css` |
@@ -189,6 +206,7 @@ visible; the token is the value.
 | `--wd-scrub-start`, `-end`, `-scale`, `-rise`, `-blur` | `0%`, `30%`, `0.9`, `10px` (literals), `var(--wd-defocus)`: the reveal on scroll. No duration and no curve, it is locked to the scroll (motion.md "Reveal on scroll") | `entrance.css` `.wd-reader-panel` |
 | `--wd-index-enter-lead`, `-step`, `-cap`, `-duration` | `100ms`, `60ms`, `6`, `800ms` (literal); a phone's in "Index entrance" | `entrance.css` `.wd-reader-panel` |
 | `--wd-filter-out-duration`, `-out-step`, `-in-duration`, `-in-step`, `-glide-duration` | `medium-1`, `16ms` (literal), `long-1`, `stagger-1`, `long-2`; a phone's in "Filter" | `entrance.css` `.wd-reader-panel`, read by `work-filter.ts` |
+| `--wd-wall-open`, `--wd-wall-close` | `--duration-medium-5` 300ms, `--duration-long-1` 400ms: a tile of the index grid opening and closing under the pointer, as the length of a spring (motion.md, "Index pages: focus wall") | `entrance.css` `.wd-reader-panel`, read by `focus-wall.ts` |
 | `--rm-collapse-duration`, `--rm-collapse-ease` | `850ms`, `cubic-bezier(0.77, 0, 0.175, 1)` (literals: Dat's pick, "Exits") | `src/components/about/read-more.css` |
 | `--rm-rule-delay`, `--rm-rule-close` | 0.06 and 0.2 of `--rm-collapse-duration`: `51ms`, `170ms` | `read-more.css` |
 | `--wd-fade-reduced` | `var(--duration-short-2) var(--ease-decelerate)` | `src/components/work/drawer-shell.css` `.wd-expand-layer`; every drawer page inherits it |

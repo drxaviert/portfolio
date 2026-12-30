@@ -76,15 +76,11 @@ export type WorkMeta = {
    * the day one.
    */
   thumbVideoByPhase?: ThumbVideoByPhase;
-  /**
-   * `hidden: true` in the file's frontmatter: the study stays in the repo, but
-   * every listing filters it out and its routes 404.
-   */
-  hidden: boolean;
 };
 
 const COVERS: readonly string[] = ["tiles", "window", "phone"];
 const MEDIA_COVER = /^media:([a-z0-9][a-z0-9-]*)$/;
+const THUMB_PHASES = ["dawn", "day", "dusk", "night"] as const;
 
 const CONTENT_DIR = path.join(process.cwd(), "content", "work");
 
@@ -135,15 +131,23 @@ export function inReadingOrder<T extends { slug: string; year?: string }>(
  * The index draws a study's own small stills. Without them it still works, on a
  * soft or a needlessly heavy picture, so say what to run.
  */
-function checkStills(slug: string, id: string) {
-  const { kind, thumb } = getMedia(id);
-  if (thumb?.large && thumb.wide) return;
+function checkStills(slug: string, fields: Record<string, string>) {
+  const shown = fields["thumb-day"]
+    ? THUMB_PHASES.map((phase) => fields[`thumb-${phase}`])
+    : [fields.thumb || fields.cover];
 
-  warnOnce(
-    `content/work/${slug}.mdx shows ${id}, which has ${
-      thumb ? "no larger still, so its grid tile is soft" : "no index stills"
-    }. Run: pnpm media:thumb ${id}${kind === "video" ? " --at <seconds>" : ""}`,
-  );
+  for (const value of shown) {
+    const id = MEDIA_COVER.exec(value)?.[1];
+    if (!id) continue;
+    const { kind, thumb } = getMedia(id);
+    if (thumb?.large && thumb.wide) continue;
+
+    warnOnce(
+      `content/work/${slug}.mdx shows ${id}, which has ${
+        thumb ? "no larger still, so its grid tile is soft" : "no index stills"
+      }. Run: pnpm media:thumb ${id}${kind === "video" ? " --at <seconds>" : ""}`,
+    );
+  }
 }
 
 function isCover(value: string | undefined): value is Cover {
@@ -152,18 +156,57 @@ function isCover(value: string | undefined): value is Cover {
   );
 }
 
+/** The lines between the two `---`, or null when there is no such block. */
+function frontmatterLines(source: string): string[] | null {
+  const block = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(source);
+
+  return block ? block[1].split(/\r?\n/) : null;
+}
+
+const HIDDEN_LINE = /^\s*hidden\s*:(.*)$/i;
+
+/**
+ * Whether the file asks to be kept off the site, read on its own and before
+ * anything else, so a draft may be in any state. It is lenient about how
+ * `hidden: true` is written, and reads it even in a block nobody closed, up to
+ * the first empty line. Any other value cannot be told apart from a slip, so it
+ * throws: a study is never published on a guess, and never dropped on one.
+ */
+export function isHidden(source: string): boolean {
+  const opened = /^\uFEFF?---\r?\n/.test(source);
+  const lines =
+    frontmatterLines(source) ??
+    (opened ? source.split(/\r?\n\s*(?:\r?\n|$)/, 1)[0].split(/\r?\n/) : []);
+  const values = lines.flatMap((line) => {
+    const value = HIDDEN_LINE.exec(line)?.[1];
+    if (value === undefined) return [];
+    return value
+      .replace(/\s#.*$/, "")
+      .trim()
+      .replace(/^(["'])(.*)\1$/, "$2")
+      .toLowerCase();
+  });
+
+  if (values.includes("true")) return true;
+  const unclear = values.find((value) => value !== "false");
+  if (unclear !== undefined) {
+    throw new Error(`hidden "${unclear}"; expected true or false`);
+  }
+  return false;
+}
+
 /**
  * Flat `key: value` frontmatter, split at the first colon so a value may
  * contain one. The content files are ours, so this stays deliberately small.
  * A saved-with-BOM file is still frontmatter: the editor's mark is not content.
  */
 export function parseFrontmatter(source: string): Record<string, string> {
-  const block = /^\uFEFF?---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(source);
-  if (!block) return {};
+  const lines = frontmatterLines(source);
+  if (!lines) return {};
 
   const fields: Record<string, string> = {};
 
-  for (const line of block[1].split(/\r?\n/)) {
+  for (const line of lines) {
     const colon = line.indexOf(":");
     if (colon === -1) continue;
     const key = line.slice(0, colon).trim();
@@ -183,8 +226,6 @@ export function parseFrontmatter(source: string): Record<string, string> {
 
   return fields;
 }
-
-const THUMB_PHASES = ["dawn", "day", "dusk", "night"] as const;
 
 /** `thumb-<phase>: media:<id>` for all four phases, or none. */
 function phaseThumbs(
@@ -215,19 +256,63 @@ function phaseThumbs(
     const lowId = MEDIA_COVER.exec(fields[`thumb-${phase}-30`] ?? "")?.[1];
 
     clips[phase] = {
-      ...thumbVideoFor(id),
-      ...(lowId ? { fallback: thumbVideoFor(lowId) } : {}),
+      ...named(slug, `thumb-${phase}`, () => thumbVideoFor(id)),
+      ...(lowId
+        ? {
+            fallback: named(slug, `thumb-${phase}-30`, () =>
+              thumbVideoFor(lowId),
+            ),
+          }
+        : {}),
     };
   }
 
   return clips;
 }
 
-function readWork(slug: string): WorkMeta {
+/** `read`, with the file (and the field) in front of whatever it throws. */
+function named<T>(slug: string, field: string | null, read: () => T): T {
+  try {
+    return read();
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `content/work/${slug}.mdx${field ? ` (${field})` : ""}: ${message}`,
+      { cause: error },
+    );
+  }
+}
+
+/** The study's file, unless it is a hidden draft: then null, whatever is in it. */
+function readWork(slug: string): WorkMeta | null {
   const file = path.join(CONTENT_DIR, `${slug}.mdx`);
-  const fields = parseFrontmatter(fs.readFileSync(file, "utf8"));
-  const { title, subtitle, year, role, summary, cover, thumb, layout, hidden } =
-    fields;
+  const source = fs.readFileSync(file, "utf8");
+  if (!named(slug, null, () => isHidden(source))) {
+    const work = parseWork(slug, source);
+    checkStills(slug, parseFrontmatter(source));
+    return work;
+  }
+
+  try {
+    parseWork(slug, source);
+  } catch (error) {
+    const problem = error instanceof Error ? error.message : String(error);
+    warnOnce(
+      `${problem.replace(/\.$/, "")}. It is hidden, so the site leaves it out; fix this before you publish it.`,
+    );
+  }
+  return null;
+}
+
+/** A study's frontmatter, checked: anything missing or wrong throws. */
+function parseWork(slug: string, source: string): WorkMeta {
+  if (!frontmatterLines(source)) {
+    throw new Error(
+      `content/work/${slug}.mdx has no frontmatter: the fields go between two lines of ---`,
+    );
+  }
+  const fields = named(slug, "layout", () => parseFrontmatter(source));
+  const { title, subtitle, year, role, summary, cover, thumb, layout } = fields;
   const missing = [
     ["title", title],
     ["subtitle", subtitle],
@@ -258,16 +343,18 @@ function readWork(slug: string): WorkMeta {
   }
 
   const thumbVideoByPhase = phaseThumbs(slug, fields);
-  const shown = thumbVideoByPhase
-    ? THUMB_PHASES.map((phase) => fields[`thumb-${phase}`])
-    : [thumb || cover];
-
-  if (hidden !== "true") {
-    for (const value of shown) {
-      const id = MEDIA_COVER.exec(value)?.[1];
-      if (id) checkStills(slug, id);
-    }
-  }
+  const coverId = MEDIA_COVER.exec(cover)?.[1];
+  const coverImage = coverId
+    ? named(slug, "cover", () => coverImageFor(coverId))
+    : undefined;
+  const thumbMedia =
+    thumbId && !thumbVideoByPhase
+      ? named(slug, "thumb", () =>
+          getMedia(thumbId).kind === "video"
+            ? { thumbVideo: thumbVideoFor(thumbId) }
+            : { thumbImage: coverImageFor(thumbId) },
+        )
+      : {};
 
   return {
     slug,
@@ -284,25 +371,18 @@ function readWork(slug: string): WorkMeta {
     summary,
     cover,
     layout: layout === "canvas" ? "canvas" : "reader",
-    hidden: hidden === "true",
-    ...(cover.startsWith("media:")
-      ? { coverImage: coverImageFor(cover.slice("media:".length)) }
-      : {}),
+    ...(coverImage ? { coverImage } : {}),
     ...(thumbVideoByPhase
       ? { thumbVideo: thumbVideoByPhase.day, thumbVideoByPhase }
       : {}),
-    ...(thumbId && !thumbVideoByPhase
-      ? getMedia(thumbId).kind === "video"
-        ? { thumbVideo: thumbVideoFor(thumbId) }
-        : { thumbImage: coverImageFor(thumbId) }
-      : {}),
+    ...thumbMedia,
   };
 }
 
-/** The studies on the site: every file in reading order that is not sunset. */
+/** The studies on the site: every file in reading order that is not hidden. */
 export function listWork(): WorkMeta[] {
   const slugs = studySlugs();
-  const works = slugs.map(readWork).filter((work) => !work.hidden);
+  const works = slugs.map(readWork).filter((work) => work !== null);
 
   for (const slug of WORK_ORDER) {
     if (slugs.includes(slug)) continue;
@@ -322,10 +402,7 @@ export function listWork(): WorkMeta[] {
 
 /** One visible study; a hidden or unknown slug resolves to null (a 404). */
 export function getWork(slug: string): WorkMeta | null {
-  if (!studySlugs().includes(slug)) return null;
-
-  const work = readWork(slug);
-  return work.hidden ? null : work;
+  return studySlugs().includes(slug) ? readWork(slug) : null;
 }
 
 /**

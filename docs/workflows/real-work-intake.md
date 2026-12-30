@@ -32,6 +32,13 @@ with no study, or missing stills and the command to run. Then /work and /play as
 **Automatic:** the page, rows of 2 and 3, filters (a pill with no study is not drawn), hover clip, phone list, next and previous,
 homepage card, sitemap, 404 list. An MDX file in `content/work` is live as soon as it ships: a draft needs `hidden: true`.
 
+**Drafts:** with `hidden: true` in its frontmatter a study may be in any state: fields missing or wrong, no media yet, even no
+closing `---`. It is on no page, list or sitemap, its address is a 404, and one `[work]` line in the log says what is still
+missing. Without it the file counts as public and has to be complete: `pnpm test`, the dev server and the build stop with a
+message naming the file and the field. That includes a file whose frontmatter cannot be read, and a `hidden:` that is neither
+`true` nor `false`: nobody can tell whether those are drafts, so they are never published on a guess nor dropped in silence.
+The text below the frontmatter is compiled for every file, so it has to be valid MDX in a draft too.
+
 ## 1. Media
 
 Images and video are encoded and hosted by `pnpm post`; only a small JSON manifest is committed.

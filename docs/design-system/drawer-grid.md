@@ -101,7 +101,8 @@ on each item as `data-tile-row`). The remainder after the fives picks the row th
 at the end: 2 = `2`, 3 = `3`, 4 = `2 2`, 5 = `2 3`, 7 = `2 3 2`, 19 = `2 3 2 3 2 3 2 2`, 20 = `2 3` four times. One item
 alone is a large tile already open, as tall as any large row.
 
-**Focus.** A tile is a window on a 16:9 picture that keeps its size: resting it shows 7:5 of it, focused the whole.
+**Focus.** A tile is a window on a 16:9 picture that keeps its size: resting it shows 7:5 of it, focused the whole. The focused
+card also reaches 5px above and below its box and 2.5px past each side, column edge included; nothing else moves for it.
 Motion: motion.md, "Index pages: focus wall".
 
 | Item | Value |
