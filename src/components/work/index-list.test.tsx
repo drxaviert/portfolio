@@ -131,6 +131,26 @@ describe("the switch", () => {
     expect(root.dataset.indexView).toBe("list");
   });
 
+  it("shows a remembered choice from CSS until the capsule is placed", () => {
+    const { container } = render(<ViewSwitch />);
+    const css = readFileSync(join(__dirname, "view-switch.css"), "utf8");
+
+    // No layout here, so nothing is measured: no capsule, and <html> decides.
+    expect(container.querySelector("[data-placed]")).toBeNull();
+    expect(container.querySelector("path[d]")).toBeNull();
+    expect(css).toContain(
+      'html[data-index-view="grid"] .wd-view-option[data-view="grid"]',
+    );
+    // The fill is given up only to a capsule that is there and will show.
+    expect(css.replace(/\s+/g, " ")).toContain(
+      "@media (prefers-reduced-motion: no-preference) and (forced-colors: none) { .wd-view-switch .shape-layer[data-placed] ~ .wd-view-option { background: transparent; } }",
+    );
+    // The capsules come first, under the labels, and out of the a11y tree.
+    const [hover, selected, ...options] = container.firstElementChild!.children;
+    expect([hover, selected].every((l) => l.ariaHidden === "true")).toBe(true);
+    expect(options.map((o) => o.tagName)).toEqual(["BUTTON", "BUTTON"]);
+  });
+
   it("only exists from 1024, like the grid", () => {
     const read = (name: string) =>
       readFileSync(join(__dirname, name), "utf8").replace(/\r\n/g, "\n");
