@@ -44,21 +44,91 @@ describe("windowsOf", () => {
 });
 
 describe("pointedAt", () => {
-  it("never changes its mind about a pointer that stays", () => {
+  const frame = 1 / 60;
+  /** One frame of a row that is heading for `open`. */
+  const step = (
+    it: FocusRow,
+    open: number | null,
+    widths: number[],
+    speeds: number[],
+  ) => {
+    const to = windowsOf(it, open);
+    const rate = rateFor(open === null ? 400 : 300);
+    const next = widths.map((w, n) => spring(w, speeds[n], to[n], frame, rate));
+    return [next.map(([w]) => w), next.map(([, v]) => v)] as const;
+  };
+
+  it("is the tile that is seen there, on every pixel of a row at rest", () => {
     for (const it of rows) {
-      for (let x = 0; x < 1024; x += 1) {
-        for (const from of [null, ...it.cells.keys()]) {
-          const first = pointedAt(it, from, x);
-          expect(first).not.toBeNull();
-          expect(pointedAt(it, first, x)).toBe(first);
+      for (const open of [null, ...it.cells.keys()]) {
+        const widths = windowsOf(it, open);
+        const starts = startsOf(widths, it.gap);
+        starts.forEach((start, n) => {
+          for (const x of [start, start + widths[n] / 2, start + widths[n] - 1])
+            expect(pointedAt(it, open, widths, x, 0)).toBe(n);
+        });
+      }
+    }
+  });
+
+  it("settles in one change under a still or trembling pointer, whatever the row was doing", () => {
+    for (const it of rows) {
+      for (let x = 6; x < 1018; x += 4) {
+        for (const before of [null, ...it.cells.keys()]) {
+          for (const then of [null, ...it.cells.keys()]) {
+            // Interrupted twice, a few frames in, and then the pointer lands.
+            let widths = [...it.cells];
+            let speeds = widths.map(() => 0);
+            for (let n = 0; n < 6; n += 1)
+              [widths, speeds] = step(it, before, widths, speeds).map((a) => [
+                ...a,
+              ]);
+            for (let n = 0; n < 4; n += 1)
+              [widths, speeds] = step(it, then, widths, speeds).map((a) => [
+                ...a,
+              ]);
+
+            let open = then;
+            let from: number | null = null;
+            let changes = 0;
+            for (let n = 0; n < 40; n += 1) {
+              const at = x + [0, 5, -5, 2, -3][n % 5];
+              const found = pointedAt(it, open, widths, at, from);
+              if (found !== open) {
+                open = found;
+                from = at;
+                changes += 1;
+              }
+              [widths, speeds] = step(it, open, widths, speeds).map((a) => [
+                ...a,
+              ]);
+            }
+            expect(changes, `${x} ${before} ${then}`).toBeLessThan(2);
+            expect(pointedAt(it, null, widths, x, null)).toBe(open);
+          }
         }
       }
     }
   });
 
-  it("means nothing outside the row", () => {
-    expect(pointedAt(row(3), null, -20)).toBeNull();
-    expect(pointedAt(row(3), 2, 1050)).toBeNull();
+  it("hands over at the edge the pointer sees itself cross, mid-move", () => {
+    const it = row(2);
+    // The second has only begun to open: its edge is still near the middle.
+    const [widths] = step(it, 1, [...it.cells], [0, 0]);
+    const edge = startsOf(widths, it.gap)[1];
+    expect(pointedAt(it, 1, widths, edge - 20, edge + 10)).toBe(0);
+    // The same place, but the edge is what moved.
+    expect(pointedAt(it, 1, widths, edge - 20, edge - 20)).toBe(1);
+    expect(pointedAt(it, 1, widths, edge - 20, edge - 60)).toBe(1);
+  });
+
+  it("means nothing outside the row, and holds an open tile a gap longer", () => {
+    const it = row(3);
+    expect(pointedAt(it, null, it.cells, -8, null)).toBeNull();
+    const open = windowsOf(it, 0);
+    expect(pointedAt(it, 0, open, -8, 0)).toBe(0);
+    expect(pointedAt(it, 0, open, -20, 0)).toBeNull();
+    expect(pointedAt(it, 2, windowsOf(it, 2), 1050, 1000)).toBeNull();
   });
 });
 

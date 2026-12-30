@@ -1,7 +1,7 @@
 import { anyHover, isHoverPointer } from "./hover-capable";
 
 /** No move for this long: the pointer has stopped, and its speed says nothing. */
-export const STOPPED_MS = 40;
+const STOPPED_MS = 40;
 /** A browser's made-up mouse events after a tap come within this. */
 const TAP_MS = 500;
 

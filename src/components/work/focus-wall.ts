@@ -1,7 +1,7 @@
 import { rectZoom } from "@/components/home/layout-zoom";
 import { getIndexLayout, gridFits } from "@/lib/index-view";
 import { readMs, readPx } from "@/lib/motion-tokens";
-import { type PointerSpot, STOPPED_MS } from "@/lib/pointer-spot";
+import type { PointerSpot } from "@/lib/pointer-spot";
 import { rowItems } from "./entrance-stagger";
 import {
   carryWidths,
@@ -12,6 +12,7 @@ import {
   startsOf,
   windowsOf,
 } from "./focus-row";
+import { INDEX_SCROLL_ID } from "./work-index-ids";
 
 type Tile = {
   slug: string;
@@ -42,20 +43,10 @@ type Row = {
 /** entrance.css `--wd-wall-*` and globals.css, for a list no stylesheet reaches. */
 const FALLBACK = { openMs: 300, closeMs: 400, growPx: 5 };
 /**
- * Rest this long on a tile before a row opens: a sweep down the page passes. As
- * long as it takes to know that the pointer has stopped, and no longer: until
- * the first frame moves, the visitor is only waiting.
+ * Faster than this the page is going past a pointer that means no tile. Slower,
+ * a row takes about two seconds to pass, time enough to open and be seen.
  */
-export const ENTER_MS = STOPPED_MS;
-/** Crossing the space between two rows does not close the first at once. */
-export const LEAVE_MS = 90;
-/** Faster than this the pointer is on its way somewhere else. */
-const FAST_PX_PER_MS = 1.2;
-/**
- * Faster than this the page is still going past the pointer. The slow end of a
- * smooth scroll is under it: some 25px to go, and over half a second.
- */
-const PAGE_FAST_PX_PER_MS = 0.15;
+const PAGE_FAST_PX_PER_MS = 0.25;
 /** No scroll event for this long: the page has stopped. */
 const PAGE_STALE_MS = 80;
 /**
@@ -79,14 +70,16 @@ const widthOf = (element: Element) =>
  * laid out again. At rest nothing is written and the stylesheet (index-grid.css)
  * draws the wall alone.
  *
- * One rule decides: `wanted()` reads which tile the pointer is on now, and as
- * long as that is not the open one a wait is running that will ask again. What
- * brought the pointer there does not matter, so a new way of getting there only
- * has to call `look()`.
+ * One rule decides: `wanted()` reads which tile the pointer is on now, and that
+ * one opens in the same frame, at any pointer speed. What brought the pointer
+ * there does not matter, so a new way of getting there only has to call
+ * `look()`. What keeps the wall steady is where things are (`pointedAt()`), not
+ * a wait; the one wait left is for a page that is racing past.
  */
 export class FocusWall {
   private rows: Row[] = [];
   private list: HTMLElement | null = null;
+  private panel: HTMLElement;
   /** The list's own padding at its start: where the first window begins. */
   private inset = 0;
   private active: string | null = null;
@@ -94,9 +87,11 @@ export class FocusWall {
   private keyed: string | null = null;
   private byKey = false;
   private page = { top: 0, t: -Infinity, speed: 0 };
-  /** The wait before a decision, then the frame that takes it. */
+  /** Where along its row the pointer was, and where it chose the open tile. */
+  private x: number | null = null;
+  private from: number | null = null;
+  /** Asks again once the page has stopped. */
   private timer = 0;
-  private asking = 0;
   private raf = 0;
   private last = 0;
   /** The spring's rates, from the stylesheet's durations. */
@@ -112,6 +107,7 @@ export class FocusWall {
     /** Reduced motion: a tile is still chosen, and nothing moves. */
     private still: () => boolean,
   ) {
+    this.panel = view.closest<HTMLElement>(`#${INDEX_SCROLL_ID}`) ?? view;
     this.measure();
   }
 
@@ -196,16 +192,13 @@ export class FocusWall {
     if (row?.settled && row.open !== null) this.draw(row);
   }
 
-  /**
-   * The page moves under the pointer. Nothing is measured here, a scroll has its
-   * frame to make: the wait that is running, or a new one, decides.
-   */
+  /** The page moves under the pointer: the tiles it brings are asked about. */
   scrolled(top: number) {
     const t = performance.now();
     const { top: was, t: before } = this.page;
     const speed = Math.abs(top - was) / Math.max(1, t - before);
     this.page = { top, t, speed };
-    if (!this.byKey && !this.timer) this.arm(ENTER_MS);
+    this.consider();
   }
 
   /** Close whatever is open. */
@@ -251,9 +244,12 @@ export class FocusWall {
 
       return {
         model: {
-          top: top - first,
+          top: top - first - ROW_SLACK_PX,
           bottom:
-            top - first + Math.max(...items.map((item) => item.offsetHeight)),
+            top -
+            first +
+            Math.max(...items.map((item) => item.offsetHeight)) +
+            ROW_SLACK_PX,
           cells,
           pictures,
           gap,
@@ -280,81 +276,109 @@ export class FocusWall {
 
   /** The tile the visitor is on right now. */
   private wanted(): string | null {
+    this.x = null;
     if (this.byKey || !this.list) return this.keyed;
-    const over = this.pointer.over(this.view, ".wd-work-row-item");
+    // A tile the pointer opened is held a little past the list (`rowAt()`).
+    const on = this.pointer.over(this.view, ".wd-work-row-item");
+    const over =
+      on ??
+      (this.active !== null && this.from !== null
+        ? this.pointer.over(this.panel, ".wd-work-row-item")
+        : null);
     // The pointer is elsewhere: the focused tile, if there is one, has it back.
     if (!over) return this.keyed;
     if (over instanceof HTMLElement) return over.dataset.workSlug ?? null;
 
     const box = this.list.getBoundingClientRect();
+    // Something lies over the list there: the page's own bar, scrolled onto it.
+    const inside =
+      over.x >= box.left &&
+      over.x < box.right &&
+      over.y >= box.top &&
+      over.y < box.bottom;
+    if (!on && inside) return this.keyed;
     const zoom = rectZoom(this.list, box);
     const x = (over.x - box.left) / zoom - this.inset;
     const y = (over.y - box.top) / zoom;
-    const row = this.rows.find(
-      ({ model }) =>
-        y >= model.top - ROW_SLACK_PX && y < model.bottom + ROW_SLACK_PX,
-    );
-    const found = row ? pointedAt(row.model, row.open, x) : null;
+    const row = this.rowAt(y);
+    const found =
+      row &&
+      pointedAt(
+        row.model,
+        row.open,
+        row.tiles.map(({ w }) => w),
+        x,
+        this.from,
+      );
+    if (!row || found == null) return this.keyed;
+    this.x = x;
 
-    return row && found !== null ? row.tiles[found].slug : null;
+    return row.tiles[found].slug;
+  }
+
+  /**
+   * The row at this height. Beside every row the one the pointer has open keeps
+   * it: all the way to the next row, so crossing over never closes anything, and
+   * a gap's width past the first and the last.
+   */
+  private rowAt(y: number): Row | undefined {
+    const on = this.rows.find(
+      ({ model }) => y >= model.top && y < model.bottom,
+    );
+    if (on || this.from === null) return on;
+
+    const row = this.rowOf(this.active);
+    if (!row) return undefined;
+    const { top, bottom, gap } = row.model;
+    const beside = this.rows[this.rows.indexOf(row) + (y < top ? -1 : 1)];
+    const reach = !beside
+      ? gap
+      : y < top
+        ? top - beside.model.bottom
+        : beside.model.top - bottom;
+
+    return Math.max(top - y, y - bottom) <= reach ? row : undefined;
   }
 
   private consider() {
-    const slug = this.wanted();
-    if (slug === this.active) {
-      this.disarm();
+    if (this.passing()) {
+      this.timer ||= window.setTimeout(() => {
+        this.timer = 0;
+        this.consider();
+      }, PAGE_STALE_MS);
       return;
     }
-    const row = this.rowOf(slug);
-    if (row && row === this.rowOf(this.active) && !this.fast(slug)) {
-      this.commit(slug);
-      return;
-    }
-    // One wait at a time, and it decides at its end: a pointer trembling on a
-    // boundary still opens a tile, and a sweep opens none.
-    if (!this.timer) this.arm(slug === null ? LEAVE_MS : ENTER_MS);
-  }
-
-  private arm(ms: number) {
-    this.timer = window.setTimeout(() => {
-      // On a busy page the pointer's moves wait for the next frame, and a sweep
-      // looks like a stop until they arrive: decide once they are in.
-      this.asking = requestAnimationFrame((now) => {
-        this.timer = this.asking = 0;
-        const slug = this.wanted();
-        if (this.fast(slug)) this.arm(ENTER_MS / 2);
-        else this.commit(slug, now);
-      });
-    }, ms);
+    this.commit(this.wanted());
   }
 
   private disarm() {
     window.clearTimeout(this.timer);
-    cancelAnimationFrame(this.asking);
-    this.timer = this.asking = 0;
+    this.timer = 0;
   }
 
-  /** The pointer is passing this tile, or the page is passing the pointer. */
-  private fast(slug: string | null) {
-    if (this.byKey) return false;
+  /** The page is racing past the pointer, not the pointer over the page. */
+  private passing() {
     const { t, speed } = this.page;
 
     return (
-      (slug !== null &&
-        slug !== this.keyed &&
-        this.pointer.speed() > FAST_PX_PER_MS) ||
-      (speed > PAGE_FAST_PX_PER_MS && performance.now() - t < PAGE_STALE_MS)
+      !this.byKey &&
+      speed > PAGE_FAST_PX_PER_MS &&
+      speed > this.pointer.speed() &&
+      performance.now() - t < PAGE_STALE_MS
     );
   }
 
-  /** `now` when a frame is already being made: the row moves in it. */
-  private commit(slug: string | null, now?: number) {
+  private commit(slug: string | null) {
     this.disarm();
-    if (slug === this.active) return;
+    if (slug === this.active) {
+      this.from ??= this.x;
+      return;
+    }
     this.active = slug;
+    this.from = this.x;
     this.onActive(slug);
     this.aim();
-    this.run(now);
+    this.run();
   }
 
   private rowOf(slug: string | null) {
@@ -381,15 +405,14 @@ export class FocusWall {
     }
   }
 
-  private run(now?: number) {
+  private run() {
     if (this.still()) {
       for (const row of this.rows) if (!row.settled) this.settle(row);
       return;
     }
     if (this.raf || this.rows.every((row) => row.settled)) return;
     this.last = 0;
-    if (now === undefined) this.raf = requestAnimationFrame(this.tick);
-    else this.tick(now);
+    this.raf = requestAnimationFrame(this.tick);
   }
 
   private tick = (now: number) => {

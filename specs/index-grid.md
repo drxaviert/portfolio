@@ -15,10 +15,10 @@ Routes: `/work` and `/play`, from 1024 px. A List / Grid switch lays the same en
 
 - In the 12-column grid. Rows alternate 2 large and 3 smaller tiles, always full, for any count (`tile-rows.ts`). All: 2 3 four times; Motion/3D (19) ends 2 2; `/play`: one large row; one entry (Curated, Web): a large tile already open.
 - Tile: a 7:5 window on a 16:9 still, never stretched, then title, then role and year. The whole tile is the link.
-- Hover or keyboard focus (40ms rest): the window opens to the whole picture (1.27 times, 300ms), the picture grows 5px a side as
-  a home card does, its neighbours yield, the clip plays from the still's own second. Closing: 400ms. Row size, gaps and page never change.
-- Whatever put the pointer there opens the tile: a move, a scroll, a load, Back, a filter or a view change. Never a finger.
-- A sweep or a passing scroll opens nothing, a still pointer never flips, leaving closes gently. A click opens what is drawn under it.
+- Hover or keyboard focus: the window opens to the whole picture (1.27 times, 300ms), the picture grows 5px a side as
+  a home card does, its neighbours yield; after 300ms the clip plays from the still's own second. Closing: 400ms. Row size, gaps and page never change.
+- Whatever puts the pointer there opens it: a move, a scroll, a load, Back, a filter, a view change. Never a finger.
+- It starts the frame the pointer enters, at any speed. Gaps and captions close nothing, a still pointer never flips, a fast scroll opens nothing until it slows, a fast sweep loads next to no clip. A click opens what is drawn under it.
 
 ## Motion and states (motion-tokens.md "Row stagger", "View change")
 

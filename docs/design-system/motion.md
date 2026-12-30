@@ -1606,19 +1606,16 @@ drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.
 | Open | critically damped spring that is there, bar 1%, after `--wd-wall-open` (`--duration-medium-5`, 300ms): half way in 76ms, 90% in 176ms | no overshoot, so nothing leaves the row |
 | Close | the same after `--wd-wall-close` (`--duration-long-1`, 400ms): 90% in 235ms | leaving is calm |
 | Picture of the open tile | `transform: scale`, `--hover-grow-y` (5px) a side, over `--hover-grow-duration` (800ms) on `--hover-grow-ease`, in and out | the home cards' own hover growth ("Home card hover ring"), inside the frame |
-| First tile of a row | after 40ms (`ENTER_MS`), in that same frame | a sweep down the page opens nothing, also on a busy page, where the pointer's moves arrive late |
-| Next tile in the same row | at once | the visitor is already choosing |
-| Faster than 1.2px/ms | waits until it slows | a sweep across opens nothing |
-| Leaving | after 90ms (`LEAVE_MS`) | crossing to the next row does not close and reopen |
-| Page scrolling under the pointer | waits while it goes faster than 0.15px/ms (`PAGE_FAST_PX_PER_MS`), then the same 40ms | tiles do not open as they pass, and the slow last half second of a smooth scroll does not hold them back |
-| Page loaded, reopened, filtered, resized or changed view under a still pointer | the same 40ms | how the pointer got there does not matter |
-| Clip | 100ms (`CLIP_INTENT_MS`) after the tile is chosen, from `thumb.at`, faded in on its first painted frame over `--duration-short-9` | a pass requests nothing, and there is no cut |
+| Entering a tile | the frame the pointer enters it, at any speed | Dat, 2026-12-30: waiting for the pointer to slow (1.2px/ms, 40ms) felt dead. A sweep now runs through the row as one movement: at 4000px/s a tile gets about 65% open, at 2000 about 90% |
+| Between tiles, captions, rows | the 12px gap is half each tile's; between two rows the open one holds until the next row's edge | crossing never closes anything |
+| Leaving | the frame the pointer is more than a gap (12px) outside the grid | that gap keeps a pointer on the outer edge from flickering it |
+| Page scrolling under the pointer | waits while the page goes faster than 0.25px/ms (`PAGE_FAST_PX_PER_MS`) and faster than the pointer; asks again 80ms after the last scroll event | rows do not open one after another as they pass; the slow end of a smooth scroll already opens. A pointer that is itself moving faster is answered at once |
+| Page loaded, reopened, filtered, resized or changed view under a still pointer | at once | how the pointer got there does not matter |
+| Clip | `--duration-medium-5` (300ms, when the window is open) after the tile is chosen, `--duration-short-1` (100ms) for one already loaded to its end; from `thumb.at`, faded in on its first painted frame over `--duration-short-9` | only the download waits: a sweep of 2000px/s or more loads next to nothing. Left before it shows, it is dropped at once |
 
 - **Tokens give the length, a spring gives the curve** (pf-3x9.187; before, the rates 14 and 10 belonged to nothing).
   `rateFor(ms)` turns a duration into the rate. A cubic-bezier would jump in speed each time the pointer changes its mind half
   way; the spring carries on from the speed it has. To retune, change the two tokens in `entrance.css`, nothing else.
-- **The waits are not motion tokens.** Nothing moves in them: they say when the pointer means it. `ENTER_MS` is `STOPPED_MS`
-  (`pointer-spot.ts`), the time it takes to know that a pointer has stopped; a longer one is only delay.
 - **The picture grows inside its window, not the tile.** A home card grows outward into its gutters. Here that would push past
   the column's edge, over the 12px gap and towards the caption, so the frame keeps to the row and the picture in it takes the
   same 5px a side: 1.028 on a large tile, 1.042 on a small one at 1440, against 1.024 on a home side card. The still and the clip
@@ -1628,20 +1625,25 @@ drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.
   the sum, the gaps and the edges hold in every frame, however often it is retargeted (measured: within 0.13px).
 - **The hover rule: a tile answers to where the pointer is, not to the event that brought it.** `wanted()` (focus-wall.ts) is
   the one answer, from `PointerSpot.over()` (`src/lib/pointer-spot.ts`: the last place on screen, whether something covers the
-  view there, and `:hover` for a pointer that has not moved since the page came up). While it differs from the open tile a wait
-  is always running, and nothing cancels it but agreement. A new way for tiles to get under the pointer only calls `look()`;
-  never add a timer or a guard of its own. Any other hover surface that scrolls or changes under the pointer starts from
+  view there, and `:hover` for a pointer that has not moved since the page came up). What it says is opened there and then. A new
+  way for tiles to get under the pointer only calls `look()`; never add a timer, a speed check or a guard of its own. Any other hover surface that scrolls or changes under the pointer starts from
   `PointerSpot`. The growth never waits for the clip.
 - **The pointer decides, not the device.** A mouse or a pen counts on a laptop that reports its touch screen first; a finger,
   and the mouse event a browser makes up after a tap, never do.
-- **No oscillation.** The pointer is tested against the layout the row is heading for, never the one passing under it, and an
-  open window always covers its own resting cell.
+- **No oscillation, by geometry, not time** (`pointedAt()`, focus-row.ts). The tile is the one seen under the pointer, with one
+  exception: an edge that passes under the pointer changes nothing. While the pointer is inside the window the open tile is
+  heading for, another tile takes over only when the pointer itself has gone more than a gap towards it since the open one was
+  chosen. A row in motion is always a mix of its own layouts, so a tile's window never reaches past the one it has when open:
+  a tile chosen where it is seen ends up covering that point, and a still or trembling pointer gets at most one change. Measured
+  on 294 resting places on and beside every kind of edge: at most one change. A click goes to the tile seen at the press.
 - **Nothing dims.** The 60% dim said the same thing as the yielding neighbours, on 19 tiles, ahead of the growth; the two
   competed. With reduced motion nothing moves, so the dim is the signal there.
 - **Cost.** Written per frame on two or three tiles: `transform` and `clip-path`, straight on the elements. A custom property on
   the link did the same at three times the style cost, because everything under it inherits. No layout, no `will-change`
   (measured: no gain). At 1x CPU the p95 frame is 9ms; at 4x the median is 12 to 24ms while a row moves. The
   growing picture adds about 1.5ms to that median (20.9 to 22.4ms, measured in turns with the build before it) and nothing at 1x.
+  Answering every tile of a constant sweep costs no more than the version that ignored them (4x: median 8.0ms, p95 15ms for both);
+  a scroll does, because tiles now open in its slow end (4x p95 9.6 to 15ms).
 - **Filter and resize.** `measure()` reads the layout again; a window that was showing something sets off from there. A tile left
   alone opens in place.
 - **Keyboard** opens at once and wins until the pointer moves; when the pointer leaves, the focused tile opens again.

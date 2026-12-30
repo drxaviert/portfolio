@@ -41,25 +41,49 @@ export function startsOf(widths: readonly number[], gap: number): number[] {
   });
 }
 
-/**
- * Which tile the pointer means: the one whose window it is over in the layout
- * the row is heading for, not the one passing under it mid-move. An open window
- * always covers its own resting cell, so a still pointer never changes the
- * answer and the wall cannot oscillate; leaving the open tile takes a real step
- * past its far edge. Half a gap belongs to each neighbour.
- */
-export function pointedAt(
-  row: FocusRow,
-  open: number | null,
-  x: number,
-): number | null {
-  const widths = windowsOf(row, open);
+/** The window at `x`. Half a gap belongs to each neighbour, so none is dead. */
+function windowAt(row: FocusRow, widths: readonly number[], x: number) {
   const half = row.gap / 2;
   const found = startsOf(widths, row.gap).findIndex(
     (start, n) => x >= start - half && x < start + widths[n] + half,
   );
 
   return found < 0 ? null : found;
+}
+
+/**
+ * Which tile the pointer means: the one it is seen on (`widths`, the windows as
+ * they are now). The windows move, so one thing is held against that: an edge
+ * that passes under the pointer changes nothing, only the pointer passing an
+ * edge does. While the pointer is where the open tile's window will be, another
+ * one takes over only if the pointer has gone more than a gap towards it since
+ * the open one was chosen at `from` (`null`: not by the pointer). Past the row's
+ * own ends the open row holds on for a gap more, so an end does not flicker.
+ *
+ * No clock is needed. However a row is interrupted, a tile's window stays inside
+ * the window it has when open, so a tile that is chosen where it is seen covers
+ * that point for good: a still pointer gets one answer, and at rest the open
+ * tile is the one under it.
+ */
+export function pointedAt(
+  row: FocusRow,
+  open: number | null,
+  widths: readonly number[],
+  x: number,
+  from: number | null,
+): number | null {
+  if (open === null) return windowAt(row, widths, x);
+
+  const end = sum(widths) + row.gap * (widths.length - 1);
+  const held = Math.min(Math.max(x, 0), end);
+  if (Math.abs(x - held) > 1.5 * row.gap) return null;
+
+  const seen = windowAt(row, widths, held);
+  if (seen === null || seen === open) return seen;
+  if (windowAt(row, windowsOf(row, open), held) !== open) return seen;
+
+  const gone = from === null ? Infinity : (x - from) * Math.sign(seen - open);
+  return gone > row.gap ? seen : open;
 }
 
 /**
