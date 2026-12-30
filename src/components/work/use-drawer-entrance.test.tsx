@@ -3,7 +3,13 @@ import { useRef } from "react";
 import { describe, expect, it } from "vitest";
 import { useDrawerEntrance } from "./use-drawer-entrance";
 
-function Probe({ playOnRest }: { playOnRest: boolean }) {
+function Probe({
+  playOnRest,
+  playLate,
+}: {
+  playOnRest: boolean;
+  playLate?: boolean;
+}) {
   const ref = useRef<HTMLDivElement | null>(null);
 
   useDrawerEntrance(ref, {
@@ -20,12 +26,18 @@ function Probe({ playOnRest }: { playOnRest: boolean }) {
       root.dataset.closings = String(Number(root.dataset.closings ?? 0) + 1);
     },
     playOnRest,
+    playLate,
   });
 
   return <div ref={ref} data-testid="root" data-work-pending="" />;
 }
 
-function mount(phase: string, swap: boolean, playOnRest = false) {
+function mount(
+  phase: string,
+  swap: boolean,
+  playOnRest = false,
+  playLate = false,
+) {
   const layer = document.createElement("div");
   layer.className = "wd-expand-layer";
   layer.dataset.phase = phase;
@@ -33,7 +45,9 @@ function mount(phase: string, swap: boolean, playOnRest = false) {
   if (swap) view.dataset.enter = "";
   layer.append(view);
   document.body.append(layer);
-  const utils = render(<Probe playOnRest={playOnRest} />, { container: view });
+  const utils = render(<Probe playOnRest={playOnRest} playLate={playLate} />, {
+    container: view,
+  });
   return { layer, root: utils.getByTestId("root") };
 }
 
@@ -135,6 +149,9 @@ describe("direct load of an index or section (playOnRest)", () => {
       const { layer, root } = mount("open", false, true);
       expect(root.dataset.played).toBeUndefined();
       expect(root.dataset.workPending).toBeUndefined();
+
+      // One that touches only what is off screen still arms (scroll reveal).
+      expect(mount("open", false, true, true).root.dataset.played).toBe("yes");
 
       // The attribute stays set: later views and opens still enter.
       expect(mount("open", true, true).root.dataset.played).toBe("yes");

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { BlurStack } from "@/components/work/blur-stack";
 import { RuleSpotlight } from "@/components/work/rule-spotlight";
+import { ScrollRevealBox } from "@/components/motion/scroll-reveal-box";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { LeadAlign } from "./lead-align";
 import { Breadcrumb } from "@/components/work/breadcrumb";
@@ -42,7 +43,7 @@ export function AboutReader({
       <RuleSpotlight />
       <LeadAlign targetId={DRAWER_TITLE_ID} />
 
-      <div
+      <ScrollRevealBox
         id={READER_SCROLL_ID}
         className={`wd-reader-scroll about-reader ${ENTER_WITH_PANEL}`}
       >
@@ -75,7 +76,7 @@ export function AboutReader({
             </div>
           </div>
         </SectionEntrance>
-      </div>
+      </ScrollRevealBox>
     </>
   );
 }

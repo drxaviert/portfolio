@@ -8,6 +8,8 @@ import {
   isAmbientHeld,
   subscribeAmbientHold,
 } from "./ambient-hold";
+import { enrich, mixLab, mixRgb, turnHue, type Rgb } from "./aurora-color";
+import { GLOW_CELL_PX, createAuroraGlow, type AuroraGlow } from "./aurora-glow";
 import {
   RAY_ROWS,
   createAuroraRaster,
@@ -15,6 +17,7 @@ import {
   type AuroraRay,
 } from "./aurora-raster";
 import {
+  AURORA_BLEND,
   AURORA_FOLDS,
   AURORA_SCALE,
   AURORA_SWAY_EASE_S,
@@ -26,6 +29,7 @@ import {
   auroraFade,
   auroraGrid,
   auroraRayLength,
+  auroraSide,
   createStarTiles,
   edgeBlurAt,
   edgeSoften,
@@ -50,6 +54,7 @@ import type {
   EdgeBlur,
   SkyAnchor,
 } from "./cosmic-sky";
+import { HORIZON_HOME_LISTENING } from "./horizon-preset";
 import { getSkyTuning, subscribeSkyTuning } from "./sky-tuning";
 import "./cosmic-sky.css";
 
@@ -91,8 +96,6 @@ const PULSE_SPAN = 1.8;
 /** Stars this far outside the window are not drawn. */
 const STAR_CULL = 4;
 
-type Rgb = readonly [number, number, number];
-
 type Curtain = AuroraShape & {
   /** Radians per second of the fold; 0.31 is a 20s cycle. */
   rate: number;
@@ -126,54 +129,13 @@ const CURTAINS: readonly Curtain[] = [
 
 type Colors = { top: Rgb; mid: Rgb; base: Rgb; lab?: boolean };
 
-const mixRgb = (a: Rgb, b: Rgb, t: number): Rgb => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
-];
+/** Rays baked per curtain, from the left glow's hue to the right one's; enough that neighbours look the same. */
+const SIDE_STEPS = 48;
 
 /** How far the phase colours are washed toward white, so they read pastel. */
 const PASTEL = 0.45;
 
 const pastel = (c: Rgb, wash: number): Rgb => mixRgb(c, [255, 255, 255], wash);
-
-const toLinear = (v: number) => {
-  const c = v / 255;
-
-  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
-};
-const fromLinear = (v: number) =>
-  255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
-
-const toLab = (c: Rgb): Rgb => {
-  const [r, g, b] = [toLinear(c[0]), toLinear(c[1]), toLinear(c[2])];
-  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-
-  return [
-    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-  ];
-};
-
-const fromLab = (c: Rgb): Rgb => {
-  const l = (c[0] + 0.3963377774 * c[1] + 0.2158037573 * c[2]) ** 3;
-  const m = (c[0] - 0.1055613458 * c[1] - 0.0638541728 * c[2]) ** 3;
-  const s = (c[0] - 0.0894841775 * c[1] - 1.291485548 * c[2]) ** 3;
-  const clip = (v: number) => Math.min(255, Math.max(0, fromLinear(v)));
-
-  return [
-    clip(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s),
-    clip(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s),
-    clip(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s),
-  ];
-};
-
-/** Mix in OKLab: the midpoint of two hues keeps its chroma instead of greying. */
-const mixLab = (a: Rgb, b: Rgb, t: number): Rgb =>
-  fromLab(mixRgb(toLab(a), toLab(b), t));
 
 let probe: CanvasRenderingContext2D | null = null;
 
@@ -203,9 +165,13 @@ function toRgb(value: string): Rgb | null {
  * horizon and the nav orb use: --orb-1 and --orb-3 are the ends of
  * --orb-gradient (day: #60a8e2 and #0071c1), --horizon-1 is the blob hue.
  * Nothing is copied here, so a token edit carries through. Washed toward white
- * so day stays bright.
+ * so day stays bright. `glows` are the sky's own two hues, left and right, which
+ * the curtain turns toward (`AURORA_BLEND.follow`).
  */
-function readPalette(wash: number, lab: boolean): readonly Colors[] | null {
+function readPalette(
+  wash: number,
+  lab: boolean,
+): { curtains: readonly Colors[]; glows: readonly [Rgb, Rgb] } | null {
   const style = getComputedStyle(document.documentElement);
   const read = (name: string) => toRgb(style.getPropertyValue(name));
   const a = read("--orb-1") ?? read("--horizon-1");
@@ -213,6 +179,30 @@ function readPalette(wash: number, lab: boolean): readonly Colors[] | null {
 
   if (!a || !b) return null;
 
+  // The hue the sky shows on each side: its base with that corner's glow over
+  // it, as the horizon paints them while the music plays. The glow's own token is
+  // further round the wheel (dawn's rose sits on a bluish base), so matching that
+  // would overshoot.
+  const base = read("--horizon-base");
+  const skySide = (glow: Rgb, corner: 1 | 2): Rgb => {
+    const number = (name: string, fallback: number) => {
+      const value = parseFloat(
+        style.getPropertyValue(`--horizon-${corner}-${name}`),
+      );
+
+      return Number.isFinite(value) ? value : fallback;
+    };
+    const alpha =
+      number("alpha", 0) *
+      HORIZON_HOME_LISTENING.intensityBoost *
+      number("listen-damp", 1);
+
+    return base && alpha > 0 ? mixRgb(base, glow, Math.min(1, alpha)) : glow;
+  };
+  const glows = [
+    skySide(read("--horizon-1") ?? a, 1),
+    skySide(read("--horizon-2") ?? b, 2),
+  ] as const;
   const [pa, pb] = [pastel(a, wash), pastel(b, wash)];
 
   if (lab) {
@@ -226,22 +216,28 @@ function readPalette(wash: number, lab: boolean): readonly Colors[] | null {
       const pr = pastel(rose, wash);
       const lav = mixLab(pr, pa, 0.55);
 
-      return [
-        { base: pb, mid: pr, top: lav, lab: true },
-        {
-          base: mixLab(pb, pr, 0.5),
-          mid: mixLab(pr, lav, 0.5),
-          top: lav,
-          lab: true,
-        },
-      ];
+      return {
+        glows,
+        curtains: [
+          { base: pb, mid: pr, top: lav, lab: true },
+          {
+            base: mixLab(pb, pr, 0.5),
+            mid: mixLab(pr, lav, 0.5),
+            top: lav,
+            lab: true,
+          },
+        ],
+      };
     }
   }
 
-  return [
-    { base: pa, mid: mixRgb(pa, pb, 0.5), top: pb },
-    { base: mixRgb(pa, pb, 0.3), mid: pa, top: mixRgb(pa, pb, 0.7) },
-  ];
+  return {
+    glows,
+    curtains: [
+      { base: pa, mid: mixRgb(pa, pb, 0.5), top: pb },
+      { base: mixRgb(pa, pb, 0.3), mid: pa, top: mixRgb(pa, pb, 0.7) },
+    ],
+  };
 }
 
 const STAR_COLORS: readonly Rgb[] = [
@@ -252,8 +248,8 @@ const STAR_COLORS: readonly Rgb[] = [
 
 /**
  * One ray, top to bottom: the pastel gradient, fully clear up top and rising
- * toward a bright lower edge (`auroraFade`). Computed once per curtain and
- * palette, so the fade is real transparency and adds no per-frame work.
+ * toward a bright lower edge (`auroraFade`). Computed once per curtain and palette, so the fade is real
+ * transparency and adds no per-frame work.
  */
 function makeCurtainRay(curtain: Colors, shape: AuroraShape): AuroraRay {
   const ray = new Float32Array(RAY_ROWS * 4);
@@ -271,6 +267,38 @@ function makeCurtainRay(curtain: Colors, shape: AuroraShape): AuroraRay {
   }
 
   return ray;
+}
+
+/**
+ * A curtain's rays from the left side of the window to the right: the same ray
+ * with its hue turned to the glow on that side, so the curtain and the sky
+ * beside it change colour together.
+ */
+function makeSideRays(
+  curtain: Colors,
+  shape: AuroraShape,
+  glows: readonly [Rgb, Rgb],
+): AuroraRay[] {
+  const [left, right] = glows.map((glow) => {
+    const turn = (c: Rgb) =>
+      enrich(turnHue(c, glow, AURORA_BLEND.follow.amount), AURORA_BLEND.chroma);
+
+    return makeCurtainRay(
+      {
+        ...curtain,
+        top: turn(curtain.top),
+        mid: turn(curtain.mid),
+        base: turn(curtain.base),
+      },
+      shape,
+    );
+  });
+
+  return Array.from({ length: SIDE_STEPS }, (_, k) => {
+    const side = k / (SIDE_STEPS - 1);
+
+    return left.map((value, i) => value + (right[i] - value) * side);
+  });
 }
 
 /** A white-ish soft disc, for the softened stars at the very top edge. */
@@ -315,6 +343,7 @@ export function CosmicSky() {
   const starsRef = useRef<HTMLCanvasElement | null>(null);
   const auroraRef = useRef<HTMLCanvasElement | null>(null);
   const topStarsRef = useRef<HTMLCanvasElement | null>(null);
+  const glowRef = useRef<HTMLCanvasElement | null>(null);
   const [fallback, setFallback] = useState(false);
 
   useEffect(() => {
@@ -325,6 +354,8 @@ export function CosmicSky() {
     const starsCtxMaybe = starsCanvasMaybe?.getContext("2d") ?? null;
     const auroraCtxMaybe = auroraCanvasMaybe?.getContext("2d") ?? null;
     const topCtxMaybe = topCanvasMaybe?.getContext("2d") ?? null;
+    const glowCanvasMaybe = glowRef.current;
+    const glowCtxMaybe = glowCanvasMaybe?.getContext("2d") ?? null;
 
     if (
       !root ||
@@ -333,7 +364,9 @@ export function CosmicSky() {
       !topCanvasMaybe ||
       !starsCtxMaybe ||
       !auroraCtxMaybe ||
-      !topCtxMaybe
+      !topCtxMaybe ||
+      !glowCanvasMaybe ||
+      !glowCtxMaybe
     ) {
       setFallback(true);
       return;
@@ -346,6 +379,8 @@ export function CosmicSky() {
     const starsCtx: CanvasRenderingContext2D = starsCtxMaybe;
     const auroraCtx: CanvasRenderingContext2D = auroraCtxMaybe;
     const topCtx: CanvasRenderingContext2D = topCtxMaybe;
+    const glowCanvas: HTMLCanvasElement = glowCanvasMaybe;
+    const glowCtx: CanvasRenderingContext2D = glowCtxMaybe;
 
     const html = document.documentElement;
     /**
@@ -372,9 +407,14 @@ export function CosmicSky() {
     const raw = makeLayer();
     const padded = makeLayer();
     const level = makeLayer();
-    let curtainRays: AuroraRay[] = [];
+    /** Per curtain, its rays from the left side of the window to the right. */
+    let curtainRays: AuroraRay[][] = [];
+    /** Which of those rays each raster column uses. */
+    let sideOf = new Uint8Array(0);
     let raster: AuroraRaster | null = null;
     let rasterImage: ImageData | null = null;
+    let glow: AuroraGlow | null = null;
+    let glowImage: ImageData | null = null;
     let paletteKey = "";
     const glowSprites = STAR_COLORS.map(makeGlowSprite);
     let edgeEl: Element | null = null;
@@ -444,6 +484,18 @@ export function CosmicSky() {
       raw.canvas.height = auroraCanvas.height;
       raster = createAuroraRaster(raw.canvas.width, raw.canvas.height);
       rasterImage = new ImageData(raster.pixels, raster.cols, raster.rows);
+      sideOf = Uint8Array.from({ length: raster.cols }, (_, x) =>
+        Math.round(
+          auroraSide((x - BLUR_PAD + 0.5) / grid.cols) * (SIDE_STEPS - 1),
+        ),
+      );
+      glow = createAuroraGlow(grid.first - BLUR_PAD, raster.cols);
+      glowImage = new ImageData(glow.pixels, glow.cols, glow.rows);
+      glowCanvas.width = glow.cols;
+      glowCanvas.height = glow.rows;
+      glowCanvas.style.left = `${grid.left - BLUR_PAD * auroraScale + glow.offset}px`;
+      glowCanvas.style.width = `${glow.cols * GLOW_CELL_PX}px`;
+      glowCanvas.style.height = `${glow.rows * GLOW_CELL_PX}px`;
       level.canvas.width = auroraCanvas.width;
       level.canvas.height = auroraCanvas.height;
       padded.canvas.width = raw.canvas.width;
@@ -465,8 +517,14 @@ export function CosmicSky() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       }
 
-      auroraCtx.clearRect(0, 0, auroraCanvas.width, auroraCanvas.height);
+      clearAurora();
       cleared = true;
+    };
+
+    /** The curtain and the light it throws go together. */
+    const clearAurora = () => {
+      auroraCtx.clearRect(0, 0, auroraCanvas.width, auroraCanvas.height);
+      glowCtx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
     };
 
     /**
@@ -498,7 +556,7 @@ export function CosmicSky() {
       target.clear();
 
       CURTAINS.forEach((curtain, index) => {
-        const ray = curtainRays[index];
+        const rays = curtainRays[index];
         const pulsePos = ((t / curtain.pulse) % 1) * PULSE_SPAN - 0.4;
 
         const hang = (s: number, depth: number) => {
@@ -552,7 +610,7 @@ export function CosmicSky() {
 
             target.add(
               x,
-              ray,
+              rays[sideOf[x]],
               edge - length * EDGE_REST,
               length,
               a,
@@ -564,6 +622,11 @@ export function CosmicSky() {
 
       target.resolve();
       rawCtx.putImageData(rasterImage, 0, 0);
+
+      if (glow && glowImage) {
+        glow.update(target);
+        glowCtx.putImageData(glowImage, 0, 0);
+      }
     };
 
     /**
@@ -783,8 +846,8 @@ export function CosmicSky() {
         const palette = readPalette(target.wash ?? PASTEL, target.lab ?? false);
 
         if (palette) {
-          curtainRays = palette.map((colors, index) =>
-            makeCurtainRay(colors, CURTAINS[index]),
+          curtainRays = palette.curtains.map((colors, index) =>
+            makeSideRays(colors, CURTAINS[index], palette.glows),
           );
           paletteKey = key;
         }
@@ -861,7 +924,7 @@ export function CosmicSky() {
         );
         composeAurora(tuning.blurMin, tuning.blurMax, tuning.blurCurve);
       } else {
-        auroraCtx.clearRect(0, 0, auroraCanvas.width, auroraCanvas.height);
+        clearAurora();
       }
 
       // Under reduced motion the picture is still once the fade has finished.
@@ -971,6 +1034,15 @@ export function CosmicSky() {
   const mask = maskGradient();
   return (
     <>
+      {/* The aurora's light on the sky: under it, taller, and on the same fade. */}
+      <div
+        aria-hidden="true"
+        data-cosmic-sky-glow=""
+        className="cosmic-sky pointer-events-none fixed inset-x-0 top-0"
+        style={{ height: AURORA_BLEND.light.height }}
+      >
+        <canvas ref={glowRef} className="cosmic-sky-canvas" />
+      </div>
       <div
         ref={rootRef}
         aria-hidden="true"

@@ -186,6 +186,7 @@ visible; the token is the value.
 | `--entrance-reduced-duration` | `var(--duration-short-2)` | `home-entrance.css` |
 | `--wd-enter-ease`, `--wd-enter-blur-ease` | `var(--ease-step-quick)` | `src/components/work/entrance.css` |
 | `--wd-enter-duration` | `900ms` (literal); `var(--duration-short-7)` on a phone ("Entrance stagger") | `entrance.css` `.wd-reader-panel` |
+| `--wd-scrub-start`, `-end`, `-scale`, `-rise`, `-blur` | `0%`, `30%`, `0.9`, `10px` (literals), `var(--wd-defocus)`: the reveal on scroll. No duration and no curve, it is locked to the scroll (motion.md "Reveal on scroll") | `entrance.css` `.wd-reader-panel` |
 | `--wd-index-enter-lead`, `-step`, `-cap`, `-duration` | `100ms`, `60ms`, `6`, `800ms` (literal); a phone's in "Index entrance" | `entrance.css` `.wd-reader-panel` |
 | `--wd-filter-out-duration`, `-out-step`, `-in-duration`, `-in-step`, `-glide-duration` | `medium-1`, `16ms` (literal), `long-1`, `stagger-1`, `long-2`; a phone's in "Filter" | `entrance.css` `.wd-reader-panel`, read by `work-filter.ts` |
 | `--rm-collapse-duration`, `--rm-collapse-ease` | `850ms`, `cubic-bezier(0.77, 0, 0.175, 1)` (literals: Dat's pick, "Exits") | `src/components/about/read-more.css` |
@@ -482,12 +483,13 @@ The grid's own entrance is the index entrance above, row by row, on the same tok
 Text studies, under `/work` (`Reader`) and `/play` (`PlayReader`, pf-3x9.160), and About enter all at once, on
 the first frame of the panel's rise (Dat's pick over "stagger" and "all at once after the lead", 2026-12-24,
 pf-3x9.150). The panel is the choreography; the
-content just arrives with it.
+content just arrives with it. What is below the fold at the open does not play it: it reveals on scroll (motion.md
+"Reveal on scroll").
 
 - **One source:** the class `wd-enter-with-panel` on the page's scroll column
   (`src/components/work/enter-with-panel.ts`). `use-morph.ts` (`releaseMs`) releases the content in the same
   commit as the flight. The blocks have no lead and no beat to begin with; those are the index pages'. A new
-  page takes the entrance by wearing the class.
+  page takes the entrance by wearing the class, and the reveal on scroll by scrolling in `ScrollRevealBox`.
 - **Unchanged:** 900ms on `--ease-step-quick`, the 10px rise, `--wd-defocus`; a phone's 220ms and no blur;
   reduced motion; `--wd-enter-step` (the read-more's own beat); the swap-out wait, `--wd-swap-out`.
 - **No panel rise** (direct load, or a swap inside the open drawer): everything starts together, at 0.
@@ -504,7 +506,7 @@ content just arrives with it.
   needs the markup to survive hydration: never put state that changes on load in a context above the
   route (`theme-provider.tsx`, pf-3x9.154). (Held,
   its title was readable 2.9s later on Slow 4G at 4x CPU.) About is held until hydration
-  (`data-work-pending`, released by `data-js-late` after 3s, and then it does not enter when the bundle comes): `EvenRag` breaks its paragraphs there, and
+  (`data-work-pending`, released by `data-js-late` after 3s, and then it does not enter when the bundle comes; the reveal on scroll still arms, as it touches only what is off screen, `playLate`): `EvenRag` breaks its paragraphs there, and
   text that is already visible never re-breaks.
 - `enter-with-panel.test.tsx` pins all of this, and that no other page wears the class;
   `use-drawer-entrance.test.tsx` pins the close and the reopen.
@@ -515,7 +517,7 @@ content just arrives with it.
 - Animate `transform` and `opacity`. Do not animate layout.
 - Enter on `--ease-emphasized-decelerate`, exit on `--ease-accelerate` or `--ease-default`, and make
   the exit shorter than the entrance.
-- A study or a page of text enters with the panel (see "With-panel entrance"); an index list staggers on `--wd-index-enter-*` (see "Index entrance"), always capped. A close leaves together; only a list the visitor changes (the /work filter) staggers its exit.
+- A study or a page of text enters with the panel (see "With-panel entrance") and reveals the rest on scroll; an index list staggers on `--wd-index-enter-*` (see "Index entrance"), always capped. A close leaves together; only a list the visitor changes (the /work filter) staggers its exit.
 - Wrap movement in `prefers-reduced-motion: no-preference`, or provide a `reduce` block that keeps the
   state change and drops the movement. Prefer the wrap: a `reduce` reset must be at least as specific
   as every rule it undoes, and one that is not fails silently (the study breadcrumb rose and blurred

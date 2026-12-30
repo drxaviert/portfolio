@@ -6,6 +6,7 @@ import { IntroBand, ProjectNav, READER_SCROLL_ID } from "./parts";
 import { ReaderRail } from "./reader-rail";
 import { BlurStack } from "./blur-stack";
 import { RuleSpotlight } from "./rule-spotlight";
+import { ScrollRevealBox } from "@/components/motion/scroll-reveal-box";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { MediaZoomProvider } from "./media-zoom";
 import "@/components/home/ring-hover.css";
@@ -37,7 +38,7 @@ export function Reader({ meta, children }: ReaderProps) {
       <OverlayScrollbar targetId={READER_SCROLL_ID} />
       <RuleSpotlight />
 
-      <div
+      <ScrollRevealBox
         id={READER_SCROLL_ID}
         className={`wd-reader-scroll ${ENTER_WITH_PANEL}`}
       >
@@ -64,7 +65,7 @@ export function Reader({ meta, children }: ReaderProps) {
             <ProjectNav prev={prevWork(meta.slug)} next={nextWork(meta.slug)} />
           </div>
         </div>
-      </div>
+      </ScrollRevealBox>
     </>
   );
 }
