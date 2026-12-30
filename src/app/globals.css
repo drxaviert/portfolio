@@ -740,8 +740,8 @@
  */
 :root {
   /* How far, how long and on which curve a hovered card grows: the home cards'
-     ring and media (ring-hover.css, feature-cards.css) and the picture of an
-     index tile (index-grid.css). The lengths are per side. */
+     ring and media (ring-hover.css, feature-cards.css). An index tile takes the
+     lengths, on its own spring (focus-wall.ts). The lengths are per side. */
   --hover-grow-y: 5px;
   --hover-grow-x: 2.5px;
   --hover-grow-duration: var(--duration-long-3);

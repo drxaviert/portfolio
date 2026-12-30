@@ -114,8 +114,9 @@ beat and a filtered row's step in (40ms); `stagger-2` the 80ms content beat
 ### Hover growth
 
 How a hovered card grows, in one place (`src/app/globals.css`, pf-3x9.187). The home cards read it through `--ring-*`
-(`ring-hover.css`, `feature-cards.css`), the index grid's pictures directly (`index-grid.css`, `focus-wall.ts`). Another card
-that grows under the pointer takes these, never a scale of its own.
+(`ring-hover.css`, `feature-cards.css`), the index grid's tiles directly (`focus-wall.ts`, `index-grid.css`). A tile takes the
+two lengths only: it grows on its window's spring (`--wd-wall-open`, `--wd-wall-close`), as one movement. Another card that
+grows under the pointer takes these, never a scale of its own.
 
 | Token | Value | What it is |
 | --- | --- | --- |

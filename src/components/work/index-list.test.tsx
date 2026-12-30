@@ -53,7 +53,12 @@ function layOut() {
         ? "127px"
         : undefined;
     return width || element.matches("ul")
-      ? { width, columnGap: "12px", paddingInlineStart: "0px" }
+      ? {
+          width,
+          height: "80px",
+          columnGap: "12px",
+          paddingInlineStart: "0px",
+        }
       : style(element);
   });
   vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(80);
@@ -244,13 +249,19 @@ describe("a tile's clip", () => {
 });
 
 describe("the focus wall", () => {
-  /** Each window's width: the 127px picture less what its clip hides. */
-  const windows = (container: HTMLElement) =>
+  /** Each card as painted: its height, 80 at rest, and its width. */
+  const cards = (container: HTMLElement) =>
     [...container.querySelectorAll<HTMLElement>(".media-thumb")].map(
       ({ style }) => {
         const [, right, , left] = style.clipPath.split(" ").map(parseFloat);
-        return 127 - left - right;
+        const scale = Number(/scale\((.*)\)/.exec(style.transform)?.[1]);
+        return { width: (127 - left - right) * scale, height: 80 * scale };
       },
+    );
+  /** Each window's width: the card without its growth, half as much across. */
+  const windows = (container: HTMLElement) =>
+    cards(container).map(
+      ({ width, height }) => Math.round((width - (height - 80) / 2) * 10) / 10,
     );
   const sum = (widths: number[]) => widths.reduce((a, b) => a + b, 0);
 
@@ -265,7 +276,7 @@ describe("the focus wall", () => {
     const container = show();
     point(container, 1);
     rest(100);
-    expect(sum(windows(container))).toBeCloseTo(300, 1);
+    expect(sum(windows(container))).toBeCloseTo(300, 0);
     rest(1500);
     expect(windows(container)).toEqual([86.5, 127, 86.5]);
 
@@ -274,24 +285,54 @@ describe("the focus wall", () => {
     expect(windows(container)).toEqual([NaN, NaN, NaN]);
   });
 
-  it("grows the picture of the open tile, still and clip as one, 5px a side", () => {
+  it("grows the open card 5px up and down and 2.5px a side, with its window", () => {
     const container = show();
-    const pictures = [
-      ...container.querySelectorAll<HTMLElement>(".media-thumb-picture"),
-    ];
-    const scales = () => pictures.map(({ style }) => style.transform);
     point(container, 1);
-    // 80px high: 10 more.
-    expect(scales()).toEqual(["", "scale(1.125)", ""]);
-    rest(CLIP_INTENT_MS);
-    expect(pictures[1]).toContainElement(container.querySelector("video"));
-    expect(pictures[1]).toContainElement(pictures[1].querySelector("img"));
+    rest(80);
+    const half = cards(container)[1];
+    expect(half.height).toBeGreaterThan(83);
+    expect(half.height).toBeLessThan(89);
+    // One movement: the same share of both ways.
+    expect((half.height - 80) / 10).toBeCloseTo(
+      (windows(container)[1] - 100) / 27,
+      2,
+    );
 
-    // With the row, not after it.
+    rest(1500);
+    const [left, open, right] = cards(container);
+    expect(open.height).toBeCloseTo(90, 2);
+    expect(open.width).toBeCloseTo(132, 1);
+    expect([left.height, right.height]).toEqual([80, 80]);
+    const frame = container.querySelectorAll<HTMLElement>(".media-thumb")[1];
+    expect(frame.style.transform).toMatch(/, -5px\) scale/);
+    expect(frame).toContainElement(container.querySelector("video"));
+
+    // Turned round half way, no card jumps.
     point(container, 2);
-    expect(scales()).toEqual(["", "", "scale(1.125)"]);
+    rest(FRAME_MS);
+    expect(cards(container)[1].height).toBeGreaterThan(87);
+    rest(1500);
+    expect(cards(container).map(({ height }) => Math.round(height))).toEqual([
+      80, 80, 90,
+    ]);
+  });
+
+  it("grows a tile that is alone, with no window to open", () => {
+    const container = render(
+      <ThemeProvider>
+        <div id={INDEX_SCROLL_ID}>
+          <IndexList entries={entries.slice(0, 1)} label="One" />
+        </div>
+      </ThemeProvider>,
+    ).container;
+    point(container, 0);
+    rest(1000);
+    expect(cards(container)[0].height).toBeCloseTo(90, 2);
     away();
-    expect(scales()).toEqual(["", "", ""]);
+    rest(1000);
+    expect(
+      container.querySelector<HTMLElement>(".media-thumb")!.style.transform,
+    ).toBe("");
   });
 
   it("opens and closes in the stylesheet's durations", () => {
@@ -333,9 +374,9 @@ describe("the focus wall", () => {
       const written = () =>
         [
           ...container.querySelectorAll<HTMLElement>(
-            "li a, .media-thumb, .media-thumb-picture, .media-thumb-edge",
+            "li a, .media-thumb, .media-thumb-edge",
           ),
-        ].filter(({ style }) => style.transform || style.clipPath);
+        ].filter(({ style }) => style.length > 0);
       expect(written().length).toBeGreaterThan(0);
 
       if (change === "the other view") {
@@ -363,7 +404,7 @@ describe("the focus wall", () => {
     });
     seen.forEach((grown) => expect(grown).toBeGreaterThan(0));
     // A row in passing is still one row.
-    expect(sum(windows(container))).toBeCloseTo(300, 1);
+    expect(sum(windows(container))).toBeCloseTo(300, 0);
     away();
     expect(open(container)).toBeUndefined();
     expect(container.querySelector("video")).toBeNull();
@@ -445,11 +486,6 @@ describe("the focus wall", () => {
     expect(container.querySelector("[data-work-current]")).not.toBeNull();
     expect(container.querySelector("[data-work-dim]")).not.toBeNull();
     expect(windows(container)).toEqual([NaN, NaN, NaN]);
-    for (const { style } of container.querySelectorAll<HTMLElement>(
-      ".media-thumb-picture",
-    )) {
-      expect(style.transform).toBe("");
-    }
   });
 });
 

@@ -25,6 +25,13 @@
   initial-value: 100%;
 }
 
+/* How far that tile's card has grown, 0 to 1, for the ring as well. */
+@property --tile-grown {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
 @media (min-width: 1024px) {
   html[data-index-layout="grid"] .wd-work-group:has(> .wd-work-list-column) {
     /* No row padding to take off the shared gap. */
@@ -82,6 +89,13 @@
     --tile-min: 1;
   }
 
+  /* The open card grows a few px past its box (focus-wall.ts), over the gaps. */
+  html[data-index-layout="grid"]
+    .wd-work-list-column
+    .wd-work-row-item[data-work-current] {
+    z-index: 1;
+  }
+
   html[data-index-layout="grid"]
     .wd-work-list-column
     .wd-work-row-item::before {
@@ -97,6 +111,9 @@
    *
    *   --tile-w  its width, for the focus ring
    *   --tile-l  what it hides of the picture on the left     --tile-r  and right
+   *
+   * --tile-move and --tile-clip are written only for an entry without a picture,
+   * whose frame is a pseudo-element.
    */
   html[data-index-layout="grid"] .wd-work-list-column .wd-work-row {
     --tile-hide: calc(100% * (1 - 1 / var(--tile-grow)));
@@ -156,9 +173,12 @@
     width: calc(100% * var(--tile-grow));
     aspect-ratio: 16 / 9;
     border-radius: 0;
-    transform: translateX(calc(-1 * var(--tile-l)));
+    transform: var(--tile-move, translateX(calc(-1 * var(--tile-l))));
     transform-origin: 0 0;
-    clip-path: inset(0 var(--tile-r) 0 var(--tile-l) round var(--radius-lg));
+    clip-path: var(
+      --tile-clip,
+      inset(0 var(--tile-r) 0 var(--tile-l) round var(--radius-lg))
+    );
   }
 
   html[data-index-layout="grid"]
@@ -166,14 +186,6 @@
     .wd-work-row:not(:has(> .media-thumb))::before {
     content: "";
     background: var(--surface-container-high);
-  }
-
-  /* The home cards' hover growth, on the picture inside its window: the window's
-     own height, gaps and edges are the row's and stay. focus-wall.ts writes the
-     scale, --hover-grow-y a side; still and clip share the box, so they are the
-     same size at every moment. */
-  html[data-index-layout="grid"] .wd-work-list-column .media-thumb-picture {
-    transition: transform var(--hover-grow-duration) var(--hover-grow-ease);
   }
 
   /* The hairline's halves, met in the middle of the window. */
@@ -220,11 +232,12 @@
   html[data-index-layout="grid"]
     .wd-work-list-column
     .wd-work-row
-    :is(.media-thumb, .wd-work-title, .wd-work-role, .wd-work-year) {
+    :is(.media-thumb, .wd-work-title, .wd-work-role, .wd-work-year),
+  html[data-index-layout="grid"] .wd-work-list-column .wd-work-row::before {
     pointer-events: auto;
   }
 
-  /* The ring goes with the window. */
+  /* The ring goes with the window and with the card's growth past it. */
   html[data-index-layout="grid"]
     .wd-work-list-column
     .wd-work-row:focus-visible {
@@ -238,7 +251,11 @@
     grid-area: 1 / 1 / auto / -1;
     align-self: stretch;
     --tile-w: inherit;
-    width: var(--tile-w);
+    --tile-grown: inherit;
+    --ring-x: calc(var(--hover-grow-x) * var(--tile-grown));
+    --ring-y: calc(var(--hover-grow-y) * var(--tile-grown));
+    width: calc(var(--tile-w) + 2 * var(--ring-x));
+    margin: calc(-1 * var(--ring-y)) calc(-1 * var(--ring-x));
     border-radius: var(--radius-lg);
     outline: var(--focus-ring-w) solid var(--primary);
     outline-offset: 2px;

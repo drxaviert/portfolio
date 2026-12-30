@@ -41,6 +41,34 @@ export function startsOf(widths: readonly number[], gap: number): number[] {
   });
 }
 
+/**
+ * What draws a window `w` wide that starts `left` px into its picture, once
+ * the card has grown by `out` px a side, as a home card does under the pointer.
+ * The outline is the window plus `out`. The picture scales with its height, evenly
+ * and about the window's middle, so it still covers the card without being
+ * stretched, at any window wider than half its height.
+ *
+ * `x`, `y` and `scale` place the picture's box from the window's own corner;
+ * `start` and `end` are the outline's sides inside that box, before the scale.
+ */
+export function grownWindow(
+  picture: { width: number; height: number },
+  w: number,
+  left: number,
+  out: { x: number; y: number },
+) {
+  const scale = picture.height > 0 ? 1 + (2 * out.y) / picture.height : 1;
+  const x = -left - (scale - 1) * (left + w / 2);
+
+  return {
+    x,
+    y: -out.y,
+    scale,
+    start: (-out.x - x) / scale,
+    end: (w + out.x - x) / scale,
+  };
+}
+
 /** The window at `x`. Half a gap belongs to each neighbour, so none is dead. */
 function windowAt(row: FocusRow, widths: readonly number[], x: number) {
   const half = row.gap / 2;

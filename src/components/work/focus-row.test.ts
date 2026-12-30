@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   carryWidths,
   type FocusRow,
+  grownWindow,
   pointedAt,
   rateFor,
   spring,
@@ -40,6 +41,53 @@ describe("windowsOf", () => {
 
   it("leaves a row of one alone", () => {
     expect(windowsOf(row(1), 0)).toEqual(row(1).cells);
+  });
+});
+
+describe("grownWindow", () => {
+  const picture = { width: 640, height: 360 };
+  /** The outline and the picture's box, from the window's corner. */
+  const painted = (w: number, left: number, x: number, y: number) => {
+    const it = grownWindow(picture, w, left, { x, y });
+    return {
+      ...it,
+      sides: [it.x + it.start * it.scale, it.x + it.end * it.scale],
+      ends: [it.y, it.y + picture.height * it.scale],
+    };
+  };
+
+  it("is the plain window for a card that has not grown", () => {
+    expect(grownWindow(picture, 504, 68, { x: 0, y: 0 })).toEqual({
+      x: -68,
+      y: -0,
+      scale: 1,
+      start: 68,
+      end: 572,
+    });
+  });
+
+  it("moves each edge out by its own length, whatever the window shows", () => {
+    for (const [w, left] of [
+      [640, 0],
+      [504, 0],
+      [504, 68],
+      [504, 136],
+      [360, 252],
+    ]) {
+      const { sides, ends, start, end } = painted(w, left, 2.5, 5);
+      expect(sides[0]).toBeCloseTo(-2.5);
+      expect(sides[1]).toBeCloseTo(w + 2.5);
+      expect(ends[0]).toBeCloseTo(-5);
+      expect(ends[1]).toBeCloseTo(365);
+      // The picture covers it, to the last corner.
+      expect(start).toBeGreaterThanOrEqual(0);
+      expect(end).toBeLessThanOrEqual(picture.width);
+    }
+  });
+
+  it("survives a frame that has no size", () => {
+    const none = { width: 0, height: 0 };
+    expect(grownWindow(none, 0, 0, { x: 2.5, y: 5 }).scale).toBe(1);
   });
 });
 

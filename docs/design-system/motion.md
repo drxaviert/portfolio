@@ -242,7 +242,7 @@ The eyes are decorative (`aria-hidden`); the Home link keeps its name and 44px t
 
 ## Home card hover ring
 
-Every ring host (the home cards, the carousel columns, the nav bar) is one surface: a frame, the glow inside it, and the fill. Growth animates the layers' layout `inset`, not a `clip-path` or a `transform`. At rest the fill is the Figma card box and the frame is one pixel larger and transparent. On hover or focus the fill grows to (grow − 1px) and the frame to grow, so the 1px edge keeps its width while the fill grows 2.5px x / 5px y into the gutters (`--hover-grow-x`, `--hover-grow-y`; the frame edge is 1px more, `--ring-grow-x` 3.5px, `--ring-grow-y` 6px). A carousel card's media grows with its fill and covers it, so the picture itself scales too: 1.024 on a 416px side card, 1.007 on the main one. The growth, its length and its curve are the shared `--hover-grow-*` tokens (motion-tokens.md, "Hover growth"), which the index grid's pictures use as well.
+Every ring host (the home cards, the carousel columns, the nav bar) is one surface: a frame, the glow inside it, and the fill. Growth animates the layers' layout `inset`, not a `clip-path` or a `transform`. At rest the fill is the Figma card box and the frame is one pixel larger and transparent. On hover or focus the fill grows to (grow − 1px) and the frame to grow, so the 1px edge keeps its width while the fill grows 2.5px x / 5px y into the gutters (`--hover-grow-x`, `--hover-grow-y`; the frame edge is 1px more, `--ring-grow-x` 3.5px, `--ring-grow-y` 6px). A carousel card's media grows with its fill and covers it, so the picture itself scales too: 1.024 on a 416px side card, 1.007 on the main one. The growth, its length and its curve are the shared `--hover-grow-*` tokens (motion-tokens.md, "Hover growth"), whose two lengths the index grid's tiles use as well.
 
 | Trigger | Property | Duration | Delay | Easing | From → to |
 | --- | --- | --- | --- | --- | --- |
@@ -1595,7 +1595,7 @@ two never meet on one element. Values: motion-tokens.md "View change".
 - The exit blurs too: a sharp page that goes and a soft one that comes read as two effects. It is one filter on the
   view, for 7 frames, and turning back plays it down from what is painted.
 
-## Index pages: focus wall (pf-3x9.182; pace and picture growth pf-3x9.187, awaiting Dat's preview)
+## Index pages: focus wall (pf-3x9.182; pace and card growth pf-3x9.187, awaiting Dat's preview)
 
 In the grid a hovered or keyboard-focused tile opens to its whole picture and its neighbours in the row yield. Sizes:
 drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.ts` the intent and the frames,
@@ -1605,7 +1605,7 @@ drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.
 | --- | --- | --- |
 | Open | critically damped spring that is there, bar 1%, after `--wd-wall-open` (`--duration-medium-5`, 300ms): half way in 76ms, 90% in 176ms | no overshoot, so nothing leaves the row |
 | Close | the same after `--wd-wall-close` (`--duration-long-1`, 400ms): 90% in 235ms | leaving is calm |
-| Picture of the open tile | `transform: scale`, `--hover-grow-y` (5px) a side, over `--hover-grow-duration` (800ms) on `--hover-grow-ease`, in and out | the home cards' own hover growth ("Home card hover ring"), inside the frame |
+| Card of the open tile | its outline goes `--hover-grow-y` (5px) up and down and `--hover-grow-x` (2.5px) out on each side, on the window's own spring: 300ms in, 400ms out | the home carousel's main card ("Home card hover ring"), as one movement with the window |
 | Entering a tile | the frame the pointer enters it, at any speed | Dat, 2026-12-30: waiting for the pointer to slow (1.2px/ms, 40ms) felt dead. A sweep now runs through the row as one movement: at 4000px/s a tile gets about 65% open, at 2000 about 90% |
 | Between tiles, captions, rows | the 12px gap is half each tile's; between two rows the open one holds until the next row's edge | crossing never closes anything |
 | Leaving | the frame the pointer is more than a gap (12px) outside the grid | that gap keeps a pointer on the outer edge from flickering it |
@@ -1616,11 +1616,18 @@ drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.
 - **Tokens give the length, a spring gives the curve** (pf-3x9.187; before, the rates 14 and 10 belonged to nothing).
   `rateFor(ms)` turns a duration into the rate. A cubic-bezier would jump in speed each time the pointer changes its mind half
   way; the spring carries on from the speed it has. To retune, change the two tokens in `entrance.css`, nothing else.
-- **The picture grows inside its window, not the tile.** A home card grows outward into its gutters. Here that would push past
-  the column's edge, over the 12px gap and towards the caption, so the frame keeps to the row and the picture in it takes the
-  same 5px a side: 1.028 on a large tile, 1.042 on a small one at 1440, against 1.024 on a home side card. The still and the clip
-  are in one box (`.media-thumb-picture`) and that box scales, so they match at the handover. It starts in the frame the
-  window does. A row of one, with no window to open, has this alone.
+- **The card grows, over its box** (Dat, 2026-12-30: "grow slightly like the main card on the homepage carousel"; before, the
+  picture swelled inside a fixed frame). `grownWindow()` (focus-row.ts) gives one `transform` and one `clip-path` for the frame:
+  the outline is the window plus the growth, and the picture, still and clip in one box, scales evenly with the height about the
+  window's middle (1.028 on a large tile, 1.042 on a small one at 1440). There is no second zoom. The 12px corners stay 12px.
+  Cells, neighbours' slots, captions and the page stay where they are: 9.5px are left to a neighbour, 31px to the next row, and
+  the outer edges go 2.5px past the column. A row of one, with no window to open, has this alone.
+- **It runs on the window's spring, not on the carousel's 800ms.** The top and the sides have to arrive together, or the card
+  opens and then swells. It also shows on a quick pass: 3px of the 5 at 4000px/s, 4.4 at 2000.
+- **The caption stays put**, 7px under the open card (12 at rest). Moved along, it would drop out of line with the other captions
+  of its row and shift text being read.
+- **Hover does not see the growth.** `pointedAt()` and `rowAt()` go by the windows and the rows. The 5 and 2.5px lie inside what the
+  open tile holds anyway (12px past the grid, half a gap beside a neighbour), so the grown edge cannot flicker.
 - **One rule holds the row.** All windows of a row run on one linear spring at one rate and their targets add up to the row, so
   the sum, the gaps and the edges hold in every frame, however often it is retargeted (measured: within 0.13px).
 - **The hover rule: a tile answers to where the pointer is, not to the event that brought it.** `wanted()` (focus-wall.ts) is
@@ -1641,7 +1648,7 @@ drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.
 - **Cost.** Written per frame on two or three tiles: `transform` and `clip-path`, straight on the elements. A custom property on
   the link did the same at three times the style cost, because everything under it inherits. No layout, no `will-change`
   (measured: no gain). At 1x CPU the p95 frame is 9ms; at 4x the median is 12 to 24ms while a row moves. The
-  growing picture adds about 1.5ms to that median (20.9 to 22.4ms, measured in turns with the build before it) and nothing at 1x.
+  growing card costs what the growing picture did (4x: median 7.6ms for both, p95 12.5 and 13.5ms, measured in turns).
   Answering every tile of a constant sweep costs no more than the version that ignored them (4x: median 8.0ms, p95 15ms for both);
   a scroll does, because tiles now open in its slow end (4x p95 9.6 to 15ms).
 - **Filter and resize.** `measure()` reads the layout again; a window that was showing something sets off from there. A tile left
