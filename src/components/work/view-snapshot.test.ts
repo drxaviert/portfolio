@@ -6,7 +6,8 @@ afterEach(() => vi.restoreAllMocks());
 
 it("replaces a decoded video copy with a canvas keeping its class and style", () => {
   const source = document.createElement("div");
-  source.innerHTML = '<video class="m" style="object-fit:cover"></video>';
+  source.innerHTML =
+    '<video class="m" data-shown="cut" style="object-fit:cover"></video>';
   const clone = source.cloneNode(true) as HTMLElement;
   const video = source.querySelector("video")!;
   Object.defineProperty(video, "readyState", { value: 4 });
@@ -22,8 +23,28 @@ it("replaces a decoded video copy with a canvas keeping its class and style", ()
   const canvas = clone.querySelector("canvas")!;
   expect(clone.querySelector("video")).toBeNull();
   expect(canvas.className).toBe("m");
+  expect(canvas.dataset.shown).toBe("cut");
   expect(canvas.getAttribute("style")).toContain("object-fit");
   expect(draw).toHaveBeenCalledWith(video, 0, 0);
+});
+
+it("draws the held frame of a tile again, which a cloned canvas loses", () => {
+  const source = document.createElement("div");
+  source.innerHTML = "<canvas></canvas><canvas data-held></canvas>";
+  const clone = source.cloneNode(true) as HTMLElement;
+  const draw = vi.fn();
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+    drawImage: draw,
+  } as unknown as CanvasRenderingContext2D);
+
+  freezeVideos(source, clone);
+
+  expect(draw).toHaveBeenCalledTimes(1);
+  expect(draw).toHaveBeenCalledWith(
+    source.querySelector("canvas[data-held]"),
+    0,
+    0,
+  );
 });
 
 it("leaves the copy alone when the live video has no frame yet", () => {

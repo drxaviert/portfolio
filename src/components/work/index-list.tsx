@@ -159,8 +159,14 @@ export function IndexList({
                 inert={rowMotion?.[slug]?.kind === "out" ? true : undefined}
               >
                 <IndexRow {...row} tileSizes={tileSizes(lengths[index])}>
-                  {clip && grid ? (
-                    <TileClip video={clip} active={current === index} />
+                  {/* There in the list too, unseen: the frame it was left on is
+                      still up when the grid comes back. */}
+                  {clip ? (
+                    <TileClip
+                      key={clip.src}
+                      video={clip}
+                      active={grid && current === index}
+                    />
                   ) : null}
                 </IndexRow>
               </li>

@@ -1618,7 +1618,8 @@ two never meet on one element. Values: motion-tokens.md "View change".
 | Switch capsule | path `d` | 180ms, then 220ms after a 120ms hold | the theme picker's | stretches to the other half and closes on it; hover and interruptions too ([segment-highlight.md](./segment-highlight.md)) |
 | Switch labels | `color` | `--duration-short-4` | `--ease-decelerate` | as the filter pills |
 | Switch, reduced motion | `background-color` | `--duration-short-2` | linear | the fill crossfades, no capsule |
-| Tile clip in / out | `opacity` | `--duration-short-9` | `--ease-decelerate` | still ↔ clip |
+| Tile clip in; out and in at the blank ends of its loop | `opacity` | `--duration-short-9` | `--ease-decelerate` | still ↔ clip |
+| Tile clip left, and hovered again | none: a cut between the clip and its own held frame | | | the same picture |
 | Other rows of the list, while one is current | `opacity` | `--duration-short-9` | `--ease-emphasized-decelerate` | 1 → 0.4 (tiles: only with reduced motion, 0.6) |
 
 - The swap finishes a filter that is still running (`RowMotionEngine.land`), while nothing shows: the rows that enter are
@@ -1644,7 +1645,14 @@ drawer-grid.md "Index grid view". `focus-row.ts` is the arithmetic, `focus-wall.
 | Page scrolling under the pointer | waits while the page goes faster than 0.25px/ms (`PAGE_FAST_PX_PER_MS`) and faster than the pointer; asks again 80ms after the last scroll event | rows do not open one after another as they pass; the slow end of a smooth scroll already opens. A pointer that is itself moving faster is answered at once |
 | Page loaded, reopened, filtered, resized or changed view under a still pointer | at once | how the pointer got there does not matter |
 | Clip | `--duration-medium-5` (300ms, when the window is open) after the tile is chosen, `--duration-short-1` (100ms) for one already loaded to its end; from `thumb.at`, faded in on its first painted frame over `--duration-short-9` | only the download waits: a sweep of 2000px/s or more loads next to nothing. Left before it shows, it is dropped at once |
+| Clip, left | stops on its frame; `--duration-short-9` later that frame is on a canvas and the video is dropped | a clip never jumps back (pf-3x9.191), and a quick return finds the same video |
 
+- **A clip goes on from the picture the tile shows** (`tile-clip.tsx`, pf-3x9.191; before, the still faded back and every hover
+  started over). The still: from `thumb.at`. A held frame: from its second, which travels as `#t=`; the canvas covers the new
+  video until it has painted. Left over the blank ends of its loop, the still is up, so it starts from the still. The place and
+  the frame are kept per clip, outside the tile, so a filter, a view change, a resize and Back need nothing of their own.
+- **Why not paused videos.** 19 of them, 9MB each: 550MB more memory, each goes on downloading and keeps its connection, and over
+  HTTP/1.1 the 7th clip waited 5.4s for its first frame instead of 0.35s. A canvas is 1.6MB and one video plays at a time.
 - **Tokens give the length, a spring gives the curve** (pf-3x9.187; before, the rates 14 and 10 belonged to nothing).
   `rateFor(ms)` turns a duration into the rate. A cubic-bezier would jump in speed each time the pointer changes its mind half
   way; the spring carries on from the speed it has. To retune, change the two tokens in `entrance.css`, nothing else.

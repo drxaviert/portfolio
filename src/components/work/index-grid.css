@@ -271,12 +271,15 @@
 }
 
 /*
- * The clip over a tile's still (tile-clip.tsx). It fades in only once it has
- * a frame to show and fades back to the still, so the two never cut.
+ * What a tile shows over its still (tile-clip.tsx): the clip, and under it the
+ * canvas with the frame the clip was left on. The clip fades in over the still
+ * once it has a frame to show; over its own held frame it takes over as a cut,
+ * since the picture is the same. Only in the grid.
  */
 .wd-tile-clip {
   position: absolute;
   inset: 0;
+  display: none;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -285,6 +288,20 @@
   transition: opacity var(--duration-short-9) var(--ease-decelerate);
 }
 
-.wd-tile-clip[data-shown] {
+canvas.wd-tile-clip {
+  transition: none;
+}
+
+.wd-tile-clip:is([data-shown], [data-held]) {
   opacity: 1;
+}
+
+.wd-tile-clip[data-shown="cut"] {
+  transition: none;
+}
+
+@media (min-width: 1024px) {
+  html[data-index-layout="grid"] .wd-work-list-column .wd-tile-clip {
+    display: block;
+  }
 }
