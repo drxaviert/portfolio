@@ -88,14 +88,19 @@ export function freezeEntrance(source: HTMLElement, clone: HTMLElement): void {
   });
 }
 
+const HELD = "canvas[data-held]";
+
 /**
- * `cloneNode` copies a `<video>`'s markup, not its decoded frame: the copy
+ * What `cloneNode` leaves out: the pixels of a video and of a held frame.
+ *
+ * It copies a `<video>`'s markup, not its decoded frame: the copy
  * reloads and shows frame 0 (or the poster) until it buffers, so a clip the
  * visitor was watching visibly snapped back to its start as the exit faded.
  * Replace each copy with a `<canvas>` holding the frame the live video is on.
- * A canvas is a replaced element, so the copy's classes, inline style and
- * `object-fit` keep sizing it like the video. A video with nothing decoded
- * yet is left as the plain copy.
+ * A canvas is a replaced element, so the copy's classes, data attributes, inline
+ * style and `object-fit` keep it drawn like the video. A video with nothing
+ * decoded yet is left as the plain copy. The frame a grid tile's clip was left on
+ * (`canvas[data-held]`, tile-clip.tsx) comes out of `cloneNode` empty: drawn again.
  */
 export function freezeVideos(source: HTMLElement, clone: HTMLElement): void {
   const live = source.querySelectorAll("video");
@@ -111,10 +116,18 @@ export function freezeVideos(source: HTMLElement, clone: HTMLElement): void {
       canvas.height = video.videoHeight;
       canvas.getContext("2d")?.drawImage(video, 0, 0);
       canvas.className = copy.className;
+      Object.assign(canvas.dataset, copy.dataset);
       canvas.setAttribute("style", copy.getAttribute("style") ?? "");
       copy.replaceWith(canvas);
     } catch {
       // Keep the plain copy rather than break the exit.
+    }
+  });
+
+  const held = source.querySelectorAll<HTMLCanvasElement>(HELD);
+  clone.querySelectorAll<HTMLCanvasElement>(HELD).forEach((copy, index) => {
+    if (held[index]?.width) {
+      copy.getContext("2d")?.drawImage(held[index], 0, 0);
     }
   });
 }
