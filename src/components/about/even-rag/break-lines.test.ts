@@ -107,3 +107,32 @@ describe("breakLines", () => {
     expect(lines.length).toBeLessThanOrEqual(3);
   });
 });
+
+describe("room held after a word (link-room.tsx)", () => {
+  const HOLD = 60;
+  const holding = (at: number) =>
+    words(TEXT).map((w, i) => (i === at ? { ...w, hold: HOLD } : w));
+
+  it("is free on the word's own line, at every column width", () => {
+    for (const at of [3, 11, 20, words(TEXT).length - 1]) {
+      const list = holding(at);
+      for (let column = 180; column <= 700; column += 7) {
+        const lines = breakLines(list, column, 16);
+        if (!lines) continue;
+        const line = lines.findIndex(({ end }) => end >= at);
+        const from = line ? lines[line - 1].end + 1 : 0;
+        const upTo = { ...lines[line], end: at };
+        expect(width(upTo, list, from) + HOLD).toBeLessThanOrEqual(column);
+      }
+    }
+  });
+
+  it("breaks a paragraph that fits on one line but not with its room", () => {
+    const list = words("Say hello at me@mail.com.");
+    const last = list.length - 1;
+    expect(breakLines(list, 210, 16)).toBeNull();
+    list[last].hold = HOLD;
+    expect(breakLines(list, 210, 16)).toHaveLength(2);
+    expect(breakLines(list, 260, 16)).toBeNull();
+  });
+});

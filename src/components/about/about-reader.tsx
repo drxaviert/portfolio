@@ -4,6 +4,7 @@ import { RuleSpotlight } from "@/components/work/rule-spotlight";
 import { ScrollRevealBox } from "@/components/motion/scroll-reveal-box";
 import { OverlayScrollbar } from "@/components/ui/overlay-scrollbar";
 import { LeadAlign } from "./lead-align";
+import { LinkSwell } from "./link-swell/link-swell";
 import { Breadcrumb } from "@/components/work/breadcrumb";
 import { PageHeader } from "@/components/work/page-header";
 import { SectionEntrance } from "@/components/work/section-entrance";
@@ -70,7 +71,12 @@ export function AboutReader({
                   {photo ? (
                     <div className="about-photo wd-col-1-6">{photo}</div>
                   ) : null}
-                  <div className="about-text wd-col-7-12">{children}</div>
+                  <LinkSwell
+                    links=".wd-link"
+                    className="about-text wd-col-7-12"
+                  >
+                    {children}
+                  </LinkSwell>
                 </div>
               </div>
             </div>

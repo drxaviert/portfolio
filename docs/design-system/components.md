@@ -281,12 +281,23 @@ inside the card's box.
 
 ### Inline text links in the about copy
 
-`.about-text .wd-link` (`about-reader.css`) reuses the nav/breadcrumb pill. Rest:
-`--on-surface-variant` with the existing underline. Hover (fine pointer only) and
-`:focus-visible`: `color-mix(in oklab, var(--nav-hover-fill) 55%, transparent)`
-fill, `--radius-md`, text to `--on-surface`, underline to transparent. Padding
-`2px 6px` is cancelled by margin `-2px -6px`, so text never shifts. Only
-`color`, `background-color` and `text-decoration-color` transition (no image
-swap, so no flash), on `--duration-short-3` + `--ease-decelerate`;
-reduced motion uses `--duration-short-2`. Scoped to about; case-study `.wd-link`
-is unchanged.
+A link opens letter by letter under the mouse and pushes its line aside. Motion, values and fallbacks:
+[motion.md](./motion.md), "About links". It replaced the highlight pill. Case-study `.wd-link` is unchanged.
+
+| State | Text | Underline |
+| --- | --- | --- |
+| Rest | `--on-surface-variant` | `--outline`, `from-font` thick, 2px below, skips descenders |
+| Mouse over | `--on-surface`, 1.35x at weight 500 where the line has room | fades out |
+| Mouse over, where nothing grows (reduced motion, forced colours) | `--on-surface`; the system's link colour in forced colours | `--on-surface` |
+| `:focus-visible` | `--on-surface` | `--on-surface`, plus a `--focus-ring-w` `--primary` ring, 2px off |
+
+- **Add a link:** put `<a className="wd-link">` in an `EvenRag` paragraph of the About copy (`CompanyLink` in
+  `page.tsx` for one that opens a new tab). Nothing else: `LinkSwell`, around the copy in `about-reader.tsx`, finds it.
+- **Make sure it opens fully:** on a nearly full line a link opens to less than 1.35x. To send it to the next line at
+  rest instead, wrap the link and the punctuation joined to it in `LinkRoom`, with the link's own words as `text`:
+  `<LinkRoom text={EMAIL}><a …>{EMAIL}</a>.</LinkRoom>`. The browser breaks the line itself, from the first paint, and
+  `EvenRag` counts the same room. The wrapped words never break, so keep it to a short name. It can add a line to the
+  paragraph, so it is opt-in; only the email uses it.
+- **Use it in other copy:** wrap the block in `<LinkSwell links="…">`, inside a positioned parent that scrolls with it
+  and sets the five `--link-swell-*` variables (listed in `link-swell.css`; `.about-copy` in `about-reader.css` is the
+  pattern). The real links and their copies read the same variables, so the swap cannot be seen.

@@ -169,6 +169,8 @@ Sizes are tokens; leading is the literal listed unless it is a token.
   script or a font is ready (reduced motion direct load, slow device) stays plain until its column
   changes width or it is mounted again. A paragraph already evened is re-measured if a late font
   changes its glyph widths, since the font swap moves the text anyway.
+- **Room for a link**: a link in `LinkRoom` ([components.md](./components.md), "Inline text links in the about
+  copy") keeps space free after it on its line, and the breaks count it. It is 0 where links do not open.
 - **Known limits**: such a held paragraph keeps the plain right edge; line spacing differs a little
   from line to line.
 

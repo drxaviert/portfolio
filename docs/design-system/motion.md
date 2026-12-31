@@ -629,6 +629,7 @@ The theme change keeps its crossfade — a colour change is not motion — but a
 | Hover capsule | hidden; the segment fill is the only hover feedback, following the pointer without travel |
 | Nav hover capsule | hidden; the hovered nav item carries the neutral hover fill at 55% over 120ms (`--duration-short-2`), no travel |
 | Press | `scale: 1` (no 0.96 dip) |
+| About links | nothing grows or moves; the ink and the underline darken over 120ms (`--duration-short-2`) |
 | Frame-line spotlight | mask replaced by a whole-line opacity fade capped at 0.4 strength, 150ms (`--duration-short-3`) |
 
 - `src/components/theme/theme-toggle.css` — reduced-motion highlight hide + 120ms (`--duration-short-2`) fill
@@ -2132,6 +2133,38 @@ Shipped on `/` (`src/components/home/feature-cards/feature-cards.css`, pf-3x9.45
 | Reduced motion | all of the above `transition: none`; the featured video does not play |
 
 Nothing animates on mount. Unverified: Safari (`@property` needs 17.5+), phones.
+
+## About links - a hovered link opens letter by letter (2026-12-31, pf-3x9.192)
+
+Approved by Dat; it replaces the highlight pill. Every number is in `src/components/about/link-swell/config.ts`
+(`LINK_SWELL`), in em of the paragraph.
+
+| Part | Value |
+| --- | --- |
+| Trigger | a mouse moving onto a link (`LINK_SWELL_QUERY`: hover, fine pointer, motion allowed, no forced colours). A scroll that brings a link under a still cursor does not open it |
+| Wave | starts at the hovered letter and runs both ways until the whole link is open: `spread` 0.2s for a far end 6em away (longer links by the square root), its edge `softness` 2.5em long. Moving about inside an open link changes nothing |
+| Letter | one spring each, following the wave: stiffness 900, damping ratio 1, no overshoot |
+| Open | `size` 1.35, `weight` 500 (from 400, in steps of 20), `tracking` -0.02em |
+| Underline | fades with the link's most open letter, gone at 80% (`underline` 0.8); whole again only as the link comes to rest. It never stretches |
+| Colour | text `--on-surface-variant` -> `--on-surface`, 150ms (`--duration-short-3`) `--ease-decelerate`; the underline rests at `--outline` |
+| Leave | the link shrinks from its far ends back to the last hovered letter, on the same wave and springs. Re-entry or a reversal goes on from where each letter is |
+
+- **Column bounds.** Nothing leaves the text column and no line re-breaks. A line starts where it rests and grows
+  right, into its own empty end; then its spaces tighten, all alike, never below 70% (`minGap`); past that the link
+  opens to a smaller size, at full weight. So on a nearly full line a link stops short of 1.35. `LinkRoom` is the way
+  out ([components.md](./components.md), "Inline text links in the about copy").
+- **Tracking** replaces whatever spacing `EvenRag` gave the line, on the same wave: scaled up with the letters, that
+  spacing read as too wide.
+- **Keyboard:** no motion. The focus ring, full ink and a full-ink underline; a link with the ring does not open under
+  the mouse either, and one the mouse already holds open shuts when the ring arrives. **Touch:** no hover state. **Reduced motion, forced colours, no custom highlights:** nothing grows;
+  a mouse hover darkens the text and the underline (120ms, `--duration-short-2`, in reduced motion; in forced
+  colours the text keeps the system's link colour).
+- **How.** The paragraph is never split. While a link is open a CSS custom highlight paints its lines transparent and
+  copies of their words, in a shadow root, move by transform. The real link stays the one that is pointed at and
+  pressed. One rAF loop, only while something moves. Selecting text, a resize or a font change puts the real lines back.
+
+- `link-swell/wave.ts` - the front and the springs; `solve-line.ts` - the column rule, pure
+- `link-swell/measure.ts`, `stage.ts`, `runner.ts` - resting places, the copies, events and the loop
 
 ## About photo - hand-drawn face annotations (2026-12-06, pf-3x9.63)
 

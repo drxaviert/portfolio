@@ -134,50 +134,53 @@
   display: contents;
 }
 
-/* Links in the about copy take the breadcrumb/nav hover: the same neutral pill
-   (--nav-hover-fill at the capsule's 0.55 weight, --radius-md), on the nav's
-   own clock (--duration-short-3, --ease-decelerate; 120ms in reduced motion).
-   Only color, background-color and text-decoration-color transition, all on
-   the same clock, so there is no image swap and no flash: the text lifts from
-   body grey to ink and the underline fades out as the pill fades in. Padding is cancelled by
-   an equal negative margin, so the text never shifts. Hover is fine pointers
-   only; keyboard focus gets the same pill. */
+/* Links in the about copy swell under the cursor, letter by letter
+   (link-swell/, pf-3x9.192). What is here is the part without motion: at rest a
+   link wears the body grey, and hover lifts the text to full ink. The underline
+   goes with it where nothing swells (reduced motion, forced colours, the keyboard's
+   ring); where a link does swell, its copy's underline fades out instead. The
+   variables are shared with those copies, so the two cannot drift. Hover is fine
+   pointers only. */
+.about-copy {
+  /* The copies are placed in it. */
+  position: relative;
+  --link-swell-text: var(--on-surface-variant);
+  --link-swell-line: var(--outline);
+  --link-swell-ink: var(--on-surface);
+  --link-swell-transition: var(--duration-short-3) var(--ease-decelerate);
+  --link-swell-pad: 2px;
+}
+
 .about-text .wd-link {
-  padding: 2px 6px;
-  margin: -2px -6px;
-  border-radius: var(--radius-md);
-  /* At rest the link wears the body grey, like the breadcrumb's Home; hover
-     lifts it to full ink, as the nav items do. */
-  color: var(--on-surface-variant);
-  background-color: transparent;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  /* Taller to press. The pixel at each side, taken back by the margin, keeps the
+     link's last letter from kerning with the full stop after it. */
+  padding: var(--link-swell-pad) 1px;
+  margin: 0 -1px;
+  color: var(--link-swell-text);
+  text-decoration-color: var(--link-swell-line);
   transition:
-    color var(--duration-short-3) var(--ease-decelerate),
-    background-color var(--duration-short-3) var(--ease-decelerate),
-    text-decoration-color var(--duration-short-3) var(--ease-decelerate);
+    color var(--link-swell-transition),
+    text-decoration-color var(--link-swell-transition);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .about-text .wd-link:hover {
-    color: var(--on-surface);
-    background-color: color-mix(
-      in oklab,
-      var(--nav-hover-fill) 55%,
-      transparent
-    );
-    text-decoration-color: transparent;
+    color: var(--link-swell-ink);
+    text-decoration-color: var(--link-swell-ink);
   }
 }
 
+/* Keyboard focus is a still state: the site's ring, and the ink. */
 .about-text .wd-link:focus-visible {
-  color: var(--on-surface);
-  background-color: color-mix(in oklab, var(--nav-hover-fill) 55%, transparent);
-  text-decoration-color: transparent;
+  color: var(--link-swell-ink);
+  text-decoration-color: var(--link-swell-ink);
+  outline: var(--focus-ring-w) solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .about-text .wd-link {
-    transition-duration: var(--duration-short-2);
+  .about-copy {
+    --link-swell-transition: var(--duration-short-2) var(--ease-decelerate);
   }
 }

@@ -136,13 +136,24 @@ function measureWords(
 ): { words: Word[]; starts: number[] } {
   const words: Word[] = [];
   const starts: number[] = [];
-  const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(
+    paragraph,
+    NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
+  );
   let offset = 0;
   let open = false;
   let parent: Element | null = null;
   let font = "";
 
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node instanceof Element) {
+      // Room kept for a link to open belongs to the word it is joined to.
+      if (node.classList.contains("link-room__hold") && words.length) {
+        words[words.length - 1].hold =
+          parseFloat(getComputedStyle(node).width) || 0;
+      }
+      continue;
+    }
     const text = node.nodeValue ?? "";
     if (node.parentElement !== parent) {
       parent = node.parentElement!;

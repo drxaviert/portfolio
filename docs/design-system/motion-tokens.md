@@ -275,6 +275,8 @@ Each is repeated here as the shipped number, not as a proposal to tokenise.
 | `TRAIL_HOLD_MS` | `100` ms | `src/components/home/glide-capsule.tsx` |
 | `GLIDE_LEAD_SPRING` | stiffness `1100`, dampingRatio `0.9` | `src/components/home/glide-spring.ts` |
 | `GLIDE_TRAIL_SPRING` | stiffness `900`, dampingRatio `0.9` | `glide-spring.ts` |
+| `LINK_SWELL.spread` (About links) | `0.2` s for the wave to reach a letter 6em away (`REACH`); farther ones by the square root of the distance | `src/components/about/link-swell/config.ts` |
+| `LINK_SWELL.spring` (About links) | stiffness `900`, dampingRatio `1` (no overshoot) | `config.ts`; [motion.md](./motion.md) "About links" |
 | `hover peek` timing | reveal `450ms`, retract `350ms`, leave `120ms` | `src/components/home/carousel/hover-peek.ts` `DEFAULT_HOVER_PEEK` |
 | `PEEK_EASING` | `cubic-bezier(0.22, 1, 0.36, 1)` | `hover-peek.ts` |
 | `TURN_EASING` | `cubic-bezier(0.4, 0, 0.2, 1)` | `hover-peek.ts` |

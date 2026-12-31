@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { EvenRag } from "@/components/about/even-rag/even-rag";
 import { ReadMore } from "@/components/about/read-more";
 import { AboutReader } from "@/components/about/about-reader";
+import { LinkRoom } from "@/components/about/link-swell/link-room";
 import { FamilyPhotoAnnotations } from "@/components/about/family-photo-annotations";
 import { Media } from "@/components/media/media";
 import { PARALLAX_FRAME, PARALLAX_LAYER } from "@/components/media/parallax";
@@ -20,6 +21,7 @@ export function generateMetadata(
   });
 }
 
+const EMAIL = "chao@dattran.design";
 const ABOUT_PHOTO = "beautyplus-20260923102451269-save-a01b9d7d40";
 
 /** The photo's own shape and focal point, which its frame crops by. */
@@ -38,7 +40,7 @@ function photoVars(): CSSProperties {
 const ABOUT_TITLE =
   "Hi, I’m Dat. I’m a Toronto-\u2060based designer, animator, and coder.";
 
-/** Employer link: shares .wd-link (underline darkens on hover), opens in a new tab. */
+/** Employer link: shares .wd-link, opens in a new tab. */
 function CompanyLink({
   href,
   children,
@@ -112,10 +114,12 @@ export default function AboutPage() {
         </EvenRag>
         <EvenRag className="wd-p">
           Always down to collaborate. Say ‘chao’ at{" "}
-          <a href="mailto:chao@dattran.design" className="wd-link">
-            chao@dattran.design
-          </a>
-          .
+          <LinkRoom text={EMAIL}>
+            <a href={`mailto:${EMAIL}`} className="wd-link">
+              {EMAIL}
+            </a>
+            .
+          </LinkRoom>
         </EvenRag>
       </>
 
