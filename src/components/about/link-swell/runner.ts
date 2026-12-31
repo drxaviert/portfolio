@@ -236,6 +236,10 @@ export function runLinkSwell({
     if (event.pointerType === "mouse") at(event);
     letGo();
   };
+  // The keyboard ring can arrive on a link the mouse already holds open: shut it.
+  const onFocus = () => {
+    if (anyShown()) kick();
+  };
   // The page moving under a still cursor lets go of what leaves it, but never
   // opens a link: only a hand does.
   const onScroll = () => {
@@ -286,6 +290,7 @@ export function runLinkSwell({
   host.addEventListener("pointerleave", onLeave, passive);
   host.addEventListener("pointercancel", onLeave, passive);
   host.addEventListener("dragstart", onDrag, passive);
+  host.addEventListener("focusin", onFocus, passive);
   document.addEventListener("selectionchange", onSelection, passive);
   document.addEventListener("scroll", onScroll, { ...passive, capture: true });
   window.addEventListener("blur", letGo, passive);

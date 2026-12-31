@@ -2156,7 +2156,7 @@ Approved by Dat; it replaces the highlight pill. Every number is in `src/compone
 - **Tracking** replaces whatever spacing `EvenRag` gave the line, on the same wave: scaled up with the letters, that
   spacing read as too wide.
 - **Keyboard:** no motion. The focus ring, full ink and a full-ink underline; a link with the ring does not open under
-  the mouse either. **Touch:** no hover state. **Reduced motion, forced colours, no custom highlights:** nothing grows;
+  the mouse either, and one the mouse already holds open shuts when the ring arrives. **Touch:** no hover state. **Reduced motion, forced colours, no custom highlights:** nothing grows;
   a mouse hover darkens the text and the underline (120ms, `--duration-short-2`, in reduced motion; in forced
   colours the text keeps the system's link colour).
 - **How.** The paragraph is never split. While a link is open a CSS custom highlight paints its lines transparent and
