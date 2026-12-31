@@ -7,35 +7,26 @@ import type { GlideSpring } from "@/components/home/glide-spring";
 export type LinkSwellConfig = {
   /** Scale of a whole link once it is open; less where the line has no room. */
   size: number;
-  /** wght added at full size, on top of the link's own weight. */
+  /** Its weight then (wght), room or not: a full line costs size, not weight. */
   weight: number;
   /** Seconds the wave takes to cross a link whose far end is `REACH` away. */
   spread: number;
   /** Length of the wave's edge (em): how many letters are part-way at once. */
   softness: number;
-  /** Each letter following the wave, and the line settling back. */
+  /** Each letter following the wave. */
   spring: GlideSpring;
-  /** Where spaces can give, a push drops to about a third over this (em). */
-  fade: number;
-  /** A space next to a pushed word never closes below this share of itself. */
+  /** A line out of room tightens its spaces, never below this share of one. */
   minGap: number;
-  /** How far a line may grow into the free margin beside its paragraph (em). */
-  spill: number;
-  /** Kept clear of whatever ends that margin: a picture, the drawer's edge (em). */
-  clear: number;
 };
 
 export const LINK_SWELL: LinkSwellConfig = {
   size: 1.35,
-  weight: 100,
+  weight: 700,
   spread: 0.2,
   softness: 2.5,
   // About 150ms behind the wave, with no overshoot to shake the line.
   spring: { stiffness: 900, dampingRatio: 1 },
-  fade: 8,
   minGap: 0.7,
-  spill: 1.5,
-  clear: 0.5,
 };
 
 /** The far end `spread` is timed for (em): a typical link, entered mid-word. */

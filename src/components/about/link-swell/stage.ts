@@ -1,16 +1,12 @@
-import { createEdge, isEdgeAtRest } from "@/components/home/glide-spring";
-import type { GlideEdge } from "@/components/home/glide-spring";
 import type { LinkSwellConfig } from "./config";
 import type { MeasuredBlock, MeasuredItem, MeasuredLine } from "./measure";
 import {
-  fitSwell,
-  gapBefore,
+  fitSize,
   solveLine,
-  type LinePose,
   type SolveOptions,
+  type Swell,
 } from "./solve-line";
 import {
-  advance,
   closeWave,
   createWave,
   isShut,
@@ -23,19 +19,11 @@ export const HIGHLIGHT = "link-swell";
 /** On a paragraph while its lines are drawn by the stage. */
 export const ON = "data-link-swell-on";
 const HOVER = "data-hover";
-/** Where a link answers, and the strip that is cut from (link-swell.css). */
+/** Where a link answers (link-swell.css). */
 const HIT = "--link-swell-hit";
-const HIT_LEFT = "--link-swell-hit-left";
-const HIT_WIDTH = "--link-swell-hit-width";
-
-/** Close enough to stop: well under what one device pixel can show. */
-const REST_PX = 0.1;
 
 /** The px of padding a link has at each side, and one for a hit between pixels. */
 const EDGE = 2;
-
-/** Whatever is still settling, two words never get closer than this. */
-const HARD_GAP = 0.35;
 
 type Point = { x: number; y: number };
 
@@ -56,21 +44,7 @@ type StageLine = {
   written: { transform: string; weight: number }[];
   segments: Segment[];
   range: Range;
-  /** How open each item is, 0 to 1. */
-  swell: number[];
-  /**
-   * The resting place that stays put, how far from it that is drawn, and where
-   * that is heading: held while the cursor is on it, else back to 0.
-   */
-  anchor: number;
-  offset: GlideEdge;
-  held: number;
-  /**
-   * A new anchor solves to a slightly different line. Each item starts from where
-   * it was drawn, `carry` px off, and the difference runs out from 1 to 0.
-   */
-  carry: number[];
-  carried: GlideEdge;
+  swells: (Swell | null)[];
   /** As drawn last. */
   left: number[];
   width: number[];
@@ -83,8 +57,10 @@ type StageLink = {
   places: number[];
   length: number;
   wave: Wave;
-  /** The share of the full size its lines have room for. */
-  fit: number;
+  /** The size its lines have room for. */
+  size: number;
+  /** While open: where the cursor came in, which stays the link's. */
+  reach: { line: StageLine; x: number } | null;
   hit: string;
 };
 
@@ -157,7 +133,8 @@ export class Stage {
         places: [],
         length: 0,
         wave: createWave([]),
-        fit: 1,
+        size: 1,
+        reach: null,
         hit: "",
       };
       this.links.set(segment.link, link);
@@ -226,12 +203,7 @@ export class Stage {
       written: items.map(() => ({ transform: "", weight: 0 })),
       segments,
       range,
-      swell: items.map(() => 0),
-      anchor: 0,
-      offset: createEdge(0),
-      held: 0,
-      carry: items.map(() => 0),
-      carried: createEdge(0),
+      swells: items.map((item) => (item.letter ? { open: 0, size: 1 } : null)),
       left: items.map((item) => item.left),
       width: items.map((item) => item.width),
     };
@@ -242,21 +214,23 @@ export class Stage {
     const link = this.links.get(el);
     if (!link) return;
     this.fit(config);
-    const at = this.locate(link, point);
-    openWave(link.wave, at.letter);
-    this.hold(link, at, true, config);
+    const { letter, line } = this.locate(link, point);
+    openWave(link.wave, letter);
+    link.reach = { line, x: point.x };
+    this.answer(config);
   }
 
   /** Shuts it, back to the last letter the cursor was on. */
   close(el: Element, point: Point, config: LinkSwellConfig) {
     const link = this.links.get(el);
     if (!link?.wave.open) return;
-    const at = this.locate(link, point);
-    closeWave(link.wave, at.letter, config.softness * this.measured.fontSize);
-    this.hold(link, at, false, config);
+    const { letter } = this.locate(link, point);
+    closeWave(link.wave, letter, config.softness * this.measured.fontSize);
+    link.reach = null;
+    this.answer(config);
   }
 
-  /** The letter drawn nearest a point, and the resting place under the point. */
+  /** The letter drawn nearest a point, and the line it is on. */
   private locate(link: StageLink, point: Point) {
     const off = ({ measured }: StageLine) =>
       Math.max(measured.top - point.y, point.y - measured.bottom, 0);
@@ -265,58 +239,14 @@ export class Stage {
       if (off(line) < off(link.fragments[on].line)) on = i;
     });
     const { line, segment, from } = link.fragments[on];
-    const { left, width, measured } = line;
+    const { left, width } = line;
     let i = segment.first;
     while (i < segment.last && point.x >= left[i] + width[i]) i++;
-    const share = Math.min(1, Math.max(0, (point.x - left[i]) / width[i]));
-    return {
-      fragment: on,
-      letter: from + i - segment.first,
-      x: measured.items[i].left + share * measured.items[i].width,
-      drawn: left[i] + share * width[i],
-    };
+    return { letter: from + i - segment.first, line };
   }
 
-  /**
-   * Anchors the link's lines: the cursor's on what is under it, the others where
-   * the wave comes in, at the line break. With `keep` the anchored letter stays
-   * exactly where it is now; without, it eases back to where it rests.
-   */
-  private hold(
-    link: StageLink,
-    at: { fragment: number; x: number; drawn: number },
-    keep: boolean,
-    config: LinkSwellConfig,
-  ) {
-    link.fragments.forEach(({ line, segment }, i) => {
-      let x = at.x;
-      let drawn = at.drawn;
-      if (i !== at.fragment) {
-        x = i > at.fragment ? segment.left : segment.right;
-        drawn =
-          i > at.fragment
-            ? line.left[segment.first]
-            : line.left[segment.last] + line.width[segment.last];
-      }
-      line.anchor = x;
-      line.offset = createEdge(drawn - x);
-      line.held = keep && i === at.fragment ? drawn - x : 0;
-      const { shift } = this.solve(line, config);
-      line.carry = line.measured.items.map(
-        (item, k) => line.left[k] - item.left - shift[k],
-      );
-      line.carried = createEdge(1);
-    });
-    this.answer(config);
-  }
-
-  private options(config: LinkSwellConfig): SolveOptions {
-    return {
-      size: config.size,
-      weight: config.weight,
-      minGap: config.minGap,
-      fade: config.fade * this.measured.fontSize,
-    };
+  private options({ weight, minGap }: LinkSwellConfig): SolveOptions {
+    return { weight: Math.max(0, weight - this.baseWeight), minGap };
   }
 
   /** The final size of each link: what the tighter of its lines has room for. */
@@ -326,21 +256,12 @@ export class Stage {
     this.fitted = key;
     const options = this.options(config);
     for (const link of this.links.values()) {
-      link.fit = Math.min(
-        ...link.fragments.map(({ line, segment }) =>
-          fitSwell(line.measured, segment.first, segment.last, options),
+      link.size = Math.min(
+        ...link.fragments.map(({ line, segment: { first, last } }) =>
+          fitSize(line.measured, first, last, config.size, options),
         ),
       );
     }
-  }
-
-  private solve(line: StageLine, config: LinkSwellConfig): LinePose {
-    return solveLine(
-      line.measured,
-      line.swell,
-      { x: line.anchor, offset: line.offset.position },
-      this.options(config),
-    );
   }
 
   /** The link under the cursor, for the colour only. */
@@ -354,10 +275,7 @@ export class Stage {
 
   /** Whether every letter is back where it rests. */
   get flat(): boolean {
-    for (const { wave } of this.links.values()) if (!isShut(wave)) return false;
-    return this.lines.every(
-      (line) => !line.offset.position && !line.carried.position,
-    );
+    return Array.from(this.links.values()).every(({ wave }) => isShut(wave));
   }
 
   /** Moves everything on by `dt` seconds. Returns whether it is still moving. */
@@ -366,61 +284,35 @@ export class Stage {
     let moving = false;
 
     this.fit(config);
-    for (const { wave, fragments, fit } of this.links.values()) {
+    for (const { wave, fragments, size } of this.links.values()) {
       const softness = config.softness * em;
       if (stepWave(wave, dt, { ...config, softness, em })) moving = true;
       for (const { line, segment, from } of fragments) {
         for (let i = segment.first; i <= segment.last; i++) {
-          line.swell[i] = wave.letters[from + i - segment.first].position * fit;
+          const open = wave.letters[from + i - segment.first].position;
+          line.swells[i] = { open, size };
         }
       }
     }
-    for (const line of this.lines) {
-      const ease = (edge: GlideEdge, target: number, near: number) => {
-        const next = advance(edge, target, dt, config.spring);
-        if (isEdgeAtRest(next, target, near, near * 20)) {
-          return createEdge(target);
-        }
-        moving = true;
-        return next;
-      };
-      line.offset = ease(line.offset, line.held, REST_PX);
-      line.carried = ease(line.carried, 0, 0.005);
-      this.pose(line, config);
-    }
+    for (const line of this.lines) this.pose(line, config);
     return moving;
   }
 
   private pose(line: StageLine, config: LinkSwellConfig) {
     const { items } = line.measured;
-    const { shift, scale, weight, width } = this.solve(line, config);
-    const { carry, carried, left } = line;
-    line.width = width;
-    items.forEach((item, i) => {
-      left[i] = item.left + shift[i] + carry[i] * carried.position;
-    });
-    // Two moves settling at once could close a space; walk out from the anchor and
-    // keep every pair apart.
-    const at = Math.max(
-      0,
-      items.findIndex((item) => item.left + item.width > line.anchor),
+    const { shift, scale, weight, width } = solveLine(
+      line.measured,
+      line.swells,
+      this.options(config),
     );
-    for (let i = at + 1; i < items.length; i++) {
-      const least = gapBefore(items, i) * HARD_GAP;
-      left[i] = Math.max(left[i], left[i - 1] + width[i - 1] + least);
-    }
-    for (let i = at - 1; i >= 0; i--) {
-      const least = gapBefore(items, i + 1) * HARD_GAP;
-      left[i] = Math.min(left[i], left[i + 1] - least - width[i]);
-    }
+    const left = items.map((item, i) => item.left + shift[i]);
+    line.left = left;
+    line.width = width;
 
-    items.forEach((item, i) => {
+    items.forEach((_, i) => {
       const { style } = line.letters[i];
       const written = line.written[i];
-      // A far word drifts by hundredths of a pixel; a tenth is one it can show,
-      // and most frames then have nothing to write for it.
-      const x = (left[i] - item.left).toFixed(item.letter ? 2 : 1);
-      const transform = `translateX(${x}px) scale(${scale[i].toFixed(4)})`;
+      const transform = `translateX(${shift[i].toFixed(2)}px) scale(${scale[i].toFixed(4)})`;
       if (transform !== written.transform) {
         style.transform = written.transform = transform;
       }
@@ -443,37 +335,45 @@ export class Stage {
    * steadier to aim at, and nothing slides under a cursor that is still.
    */
   private answer(config: LinkSwellConfig) {
-    const { min } = this.lines[0].measured;
-    const { top: corner } = this.measured;
+    const { left: min, top: corner } = this.measured;
     const outlines = new Map<StageLink, string[]>();
     for (const line of this.lines) {
       const { items, top, bottom } = line.measured;
-      const swell = items.map(() => 0);
+      const swells: (Swell | null)[] = items.map(() => null);
       const parts = Array.from(this.links.values()).flatMap((link) =>
         link.fragments
           .filter((fragment) => fragment.line === line)
           .map(({ segment }) => ({ link, segment })),
       );
       for (const { link, segment } of parts) {
-        if (link.wave.open)
-          swell.fill(link.fit, segment.first, segment.last + 1);
+        if (!link.wave.open) continue;
+        swells.fill(
+          { open: 1, size: link.size },
+          segment.first,
+          segment.last + 1,
+        );
       }
       const { shift, width } = solveLine(
         line.measured,
-        swell,
-        { x: line.anchor, offset: line.held },
+        swells,
         this.options(config),
       );
-      // Outwards, and `EDGE` over: never less than the link answers in at rest,
-      // or a cursor on its very edge would open it and lose it.
       const y0 = Math.round(top - this.leading - corner);
       const y1 = Math.round(bottom + this.leading - corner);
       for (const { link, segment } of parts) {
         const { first, last } = segment;
-        const start = items[first].left + shift[first];
-        const end = items[last].left + shift[last] + width[last];
-        const x0 = Math.floor(start - min) - EDGE;
-        const x1 = Math.ceil(end - min) + EDGE;
+        let start = items[first].left + shift[first];
+        let end = items[last].left + shift[last] + width[last];
+        // Come into while another link held it further along the line, a link can
+        // settle short of the cursor. It keeps the cursor it was opened with.
+        if (link.reach?.line === line) {
+          start = Math.min(start, link.reach.x);
+          end = Math.max(end, link.reach.x);
+        }
+        // From `EDGE` left of the paragraph, outwards and `EDGE` over: never less than the link answers in at rest,
+        // or a cursor on its very edge would open it and lose it.
+        const x0 = Math.floor(start - min);
+        const x1 = Math.ceil(end - min) + 2 * EDGE;
         // Every box in one outline, each reached from the same corner.
         const outline = `0 0,${x0}px ${y0}px,${x1}px ${y0}px,${x1}px ${y1}px,${x0}px ${y1}px,${x0}px ${y0}px`;
         outlines.set(link, [...(outlines.get(link) ?? []), outline]);
@@ -493,9 +393,6 @@ export class Stage {
     this.shown = true;
     for (const line of this.lines) highlight.add(line.range);
     root.append(this.root);
-    const { min, max } = this.lines[0].measured;
-    this.block.style.setProperty(HIT_LEFT, `${min - this.measured.left}px`);
-    this.block.style.setProperty(HIT_WIDTH, `${max - min}px`);
     this.block.setAttribute(ON, "");
   }
 
@@ -506,21 +403,17 @@ export class Stage {
     this.hover(null);
     for (const line of this.lines) {
       highlight.delete(line.range);
-      line.swell.fill(0);
-      line.held = 0;
-      line.offset = createEdge(0);
-      line.carried = createEdge(0);
+      line.swells.forEach((swell) => swell && (swell.open = 0));
       line.left = line.measured.items.map((item) => item.left);
       line.width = line.measured.items.map((item) => item.width);
     }
     for (const link of this.links.values()) {
       link.wave = createWave(link.places);
+      link.reach = null;
       link.hit = "";
       link.el.style.removeProperty(HIT);
     }
     this.root.remove();
-    this.block.style.removeProperty(HIT_LEFT);
-    this.block.style.removeProperty(HIT_WIDTH);
     this.block.removeAttribute(ON);
   }
 }

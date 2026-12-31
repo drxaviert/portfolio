@@ -1,8 +1,11 @@
 import { registerResizeStep } from "@/lib/resize-step";
 import { LINK_SWELL_QUERY, type LinkSwellConfig } from "./config";
-import { freeSpan, measureBlock } from "./measure";
+import { measureBlock } from "./measure";
 import { HIGHLIGHT, Stage } from "./stage";
 import { stageRoot } from "./stage-css";
+
+/** The most the first moving frame can stand for. */
+const FIRST_FRAME_S = 1 / 60;
 
 export type LinkSwellOptions = {
   /** Holds the paragraphs; the cursor is followed inside it only. */
@@ -77,6 +80,8 @@ export function runLinkSwell({
   let scrolled = false;
   /** The cursor has just come into the copy: measure before it gets to a link. */
   let warm = false;
+  /** The stage has just gone up. */
+  let fresh = false;
   let frame = 0;
   let last = 0;
 
@@ -85,8 +90,7 @@ export function runLinkSwell({
   };
 
   /** What a measurement depends on beyond the text itself. */
-  const measureKey = ({ weight, spill, clear }: LinkSwellConfig) =>
-    `${weight}|${spill}|${clear}`;
+  const measureKey = ({ weight }: LinkSwellConfig) => `${weight}`;
 
   const anyShown = () => {
     for (const stage of stages.values()) if (stage.shown) return true;
@@ -104,10 +108,8 @@ export function runLinkSwell({
     link.closest("p") ?? link.parentElement!;
 
   function build(block: HTMLElement, rect: DOMRect, zoom: number): Stage {
-    const { weight, spill, clear } = config();
     const place = { left: rect.left, top: rect.top, zoom };
-    const span = freeSpan(block, host, place, spill, clear);
-    return new Stage(block, measureBlock(block, links, place, weight, span));
+    return new Stage(block, measureBlock(block, links, place, config().weight));
   }
 
   /** Shuts the open link and opens `wanted`. Returns whether it did either. */
@@ -150,6 +152,7 @@ export function runLinkSwell({
       const stage = stages.get(block)!;
       // Drawn at rest for one frame, so the colour changes from there, in step
       // with the real link's.
+      if (!stage.shown) fresh = true;
       stage.show(root, highlight);
       stage.open(next, point, settings);
       active = { link: next, block };
@@ -189,7 +192,13 @@ export function runLinkSwell({
     }
 
     // The first frame after a stop has no frame before it to be late by.
-    const dt = last ? ((now - last) / 1000) * timeScale() : 0;
+    let dt = last ? (now - last) / 1000 : 0;
+    // Nor is putting the stage up time the wave has been running.
+    if (fresh && dt) {
+      dt = Math.min(dt, FIRST_FRAME_S);
+      fresh = false;
+    }
+    dt *= timeScale();
     for (const stage of stages.values()) {
       if (!stage.shown) continue;
       if (dt) {

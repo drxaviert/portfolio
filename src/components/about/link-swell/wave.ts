@@ -46,7 +46,7 @@ const MAX_FRAME_S = 0.1;
  * A spring step of any length: stepEdge stops at one 30th of a second, which on a
  * slow page would play the wave in slow motion.
  */
-export function advance(
+function advance(
   edge: GlideEdge,
   target: number,
   dt: number,

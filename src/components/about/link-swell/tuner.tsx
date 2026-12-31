@@ -10,11 +10,11 @@ import type { LinkSwellTuning } from "./link-swell";
  * Dev-only sliders for the link swell (link-swell.tsx loads it). On the left, over
  * the portrait: the links are on the right.
  */
-const KEY = "link-swell:tuning-2";
+const KEY = "link-swell:tuning-3";
 
 const SLIDERS = [
   { key: "size", label: "Final size", min: 1, max: 1.8, step: 0.01, unit: "×" },
-  { key: "weight", label: "Weight", min: 0, max: 300, step: 10, unit: "" },
+  { key: "weight", label: "Weight", min: 400, max: 700, step: 20, unit: "" },
   {
     key: "spread",
     label: "Spread time",

@@ -25,7 +25,7 @@
     color: transparent;
   }
 
-  /* What the strips below are placed against, whether or not a reveal has made the
+  /* What the areas below are placed against, whether or not a reveal has made the
      paragraph a containing block already. */
   [data-link-swell-on] {
     position: relative;
@@ -39,15 +39,12 @@
     pointer-events: none;
   }
 
-  /* A strip the height of the paragraph, as wide as its lines may go, cut down to
-     the link's copy (stage.ts). */
+  /* The whole paragraph, cut down to the link's copy (stage.ts). */
   [data-link-swell-on] a::before {
     content: "";
     position: absolute;
-    top: 0;
-    left: var(--link-swell-hit-left);
-    width: var(--link-swell-hit-width);
-    height: 100%;
+    /* The 2px are EDGE in stage.ts. */
+    inset: 0 -2px;
     clip-path: var(--link-swell-hit);
     pointer-events: auto;
   }

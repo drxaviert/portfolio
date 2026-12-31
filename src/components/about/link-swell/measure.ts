@@ -16,7 +16,7 @@ export type MeasuredLine = {
   items: MeasuredItem[];
   top: number;
   bottom: number;
-  min: number;
+  /** The text column's right edge. */
   max: number;
 };
 
@@ -28,6 +28,9 @@ export type MeasuredBlock = {
   /** Lines that hold any part of a link; the others are never touched. */
   lines: MeasuredLine[];
 };
+
+/** Kept clear at the column's edge (px), for what glyph widths round to. */
+const HAIR = 0.2;
 
 /** Where a rect is in the layer's own px, whatever the page's zoom. */
 export type Frame = { left: number; top: number; zoom: number };
@@ -42,44 +45,6 @@ function graphemes(text: string): string[] {
   return Array.from(text);
 }
 
-/**
- * How far a block's lines may reach on each side: into the free margin, up to
- * `spill`, and stopping `clear` short of what ends it. That is whatever stands
- * beside the host, or the edge of the box that clips the page.
- */
-export function freeSpan(
-  block: HTMLElement,
-  host: HTMLElement,
-  frame: Frame,
-  spill: number,
-  clear: number,
-): { min: number; max: number } {
-  const box = block.getBoundingClientRect();
-  let left = -Infinity;
-  let right = Infinity;
-  for (const other of host.parentElement?.children ?? []) {
-    const rect = other.getBoundingClientRect();
-    if (other === host || !rect.width || !rect.height) continue;
-    if (rect.bottom <= box.top || rect.top >= box.bottom) continue;
-    if (rect.right <= box.left) left = Math.max(left, rect.right);
-    if (rect.left >= box.right) right = Math.min(right, rect.left);
-  }
-  for (let el = host.parentElement; el; el = el.parentElement) {
-    if (getComputedStyle(el).overflowX === "visible") continue;
-    const start = el.getBoundingClientRect().left + el.clientLeft * frame.zoom;
-    left = Math.max(left, start);
-    right = Math.min(right, start + el.clientWidth * frame.zoom);
-    break;
-  }
-  const em = parseFloat(getComputedStyle(block).fontSize);
-  const free = (space: number) =>
-    Math.min(spill * em, Math.max(0, space / frame.zoom - clear * em));
-  return {
-    min: (box.left - frame.left) / frame.zoom - free(box.left - left),
-    max: (box.right - frame.left) / frame.zoom + free(right - box.right),
-  };
-}
-
 function fontOf(style: CSSStyleDeclaration, weight: number): string {
   return `${style.fontStyle} ${weight} ${style.fontSize} ${style.fontFamily}`;
 }
@@ -92,21 +57,21 @@ export function measureBlock(
   block: HTMLElement,
   selector: string,
   frame: Frame,
-  peakWeight: number,
-  { min, max }: { min: number; max: number },
+  /** The wght the links open to. */
+  weight: number,
 ): MeasuredBlock {
   const range = document.createRange();
   const context = document.createElement("canvas").getContext("2d");
   const advances = new Map<string, number>();
   const heavier = (text: string, style: CSSStyleDeclaration) => {
-    if (!context || !peakWeight) return 0;
     const base = parseFloat(style.fontWeight) || 400;
+    if (!context || weight <= base) return 0;
     const key = `${base} ${text}`;
     let extra = advances.get(key);
     if (extra === undefined) {
       context.font = fontOf(style, base);
       const rest = context.measureText(text).width;
-      context.font = fontOf(style, base + peakWeight);
+      context.font = fontOf(style, weight);
       extra = context.measureText(text).width - rest;
       advances.set(key, extra);
     }
@@ -116,6 +81,12 @@ export function measureBlock(
   const lines: MeasuredLine[] = [];
   const blockStyle = getComputedStyle(block);
   const fontSize = parseFloat(blockStyle.fontSize);
+  const corner = block.getBoundingClientRect();
+  const max =
+    (corner.right - frame.left) / frame.zoom -
+    parseFloat(blockStyle.paddingRight) -
+    parseFloat(blockStyle.borderRightWidth) -
+    HAIR;
 
   const add = (
     node: Text,
@@ -160,7 +131,7 @@ export function measureBlock(
     };
     let line = lines.find((l) => Math.abs(l.top - top) < height / 2);
     if (!line) {
-      line = { items: [], top, bottom: top + height, min, max };
+      line = { items: [], top, bottom: top + height, max };
       lines.push(line);
     }
     line.items.push(item);
@@ -192,7 +163,6 @@ export function measureBlock(
       line.items.pop();
     }
   }
-  const corner = block.getBoundingClientRect();
   return {
     fontSize,
     left: (corner.left - frame.left) / frame.zoom,
