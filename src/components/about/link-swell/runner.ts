@@ -1,5 +1,5 @@
 import { registerResizeStep } from "@/lib/resize-step";
-import { LINK_SWELL_QUERY, type LinkSwellConfig } from "./config";
+import { LINK_SWELL, LINK_SWELL_QUERY } from "./config";
 import { measureBlock } from "./measure";
 import { HIGHLIGHT, Stage } from "./stage";
 import { stageRoot } from "./stage-css";
@@ -14,10 +14,6 @@ export type LinkSwellOptions = {
   layer: HTMLElement;
   /** Which links swell. */
   links: string;
-  /** Read on every frame, so the dev panel can change it live. */
-  config: () => LinkSwellConfig;
-  /** Dev only: 0.1 plays the springs at a tenth of their speed. */
-  timeScale?: () => number;
 };
 
 export function supportsLinkSwell(): boolean {
@@ -56,8 +52,6 @@ export function runLinkSwell({
   host,
   layer,
   links,
-  config,
-  timeScale = () => 1,
 }: LinkSwellOptions): () => void {
   if (!supportsLinkSwell()) return () => {};
 
@@ -68,7 +62,6 @@ export function runLinkSwell({
 
   /** A paragraph is measured the first time one of its links is hovered. */
   const stages = new Map<HTMLElement, Stage>();
-  let measuredWith = "";
   /** Where the cursor was last seen, and whether a hand has put it there. */
   let cursor: { x: number; y: number } | null = null;
   let pointing = false;
@@ -89,9 +82,6 @@ export function runLinkSwell({
     if (!frame) frame = requestAnimationFrame(tick);
   };
 
-  /** What a measurement depends on beyond the text itself. */
-  const measureKey = ({ weight }: LinkSwellConfig) => `${weight}`;
-
   const anyShown = () => {
     for (const stage of stages.values()) if (stage.shown) return true;
     return false;
@@ -109,11 +99,14 @@ export function runLinkSwell({
 
   function build(block: HTMLElement, rect: DOMRect, zoom: number): Stage {
     const place = { left: rect.left, top: rect.top, zoom };
-    return new Stage(block, measureBlock(block, links, place, config().weight));
+    return new Stage(
+      block,
+      measureBlock(block, links, place, LINK_SWELL.weight),
+    );
   }
 
   /** Shuts the open link and opens `wanted`. Returns whether it did either. */
-  function turn(wanted: HTMLElement | null, settings: LinkSwellConfig) {
+  function turn(wanted: HTMLElement | null) {
     const rect = layer.getBoundingClientRect();
     const zoom = layer.offsetWidth ? rect.width / layer.offsetWidth : 1;
     const point = cursor && {
@@ -144,7 +137,7 @@ export function runLinkSwell({
 
     if (!point || next === (active?.link ?? null)) return false;
     if (active) {
-      stages.get(active.block)?.close(active.link, point, settings);
+      stages.get(active.block)?.close(active.link, point);
       active = null;
     }
     if (next) {
@@ -154,7 +147,7 @@ export function runLinkSwell({
       // with the real link's.
       if (!stage.shown) fresh = true;
       stage.show(root, highlight);
-      stage.open(next, point, settings);
+      stage.open(next, point);
       active = { link: next, block };
     }
     return true;
@@ -162,12 +155,8 @@ export function runLinkSwell({
 
   function tick(now: number) {
     frame = 0;
-    const settings = config();
 
     if (!allowed.matches || selecting) hideAll();
-    const key = measureKey(settings);
-    if (key !== measuredWith) drop();
-    measuredWith = key;
 
     // A link with the keyboard's ring on it stays still, like the ring.
     const wanted =
@@ -188,7 +177,7 @@ export function runLinkSwell({
     // work out its styles twice, once for it and once for what is written after.
     let moving = false;
     if (warm || scrolled || wanted !== (active?.link ?? null)) {
-      moving = turn(wanted, settings);
+      moving = turn(wanted);
     }
 
     // The first frame after a stop has no frame before it to be late by.
@@ -198,12 +187,11 @@ export function runLinkSwell({
       dt = Math.min(dt, FIRST_FRAME_S);
       fresh = false;
     }
-    dt *= timeScale();
     for (const stage of stages.values()) {
       if (!stage.shown) continue;
       if (dt) {
         stage.hover(hovered);
-        if (stage.step(dt, settings)) moving = true;
+        if (stage.step(dt)) moving = true;
         else if (!moving && stage.flat) stage.hide(highlight);
       }
     }

@@ -1,23 +1,8 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, type ReactNode } from "react";
-import { LINK_SWELL, type LinkSwellConfig } from "./config";
+import { useEffect, useRef, type ReactNode } from "react";
 import { runLinkSwell } from "./runner";
 import "./link-swell.css";
-
-export type LinkSwellTuning = LinkSwellConfig & { timeScale: number };
-
-/**
- * Dev only: the sliders. The NODE_ENV test folds to false in a production build,
- * so the import, and with it the panel, never reaches the bundle.
- */
-const Tuner =
-  process.env.NODE_ENV === "development"
-    ? dynamic(() => import("./tuner").then((m) => m.LinkSwellTuner), {
-        ssr: false,
-      })
-    : null;
 
 /**
  * A block of copy whose links swell under the cursor (runner.ts). The children
@@ -38,10 +23,6 @@ export function LinkSwell({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
-  const tuning = useRef<LinkSwellTuning>({ ...LINK_SWELL, timeScale: 1 });
-  const tune = useCallback((next: LinkSwellTuning) => {
-    tuning.current = next;
-  }, []);
 
   useEffect(() => {
     if (!hostRef.current || !layerRef.current) return;
@@ -49,8 +30,6 @@ export function LinkSwell({
       host: hostRef.current,
       layer: layerRef.current,
       links,
-      config: () => tuning.current,
-      timeScale: () => tuning.current.timeScale,
     });
   }, [links]);
 
@@ -60,7 +39,6 @@ export function LinkSwell({
         {children}
       </div>
       <div ref={layerRef} className="link-swell-layer" aria-hidden="true" />
-      {Tuner ? <Tuner onTune={tune} /> : null}
     </>
   );
 }

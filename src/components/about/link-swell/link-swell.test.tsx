@@ -36,14 +36,7 @@ describe("LinkSwell", () => {
     const host = document.createElement("div");
     const layer = document.createElement("div");
     const listen = vi.spyOn(host, "addEventListener");
-    const stop = runLinkSwell({
-      host,
-      layer,
-      links: "a",
-      config: () => {
-        throw new Error("read without support");
-      },
-    });
+    const stop = runLinkSwell({ host, layer, links: "a" });
     expect(listen).not.toHaveBeenCalled();
     expect(layer.shadowRoot).toBeNull();
     expect(stop).not.toThrow();

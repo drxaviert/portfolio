@@ -1,4 +1,4 @@
-import type { LinkSwellConfig } from "./config";
+import { LINK_SWELL } from "./config";
 import type { MeasuredBlock, MeasuredItem, MeasuredLine } from "./measure";
 import {
   fitSize,
@@ -99,7 +99,9 @@ export class Stage {
   private readonly links = new Map<Element, StageLink>();
   /** The line box around the text, which is what a link answers in. */
   private readonly leading: number;
-  private fitted = "";
+  private readonly options: SolveOptions;
+  /** The length of the wave's edge, in px. */
+  private readonly softness: number;
   shown = false;
 
   constructor(block: HTMLElement, measured: MeasuredBlock) {
@@ -107,6 +109,12 @@ export class Stage {
     this.measured = measured;
     const style = getComputedStyle(block);
     this.baseWeight = parseFloat(style.fontWeight) || 400;
+    this.softness = LINK_SWELL.softness * measured.fontSize;
+    this.options = {
+      weight: Math.max(0, LINK_SWELL.weight - this.baseWeight),
+      tracking: LINK_SWELL.tracking * measured.fontSize,
+      minGap: LINK_SWELL.minGap,
+    };
     this.root = document.createElement("div");
     this.root.className = "stage";
     this.root.style.fontFamily = style.fontFamily;
@@ -119,7 +127,15 @@ export class Stage {
     this.lines.forEach((line) => {
       for (const segment of line.segments) this.addFragment(line, segment);
     });
-    for (const link of this.links.values()) link.wave = createWave(link.places);
+    for (const link of this.links.values()) {
+      link.wave = createWave(link.places);
+      // What the tighter of its lines has room for.
+      link.size = Math.min(
+        ...link.fragments.map(({ line, segment: { first, last } }) =>
+          fitSize(line.measured, first, last, LINK_SWELL.size, this.options),
+        ),
+      );
+    }
   }
 
   /** Letters are numbered in reading order, on through a line break. */
@@ -208,24 +224,23 @@ export class Stage {
   }
 
   /** Opens a link from the letter under the cursor (layer px). */
-  open(el: Element, point: Point, config: LinkSwellConfig) {
+  open(el: Element, point: Point) {
     const link = this.links.get(el);
     if (!link) return;
-    this.fit(config);
     const { letter, line } = this.locate(link, point);
     openWave(link.wave, letter);
     link.reach = { line, x: point.x };
-    this.answer(config);
+    this.answer();
   }
 
   /** Shuts it, back to the last letter the cursor was on. */
-  close(el: Element, point: Point, config: LinkSwellConfig) {
+  close(el: Element, point: Point) {
     const link = this.links.get(el);
     if (!link?.wave.open) return;
     const { letter } = this.locate(link, point);
-    closeWave(link.wave, letter, config.softness * this.measured.fontSize);
+    closeWave(link.wave, letter, this.softness);
     link.reach = null;
-    this.answer(config);
+    this.answer();
   }
 
   /** The letter drawn nearest a point, and the line it is on. */
@@ -243,29 +258,6 @@ export class Stage {
     return { letter: from + i - segment.first, line };
   }
 
-  private options(config: LinkSwellConfig): SolveOptions {
-    return {
-      weight: Math.max(0, config.weight - this.baseWeight),
-      tracking: config.tracking * this.measured.fontSize,
-      minGap: config.minGap,
-    };
-  }
-
-  /** The final size of each link: what the tighter of its lines has room for. */
-  private fit(config: LinkSwellConfig) {
-    const key = `${config.size}|${config.weight}|${config.tracking}|${config.minGap}`;
-    if (key === this.fitted) return;
-    this.fitted = key;
-    const options = this.options(config);
-    for (const link of this.links.values()) {
-      link.size = Math.min(
-        ...link.fragments.map(({ line, segment: { first, last } }) =>
-          fitSize(line.measured, first, last, config.size, options),
-        ),
-      );
-    }
-  }
-
   /** The link under the cursor, for the colour only. */
   hover(link: Element | null) {
     for (const line of this.lines) {
@@ -281,18 +273,17 @@ export class Stage {
   }
 
   /** Moves everything on by `dt` seconds. Returns whether it is still moving. */
-  step(dt: number, config: LinkSwellConfig): boolean {
+  step(dt: number): boolean {
+    const { softness } = this;
     const em = this.measured.fontSize;
     let moving = false;
 
-    this.fit(config);
     for (const { wave, fragments, size } of this.links.values()) {
-      const softness = config.softness * em;
-      if (stepWave(wave, dt, { ...config, softness, em })) moving = true;
+      if (stepWave(wave, dt, { ...LINK_SWELL, softness, em })) moving = true;
       // The most open letter decides for the whole link, on every line it is on, so
       // the underline is only whole again under a link that is all but at rest.
       const open = Math.max(...wave.letters.map(({ position }) => position));
-      const faded = smoothstep(open / Math.max(config.underline, 0.01));
+      const faded = smoothstep(open / LINK_SWELL.underline);
       for (const { line, segment, from } of fragments) {
         segment.underline.style.opacity = `${1 - faded}`;
         for (let i = segment.first; i <= segment.last; i++) {
@@ -301,16 +292,16 @@ export class Stage {
         }
       }
     }
-    for (const line of this.lines) this.pose(line, config);
+    for (const line of this.lines) this.pose(line);
     return moving;
   }
 
-  private pose(line: StageLine, config: LinkSwellConfig) {
+  private pose(line: StageLine) {
     const { items } = line.measured;
     const { shift, scale, weight, width } = solveLine(
       line.measured,
       line.swells,
-      this.options(config),
+      this.options,
     );
     const left = items.map((item, i) => item.left + shift[i]);
     line.left = left;
@@ -340,7 +331,7 @@ export class Stage {
    * rather than on every frame. A target that is already where it will end up is
    * steadier to aim at, and nothing slides under a cursor that is still.
    */
-  private answer(config: LinkSwellConfig) {
+  private answer() {
     const { left: min, top: corner } = this.measured;
     const outlines = new Map<StageLink, string[]>();
     for (const line of this.lines) {
@@ -359,11 +350,7 @@ export class Stage {
           segment.last + 1,
         );
       }
-      const { shift, width } = solveLine(
-        line.measured,
-        swells,
-        this.options(config),
-      );
+      const { shift, width } = solveLine(line.measured, swells, this.options);
       const y0 = Math.round(top - this.leading - corner);
       const y1 = Math.round(bottom + this.leading - corner);
       for (const { link, segment } of parts) {
@@ -376,8 +363,9 @@ export class Stage {
           start = Math.min(start, link.reach.x);
           end = Math.max(end, link.reach.x);
         }
-        // From `EDGE` left of the paragraph, outwards and `EDGE` over: never less than the link answers in at rest,
-        // or a cursor on its very edge would open it and lose it.
+        // From `EDGE` left of the paragraph, outwards and `EDGE` over: never less than
+        // the link answers in at rest, or a cursor on its very edge would open it and
+        // lose it.
         const x0 = Math.floor(start - min);
         const x1 = Math.ceil(end - min) + 2 * EDGE;
         // Every box in one outline, each reached from the same corner.

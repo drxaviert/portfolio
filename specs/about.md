@@ -1,60 +1,25 @@
 # /about
 
-Route: `src/app/(site)/(drawer)/about/page.tsx`, rendered in `AboutReader` (`src/components/about/about-reader.tsx`), the /work case study frame: BlurStack, scroll container `#wd-reader-scroll`, breadcrumb back row (Home / About; none below 768), rail, `PageHeader`, `.wd-prose`. No next-study link.
-
-## Structure
-
-- Title: the bio headline in the shared `PageHeader`, no facts row; it names the dialog and takes focus on open (`work-drawer.md`). Below 768 the order is title (28px on 1.1, `--text-title-xs`: three lines from 360), portrait, copy at 16px, with 48px + safe top above the title and 24px between it and the portrait, so the two read as one group (pf-ay5.37, `responsive.md`); from 768 the portrait is on columns 1-6 and the title and copy on 7-12.
-- The title and the copy read the shared drawer grid (`--wd-grid-cols`, `drawer-grid.md`). The breadcrumb uses the reader back row (`.wd-reader-back-row`), so it shares the reader's left edge at every width. Below 768 it is the reader's single column.
-- No section rows and no hairlines: the page is the title, the portrait, the copy and the disclosure.
-- The portrait drifts inside its frame on scroll, like a case-study figure (pf-3x9.165); the annotations are part of the drifting layer, so they stay on the faces. Reduced motion or no view timelines: still.
-
-## Entrance
-
-- Everything on screen enters at once, on the first frame of the panel's rise: breadcrumb, title, portrait, copy (Dat's pick, pf-3x9.150). No lead and no stagger; 900ms, 10px rise and 10px defocus. The same entrance as a case study, from one class, `wd-enter-with-panel` (`motion-tokens.md`, "With-panel entrance").
-- Direct load, or arriving inside the open drawer: the same, with no panel to follow. A direct load is held until hydration, because `EvenRag` breaks the paragraphs then. Phones: 220ms, no blur. Reduced motion: no animation.
-- Closing or reopening mid-entrance carries it on; it never snaps to full or restarts. Copy below the fold (phones, short windows) reveals on scroll, both ways, as in a case study (pf-5lp.80; `motion.md`, "Reveal on scroll").
+Route: `src/app/(site)/(drawer)/about/page.tsx`, in `AboutReader` (`src/components/about/about-reader.tsx`), the case-study frame: BlurStack, `#wd-reader-scroll`, breadcrumb (from 768), rail, `PageHeader`, `.wd-prose`. No next-study link, section rows or hairlines.
 
 ## On the page
 
-- Every body paragraph is an `EvenRag`: line breaks are chosen on the client to even the right edge.
-  Plain paragraph from the server, and whenever unsupported; visible text never re-breaks by itself
-  (`docs/design-system/typography.md`, "Even rag").
-- Short bio (default): title line, three paragraphs, mailto link.
-- "If you're interested" arrow toggle (`src/components/about/read-more.tsx`; "Show less" when open) expands the long
-  bio (five paragraphs): grid-rows height transition, chevron rotates, `inert` while closed, body mounts
-  on first open and staggers in on its own 80ms beat. No sketch or stills on the page; `P5Sketch` and
-  `about-sketch.ts` stay in the repo, unused.
-- Collapse: 850ms strong ease-in-out for the height, the copy (together) and the scroll that follows; the divider
-  (line and glow, own `.read-more__rulebox`) fades and blurs 4px one 51ms beat later. Slower than the 400ms expand on
-  purpose (Dat's pick, pf-3x9.164). The scroll goes only as far as the closed page needs: a page that can still hold it
-  does not move; wheel, touch or a key takes it over (pf-3x9.167). While the panel moves, either way, its bottom edge is feathered (up to 72px), so the
-  copy dissolves into it. Reduced motion: plain fades.
-  Photo top aligns with the heading cap-top. Motion detail: `docs/design-system/motion.md`.
+- Title: the bio headline; it names the dialog and takes focus on open (`work-drawer.md`).
+- Portrait on columns 1-6, title and copy on 7-12 of the drawer grid (`drawer-grid.md`); photo top on the title's cap-top. Below 768: title (28px), portrait (4:5 on its focal point), copy at 16px (`responsive.md`, `spacing-layout.md`).
+- Short bio: three paragraphs, each an `EvenRag` (line breaks chosen to even the right edge; the server sends a plain paragraph; `typography.md`), four company links (new tab) and a mailto link.
+- "If you're interested" toggle (`read-more.tsx`; "Show less" when open): the long bio, five paragraphs, `inert` while closed, mounted on first open.
+- `P5Sketch` and `about-sketch.ts` stay in the repo, unused; their source documents them.
 
-## Family photo annotations (pf-3x9.63)
+## Actions and states
 
-- Below 768 the photo is cropped to 4:5 (it was its own 2:3) on the manifest's focal point; the overlay
-  slides with it (`.about-photo-crop`, pf-h2p.38). From 768 it is the full 2:3 frame.
-- `FamilyPhotoAnnotations` wraps the photo: an SVG overlay (viewBox 1706x2559, so it stays on the faces at any width) plus one labelled button per face (`family-faces.ts`).
-- Hover, keyboard focus or a tap draws a marker arrow, circles the face and writes "me" / "mah wife" / "mini-me" in `var(--annotation)`. Tap toggles; a tap elsewhere clears. Leave draws it off.
-- 12fps clock, 3-variant boil while held, draw-off erases start to tip. Reduced motion: drawn instantly, no boil. `?faces` outlines the hit areas. Detail: `motion.md`, ADR 0005.
+- **Link hover** (mouse): the link opens letter by letter from the hovered one to 1.35x and weight 500, its underline fades out, and its line makes room without leaving the column or re-breaking. On leave it shrinks back to the last hovered letter. On a nearly full line it opens to less; the email is in `LinkRoom`, so it moves to its own line instead.
+- Link, other input: keyboard gets the ring and full ink, no motion; touch has no hover; reduced motion and forced colours only change colour. Links stay whole for screen readers, copying and no JS. (`motion.md` "About links"; `components.md` to add one.)
+- **Toggle:** expands in 400ms with the paragraphs staggered 80ms; collapses in 850ms, on purpose slower (pf-3x9.164), with a feathered edge. The scroll goes only as far as the closed page needs, and wheel, touch or a key takes it over (pf-3x9.167). Reduced motion: plain fades. (`motion.md`, disclosure.)
+- **Faces** (pf-3x9.63): hover, focus or tap draws a marker arrow, a circle and "me" / "mah wife" / "mini-me" in `var(--annotation)`; tap toggles, a tap elsewhere clears. 12fps, boils while held; reduced motion: drawn at once, no boil. One SVG (viewBox 1706x2559) plus a button per face (`family-faces.ts`; `?faces` shows the hit areas). ADR 0005.
+- The portrait drifts in its frame on scroll with its annotations (pf-3x9.165); still in reduced motion or without view timelines.
 
-## Reusable component
+## Entrance
 
-- `src/components/sketch/p5-sketch.tsx`: `<P5Sketch source caption? />`.
-- `source` is one string, a function expression `(p, env) => {...}`. The canvas evaluates it
-  and the code block prints it, so they cannot drift.
-- `env.width()`, `env.height()` give the container size; `env.css("--primary")` reads a CSS var
-  each call, so colours follow the site phase. Draw with `p.drawingContext.fillStyle`.
-- The About sketch lives in `src/components/sketch/about-sketch.ts`. To swap in another
-  sketch, replace that string.
-
-## Behaviour
-
-- p5 loads by dynamic import in `useEffect` (SSR-safe), instance mode, `remove()` on unmount.
-- ResizeObserver resizes the canvas to its container; IntersectionObserver pauses offscreen.
-- `prefers-reduced-motion: reduce` draws one still frame and stays paused.
-- `data-ready` and `data-playing` on `.p5-sketch__canvas` expose state for tests.
-- Copy button writes the exact source to the clipboard and reads "Copied" for 1.6s.
-- No syntax highlighting (the repo has no highlighter); plain monospace on `--surface-container`.
+- Everything on screen enters at once on the panel's first frame (pf-3x9.150): 900ms, 10px rise and defocus, `wd-enter-with-panel` (`motion-tokens.md`). Phones: 220ms, no blur. Reduced motion: none.
+- A direct load is the same, held until hydration, because `EvenRag` breaks the paragraphs then. Closing or reopening mid-entrance carries it on.
+- Copy below the fold reveals on scroll, both ways (pf-5lp.80; `motion.md`, "Reveal on scroll").
