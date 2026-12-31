@@ -11,6 +11,7 @@ import {
   createWave,
   isShut,
   openWave,
+  smoothstep,
   stepWave,
   type Wave,
 } from "./wave";
@@ -34,8 +35,6 @@ type Segment = {
   underline: HTMLElement;
   first: number;
   last: number;
-  left: number;
-  right: number;
 };
 
 type StageLine = {
@@ -161,7 +160,7 @@ export class Stage {
     const descent = m.fontBoundingBoxDescent;
 
     const letters = items.map((item, i) => {
-      const el = span("item", item.text);
+      const el = span("item", item.link ? "" : item.text);
       place(el, item);
       const baseline = ascent + (item.height - ascent - descent) / 2;
       el.style.transformOrigin = `0 ${baseline}px`;
@@ -169,25 +168,24 @@ export class Stage {
         this.root.append(el);
         return el;
       }
+      el.append(span("inner", item.text));
       let segment = segments.at(-1);
       if (!segment || segment.link !== item.link || segment.last !== i - 1) {
         segment = {
           link: item.link,
           group: span("link"),
-          underline: span("item underline", ""),
+          underline: span("item underline"),
           first: i,
           last: i,
-          left: item.left,
-          right: 0,
         };
         place(segment.underline, item);
+        segment.underline.append(span("inner", ""));
         segment.group.append(segment.underline);
         this.root.append(segment.group);
         segments.push(segment);
       }
       segment.last = i;
-      segment.right = item.left + item.width;
-      segment.underline.textContent += item.text;
+      segment.underline.firstElementChild!.textContent += item.text;
       segment.group.append(el);
       return el;
     });
@@ -287,7 +285,12 @@ export class Stage {
     for (const { wave, fragments, size } of this.links.values()) {
       const softness = config.softness * em;
       if (stepWave(wave, dt, { ...config, softness, em })) moving = true;
+      // The most open letter decides for the whole link, on every line it is on, so
+      // the underline is only whole again under a link that is all but at rest.
+      const open = Math.max(...wave.letters.map(({ position }) => position));
+      const faded = smoothstep(open / Math.max(config.underline, 0.01));
       for (const { line, segment, from } of fragments) {
+        segment.underline.style.opacity = `${1 - faded}`;
         for (let i = segment.first; i <= segment.last; i++) {
           const open = wave.letters[from + i - segment.first].position;
           line.swells[i] = { open, size };
@@ -321,11 +324,10 @@ export class Stage {
         style.fontWeight = weight[i] ? `${this.baseWeight + weight[i]}` : "";
       }
     });
-    // Letters tile, so one line from the first to the last covers them all.
-    for (const segment of line.segments) {
-      const { first, last, underline } = segment;
-      const length = left[last] + width[last] - left[first];
-      underline.style.transform = `translateX(${(left[first] - segment.left).toFixed(2)}px) scaleX(${(length / (segment.right - segment.left)).toFixed(4)})`;
+    // An underline goes where its word goes. It never stretches: a link that grows
+    // has let go of it (step).
+    for (const { first, underline } of line.segments) {
+      underline.style.transform = `translateX(${shift[first].toFixed(2)}px)`;
     }
   }
 

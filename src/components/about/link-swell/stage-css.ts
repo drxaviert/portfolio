@@ -25,19 +25,19 @@ const STAGE_CSS = `
   color: inherit;
 }
 
-/* The link's own words again, transparent, so the browser draws the same
-   underline at the same height; stretching it leaves its thickness alone. */
+/* The real link's own padding. Under the page's zoom it can round the text inside
+   it by a pixel, and the copy has to round the same way. */
+.inner {
+  padding: var(--link-swell-pad) 1px;
+  margin: 0 -1px;
+}
+
+/* The link's own words again, transparent, so the browser draws the same underline
+   at the same height, with the same gaps for descenders. */
 .link > .underline {
   color: transparent;
   text-decoration: underline var(--link-swell-line) from-font;
   text-underline-offset: 2px;
-  text-decoration-skip-ink: none;
-  transform-origin: 0 50%;
-  transition: text-decoration-color var(--link-swell-transition);
-}
-
-.link[data-hover] > .underline {
-  text-decoration-color: var(--link-swell-ink);
 }
 `;
 

@@ -14,6 +14,7 @@ import {
   cloneElement,
   Fragment,
   isValidElement,
+  useContext,
   useLayoutEffect,
   useRef,
   useState,
@@ -22,6 +23,13 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { registerResizeStep } from "@/lib/resize-step";
+import {
+  breakBeforeTightLinks,
+  linesBetween,
+  TightLinksContext,
+  type PartedWord,
+  type TightLinks,
+} from "../link-swell/tight-links";
 import {
   breakLines,
   DEFAULT_LIMITS,
@@ -133,14 +141,26 @@ function renderLines(children: ReactNode, layout: Layout | null): ReactNode {
 function measureWords(
   paragraph: HTMLElement,
   context: CanvasRenderingContext2D,
-): { words: Word[]; starts: number[] } {
-  const words: Word[] = [];
+  /** The wght to also measure link text at, for how far it can open. */
+  heavy = 0,
+): { words: PartedWord[]; starts: number[] } {
+  const words: PartedWord[] = [];
   const starts: number[] = [];
   const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
   let offset = 0;
   let open = false;
   let parent: Element | null = null;
   let font = "";
+  let heavyFont = "";
+  let link: Element | null = null;
+  const widthOf = (text: string) => context.measureText(text).width;
+  const heavierBy = (text: string, width: number) => {
+    if (!heavy || !link) return 0;
+    context.font = heavyFont;
+    const heavier = widthOf(text) - width;
+    context.font = font;
+    return heavier;
+  };
 
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
     const text = node.nodeValue ?? "";
@@ -148,24 +168,44 @@ function measureWords(
       parent = node.parentElement!;
       const style = getComputedStyle(parent);
       font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      heavyFont = `${style.fontStyle} ${heavy} ${style.fontSize} ${style.fontFamily}`;
+      link = parent.closest("a");
     }
     context.font = font;
     // Only collapsible white space is a break point; a no-break space is not.
     for (const piece of text.match(/[ \t\n\r]+|[^ \t\n\r]+/g) ?? []) {
       if (/^[ \t\n\r]/.test(piece)) {
-        if (open)
-          words[words.length - 1].space = context.measureText(" ").width;
+        if (open) {
+          const word = words[words.length - 1];
+          word.space = widthOf(" ");
+          word.heavierSpace = heavierBy(" ", word.space);
+        }
         open = false;
       } else {
         if (!open) {
-          words.push({ text: "", width: 0, chars: 0, space: 0 });
+          words.push({
+            text: "",
+            width: 0,
+            chars: 0,
+            space: 0,
+            parts: [],
+            heavierSpace: 0,
+          });
           starts.push(offset);
           open = true;
         }
         const word = words[words.length - 1];
         word.text += piece;
-        word.width += context.measureText(piece).width;
-        word.chars += [...piece].length;
+        const width = widthOf(piece);
+        const chars = [...piece].length;
+        word.width += width;
+        word.chars += chars;
+        word.parts.push({
+          width,
+          chars,
+          heavier: heavierBy(piece, width),
+          link,
+        });
       }
       offset += piece.length;
     }
@@ -209,6 +249,32 @@ function onScreenAsPlain(text: string): boolean {
 /** Extra room tried, in turn, when the browser wraps a line we thought fit. */
 const SAFETY = [DEFAULT_LIMITS.safety, 5, 10];
 
+/**
+ * The paragraph's lines, or null to leave it as the browser sets it. With `tight`,
+ * links with too little room to open may start a new line; `breaks` holds the
+ * paragraph to ones already chosen.
+ */
+function chooseLines(
+  words: PartedWord[],
+  column: number,
+  fontSize: number,
+  safety: number,
+  tight: TightLinks | null,
+  breaks: number[] | null,
+): { lines: Line[] | null; breaks: number[] } {
+  const setLines = (run: Word[]) =>
+    breakLines(run, column, fontSize, { ...DEFAULT_LIMITS, safety });
+  if (!tight) return { lines: setLines(words), breaks: [] };
+  if (!breaks)
+    return breakBeforeTightLinks(words, column, fontSize, tight, setLines);
+  return {
+    lines: breaks.length
+      ? linesBetween(words, breaks, column, setLines)
+      : setLines(words),
+    breaks,
+  };
+}
+
 export function EvenRag({
   className,
   children,
@@ -221,6 +287,10 @@ export function EvenRag({
   const layout = stored?.source === children ? stored : null;
   const attempt = useRef(0);
   const measured = useRef("");
+  const tight = useContext(TightLinksContext);
+  const tightWas = useRef(tight);
+  /** The words a tight link has been given a new line at. */
+  const breaks = useRef<number[]>([]);
   const usable = supported(children);
   const [replacesPlain] = useState(
     () => usable && onScreenAsPlain(plainText(children)),
@@ -238,6 +308,9 @@ export function EvenRag({
        its column changes width or it is mounted again. */
     let mounting = true;
     let held = false;
+    // Someone turned the rule on or off (dev only): that is asked for.
+    let asked = tightWas.current !== tight;
+    tightWas.current = tight;
     let lastColumn = 0;
 
     const read = () => {
@@ -249,7 +322,7 @@ export function EvenRag({
       lastColumn = column;
       if (resized) held = false;
       else if (held) return undefined;
-      const { words, starts } = measureWords(paragraph, context);
+      const { words, starts } = measureWords(paragraph, context, tight?.weight);
       const total = words.reduce((sum, word) => sum + word.width, 0);
       const signature = `${column}|${total.toFixed(2)}|${starts.join()}`;
       if (signature === measured.current) return undefined;
@@ -257,16 +330,29 @@ export function EvenRag({
       // be taking the place of plain text the reader has seen.
       held =
         !resized &&
+        !asked &&
         (replacesPlain || !mounting) &&
         !paragraph.hasAttribute("data-even-rag") &&
         visible(paragraph);
       if (held) return undefined;
       measured.current = signature;
       attempt.current = 0;
-      const lines = breakLines(words, column, parseFloat(style.fontSize), {
-        ...DEFAULT_LIMITS,
-        safety: SAFETY[0],
-      });
+      // A new line makes the paragraph taller, so in front of a reader it is only
+      // decided again when the column changes. A late font can still change how
+      // many lines the text on either side of it takes: not to ship as it is.
+      const decide =
+        !tight || mounting || resized || asked || !visible(paragraph);
+      asked = false;
+      const chosen = chooseLines(
+        words,
+        column,
+        parseFloat(style.fontSize),
+        SAFETY[0],
+        tight,
+        decide ? null : breaks.current,
+      );
+      breaks.current = chosen.breaks;
+      const { lines } = chosen;
       return { lines, words, starts, column, signature };
     };
     const toLayout = (next: NonNullable<ReturnType<typeof read>>) =>
@@ -292,7 +378,7 @@ export function EvenRag({
       step.destroy();
       measured.current = "";
     };
-  }, [usable, children, replacesPlain]);
+  }, [usable, children, replacesPlain, tight]);
 
   // The browser has the last word: if it wrapped anywhere we did not, allow
   // more room, and after that leave the paragraph plain.
@@ -309,15 +395,14 @@ export function EvenRag({
     const lines =
       safety === undefined
         ? null
-        : breakLines(
+        : chooseLines(
             words,
             parseFloat(style.width),
             parseFloat(style.fontSize),
-            {
-              ...DEFAULT_LIMITS,
-              safety,
-            },
-          );
+            safety,
+            tight,
+            breaks.current,
+          ).lines;
     setLayout(
       lines && {
         lines,
@@ -326,7 +411,7 @@ export function EvenRag({
         signature: layout.signature,
       },
     );
-  }, [layout]);
+  }, [layout, tight]);
 
   if (!usable) return <p className={className}>{children}</p>;
 

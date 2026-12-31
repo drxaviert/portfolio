@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { mq } from "@/lib/breakpoints";
 import { LINK_SWELL } from "./config";
@@ -10,7 +10,7 @@ import type { LinkSwellTuning } from "./link-swell";
  * Dev-only sliders for the link swell (link-swell.tsx loads it). On the left, over
  * the portrait: the links are on the right.
  */
-const KEY = "link-swell:tuning-3";
+const KEY = "link-swell:tuning-4";
 
 const SLIDERS = [
   { key: "size", label: "Final size", min: 1, max: 1.8, step: 0.01, unit: "×" },
@@ -50,7 +50,7 @@ const SLIDERS = [
 ] as const;
 
 type Key = (typeof SLIDERS)[number]["key"];
-type Values = Record<Key, number>;
+type Values = Record<Key, number> & { newLine: boolean };
 
 const DEFAULTS: Values = {
   size: LINK_SWELL.size,
@@ -59,6 +59,7 @@ const DEFAULTS: Values = {
   softness: LINK_SWELL.softness,
   stiffness: LINK_SWELL.spring.stiffness,
   timeScale: 1,
+  newLine: LINK_SWELL.newLine,
 };
 
 function saved(): Partial<Values> {
@@ -73,9 +74,9 @@ function saved(): Partial<Values> {
 }
 
 export function LinkSwellTuner({
-  tuningRef,
+  onTune,
 }: {
-  tuningRef: RefObject<LinkSwellTuning>;
+  onTune: (tuning: LinkSwellTuning) => void;
 }) {
   // Loaded in the browser only (ssr: false), so storage can be read here.
   const [values, setValues] = useState<Values>(() => ({
@@ -87,17 +88,17 @@ export function LinkSwellTuner({
 
   useEffect(() => {
     const { stiffness, ...rest } = values;
-    tuningRef.current = {
+    onTune({
       ...LINK_SWELL,
       ...rest,
       spring: { ...LINK_SWELL.spring, stiffness },
-    };
+    });
     try {
       window.sessionStorage.setItem(KEY, JSON.stringify(values));
     } catch {
       /* storage can be blocked */
     }
-  }, [tuningRef, values]);
+  }, [onTune, values]);
 
   const button =
     "cursor-pointer rounded border border-white/20 bg-white/10 px-2 py-0.5";
@@ -141,6 +142,16 @@ export function LinkSwellTuner({
               />
             </label>
           ))}
+          <label className="flex cursor-pointer items-center gap-2">
+            <input
+              type="checkbox"
+              checked={values.newLine}
+              onChange={(event) =>
+                setValues({ ...values, newLine: event.target.checked })
+              }
+            />
+            New line for tight links
+          </label>
           <button
             type="button"
             className={button}

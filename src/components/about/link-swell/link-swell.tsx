@@ -1,9 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LINK_SWELL, type LinkSwellConfig } from "./config";
 import { runLinkSwell } from "./runner";
+import { TightLinksContext } from "./tight-links";
 import "./link-swell.css";
 
 export type LinkSwellTuning = LinkSwellConfig & { timeScale: number };
@@ -39,6 +47,17 @@ export function LinkSwell({
   const hostRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const tuning = useRef<LinkSwellTuning>({ ...LINK_SWELL, timeScale: 1 });
+  /** What the paragraphs break by; only the panel ever changes it. */
+  const [settings, setSettings] = useState<LinkSwellConfig>(LINK_SWELL);
+  const tune = useCallback((next: LinkSwellTuning) => {
+    tuning.current = next;
+    setSettings(next);
+  }, []);
+  const { newLine, size, weight, minGap, minSize } = settings;
+  const tight = useMemo(
+    () => (newLine ? { size, weight, minGap, minSize } : null),
+    [newLine, size, weight, minGap, minSize],
+  );
 
   useEffect(() => {
     if (!hostRef.current || !layerRef.current) return;
@@ -54,10 +73,10 @@ export function LinkSwell({
   return (
     <>
       <div ref={hostRef} className={className}>
-        {children}
+        <TightLinksContext value={tight}>{children}</TightLinksContext>
       </div>
       <div ref={layerRef} className="link-swell-layer" aria-hidden="true" />
-      {Tuner ? <Tuner tuningRef={tuning} /> : null}
+      {Tuner ? <Tuner onTune={tune} /> : null}
     </>
   );
 }

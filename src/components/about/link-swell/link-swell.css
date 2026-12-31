@@ -1,12 +1,13 @@
 /*
  * The link swell's side of the page: the layer its stand-in lines go in, and the
  * real text while they stand in. The lines' own rules are in stage-css.ts. Colours
- * come from the host through four variables, which its real links read too, so the
+ * come from the host through five variables, which its real links read too, so the
  * swap cannot be seen:
  *   --link-swell-text        the words around the links
  *   --link-swell-line        an underline at rest
  *   --link-swell-ink         a hovered link, text and underline
  *   --link-swell-transition  the colour clock
+ *   --link-swell-pad         a link's padding, above and below
  */
 .link-swell-layer {
   position: absolute;

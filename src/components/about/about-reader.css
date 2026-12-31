@@ -136,10 +136,11 @@
 
 /* Links in the about copy swell under the cursor, letter by letter
    (link-swell/, pf-3x9.192). What is here is the part without motion: at rest a
-   link wears the body grey, and hover lifts the text and its underline to full
-   ink. The line runs unbroken under descenders, because a word that stretches
-   needs one line under it. The variables are shared with the swell's own copies
-   of the words, so the two cannot drift. Hover is fine pointers only. */
+   link wears the body grey, and hover lifts the text to full ink. The underline
+   goes with it where nothing swells (reduced motion, forced colours, the keyboard's
+   ring); where a link does swell, its copy's underline fades out instead. The
+   variables are shared with those copies, so the two cannot drift. Hover is fine
+   pointers only. */
 .about-copy {
   /* The copies are placed in it. */
   position: relative;
@@ -147,17 +148,16 @@
   --link-swell-line: var(--outline);
   --link-swell-ink: var(--on-surface);
   --link-swell-transition: var(--duration-short-3) var(--ease-decelerate);
+  --link-swell-pad: 2px;
 }
 
 .about-text .wd-link {
-  /* The pixel at each side, taken back by the margin, keeps the link's last
-     letter from kerning with the full stop after it. None above or below: under
-     the page zoom it can round the link 1px off its line. */
-  padding: 0 1px;
+  /* Taller to press. The pixel at each side, taken back by the margin, keeps the
+     link's last letter from kerning with the full stop after it. */
+  padding: var(--link-swell-pad) 1px;
   margin: 0 -1px;
   color: var(--link-swell-text);
   text-decoration-color: var(--link-swell-line);
-  text-decoration-skip-ink: none;
   transition:
     color var(--link-swell-transition),
     text-decoration-color var(--link-swell-transition);
