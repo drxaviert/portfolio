@@ -38,7 +38,7 @@ function photoVars(): CSSProperties {
 const ABOUT_TITLE =
   "Hi, I’m Dat. I’m a Toronto-\u2060based designer, animator, and coder.";
 
-/** Employer link: shares .wd-link (underline darkens on hover), opens in a new tab. */
+/** Employer link: shares .wd-link, opens in a new tab. */
 function CompanyLink({
   href,
   children,

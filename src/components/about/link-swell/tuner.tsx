@@ -1,0 +1,123 @@
+"use client";
+
+import { useEffect, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { mq } from "@/lib/breakpoints";
+import { LINK_SWELL } from "./config";
+import type { LinkSwellTuning } from "./link-swell";
+
+/**
+ * Dev-only sliders for the link swell (link-swell.tsx loads it). On the left, over
+ * the portrait: the links are on the right.
+ */
+const DEFAULTS: LinkSwellTuning = { ...LINK_SWELL, timeScale: 1 };
+const KEY = "link-swell:tuning";
+
+const SLIDERS = [
+  { key: "peak", label: "Peak scale", min: 1, max: 1.8, step: 0.01, unit: "×" },
+  { key: "radius", label: "Radius", min: 0.5, max: 8, step: 0.1, unit: "em" },
+  { key: "weight", label: "Weight", min: 0, max: 300, step: 10, unit: "" },
+  { key: "push", label: "Push", min: 0.5, max: 24, step: 0.5, unit: "em" },
+  {
+    key: "timeScale",
+    label: "Time",
+    min: 0.05,
+    max: 1,
+    step: 0.05,
+    unit: "×",
+  },
+] as const;
+
+type Key = (typeof SLIDERS)[number]["key"];
+
+function saved(): Partial<Record<Key, number>> {
+  try {
+    const found: unknown = JSON.parse(
+      window.sessionStorage.getItem(KEY) ?? "{}",
+    );
+    return typeof found === "object" && found ? found : {};
+  } catch {
+    return {};
+  }
+}
+
+export function LinkSwellTuner({
+  tuningRef,
+}: {
+  tuningRef: RefObject<LinkSwellTuning>;
+}) {
+  // Loaded in the browser only (ssr: false), so storage can be read here.
+  const [values, setValues] = useState<LinkSwellTuning>(() => ({
+    ...DEFAULTS,
+    ...saved(),
+  }));
+  // Folded below md, where the copy is under it.
+  const [open, setOpen] = useState(() => window.matchMedia(mq.md).matches);
+
+  useEffect(() => {
+    tuningRef.current = values;
+    try {
+      const picked = Object.fromEntries(
+        SLIDERS.map(({ key }) => [key, values[key]]),
+      );
+      window.sessionStorage.setItem(KEY, JSON.stringify(picked));
+    } catch {
+      /* storage can be blocked */
+    }
+  }, [tuningRef, values]);
+
+  const button =
+    "cursor-pointer rounded border border-white/20 bg-white/10 px-2 py-0.5";
+
+  return createPortal(
+    <div
+      data-link-swell-tuner
+      className="fixed bottom-16 left-3 z-[2147483000] grid w-60 gap-2 rounded-lg border border-white/15 bg-neutral-950/90 p-2.5 font-mono text-xs text-neutral-100"
+    >
+      {/* The horizon panel is always open in dev and covers the links. */}
+      <style>{`[aria-label="Horizon tuning"] { display: none; }`}</style>
+      <button
+        type="button"
+        className="flex cursor-pointer justify-between"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <strong>link swell</strong>
+        <span>{open ? "hide" : "show"}</span>
+      </button>
+      {open ? (
+        <>
+          {SLIDERS.map(({ key, label, min, max, step, unit }) => (
+            <label key={key} className="grid gap-0.5">
+              <span className="flex justify-between">
+                <span>{label}</span>
+                <span>
+                  {values[key]}
+                  {unit}
+                </span>
+              </span>
+              <input
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                value={values[key]}
+                onChange={(event) =>
+                  setValues({ ...values, [key]: Number(event.target.value) })
+                }
+              />
+            </label>
+          ))}
+          <button
+            type="button"
+            className={button}
+            onClick={() => setValues(DEFAULTS)}
+          >
+            Reset to defaults
+          </button>
+        </>
+      ) : null}
+    </div>,
+    document.body,
+  );
+}
