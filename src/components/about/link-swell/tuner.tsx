@@ -10,14 +10,35 @@ import type { LinkSwellTuning } from "./link-swell";
  * Dev-only sliders for the link swell (link-swell.tsx loads it). On the left, over
  * the portrait: the links are on the right.
  */
-const DEFAULTS: LinkSwellTuning = { ...LINK_SWELL, timeScale: 1 };
-const KEY = "link-swell:tuning";
+const KEY = "link-swell:tuning-2";
 
 const SLIDERS = [
-  { key: "peak", label: "Peak scale", min: 1, max: 1.8, step: 0.01, unit: "×" },
-  { key: "radius", label: "Radius", min: 0.5, max: 8, step: 0.1, unit: "em" },
+  { key: "size", label: "Final size", min: 1, max: 1.8, step: 0.01, unit: "×" },
   { key: "weight", label: "Weight", min: 0, max: 300, step: 10, unit: "" },
-  { key: "push", label: "Push", min: 0.5, max: 24, step: 0.5, unit: "em" },
+  {
+    key: "spread",
+    label: "Spread time",
+    min: 0.05,
+    max: 0.8,
+    step: 0.01,
+    unit: "s",
+  },
+  {
+    key: "softness",
+    label: "Wave softness",
+    min: 0.5,
+    max: 8,
+    step: 0.1,
+    unit: "em",
+  },
+  {
+    key: "stiffness",
+    label: "Spring",
+    min: 100,
+    max: 2500,
+    step: 50,
+    unit: "",
+  },
   {
     key: "timeScale",
     label: "Time",
@@ -29,8 +50,18 @@ const SLIDERS = [
 ] as const;
 
 type Key = (typeof SLIDERS)[number]["key"];
+type Values = Record<Key, number>;
 
-function saved(): Partial<Record<Key, number>> {
+const DEFAULTS: Values = {
+  size: LINK_SWELL.size,
+  weight: LINK_SWELL.weight,
+  spread: LINK_SWELL.spread,
+  softness: LINK_SWELL.softness,
+  stiffness: LINK_SWELL.spring.stiffness,
+  timeScale: 1,
+};
+
+function saved(): Partial<Values> {
   try {
     const found: unknown = JSON.parse(
       window.sessionStorage.getItem(KEY) ?? "{}",
@@ -47,7 +78,7 @@ export function LinkSwellTuner({
   tuningRef: RefObject<LinkSwellTuning>;
 }) {
   // Loaded in the browser only (ssr: false), so storage can be read here.
-  const [values, setValues] = useState<LinkSwellTuning>(() => ({
+  const [values, setValues] = useState<Values>(() => ({
     ...DEFAULTS,
     ...saved(),
   }));
@@ -55,12 +86,14 @@ export function LinkSwellTuner({
   const [open, setOpen] = useState(() => window.matchMedia(mq.md).matches);
 
   useEffect(() => {
-    tuningRef.current = values;
+    const { stiffness, ...rest } = values;
+    tuningRef.current = {
+      ...LINK_SWELL,
+      ...rest,
+      spring: { ...LINK_SWELL.spring, stiffness },
+    };
     try {
-      const picked = Object.fromEntries(
-        SLIDERS.map(({ key }) => [key, values[key]]),
-      );
-      window.sessionStorage.setItem(KEY, JSON.stringify(picked));
+      window.sessionStorage.setItem(KEY, JSON.stringify(values));
     } catch {
       /* storage can be blocked */
     }

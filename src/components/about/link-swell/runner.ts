@@ -1,6 +1,6 @@
 import { registerResizeStep } from "@/lib/resize-step";
 import { LINK_SWELL_QUERY, type LinkSwellConfig } from "./config";
-import { measureBlock } from "./measure";
+import { freeSpan, measureBlock } from "./measure";
 import { HIGHLIGHT, Stage } from "./stage";
 import { stageRoot } from "./stage-css";
 
@@ -41,12 +41,12 @@ function settled(block: HTMLElement): boolean {
 }
 
 /**
- * Letters of the links in `host` swell near the cursor and push what is next to
- * them. Mouse only; without custom highlights, with reduced motion or in forced
- * colours nothing here runs and the links keep their CSS hover.
+ * A link in `host` opens from the letter under the cursor, both ways, until all of
+ * it is big, and stays so while it is hovered; what is next to it makes room. Mouse
+ * only; without custom highlights, with reduced motion or in forced colours nothing
+ * here runs and the links keep their CSS hover.
  *
- * One rAF loop, only while something moves: it reads (the layer's place on
- * screen), steps the springs, then writes. Resting places are measured once and
+ * One rAF loop, only while something moves. Resting places are measured once and
  * dropped when the text, its width or its font changes.
  */
 export function runLinkSwell({
@@ -63,16 +63,20 @@ export function runLinkSwell({
   const highlight = CSS.highlights.get(HIGHLIGHT) ?? new Highlight();
   CSS.highlights.set(HIGHLIGHT, highlight);
 
-  /** The paragraphs that hold links; null until looked up. */
-  let blocks: Set<HTMLElement> | null = null;
-  /** A paragraph is measured the first time the cursor is on it. */
+  /** A paragraph is measured the first time one of its links is hovered. */
   const stages = new Map<HTMLElement, Stage>();
   let measuredWith = "";
+  /** Where the cursor was last seen, and whether a hand has put it there. */
   let cursor: { x: number; y: number } | null = null;
-  let hovered: Element | null = null;
+  let pointing = false;
+  let hovered: HTMLElement | null = null;
+  /** The open link, and the paragraph it is in. */
+  let active: { link: HTMLElement; block: HTMLElement } | null = null;
   let selecting = false;
   /** A scroll can put a shown paragraph back on the reveal's timeline. */
   let scrolled = false;
+  /** The cursor has just come into the copy: measure before it gets to a link. */
+  let warm = false;
   let frame = 0;
   let last = 0;
 
@@ -81,134 +85,167 @@ export function runLinkSwell({
   };
 
   /** What a measurement depends on beyond the text itself. */
-  const measureKey = ({ weight, spill }: LinkSwellConfig) =>
-    `${weight}|${spill}`;
+  const measureKey = ({ weight, spill, clear }: LinkSwellConfig) =>
+    `${weight}|${spill}|${clear}`;
 
   const anyShown = () => {
     for (const stage of stages.values()) if (stage.shown) return true;
     return false;
   };
-  const hideAll = () => stages.forEach((stage) => stage.hide(highlight));
+  const hideAll = () => {
+    stages.forEach((stage) => stage.hide(highlight));
+    active = null;
+  };
   const drop = () => {
     hideAll();
     stages.clear();
-    blocks = null;
   };
+  const blockOf = (link: HTMLElement) =>
+    link.closest("p") ?? link.parentElement!;
 
-  function findBlocks(): Set<HTMLElement> {
-    const found = new Set<HTMLElement>();
-    for (const link of host.querySelectorAll(links)) {
-      const block = link.closest("p") ?? link.parentElement;
-      if (block) found.add(block);
-    }
-    return found;
+  function build(block: HTMLElement, rect: DOMRect, zoom: number): Stage {
+    const { weight, spill, clear } = config();
+    const place = { left: rect.left, top: rect.top, zoom };
+    const span = freeSpan(block, host, place, spill, clear);
+    return new Stage(block, measureBlock(block, links, place, weight, span));
   }
 
-  /** Whether the cursor is on the block, or close enough for its edge lines. */
-  function under(block: HTMLElement, y: number, reach: number): boolean {
-    const { top, bottom } = block.getBoundingClientRect();
-    const slop = reach * parseFloat(getComputedStyle(block).fontSize);
-    return y > top - slop && y < bottom + slop;
+  /** Shuts the open link and opens `wanted`. Returns whether it did either. */
+  function turn(wanted: HTMLElement | null, settings: LinkSwellConfig) {
+    const rect = layer.getBoundingClientRect();
+    const zoom = layer.offsetWidth ? rect.width / layer.offsetWidth : 1;
+    const point = cursor && {
+      x: (cursor.x - rect.left) / zoom,
+      y: (cursor.y - rect.top) / zoom,
+    };
+    /** Measured, and still where it was measured. */
+    const ready = (block: HTMLElement) => {
+      if (stages.get(block)?.shown && !scrolled) return true;
+      if (!settled(block)) return false;
+      if (!stages.has(block)) stages.set(block, build(block, rect, zoom));
+      return true;
+    };
+    if (warm)
+      host
+        .querySelectorAll<HTMLElement>(links)
+        .forEach((link) => ready(blockOf(link)));
+    warm = false;
+    const next = wanted && ready(blockOf(wanted)) ? wanted : null;
+    if (scrolled) {
+      for (const [block, stage] of stages) {
+        if (!stage.shown || settled(block)) continue;
+        stage.hide(highlight);
+        if (active?.block === block) active = null;
+      }
+      scrolled = false;
+    }
+
+    if (!point || next === (active?.link ?? null)) return false;
+    if (active) {
+      stages.get(active.block)?.close(active.link, point, settings);
+      active = null;
+    }
+    if (next) {
+      const block = blockOf(next);
+      const stage = stages.get(block)!;
+      // Drawn at rest for one frame, so the colour changes from there, in step
+      // with the real link's.
+      stage.show(root, highlight);
+      stage.open(next, point, settings);
+      active = { link: next, block };
+    }
+    return true;
   }
 
   function tick(now: number) {
     frame = 0;
     const settings = config();
-    const live = allowed.matches && !selecting;
-    const point = live ? cursor : null;
 
-    if (!live) hideAll();
-    if (!point && !anyShown()) {
-      last = 0;
-      return;
-    }
+    if (!allowed.matches || selecting) hideAll();
     const key = measureKey(settings);
     if (key !== measuredWith) drop();
     measuredWith = key;
 
-    // Reads.
-    const rect = layer.getBoundingClientRect();
-    const zoom = layer.offsetWidth ? rect.width / layer.offsetWidth : 1;
-    const local = point && {
-      x: (point.x - rect.left) / zoom,
-      y: (point.y - rect.top) / zoom,
-    };
-    const ready = new Set<HTMLElement>();
-    blocks ??= findBlocks();
-    for (const block of blocks) {
-      const wanted = point && under(block, point.y, settings.reach);
-      const shown = stages.get(block)?.shown ?? false;
-      if (!wanted && !shown) continue;
-      if ((!shown || scrolled) && !settled(block)) continue;
-      ready.add(block);
-      if (stages.has(block)) continue;
-      const place = { left: rect.left, top: rect.top, zoom };
-      stages.set(
-        block,
-        new Stage(
-          block,
-          measureBlock(block, links, place, settings.weight, settings.spill),
-        ),
-      );
+    // A link with the keyboard's ring on it stays still, like the ring.
+    const wanted =
+      hovered &&
+      pointing &&
+      allowed.matches &&
+      !selecting &&
+      hovered.matches(":hover") &&
+      !hovered.matches(":focus-visible")
+        ? hovered
+        : null;
+    if (!wanted && !anyShown() && !warm) {
+      last = 0;
+      return;
     }
 
-    scrolled = false;
-
-    // Writes. The first frame after a stop has no frame before it to be late by.
-    const dt = last ? ((now - last) / 1000) * timeScale() : 0;
+    // Only a turn reads the page: a read on every frame would make the browser
+    // work out its styles twice, once for it and once for what is written after.
     let moving = false;
-    for (const [block, stage] of stages) {
-      if (!ready.has(block)) {
-        stage.hide(highlight);
-        continue;
-      }
-      const answers = stage.aim(local, settings);
-      if (answers && !stage.shown) {
-        // Drawn at rest for one frame, so the colour changes from there, in step
-        // with the real link's.
-        stage.show(root, highlight);
-        moving = true;
-        continue;
-      }
+    if (warm || scrolled || wanted !== (active?.link ?? null)) {
+      moving = turn(wanted, settings);
+    }
+
+    // The first frame after a stop has no frame before it to be late by.
+    const dt = last ? ((now - last) / 1000) * timeScale() : 0;
+    for (const stage of stages.values()) {
       if (!stage.shown) continue;
-      stage.hover(hovered);
-      if (stage.step(dt, settings)) moving = true;
-      else if (!answers) stage.hide(highlight);
+      if (dt) {
+        stage.hover(hovered);
+        if (stage.step(dt, settings)) moving = true;
+        else if (!moving && stage.flat) stage.hide(highlight);
+      }
     }
     last = moving ? now : 0;
     if (moving) kick();
   }
 
-  const release = () => {
-    cursor = null;
-    kick();
+  const at = (event: PointerEvent) => {
+    cursor = { x: event.clientX, y: event.clientY };
+  };
+  const linkAt = (event: PointerEvent) =>
+    event.pointerType === "mouse"
+      ? (event.target as Element).closest<HTMLElement>(links)
+      : null;
+  const letGo = () => {
+    pointing = false;
+    if (active) kick();
   };
   const onMove = (event: PointerEvent) => {
     // A press that moves is a selection or a drag, not a hover.
-    if (event.pointerType !== "mouse" || event.buttons) return release();
-    cursor = { x: event.clientX, y: event.clientY };
-    kick();
+    if (event.pointerType !== "mouse" || event.buttons) return letGo();
+    at(event);
+    pointing = true;
+    hovered = linkAt(event);
+    // Inside an open link there is nothing to do: it stays as it is.
+    if (hovered !== (active?.link ?? null)) kick();
   };
   const onOver = (event: PointerEvent) => {
-    const link =
-      event.pointerType === "mouse"
-        ? (event.target as Element).closest(links)
-        : null;
+    const link = linkAt(event);
     if (link === hovered) return;
     hovered = link;
+    if (event.pointerType === "mouse") at(event);
     if (anyShown()) kick();
   };
-  const onLeave = () => {
+  const onEnter = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse" || !allowed.matches) return;
+    warm = true;
+    kick();
+  };
+  const onLeave = (event: PointerEvent) => {
     hovered = null;
-    release();
+    if (event.pointerType === "mouse") at(event);
+    letGo();
   };
   // The page moving under a still cursor lets go of what leaves it, but never
-  // starts a swell: only a hand does.
+  // opens a link: only a hand does.
   const onScroll = () => {
-    if (anyShown()) {
-      scrolled = true;
-      kick();
-    } else cursor = null;
+    if (!active) pointing = false;
+    if (!anyShown()) return;
+    scrolled = true;
+    kick();
   };
   // A selection is painted on the real text, so the real text has to be there.
   const onSelection = () => {
@@ -223,15 +260,16 @@ export function runLinkSwell({
   };
   const onDrag = () => {
     drop();
-    cursor = null;
+    pointing = false;
   };
   const onAllowed = () => {
     if (!allowed.matches) drop();
+    else if (hovered) kick();
   };
   /** The resting places are no longer true: the real text is, at once. */
   const invalidate = () => {
     drop();
-    if (cursor) kick();
+    if (hovered) kick();
   };
 
   const step = registerResizeStep({
@@ -245,6 +283,7 @@ export function runLinkSwell({
 
   const listeners = new AbortController();
   const passive = { passive: true, signal: listeners.signal };
+  host.addEventListener("pointerenter", onEnter, passive);
   host.addEventListener("pointermove", onMove, passive);
   host.addEventListener("pointerover", onOver, passive);
   host.addEventListener("pointerleave", onLeave, passive);
@@ -252,7 +291,7 @@ export function runLinkSwell({
   host.addEventListener("dragstart", onDrag, passive);
   document.addEventListener("selectionchange", onSelection, passive);
   document.addEventListener("scroll", onScroll, { ...passive, capture: true });
-  window.addEventListener("blur", release, passive);
+  window.addEventListener("blur", letGo, passive);
   allowed.addEventListener("change", onAllowed, passive);
 
   return () => {

@@ -25,10 +25,31 @@
     color: transparent;
   }
 
-  /* Off, not transparent: the line's colour is on a transition, which would
-     fade it back in after the swap. */
+  /* What the strips below are placed against, whether or not a reveal has made the
+     paragraph a containing block already. */
+  [data-link-swell-on] {
+    position: relative;
+  }
+
   [data-link-swell-on] a {
+    /* Off, not transparent: the line's colour is on a transition, which would fade
+       it back in after the swap. */
     text-decoration-line: none;
+    /* The link answers where its copy is drawn, not where it rests. */
+    pointer-events: none;
+  }
+
+  /* A strip the height of the paragraph, as wide as its lines may go, cut down to
+     the link's copy (stage.ts). */
+  [data-link-swell-on] a::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: var(--link-swell-hit-left);
+    width: var(--link-swell-hit-width);
+    height: 100%;
+    clip-path: var(--link-swell-hit);
+    pointer-events: auto;
   }
 }
 

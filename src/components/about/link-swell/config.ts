@@ -5,45 +5,47 @@ import type { GlideSpring } from "@/components/home/glide-spring";
  * of the paragraph, so they hold at any text size and page zoom.
  */
 export type LinkSwellConfig = {
-  /** Scale of the letter right under the cursor. */
-  peak: number;
-  /** How far along the line the swell reaches from the cursor (em). */
-  radius: number;
-  /** How far above or below the line's text the swell still answers (em). */
-  reach: number;
-  /** wght added at the peak, on top of the link's own weight. */
+  /** Scale of a whole link once it is open; less where the line has no room. */
+  size: number;
+  /** wght added at full size, on top of the link's own weight. */
   weight: number;
-  /** The push on neighbouring words drops to about a third over this (em). */
-  push: number;
+  /** Seconds the wave takes to cross a link whose far end is `REACH` away. */
+  spread: number;
+  /** Length of the wave's edge (em): how many letters are part-way at once. */
+  softness: number;
+  /** Each letter following the wave, and the line settling back. */
+  spring: GlideSpring;
+  /** Where spaces can give, a push drops to about a third over this (em). */
+  fade: number;
   /** A space next to a pushed word never closes below this share of itself. */
   minGap: number;
-  /** How far a line may grow past its paragraph's edges (em). */
+  /** How far a line may grow into the free margin beside its paragraph (em). */
   spill: number;
-  /** The swell coming up and going down. */
-  spring: GlideSpring;
-  /** The swell's centre following the cursor. */
-  follow: GlideSpring;
+  /** Kept clear of whatever ends that margin: a picture, the drawer's edge (em). */
+  clear: number;
 };
 
 export const LINK_SWELL: LinkSwellConfig = {
-  peak: 1.35,
-  radius: 3,
-  reach: 0.5,
+  size: 1.35,
   weight: 100,
-  push: 8,
+  spread: 0.2,
+  softness: 2.5,
+  // About 150ms behind the wave, with no overshoot to shake the line.
+  spring: { stiffness: 900, dampingRatio: 1 },
+  fade: 8,
   minGap: 0.7,
-  spill: 0.5,
-  // Settles in about 250ms, with no overshoot to shake the words around it.
-  spring: { stiffness: 480, dampingRatio: 1 },
-  // Tight: enough to round off a jump, not enough to trail the hand.
-  follow: { stiffness: 1600, dampingRatio: 1 },
+  spill: 1.5,
+  clear: 0.5,
 };
+
+/** The far end `spread` is timed for (em): a typical link, entered mid-word. */
+export const REACH = 6;
 
 /**
  * Weights are drawn in steps this wide. Each distinct weight is its own glyph
  * raster, so a continuous value would never hit the browser's glyph cache.
  */
-export const WEIGHT_STEP = 10;
+export const WEIGHT_STEP = 20;
 
 /** Where the effect runs at all; elsewhere links only change colour. */
 export const LINK_SWELL_QUERY =
