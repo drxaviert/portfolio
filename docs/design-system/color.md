@@ -243,6 +243,8 @@ phases run at 60% alpha, Night at 55%.
 | Dusk | `linear-gradient(45deg, rgb(240 176 117 / 0.6) 0%, rgb(224 128 48 / 0.6) 45%, rgb(224 128 48 / 0.6) 100%)` | `amber-700` and `#e08030`, used only here: the accent, not the blobs, for contrast on the pale surface |
 | Night | `linear-gradient(45deg, rgb(214 180 157 / 0.55) 0%, rgb(253 104 80 / 0.55) 45%, rgb(253 104 80 / 0.55) 100%)` | `amber-750`, `red-50`: the orb, not the blobs |
 
+`--horizon-ring-accent` sits beside each glow token: its main stop (the 45% and 100% colour) at the same alpha, the one solid hue for things that cannot take a gradient (the work filter pill hover border).
+
 Consumers: the `--horizon-*` base and blob tokens in `src/components/horizon/horizon-background.tsx` and
 `horizon-shader.tsx`; `--horizon-ring-glow` in `src/components/home/ring-hover.css`; `--orb-*`, through
 `--orb-gradient`, in `src/components/home/gaze-orb.tsx`.
