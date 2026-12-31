@@ -13,6 +13,8 @@ export type LineItem = {
   width: number;
   /** Link letters only: extra advance at the full weight. */
   heavier?: number;
+  /** Link letters only: how much of the width is spacing given to the line. */
+  spacing?: number;
   letter: boolean;
 };
 
@@ -29,6 +31,8 @@ export type Swell = { open: number; size: number };
 export type SolveOptions = Pick<LinkSwellConfig, "minGap"> & {
   /** wght added when fully open. */
   weight: number;
+  /** Letter-spacing when fully open, in px of the resting size. */
+  tracking: number;
 };
 
 export type LinePose = {
@@ -73,16 +77,16 @@ export function fitSize(
   first: number,
   last: number,
   size: number,
-  { minGap }: SolveOptions,
+  { minGap, tracking }: SolveOptions,
 ): number {
   const { end, spaces } = roomIn(line, minGap);
   let rest = 0;
-  let heavy = 0;
+  let open = 0;
   for (const item of line.items.slice(first, last + 1)) {
     rest += item.width;
-    heavy += item.width + (item.heavier ?? 0);
+    open += item.width + (item.heavier ?? 0) - (item.spacing ?? 0) + tracking;
   }
-  return Math.min(size, (rest + end + spaces) / heavy);
+  return Math.min(size, (rest + end + spaces) / open);
 }
 
 /**
@@ -116,7 +120,8 @@ export function solveLine(
     const heavier = options.weight
       ? ((item.heavier ?? 0) * pose.weight[i]) / options.weight
       : 0;
-    pose.width[i] = (item.width + heavier) * pose.scale[i];
+    const tighter = (options.tracking - (item.spacing ?? 0)) * open;
+    pose.width[i] = (item.width + heavier + tighter) * pose.scale[i];
     grown += pose.width[i] - item.width;
   });
   if (!grown) return pose;

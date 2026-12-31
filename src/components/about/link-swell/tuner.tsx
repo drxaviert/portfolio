@@ -10,11 +10,19 @@ import type { LinkSwellTuning } from "./link-swell";
  * Dev-only sliders for the link swell (link-swell.tsx loads it). On the left, over
  * the portrait: the links are on the right.
  */
-const KEY = "link-swell:tuning-4";
+const KEY = "link-swell:tuning-5";
 
 const SLIDERS = [
   { key: "size", label: "Final size", min: 1, max: 1.8, step: 0.01, unit: "×" },
   { key: "weight", label: "Weight", min: 400, max: 700, step: 20, unit: "" },
+  {
+    key: "tracking",
+    label: "Tracking",
+    min: -0.06,
+    max: 0.02,
+    step: 0.005,
+    unit: "em",
+  },
   {
     key: "spread",
     label: "Spread time",
@@ -50,16 +58,16 @@ const SLIDERS = [
 ] as const;
 
 type Key = (typeof SLIDERS)[number]["key"];
-type Values = Record<Key, number> & { newLine: boolean };
+type Values = Record<Key, number>;
 
 const DEFAULTS: Values = {
   size: LINK_SWELL.size,
   weight: LINK_SWELL.weight,
+  tracking: LINK_SWELL.tracking,
   spread: LINK_SWELL.spread,
   softness: LINK_SWELL.softness,
   stiffness: LINK_SWELL.spring.stiffness,
   timeScale: 1,
-  newLine: LINK_SWELL.newLine,
 };
 
 function saved(): Partial<Values> {
@@ -142,16 +150,6 @@ export function LinkSwellTuner({
               />
             </label>
           ))}
-          <label className="flex cursor-pointer items-center gap-2">
-            <input
-              type="checkbox"
-              checked={values.newLine}
-              onChange={(event) =>
-                setValues({ ...values, newLine: event.target.checked })
-              }
-            />
-            New line for tight links
-          </label>
           <button
             type="button"
             className={button}

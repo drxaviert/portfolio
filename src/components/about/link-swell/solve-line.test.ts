@@ -8,7 +8,7 @@ import {
   type Swell,
 } from "./solve-line";
 
-const OPTIONS: SolveOptions = { weight: 300, minGap: 0.7 };
+const OPTIONS: SolveOptions = { weight: 300, tracking: 0, minGap: 0.7 };
 const SIZE = 1.35;
 
 /** "at" "Good Form" "," "and" "Docebo" ".", letters 9px, spaces 4px. */
@@ -169,6 +169,57 @@ describe("solveLine", () => {
       });
       last = boxes;
     }
+  });
+});
+
+describe("tracking", () => {
+  /** The same line, set 0.5px a letter loose or tight to even its edge. */
+  const spaced = (spacing: number): LineGeometry => {
+    let left = 0;
+    let last = 0;
+    const items = line().items.map((item) => {
+      left += item.left - last;
+      last = item.left + item.width;
+      const width = item.width + (item.letter ? spacing : 0);
+      const moved = {
+        ...item,
+        left,
+        width,
+        spacing: item.letter ? spacing : 0,
+      };
+      left += width;
+      return moved;
+    });
+    return { items, max: 800 };
+  };
+  const tight = { ...OPTIONS, tracking: -0.32 };
+
+  it("lets go of the line's own spacing: open, every line is set alike", () => {
+    const widths = [-0.5, 0, 0.5].map(
+      (spacing) => solveLine(spaced(spacing), open(FIRST), tight).width[3],
+    );
+    // 9px, 0.9 more at the weight, 0.32 less in tracking, all at 1.35x.
+    for (const width of widths) {
+      expect(width).toBeCloseTo((9 + 0.9 - 0.32) * 1.35, 6);
+    }
+  });
+
+  it("starts from the resting width exactly", () => {
+    for (const spacing of [-0.5, 0.5]) {
+      const rest = spaced(spacing);
+      const pose = solveLine(rest, open(FIRST, 0.0001), tight);
+      expect(pose.width[3]).toBeCloseTo(rest.items[3].width, 2);
+    }
+  });
+
+  it("counts the room it frees", () => {
+    const full = line(END + 15);
+    expect(fitSize(full, ...FIRST, 2, tight)).toBeGreaterThan(
+      fitSize(full, ...FIRST, 2, OPTIONS),
+    );
+    const size = fitSize(full, ...FIRST, 2, tight);
+    const boxes = drawn(full, open(FIRST, 1, size), tight);
+    expect(boxes.at(-1)!.right).toBeCloseTo(END + 15, 2);
   });
 });
 

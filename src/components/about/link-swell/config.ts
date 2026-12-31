@@ -9,6 +9,12 @@ export type LinkSwellConfig = {
   size: number;
   /** Its weight then (wght), room or not: a full line costs size, not weight. */
   weight: number;
+  /**
+   * Its letter-spacing then (em of the open size), from the font's own setting with
+   * its kerning. Large text is set tighter than text; and whatever spacing the line
+   * was given to even its edge is let go of on the way.
+   */
+  tracking: number;
   /** Seconds the wave takes to cross a link whose far end is `REACH` away. */
   spread: number;
   /** Length of the wave's edge (em): how many letters are part-way at once. */
@@ -19,27 +25,18 @@ export type LinkSwellConfig = {
   underline: number;
   /** A line out of room tightens its spaces, never below this share of one. */
   minGap: number;
-  /** Below this size a link has too little room (tight-links.ts). */
-  minSize: number;
-  /**
-   * Whether such a link starts a new line instead. To compare by in the panel, not to
-   * turn on as it is: the break needs measured text, so it comes too late for a
-   * reader who already sees the page, and a late font can move it.
-   */
-  newLine: boolean;
 };
 
 export const LINK_SWELL: LinkSwellConfig = {
   size: 1.35,
   weight: 500,
+  tracking: -0.02,
   spread: 0.2,
   softness: 2.5,
   // About 150ms behind the wave, with no overshoot to shake the line.
   spring: { stiffness: 900, dampingRatio: 1 },
   underline: 0.8,
   minGap: 0.7,
-  minSize: 1.15,
-  newLine: false,
 };
 
 /** The far end `spread` is timed for (em): a typical link, entered mid-word. */

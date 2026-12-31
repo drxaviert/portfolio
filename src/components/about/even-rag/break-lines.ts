@@ -16,6 +16,8 @@ export type Word = {
   chars: number;
   /** Width of the space after this word. */
   space: number;
+  /** Room its line must keep free after it (link-swell/link-room.tsx). */
+  hold?: number;
 };
 
 export type Limits = {
@@ -76,7 +78,7 @@ function greedyCount(words: Word[], column: number): number {
   for (let i = 0; i < words.length; i++) {
     const next =
       x < 0 ? words[i].width : x + words[i - 1].space + words[i].width;
-    if (x >= 0 && next > column) {
+    if (x >= 0 && next + (words[i].hold ?? 0) > column) {
       count++;
       x = words[i].width;
     } else x = next;
@@ -112,6 +114,8 @@ export function breakLines(
       let natural = 0;
       let spaces = 0;
       let chars = 0;
+      // How far a word on this line reaches with the room it holds.
+      let held = 0;
       for (let i = j - 1; i >= 0; i--) {
         natural += words[i].width;
         chars += words[i].chars;
@@ -120,10 +124,13 @@ export function breakLines(
           spaces += words[i].space;
           chars += 1;
         }
+        const step = words[i].width + (i < j - 1 ? words[i].space : 0);
+        const { hold } = words[i];
+        held = Math.max(held && held + step, hold ? words[i].width + hold : 0);
         const track = chars * fontSize * limits.tracking;
         const range = track + spaces * limits.wordSpacing;
         // Longer lines only get longer as i falls.
-        if (natural - range > max) break;
+        if (natural - range > max || (held && held + range > max)) break;
         if (cost[i] === Infinity) continue;
 
         // The last line is only ever tightened, and only to make it fit.

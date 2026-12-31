@@ -45,6 +45,12 @@ function graphemes(text: string): string[] {
   return Array.from(text);
 }
 
+/** The letter-spacing in a letter's width, and for a space the word-spacing. */
+function spacingOf(text: string, style: CSSStyleDeclaration): number {
+  const px = (value: string) => parseFloat(value) || 0;
+  return px(style.letterSpacing) + (text.trim() ? 0 : px(style.wordSpacing));
+}
+
 function fontOf(style: CSSStyleDeclaration, weight: number): string {
   return `${style.fontStyle} ${weight} ${style.fontSize} ${style.fontFamily}`;
 }
@@ -119,6 +125,7 @@ export function measureBlock(
       left: (rect.left - frame.left) / frame.zoom,
       width: (rects[rects.length - 1].right - rect.left) / frame.zoom,
       heavier: link ? heavier(text, style) : 0,
+      spacing: link ? spacingOf(text, style) : 0,
       letter: link !== null,
       text,
       top,

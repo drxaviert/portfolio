@@ -243,13 +243,17 @@ export class Stage {
     return { letter: from + i - segment.first, line };
   }
 
-  private options({ weight, minGap }: LinkSwellConfig): SolveOptions {
-    return { weight: Math.max(0, weight - this.baseWeight), minGap };
+  private options(config: LinkSwellConfig): SolveOptions {
+    return {
+      weight: Math.max(0, config.weight - this.baseWeight),
+      tracking: config.tracking * this.measured.fontSize,
+      minGap: config.minGap,
+    };
   }
 
   /** The final size of each link: what the tighter of its lines has room for. */
   private fit(config: LinkSwellConfig) {
-    const key = `${config.size}|${config.weight}|${config.minGap}`;
+    const key = `${config.size}|${config.weight}|${config.tracking}|${config.minGap}`;
     if (key === this.fitted) return;
     this.fitted = key;
     const options = this.options(config);

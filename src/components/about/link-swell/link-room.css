@@ -1,0 +1,25 @@
+/*
+ * Room for a link to open (link-room.tsx). Only where links open at all, so anywhere
+ * else, a phone for one, the lines break as they always have. The query is
+ * LINK_SWELL_QUERY in config.ts.
+ */
+.link-room__line {
+  white-space: nowrap;
+}
+
+.link-room__hold,
+.link-room__back {
+  display: inline-block;
+  width: 0;
+  height: 0;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .link-room__hold {
+    width: var(--link-room);
+  }
+
+  .link-room__back {
+    margin-left: calc(-1 * var(--link-room));
+  }
+}
