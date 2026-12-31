@@ -176,7 +176,7 @@ The index lives in the drawer panel, under the same nav, in the reader's own col
 | --- | --- | --- | --- |
 | Column | `max-width: calc(var(--wd-grid-w) + 96px)` (1120px at 1440); top `--nav-top-space`; inline `32px`, below 768 `--page-gutter` less the rows' own `--wd-row-pad`; bottom `96px` + safe area, or `--nav-bottom-space` when larger | `work-index.css` `.wd-index-column` | `--wd-grid-w`, `--nav-top-space`, `--nav-bottom-space` |
 | Filter pill | `32px` high, `9999px` radius, `0 14px` padding (easing to 12px on a phone at 320), `1px` `--outline-variant` border; pressed: `--on-surface` fill and border, `--surface` ink. No icon | `work-index.css` `.wd-work-pill` | `--outline-variant`, `--on-surface`, `--surface`, `--text-sm` |
-| Filter pill, hover and state | hover (fine pointer): border `--outline`, ink `--on-surface`; a pressed pill's fill and border `color-mix(in oklab, var(--on-surface) 92%, var(--surface))`; colours cross in 160ms `--ease-decelerate`; press `scale(0.97)` in 120ms | `work-index.css` | `--outline`, `--ease-decelerate`, `--duration-short-4`, `--duration-short-2` |
+| Filter pill, hover and state | hover (fine pointer): border `--horizon-ring-accent` (the nav edge hover's phase colour), ink `--on-surface`; a pressed pill takes no tint, its fill and border `color-mix(in oklab, var(--on-surface) 92%, var(--surface))`; colours cross in 160ms `--ease-decelerate`; press `scale(0.97)` in 120ms | `work-index.css` | `--horizon-ring-accent`, `--ease-decelerate`, `--duration-short-4`, `--duration-short-2` |
 | Row | 12-column grid: year c1, title + summary c2-10, tag c11-12 right (`c1-10` without a year); `24px` gutter, `18px 16px` padding, `--radius-lg` (12px) corners; hover fill `--surface-container` over 200ms | `work-list.css`, `work-list.tsx`; `drawer-grid.md` | `--wd-grid-cols`, `--wd-col-gap`, `--wd-list-row-pad-y`, `--text-xl`, `--text-sm`, `--surface-container`, `--on-surface-variant` |
 | Divider | `1px` `--outline-variant`, `16px` in from the row's text edges; none above the first row; the current row and the row after fade theirs over 200ms | `work-list.css` | `--outline-variant` |
 | Row dim | non-current row child `opacity: 0.4`, 200ms with an 80ms grace between rows; the divider stays at full opacity | `work-list.tsx`, `work-list.css` | `--ease-emphasized-decelerate` |
@@ -234,9 +234,9 @@ The index Breadcrumb's Home link is the panel's first focusable from 768: Tab fr
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Switch | `32px` capsule, 1px `--outline-variant`, `2px` padding and gap, 16px after the filter pills | `view-switch.css` |
+| Switch | `32px` tray in `--toggle-track`, `8px` radius, no outline (the theme switch's track), `2px` padding and gap, 16px after the filter pills | `view-switch.css` |
 | Option | `12px` inline padding, `--text-sm` 500; selected `--on-surface`; 44px touch target | `view-switch.css` |
-| Highlight | the theme picker's capsules in `--surface-container-highest`, 26px high, fully rounded: [segment-highlight.md](./segment-highlight.md) | `segment-highlight.tsx`, `view-switch.css` |
+| Highlight | the theme picker's raised tile in `--toggle-selected`, 28px high, `6px` radius: [segment-highlight.md](./segment-highlight.md) | `segment-highlight.tsx`, `view-switch.css` |
 | Semantics | `role="group"` "View", two buttons with `aria-pressed`, as the filter pills | `view-switch.tsx` |
 | Tile | drawer-grid.md, "Index grid view"; opens on hover and keyboard focus: motion.md, "Index pages: focus wall" | `index-grid.css`, `focus-wall.ts` |
 

@@ -44,7 +44,7 @@ export function ViewSwitch() {
           width: measured?.width ?? 0,
           height: measured?.height ?? 0,
           inset: INSET,
-          radius: Infinity,
+          radius: 6,
         }}
         selectedIndex={INDEX_VIEWS.indexOf(view)}
         hover={hover}

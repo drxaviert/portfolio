@@ -130,9 +130,14 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
+  /* The ring takes the nav edge hover's phase colour (--horizon-ring-accent, beside --horizon-ring-glow). The
+     selected pill is filled and keeps its own hover below, so it gets no tint. */
   .wd-work-pill:hover {
-    border-color: var(--outline);
     color: var(--on-surface);
+  }
+
+  .wd-work-pill:not([aria-pressed="true"]):hover {
+    border-color: var(--horizon-ring-accent);
   }
 
   /* A filled chip has no ring to darken, so the fill itself steps 8% toward
