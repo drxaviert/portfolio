@@ -234,9 +234,9 @@ The index Breadcrumb's Home link is the panel's first focusable from 768: Tab fr
 
 | Item | Value | Source |
 | --- | --- | --- |
-| Switch | `32px` capsule, 1px `--outline-variant`, `2px` padding and gap, 16px after the filter pills | `view-switch.css` |
+| Switch | `32px` tray in `--toggle-track`, `8px` radius, no outline (the theme switch's track), `2px` padding and gap, 16px after the filter pills | `view-switch.css` |
 | Option | `12px` inline padding, `--text-sm` 500; selected `--on-surface`; 44px touch target | `view-switch.css` |
-| Highlight | the theme picker's capsules in `--surface-container-highest`, 26px high, fully rounded: [segment-highlight.md](./segment-highlight.md) | `segment-highlight.tsx`, `view-switch.css` |
+| Highlight | the theme picker's raised tile in `--toggle-selected`, 28px high, `6px` radius: [segment-highlight.md](./segment-highlight.md) | `segment-highlight.tsx`, `view-switch.css` |
 | Semantics | `role="group"` "View", two buttons with `aria-pressed`, as the filter pills | `view-switch.tsx` |
 | Tile | drawer-grid.md, "Index grid view"; opens on hover and keyboard focus: motion.md, "Index pages: focus wall" | `index-grid.css`, `focus-wall.ts` |
 
