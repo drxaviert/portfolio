@@ -963,6 +963,7 @@
   /* Ring hover: the same blob hues at 60% over 3 stops (Night's 3-stop shape, Night at .55), so they survive on a 1px ring.
      Literal rgb() keeps it valid below Safari 18; it mirrors
      --palette-blue-600 and --palette-blue-800. */
+  --horizon-ring-accent: rgb(0 113 193 / 0.6);
   --horizon-ring-glow: linear-gradient(
     45deg,
     rgb(96 168 226 / 0.6) 0%,
@@ -1060,6 +1061,7 @@
   /* Ring hover: the same blob hues at 60% over 3 stops (Night's 3-stop shape, Night at .55), so they survive on a 1px ring.
      Literal rgb() keeps it valid below Safari 18; it mirrors
      --palette-rose-200 and --palette-violet-550. */
+  --horizon-ring-accent: rgb(203 131 255 / 0.6);
   --horizon-ring-glow: linear-gradient(
     45deg,
     rgb(255 144 185 / 0.6) 0%,
@@ -1155,6 +1157,7 @@
      the 1px ring keeps real contrast on the pale surface; 60% over 3 stops (Night's 3-stop shape, Night at .55). Literal rgb() keeps
      it valid below Safari 18; the first stop mirrors --palette-amber-700, the
      deeper one (#e08030) is used only here. */
+  --horizon-ring-accent: rgb(224 128 48 / 0.6);
   --horizon-ring-glow: linear-gradient(
     45deg,
     rgb(240 176 117 / 0.6) 0%,
@@ -1251,6 +1254,7 @@
      ring follows the nav orb rather than the cool horizon blobs. Literal rgb()
      keeps it valid below Safari 18; it mirrors --palette-amber-750 and
      --palette-red-50. */
+  --horizon-ring-accent: rgb(253 104 80 / 0.55);
   --horizon-ring-glow: linear-gradient(
     45deg,
     rgb(214 180 157 / 0.55) 0%,
