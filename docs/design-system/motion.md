@@ -2018,8 +2018,9 @@ entrance. Tokens come from `globals.css`; the literal values are noted where no 
 
 ### Toggle
 
-The label is "If you're interested" collapsed and "Show less" expanded, in one grid cell (the button is as wide
-as the longer text plus the chevron, so it never shifts). Hover applies only under
+The label is "If you're interested" collapsed and "Show less" expanded, in one grid cell. The button's
+box is as wide as the visible text plus the chevron, so the focus ring and the hit area hug what is shown
+(pf-3x9.194); it is alone on its line, so nothing beside it shifts. Hover applies only under
 `(hover: hover) and (pointer: fine)`; `:focus-visible` gets the same bright state plus the 2px `--primary` outline.
 
 | Part | Property | Duration | Easing | Spec |
@@ -2027,19 +2028,20 @@ as the longer text plus the chevron, so it never shifts). Hover applies only und
 | Rest colour | `color` | 180ms (`--duration-short-6`) | `--ease-decelerate` | `--on-surface-variant` mixed 75% into `--surface` (oklab): 5.02:1 on day/dawn/dusk, 4.70:1 on night. `--outline` was rejected (2.85:1 on the light phases). Hover and focus-visible: `--on-surface`. The underline and chevron are `currentColor` |
 | Press | `transform` | 160ms (`--duration-short-4`) | `--ease-decelerate` | `:active` `scale(0.97)`, origin left, on the button (the chevron and underline carry their own transforms inside) |
 | Letters | `opacity`, `transform`, `filter` | 150ms (`--duration-short-3`) | `--ease-decelerate` | Per-letter spans, delay `i * 100ms / n` (stagger spread over 100ms, so the swap ends by 250ms). Hidden state: opacity 0, `blur(4px)`, 0.4em shift. **Expanding goes down**: the old letters sink out (+0.4em), the new ones drop in from above (-0.4em). **Collapsing mirrors it, going up** |
-| Chevron | `transform` | 250ms | `--ease-decelerate` | One element for both labels. `translate(textWidth + --rm-gap (6px), -50%)`, `rotate(0)` collapsed (down) to `rotate(180deg)` expanded (up); it travels to the end of the visible text while turning, in step with the underline |
-| Underline hover | outer `transform` | 200ms (`--duration-short-9`) | `--ease-emphasized-decelerate` | `scaleX(0)` to `scaleX(1)`, origin left; hover-out retracts to the same left point; one transition, so a reversal mid-way is smooth |
-| Underline morph | inner `transform` | 250ms | `--ease-decelerate` | The outer layer is as long as the longer label's text; the inner is `scaleX(labelWidth / maxWidth)`, so switching while the line is showing stretches or shrinks the same line (130 to 69px at 1440, 14px label) |
+| Chevron | `transform` | 250ms | `--ease-decelerate` | One element for both labels, at the box's right end, 6px (`--rm-gap`) after the text. `rotate(0)` collapsed (down) to `rotate(180deg)` expanded (up); the box carries it to the end of the visible text while it turns |
+| Box | `width` | 250ms (`--duration-medium-2`) | `--ease-decelerate` | `--rm-text + --rm-gap (6px) + --rm-chevron (16px)`; `--rm-text` is the visible label's measured width (131 to 70px at the 14px label). The only part that travels: the chevron, the underline and the focus ring all ride it. Do not give them a translate or scale of their own for the switch: on the compositor it runs a frame ahead of the width after a reversal, 6px off. The height stays the 44px target |
+| Underline hover | `transform` | 200ms (`--duration-short-9`) | `--ease-emphasized-decelerate` | `scaleX(0)` to `scaleX(1)`, origin left; hover-out retracts to the same left point; one transition, so a reversal mid-way is smooth |
+| Underline morph | the box's `width` | 250ms | `--ease-decelerate` | The line spans the box less the chevron and its gap, so switching while it is showing stretches or shrinks the same line |
 
 - Widths come from `getComputedStyle(...).width` (CSS px) in a `useLayoutEffect`, re-run by `ResizeObserver` and
-  `document.fonts.ready`, written as `--ul-max`, `--ul-r0/1`, `--ul-w0/1`. Do not use `getBoundingClientRect`: the
-  drawer sits under a fit zoom (about 0.989 at 1440) and rects are in screen px. No-JS fallbacks are the 14px
-  widths (130px and 69px).
+  `document.fonts.ready`, written as `--ul-w0/1`. Do not use `getBoundingClientRect`: the
+  drawer sits under a fit zoom (about 0.989 at 1440) and rects are in screen px. Without JS the box falls
+  back to `auto`, the collapsed label's width.
 - The accessible name is read once from a visually-hidden span; the per-letter spans are `aria-hidden`.
   `aria-expanded` carries the state.
-- Reduced motion: letters fade on opacity only (120ms, `--duration-short-2`; no shift, no blur), the chevron
-  and the underline's length change instantly, the underline fades instead of drawing (120ms), the press scale is
-  off.
+- Reduced motion: letters fade on opacity only (120ms, `--duration-short-2`; no shift, no blur), the box, the
+  chevron and the underline's length change instantly, the underline fades instead of drawing (120ms), the press
+  scale is off.
 
 ### Disclosure
 

@@ -35,6 +35,38 @@ describe("the About disclosure's close", () => {
   });
 });
 
+describe("the toggle's box (pf-3x9.194)", () => {
+  const rule = (selector: string) =>
+    rules.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+
+  it("is as wide as the visible label, not the longer one", () => {
+    expect(rule(".read-more__labels")).toContain("--rm-text: var(--ul-w0);");
+    expect(rule(".read-more__labels")).toContain(
+      "width: calc(var(--rm-text) + var(--rm-gap) + var(--rm-chevron));",
+    );
+    expect(rule(".read-more[data-open] .read-more__labels")).toContain(
+      "--rm-text: var(--ul-w1);",
+    );
+    expect(rule(".read-more__label[aria-hidden]")).toContain(
+      "pointer-events: none;",
+    );
+  });
+
+  it("is the one thing that travels: the chevron and underline ride it", () => {
+    expect(rule(".read-more__labels")).toContain(
+      "transition: width var(--duration-medium-2) var(--ease-decelerate);",
+    );
+    // A translate of their own would part from the width after a reversal.
+    expect(rule(".read-more__arrow")).toContain("right: 0;");
+    expect(rule(".read-more__arrow")).toContain(
+      "transform: translateY(-50%) rotate(0deg);",
+    );
+    expect(rule(".read-more__line")).toContain(
+      "right: calc(var(--rm-gap) + var(--rm-chevron));",
+    );
+  });
+});
+
 describe("the moving edge (pf-3x9.164)", () => {
   const moving =
     /\.read-more\[data-moving\] \.read-more__inner \{([^}]*)\}/.exec(rules)![1];

@@ -42,14 +42,28 @@
   border-radius: 2px;
 }
 
-/* Both labels share one grid cell, so the button is as wide as the longer text
-   plus the chevron's gap and box (--rm-gap + --rm-chevron) and never shifts. */
+/* Both labels share one grid cell, and a cell is as wide as its longest text. So
+   the box takes its width from the visible label instead (--rm-text) plus the
+   chevron's gap and box: the button, its focus ring and its hit area hug what is
+   shown. This width is the only thing that travels on a switch: the chevron sits
+   at the box's end and the underline spans the box less the chevron, so neither
+   can part from it. (As transitions of their own, transforms on the compositor,
+   they ran a frame ahead of the width after a reversal, 6px off.) Until the texts
+   are measured (read-more.tsx) --rm-text is unset and the width falls back to
+   auto, the collapsed label's. */
 .read-more__labels {
   --rm-gap: 6px;
   --rm-chevron: 16px;
+  --rm-text: var(--ul-w0);
   position: relative;
   display: inline-grid;
+  width: calc(var(--rm-text) + var(--rm-gap) + var(--rm-chevron));
   padding-right: calc(var(--rm-gap) + var(--rm-chevron));
+  transition: width var(--duration-medium-2) var(--ease-decelerate);
+}
+
+.read-more[data-open] .read-more__labels {
+  --rm-text: var(--ul-w1);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -58,31 +72,33 @@
   }
 }
 
-/* One chevron: it travels to 6px after the visible text and turns over (down
-   when collapsed, up when open), 250ms like the underline's length, so the two
-   move together. Vertically centred on the label's line. */
+/* One chevron: it rides the box's end, 6px after the visible text, and turns
+   over (down when collapsed, up when open) in the same 250ms. Vertically centred
+   on the label's line. */
 .read-more__arrow {
   position: absolute;
   top: 50%;
-  left: 0;
+  right: 0;
   display: block;
   width: var(--rm-chevron);
   height: var(--rm-chevron);
-  /* No-JS fallbacks are the 14px label widths (~130px and ~69px). */
-  transform: translate(calc(var(--ul-w0, 130px) + var(--rm-gap)), -50%)
-    rotate(0deg);
+  transform: translateY(-50%) rotate(0deg);
   transition: transform var(--duration-medium-2) var(--ease-decelerate);
 }
 
 .read-more[data-open] .read-more__arrow {
-  transform: translate(calc(var(--ul-w1, 69px) + var(--rm-gap)), -50%)
-    rotate(180deg);
+  transform: translateY(-50%) rotate(180deg);
 }
 
 .read-more__label {
   grid-area: 1 / 1;
   justify-self: start;
   white-space: pre;
+}
+
+/* The hidden label can be longer than the box; it must not take the pointer. */
+.read-more__label[aria-hidden] {
+  pointer-events: none;
 }
 
 /* The underline spans the text only, not the chevron. */
@@ -123,37 +139,23 @@
   filter: none;
 }
 
-/* One underline for the button, two nested layers. The outer is as long as the
-   longer label's text and scales 0 to 1 from the left on hover or focus (200ms,
-   interruptible, retracts to the left). The inner scales to the visible label's
-   share of that length, 250ms, so a switch while the line is showing stretches
-   or shrinks the same line instead of handing off. --ul-max (px) and --ul-r0 /
-   --ul-r1 (unitless) are measured in read-more.tsx; until then the fallbacks
-   give the collapsed text width (cell minus the 22px chevron and gap). */
+/* One underline for the button: the box less the chevron and its gap, which is
+   the visible text. It scales 0 to 1 from the left on hover or focus (200ms,
+   interruptible, retracts to the left). Its length is the box's, so a switch
+   while the line is showing stretches or shrinks the same line instead of
+   handing off. */
 .read-more__line {
   position: absolute;
   bottom: 0;
   left: 0;
-  width: var(--ul-max, calc(100% - var(--rm-gap) - var(--rm-chevron)));
+  right: calc(var(--rm-gap) + var(--rm-chevron));
   height: 1px;
+  background: currentColor;
   pointer-events: none;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform var(--duration-short-9)
     var(--ease-emphasized-decelerate);
-}
-
-.read-more__line > span {
-  display: block;
-  height: 100%;
-  background: currentColor;
-  transform: scaleX(var(--ul-r0, 1));
-  transform-origin: left;
-  transition: transform var(--duration-medium-2) var(--ease-decelerate);
-}
-
-.read-more[data-open] .read-more__line > span {
-  transform: scaleX(var(--ul-r1, 0.53));
 }
 
 .read-more__toggle:focus-visible .read-more__line {
@@ -393,6 +395,7 @@
   }
 
   .read-more__panel,
+  .read-more__labels,
   .read-more__arrow {
     transition: none;
   }
@@ -445,10 +448,6 @@
     transform: none;
     opacity: 0;
     transition: opacity var(--duration-short-2) ease-out;
-  }
-
-  .read-more__line > span {
-    transition: none;
   }
 
   .read-more__toggle:focus-visible .read-more__line {
