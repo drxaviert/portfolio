@@ -55,8 +55,10 @@
     gap: calc(var(--spacing) * 9) var(--tile-gap);
     padding-inline: var(--wd-row-pad);
     /* A row the visitor points at clears as its window opens: one movement
-       (use-grid-reveal.ts). */
+       (use-index-reveal.ts). */
     --wd-scrub-settle: var(--wd-wall-open);
+    /* A tile is as tall as a figure: the page's own end, not a row's. */
+    --wd-scrub-end: inherit;
   }
 
   html[data-index-layout="grid"] .wd-work-list-column .wd-work-row-item {
@@ -99,9 +101,7 @@
     z-index: 1;
   }
 
-  html[data-index-layout="grid"]
-    .wd-work-list-column
-    .wd-work-row-item::before {
+  html[data-index-layout="grid"] .wd-work-list-column .wd-work-tile::before {
     /* Not display: none, or a resize to the list would draw every rule in again. */
     visibility: hidden;
   }

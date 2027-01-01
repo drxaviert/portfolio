@@ -1,4 +1,6 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SCROLL_REVEAL } from "@/components/motion/scroll-reveal";
 import { ThemeProvider } from "@/components/theme/theme-provider";
@@ -96,7 +98,9 @@ afterEach(() => {
   delete root.dataset.indexLayout;
 });
 
-describe("the reveal on scroll of a grid", () => {
+const IN_TWOS = [null, null, null, null, "scrub", "scrub"];
+
+describe("the reveal on scroll of an index page", () => {
   it("is for the tiles below the first screen, a row alike", () => {
     mount();
 
@@ -122,18 +126,43 @@ describe("the reveal on scroll of a grid", () => {
     ).toEqual([true, true, true, true, false, false]);
   });
 
-  it("is not for the list, nor for a window too narrow for a grid", () => {
+  it("is for the list's rows too, in a window too narrow for a grid as well", () => {
     setIndexView("list");
     setIndexLayout("list");
     const view = mount();
-    expect(marks().every((mark) => mark === null)).toBe(true);
+    expect(marks()).toEqual(IN_TWOS);
     view.unmount();
 
     setIndexView("grid");
     setIndexLayout("grid");
     wide = false;
     mount();
-    expect(marks().every((mark) => mark === null)).toBe(true);
+    expect(marks()).toEqual(IN_TWOS);
+  });
+
+  it("clears the row the mouse is on, and not for a finger", () => {
+    setIndexView("list");
+    setIndexLayout("list");
+    mount();
+    const over = (index: number, pointerType: string) =>
+      fireEvent.pointerOver(tiles()[index].querySelector("a")!, {
+        pointerType,
+      });
+
+    over(4, "touch");
+    expect(marks()).toEqual(IN_TWOS);
+    over(4, "mouse");
+    expect(marks()).toEqual([null, null, null, null, "clear", "scrub"]);
+  });
+
+  it("has the divider on the box that moves, so none shows over a blank row", () => {
+    const css = readFileSync(
+      join(process.cwd(), "src/components/work/work-list.css"),
+      "utf8",
+    );
+
+    expect(css).toMatch(/\.wd-work-tile::before \{[^}]*--outline-variant/);
+    expect(css).not.toContain("row-item::before");
   });
 
   it("follows a change of view", () => {
@@ -149,11 +178,14 @@ describe("the reveal on scroll of a grid", () => {
       expect(root.dataset.indexLayout).toBe(view);
     };
 
+    // Seen on its way in as a tile; as a row it starts over.
+    root.querySelector(`#${INDEX_SCROLL_ID}`)!.scrollTop = ROW;
     change("list");
-    expect(marks().every((mark) => mark === null)).toBe(true);
+    expect(marks()).toEqual(Array(6).fill(null));
 
+    root.querySelector(`#${INDEX_SCROLL_ID}`)!.scrollTop = 0;
     change("grid");
-    expect(marks()).toEqual([null, null, null, null, "scrub", "scrub"]);
+    expect(marks()).toEqual(IN_TWOS);
   });
 
   it("has the tiles of a filter in place before they are painted", () => {

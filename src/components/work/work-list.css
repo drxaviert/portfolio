@@ -158,17 +158,19 @@
 /* ---------- Dividers ---------- */
 
 /*
- * One hairline on each item's top edge, so there is no line above the first
- * row and none after the last. --outline-variant is the a8 black/white
- * hairline token from globals.css, subtle in both Day and Night. The current
- * row and the row after it drop their lines so the rounded hover fill never
- * sits on one.
+ * One hairline on each item's top edge, so there is no line above the first row
+ * and none after the last. It is on the item's own box, which the reveal on
+ * scroll moves (use-index-reveal.ts), so no line shows over a row still to
+ * come. --outline-variant is the a8 black/white hairline token from
+ * globals.css, subtle in both Day and Night. The current row and the row after
+ * it drop their lines so the rounded hover fill never sits on one.
  */
-.wd-work-row-item {
+.wd-work-row-item,
+.wd-work-tile {
   position: relative;
 }
 
-.wd-work-row-item::before {
+.wd-work-tile::before {
   content: "";
   position: absolute;
   top: 0;
@@ -181,13 +183,24 @@
   pointer-events: none;
 }
 
-.wd-work-row-item:first-child::before {
+.wd-work-row-item:first-child > .wd-work-tile::before {
   display: none;
 }
 
-.wd-work-row-item[data-work-current]::before,
-.wd-work-row-item[data-work-current] + .wd-work-row-item::before {
+.wd-work-row-item[data-work-current] > .wd-work-tile::before,
+.wd-work-row-item[data-work-current]
+  + .wd-work-row-item
+  > .wd-work-tile::before {
   opacity: 0;
+}
+
+/* ---------- Reveal on scroll ---------- */
+
+/* The case studies' (motion/scroll-reveal.ts). A row the mouse is on clears with its
+   hover fill. The grid has its own two values (index-grid.css). */
+.wd-work-list {
+  --wd-scrub-end: var(--wd-scrub-end-row);
+  --wd-scrub-settle: var(--duration-short-9);
 }
 
 /* ---------- Row dim ---------- */
@@ -357,7 +370,8 @@
      rules and the GridRow rules, on the row's own delay. Rows the filter is
      moving are left to it. */
   .wd-work-column[data-work-anim="on"]
-    .wd-work-row-item[data-work-enter]:not([data-work-filter])::before,
+    .wd-work-row-item[data-work-enter]:not([data-work-filter])
+    > .wd-work-tile::before,
   .wd-work-column[data-work-anim="on"]
     .wd-section-copy[data-work-enter]
     .wd-grid-row::before {
@@ -438,7 +452,7 @@
       background-color var(--duration-short-2) var(--ease-decelerate);
   }
 
-  .wd-work-row-item::before {
+  .wd-work-tile::before {
     transition: opacity var(--duration-short-2) var(--ease-decelerate);
   }
 }

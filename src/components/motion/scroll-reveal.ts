@@ -27,7 +27,7 @@ import { registerResizeStep } from "@/lib/resize-step";
  * The last blocks cannot climb the whole distance, so each gets its shortfall in
  * `--wd-scrub-short` and is clear when the page is at its end.
  *
- * A grid of links needs two things more (work/use-grid-reveal.ts). What the pointer is
+ * A page of links needs two things more (work/use-index-reveal.ts). What the pointer is
  * on has to be clear, and a filter moves tiles that are on screen: both clear blocks
  * in view, over `--wd-scrub-settle`. Where that is 0, as on a page of text, it is at
  * once; the keyboard and find in page never wait for it.
@@ -126,8 +126,6 @@ export type ScrollReveal = {
 };
 
 export type ScrollRevealOptions = {
-  /** Whether the layout the page is in now reveals; always, if not given. */
-  on?: () => boolean;
   /** A block goes on the timeline: nothing else may bring it in. */
   onJoin?: (block: HTMLElement) => void;
 };
@@ -156,7 +154,7 @@ function poseOf(block: HTMLElement): Pose | null {
 /** Starts the reveal on a scroll box. */
 export function armScrollReveal(
   box: HTMLElement,
-  { on = () => true, onJoin }: ScrollRevealOptions = {},
+  { onJoin }: ScrollRevealOptions = {},
 ): ScrollReveal {
   if (!supportsScrollReveal()) {
     return { clear() {}, relaid() {}, stop() {} };
@@ -199,25 +197,26 @@ export function armScrollReveal(
   const step = registerResizeStep({
     targets: [box, ...box.children],
     read() {
-      const end = getComputedStyle(box).getPropertyValue("--wd-scrub-end");
       const height = box.clientHeight;
       const view = {
         height,
         scroll: box.scrollTop,
         max: box.scrollHeight - height,
-        end: (parseFloat(end) || 0) / 100,
       };
 
-      const blocks = on()
-        ? box.querySelectorAll<HTMLElement>(
-            `${REVEAL_BLOCKS}, ${REVEAL_WRAPPERS}`,
-          )
-        : [];
+      const blocks = box.querySelectorAll<HTMLElement>(
+        `${REVEAL_BLOCKS}, ${REVEAL_WRAPPERS}`,
+      );
 
       return Array.from(blocks, (block) => {
         // No box, no place: a block that is not displayed is left alone.
         if (!block.offsetParent) return { block, place: null, pose: null };
-        const place = placeBlock({ top: topIn(box, block), ...view });
+        // The block's own, as in the stylesheet: a short one may be clear sooner.
+        const end =
+          parseFloat(
+            getComputedStyle(block).getPropertyValue("--wd-scrub-end"),
+          ) / 100 || 0;
+        const place = placeBlock({ top: topIn(box, block), ...view, end });
         const short = `${place.short}px`;
         const same =
           (block.style.getPropertyValue(SCRUB_SHORT) || "0px") === short;

@@ -187,25 +187,20 @@ describe("armScrollReveal", () => {
     expect(state("first")).toBe("scrub");
   });
 
-  it("reveals only in the layout it is for, and tells who joins", () => {
-    let on = true;
+  it("tells who joins", () => {
     const joined: string[] = [];
-    const reveal = armScrollReveal(box, {
-      on: () => on,
-      onJoin: ({ id }) => joined.push(id),
-    });
-    disarm = reveal.stop;
+    disarm = armScrollReveal(box, { onJoin: ({ id }) => joined.push(id) }).stop;
     frame();
+
     expect(joined).toEqual(["text", "tile", "last"]);
+  });
 
-    on = false;
-    reveal.relaid();
-    expect(box.querySelector(`[${SCROLL_REVEAL}]`)).toBeNull();
-    expect(get("last").style.getPropertyValue(SCRUB_SHORT)).toBe("");
+  it("takes each block's own end", () => {
+    // Clear at 12% of the box, so it falls short by less than at 30%.
+    get("last").style.setProperty("--wd-scrub-end", "12%");
+    arm();
 
-    on = true;
-    reveal.relaid();
-    expect(state("text")).toBe("scrub");
+    expect(get("last").style.getPropertyValue(SCRUB_SHORT)).toBe("21px");
   });
 
   describe("clearing on screen", () => {

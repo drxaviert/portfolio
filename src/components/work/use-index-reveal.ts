@@ -4,30 +4,31 @@ import {
   type ScrollReveal,
 } from "@/components/motion/scroll-reveal";
 import "@/components/motion/scroll-reveal.css";
-import { gridLaidOut } from "@/lib/index-view";
 import { clearPlace, rowItems } from "./entrance-stagger";
 import { useDrawerEntrance } from "./use-drawer-entrance";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
 
+const TILE = ".wd-work-tile";
+
 /**
- * The reveal on scroll (motion/scroll-reveal.ts) for the tiles of an index page's
- * grid: what a case study's blocks do, on the same trigger. The list does not
- * reveal; the reveal stays armed through it and takes up the tiles when the grid is
- * laid out.
+ * The reveal on scroll (motion/scroll-reveal.ts) for the items of an index page, as
+ * tiles or as rows: what a case study's blocks do, on the same trigger. A row is
+ * clear sooner than a tile (`--wd-scrub-end-row`, entrance.css).
  *
- * It moves the tile's own box, between the list item and the link. The item is the
+ * It moves the item's own box, between the list item and the link. The item is the
  * entrance's, the filter's and the glide's, the link the focus wall's, so each keeps
- * its own transform and opacity and they add up. A tile on the timeline is taken out of
- * the entrance, which is for what is on screen at the open.
+ * its own transform and opacity and they add up. An item on the timeline is taken out
+ * of the entrance, which is for what is on screen at the open.
  *
- * `items` names what is mounted, in order, and `current` is the tile the visitor is
- * on. Its row clears as it opens, for the wall moves a row as one: no window opens and
- * no clip plays half faded.
+ * `items` names what is mounted, in order, and `current` is the tile the visitor has
+ * open. Its row clears as it opens, for the wall moves a row as one: no window opens
+ * and no clip plays half faded. In the list, a row the mouse is on clears.
  * Returns what to call once the layout was swapped (view-change.ts).
  */
-export function useGridReveal(
+export function useIndexReveal(
   viewRef: RefObject<HTMLElement | null>,
   items: string,
+  grid: boolean,
   current: string | null,
 ): () => void {
   const revealRef = useRef<ScrollReveal | null>(null);
@@ -42,7 +43,6 @@ export function useGridReveal(
       const box = view.closest<HTMLElement>(`#${INDEX_SCROLL_ID}`);
       if (!box) return;
       revealRef.current = armScrollReveal(box, {
-        on: gridLaidOut,
         onJoin(tile) {
           const item = tile.closest<HTMLElement>(".wd-work-row-item");
           if (item) clearPlace(item);
@@ -58,15 +58,13 @@ export function useGridReveal(
     playLate: true,
   });
 
-  const relaid = useCallback(() => revealRef.current?.relaid(), []);
-
   // Before paint, and before the filter's glide measures (use-row-glide.ts).
   const itemsRef = useRef(items);
   useLayoutEffect(() => {
     if (itemsRef.current === items) return;
     itemsRef.current = items;
-    relaid();
-  }, [items, relaid]);
+    revealRef.current?.relaid();
+  }, [items]);
 
   useLayoutEffect(() => {
     const view = viewRef.current;
@@ -78,11 +76,31 @@ export function useGridReveal(
     revealRef.current?.clear(
       all
         .filter((item) => item.offsetTop === top)
-        .flatMap((item) => [
-          ...item.querySelectorAll<HTMLElement>(".wd-work-tile"),
-        ]),
+        .flatMap((item) => [...item.querySelectorAll<HTMLElement>(TILE)]),
     );
   }, [current, viewRef]);
 
-  return relaid;
+  useLayoutEffect(() => {
+    const view = viewRef.current;
+    if (!view || grid) return;
+
+    const onOver = ({ target, pointerType }: PointerEvent) => {
+      if (pointerType === "touch") return;
+      const tile = (target as Element)
+        .closest(".wd-work-row-item")
+        ?.querySelector<HTMLElement>(TILE);
+      if (tile) revealRef.current?.clear([tile]);
+    };
+    view.addEventListener("pointerover", onOver);
+
+    return () => view.removeEventListener("pointerover", onOver);
+  }, [grid, viewRef]);
+
+  // Nothing of the old layout counts in the new one, which is not painted yet.
+  return useCallback(() => {
+    const view = viewRef.current;
+    if (!view || !revealRef.current) return;
+    arm(view);
+    revealRef.current.relaid();
+  }, [arm, viewRef]);
 }
