@@ -43,6 +43,8 @@ export class ViewChange {
     private scroller: () => HTMLElement | null,
     /** Nothing shows and the layout is next: settle which items there are. */
     private beforeSwap: () => void = () => {},
+    /** The new layout is there, its items tagged to enter, and not painted. */
+    private afterSwap: () => void = () => {},
   ) {}
 
   /** Bring the page to the visitor's choice. */
@@ -63,7 +65,9 @@ export class ViewChange {
   /** The list is going: leave the page as the visitor chose it. */
   finish() {
     this.stop();
-    if (getIndexLayout() !== getIndexView()) this.swap();
+    if (getIndexLayout() === getIndexView()) return;
+    this.swap();
+    this.afterSwap();
   }
 
   private stop() {
@@ -83,10 +87,12 @@ export class ViewChange {
       this.beforeSwap();
       this.swap();
       if (prefersReducedMotion()) {
+        this.afterSwap();
         this.enter({ ...ENTER_FROM, blur: 0 });
         return;
       }
       enterView(this.view, this.scroller());
+      this.afterSwap();
       this.stop();
     };
   }

@@ -1,3 +1,4 @@
+import { parseMs } from "@/lib/motion-tokens";
 import { registerResizeStep } from "@/lib/resize-step";
 
 /**
@@ -26,6 +27,11 @@ import { registerResizeStep } from "@/lib/resize-step";
  * The last blocks cannot climb the whole distance, so each gets its shortfall in
  * `--wd-scrub-short` and is clear when the page is at its end.
  *
+ * A grid of links needs two things more (work/use-grid-reveal.ts). What the pointer is
+ * on has to be clear, and a filter moves tiles that are on screen: both clear blocks
+ * in view, over `--wd-scrub-settle`. Where that is 0, as on a page of text, it is at
+ * once; the keyboard and find in page never wait for it.
+ *
  * It fails visible: a browser without view timelines, a page without the script, and
  * reduced motion have no block on the timeline. The procedure, for a new block or
  * page: docs/design-system/motion.md, "Reveal on scroll".
@@ -44,6 +50,7 @@ export const REVEAL_BLOCKS = [
   ".about-lead",
   ".about-photo",
   ".about-text > *",
+  ".wd-work-tile",
 ].join(", ");
 
 /** Wrappers the with-panel entrance moves whole; below the fold they stand still. */
@@ -106,12 +113,88 @@ export function placeBlock(place: ScrubPlace): {
   };
 }
 
-/** Starts the reveal on a scroll box. The returned function undoes all of it. */
-export function armScrollReveal(box: HTMLElement): () => void {
-  if (!supportsScrollReveal()) return () => {};
+export type ScrollReveal = {
+  /** Clear these blocks, for whoever is on them. */
+  clear(blocks: readonly HTMLElement[]): void;
+  /**
+   * Other blocks are on the page now, and not painted yet: what is on screen
+   * clears, from how it was seen, and what is below the foot joins.
+   */
+  relaid(): void;
+  /** Undo all of it. */
+  stop(): void;
+};
+
+export type ScrollRevealOptions = {
+  /** Whether the layout the page is in now reveals; always, if not given. */
+  on?: () => boolean;
+  /** A block goes on the timeline: nothing else may bring it in. */
+  onJoin?: (block: HTMLElement) => void;
+};
+
+/** What a block on the timeline shows now, and how it clears from there. */
+type Pose = { from: Keyframe; duration: number; easing: string };
+
+/** Named for view-snapshot.ts, which freezes it on a copy of a leaving page. */
+const SETTLE_ID = "wd-enter-settle";
+
+/** The pose to settle from; null for a block that clears at once. Reads styles. */
+function poseOf(block: HTMLElement): Pose | null {
+  const live = getComputedStyle(block);
+  const duration = parseMs(live.getPropertyValue("--wd-scrub-settle")) ?? 0;
+  if (duration <= 0 || typeof block.animate !== "function") return null;
+  const { opacity, transform, filter } = live;
+  if (opacity === "1" && transform === "none") return null;
+
+  return {
+    from: { opacity, transform, filter },
+    duration,
+    easing: live.getPropertyValue("--wd-enter-ease").trim() || "ease-out",
+  };
+}
+
+/** Starts the reveal on a scroll box. */
+export function armScrollReveal(
+  box: HTMLElement,
+  { on = () => true, onJoin }: ScrollRevealOptions = {},
+): ScrollReveal {
+  if (!supportsScrollReveal()) {
+    return { clear() {}, relaid() {}, stop() {} };
+  }
 
   const watched = new Set<HTMLElement>();
+  /** What is painted above the foot; a glide paints a block off its place. */
+  const painted = new Set<Element>();
+  const settling = new Map<HTMLElement, Animation>();
   let finding = false;
+  let changed = false;
+
+  function unsettle(block: HTMLElement) {
+    settling.get(block)?.cancel();
+    settling.delete(block);
+  }
+
+  /** Off the timeline, from `pose` if it is given. */
+  function toClear(block: HTMLElement, pose: Pose | null) {
+    block.setAttribute(SCROLL_REVEAL, "clear");
+    if (!pose) return;
+    unsettle(block);
+    const { from, duration, easing } = pose;
+    const settle = block.animate(
+      [from, { opacity: 1, transform: "none", filter: "none" }],
+      { duration, easing, id: SETTLE_ID },
+    );
+    settling.set(block, settle);
+    settle.onfinish = () => settling.delete(block);
+  }
+
+  function forget(block: HTMLElement) {
+    unsettle(block);
+    block.removeAttribute(SCROLL_REVEAL);
+    block.style.removeProperty(SCRUB_SHORT);
+    watched.delete(block);
+    painted.delete(block);
+  }
 
   const step = registerResizeStep({
     targets: [box, ...box.children],
@@ -125,22 +208,44 @@ export function armScrollReveal(box: HTMLElement): () => void {
         end: (parseFloat(end) || 0) / 100,
       };
 
-      return Array.from(
-        box.querySelectorAll<HTMLElement>(
-          `${REVEAL_BLOCKS}, ${REVEAL_WRAPPERS}`,
-        ),
+      const blocks = on()
+        ? box.querySelectorAll<HTMLElement>(
+            `${REVEAL_BLOCKS}, ${REVEAL_WRAPPERS}`,
+          )
+        : [];
+
+      return Array.from(blocks, (block) => {
         // No box, no place: a block that is not displayed is left alone.
-        (block) =>
-          block.offsetParent
-            ? { block, ...placeBlock({ top: topIn(box, block), ...view }) }
-            : null,
-      );
+        if (!block.offsetParent) return { block, place: null, pose: null };
+        const place = placeBlock({ top: topIn(box, block), ...view });
+        const short = `${place.short}px`;
+        const same =
+          (block.style.getPropertyValue(SCRUB_SHORT) || "0px") === short;
+        // One that is out of sight stays on: its new range cannot be seen.
+        const seen = !place.below || painted.has(block);
+        const clears =
+          seen &&
+          block.getAttribute(SCROLL_REVEAL) === "scrub" &&
+          (!place.scrubs || !same || changed);
+
+        return {
+          block,
+          place: { ...place, short, same, clears },
+          pose: clears ? poseOf(block) : null,
+        };
+      });
     },
     write(places) {
-      for (const place of places) {
+      const here = new Set(places.map(({ block }) => block));
+      for (const block of [...watched]) {
+        if (here.has(block)) continue;
+        foot.unobserve(block);
+        forget(block);
+      }
+
+      for (const { block, place, pose } of places) {
         if (!place) continue;
-        const { block, scrubs, below, short } = place;
-        const state = block.getAttribute(SCROLL_REVEAL);
+        const { scrubs, below, short, same, clears } = place;
 
         if (!watched.has(block)) {
           watched.add(block);
@@ -152,21 +257,21 @@ export function armScrollReveal(box: HTMLElement): () => void {
           continue;
         }
 
-        const value = `${short}px`;
-        const same =
-          (block.style.getPropertyValue(SCRUB_SHORT) || "0px") === value;
-
-        if (
+        if (clears) {
+          toClear(block, pose);
+        } else if (
           scrubs &&
           below &&
+          !painted.has(block) &&
           !finding &&
+          block.getAttribute(SCROLL_REVEAL) !== "scrub" &&
           !block.contains(document.activeElement)
         ) {
+          unsettle(block);
           block.setAttribute(SCROLL_REVEAL, "scrub");
-        } else if (state === "scrub" && (!scrubs || !same)) {
-          block.setAttribute(SCROLL_REVEAL, "clear");
+          onJoin?.(block);
         }
-        if (!same) block.style.setProperty(SCRUB_SHORT, value);
+        if (!same) block.style.setProperty(SCRUB_SHORT, short);
       }
     },
   });
@@ -174,6 +279,10 @@ export function armScrollReveal(box: HTMLElement): () => void {
   // A cleared block that has sunk below the foot can join the timeline again.
   const foot = new IntersectionObserver(
     (entries) => {
+      for (const { target, isIntersecting } of entries) {
+        if (isIntersecting) painted.add(target);
+        else painted.delete(target);
+      }
       if (entries.some(({ isIntersecting }) => !isIntersecting)) step.request();
     },
     { root: box, rootMargin: `${ABOVE} 0px 0px 0px` },
@@ -216,16 +325,26 @@ export function armScrollReveal(box: HTMLElement): () => void {
   box.addEventListener("wheel", onHand, { passive: true });
   box.addEventListener("touchmove", onHand, { passive: true });
 
-  return () => {
-    step.destroy();
-    foot.disconnect();
-    box.removeEventListener("focusin", onFocus);
-    window.removeEventListener("keydown", onKey);
-    box.removeEventListener("wheel", onHand);
-    box.removeEventListener("touchmove", onHand);
-    for (const block of watched) {
-      block.removeAttribute(SCROLL_REVEAL);
-      block.style.removeProperty(SCRUB_SHORT);
-    }
+  return {
+    clear(blocks) {
+      blocks
+        .filter((block) => block.getAttribute(SCROLL_REVEAL) === "scrub")
+        .map((block) => [block, poseOf(block)] as const)
+        .forEach(([block, pose]) => toClear(block, pose));
+    },
+    relaid() {
+      changed = true;
+      step.runNow();
+      changed = false;
+    },
+    stop() {
+      step.destroy();
+      foot.disconnect();
+      box.removeEventListener("focusin", onFocus);
+      window.removeEventListener("keydown", onKey);
+      box.removeEventListener("wheel", onHand);
+      box.removeEventListener("touchmove", onHand);
+      for (const block of [...watched]) forget(block);
+    },
   };
 }

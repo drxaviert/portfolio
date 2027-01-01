@@ -193,10 +193,10 @@
 /* ---------- Row dim ---------- */
 
 /*
- * The dim sits on the row child, not the item: the text and hover fill drop to
+ * The dim sits on the row, not the item: the text and hover fill drop to
  * 40% while the item's hairline stays at full opacity as structure.
  */
-.wd-work-row-item > .wd-work-row {
+.wd-work-row-item .wd-work-row {
   transition:
     opacity var(--duration-short-9) var(--ease-emphasized-decelerate),
     background-color var(--duration-short-9) var(--ease-decelerate);
@@ -205,7 +205,7 @@
 @media (hover: hover) and (pointer: fine) {
   .wd-work-group[data-work-dim]
     .wd-work-row-item:not([data-work-current])
-    > .wd-work-row {
+    .wd-work-row {
     opacity: var(--wd-row-dim, 0.4);
   }
 }
@@ -432,7 +432,7 @@
 /* ---------- Reduced motion ---------- */
 
 @media (prefers-reduced-motion: reduce) {
-  .wd-work-row-item > .wd-work-row {
+  .wd-work-row-item .wd-work-row {
     transition:
       opacity var(--duration-short-2) var(--ease-decelerate),
       background-color var(--duration-short-2) var(--ease-decelerate);

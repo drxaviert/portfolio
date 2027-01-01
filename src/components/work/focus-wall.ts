@@ -1,5 +1,5 @@
 import { rectZoom } from "@/components/home/layout-zoom";
-import { getIndexLayout, gridFits } from "@/lib/index-view";
+import { gridFits, gridLaidOut } from "@/lib/index-view";
 import { readMs, readPx } from "@/lib/motion-tokens";
 import type { PointerSpot } from "@/lib/pointer-spot";
 import { rowItems } from "./entrance-stagger";
@@ -138,10 +138,7 @@ export class FocusWall {
       x: readPx("--hover-grow-x") ?? FALLBACK.growX,
       y: readPx("--hover-grow-y") ?? FALLBACK.growY,
     };
-    this.rows =
-      this.list && getIndexLayout() === "grid" && gridFits()
-        ? this.read(this.list)
-        : [];
+    this.rows = this.list && gridLaidOut() ? this.read(this.list) : [];
     this.aim();
 
     for (const row of this.rows) {

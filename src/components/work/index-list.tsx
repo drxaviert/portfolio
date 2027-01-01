@@ -15,6 +15,7 @@ import { IndexRow, type IndexRowProps } from "./index-row";
 import { TileClip } from "./tile-clip";
 import { rowLengths, tileSizes } from "./tile-rows";
 import { useFocusWall } from "./use-focus-wall";
+import { useGridReveal } from "./use-grid-reveal";
 import { ViewChange } from "./view-change";
 import type { RowMotion } from "./work-filter";
 import { INDEX_SCROLL_ID } from "./work-index-ids";
@@ -81,11 +82,9 @@ export function IndexList({
     enabled: listed,
   });
   const lengths = useMemo(() => rowLengths(entries.length), [entries.length]);
-  const wall = useFocusWall(
-    viewRef,
-    grid,
-    entries.map(({ slug }) => slug).join(),
-  );
+  const items = entries.map(({ slug }) => slug).join();
+  const wall = useFocusWall(viewRef, grid, items);
+  const relaid = useGridReveal(viewRef, items, wall.current);
   const current = grid
     ? entries.findIndex(({ slug }) => slug === wall.current)
     : listed
@@ -103,6 +102,7 @@ export function IndexList({
       view,
       () => view.closest<HTMLElement>(`#${INDEX_SCROLL_ID}`),
       () => onViewSwapRef.current?.(),
+      relaid,
     );
     const stop = subscribeIndexView(() => change.sync());
 
@@ -110,7 +110,7 @@ export function IndexList({
       stop();
       change.finish();
     };
-  }, []);
+  }, [relaid]);
 
   // The drawer starts to close: a hover does not follow the panel out. Open, it
   // takes the pointer again, which may have been resting there all along.
@@ -158,17 +158,21 @@ export function IndexList({
                 data-work-filter={rowMotion?.[slug]?.kind}
                 inert={rowMotion?.[slug]?.kind === "out" ? true : undefined}
               >
-                <IndexRow {...row} tileSizes={tileSizes(lengths[index])}>
-                  {/* There in the list too, unseen: the frame it was left on is
-                      still up when the grid comes back. */}
-                  {clip ? (
-                    <TileClip
-                      key={clip.src}
-                      video={clip}
-                      active={grid && current === index}
-                    />
-                  ) : null}
-                </IndexRow>
+                {/* The box the reveal on scroll moves (use-grid-reveal.ts). The
+                    item is the entrance's and the filter's, the link the wall's. */}
+                <div className="wd-work-tile">
+                  <IndexRow {...row} tileSizes={tileSizes(lengths[index])}>
+                    {/* There in the list too, unseen: the frame it was left on is
+                        still up when the grid comes back. */}
+                    {clip ? (
+                      <TileClip
+                        key={clip.src}
+                        video={clip}
+                        active={grid && current === index}
+                      />
+                    ) : null}
+                  </IndexRow>
+                </div>
               </li>
             ))}
           </ul>

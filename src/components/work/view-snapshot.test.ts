@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from "vitest";
-import { freezeVideos } from "./view-snapshot";
+import { freezeEntrance, freezeVideos } from "./view-snapshot";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -53,4 +53,24 @@ it("leaves the copy alone when the live video has no frame yet", () => {
   const clone = source.cloneNode(true) as HTMLElement;
   freezeVideos(source, clone);
   expect(clone.querySelector("video")).not.toBeNull();
+});
+
+it("freezes a block a script is settling, by the animation's id", () => {
+  const source = document.createElement("div");
+  const clone = document.createElement("div");
+  source.innerHTML = clone.innerHTML = "<p></p><i></i>";
+  // Out of the document nothing has a computed style.
+  document.body.append(source);
+  const [settling, gliding] = source.children as unknown as HTMLElement[];
+  settling.style.opacity = gliding.style.opacity = "0.4";
+  source.getAnimations = () =>
+    [
+      { id: "wd-enter-settle", effect: { target: settling } },
+      { id: "row-glide", effect: { target: gliding } },
+    ] as unknown as Animation[];
+
+  freezeEntrance(source, clone);
+
+  expect((clone.children[0] as HTMLElement).style.opacity).toBe("0.4");
+  expect((clone.children[1] as HTMLElement).style.opacity).toBe("");
 });

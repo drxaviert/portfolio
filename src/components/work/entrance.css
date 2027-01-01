@@ -45,6 +45,9 @@
   --wd-scrub-scale: 0.9;
   --wd-scrub-rise: 10px;
   --wd-scrub-blur: var(--wd-defocus);
+  /* A block on screen that has to clear off the scroll does it at once. In the
+     grid, where the pointer asks for it, it takes a moment (index-grid.css). */
+  --wd-scrub-settle: 0ms;
   /* The index entrance, on /work and /play alike (Dat's pick, pf-3x9.161). The
      lead is the wait when the page is armed as the drawer starts opening, so the
      panel is visibly growing first. The rows past the cap share its beat, so none

@@ -123,7 +123,8 @@ export function useRowGlide(key: string, fullMs: () => number): () => void {
               now.picture!,
               now.row.querySelectorAll<HTMLElement>(CAPTIONS),
               scale,
-              now.pictureHeight / zoom,
+              // The layout's: the rect has the reveal's scale in it too.
+              now.picture!.offsetHeight,
               ms,
             )
           : []),

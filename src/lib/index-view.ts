@@ -64,6 +64,11 @@ export function gridFits(): boolean {
   );
 }
 
+/** True while the page is laid out as a grid, which follows the choice. */
+export function gridLaidOut(): boolean {
+  return getIndexLayout() === "grid" && gridFits();
+}
+
 /** The choice; null on the server and while hydrating, which cannot know it. */
 export function useIndexView(): IndexView | null {
   return useSyncExternalStore(subscribeIndexView, getIndexView, () => null);

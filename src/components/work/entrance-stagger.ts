@@ -1,4 +1,4 @@
-import { getIndexLayout, gridFits } from "@/lib/index-view";
+import { gridLaidOut } from "@/lib/index-view";
 import { navAtFoot, visibleTop } from "./hover-thumb";
 
 /**
@@ -61,7 +61,7 @@ export function placeItems(tops: readonly number[]): Place[] {
 export function measurePlaces(items: readonly HTMLElement[]): Place[] {
   // A list is one column by definition: no layout is read, so its entrance
   // costs the open nothing. `offsetTop` ignores the panel's scale and a glide.
-  const grid = getIndexLayout() === "grid" && gridFits();
+  const grid = gridLaidOut();
 
   return placeItems(items.map((item, n) => (grid ? item.offsetTop : n)));
 }

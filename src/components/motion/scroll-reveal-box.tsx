@@ -2,14 +2,14 @@
 
 import { useRef, type ReactNode } from "react";
 import { useDrawerEntrance } from "@/components/work/use-drawer-entrance";
-import { armScrollReveal } from "./scroll-reveal";
+import { armScrollReveal, type ScrollReveal } from "./scroll-reveal";
 import "./scroll-reveal.css";
 
 /** The running reveal of each scroll box, so a reset undoes exactly its own. */
-const armed = new WeakMap<HTMLElement, () => void>();
+const armed = new WeakMap<HTMLElement, ScrollReveal>();
 
 function disarm(box: HTMLElement) {
-  armed.get(box)?.();
+  armed.get(box)?.stop();
   armed.delete(box);
 }
 

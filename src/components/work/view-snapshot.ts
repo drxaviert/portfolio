@@ -60,7 +60,8 @@ export function freezeEntrance(source: HTMLElement, clone: HTMLElement): void {
   for (const animation of source.getAnimations({ subtree: true })) {
     const effect = animation.effect as KeyframeEffect | null;
     const target = effect?.target;
-    const name = (animation as CSSAnimation).animationName ?? "";
+    // One a script plays goes by its id (motion/scroll-reveal.ts).
+    const name = (animation as CSSAnimation).animationName ?? animation.id;
     if (!target) continue;
 
     if (!/^wd-(view-in$|enter-|rule-)/.test(name)) continue;

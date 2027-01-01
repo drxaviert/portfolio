@@ -54,6 +54,9 @@
     grid-template-columns: var(--wd-grid-cols);
     gap: calc(var(--spacing) * 9) var(--tile-gap);
     padding-inline: var(--wd-row-pad);
+    /* A row the visitor points at clears as its window opens: one movement
+       (use-grid-reveal.ts). */
+    --wd-scrub-settle: var(--wd-wall-open);
   }
 
   html[data-index-layout="grid"] .wd-work-list-column .wd-work-row-item {
@@ -84,7 +87,7 @@
   html[data-index-layout="grid"]
     .wd-work-list-column
     .wd-work-row-item[data-tile-row="1"]
-    > .wd-work-row {
+    .wd-work-row {
     --tile-grow: 1;
     --tile-min: 1;
   }
