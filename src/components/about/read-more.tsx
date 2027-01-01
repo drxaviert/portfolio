@@ -176,9 +176,9 @@ export function ReadMore({
   }, []);
   const items = Children.toArray(children);
 
-  // The underline's length: the longer label's text width, and each label's
-  // share of it. Measured on the text spans, which the letters' transforms do
-  // not resize, and again when fonts load or the box resizes.
+  // Each label's text width, which the button's box takes (read-more.css).
+  // Measured on the text spans, which the letters' transforms do not resize, and
+  // again when fonts load or a text resizes.
   useLayoutEffect(() => {
     const labels = labelsRef.current;
     if (!labels) return;
@@ -190,14 +190,11 @@ export function ReadMore({
       targets: texts,
       read() {
         const w = texts.map((t) => parseFloat(getComputedStyle(t).width));
-        const max = Math.max(...w);
 
-        return max ? { w, max } : undefined;
+        return w.every(Boolean) ? w : undefined;
       },
-      write({ w, max }) {
-        labels.style.setProperty("--ul-max", `${max}px`);
+      write(w) {
         w.forEach((n, i) => {
-          labels.style.setProperty(`--ul-r${i}`, String(n / max));
           labels.style.setProperty(`--ul-w${i}`, `${n}px`);
         });
       },
@@ -310,8 +307,8 @@ export function ReadMore({
               </span>
             </span>
           ))}
-          {/* One chevron for both labels: it travels to the end of the visible
-              text (--ul-w0 / --ul-w1) and turns over. */}
+          {/* One chevron for both labels: it rides the end of the button's box,
+              which is as wide as the visible text, and turns over. */}
           <svg
             className="read-more__arrow"
             aria-hidden="true"
@@ -326,9 +323,7 @@ export function ReadMore({
           >
             <path d="M4 6l4 4 4-4" />
           </svg>
-          <span className="read-more__line" aria-hidden="true">
-            <span />
-          </span>
+          <span className="read-more__line" aria-hidden="true" />
         </span>
       </button>
       <div className="read-more__rulebox">
