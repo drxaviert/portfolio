@@ -22,7 +22,7 @@ Routes: `/work` and `/play`, from 1024 px. A List / Grid switch lays the same en
 
 ## Motion and states (motion-tokens.md "Row stagger", "View change")
 
-- Entrance: row by row, 120ms a row, 40ms across it; from the fourth row on together. The list: 60ms a row.
+- Entrance: row by row, 120ms a row, 40ms across it; from the fourth row on together. The list: 60ms a row. Below the first screen, both reveal on scroll instead, phones too (`motion.md`, "Reveal on scroll").
 - Changing view: 120ms fade and blur out, swap, then the page entrance's fade, rise and blur, quicker (80ms a row, 400ms each).
   A second click before the swap turns it round from what is painted; a filter still running is finished at the swap.
 - Filter: `specs/work-index.md`; tiles that stay glide, and scale if their row's length changes; captions never scale.
