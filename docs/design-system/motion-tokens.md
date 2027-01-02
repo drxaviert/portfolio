@@ -98,7 +98,7 @@ Main consumers, at token level: `short-1` ring edge fade/z-index, `short-2` warm
 scrollbar's exit and reduced motion, `short-3` pointer chrome, `short-4` spotlight opacity and a study's exit
 (`--wd-swap-out`), `short-5`/`short-7` entrance stagger (`short-7` is also the phone's one block length),
 `short-6`/`short-8` entrance stagger, `short-9` work-list hover and thumb fades
-(`work-list.css` `.wd-work-row`, `.wd-work-row-item::before`, `@media (hover: hover) and (pointer: fine)`) and the
+(`work-list.css` `.wd-work-row`, `.wd-work-tile::before`, `@media (hover: hover) and (pointer: fine)`) and the
 focus-viewer chrome delay (`focus-viewer.css` `.cv-viewer[data-ready] .cv-viewer__close`),
 `medium-1` a filtered row's exit (`--wd-filter-out-duration`), `medium-2` ring glow fade and the underlines,
 `medium-5` the usual close: drawer, backdrop, media zoom, painting full view; also tooltip delay and shader fade-in,
@@ -204,6 +204,8 @@ visible; the token is the value.
 | `--wd-enter-ease`, `--wd-enter-blur-ease` | `var(--ease-step-quick)` | `src/components/work/entrance.css` |
 | `--wd-enter-duration` | `900ms` (literal); `var(--duration-short-7)` on a phone ("Entrance stagger") | `entrance.css` `.wd-reader-panel` |
 | `--wd-scrub-start`, `-end`, `-scale`, `-rise`, `-blur` | `0%`, `30%`, `0.9`, `10px` (literals), `var(--wd-defocus)`: the reveal on scroll. No duration and no curve, it is locked to the scroll (motion.md "Reveal on scroll") | `entrance.css` `.wd-reader-panel` |
+| `--wd-scrub-end-row` | `12%`: where a row of the index list is clear | `entrance.css` `.wd-reader-panel`; `work-list.css` `.wd-work-list` |
+| `--wd-scrub-settle` | `0ms`; list `--duration-short-9`, grid `--wd-wall-open`: how long a block on screen takes to clear off the scroll | `entrance.css`, `work-list.css`, `index-grid.css` |
 | `--wd-index-enter-lead`, `-step`, `-cap`, `-duration` | `100ms`, `60ms`, `6`, `800ms` (literal); a phone's in "Index entrance" | `entrance.css` `.wd-reader-panel` |
 | `--wd-filter-out-duration`, `-out-step`, `-in-duration`, `-in-step`, `-glide-duration` | `medium-1`, `16ms` (literal), `long-1`, `stagger-1`, `long-2`; a phone's in "Filter" | `entrance.css` `.wd-reader-panel`, read by `work-filter.ts` |
 | `--wd-wall-open`, `--wd-wall-close` | `--duration-medium-5` 300ms, `--duration-long-1` 400ms: a tile of the index grid opening and closing under the pointer, as the length of a spring (motion.md, "Index pages: focus wall") | `entrance.css` `.wd-reader-panel`, read by `focus-wall.ts` |
@@ -388,6 +390,9 @@ not: see "With-panel entrance". Nothing hand-writes a delay in ms.
 Dat's pick, 2026-12-25 (pf-3x9.161, "slower still"), over the 300ms lead, 80ms beat, 900ms and no cap it
 had. The cap replaces the earlier "no cap" decision (pf-h2p.15): with a beat for every row, row 20 stayed
 blank until 1.9s, so scrolling early showed empty rows.
+
+Rows and tiles below the first screen do not play it: they reveal on scroll (motion.md "Reveal on scroll",
+"Index pages", pf-3x9.195).
 
 - **Four tokens, one place:** on `.wd-reader-panel` (`entrance.css`), read by the one set of list rules in
   `work-list.css`. Both pages take them by being a `.wd-work-column`; `/design-system` does too, through the

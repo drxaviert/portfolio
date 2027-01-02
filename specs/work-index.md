@@ -19,7 +19,7 @@ Route: `/work` (`WorkIndexPage` -> `WorkIndex` -> `WorkList`), inside the drawer
 - Entrance (Dat's pick, pf-3x9.161; motion-tokens.md "Index entrance"): breadcrumb, pills and view switch 100ms after the panel
   starts, then the rows 60ms apart (tiles: `specs/index-grid.md`), 800ms each with their hairlines. From the sixth row on they share one beat, so the
   last row starts at 460ms and no row is blank on an early scroll. Direct load or swap: no lead. A study's exit first: +160ms.
-  Phone: 60ms, 40ms apart (4 beats), 220ms each, 440ms in all, no blur. Reduced motion: none.
+  Phone: 60ms, 40ms apart (4 beats), 220ms each, 440ms in all, no blur. Reduced motion: none. Below the first screen: reveal on scroll (`motion.md`).
 - Closing mid-entrance: the rows play on, a reopen carries on from there; hover thumbnail and dim go as the close starts.
 
 ## Filter pills

@@ -2744,7 +2744,8 @@ in `about/page.tsx` (keep `overflow: hidden` and `position: relative` on `.about
 On case studies, play studies and About, a block below the fold clears as it climbs the foot of the scroll box and
 fades back as it sinks. It is locked to the scroll: it stops where the reader stops, part-faded if that is where the
 block is. Dat chose it over a timed fade that played once ("go with this version"). Only the foot of the box does this;
-nothing fades at the top. Not on `/`, the index lists, the design-system page or the canvas study.
+nothing fades at the top. The items of `/work` and `/play`, as rows or
+tiles, reveal the same way ("Index pages" below, pf-3x9.195). Not on `/`, the design-system page or the canvas study.
 
 **The primitive** (`src/components/motion/scroll-reveal.{ts,css}`, worn through `ScrollRevealBox`). The motion is a
 CSS view timeline; the script only marks which blocks are on it, so nothing runs per frame.
@@ -2756,6 +2757,8 @@ CSS view timeline; the script only marks which blocks are on it, so nothing runs
 | `--wd-scrub-scale` | `0.9` | from this scale, from the top centre, so side-by-side figures keep one top line |
 | `--wd-scrub-rise` | `10px` | the entrance's rise |
 | `--wd-scrub-blur` | `var(--wd-defocus)` | 10px; none on a phone or any touch screen |
+| `--wd-scrub-end-row` | `12%` | where a row of a list is clear (`.wd-work-list` sets `--wd-scrub-end` to it) |
+| `--wd-scrub-settle` | `0ms` | how long a block on screen takes to clear off the scroll: at once on a text page; the index pages override it |
 
 Opacity runs 0 to 1 and all of it is `linear`. `--wd-scrub-short` is not a token: the script sets it on a block.
 
@@ -2797,4 +2800,38 @@ A block with a video or a canvas in it loses only the blur, by itself.
 
 **To retune,** edit the tokens. **To remove it,** swap `ScrollRevealBox` for a `div` in `reader.tsx`,
 `play-reader.tsx` and `about-reader.tsx`: every block then enters with the panel again.
-`scroll-reveal.test.ts` pins the rules.
+`scroll-reveal.test.ts` pins the rules, `use-index-reveal.test.tsx` the index pages'.
+
+### Index pages: rows and tiles (2027-01-01, pf-3x9.195)
+
+Dat approved the grid and the list on every screen size, phones included. Same primitive, look and trigger as a
+study's blocks; `work/use-index-reveal.ts` arms it for `IndexList`.
+
+| | Grid (tiles) | List (rows) |
+| --- | --- | --- |
+| Clear at (`--wd-scrub-end`) | the page's `30%` (`index-grid.css` sets `inherit`) | `--wd-scrub-end-row`, `12%`: rows are short |
+| Settle (`--wd-scrub-settle`) | `--wd-wall-open` (300ms), with the window opening | `--duration-short-9` (200ms), with the hover fill |
+| Settle curve | `--wd-enter-ease` | `--wd-enter-ease` |
+
+- **The wrapper.** `div.wd-work-tile` sits between `li.wd-work-row-item` and the row's link. The `li` is the
+  entrance's, the filter's and the glide's; the link is the focus wall's. Each keeps its own transform and opacity.
+  The list's hairline is on the wrapper, so none shows over a row still to come.
+- **First screen.** Items whose top is on it keep the index entrance. An item that joins the timeline is taken out
+  of the entrance, so nothing enters twice. A short `/play` index that does not scroll shows no reveal.
+- **Clears on screen**, over the settle: the row of the open tile, whole; in the list, the row under a mouse (never
+  a finger); and after a filter, everything on screen, from its painted pose. Focus and find in page are at once.
+- **Filter and List / Grid.** A filter calls `relaid()` before paint. A view change arms afresh under the faded view.
+- **Opting in.** A new index page renders `IndexList` and has it all. Another list scrolls in `#wd-index-scroll` in
+  the drawer layer, sits in `.wd-work-list-column`, wraps each item's content in `.wd-work-tile` and calls
+  `useIndexReveal(viewRef, items, grid, current)`; its items are `.wd-work-row-item`. A list sets its own
+  `--wd-scrub-end` and `--wd-scrub-settle` if the defaults (30%, at once) are wrong for it.
+- **Phones.** On, with the same values and no blur. The list is the only view below 1024.
+
+**Known cost on a phone.** Production build, 412x915, simulated in desktop Chromium: six touch swipes, medians of
+7 interleaved runs, without -> with the reveal. Not measured on a real phone or Safari (pf-5lp.83).
+
+| CPU | Frames over 18.5ms (of about 600) | Frames over 34ms | Main thread, of 5.8s |
+| --- | --- | --- | --- |
+| 1x | 0 -> 0 | not recorded | 525 -> 701ms |
+| 4x | 34 -> 72 | 1 -> 13 | 3735 -> 4790ms |
+| 6x | 84 -> 138 | 17 -> 39 | not recorded |

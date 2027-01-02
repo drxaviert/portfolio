@@ -42,7 +42,9 @@ describe("armScrollReveal", () => {
   let box: HTMLElement;
   let content = 3000;
   let frames: FrameRequestCallback[] = [];
-  let report: (entries: { isIntersecting: boolean }[]) => void;
+  let report: (
+    entries: { isIntersecting: boolean; target?: Element }[],
+  ) => void;
   let disarm = () => {};
   const get = (id: string) => box.querySelector<HTMLElement>(`#${id}`)!;
   const state = (id: string) => get(id).getAttribute(SCROLL_REVEAL);
@@ -74,6 +76,7 @@ describe("armScrollReveal", () => {
           report = callback;
         }
         observe() {}
+        unobserve() {}
         disconnect() {}
       },
     );
@@ -104,7 +107,7 @@ describe("armScrollReveal", () => {
   });
 
   const arm = () => {
-    disarm = armScrollReveal(box);
+    disarm = armScrollReveal(box).stop;
     frame();
   };
 
@@ -171,6 +174,94 @@ describe("armScrollReveal", () => {
     expect(state("text")).toBe("scrub");
   });
 
+  it("keeps a block that a glide still paints above the foot", () => {
+    arm();
+    report([{ isIntersecting: true, target: get("first") }]);
+    // A filter moved it below the foot; it is on its way there.
+    place("first", 1800);
+    relayout();
+    expect(state("first")).toBeNull();
+
+    report([{ isIntersecting: false, target: get("first") }]);
+    frame();
+    expect(state("first")).toBe("scrub");
+  });
+
+  it("tells who joins", () => {
+    const joined: string[] = [];
+    disarm = armScrollReveal(box, { onJoin: ({ id }) => joined.push(id) }).stop;
+    frame();
+
+    expect(joined).toEqual(["text", "tile", "last"]);
+  });
+
+  it("takes each block's own end", () => {
+    // Clear at 12% of the box, so it falls short by less than at 30%.
+    get("last").style.setProperty("--wd-scrub-end", "12%");
+    arm();
+
+    expect(get("last").style.getPropertyValue(SCRUB_SHORT)).toBe("21px");
+  });
+
+  describe("clearing on screen", () => {
+    const animate = vi.fn(() => ({ cancel: vi.fn() }));
+
+    function armed(settle: string) {
+      animate.mockClear();
+      box.style.setProperty("--wd-scrub-settle", settle);
+      for (const id of ["text", "last"]) {
+        Object.assign(get(id), { animate });
+        get(id).style.opacity = "0.4";
+      }
+      const reveal = armScrollReveal(box);
+      disarm = reveal.stop;
+      frame();
+      return reveal;
+    }
+
+    it("settles from the pose it was seen in", () => {
+      armed("300ms").clear([get("text")]);
+
+      expect(state("text")).toBe("clear");
+      expect(animate).toHaveBeenCalledExactlyOnceWith(
+        [
+          expect.objectContaining({ opacity: "0.4" }),
+          { opacity: 1, transform: "none", filter: "none" },
+        ],
+        // The name a leaving copy is frozen by (view-snapshot.ts).
+        expect.objectContaining({
+          duration: 300,
+          id: expect.stringMatching(/^wd-enter-/),
+        }),
+      );
+    });
+
+    it("is at once where the page sets no length for it", () => {
+      armed("0ms").clear([get("text")]);
+
+      expect(state("text")).toBe("clear");
+      expect(animate).not.toHaveBeenCalled();
+    });
+
+    it("clears what is on screen when other blocks are on the page", () => {
+      const reveal = armed("300ms");
+      box.scrollTop = 500;
+      reveal.relaid();
+
+      expect(state("text")).toBe("clear");
+      expect(animate).toHaveBeenCalledTimes(1);
+      expect(state("last")).toBe("scrub");
+    });
+
+    it("never makes the keyboard wait", () => {
+      armed("300ms");
+      get("link").dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+
+      expect(state("text")).toBe("clear");
+      expect(animate).not.toHaveBeenCalled();
+    });
+  });
+
   it("undoes everything", () => {
     arm();
     disarm();
@@ -213,7 +304,7 @@ describe("scroll-reveal.css", () => {
 
   it("puts no blur on a block with a video or a canvas in it", () => {
     expect(css).toMatch(
-      /"scrub"\]:has\(video, canvas\) \{ animation-name: wd-enter-scrub; \}/,
+      /"scrub"\]:has\(video, canvas:not\(\.wd-tile-clip\)\) \{ animation-name: wd-enter-scrub; \}/,
     );
   });
 

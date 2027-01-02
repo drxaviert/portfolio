@@ -43,12 +43,17 @@
    work-list.css. */
 @media (prefers-reduced-motion: no-preference) {
   .wd-expand-layer[data-reveal]
-    .wd-reader-scroll.wd-enter-with-panel
+    :is(.wd-reader-scroll.wd-enter-with-panel, .wd-work-list-column)
     [data-scroll-reveal],
   .wd-expand-layer[data-reveal]
-    .wd-reader-scroll.wd-enter-with-panel
+    :is(.wd-reader-scroll.wd-enter-with-panel, .wd-work-list-column)
     [data-scroll-reveal]::before {
     animation: none;
+  }
+
+  /* On a cleared block too: it may still be settling (scroll-reveal.ts). */
+  .wd-expand-layer[data-reveal] .wd-work-list-column [data-scroll-reveal] {
+    transform-origin: 50% 0;
   }
 }
 
@@ -56,7 +61,7 @@
 @supports (animation-timeline: view()) and (animation-range: entry) {
   @media screen and (prefers-reduced-motion: no-preference) {
     .wd-expand-layer[data-reveal]
-      .wd-reader-scroll.wd-enter-with-panel
+      :is(.wd-reader-scroll.wd-enter-with-panel, .wd-work-list-column)
       [data-scroll-reveal="scrub"] {
       transform-origin: 50% 0;
       animation-name: wd-enter-scrub, wd-enter-scrub-blur;
@@ -71,10 +76,11 @@
     }
 
     /* No blur over moving pictures: a filter on a video or a canvas is worked out
-       again for every frame it draws. */
+       again for every frame it draws. A grid tile's canvas is a still, and its clip
+       only plays on a tile that is clear. */
     .wd-expand-layer[data-reveal]
-      .wd-reader-scroll.wd-enter-with-panel
-      [data-scroll-reveal="scrub"]:has(video, canvas) {
+      :is(.wd-reader-scroll.wd-enter-with-panel, .wd-work-list-column)
+      [data-scroll-reveal="scrub"]:has(video, canvas:not(.wd-tile-clip)) {
       animation-name: wd-enter-scrub;
     }
   }
